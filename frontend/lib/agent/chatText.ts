@@ -40,3 +40,32 @@ export function exportFileName(title: string): string {
     .slice(0, 60);
   return `${slug || "conversation"}.md`;
 }
+
+/** An answer's Markdown as one plain line for a list row: no fences, headings, bullets, emphasis or link targets. */
+export function plainLine(markdown: string, max = 140): string {
+  const line = markdown
+    .replace(/```[\s\S]*?```/g, " code ")
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|[-*+>]|\d+[.)])\s+/gm, "")
+    .replace(/[*_~`]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return line.length <= max ? line : `${line.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** A search hit cut into the parts that match `query` (case ignored) and the parts around it, for marking in a row. */
+export function splitHit(text: string, query: string): { text: string; hit: boolean }[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [{ text, hit: false }];
+  const lower = text.toLowerCase();
+  const parts: { text: string; hit: boolean }[] = [];
+  let from = 0;
+  for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, from)) {
+    if (at > from) parts.push({ text: text.slice(from, at), hit: false });
+    parts.push({ text: text.slice(at, at + needle.length), hit: true });
+    from = at + needle.length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), hit: false });
+  return parts;
+}

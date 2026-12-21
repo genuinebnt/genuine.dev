@@ -62,7 +62,7 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
   const sessionRef = useRef(0);
 
   const refreshList = () => {
-    listThreads("", false)
+    listThreads("", "chats")
       .then(setConversations)
       .catch(() => {});
   };

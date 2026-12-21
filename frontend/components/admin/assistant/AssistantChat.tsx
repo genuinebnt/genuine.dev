@@ -1,6 +1,5 @@
 "use client";
 
-import { areaProps } from "@/lib/fieldKinds";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
@@ -9,17 +8,16 @@ import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { listThreads, type ThreadSummary } from "../../../lib/agent/threads";
 import ThreadList from "./ThreadList";
 import RichAnswer from "../../ai/RichAnswer";
-import { KeyHint } from "../../KeyHint";
 import Changes from "./Changes";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
+import AnswerActions from "./AnswerActions";
+import Composer, { type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
 export const HISTORY_BESIDE_MIN = 900;
-const DRAFT_KEY = "genuine:assistant.draft";
-const COMPOSER_MAX_HEIGHT = 200;
 
 /** A prompt ending in a space is only started for the owner to finish; any other is sent at once. */
 const STARTERS = [
@@ -45,37 +43,6 @@ const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], 
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
-
-/** Copy, Regenerate and Edit under a finished answer (board 30). Regenerate and Edit belong to the last answer only. */
-function Acts({ turn, last, busy, onRegenerate, onEdit }: { turn: BotTurn; last: boolean; busy: boolean; onRegenerate: () => void; onEdit: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const copy = () => {
-    void navigator.clipboard.writeText(turn.view.text).then(() => {
-      setCopied(true);
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 1600);
-    });
-  };
-  return (
-    <div className="acts">
-      <button className="k-btn xs ghost" type="button" onClick={copy}>
-        {copied ? "Copied" : "Copy"}
-      </button>
-      {last && (
-        <>
-          <button className="k-btn xs ghost" type="button" disabled={busy} onClick={onRegenerate}>
-            Regenerate
-          </button>
-          <button className="k-btn xs ghost" type="button" disabled={busy} onClick={onEdit}>
-            Edit and resend
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
 
 /** Grey lines in the shape of an answer, shown when a run has said nothing yet (AGENT-PLAN §53, after the first 0.3 s). */
 function Waiting() {
@@ -164,7 +131,7 @@ function Bot({
             <button className="k-btn xs" type="button" onClick={onRetry}>Retry</button>
           </div>
         )}
-        {view.text && !streaming && <Acts turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
+        {view.text && !streaming && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
       </div>
     </div>
   );
@@ -176,7 +143,7 @@ function Recent({ open }: { open: (id: string) => void }) {
   const { busy, listVersion } = useAssistantThread();
   useEffect(() => {
     const controller = new AbortController();
-    listThreads("", false, controller.signal)
+    listThreads("", "chats", controller.signal)
       .then((found) => setRows(found.slice(0, 3)))
       .catch(() => undefined);
     return () => controller.abort();
@@ -200,14 +167,11 @@ function Recent({ open }: { open: (id: string) => void }) {
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {
-  const { turns, busy, send, stop, decide, historyOpen, openThread } = useAssistantThread();
+  const { turns, busy, decide, historyOpen, openThread } = useAssistantThread();
   const { width } = useViewport();
-  const [draft, setDraft] = useState("");
-  /** What the owner sent while a run was going: it goes once that run ends, and can be taken back until then. */
-  const [queued, setQueued] = useState<string | null>(null);
+  const composer = useRef<ComposerHandle>(null);
   const feed = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
-  const composer = useRef<HTMLTextAreaElement>(null);
   const stick = useRef(true);
   /** When the owner last wheeled, touched or keyed the feed: only a scroll right after that means "let me read", not growth. */
   const lastHandled = useRef(0);
@@ -242,76 +206,9 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
     if (stick.current) scrollToEnd();
   }, [turns, scrollToEnd]);
 
-  // The unsent message survives a reload or leaving the page.
-  useEffect(() => {
-    setDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? "");
-  }, []);
-  useEffect(() => {
-    if (draft) window.sessionStorage.setItem(DRAFT_KEY, draft);
-    else window.sessionStorage.removeItem(DRAFT_KEY);
-  }, [draft]);
-
-  useLayoutEffect(() => {
-    const box = composer.current;
-    if (!box) return;
-    box.style.height = "auto";
-    box.style.height = `${Math.min(Math.max(box.scrollHeight, 44), COMPOSER_MAX_HEIGHT)}px`;
-  }, [draft]);
-
-  const submit = useCallback(
-    (text: string) => {
-      if (!text.trim()) return;
-      if (busy) {
-        setQueued(text);
-        setDraft("");
-        return;
-      }
-      setDraft("");
-      stick.current = true;
-      setAway(false);
-      void send(text);
-      requestAnimationFrame(() => scrollToEnd(true));
-    },
-    [busy, send, scrollToEnd],
-  );
-
-  useEffect(() => {
-    if (busy || queued === null) return;
-    const next = queued;
-    setQueued(null);
-    submit(next);
-  }, [busy, queued, submit]);
-
-  // Stopping is a decision about the run, not about what was waiting behind it: that comes back to the composer.
-  const halt = useCallback(() => {
-    if (queued !== null) {
-      setDraft(queued);
-      setQueued(null);
-    }
-    stop();
-  }, [queued, stop]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && busy) halt();
-      const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
-      if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        composer.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, halt]);
-
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   const lastAsked = turns.findLast((turn) => turn.role === "me");
-  const editLast = () => {
-    if (lastAsked?.role !== "me") return;
-    setDraft(lastAsked.text);
-    composer.current?.focus();
-  };
   const now = new Date();
   let previousAt: number | undefined;
 
@@ -351,12 +248,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                     key={starter.title}
                     type="button"
                     style={{ ["--i" as string]: index + 3 }}
-                    onClick={() => {
-                      if (starter.prompt.endsWith(" ")) {
-                        setDraft(starter.prompt);
-                        composer.current?.focus();
-                      } else submit(starter.prompt);
-                    }}
+                    onClick={() => (starter.prompt.endsWith(" ") ? composer.current?.setDraft(starter.prompt) : composer.current?.submit(starter.prompt))}
                   >
                     <b>{starter.title}</b>
                     {starter.body}
@@ -375,14 +267,25 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                   <Fragment key={turn.id}>
                     {separator && <span className="day">{separator}</span>}
                     {turn.role === "me" ? (
-                      <div className="me">{turn.text}</div>
+                      <div className="me">
+                        {turn.text}
+                        {turn.attached && (
+                          <div className="srcs">
+                            {turn.attached.map((name) => (
+                              <span className="chip" key={name}>
+                                {name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       <Bot
                         turn={turn}
                         last={turn === lastBot}
                         busy={busy}
-                        onRetry={() => submit(turn.prompt)}
-                        onEdit={editLast}
+                        onRetry={() => composer.current?.submit(turn.prompt)}
+                        onEdit={() => lastAsked?.role === "me" && composer.current?.setDraft(lastAsked.text)}
                         onDecide={(call, approve) => decide(turn.id, call, approve)}
                       />
                     )}
@@ -398,56 +301,11 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
           )}
         </div>
         <div className="cmp">
-          <div className="box">
-            {queued !== null && (
-              <div className="att" role="status">
-                <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
-                <span className="q">“{queued}”</span>
-                <button className="k-btn xs ghost" type="button" onClick={() => {
-                  setDraft(queued);
-                  setQueued(null);
-                }}>
-                  Cancel
-                </button>
-              </div>
-            )}
-            <textarea {...areaProps("chat")}
-              ref={composer}
-              aria-label="Message"
-              autoFocus={autoFocus}
-              placeholder="Message the assistant"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault();
-                  submit(draft);
-                }
-                // Up in an empty composer brings back the last question, as a terminal does.
-                if (event.key === "ArrowUp" && !draft && lastAsked?.role === "me") {
-                  event.preventDefault();
-                  setDraft(lastAsked.text);
-                }
-              }}
-            />
-            <div className="tb">
-              <span className="sp" />
-              <KeyHint as="span">{busy ? (draft.trim() ? "⌘↵ queues · esc stops" : "esc stops") : "⌘↵ send"}</KeyHint>
-              {busy ? (
-                <button className="send stop" type="button" aria-label="Stop" onClick={halt}>
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-                    <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
-                  </svg>
-                </button>
-              ) : (
-                <button className="send" type="button" aria-label="Send" disabled={!draft.trim()} onClick={() => submit(draft)}>
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </div>
+          <Composer ref={composer} variant="page" autoFocus={autoFocus} onSent={() => requestAnimationFrame(() => {
+            stick.current = true;
+            setAway(false);
+            scrollToEnd(true);
+          })} />
           <div className="fine">It can be wrong, and it never publishes. You press the last button.</div>
         </div>
     </div>

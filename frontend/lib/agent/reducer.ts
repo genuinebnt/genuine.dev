@@ -35,11 +35,13 @@ export type RunView = {
   held?: boolean;
   /** The server speaks a newer contract than this page was built for. */
   contractMismatch?: boolean;
+  /** The owner marked the answer wrong, with what they said was wrong (empty when nothing). Absent when it stands. */
+  flag?: string;
 };
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
-export type Action = Frame | { t: "answered"; call: string } | { t: "connection_lost" };
+export type Action = Frame | { t: "answered"; call: string } | { t: "connection_lost" } | { t: "flagged"; note: string | null };
 
 const MODEL_FAILURES: Record<string, string> = {
   timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
@@ -134,6 +136,8 @@ export function reduce(view: RunView, action: Action): RunView {
         ...view,
         steps: view.steps.map((step) => (step.call.id === action.call ? { ...step, state: action.ok ? "ok" : "failed", ms: action.ms } : step)),
       };
+    case "flagged":
+      return { ...view, flag: action.note ?? undefined };
     case "answered":
       return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
     case "finished":

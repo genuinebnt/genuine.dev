@@ -36,4 +36,11 @@ describe("Transcript", () => {
     const html = renderToStaticMarkup(<Transcript turns={[done(1), done(2)]} {...handlers} aboutSelection={{ fix: vi.fn(), source: vi.fn() }} />);
     expect(html.match(/Find a source/g)).toHaveLength(1);
   });
+
+  it("says what a run is doing while it has said nothing, instead of an empty bubble", () => {
+    const turns: Turn[] = [{ id: 1, role: "bot", at: Date.now(), prompt: "q", view: { ...emptyView, status: "streaming" } }];
+    const html = renderToStaticMarkup(<Transcript turns={turns} {...handlers} />);
+    expect(html).toContain("Thinking");
+    expect(html).toContain('role="status"');
+  });
 });
