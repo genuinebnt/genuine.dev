@@ -8,6 +8,9 @@ code changes both go here so the history is complete.
 - The Library list, board and calendar list now draw a post's topic with `TopicPill` (the one topic marker, board 42 M449) and the topic's name from its record, the same as the Articles list; they used the old bare `k-tp` dot and key. `useTopicLooks` (`lib/useTopicLooks.ts`) holds the one cached topics fetch, now shared with the calendar hover preview.
 - Library table Topic column 112 → 132 px so the pill fits.
 
+## 2026-12-21 — Fix the "Needs a look" strip layout (board 38 F)
+
+- The admin home strip is one row again: label, then each item as dot, headline, action button and its icon buttons together. The old grid capped items at 420 px and parked the controls under the headline, which left the snooze and dismiss buttons floating mid-strip. The superseded grid rules are deleted.
 ## 2026-12-21 — Pack switches on the Packs and agents screen (agent runtime, ADR-198)
 - Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
 - Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
