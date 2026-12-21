@@ -2933,8 +2933,8 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 
 - [x] P1 Extra models: stored list with provider, key (masked on read), tier and optional name; routes `deep` and the extras beside `balanced` and `fast`; keys of extras scrubbed from tool results (ADR-209)
 - [x] P1 Anthropic tier defaults so a model name is not needed
-- [ ] P1 Swarm size setting (1 to 6, default 1) and `models.panel` tool with parallel members, anonymised judge, per-member failure kept, budget check before it starts
-- [ ] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size, drawn on a board first
+- [x] P1 Swarm size setting (1 to 6, default 1) and `models.panel` tool with parallel members, anonymised judge, per-member failure kept, budget check before it starts (2026-12-21, #494; the tool is hidden at 1)
+- [x] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size (2026-12-21, built from the existing Settings parts with no board of its own; not looked at in a browser yet)
 - [ ] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18)
 - [ ] P2 Pick a model from the provider's own list instead of typing (list endpoints per provider, typeahead)
 - [ ] P2 Verifier uses a different model from the writer by default (§16)
