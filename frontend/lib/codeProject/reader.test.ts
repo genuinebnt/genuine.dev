@@ -221,6 +221,15 @@ describe("overlays, expand and view options", () => {
     expect(s).toMatchObject({ expanded: true, overlay: null });
   });
 
+  it("shows one pane at a time on a narrow popup, and opening a file returns to the code", () => {
+    let s = reduce(start(), { type: "setExpanded", on: true });
+    s = reduce(s, { type: "setPane", pane: "files" });
+    expect(s.pane).toBe("files");
+    s = reduce(s, { type: "openFile", path: "src/queue.rs" });
+    expect(s).toMatchObject({ pane: "code", active: "src/queue.rs" });
+    expect(reduce(reduce(s, { type: "setPane", pane: "steps" }), { type: "setExpanded", on: false }).pane).toBe("code");
+  });
+
   it("opens the project search inside the expanded popup, which keeps its file list", () => {
     const expanded = reduce(start(), { type: "setExpanded", on: true });
     expect(reduce(expanded, { type: "openFind" })).toMatchObject({ expanded: true, overlay: "find" });

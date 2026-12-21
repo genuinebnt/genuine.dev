@@ -907,13 +907,33 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     }
   }
 }
-// Too narrow for two columns: the walkthrough goes under the code and the step list stays out of the way.
+// Too narrow for two columns: the popup is the whole window and shows one part at a time (Code, Files, Steps), the way the board's phone sheet does.
+.cp-pseg { display: none; }
 @media (max-width: 860px) {
   .cp.expanded {
-    inset: 0; border-radius: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-    .cp-narr { grid-column: 1; grid-row: 3; border-inline-start: 0; border-top: 1px solid var(--line2); .cp-steps { display: none; } .pl-say { display: flex; } .pl-ticks { border-bottom: 0; } }
-    .statusb { grid-row: 4; }
-    > .out { grid-row: 5; }
+    inset: 0; border-radius: 0; box-shadow: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    .cp-h { flex-wrap: wrap; row-gap: 6px; .lab { display: none; } }
+    .cp-pseg {
+      grid-row: 2; display: flex; gap: 4px; margin: 8px 12px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
+      button { flex: 1; block-size: 36px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut); &[aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 0 var(--line2), 0 0 0 1px var(--line2); } }
+    }
+    .cp-body { grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+    .cp-tree { display: none; overflow-y: auto; overscroll-behavior: contain; .it { block-size: 44px; font-size: 14px; } }
+    .cp-narr { grid-column: 1; grid-row: 4; border-inline-start: 0; border-top: 1px solid var(--line2); display: block; .cp-steps { display: none; } .pl-say { display: flex; } .pl-ctl { order: 0; } .pl-ticks { border-bottom: 0; } .spd, .pl-keys { display: none; } }
+    .statusb { grid-row: 5; }
+    > .out { grid-row: 6; }
+    &[data-pane="files"] {
+      .cp-main, .cp-narr, .statusb { display: none; }
+      .cp-tree { display: block; border-inline-end: 0; }
+    }
+    &[data-pane="steps"] {
+      .cp-body { display: none; }
+      .cp-narr {
+        grid-row: 3 / 5; display: flex; border-top: 0; .pl-say { display: none; } .pl-ctl { padding-block-start: 4px; button { block-size: 44px; } }
+        .pl-ticks { border-bottom: 1px solid var(--line2); }
+        .cp-steps { display: block; li { min-block-size: 44px; } }
+      }
+    }
   }
 }
 

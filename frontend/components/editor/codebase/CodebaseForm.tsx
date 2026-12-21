@@ -47,6 +47,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const [problem, setProblem] = useState<string | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [palette, setPalette] = useState(false);
+  // On a narrow screen the popup shows one of Code, Files and Steps at a time.
+  const [pane, setPane] = useState<"code" | "files" | "steps">("code");
   // A folder or zip dropped on the explorer, already read, for the dialog to open at its review.
   const [dropped, setDropped] = useState<{ source: ImportSource; analysis: Analysis } | null>(null);
 
@@ -75,11 +77,10 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   useLayoutEffect(() => {
     if (expanded && slotRef.current && frameRef.current) growFrom(frameRef.current, slotRef.current.getBoundingClientRect());
   }, [expanded]);
-  useEffect(() => {
-    document.documentElement.classList.toggle("cp-expanded", expanded);
-    return () => document.documentElement.classList.remove("cp-expanded");
-  }, [expanded]);
-  const setExpanded = (on: boolean) => setCodebaseUi({ expanded: on });
+  const setExpanded = (on: boolean) => {
+    setPane("code");
+    setCodebaseUi({ expanded: on });
+  };
   // Escape collapses the popup from wherever the keyboard is (the editor beneath keeps focus), after the layers inside it: a menu, the palette, Replace, the import dialog.
   useEffect(() => {
     if (!expanded) return;
@@ -118,6 +119,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const open = (path: string) => {
     setTabs(openTabs.includes(path) ? openTabs : [...openTabs, path]);
     setCodebaseUi({ activePath: path });
+    setPane("code");
     reveal(path);
   };
 
@@ -291,6 +293,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
         <div
           ref={frameRef}
           className={`cpe cp${replacing ? " finding" : ""}${expanded ? " expanded" : ""}`}
+          data-pane={expanded ? pane : undefined}
           contentEditable={false}
           role={expanded ? "dialog" : undefined}
           aria-modal={expanded || undefined}
@@ -340,13 +343,20 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             <span className="cpe-acts">
               <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
               <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
-              <button type="button" className="k-btn xs ghost" aria-label={expanded ? "Collapse project editor" : "Expand project editor"} aria-pressed={expanded} data-tip={`${expanded ? "Collapse" : "Expand"} (${/Mac/.test(navigator.platform) ? "⌘⇧E" : "Ctrl+Shift+E"})`} onClick={() => setExpanded(!expanded)}>{expanded ? "Collapse" : "Expand"}</button>
+              <button type="button" className="k-btn xs ghost" aria-label={expanded ? "Collapse project editor" : "Expand project editor"} aria-pressed={expanded} data-tip={`${expanded ? "Collapse" : "Expand"} (${/Mac/.test(navigator.platform) ? "⌘⇧E" : "Ctrl+Shift+E"})`} onClick={() => setExpanded(!expanded)}>{expanded ? <><span className="wide">Collapse</span><span className="narrow">Done</span></> : "Expand"}</button>
               <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
                 const pos = getPos();
                 if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
               }}>⌫</button>
             </span>
           </div>
+          {expanded && (
+            <div className="cp-pseg" role="tablist" aria-label="Project view">
+              {(["code", "files", "steps"] as const).map((name) => (
+                <button key={name} type="button" role="tab" aria-selected={pane === name} onClick={() => setPane(name)}>{name === "code" ? "Code" : name === "files" ? "Files" : "Steps"}</button>
+              ))}
+            </div>
+          )}
           <div className="cp-body">
             {replacing && (
               <ReplacePanel

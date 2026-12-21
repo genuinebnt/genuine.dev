@@ -37,6 +37,8 @@ export interface ReaderState {
   readonly split: string | null;
   /** The block is open as the full-size popup. */
   readonly expanded: boolean;
+  /** On a narrow screen the popup shows one of its three parts at a time. */
+  readonly pane: "code" | "files" | "steps";
   /** The typeahead or the project search over the code, or `null`. */
   readonly overlay: "quickOpen" | "find" | null;
   /** Files opened lately, newest first. */
@@ -69,7 +71,8 @@ export type ReaderAction =
   | { type: "setView"; patch: Partial<ViewOptions> }
   | { type: "toggleSplit" }
   | { type: "openToSide"; path: string }
-  | { type: "setExpanded"; on: boolean };
+  | { type: "setExpanded"; on: boolean }
+  | { type: "setPane"; pane: ReaderState["pane"] };
 
 /** How many recently opened files quick open remembers. */
 const RECENT_LIMIT = 8;
@@ -103,6 +106,7 @@ export function initialState(input: {
     selection: null,
     split: null,
     expanded: false,
+    pane: "code",
     overlay: null,
     recent: input.active ? [input.active] : [],
   };
@@ -158,7 +162,7 @@ function stepBy(state: ReaderState, requested: number): ReaderState {
 export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
   switch (action.type) {
     case "openFile":
-      return { ...withFileOpen(state, action.path), sheet: false };
+      return { ...withFileOpen(state, action.path), sheet: false, pane: "code" };
     case "closeTab": {
       const at = state.open.indexOf(action.path);
       if (at === -1) return state;
@@ -255,7 +259,9 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       return { ...state, split: action.path, open: state.open.includes(action.path) ? state.open : [...state.open, action.path] };
     }
     case "setExpanded":
-      return state.expanded === action.on ? state : { ...state, expanded: action.on, overlay: null, sheet: false };
+      return state.expanded === action.on ? state : { ...state, expanded: action.on, pane: "code", overlay: null, sheet: false };
+    case "setPane":
+      return state.pane === action.pane ? state : { ...state, pane: action.pane };
   }
 }
 
