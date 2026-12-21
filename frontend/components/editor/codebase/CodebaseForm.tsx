@@ -348,13 +348,17 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               Readers can run it
             </button>
             <span className="cpe-acts">
+              <span className="cp-grp" role="group" aria-label="Tools">
               <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
               <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
+              </span>
+              <span className="cp-grp" role="group" aria-label="Size">
               <button type="button" className="k-btn xs ghost" aria-label={expanded ? "Collapse project editor" : "Expand project editor"} aria-pressed={expanded} data-tip={`${expanded ? "Collapse" : "Expand"} (${/Mac/.test(navigator.platform) ? "⌘⇧E" : "Ctrl+Shift+E"})`} onClick={() => setExpanded(!expanded)}>{expanded ? <><span className="wide">Collapse</span><span className="narrow">Done</span></> : "Expand"}</button>
               <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
                 const pos = getPos();
                 if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
               }}>⌫</button>
+              </span>
             </span>
           </div>
           {expanded && (
