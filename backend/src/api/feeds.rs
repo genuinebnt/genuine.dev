@@ -17,6 +17,8 @@ use crate::domain::{Document, Kind};
 use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::changes::PgDocumentChanges;
+use crate::infra::links::SlugIndex;
+use render::{MarkdownRenderer, Renderer};
 
 const CHANGELOG_FEED_ITEMS: i64 = 50;
 
@@ -99,13 +101,37 @@ async fn feed_settings(settings: &SharedSiteSettingsRepo) -> FeedSettings {
 }
 
 async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
-    content_repo
+    let posts = content_repo
         .list_published_posts()
         .await
         .unwrap_or_else(|err| {
             tracing::error!("could not load posts for feed, serving empty: {err}");
             Vec::new()
-        })
+        });
+    with_feed_bodies(posts)
+}
+
+/// A feed reader has none of the site's CSS or scripts, so a post that uses `:::` blocks goes out as its plain-Markdown
+/// fallback (a callout as a labelled quote, tabs as headings, a figure as its caption) rendered to HTML, never as the
+/// site's block markup. A post with no block keeps the HTML stored at save.
+fn with_feed_bodies(mut posts: Vec<Document>) -> Vec<Document> {
+    let index = SlugIndex::from_documents(posts.iter());
+    let renderer = MarkdownRenderer::new();
+    for post in &mut posts {
+        if uses_directives(&post.body_markdown) {
+            let plain = render::fallback::plain_markdown(&post.body_markdown);
+            post.body_html = renderer.render(&plain, &index).html;
+        }
+    }
+    posts
+}
+
+/// True when some line opens a `:::` block (a fence inside a code block does not count, but a rare false positive only
+/// costs one extra render).
+fn uses_directives(markdown: &str) -> bool {
+    markdown
+        .lines()
+        .any(|line| line.trim_start().starts_with(":::"))
 }
 
 /// Where a feed item links: a TIL has its own address, everything else is a post.
@@ -581,6 +607,45 @@ mod tests {
         assert!(feed.contains("<title>Pin &lt;and&gt; Unpin</title>"));
         assert_eq!(feed.matches("<updated>").count(), 2, "feed plus its entry");
         assert!(feed.contains("/topics/rust.atom"));
+    }
+
+    fn post_with(body_markdown: &str, body_html: &str) -> Document {
+        Document {
+            id: uuid::Uuid::nil(),
+            slug: "locks".to_owned(),
+            kind: Kind::Post,
+            title: "Locks".to_owned(),
+            summary: None,
+            body_markdown: body_markdown.to_owned(),
+            body_html: body_html.to_owned(),
+            reading_min: 1,
+            lifecycle: crate::domain::Lifecycle::Published {
+                at: time::OffsetDateTime::UNIX_EPOCH,
+            },
+            cover_image: None,
+            series: None,
+            metadata: json!({}),
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
+        }
+    }
+
+    #[test]
+    fn a_post_with_blocks_goes_to_feeds_as_its_plain_fallback_and_one_without_keeps_its_stored_html()
+     {
+        let posts = with_feed_bodies(vec![
+            post_with(
+                ":::callout warn \"Heads up\"\nCheck the lock.\n:::",
+                "<div class=\"callout callout-warn\">site markup</div>",
+            ),
+            post_with("Just a paragraph.", "<p>stored</p>"),
+        ]);
+        assert!(
+            posts[0].body_html.contains("<blockquote>") && posts[0].body_html.contains("Heads up")
+        );
+        assert!(
+            !posts[0].body_html.contains("callout") && !posts[0].body_html.contains("site markup")
+        );
+        assert_eq!(posts[1].body_html, "<p>stored</p>");
     }
 
     #[test]

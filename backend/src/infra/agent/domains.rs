@@ -918,6 +918,7 @@ mod tests {
                 "docs.replace_text",
                 "docs.set_social",
                 "docs.set_status",
+                "editor.describe_directive",
                 "editor.run_tool",
                 "github.sync",
                 "glossary.add",
@@ -982,7 +983,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 62);
+        assert_eq!(registered(&admin).len(), 63);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

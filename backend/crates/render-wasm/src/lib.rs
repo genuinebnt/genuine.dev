@@ -242,6 +242,17 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
     }
 }
 
+/// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
+/// (`render::fallback`).
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn plain_markdown(pointer: *mut u8, len: usize, capacity: usize) {
+    let markdown = unsafe { take_input(pointer, len, capacity) };
+    write_bytes(render::fallback::plain_markdown(&markdown).into_bytes());
+}
+
 fn write_json<T: Serialize + ?Sized>(value: &T) {
     write_bytes(serde_json::to_vec(value).unwrap_or_default());
 }

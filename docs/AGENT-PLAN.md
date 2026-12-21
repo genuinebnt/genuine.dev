@@ -927,8 +927,9 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 
 - [ ] P1 **Directive registry** in `backend/crates/render` as data; renderer dispatch reads it; the existing `match` is deleted, not kept beside it
 - [ ] P1 Codec and diagnostics read the same registry (required args, allowed children, nesting depth)
-- [ ] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift
+- [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-203: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
 - [ ] P3 Slash menu generated from the registry (no hand-written list)
+  - *2026-12-21 partial, not ticked (lane H):* the Insert and slash menus write the registry's examples and list any content directive without a drawn entry; icons and groups are still a hand list.
 - [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry
 
 ### 34.0.1 Adding a directive: one entry, and the agent supports it
@@ -983,6 +984,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted
 - [ ] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name
 - [ ] P1 Generated `directives.json` and the compile-time directive index for the prompt (fixed order); `describe_directive` tool
+  - *2026-12-21 partial, not ticked (lane H):* `directives.generated.json` and the `editor.describe_directive` assistant tool are built; the prompt still carries the full reference block per directive (`prompt_reference`), not one line each.
 - [ ] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request
 - [ ] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry
 - [ ] P3 Pull-request template and `CLAUDE.md` gain the definition of done above
@@ -1033,6 +1035,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] (partial 2026-12-20: the Checks tab and publish dialog already aggregate structure, links, alt, headings, directive diagnostics; added repeated words and a reading grade, local; update 2026-12-20: AI tab chip "Review before publish" ranks every check with its area and Go to, and opens the publish dialog; works without a model; update 2026-12-20: a local claim pass (a figure or an absolute with no link in the block is a note); NOT yet code results or the claim index) P1 W7 Deterministic checks aggregator; P4 LLM reviewer for transitions and flow; report feeds the publish dialog
 - [ ] P3 W8 Four channel templates with validators (length, links); Outputs panel; registry fallbacks to plain Markdown for Dev.to
 - [ ] P1 W9 `propose_block` schema generated from the registry; P3 structured-output mode where the provider supports it
+  - *2026-12-21 partial, not ticked (lane H):* `catalogue::block_schema` (a `oneOf` with each directive's own arguments) and `block_markdown` (refuses an invented argument or a block that does not close) are built and tested; no model route asks for the structured form yet.
   - *2026-12-18 partial, not ticked:* `render::catalogue` (one entry per directive with syntax and a rendering example, drift-tested against the renderer's `match`) now generates the prompt reference and the editor's Make-block list. All 19 content directives came back valid first try from a plain description in a live Gemini run. No JSON schema or structured output yet, and the renderer does not dispatch from the catalogue.
 - [ ] P3 W10 Candidate rules, confirm step, "never suggest this" memory, limit of three
 - [ ] P1 W11 Linter as proposal verifier with deterministic repairs and three-round model repair; P3 editor-wide "Fix directives" (partial 2026-12-20: `render::lint` sorts every renderer problem as mend, assist or yours; misspelt names and fences that never close are mended by rule, one or all ("Fix N" in the Checks tab, one undo step); "Repair" sends the block to the composer, which re-renders up to three rounds and shows a card; nesting deeper than 3 is reported and left. Missing arguments are only repaired by the model; the linter does not yet run on the editor-wide result of every proposal)
@@ -1044,7 +1047,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W16 Cleaner (quick-xml style parse, token mapping, semantic ids, targets list), sanitizer shared with W14
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
-- [ ] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today
+- [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-203: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
   - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fixes.

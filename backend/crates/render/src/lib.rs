@@ -9,6 +9,7 @@ mod codebase;
 mod comment;
 pub mod directive;
 pub mod editor;
+pub mod fallback;
 mod highlight;
 mod html;
 pub mod lint;
