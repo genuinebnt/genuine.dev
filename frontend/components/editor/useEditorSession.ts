@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useEditor, type JSONContent } from "@tiptap/react";
+import { useEditor } from "@tiptap/react";
 import {
   adminAiCompose,
   adminChangeLifecycle,
@@ -531,16 +531,6 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
-  /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
-  const inlineFrom = useCallback(
-    (answer: string): JSONContent[] => {
-      const blocks = renderer.parse(answer).content ?? [];
-      const first = blocks[0];
-      return first?.type === "paragraph" ? (first.content ?? []) : [{ type: "text", text: answer }];
-    },
-    [renderer],
-  );
-
   /** Asks the AI tab's conversation; `shown` is what the thread shows for a long prompt. */
   const sendChat = useCallback(
     async (message: string, shown: string = message) => {
@@ -663,7 +653,6 @@ export function useEditorSession(initial: EditDoc) {
     toolCard,
     showToolCard,
     aiFailed,
-    inlineFrom,
     chat,
     chatBusy,
     sendChat,

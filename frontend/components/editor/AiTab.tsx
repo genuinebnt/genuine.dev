@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
+import { CHAT_PROMPTS } from "../../lib/editor/tools";
 import { continueWriting, draftSummary } from "./aiTasks";
 import { DefineCard } from "./DefineCard";
 import { LinksCard } from "./LinksCard";
@@ -143,30 +144,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
   const CHIPS: { label: string; go: () => void; tone?: string; /** Needs no model: it reads the checks already run. */ local?: boolean }[] = [
     { label: "Suggest 3 titles", go: suggestTitles, tone: "var(--vio)" },
     { label: "Write the summary", go: writeSummary },
-    {
-      label: "Posts to link",
-      go: () =>
-        void sendChat(
-          "Which of my other posts and wiki pages should this draft link to, and where? Name each page and the sentence it belongs after.",
-          "Posts to link",
-        ),
-    },
-    {
-      label: "Check the code claims",
-      go: () =>
-        void sendChat(
-          "Check the technical claims and the code in this draft. List anything wrong or misleading, quoting the sentence or line, and say what is right instead.",
-          "Check the code claims",
-        ),
-    },
-    {
-      label: "Suggest an outline",
-      go: () =>
-        void sendChat(
-          "Suggest an outline for this draft: the headings in order, each with one line on what it should cover. Point out sections that are missing or out of order.",
-          "Suggest an outline",
-        ),
-    },
+    ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
     { label: "Tighten section", go: tightenSection },
     { label: "Continue writing", go: continueFromCursor },
     { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },

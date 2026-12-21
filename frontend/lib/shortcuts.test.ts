@@ -56,6 +56,13 @@ describe("shortcutGroupsFor", () => {
     expect(titles("/admin/edit/some-post", true)[0]).toBe("In the editor");
   });
 
+  it("lists the Calendar's keys first for the owner, and none of the global ones twice", () => {
+    expect(titles("/admin/calendar", true)[0]).toBe("On the Calendar");
+    const keys = shortcutGroupsFor("/admin/calendar", true).find((g) => g.title === "On the Calendar")?.rows.flatMap((r) => r.keys) ?? [];
+    expect(keys).not.toContain("T");
+    expect(keys).not.toContain("N");
+  });
+
   it("leaves reading keys off pages that are not read", () => {
     expect(titles("/series")).not.toContain("Reading a post");
   });

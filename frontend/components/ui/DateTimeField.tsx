@@ -9,16 +9,18 @@ import { useFloatingMenu } from "./useFloatingMenu";
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 interface DateTimeFieldProps {
-  /** Local `YYYY-MM-DDTHH:mm`, or "" for none. */
+  /** Local `YYYY-MM-DDTHH:mm`, or "" for none; just `YYYY-MM-DD` with `dateOnly`. */
   value: string;
   onChange: (value: string) => void;
   ariaLabel: string;
   className?: string;
   autoFocus?: boolean;
+  /** A day without a time (a due date): the picker has no time field and the value is `YYYY-MM-DD`. */
+  dateOnly?: boolean;
 }
 
 /** Replaces the browser date-and-time input: a month grid with arrow-key navigation and a typed time. */
-export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus }: DateTimeFieldProps) {
+export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus, dateOnly = false }: DateTimeFieldProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -47,7 +49,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
     setOpen(true);
   };
 
-  const pickDate = (iso: string) => onChange(joinLocalInput(iso, time));
+  const pickDate = (iso: string) => onChange(dateOnly ? iso : joinLocalInput(iso, time));
   const commitTime = (text: string) => {
     const parsed = parseTime(text);
     if (!parsed) return setTimeDraft(time);
@@ -139,6 +141,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
               })}
             </div>
             <div className="k-cal-foot">
+              {!dateOnly && (
               <label>
                 <span className="k-lab">Time</span>
                 <input
@@ -163,6 +166,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
                   }}
                 />
               </label>
+              )}
               <button type="button" className="k-btn xs" onClick={() => setCursor(today.iso)}>
                 Today
               </button>
