@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A real Topics index, and the topic chip row first on a phone (board 44, M464–M469; L-18, L-8)
+- `/topics` is now a page of cards, one per topic: colour, description, posts, series and reading time, three top tags, "n of m read", the newest post and a read bar. Sort by Most posts, Newest or A–Z, kept in `?sort=`. It used to redirect to the biggest topic; old `/tags/…` links still land on their topic.
+- On a topic page the chip row of all topics now lists every topic with the current one selected, and on a phone it is the first thing under the header, one line that scrolls sideways (dot and count, as board 42 draws the chips).
+- Dates on topic pages already stay on one line and series parts already read "Part n · Title" (M35).
+## 2026-12-21 — Code project workbench, lane 2: explorer editing in the editor popup (board CodebaseWorkbench §3)
+- The editor's explorer gets "+ Folder" beside "+ File", a right-click menu on every row (Rename F2, New file here, New folder here, Make/clear entry file, Delete) and the reader's filter field from six files (`/` from a row focuses it, Esc clears, "No file matches"). Rename, move by drag and delete were already there and still follow tabs and steps through the existing commands.
+- The popup's explorer edge can be dragged or moved with the arrow keys (160–480px) and is remembered in this browser; the drop target now reads as a boxed folder with a bar on the files beside it.
+- A tab shows the amber dot for a file that is new or changed since the editor opened.
 ## 2026-12-21 — Status label pill (board 42, M456) and no header counter at zero (owner "change")
 - `StatusLabel` (`.k-status`) is the tinted pill with a dot from board 42 section 8, in the state colour (`--sc`), in the Library table, series, Home and the jobs tray alike; Live's dot breathes on `--dur-pulse` (new token) and is still under Reduce motion. The per-page overrides of its size and the Home cards' topic-colour override are deleted.
 - The header counters ("scheduled", "drafts", "new this week") are not drawn at zero.
