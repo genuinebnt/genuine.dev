@@ -27,6 +27,13 @@ const RUN_MEMORY_RESERVE: usize = 512 * 1024;
 /// How long an ended run's frames stay readable, for a watcher that reconnects just after the end.
 const KEEP_ENDED: Duration = Duration::from_secs(120);
 
+/// Keeps what running tools said, so the trace of a run is still there after its live stream has gone (plan §53).
+pub trait FrameLog: Send + Sync {
+    /// Notes a `progress`, `partial` or `heartbeat` frame of `run`. Called from the driver, so it must not wait: a host that
+    /// writes to a database hands the frame to a task and drops it when that task is behind.
+    fn record(&self, run: RunId, frame: &Frame);
+}
+
 /// Why an outside event could not be delivered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum DeliverError {
@@ -220,6 +227,8 @@ pub struct Hub {
     start_delays: Arc<[Recent; 4]>,
     /// Where a refused launch may wait for room, when the host set one up.
     room: Option<Arc<WaitingRoom>>,
+    /// Where what tools said is kept, when the host set one up.
+    frame_log: Option<Arc<dyn FrameLog>>,
 }
 
 /// Where a launch that was refused for lack of room may wait, so a short burst of visitors queues instead of being turned away.
@@ -291,7 +300,15 @@ impl Hub {
             memory: Arc::default(),
             start_delays: Arc::new(std::array::from_fn(|_| Recent::new())),
             room: None,
+            frame_log: None,
         }
+    }
+
+    /// The same hub, keeping what running tools say (`progress`, `partial` and changed `heartbeat` frames) in `log`.
+    #[must_use]
+    pub fn with_frame_log(mut self, log: Arc<dyn FrameLog>) -> Self {
+        self.frame_log = Some(log);
+        self
     }
 
     /// The same hub, with a line where a launch refused for lack of room waits its turn: at most `depth` launches wait, each
@@ -617,6 +634,8 @@ impl Hub {
             launched: Some(launched),
             start_delays: self.start_delays.clone(),
             class,
+            log: self.frame_log.clone().map(|log| (log, id)),
+            last_said: HashMap::new(),
         };
         shared.push(Frame::Started {
             run: id,
@@ -684,6 +703,47 @@ struct FrameSink {
     launched: Option<Instant>,
     start_delays: Arc<[Recent; 4]>,
     class: Class,
+    /// Where tool frames are kept, and whose run this is.
+    log: Option<(Arc<dyn FrameLog>, RunId)>,
+    /// What each running call last said, so a heartbeat that only repeats it is not kept again.
+    last_said: HashMap<CallId, Heard>,
+}
+
+/// What a call said: its note and how far along it is.
+type Heard = (Option<String>, Option<u32>, Option<u32>);
+
+impl FrameSink {
+    /// Keeps a tool frame in the log, unless it is a heartbeat that repeats the last thing the call said.
+    fn keep(&mut self, frame: &Frame) {
+        let Some((log, run)) = &self.log else {
+            return;
+        };
+        match frame {
+            Frame::Progress {
+                call,
+                note,
+                done,
+                total,
+            } => {
+                self.last_said
+                    .insert(call.clone(), (Some(note.clone()), *done, *total));
+            }
+            Frame::Heartbeat {
+                call,
+                note,
+                done,
+                total,
+            } => {
+                let said = (note.clone(), *done, *total);
+                if self.last_said.get(call) == Some(&said) {
+                    return;
+                }
+                self.last_said.insert(call.clone(), said);
+            }
+            _ => {}
+        }
+        log.record(*run, frame);
+    }
 }
 
 impl ChunkSink for FrameSink {
@@ -700,22 +760,27 @@ impl ChunkSink for FrameSink {
     }
 
     fn progress(&mut self, call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {
-        self.shared.push(Frame::Progress {
+        let frame = Frame::Progress {
             call: call.clone(),
             note: note.to_owned(),
             done,
             total,
-        });
+        };
+        self.keep(&frame);
+        self.shared.push(frame);
     }
 
     fn partial(&mut self, call: &CallId, content: &serde_json::Value) {
-        self.shared.push(Frame::Partial {
+        let frame = Frame::Partial {
             call: call.clone(),
             content: content.clone(),
-        });
+        };
+        self.keep(&frame);
+        self.shared.push(frame);
     }
 
     fn tool_done(&mut self, call: &CallId, ok: bool, ms: u64) {
+        self.last_said.remove(call);
         self.shared.push(Frame::ToolDone {
             call: call.clone(),
             ok,
@@ -730,12 +795,14 @@ impl ChunkSink for FrameSink {
         done: Option<u32>,
         total: Option<u32>,
     ) {
-        self.shared.push(Frame::Heartbeat {
+        let frame = Frame::Heartbeat {
             call: call.clone(),
             note: note.map(str::to_owned),
             done,
             total,
-        });
+        };
+        self.keep(&frame);
+        self.shared.push(frame);
     }
 
     fn effect(&mut self, effect: &Effect) {

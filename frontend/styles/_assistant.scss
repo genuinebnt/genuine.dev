@@ -654,3 +654,17 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-tr .msg.ai.waiting { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 60%; }
 .ag-tr .msg.ai.waiting .what { font: 500 11.5px var(--mono); color: var(--dim); }
 .ag-tr .msg.ai.waiting .skel { grid-column: 1 / -1; }
+
+/* A run that has gone quiet: what the owner may do, then what the owner added to it (board 22d). */
+.ag-run .choices { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.ag-run .said { display: grid; gap: 2px; padding: 0 12px 9px; font: 500 11.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+.ag-run .st .note { font-style: normal; color: var(--dim); }
+
+/* The launcher shows what the run is doing without opening the panel: a ring that grows and fades while it works (compositor
+   properties only), a still warning ring when it has gone quiet, a still violet ring when it needs the owner. */
+.hd-ib.ag-ask { position: relative; }
+.hd-ib.ag-ask.ring-working::after, .hd-ib.ag-ask.ring-stalled::after, .hd-ib.ag-ask.ring-needs::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid var(--vio); pointer-events: none; }
+.hd-ib.ag-ask.ring-working::after { animation: ag-ring var(--dur-pulse) var(--ease) infinite; }
+.hd-ib.ag-ask.ring-stalled::after { border-color: var(--warn); }
+@keyframes ag-ring { from { transform: scale(0.92); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hd-ib.ag-ask.ring-working::after { animation: none; opacity: 0.6; } }

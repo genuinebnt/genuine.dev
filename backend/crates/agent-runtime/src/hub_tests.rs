@@ -904,3 +904,70 @@ async fn without_a_waiting_room_a_refused_launch_is_refused_at_once() {
 
     assert_eq!(result, Err(refused()));
 }
+
+/// Notes what it is given, in order.
+#[derive(Default)]
+struct Recording(std::sync::Mutex<Vec<Frame>>);
+
+impl FrameLog for Recording {
+    fn record(&self, _run: RunId, frame: &Frame) {
+        self.0.lock().expect("lock").push(frame.clone());
+    }
+}
+
+fn sink_logging_to(log: Arc<Recording>) -> FrameSink {
+    FrameSink {
+        shared: Arc::new(Shared::new(Arc::default())),
+        launched: None,
+        start_delays: Arc::new(std::array::from_fn(|_| crate::capacity::Recent::new())),
+        class: Class::Interactive,
+        log: Some((log, id(1))),
+        last_said: HashMap::new(),
+    }
+}
+
+#[test]
+fn a_heartbeat_is_kept_only_when_it_says_something_new() {
+    let log = Arc::new(Recording::default());
+    let mut sink = sink_logging_to(log.clone());
+    let call = CallId::new("c1").expect("id");
+
+    sink.progress(&call, "reading posts", Some(1), Some(4));
+    sink.heartbeat(&call, Some("reading posts"), Some(1), Some(4));
+    sink.heartbeat(&call, Some("reading posts"), Some(1), Some(4));
+    sink.progress(&call, "reading posts", Some(2), Some(4));
+    sink.heartbeat(&call, Some("reading posts"), Some(2), Some(4));
+    sink.heartbeat(&call, Some("reading posts"), Some(3), Some(4));
+
+    let kept: Vec<&str> = log
+        .0
+        .lock()
+        .expect("lock")
+        .iter()
+        .map(|frame| match frame {
+            Frame::Progress { .. } => "progress",
+            Frame::Heartbeat { .. } => "heartbeat",
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(kept, ["progress", "progress", "heartbeat"]);
+}
+
+#[test]
+fn a_partial_result_is_kept_and_the_stream_still_gets_every_heartbeat() {
+    let log = Arc::new(Recording::default());
+    let mut sink = sink_logging_to(log.clone());
+    let call = CallId::new("c1").expect("id");
+
+    sink.partial(&call, &json!({ "found": 2 }));
+    sink.heartbeat(&call, None, None, None);
+    sink.heartbeat(&call, None, None, None);
+
+    assert_eq!(
+        log.0.lock().expect("lock").len(),
+        2,
+        "the partial and the first heartbeat; the repeat is not kept"
+    );
+    let live = sink.shared.feed().frames.len();
+    assert_eq!(live, 3, "the live stream is not thinned");
+}

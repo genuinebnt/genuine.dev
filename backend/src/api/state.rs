@@ -7,10 +7,11 @@ use axum::extract::FromRef;
 use sqlx::PgPool;
 
 use agent_runtime::capacity::Capacity;
-use agent_runtime::hub::Hub as AgentHub;
+use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::frame_log::PgFrameLog;
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::analytics_live::LiveHub;
@@ -108,6 +109,7 @@ impl AppState {
                 .expect("the built-in agent contracts are accepted"),
         );
         let decisions = agent_domains.governor().decisions().clone();
+        let frame_log: Arc<dyn FrameLog> = Arc::new(PgFrameLog::spawn(pool.clone()));
         Self {
             pool,
             notifications: NotificationHub::new(),
@@ -125,7 +127,8 @@ impl AppState {
             github_publisher,
             deploy_agent: DeployAgentClient::from_env(),
             deploy_dispatch: GithubDeployTrigger::from_env(),
-            agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone()),
+            agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone())
+                .with_frame_log(frame_log.clone()),
             guest_hub: GuestHub(
                 AgentHub::with_capacity(
                     Capacity {
@@ -134,11 +137,8 @@ impl AppState {
                     },
                     decisions,
                 )
-                .with_waiting_room(
-                    GUEST_QUEUE_DEPTH,
-                    GUEST_QUEUE_PATIENCE,
-                    GUEST_QUEUE_POLL,
-                ),
+                .with_waiting_room(GUEST_QUEUE_DEPTH, GUEST_QUEUE_PATIENCE, GUEST_QUEUE_POLL)
+                .with_frame_log(frame_log),
             ),
             agent_domains,
             stall_monitor: StallMonitor::spawn(),

@@ -58,6 +58,7 @@ const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
+const FRAMES: &str = "/admin/agent/runs/{id}/frames";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
@@ -108,6 +109,7 @@ pub fn routes() -> Router<AppState> {
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
+        .route(FRAMES, get(run_frames))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
@@ -558,6 +560,20 @@ pub async fn events(
         .watch(RunId(run), query.after)
         .ok_or(ApiError::NotFound)?;
     Ok(frame_stream(watch))
+}
+
+/// What a run's tools said while it ran (progress, partial results, changed heartbeats), for a trace read after the live
+/// stream has gone.
+pub async fn run_frames(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(run): Path<Uuid>,
+) -> Result<Json<Vec<crate::infra::agent::frame_log::KeptFrame>>, ApiError> {
+    Ok(Json(
+        crate::infra::agent::frame_log::of_run(&pool, RunId(run))
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
 }
 
 #[derive(Deserialize)]
@@ -1864,6 +1880,7 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, FRAMES),
             (Method::GET, SKILLS),
             (Method::POST, PACKS_RELOAD),
             (Method::GET, SKILL_EXPORT),

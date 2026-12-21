@@ -37,11 +37,20 @@ export type RunView = {
   contractMismatch?: boolean;
   /** The owner marked the answer wrong, with what they said was wrong (empty when nothing). Absent when it stands. */
   flag?: string;
+  /** What the owner added while the run was going; the run takes each at its next step. */
+  steered?: string[];
 };
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
-export type Action = Frame | { t: "answered"; call: string } | { t: "connection_lost" } | { t: "flagged"; note: string | null };
+export type Action =
+  | Frame
+  | { t: "answered"; call: string }
+  | { t: "connection_lost" }
+  | { t: "flagged"; note: string | null }
+  | { t: "steered"; text: string }
+  /** The owner chose to wait longer: a new view, so the silence is counted from now. */
+  | { t: "keep_waiting" };
 
 const MODEL_FAILURES: Record<string, string> = {
   timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
@@ -138,6 +147,10 @@ export function reduce(view: RunView, action: Action): RunView {
       };
     case "flagged":
       return { ...view, flag: action.note ?? undefined };
+    case "steered":
+      return { ...view, steered: [...(view.steered ?? []), action.text] };
+    case "keep_waiting":
+      return { ...view };
     case "answered":
       return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
     case "finished":
