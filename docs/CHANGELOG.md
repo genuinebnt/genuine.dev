@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Editor tools: Clarity pass, Style pass, Consistency, Define this term, Transition (lane F, AGENT-PLAN §64.3, §65.2 G2)
+- Clarity pass and the whole-post Style pass: local rules flag long sentences, passive chains, undefined acronyms and jargon (`lib/editor/clarity.ts`, `styleChecks.ts`); one structured request carries only the flagged paragraphs; `lib/editor/flaggedPass.ts` rejects an answer that loses a number, a code span or a link target (or grows past 2.5x) and the rest appear as W1 block diffs. The toast says grade before and after, facts kept and how many were rejected.
+- Consistency is deterministic (no model): the same thing written two ways becomes small diffs, the glossary spelling wins.
+- Define this term looks the glossary up first (`lib/editor/glossaryTerms.ts`); an existing entry is shown with "Open the entry" and "Insert it as an aside", a new term gets a model definition with "Add to the glossary". Transition writes the bridge when the caret is in, or a selection reaches, a heading (`lib/editor/sections.ts`).
+- The Harper ignore list moved to `lib/editor/ignoredIssues.ts` so Harper, the style checks and the passes share one list.
+- The assistant's `editor.run_tool` no longer takes a whole-post shortcut for tools that need a quote.
+- Board `EditorAssist.dc.html` gains four sections: "Editor · title and hook lab", "Document · share preview", "Editor · tool results" and "Settings · AI · voice, and Checks · missing arguments". Their code lands in the next lane F changes.
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.

@@ -10,6 +10,7 @@ import { MAX_REWRITE_BLOCKS } from "../../lib/editor/rewriteTargets";
 import { findStyleIssues } from "../../lib/editor/styleChecks";
 import { disabledStyleRules } from "../../lib/editor/styleSettings";
 import { glossaryTerms } from "../../lib/editor/glossaryTerms";
+import { inlineAnswer } from "./aiTasks";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
@@ -83,14 +84,20 @@ async function runFlaggedPass(
   const now = editor.state.doc;
   const original = (block: FlaggedBlock) => doc.textBetween(block.from, block.to);
   const current = proposals.filter(({ block }) => block.to <= now.content.size && now.textBetween(block.from, block.to) === original(block));
-  const rewrites: Rewrite[] = current.map(({ block, text }) => createRewrite(now, { from: block.from, to: block.to, content: session.inlineFrom(text), kind: pass.label }));
+  const rewrites: Rewrite[] = [];
+  let unshown = 0;
+  for (const { block, text } of current) {
+    const content = inlineAnswer(session, text);
+    if (typeof content === "string") unshown += 1;
+    else rewrites.push(createRewrite(now, { from: block.from, to: block.to, content, kind: pass.label }));
+  }
   const replacements = new Map(rewrites.map((rewrite) => [rewrite.from, rewrite.text]));
   if (rewrites.length > 0) editor.commands.showRewrites(rewrites);
   session.notify({
     icon: rewrites.length > 0 ? "✦" : "✓",
     tone: rewrites.length > 0 ? "var(--vio)" : "var(--dim)",
     text: rewrites.length > 0 ? `${pass.label} · ${rewrites.length} ${rewrites.length === 1 ? "fix" : "fixes"}` : `${pass.label}: nothing to change`,
-    detail: summarise({ before: gradeWith(now), after: gradeWith(now, replacements), rejected: rejections.length, skipped: proposals.length - current.length }),
+    detail: summarise({ before: gradeWith(now), after: gradeWith(now, replacements), rejected: rejections.length + unshown, skipped: proposals.length - current.length }),
   });
 }
 

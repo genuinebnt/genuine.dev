@@ -240,13 +240,13 @@ const NEIGHBOUR_CHARS = 600;
 const PARALLEL_BLOCKS = 3;
 
 /** Why a proposal was not shown: the answer is more than text for the block, or the renderer's linter found a broken directive in it. */
-type Unshown = "structural" | "broken";
+export type Unshown = "structural" | "broken";
 
 /**
  * The inline content of an answer that can replace text inside one block: a single paragraph (or heading). Anything
  * longer or of another shape would lose words on Accept, so it is reported instead of being cut down.
  */
-function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
+export function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
   const blocks = session.renderer.parse(answer).content ?? [];
   const only = blocks.length === 1 ? blocks[0] : null;
   if (!only || (only.type !== "paragraph" && only.type !== "heading")) return blocks.length === 0 ? [{ type: "text", text: answer }] : "structural";
