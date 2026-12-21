@@ -686,6 +686,9 @@ export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await 
 
 export const adminApproveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}/approve`, { method: "POST" });
 
+/** Answers a note in public under it; an empty reply takes the answer back. */
+export const adminReplyGuestbookNote = (id: string, reply: string) => authed(`/api/admin/guestbook/${id}/reply`, { method: "PUT", body: JSON.stringify({ reply }) });
+
 export const adminRemoveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}`, { method: "DELETE" });
 
 export type PublishMode = "articles-and-code" | "code-only" | "articles-only";

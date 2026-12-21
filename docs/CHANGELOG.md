@@ -32,6 +32,12 @@ code changes both go here so the history is complete.
 - Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
 - Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
+
+## 2026-12-21 — Refresh lane F, part 17: board 31 first batch (M251, M252, M254, M255; ADR-172)
+- 404: the "Search the site" field (Enter opens Discover with the question) sits above the close matches, which are now captioned "Close matches for /path"; the old Search button is gone. The 500 page links to "Site status →".
+- TIL: a search field and a chip per topic that has notes (shown when more than one does); a note that a published post links to with `[[slug]]` shows "Grew into a post →" to that post.
+- Guestbook: you can reply under a shown note from the guestbook screen ("Use as reply" takes the AI draft into the box); visitors see the reply under the note, drawn as on board 31. Migration 0096.
+
 ## 2026-12-21 — Calendar extras, part 2: week with hours, drag feedback, quick add, hover preview, checks, list search (board 32; ADR-167)
 - Week view is a time grid (M329): seven columns from 07:00 to 20:00, the readers' best slots as green bands with their lift, posts as time blocks (overlapping ones side by side), ideas and due drafts in an all-day row, a line for now. A scheduled block drags up, down and across days, snapping to 15 minutes; Up/Down move a focused block by 15 minutes (Shift an hour), Left/Right by a day. The old tall one-row week is removed.
 - Drag feedback (M328): the pointer shows the time and the slot's lift before you let go, in the week ("Thu 10:00 · best slot +18%", amber "Already past" where a drop is refused) and on the target day in the month ("10:00 · +18%"). Undo stays on the toast.
