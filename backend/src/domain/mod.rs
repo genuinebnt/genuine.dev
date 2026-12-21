@@ -56,6 +56,7 @@ pub mod site_notice;
 pub mod site_reading;
 mod slug;
 mod social;
+pub mod start_post;
 mod tag_cleanup;
 mod text_diff;
 mod theme;

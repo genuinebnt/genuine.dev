@@ -1,0 +1,222 @@
+/**
+ * The state of the "Start a post" flow (docs/AGENT-PLAN.md §68.1) as one reducer, so every way of moving (a button, Back,
+ * Skip, a reload) agrees on the rules. The five steps are the ones on the progress strip; a skipped step shows as a dash and
+ * is never a failure. The state is plain JSON, kept per draft in this browser, so a reload keeps the place.
+ */
+import { isPostKind, type PostKindId } from "./recipes";
+
+export const STEPS = ["kind", "promise", "material", "outline", "draft"] as const;
+export type Step = (typeof STEPS)[number];
+
+export type Way = "material" | "interview";
+
+/** Something the owner gave: a paste, or the answer to an interview question (then `question` is set). */
+export type Piece = { id: string; question?: string; text: string };
+
+export type Fact = { id: string; class: string; text: string; source: string; quote: string; line: number };
+
+/** One interview turn. `later` marks a question to come back to; a skipped or later turn has no answer. */
+export type Turn = { question: string; answer: string | null; later: boolean };
+
+export type SectionPlan = { title: string; factIds: string[] };
+export type Shape = { name: string; sections: SectionPlan[]; leavesOut: string };
+
+/** A drafted section waiting for Accept, with what the checks found. */
+export type Proposal = { markdown: string; sources: string[]; todos: string[]; refused: { text: string; why: string }[] };
+
+export type SectionState = "todo" | "proposed" | "accepted" | "skipped";
+
+export type FlowState = {
+  v: 1;
+  /** False after Esc: the flow is left but everything given is kept. */
+  active: boolean;
+  step: Step;
+  skipped: Step[];
+  kind: PostKindId | null;
+  promise: string;
+  way: Way | null;
+  pieces: Piece[];
+  turns: Turn[];
+  facts: Fact[];
+  /** Facts the owner struck, by `source:quote`, so a new facts run keeps them struck. */
+  struck: string[];
+  gaps: string[];
+  shapes: Shape[];
+  /** The shape in use: a pick from `shapes`, or a mix of sections taken from several. */
+  outline: SectionPlan[] | null;
+  /** One per outline section. */
+  sectionStates: SectionState[];
+  proposal: { index: number; value: Proposal } | null;
+};
+
+export const INITIAL_FLOW: FlowState = {
+  v: 1,
+  active: false,
+  step: "kind",
+  skipped: [],
+  kind: null,
+  promise: "",
+  way: null,
+  pieces: [],
+  turns: [],
+  facts: [],
+  struck: [],
+  gaps: [],
+  shapes: [],
+  outline: null,
+  sectionStates: [],
+  proposal: null,
+};
+
+export type FlowAction =
+  | { type: "load"; state: FlowState }
+  | { type: "begin" }
+  | { type: "leave" }
+  | { type: "reset" }
+  | { type: "chooseKind"; kind: PostKindId }
+  | { type: "setPromise"; promise: string }
+  | { type: "goto"; step: Step }
+  | { type: "next" }
+  | { type: "skip" }
+  | { type: "back" }
+  | { type: "chooseWay"; way: Way }
+  | { type: "addPiece"; piece: Piece }
+  | { type: "askQuestion"; question: string }
+  | { type: "answer"; text: string }
+  | { type: "skipQuestion" }
+  | { type: "laterQuestion" }
+  | { type: "factsLoaded"; pieces: Piece[]; facts: Fact[]; gaps: string[] }
+  | { type: "strike"; key: string }
+  | { type: "restore"; key: string }
+  | { type: "shapesLoaded"; shapes: Shape[] }
+  | { type: "useOutline"; sections: SectionPlan[] }
+  | { type: "proposed"; index: number; value: Proposal }
+  | { type: "accept" }
+  | { type: "skipSection" }
+  | { type: "discardProposal" };
+
+export const factKey = (fact: Pick<Fact, "source" | "quote">): string => `${fact.source}:${fact.quote}`;
+
+export const liveFacts = (state: FlowState): Fact[] => state.facts.filter((fact) => !state.struck.includes(factKey(fact)));
+
+const stepAfter = (step: Step): Step => STEPS[Math.min(STEPS.indexOf(step) + 1, STEPS.length - 1)];
+const stepBefore = (step: Step): Step => STEPS[Math.max(STEPS.indexOf(step) - 1, 0)];
+
+/** The index of the first section still to do, or `null` when every section is accepted or skipped. */
+export function currentSection(state: FlowState): number | null {
+  const at = state.sectionStates.findIndex((section) => section === "todo" || section === "proposed");
+  return at < 0 ? null : at;
+}
+
+export function flowReducer(state: FlowState, action: FlowAction): FlowState {
+  switch (action.type) {
+    case "load":
+      return action.state;
+    case "begin":
+      return { ...state, active: true };
+    case "leave":
+      return { ...state, active: false };
+    case "reset":
+      return { ...INITIAL_FLOW, active: true };
+    case "chooseKind":
+      return { ...state, kind: action.kind };
+    case "setPromise":
+      return { ...state, promise: action.promise };
+    case "goto":
+      return { ...state, step: action.step };
+    case "next": {
+      const skipped = state.skipped.filter((step) => step !== state.step);
+      return { ...state, skipped, step: stepAfter(state.step) };
+    }
+    case "skip":
+      return { ...state, skipped: state.skipped.includes(state.step) ? state.skipped : [...state.skipped, state.step], step: stepAfter(state.step) };
+    case "back":
+      return { ...state, step: stepBefore(state.step) };
+    case "chooseWay":
+      return { ...state, way: action.way };
+    case "addPiece":
+      return { ...state, pieces: [...state.pieces, action.piece] };
+    case "askQuestion":
+      return { ...state, turns: [...state.turns, { question: action.question, answer: null, later: false }] };
+    case "answer": {
+      const index = state.turns.length - 1;
+      if (index < 0) return state;
+      const turns = state.turns.map((turn, at) => (at === index ? { ...turn, answer: action.text, later: false } : turn));
+      const piece: Piece = { id: `a${state.pieces.filter((each) => each.question !== undefined).length + 1}`, question: state.turns[index].question, text: action.text };
+      return { ...state, turns, pieces: [...state.pieces, piece] };
+    }
+    case "skipQuestion":
+      return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, answer: null, later: false } : turn)) };
+    case "laterQuestion":
+      return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, later: true } : turn)) };
+    case "factsLoaded":
+      return { ...state, pieces: action.pieces, facts: action.facts, gaps: action.gaps };
+    case "strike":
+      return { ...state, struck: state.struck.includes(action.key) ? state.struck : [...state.struck, action.key] };
+    case "restore":
+      return { ...state, struck: state.struck.filter((key) => key !== action.key) };
+    case "shapesLoaded":
+      return { ...state, shapes: action.shapes };
+    case "useOutline":
+      return { ...state, outline: action.sections, sectionStates: action.sections.map(() => "todo"), proposal: null, step: "draft", skipped: state.skipped.filter((step) => step !== "outline") };
+    case "proposed":
+      return { ...state, sectionStates: state.sectionStates.map((each, at) => (at === action.index ? "proposed" : each)), proposal: { index: action.index, value: action.value } };
+    case "accept":
+      return state.proposal ? { ...state, sectionStates: state.sectionStates.map((each, at) => (at === state.proposal!.index ? "accepted" : each)), proposal: null } : state;
+    case "skipSection": {
+      const at = currentSection(state);
+      return at === null ? state : { ...state, sectionStates: state.sectionStates.map((each, index) => (index === at ? "skipped" : each)), proposal: null };
+    }
+    case "discardProposal":
+      return state.proposal ? { ...state, sectionStates: state.sectionStates.map((each, at) => (at === state.proposal!.index ? "todo" : each)), proposal: null } : state;
+  }
+}
+
+export type StepStatus = "done" | "skipped" | "on" | "todo";
+
+/** The strip's five cells. Steps before the current one are done or skipped; the current one is on. */
+export function stepStatuses(state: FlowState): Record<Step, StepStatus> {
+  const here = STEPS.indexOf(state.step);
+  return Object.fromEntries(STEPS.map((step, at) => [step, at < here ? (state.skipped.includes(step) ? "skipped" : "done") : at === here ? "on" : "todo"])) as Record<Step, StepStatus>;
+}
+
+/** The interview's questions that were asked, answered or not, as the "question 6 of about 10" counter reads them. */
+export const questionsAsked = (state: FlowState): number => state.turns.length;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+
+/** Reads a stored state back, field by field: anything unrecognised falls back to the starting value, so a stale or edited value cannot break the editor. */
+export function parseFlow(raw: string | null): FlowState {
+  if (!raw) return INITIAL_FLOW;
+  let stored: unknown;
+  try {
+    stored = JSON.parse(raw);
+  } catch {
+    return INITIAL_FLOW;
+  }
+  if (!isRecord(stored) || stored.v !== 1) return INITIAL_FLOW;
+  const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+  const step = STEPS.find((each) => each === stored.step) ?? "kind";
+  const outline = Array.isArray(stored.outline) ? (stored.outline as SectionPlan[]) : null;
+  const sectionStates = list<SectionState>(stored.sectionStates);
+  return {
+    v: 1,
+    active: stored.active === true,
+    step,
+    skipped: list<Step>(stored.skipped).filter((each) => STEPS.includes(each)),
+    kind: isPostKind(stored.kind) ? stored.kind : null,
+    promise: typeof stored.promise === "string" ? stored.promise : "",
+    way: stored.way === "material" || stored.way === "interview" ? stored.way : null,
+    pieces: list<Piece>(stored.pieces),
+    turns: list<Turn>(stored.turns),
+    facts: list<Fact>(stored.facts),
+    struck: list<string>(stored.struck),
+    gaps: list<string>(stored.gaps),
+    shapes: list<Shape>(stored.shapes),
+    outline,
+    sectionStates: outline && sectionStates.length === outline.length ? sectionStates : outline ? outline.map(() => "todo") : [],
+    proposal: isRecord(stored.proposal) && typeof stored.proposal.index === "number" && isRecord(stored.proposal.value) ? (stored.proposal as FlowState["proposal"]) : null,
+  };
+}
+
+export const flowStorageKey = (tab: string): string => `start-post:${tab}`;

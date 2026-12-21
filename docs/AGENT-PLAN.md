@@ -694,7 +694,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Insights in context: analytics, editor list, graph, calendar, settings banners, ⌘K; analytics, graph, overlap and gap detectors; `list_insights` tool (§38)
 - [ ] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
 - [ ] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42) (2026-12-18: first slice at `/admin/assistant`: centred column, run line, streaming caret, Stop and esc, retry on error, "needs your yes" card, ↓ Latest, empty state with two starters, phone layout; checked in a browser against a mock API, 1280 and 390 px. Not built: history, modes, attachments, mentions, queue, proposals, markdown rendering of answers, light/dark and reduced-motion checks. 2026-12-19: answers render through the site renderer in safe mode (`lib/agent/answer.ts`: DOMPurify drops images, media, frames, forms, styles and SVG references; code highlighted with lowlight, Copy kept, Run removed; tests in `answer.test.ts`), transcript is `role="log"` with `aria-live="polite"` and `aria-busy` while streaming, caret stops under reduced motion; checked live against Gemini at 1440 dark and light and 390. History shipped earlier (board 38). Still not built: modes, attachments, mentions, queue, branches, context drawer, ⌘K promotion)
-- [ ] Start a post flow (interview, raw material to draft, post-kind recipes, promise check), prose-versus-code check, cut to N, pick-up brief, assumed knowledge, research notes from pasted text (§68 N2 to N7, N9 to N14; N1 interview mode is P1)
+- [ ] (partial 2026-12-21, not ticked: N1, N2, N4, N5, N11 built in the editor, see §68.4; no live run) Start a post flow (interview, raw material to draft, post-kind recipes, promise check), prose-versus-code check, cut to N, pick-up brief, assumed knowledge, research notes from pasted text (§68 N2 to N7, N9 to N14; N1 interview mode is P1)
 
 **P3 Design language and assets**
 - [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
@@ -2906,20 +2906,20 @@ New post offers **Start a post** beside the empty editor. Four steps, each skipp
 
 ### 68.4 Checklist
 
-Nothing is built. Tick only after a live run (§0).
+Built 2026-12-21 (ADR 2026-12-21-start-a-post): N1, N2, N4, N5, N11 in the editor's Start a post panel. Tick only after a live run (§0): model calls here were tested with scripted answers and driven in a browser with the model route answered by the test, not against a real key.
 
-- [ ] Board: "Start a post" on Editor (kind picker, promise field, interview thread, outline card, facts list, done meter) approved by the owner, before any screen
-- [ ] N1 `interview` skill and chat mode; answers kept as quotes in run notes; outline then sections from answers; eval: a draft sentence with no source in the answers is a failure
-- [ ] N2 material classifier, facts list with source spans, scrubber first, verbatim check for commands, numbers and snippets; test with a log that holds a token
+- [x] Board (2026-12-21, owner "Looks good continue"; docs/redesign/StartPost1 to 3): "Start a post" on Editor (kind picker, promise field, interview thread, outline card, facts list, done meter) approved by the owner, before any screen
+- [ ] (partial 2026-12-21, not ticked: `POST /admin/ai/start/question` asks one question at a time and stops after ten without a model call; answers are kept as quotes in the draft's browser storage and feed the facts list; outline then sections use the same trace rule; a sentence with no cited fact becomes a `TODO: you` line (unit-tested with a scripted model). Built as plain endpoints, not a chat mode or skill; no live run) N1 `interview` skill and chat mode; answers kept as quotes in run notes; outline then sections from answers; eval: a draft sentence with no source in the answers is a failure
+- [ ] (partial 2026-12-21, not ticked: `domain::start_post` scrubs tokens, keys and passwords first, classifies the material, locates every fact's quote in its source, refuses numbers not in the quote and copies code blocks from quotes; table-tested, plus a log with a token; no live run) N2 material classifier, facts list with source spans, scrubber first, verbatim check for commands, numbers and snippets; test with a log that holds a token
 - [ ] N3 research-notes card from pasted text and arXiv or DOI; exact-match quote check; notes private to the draft (P5: URLs through the hardened fetch)
-- [ ] N4 six kind recipes as data, deterministic missing-element checks, done meter, kind on the draft's metadata
-- [ ] N5 promise field, fresh-context drift review with anchored notes, seeds TL;DR and meta description
+- [x] (2026-12-21: six recipes in `lib/editor/startPost/recipes.ts`, deterministic checks over the draft's markdown with unit tests, a done meter in the panel, kind in `metadata.postKind`; seen in the browser) N4 six kind recipes as data, deterministic missing-element checks, done meter, kind on the draft's metadata
+- [ ] (partial 2026-12-21, not ticked: promise field with a 140-character nudge and examples, `POST /admin/ai/start/promise` in a fresh context with a local term-overlap prefilter, notes only, promise kept in `metadata.promise`; the TL;DR and meta-description seeding is not built; no live run) N5 promise field, fresh-context drift review with anchored notes, seeds TL;DR and meta description
 - [ ] N6 prose-versus-code check in Checks, table tests for each mismatch kind
 - [ ] N7 cut-to-N plan and W1 diffs, keep list, dropped-items check
 - [ ] N8 series continuity: repeated passages, term and example consistency, order of concepts, recap and next lines
 - [ ] N9 pick-up brief from revisions and proposals, template with AI off
 - [ ] N10 assumed-knowledge list with link, aside or glossary actions
-- [ ] N11 two or three outline shapes side by side from the same facts list, pick or mix
+- [ ] (partial 2026-12-21, not ticked: `POST /admin/ai/start/outlines` returns two or three shapes over known fact ids, shown side by side with what each leaves out, pick one; mixing sections from several is not built; no live run) N11 two or three outline shapes side by side from the same facts list, pick or mix
 - [ ] N12 edit-in-passes strip over the existing checks, state kept per draft, phone layout
 - [ ] N13 reader questions per section, answer becomes an insert proposal with the quote, dismissal remembered
 - [ ] N14 `ai_actions` on each registry entry, shown on the block in the Block tab and `/ai`, built on H5 part operations and W2 items; a test that every registered directive has at least explain, convert and fix arguments

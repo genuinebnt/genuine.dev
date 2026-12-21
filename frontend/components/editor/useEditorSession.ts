@@ -25,6 +25,7 @@ import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
+import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
@@ -625,6 +626,16 @@ export function useEditorSession(initial: EditDoc) {
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
   const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
+  const [startOpen, setStartOpen] = useState(false);
+  // Beginning the flow opens its tab; ending it closes the tab, and the panel falls back to the document's.
+  const wasStarted = useRef(false);
+  useEffect(() => {
+    if (startOpen && !wasStarted.current && layoutRestored) dispatchLayout({ type: "openRight", tab: "start" });
+    if (!startOpen && layout.right === "start") dispatchLayout({ type: "openRight", tab: "document" });
+    wasStarted.current = startOpen;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOpen]);
+  const startPost = useStartPost({ tab, editor, renderer, fields: () => fieldsRef.current, setField, markdown, aiReady: aiModel !== null, notify, onActiveChange: setStartOpen });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const imageAssist = useImageAssist({ editor, ask, aiFailed });
   const runComposer = composer.run;
@@ -778,6 +789,8 @@ export function useEditorSession(initial: EditDoc) {
     visual,
     visualPass,
     split,
+    startPost,
+    startOpen,
     suggest,
     imageAssist,
     aiFailed,
