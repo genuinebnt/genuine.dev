@@ -40,6 +40,12 @@ a{color:#f0a070}a:hover{color:#ffc29a}
 .mx13-row .mx13-why{grid-column:1/-1;margin-top:-4px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:12px;font:500 12px var(--mono);color:var(--mut)}
 .mx13-row .mx13-why a:first-of-type{margin-left:auto}.mx13-row .mx13-why a+a{margin-left:4px;color:var(--dim)}
 
+.mx13-chip{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:8px 12px;font:500 12.5px var(--sans);color:var(--mut)}
+.mx13-chip i{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}.mx13-chip b{color:var(--fg);font-weight:700}
+.mx13-chip .mx13-sp{flex:1}.mx13-chip em{font:600 11.5px var(--mono);font-style:normal;color:var(--acc)}
+.mx13-ib{width:30px;height:30px;border:1px solid var(--line2);border-radius:9px;display:inline-grid;place-items:center;background:var(--panel);color:var(--mut);font:600 13px var(--mono)}
+.mx13-plot{position:relative;height:96px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.mx13-plot svg{position:absolute;inset:0;width:100%;height:100%}.mx13-plot .mk{position:absolute;width:11px;height:11px;border-radius:50%;border:2px solid var(--acc);background:var(--bg);translate:-50% -50%}
 .mx13-s{display:grid;gap:10px}
 .mx13-h{display:flex;align-items:baseline;gap:12px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .mx13-h span{margin-left:auto;letter-spacing:.04em;text-transform:none;font-weight:500}
@@ -153,6 +159,21 @@ a{color:#f0a070}a:hover{color:#ffc29a}
           <div class="mx13-w">Switching a check off resolves its cards at the next run. Wording by the assistant follows Settings → AI; the sentences below each card never need it.</div>
         </div>
       </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">H · Analytics: the chip on the chart<span>surface "analytics"; one line per finding above the Visitors chart, the day it names is marked on the line</span></div>
+      <div class="mx13-pn">
+        <div class="mx13-chip"><i></i><b>Wed 17 Dec: 212 views, usually 18</b> 140 of the 170 came from news.ycombinator.com.<span class="mx13-sp"></span><em>Open analytics →</em><span class="mx13-ib">✦</span><span class="mx13-ib">?</span><span class="mx13-ib">✕</span></div>
+        <div class="mx13-chip"><i style="background:#e8a23a"></i><b>“Raft leader election” is read half as much as it was</b> 12 views in 28 days, down from 80.<span class="mx13-sp"></span><em>Open →</em><span class="mx13-ib">✦</span><span class="mx13-ib">?</span><span class="mx13-ib">✕</span></div>
+        <div class="mx13-plot"><svg viewBox="0 0 800 96" preserveAspectRatio="none"><path d="M0 80 L100 78 L200 76 L300 79 L400 20 L500 70 L600 74 L800 72" fill="none" stroke="var(--acc)" stroke-width="2"/></svg><span class="mk" style="left:50%;top:21%"></span></div>
+        <div class="mx13-w">At most three chips. The ✦ button opens the assistant with the question drafted (Explain); it is never sent for you. Why shows the numbers and the query behind each, as on the cards. "Not enough data yet" shows when the site has under two weeks of views.</div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">I · The assistant button on a card<span>cards that end in a proposal carry ✦ beside Why, Snooze and Dismiss</span></div>
+      <div class="mx13-pn"><div class="mx13-g">
+        <div class="mx13-c note"><span class="mx13-k"><i></i>Series drop-off<em>new</em></span><b>Readers drop between part 2 and part 3 of Raft</b><span class="mx13-w">Part 2 had 100 views and part 3 only 31.</span><span class="mx13-a">Open the series →<span style="margin-left:auto">✦</span><span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+      </div></div>
     </div>
   </div>
 </div>

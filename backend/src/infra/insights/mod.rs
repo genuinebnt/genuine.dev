@@ -2,6 +2,8 @@
 //! where findings are kept ([`store`]), the run that connects the two ([`run`]) and the optional model wording
 //! ([`phrase`]).
 
+pub mod analytics;
+pub mod gather_analytics;
 pub mod pack;
 pub mod phrase;
 pub mod run;

@@ -88,6 +88,15 @@ pub struct Action {
     pub href: String,
 }
 
+/// A question a finding hands to the assistant: it opens drafted in the panel and is sent only when the owner sends it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ask {
+    /// The button's words.
+    pub label: String,
+    /// The drafted question, written from the finding's own facts.
+    pub prompt: String,
+}
+
 /// What a detector saw: the fixed sentence, the numbers behind it, and how much it matters.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Finding {
@@ -105,6 +114,8 @@ pub struct Finding {
     pub body: String,
     /// The next step, when there is one.
     pub action: Option<Action>,
+    /// A prepared question for the assistant, when the next step is a proposal rather than a page.
+    pub ask: Option<Ask>,
     /// Surfaces that may show it ("articles", "library", "home").
     pub surfaces: Vec<String>,
     /// How much it is worth, 0 to 1.

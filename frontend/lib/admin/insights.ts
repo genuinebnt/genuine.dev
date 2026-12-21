@@ -12,6 +12,10 @@ export type AgentInsight = {
   headline: string;
   body: string;
   action: { label: string; href: string } | null;
+  /** A question for the assistant, drafted from the facts; it opens in the panel and is sent only when the owner sends it. */
+  ask: { label: string; prompt: string } | null;
+  /** What the card is about: a post, a day, a page. Surfaces use it to place the card. */
+  subject: { kind: string; id: string };
   /** True when a model reworded the sentence; the numbers were checked against `facts`. */
   phrased: boolean;
   facts: InsightFact[];
@@ -55,6 +59,15 @@ export const DETECTOR_LABELS: Record<string, string> = {
   publishing_gap: "Publishing gap",
   backup_age: "Backup",
   ai_spend: "AI spend",
+  traffic_spike: "Traffic spike",
+  traffic_drop: "Traffic drop",
+  post_decay: "Fading post",
+  new_referrer: "New source",
+  best_slot: "Best time to publish",
+  series_dropoff: "Series drop-off",
+  scroll_dropoff: "Where readers leave",
+  empty_searches: "Searches with no result",
+  missing_pages: "Dead address",
 };
 
 export function detectorLabel(detector: string): string {
@@ -98,3 +111,12 @@ export function actedText(pref: Pick<DetectorPref, "shown" | "acted">): string {
   if (pref.shown === 0) return "Not shown yet";
   return `Acted on ${pref.acted} of ${pref.shown}`;
 }
+
+/** The step of a day-named insight among the chart's points, or null. `days` are the points' ISO days, oldest first. */
+export function markedSteps(insights: AgentInsight[], days: string[]): number[] {
+  return insights
+    .filter((insight) => insight.subject.kind === "day")
+    .map((insight) => days.findIndex((day) => day.slice(0, 10) === insight.subject.id))
+    .filter((step) => step >= 0);
+}
+

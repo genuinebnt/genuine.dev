@@ -4,6 +4,7 @@
 use agent_insights::{Action, Detector, Fact, Finding, Severity, Subject};
 use time::OffsetDateTime;
 
+use super::analytics::{self, AnalyticsFacts};
 use crate::domain::Status;
 
 /// A post or page reduced to what the detectors ask about it.
@@ -22,7 +23,7 @@ pub struct DocFact {
 }
 
 /// Everything the detectors read, gathered once per run so each stays a pure function.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct InsightInput {
     pub documents: Vec<DocFact>,
     /// Published posts no other published page links to.
@@ -33,6 +34,7 @@ pub struct InsightInput {
     pub ai_spent_usd: f64,
     /// Zero when no cap is set.
     pub ai_cap_usd: f64,
+    pub analytics: AnalyticsFacts,
 }
 
 /// Published posts needed before a publishing rhythm means anything.
@@ -46,6 +48,8 @@ fn on(screens: &[&str]) -> Vec<String> {
 
 const WRITING: [&str; 2] = ["articles", "library"];
 const HEALTH: [&str; 2] = ["articles", "home"];
+/// Reader numbers: the Articles panel and the chip on the Analytics chart.
+pub const ANALYTICS: [&str; 2] = ["articles", "analytics"];
 
 /// "today", "yesterday" or "3 days ago": the digit appears only when it is one of the facts.
 fn edited_ago(days: i64) -> String {
@@ -67,7 +71,7 @@ fn posts(input: &InsightInput, status: Status) -> impl Iterator<Item = &DocFact>
         .filter(move |doc| doc.is_post && doc.status == status)
 }
 
-fn open_post(slug: &str) -> Action {
+pub(super) fn open_post(slug: &str) -> Action {
     Action {
         label: "Open".to_owned(),
         href: format!("/admin/edit/{slug}"),
@@ -76,7 +80,7 @@ fn open_post(slug: &str) -> Action {
 
 /// The detectors in the order the settings screen lists them.
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
-    vec![
+    let mut all: Vec<Box<dyn Detector<InsightInput>>> = vec![
         Box::new(StaleDraft),
         Box::new(ReadyToSchedule),
         Box::new(MissingSummary),
@@ -86,7 +90,9 @@ pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
         Box::new(PublishingGap),
         Box::new(BackupAge),
         Box::new(AiSpend),
-    ]
+    ];
+    all.extend(analytics::detectors());
+    all
 }
 
 /// A draft with real writing in it that has not been touched for weeks.
@@ -127,6 +133,7 @@ impl Detector<InsightInput> for StaleDraft {
                     value: (days as f32 / 90.0).clamp(0.3, 0.9),
                     confidence: 0.9,
                     valid_until: None,
+                    ask: None,
                 })
             })
             .collect()
@@ -177,6 +184,7 @@ impl Detector<InsightInput> for ReadyToSchedule {
                     value: 0.7,
                     confidence: 0.8,
                     valid_until: None,
+                    ask: None,
                 })
             })
             .collect()
@@ -227,6 +235,7 @@ impl Detector<InsightInput> for MissingSummary {
             value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
             confidence: 1.0,
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -275,6 +284,7 @@ impl Detector<InsightInput> for MissingCover {
             value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
             confidence: 1.0,
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -329,6 +339,7 @@ impl Detector<InsightInput> for MissingAltText {
             value: 0.6,
             confidence: 1.0,
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -384,6 +395,7 @@ impl Detector<InsightInput> for OrphanPost {
             value: (count as f32 / published as f32).clamp(0.2, 0.6),
             confidence: 0.9,
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -461,11 +473,12 @@ impl Detector<InsightInput> for PublishingGap {
             // A rhythm drawn from four gaps is a guess; ten is a habit.
             confidence: (recent.len() as f32 / RHYTHM_WINDOW as f32).clamp(0.4, 1.0),
             valid_until: None,
+            ask: None,
         }]
     }
 }
 
-fn median(values: &[f64]) -> f64 {
+pub(super) fn median(values: &[f64]) -> f64 {
     let mut sorted = values.to_vec();
     sorted.sort_by(f64::total_cmp);
     match sorted.len() {
@@ -512,6 +525,7 @@ impl Detector<InsightInput> for BackupAge {
                 value: 0.9,
                 confidence: 1.0,
                 valid_until: None,
+                ask: None,
             }];
         };
         let days = days_between(last, now);
@@ -539,6 +553,7 @@ impl Detector<InsightInput> for BackupAge {
             value: 0.9,
             confidence: 1.0,
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -632,6 +647,7 @@ impl Detector<InsightInput> for AiSpend {
             value: 0.8,
             confidence: if now.day() < 5 { 0.6 } else { 0.9 },
             valid_until: None,
+            ask: None,
         }]
     }
 }
@@ -668,6 +684,7 @@ mod tests {
             backup_runs: 3,
             ai_spent_usd: 0.0,
             ai_cap_usd: 5.0,
+            ..InsightInput::default()
         }
     }
 
