@@ -1,0 +1,6 @@
+## The editor's AI tab shows the assistant's own thread through the shared transcript (AGENT-PLAN §52; lane H)
+- `components/admin/assistant/Transcript.tsx` is the conversation as one component (the owner's message, each run's step card, its answer, the changes it proposes with Allow and Refuse, what it changed, the retry and the selection follow-ups). The docked panel and the phone sheet (`DockChat`) use it, and so does the editor's AI tab; the Assistant page keeps its wide layout.
+- The AI tab no longer keeps a chat of its own (`session.chat`, `askAssistant`): `session.sendChat` sends to the one assistant thread with the open draft as context, so a conversation started in the editor is the one the panel and the Assistant page show, and a change the assistant proposes there (a passage, a title, a tag) is an Allow card in the tab instead of "open the Assistant page to answer". The chips and "Explain this code" still send the same questions; the thread shows their short label (`send(prompt, context, shown)`).
+- Styles: the transcript's rules apply under `.ag-tr` as well as `.ag-dk-main`.
+- Test: `Transcript.test.tsx` (the Allow card for a proposed metadata change; follow-ups only under the last answer).
+- Plan: §52 shared-transcript note updated; the panel-shell item stays open (docked drop zone, resize memory per page type, sheet drag to 90%).

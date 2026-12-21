@@ -28,6 +28,7 @@ pub mod media_pack;
 pub mod memory;
 pub mod memory_cleanup;
 pub mod memory_pack;
+pub mod metadata_pack;
 pub mod moderation_pack;
 pub mod notes_pack;
 pub mod notifications_pack;
