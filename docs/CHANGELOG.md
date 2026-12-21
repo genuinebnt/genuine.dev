@@ -9,7 +9,7 @@ code changes both go here so the history is complete.
 - Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
 - Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
 
-## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-204)
+## 2026-12-21 — The assistant recalls its memories by meaning as well as by words (plan §5, §9; ADR-203)
 - Migration 0106 adds `embedding` and `embedding_model` to `agent_memories`. When an embedding provider is configured, a run's start embeds the question (only when there are more memories than are all shown) and ranks the memories by cosine similarity next to the words ranking; the two are fused with reciprocal rank fusion (`memory::fuse`, `recall_by_meaning`). The scope filter is part of every query, vectors of another model are never compared, and a failed embedding falls back to words.
 - Memories without a vector are embedded in the background when a run starts (`embed_in_background`, 20 at a time); editing a memory clears its vector.
 - The similarity cut-off (0.45) is a first guess, not measured on real memories, and no live provider call was made here (tests use a stand-in embedder).
