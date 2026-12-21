@@ -58,9 +58,71 @@ impl RevisionAuthor {
     }
 }
 
+/// How a revision came to be, which is what "what did the assistant change" and Undo-a-run read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RevisionSource {
+    /// The owner pressed Save (or a flow the owner started, such as an import).
+    #[default]
+    Owner,
+    /// The editor saved a draft by itself.
+    Autosave,
+    /// The owner put an earlier version back from History.
+    Restore,
+    /// The assistant made the change.
+    Agent,
+}
+
+impl RevisionSource {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RevisionSource::Owner => "owner",
+            RevisionSource::Autosave => "autosave",
+            RevisionSource::Restore => "restore",
+            RevisionSource::Agent => "agent",
+        }
+    }
+
+    /// What a client may say about its own save. `agent` is never taken from the client: the server decides that from the
+    /// assistant's run header, so a browser cannot pass its edits off as the assistant's or the reverse.
+    pub fn from_client(text: Option<&str>) -> Self {
+        match text {
+            Some("autosave") => RevisionSource::Autosave,
+            Some("restore") => RevisionSource::Restore,
+            _ => RevisionSource::Owner,
+        }
+    }
+
+    /// Reads a stored value; an unknown one is the owner's, the column's default.
+    pub fn from_stored(text: &str) -> Self {
+        match text {
+            "autosave" => RevisionSource::Autosave,
+            "restore" => RevisionSource::Restore,
+            "agent" => RevisionSource::Agent,
+            _ => RevisionSource::Owner,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_client_can_say_autosave_or_restore_but_never_agent() {
+        assert_eq!(
+            RevisionSource::from_client(Some("autosave")),
+            RevisionSource::Autosave
+        );
+        assert_eq!(
+            RevisionSource::from_client(Some("restore")),
+            RevisionSource::Restore
+        );
+        assert_eq!(
+            RevisionSource::from_client(Some("agent")),
+            RevisionSource::Owner
+        );
+        assert_eq!(RevisionSource::from_client(None), RevisionSource::Owner);
+    }
 
     #[test]
     fn folds_whitespace_in_a_name() {

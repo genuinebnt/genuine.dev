@@ -4,6 +4,7 @@ mod admin;
 mod agent;
 mod agent_workflows;
 pub mod journal_note;
+pub mod revision_origin;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;

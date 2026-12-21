@@ -42,7 +42,7 @@ Verified in this repository (clippy, tests and the boundary script all pass):
 - Property tests (`proptest`) for the state machine; table tests for detectors and policy; a **conformance suite** for stores (R8).
 - Layer and host-word checks in CI (`scripts/check-agent-crates.py`); a committed wire schema with a drift test.
 
-Planned, **not yet in CI** (tool availability on the runner is unchecked): `cargo-deny` for licences, advisories and bans (the repo has no `deny.toml`); `cargo-semver-checks` on the crates other apps would import; `cargo-mutants` on `agent-core` to measure whether the state-machine tests catch changes; `cargo-nextest` for speed; `cargo doc` with warnings denied; the Rust API Guidelines checklist as part of review; `loom` for the queue and cancellation code (§37).
+Planned, **not yet in CI** (tool availability on the runner is unchecked): `cargo-deny` is now in CI for licences, bans and sources (`backend/deny.toml`; advisories stay with `cargo audit`); `cargo-semver-checks` on the crates other apps would import; `cargo-mutants` on `agent-core` to measure whether the state-machine tests catch changes; `cargo-nextest` for speed; `cargo doc` with warnings denied; the Rust API Guidelines checklist as part of review; `loom` for the queue and cancellation code (§37).
 
 ## 4. Review checklist for agent-crate changes
 

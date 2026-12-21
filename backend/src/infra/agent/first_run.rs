@@ -8,6 +8,7 @@ use sqlx::PgPool;
 use super::style_sheet;
 use crate::domain::AiAvailability;
 use crate::error::AppError;
+use crate::infra::seed_demo;
 
 /// The facts behind the first steps; the wording and the order live in the frontend.
 #[derive(Debug, Serialize, PartialEq)]
@@ -24,6 +25,12 @@ pub struct Setup {
     pub proposed: i64,
     /// Notes in force.
     pub approved: i64,
+    /// The practice draft is there to open (it is sample content, so hiding the sample removes it).
+    pub sample_draft: bool,
+    /// Changes to site settings are made without an Allow card ("turn on and tell me"); off unless the owner switched it on.
+    pub settings_without_card: bool,
+    /// Routines switched on, which run without the owner pressing anything.
+    pub routines_on: i64,
 }
 
 /// Reads what exists; the caller passes in what the AI settings say, since keys are resolved at the web edge.
@@ -32,6 +39,7 @@ pub async fn read(
     availability: AiAvailability,
     cap_cents: u32,
     spent_cents: u32,
+    settings_without_card: bool,
 ) -> Result<Setup, AppError> {
     let posts: i64 = sqlx::query_scalar(
         "select count(*) from documents where kind = 'post' and status = 'published' and origin = 'owner'",
@@ -44,6 +52,15 @@ pub async fn read(
     )
     .fetch_one(pool)
     .await?;
+    let sample_draft: bool = sqlx::query_scalar(
+        "select exists (select 1 from documents where slug = $1 and status = 'draft')",
+    )
+    .bind(seed_demo::ASSISTANT_SAMPLE_SLUG)
+    .fetch_one(pool)
+    .await?;
+    let routines_on: i64 = sqlx::query_scalar("select count(*) from agent_workflows where enabled")
+        .fetch_one(pool)
+        .await?;
     Ok(Setup {
         availability,
         cap_cents,
@@ -52,5 +69,8 @@ pub async fn read(
         style_sheet_bytes: style_sheet::get(pool).await?.len(),
         proposed,
         approved,
+        sample_draft,
+        settings_without_card,
+        routines_on,
     })
 }

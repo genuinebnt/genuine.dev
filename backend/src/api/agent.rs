@@ -1215,6 +1215,7 @@ pub async fn setup(
             features.availability(AiFeature::Agent, key_present, spent_usd),
             features.monthly_cap_cents,
             (spent_usd * 100.0).round() as u32,
+            features.settings_without_card,
         )
         .await?,
     ))

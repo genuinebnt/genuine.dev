@@ -14,6 +14,7 @@ export const rustDropOrder: MotifDraw = ({ int, float }) => {
     <>
       {script.sheet()}
       {line(xs[0] - width / 2, 42, xs[count - 1] + width / 2, 42, { cls: "ln faint" })}
+      {xs.map((x, i) => box(x - width / 2, 52, width, 34, { key: `slot${i}`, cls: "fl dashbox" }))}
       {xs.map((x, i) => box(x - width / 2, 52, width, 34, { key: i, cls: "fl lit", play: script.play([{ at: 0, o: 0 }, { at: declared(i) - 0.02, o: 0, sx: 0.4, sy: 0.4 }, { at: declared(i), o: 1, sx: 1.12, sy: 1.12 }, { at: declared(i) + 0.03, o: 1 }, { at: dropped(i), o: 1 }, { at: dropped(i) + 0.03, o: 0, sx: 0.6, sy: 0.2 }], { rest: 0.4 }) }))}
       {xs.map((x, i) => disc(x, 104, 4, { key: i, cls: "hot", play: script.play(glow(dropped(i), dropped(i) + 0.07), { rest: 0.1 }) }))}
       {arrow(xs[count - 1], 40, 0, { play: script.play(during(0.5, 0.88, 0.02), { rest: 0.1 }) })}
@@ -32,7 +33,8 @@ export const rustArcCount: MotifDraw = ({ float }) => {
     <>
       {script.sheet()}
       {spots.map(([x, y], i) => line(x + (x < 120 ? 14 : -14), y, 120, 75, { key: i, play: script.play(during(born(i), gone(i), 0.02), { rest: 0.3 }) }))}
-      {box(92, 58, 56, 34, { cls: "fl lit", play: script.play(until(lastGone + 0.01), { rest: 0.3 }) })}
+      {box(92, 58, 56, 34, { cls: "fl dashbox" })}
+      {box(92, 58, 56, 34, { cls: "fl lit", play: script.play(during(0, lastGone + 0.01, 0.03), { rest: 0.3 }) })}
       {spots.map(([x, y], i) => box(x - 14, y - 9, 28, 18, { key: i, play: script.play(during(born(i), gone(i), 0.02), { rest: 0.3 }) }))}
       {spots.map((_, i) => disc(102 + i * 12, 46, 3.6, { key: i, cls: "hot", play: script.play(during(born(i), gone(i), 0.02), { rest: 0.3 }) }))}
     </>

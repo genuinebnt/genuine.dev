@@ -135,7 +135,7 @@ pub use references::{
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
-pub use revision::{RevisionAuthor, RevisionName};
+pub use revision::{RevisionAuthor, RevisionName, RevisionSource};
 pub use series::{
     Arrow, BoxTone, DiagramToken, Placement, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
 };

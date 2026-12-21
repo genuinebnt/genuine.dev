@@ -1,0 +1,35 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "skills",
+  "version": 1,
+  "description": "Written guidance for kinds of work, loaded by name when a task fits",
+  "tools": [
+    {
+      "name": "skills.load",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ],
+  "include": {
+    "skills": [
+      {
+        "path": "voice.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
+        "path": "editor-review.md",
+        "audiences": [
+          "admin"
+        ]
+      }
+    ]
+  }
+}

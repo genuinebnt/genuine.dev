@@ -2015,6 +2015,11 @@ async fn demo_seed_runs_each_block_once_and_never_restores_deletions() {
         1
     );
 
+    assert_eq!(
+        count("select count(*) from documents where slug = 'try-the-assistant-here' and status = 'draft' and origin = 'seed'").await,
+        1
+    );
+
     sqlx::query("delete from notifications")
         .execute(&pool)
         .await

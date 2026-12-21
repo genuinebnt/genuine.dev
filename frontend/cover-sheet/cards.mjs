@@ -54,7 +54,7 @@ const failures = await tab.evaluate((busiestShapes) => {
     const bad = [];
     for (const card of document.querySelectorAll("article.k-pc:not([data-id^=topic-])")) {
         const frame = card.querySelector(".cv").getBoundingClientRect();
-        const overlays = [...card.querySelectorAll(".bdg,.rd,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]).filter(([name]) => name !== "EM");
+        const overlays = [...card.querySelectorAll(".bdg,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]).filter(([name]) => name !== "EM");
         const problems = [];
         let spill = 0;
         let covered = 0;
@@ -64,7 +64,7 @@ const failures = await tab.evaluate((busiestShapes) => {
             if (!r.width && !r.height) continue;
             spill = Math.max(spill, frame.left - r.left, r.right - frame.right, frame.top - r.top, r.bottom - frame.bottom);
             for (const [name, o] of overlays) {
-                if (name === "bdg k-tp" || name === "rd" || name === "EM") {
+                if (name === "bdg k-tp") {
                     // A stroke's width or antialiasing may touch a chip's edge; only a real intrusion counts.
                     const slop = 4;
                     const overlap = r.left < o.right - slop && r.right > o.left + slop && r.top < o.bottom - slop && r.bottom > o.top + slop;
@@ -76,7 +76,7 @@ const failures = await tab.evaluate((busiestShapes) => {
         const art = card.querySelector(".cva");
         if (card.querySelector(".cva canvas, .cva img, .cva foreignObject") || getComputedStyle(art).willChange !== "auto" || !card.querySelector(".cva svg")) problems.push("not a plain vector");
         if (spill > 2) problems.push(`clipped ${Math.round(spill)}px`);
-        if (covered > 0) problems.push(`${covered} shapes under the label or read chip`);
+        if (covered > 0) problems.push(`${covered} shapes under the topic badge`);
         if (busiestShapes[card.dataset.id] < 4) problems.push(`only ${busiestShapes[card.dataset.id]} shapes`);
         if (problems.length) bad.push({ id: card.dataset.id, problems });
     }

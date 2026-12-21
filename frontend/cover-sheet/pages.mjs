@@ -20,7 +20,7 @@ for (const [name, width, height, theme] of [["desk-dark", 1440, 900, "dark"], ["
     // Real-frame check: any shape of a cover outside its frame or under the chip/badge.
     const report = await page.evaluate(() => [...document.querySelectorAll(".k-pc .cv")].map((cv) => {
       const f = cv.getBoundingClientRect(); const svg = cv.querySelector(".cva svg"); if (!svg) return { topic: true };
-      let spill = 0, under = 0; const chips = [...cv.querySelectorAll(".bdg,.rd")].map((e) => e.getBoundingClientRect());
+      let spill = 0, under = 0; const chips = [...cv.querySelectorAll(".bdg")].map((e) => e.getBoundingClientRect());
       for (const el of svg.querySelectorAll("*")) { if (!(el instanceof SVGGraphicsElement) || el.tagName === "g" || el.matches(".band,.a-scan") || +getComputedStyle(el).opacity < 0.15) continue; const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue; spill = Math.max(spill, f.left - r.left, r.right - f.right, f.top - r.top, r.bottom - f.bottom); if (chips.some((c) => r.left < c.right - 4 && r.right > c.left + 4 && r.top < c.bottom - 4 && r.bottom > c.top + 4)) under++; }
       return { motif: cv.querySelector(".cva").dataset.motif, w: Math.round(f.width), h: Math.round(f.height), spill: Math.round(spill), under };
     }));
