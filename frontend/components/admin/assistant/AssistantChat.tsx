@@ -9,6 +9,7 @@ import ThreadList from "./ThreadList";
 import RichAnswer from "../../ai/RichAnswer";
 import { KeyHint } from "../../KeyHint";
 import Changes from "./Changes";
+import SetupCard from "./SetupCard";
 import type { Turn } from "./useAssistant";
 
 const STARTERS = [
@@ -179,6 +180,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                 <h4>What are you working on?</h4>
                 <p>Ask about your published posts. Nothing is sent anywhere until you send a message.</p>
               </div>
+              <SetupCard />
               <div className="sug">
                 {STARTERS.map((starter) => (
                   <button

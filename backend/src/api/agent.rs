@@ -78,6 +78,7 @@ const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const REACH: &str = "/admin/agent/reach";
+const SETUP: &str = "/admin/agent/setup";
 const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
@@ -115,6 +116,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
         .route(REACH, get(reach))
+        .route(SETUP, get(setup))
         .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
@@ -1197,6 +1199,26 @@ pub async fn reach(_user: AuthUser) -> Json<crate::infra::agent::admin_ops::Reac
     Json(crate::infra::agent::admin_ops::reach())
 }
 
+/// What the "Set up the assistant" card shows: whether the assistant can run, and which first steps are already done.
+pub async fn setup(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<crate::infra::agent::first_run::Setup>, ApiError> {
+    let settings = load(&pool).await?;
+    let features = ai_usage::load_features(&pool).await;
+    let spent_usd = ai_usage::month_spend(&pool).await?;
+    let key_present = crate::infra::ai::resolve_api_key(&settings).is_some();
+    Ok(Json(
+        crate::infra::agent::first_run::read(
+            &pool,
+            features.availability(AiFeature::Agent, key_present, spent_usd),
+            features.monthly_cap_cents,
+            (spent_usd * 100.0).round() as u32,
+        )
+        .await?,
+    ))
+}
+
 /// Which tools the assistant asked for in the last 30 days, and how often.
 pub async fn tool_usage(
     _user: AuthUser,
@@ -1384,6 +1406,7 @@ mod tests {
             (Method::GET, EDITED),
             (Method::GET, MEMORY_REVIEW),
             (Method::GET, REACH),
+            (Method::GET, SETUP),
             (Method::GET, TOOL_USAGE),
             (Method::GET, MEMORY_SCOPES),
             (Method::POST, MEMORY_FORGET),
