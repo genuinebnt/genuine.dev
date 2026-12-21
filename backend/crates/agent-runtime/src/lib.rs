@@ -141,6 +141,9 @@ struct State {
     backlog: VecDeque<Inbound>,
     /// What the owner typed while the run was working, held until the next step boundary.
     said: Vec<String>,
+    /// Calls made to the model port in this run so far, retries included. A resumed run counts from zero again: the log
+    /// holds committed answers, not attempts.
+    wire_attempts: u32,
 }
 
 type ToolDone<'a> = BoxFuture<'a, (ToolCall, Result<ToolOutput, ToolError>)>;
@@ -182,6 +185,7 @@ where
             queue: VecDeque::new(),
             backlog: VecDeque::new(),
             said: Vec::new(),
+            wire_attempts: 0,
         };
         let start = Event::Start {
             now_ms: self.clock.now_ms(),
@@ -237,6 +241,7 @@ where
             queue,
             backlog: VecDeque::new(),
             said: Vec::new(),
+            wire_attempts: 0,
         };
         // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
         // reported to the model as interrupted instead of being run a second time.
@@ -508,6 +513,7 @@ where
                     spoke: &spoke,
                 };
                 watched.inner.model_requested(step_number);
+                state.wire_attempts += 1;
                 let call = self.model.complete(request.clone(), &mut watched);
                 tokio::pin!(call);
                 let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());
@@ -533,14 +539,21 @@ where
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
                 && attempt < retries_for(error.class)
+                && state.wire_attempts < MAX_WIRE_ATTEMPTS_PER_RUN
             {
                 attempt += 1;
                 let wait = retry_wait(error.class, error.retry_after_ms, attempt);
-                tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms = wait.as_millis() as u64, attempt, "the model call failed before answering; trying again");
+                tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms = wait.as_millis() as u64, attempt, wire_attempts = state.wire_attempts, "the model call failed before answering; trying again");
                 if wait_or_cancel(wait, inbox, &mut state.backlog).await {
                     break Answer::Cancelled;
                 }
                 continue;
+            }
+            if let Answer::Done(Err(error)) = &answer
+                && !spoke.load(Ordering::Relaxed)
+                && attempt < retries_for(error.class)
+            {
+                tracing::warn!(run = %state.run.id, class = ?error.class, wire_attempts = state.wire_attempts, "the run's model-call ceiling is reached; not trying again");
             }
             break answer;
         };
@@ -1001,6 +1014,10 @@ fn retries_for(class: ErrorClass) -> u32 {
     }
 }
 
+/// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
+/// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
+/// (plan §59 D2). It is far above a healthy run, which makes one call per step.
+const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 const MODEL_RETRIES: u32 = 2;
 const RATE_LIMIT_RETRIES: u32 = 4;
 /// The longest a hiccup retry waits, whatever the provider asked for.

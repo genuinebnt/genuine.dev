@@ -39,3 +39,4 @@ Plan reference: docs/AGENT-PLAN.md §59 (R9). Ids are never reused.
 | I31 | While a run is paused no tool starts; it carries on from the same step when resumed. | `agent-runtime/src/runtime_tests.rs::a_run_paused_while_the_model_thinks_starts_no_tool_until_resumed_then_carries_on` |
 | I32 | An answer for a call nobody asked is ignored and not logged. | `agent-runtime/src/runtime_tests.rs::an_answer_for_a_call_nobody_asked_is_ignored_and_not_logged` |
 | I33 | A card number in a tool result never reaches the model or the log. | `agent-runtime/src/runtime_tests.rs::a_card_number_in_a_tool_result_never_reaches_the_model_or_the_log` |
+| I34 | A run that keeps needing retries stops retrying at its ceiling of 30 model calls. | `agent-runtime/src/runtime_tests.rs::a_run_that_keeps_needing_retries_stops_retrying_at_its_ceiling_of_model_calls` |
