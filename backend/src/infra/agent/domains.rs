@@ -1090,6 +1090,7 @@ mod tests {
                 "docs.add_change_note",
                 "docs.delete",
                 "docs.duplicate",
+                "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
                 "docs.set_metadata",
@@ -1173,7 +1174,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 77);
+        assert_eq!(registered(&admin).len(), 78);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
