@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adminCalendarFeed, adminNewCalendarFeed, failureReason } from "../../../../lib/admin/client";
+import { fieldProps } from "../../../../lib/fieldKinds";
 import { showToast } from "../../../../lib/toast";
 
 /** The same address with the scheme calendar apps recognise, so one tap opens the subscribe dialog. */
@@ -73,7 +74,7 @@ export default function FeedPanel() {
       {open && (
         <div className="c-feed-pop" role="dialog" aria-label="Calendar feed">
           <span className="k-lab">Subscribe in your calendar</span>
-          <input className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
+          <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
           <div className="c-acts">
             <button type="button" className="k-btn xs go" disabled={!url} onClick={() => void copy()}>
               Copy link

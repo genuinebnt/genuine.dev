@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { login } from "../../lib/auth/session";
+import { fieldProps } from "../../lib/fieldKinds";
 import { endingSentence, keptSentence } from "../../lib/editor/sessionClock";
 import { Dialog } from "./Dialogs";
 import type { EditorSession } from "./useEditorSession";
@@ -79,12 +80,11 @@ function SignInSheet({ session }: { session: EditorSession }) {
         <div className="k-fld">
           <label htmlFor="ed-signin-pass">Passphrase</label>
           <input
+            {...fieldProps("password", { enterKeyHint: "go" })}
             id="ed-signin-pass"
             ref={field}
             className="k-inp"
             type="password"
-            autoComplete="current-password"
-            enterKeyHint="go"
             value={passphrase}
             onChange={(event) => setPassphrase(event.target.value)}
             disabled={locked}
