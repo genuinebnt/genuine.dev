@@ -372,7 +372,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       <div className="ly-head gr-head">
         <div className="ly-ttl">
           <div className="ly-crumb">
-            <span><Link href="/discover">Explore</Link></span>
+            <span><Link href="/wiki">Wiki</Link></span>
             <i>/</i>
             <span>Graph</span>
           </div>
