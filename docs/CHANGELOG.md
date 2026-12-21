@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Board 42: small parts, options for the left cards, status filter, stats, topic marker, links, search topics and seen marks (owner ask, not built)
+- `docs/redesign/Refresh42-Small-parts.dc.html` draws Today (the real classes) next to up to three options, desktop and phone where the part appears: the left panel card without its 3 px bar (pips, ring or plain; Library status split; Settings values), the Library status filter with counts, a single stat strip, one tinted topic pill, ghost "Open" buttons plus a rule that "Open", "all" and "+N more" only show when there is something behind them, a topic row in the search palette that lists only topics with hits, and one glyph set for new, started, read and updated. Nothing is built until the owner picks one per section (M446–M453, R50).
+
 ## 2026-12-21 — Board 41: options for Home's Most read, Series, Topics and the insight card actions (lane A, owner ask, not built)
 - `docs/redesign/Refresh41-Home-lower-redesign.dc.html` draws three directions each, desktop and phone, in the same place Home has the sections today: Most read (lead and two, leaderboard, big numerals), Series (track, cover shelf, continue first), Topics (tabs and panel, proportional tiles, index) and the agent insight card actions (button and icons, footer bar, button and overflow menu). Nothing is built until the owner picks one per row; plan items M437 to M445.
 
