@@ -557,9 +557,14 @@ fn base_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-fn extension_label(path: &str) -> String {
-    path.rsplit_once('.')
-        .map_or_else(|| "·".to_owned(), |(_, ext)| ext.to_lowercase())
+/// What the explorer picks a file's icon by: its extension, or its whole name when it has none
+/// (`Makefile`, `Dockerfile`, `.gitignore`), lower-cased. The stylesheet maps keys to icons.
+fn icon_key(path: &str) -> String {
+    let name = base_name(path);
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => name[dot + 1..].to_lowercase(),
+        _ => name.to_lowercase(),
+    }
 }
 
 #[derive(Default)]
@@ -599,7 +604,7 @@ fn render_folder(
     for (name, child) in &folder.folders {
         let path = format!("{prefix}{name}/");
         out.push_str(&format!(
-            r#"<button type="button" class="it" role="treeitem" aria-level="{}" aria-expanded="true" data-dir="{}" style="--lv:{level}"><span class="k">▾</span><span class="t">{}</span></button>"#,
+            r#"<button type="button" class="it" role="treeitem" aria-level="{}" aria-expanded="true" data-dir="{}" style="--lv:{level}"><span class="xc" aria-hidden="true"></span><span class="fi dir" aria-hidden="true"></span><span class="t">{}</span></button>"#,
             level + 1,
             escape_html(&path),
             escape_html(name),
@@ -615,11 +620,11 @@ fn render_folder(
         };
         let entry = if file.entry { "<em>▶ </em>" } else { "" };
         out.push_str(&format!(
-            r#"<button type="button" class="it{on}" role="treeitem" aria-level="{}" aria-selected="{}" data-path="{}" style="--lv:{level}"><span class="k">{}</span><span class="t">{}</span><span class="b">{entry}{badge}</span></button>"#,
+            r#"<button type="button" class="it{on}" role="treeitem" aria-level="{}" aria-selected="{}" data-path="{}" style="--lv:{level}"><span class="xc0" aria-hidden="true"></span><span class="fi" data-ext="{}" aria-hidden="true"></span><span class="t">{}</span><span class="b">{entry}{badge}</span></button>"#,
             level + 1,
             index == current,
             escape_html(&file.path),
-            escape_html(&extension_label(&file.path)),
+            escape_html(&icon_key(&file.path)),
             escape_html(name),
         ));
     }
@@ -839,6 +844,27 @@ mod tests {
             dir < main && main < cargo,
             "folder, its files, then root files"
         );
+    }
+
+    #[test]
+    fn explorer_rows_carry_an_icon_key_not_a_text_label() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains(r#"<span class="fi" data-ext="rs" aria-hidden="true"></span><span class="t">main.rs</span>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="xc" aria-hidden="true"></span><span class="fi dir" aria-hidden="true"></span><span class="t">src</span>"#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn icon_key_is_the_extension_or_the_whole_name_without_one() {
+        assert_eq!(super::icon_key("src/Main.RS"), "rs");
+        assert_eq!(super::icon_key("Makefile"), "makefile");
+        assert_eq!(super::icon_key("docs/.gitignore"), ".gitignore");
+        assert_eq!(super::icon_key("a.b/Dockerfile"), "dockerfile");
     }
 
     #[test]

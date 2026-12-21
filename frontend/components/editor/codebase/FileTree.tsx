@@ -3,7 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
-import { canDropInto, fileKind, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
+import { canDropInto, iconKey, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
 
 interface FileTreeProps {
   project: CodeProject;
@@ -167,7 +167,17 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
               onFocus={() => setStop(row.path)}
               onKeyDown={(event) => move(event, row)}
             >
-              <span className="k">{row.kind === "dir" ? (collapsed.has(row.path) ? "▸" : "▾") : fileKind(row.path)}</span>
+              {row.kind === "dir" ? (
+                <>
+                  <span className="xc" aria-hidden="true" />
+                  <span className="fi dir" aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span className="xc0" aria-hidden="true" />
+                  <span className="fi" data-ext={iconKey(row.path)} aria-hidden="true" />
+                </>
+              )}
               <span className="t">{row.name}</span>
               {row.kind === "file" && (
                 <span className="b">

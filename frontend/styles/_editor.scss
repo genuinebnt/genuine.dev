@@ -948,9 +948,8 @@
 }
 .ed-ws .nv-codebase .cpe .tree .it {
   padding-block: 0; padding-inline: calc(8px + 14px * var(--lv, 0)) 8px;
-  .k { inline-size: 26px; }
   .b { margin-inline-start: auto; }
-  &.dirit .k { font-size: 11px; color: var(--mut); }
+  &.dirit { color: var(--fg); }
 }
 // A narrower block keeps the explorer beside the code with a slimmer column; only a phone-width block stacks it above (editing has no files sheet).
 @container cp (max-width: 640px) {
@@ -1018,7 +1017,7 @@
   button {
     inline-size: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--mut); cursor: pointer; text-align: start;
     font: 500 11.5px var(--mono); &:hover { background: var(--hover); } &.on { color: var(--fg); background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
-    .k { inline-size: 28px; flex: none; font-size: 9.5px; color: var(--dim); }
+    .fi { inline-size: 16px; block-size: 16px; flex: none; background: var(--fc, var(--dim)); mask: var(--ico, var(--ico-file)) center / contain no-repeat; }
     .t { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .n { flex: none; color: var(--dim); }
   }

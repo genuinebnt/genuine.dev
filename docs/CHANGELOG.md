@@ -11,8 +11,15 @@ code changes both go here so the history is complete.
 - Optional "Email me when someone replies": double opt-in confirm mail, a reply mail per confirmed follower, and `/comments/confirm/{token}` and `/comments/stop/{token}` pages (stop erases the address).
 - Loading skeleton and an empty state with "Write a comment". The block is still behind `NATIVE_COMMENTS_ON` in `PostPage.tsx` (comments are off until Discussions or this returns); flip it to show them.
 
+## 2026-12-21 — Code project explorer: tree with chevrons, folder and file-type icons (board CodebaseExpand section 5)
+- Reader, editor form and inspector file lists draw the same explorer rows: a rotating chevron on folders, folder icons (open/closed), a file-type icon per extension tinted in the language colour, and 1px indent guides. Rows no longer carry a text label such as `rs`; `codebase.rs` and `lib/codeProject/tree.ts` now emit an icon key (`iconKey`), and `RENDERER_VERSION` is 14 so stored posts re-render.
+- Icons come from Devicon (MIT) through `frontend/scripts/gen-file-icons.mjs`, which writes `styles/_file-icons.scss` as CSS masks (no runtime request, no raw colours); markdown, SQL, config, make and lock icons are drawn by hand. Re-run the script after bumping the package.
+
 ## 2026-12-21 — Board 39: Ask answers with room to open (M417–M436)
 - New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. The owner approved it; the board gains a rich-replies section (Markdown, highlighted code, `:::` directives in every AI reply, light and dark, M432–M436), drops the allowance pill (the API reports no count) and matches the dock's overlay rule below 1400 px.
+
+## 2026-12-21 — Board CodebaseExpand.dc.html: Expand popup, explorer tree with icons (proposal)
+- New board `docs/redesign/CodebaseExpand.dc.html`: an Expand button on every code project block (reader and editor) opening a full-size popup, a project editor with the step text written beside the code (replaces the inspector's Block tab for projects and today's Present view), a tree explorer with indent guides, folder icons and file-type icons, the steady player, and the phone sheet (Code / Files / Steps). Proposal only: nothing is built until the owner keeps or changes it.
 
 ## 2026-12-21 — Code project block: edit-mode fixes (owner's screenshots)
 - The block's form keeps the explorer beside the code down to a 480px block (a 176px column from 640px); only a phone-width block stacks it, at most 160px tall. It used to stack at 640px and the code got a few lines. The reader's phone rules (single column, explorer hidden) are overridden in `_editor.scss`, since editing has no files sheet.

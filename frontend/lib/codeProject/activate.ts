@@ -468,8 +468,6 @@ function activateOne(figure: HTMLElement): () => void {
       } else if (dir) {
         const open = !next.collapsed.includes(dir);
         row.setAttribute("aria-expanded", String(open));
-        const caret = row.querySelector<HTMLElement>(".k");
-        if (caret) caret.textContent = open ? "▾" : "▸";
       }
     });
     figure.querySelectorAll<HTMLElement>(".tree").forEach(rovingTabindex);
