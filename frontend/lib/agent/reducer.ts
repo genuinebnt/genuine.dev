@@ -72,6 +72,10 @@ function ending(run: Run): Pick<RunView, "status" | "error"> {
     case "failed":
       if (state.kind === "model") return { status: "failed", error: MODEL_FAILURES[state.class] ?? "The model call failed. Retry." };
       if (state.reason.rule === "cancelled") return { status: "stopped" };
+      if (state.reason.rule === "gave_up") {
+        const said = typeof state.reason.reason === "string" ? state.reason.reason : "";
+        return { status: "failed", error: said ? `It could not finish this: ${said}` : "It said it could not finish this." };
+      }
       return { status: "failed", error: RULE_STOPS[state.reason.rule] ?? "It stopped before finishing. Retry." };
     default:
       return { status: "streaming" };

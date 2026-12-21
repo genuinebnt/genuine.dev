@@ -72,6 +72,32 @@ pub struct ToolDescriptor {
     pub owner_when_tainted: bool,
 }
 
+impl ToolDescriptor {
+    /// The built-in `give_up` tool every role is offered. The core handles a call to it itself (it ends the run with
+    /// [`StopReason::GaveUp`](crate::StopReason::GaveUp)), so no host registers or runs it and no policy lists it.
+    pub fn give_up() -> Result<Self, crate::ids::IdError> {
+        Ok(Self {
+            name: ToolName::new(crate::stop::GIVE_UP_TOOL)?,
+            description: "End this task because it cannot be done with the tools you have, or the owner's request is \
+                impossible or unsafe. Say why in one or two sentences. Use it instead of repeating failed calls or guessing."
+                .to_owned(),
+            input_schema: serde_json::json!({
+                "type": "object",
+                "properties": { "reason": { "type": "string", "maxLength": crate::stop::GIVE_UP_REASON_MAX_CHARS } },
+                "required": ["reason"],
+                "additionalProperties": false
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: 1_000,
+            output_cap_bytes: 1_024,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        })
+    }
+}
+
 /// Why a registry could not be built.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RegistryError {

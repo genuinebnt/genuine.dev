@@ -89,8 +89,32 @@ pub enum StopReason {
         /// What repeated.
         pattern: Pattern,
     },
+    /// The model called `give_up`: it judged the task cannot be done and said why, instead of looping or guessing.
+    GaveUp {
+        /// The model's reason, trimmed and capped at [`GIVE_UP_REASON_MAX_CHARS`].
+        reason: String,
+    },
     /// The owner cancelled it.
     Cancelled,
+}
+
+/// The built-in tool a model calls to end its own run when it cannot do what was asked.
+pub const GIVE_UP_TOOL: &str = "give_up";
+
+/// Longest reason kept from a `give_up` call, in characters.
+pub const GIVE_UP_REASON_MAX_CHARS: usize = 400;
+
+/// The reason in a `give_up` call's arguments: trimmed, capped, and a plain sentence when the model sent none.
+pub fn give_up_reason(args: &serde_json::Value) -> String {
+    let said = args
+        .get("reason")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|reason| !reason.is_empty());
+    match said {
+        Some(reason) => reason.chars().take(GIVE_UP_REASON_MAX_CHARS).collect(),
+        None => "The assistant stopped without giving a reason.".to_owned(),
+    }
 }
 
 /// Which limit, if any, the run has passed.

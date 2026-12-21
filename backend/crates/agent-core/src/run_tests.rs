@@ -1160,3 +1160,48 @@ fn replaying_a_log_with_a_pause_gives_the_same_run() {
         })
     );
 }
+
+#[test]
+fn a_give_up_call_ends_the_run_with_its_own_reason_and_drops_the_other_calls() {
+    let cfg = config_with(Limits::default());
+    let stepped = apply(
+        started(&cfg),
+        model(vec![
+            call("c1", "read_post", json!({"slug": "a"})),
+            call(
+                "c2",
+                "give_up",
+                json!({"reason": "  No tool can read that file.  "}),
+            ),
+        ]),
+        &cfg,
+    );
+    let reason = StopReason::GaveUp {
+        reason: "No tool can read that file.".to_owned(),
+    };
+    assert_eq!(
+        stepped.effects,
+        vec![Effect::Stop {
+            reason: reason.clone()
+        }]
+    );
+    assert_eq!(
+        stepped.run.state,
+        RunState::Failed(Failure::Stopped { reason })
+    );
+}
+
+#[test]
+fn a_give_up_without_a_reason_still_says_something_and_a_long_one_is_capped() {
+    assert_eq!(
+        crate::give_up_reason(&json!({})),
+        "The assistant stopped without giving a reason."
+    );
+    let long = "x".repeat(2_000);
+    assert_eq!(
+        crate::give_up_reason(&json!({ "reason": long }))
+            .chars()
+            .count(),
+        crate::stop::GIVE_UP_REASON_MAX_CHARS
+    );
+}
