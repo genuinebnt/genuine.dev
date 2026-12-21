@@ -335,12 +335,16 @@
 }
 .ed-ws .ed-elsewhere { flex: none; display: grid; gap: 8px; padding: 10px 14px 0; }
 .ed-ws .ed-elsewhere-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.ed-ws .ed-sbtn {
+.ed-ws .ed-sbtn, .ed-dialog .ed-sbtn {
   block-size: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; display: inline-flex; align-items: center; gap: 6px;
   font: 600 11.5px var(--sans); color: var(--fg); white-space: nowrap; cursor: pointer;
   &.p { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
   @media (pointer: coarse) { block-size: 36px; padding: 0 14px; }
 }
+.ed-dialog .ed-signin { display: grid; gap: 8px; }
+.ed-dialog .ed-signin-kept { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+.ed-dialog .ed-signin .ed-sbtn { justify-self: start; &:disabled { opacity: 0.45; cursor: not-allowed; } }
+.ed-ws .ed-strip-link:disabled { opacity: 0.6; cursor: progress; }
 /* M357: the cover with its focal point, and each crop drawn from it (board 33). */
 .ed-ws .ed-focus { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
 .ed-ws .ed-focus-main {
