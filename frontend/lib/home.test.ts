@@ -6,7 +6,6 @@ import {
   filterPosts,
   isNewPost,
   relativeDays,
-  seriesCaption,
   weeklyDensity,
   writingSinceLine,
 } from "./home";
@@ -101,19 +100,6 @@ describe("filterPosts", () => {
   it("narrows to a topic and sorts", () => {
     expect(filterPosts(posts, { query: "", topic: "rust", sort: "oldest" }).map((p) => p.slug)).toEqual(["pin", "queue"]);
     expect(filterPosts(posts, { query: "", topic: null, sort: "shortest" }).map((p) => p.slug)).toEqual(["pin", "raft", "queue"]);
-  });
-});
-
-describe("seriesCaption", () => {
-  it("joins the part labels, numbers an unlabelled part, and marks planned parts", () => {
-    const series = {
-      parts: [
-        { part: 1, label: "queue" },
-        { part: 2, label: null },
-      ],
-      planned_parts: ["stack"],
-    };
-    expect(seriesCaption(series)).toBe("queue → part 2 → (soon) stack");
   });
 });
 

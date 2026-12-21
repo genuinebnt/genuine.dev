@@ -744,6 +744,49 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   .hd-aa { font: 700 12px var(--sans); }
 }
 
+// Agent insight card controls (Refresh board 41, A): the action as a button, then Why, Snooze and Dismiss as icon buttons.
+.ins-acts {
+  display: flex; align-items: center; gap: 8px; margin-block-start: 6px;
+  .sp { flex: 1; }
+}
+.ins-acts .ins-go {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 9px; white-space: nowrap; text-decoration: none;
+  border: 1px solid color-mix(in oklab, var(--acc) 55%, var(--line)); background: color-mix(in oklab, var(--acc) 16%, var(--bg));
+  font: 700 12.5px var(--sans); color: var(--fg); transition: background var(--dur-fast), border-color var(--dur-fast);
+  &::after { content: "→"; font: 700 13px var(--mono); color: var(--acc); transition: translate var(--dur) var(--ease); }
+  &:hover { background: color-mix(in oklab, var(--acc) 26%, var(--bg)); text-decoration: none; &::after { translate: 3px 0; } }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+}
+.ins-ib {
+  appearance: none; position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); color: var(--mut);
+  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+  svg { width: 16px; height: 16px; }
+  &:hover, &.on { border-color: var(--line); background: var(--raise); color: var(--fg); }
+  &.bad:hover { color: var(--bad); }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); }
+}
+// A touch screen gets the 44 px hit area around the same drawing.
+@media (pointer: coarse) {
+  .ins-ib::before { content: ""; position: absolute; inset: -5px; }
+  .ins-acts .ins-go { min-height: 44px; }
+}
+.ins-menu { display: grid; gap: 1px; align-content: start; background: var(--raise);
+  button {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 7px; background: none; cursor: pointer;
+    font: 500 13px var(--sans); color: var(--fg); text-align: start; white-space: nowrap;
+    span { font: 500 11px var(--mono); color: var(--dim); }
+    &:hover, &:focus-visible { background: var(--panel); outline: none; }
+  }
+}
+.ins-done {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font: 500 12.5px/18px var(--mono); color: var(--mut);
+  animation: ins-fold var(--dur) var(--ease) both;
+  b { font-weight: 600; color: var(--fg); }
+  button { appearance: none; margin-inline-start: auto; min-height: 32px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: 700 12.5px var(--mono); color: var(--acc); &:hover { text-decoration: underline; } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 4px; } }
+}
+@keyframes ins-fold { from { opacity: 0; scale: 0.98; } }
+
 // Status label (M111; boards 11 and 12): mono capitals in the state colour, one style for posts, series, Library and jobs.
 .k-status {
   font: 800 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
