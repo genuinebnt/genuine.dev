@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { AdminItem } from "./admin/types";
 import {
   dayKey,
+  dueDateOf,
   eventsByDay,
   isoWeek,
   localSlot,
   monthWeeks,
   moveToDay,
   publishingStreak,
+  quietGaps,
   slotTimeOn,
 } from "./publishingCalendar";
 
@@ -91,5 +93,50 @@ describe("dropping on a day", () => {
   it("schedules a dropped draft at nine when the day has no best slot", () => {
     const at = new Date(slotTimeOn("2026-11-13", []));
     expect([at.getDate(), at.getHours()]).toEqual([13, 9]);
+  });
+});
+
+describe("dueDateOf", () => {
+  it("reads a well-formed due date and ignores anything else", () => {
+    expect(dueDateOf({ metadata: { due: "2026-12-29" } })).toBe("2026-12-29");
+    expect(dueDateOf({ metadata: { due: "next week" } })).toBeNull();
+    expect(dueDateOf({ metadata: {} })).toBeNull();
+  });
+});
+
+describe("eventsByDay with due drafts and ideas", () => {
+  it("lists posts first, then a due draft, then ideas on the same day", () => {
+    const events = eventsByDay(
+      [
+        row({ slug: "draft", status: "draft", metadata: { due: "2026-11-05" } }),
+        row({ slug: "post", status: "scheduled", scheduled_at: new Date(2026, 10, 5, 9).toISOString() }),
+      ],
+      () => "rust",
+      [{ id: "i1", title: "Idea", topic: null, target_date: "2026-11-05", note: "" }],
+    );
+    expect(events.get("2026-11-05")?.map((e) => e.kind)).toEqual(["scheduled", "due", "idea"]);
+  });
+
+  it("leaves a draft without a due date off the grid", () => {
+    expect(eventsByDay([row({ status: "draft" })], () => "").size).toBe(0);
+  });
+});
+
+describe("quietGaps", () => {
+  const post = (key: string): [string, { kind: "scheduled" }[]] => [key, [{ kind: "scheduled" }]];
+  const today = new Date(2026, 11, 20, 12);
+
+  it("marks the middle of a stretch longer than the usual gap, never in the past", () => {
+    const events = new Map([post("2026-12-22"), post("2026-12-31")]);
+    const marks = quietGaps(events, today, 7);
+    expect([...marks.entries()]).toEqual([["2026-12-26", 8]]);
+  });
+
+  it("ignores a stretch that is not longer than the usual gap", () => {
+    expect(quietGaps(new Map([post("2026-12-22"), post("2026-12-29")]), today, 7).size).toBe(0);
+  });
+
+  it("does not mark a stretch that ended before today", () => {
+    expect(quietGaps(new Map([post("2026-11-01"), post("2026-12-01")]), today, 7).size).toBe(0);
   });
 });

@@ -712,7 +712,7 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 
 ## Calendar extras (owner R40, 2026-12-20: "Make calendar ui ux more impressive with features and all")
 
-**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Waiting for keep, change or drop.**
+**Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Owner answered "All" (2026-12-20): every item is kept and built in three PRs. Also from the owner the same night: the Calendar is full width (no 1360 px cap), now in `folio.css` and the app.**
 
 Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
 
@@ -728,7 +728,7 @@ Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`
 - **M329. Week with hours.** Seven columns by hour (07 to 20), best-slot bands with their lift, posts as time blocks, the digest as a block, ideas and due drafts in an all-day row. Drag a block up or down to change the time; it snaps to 15 minutes.
 - **M330. Newsletter on the calendar.** The digest day from Settings → Newsletter shows on the grid, and a ✉ marks posts that email subscribers.
 - **M331. Calendar feed.** A private `.ics` link (long token) so your phone calendar shows scheduled, published and due dates. "New link" kills the old one. Backend: one route and a token setting.
-- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, T today, M W Y L switch view, N new idea, ? shows the sheet.
+- **M332. Keyboard.** The grid becomes a roving-focus grid: arrows move between days, PgUp/PgDn change month, . today, M W Y L switch view, I new idea. T and N already mean theme and new post site-wide, so the Calendar does not reuse them; `?` is the site's sheet with an "On the Calendar" group.
 - **M333. Hover preview.** Cover, time, checks and reach for the post on a day, after 400 ms; never covers the day.
 - **M334. Checks before it goes out.** A scheduled post that would fail its publish checks gets an amber flag on its day; dropping one on a day says so first.
 - **M335. List with search.** Grouped by week, with the shared search field (typeahead) and Scheduled and Ideas chips.

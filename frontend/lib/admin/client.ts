@@ -421,6 +421,10 @@ export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledA
     body: JSON.stringify({ status, scheduled_at: scheduledAt }),
   });
 
+/** Sets a draft's due date (`YYYY-MM-DD`), or clears it with `null`. */
+export const adminSetDueDate = (slug: string, due: string | null) =>
+  authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
+
 /** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
 export const adminDocumentViews = async (): Promise<DocumentViews> =>
   (await authed("/api/admin/docs/views")).json();
