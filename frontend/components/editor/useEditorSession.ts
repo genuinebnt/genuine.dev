@@ -58,6 +58,8 @@ import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { editorExtensions } from "./extensions";
 import type { CodeHandler } from "../../lib/editor/tools";
+import { activeVoiceSample } from "../../lib/editor/voice";
+import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 
 declare global {
@@ -649,6 +651,13 @@ export function useEditorSession(initial: EditDoc) {
     () => Boolean(fields.slug && fields.slug !== initial.slug && docs.some((doc) => doc.slug === fields.slug)),
     [fields.slug, initial.slug, docs],
   );
+  // Paragraphs that drift from the author's voice; the rule is off until the author has a usable sample and turns it on.
+  const drift = useMemo(() => {
+    const sample = activeVoiceSample();
+    return editor && sample ? driftInDoc(editor.state.doc, sample) : [];
+    // The document changes on every keystroke; the render settling is the debounce, as for the checks below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, rendered]);
   // The document changes on every keystroke; checks follow the debounced render instead.
   const checks: Check[] = useMemo(
     () =>
@@ -675,9 +684,10 @@ export function useEditorSession(initial: EditDoc) {
             }),
             origin: window.location.origin,
             claimVerdicts,
+            style: { counts: styleCounts, drift },
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -736,6 +746,7 @@ export function useEditorSession(initial: EditDoc) {
     toggleGrammar,
     grammarIssues,
     styleCounts,
+    drift,
     slash,
     wikilink,
     toasts,

@@ -4,6 +4,41 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Workflows: steps, triggers, dry run and starters (plan §45; ADR-206, migration 0108)
+- `agent-workflow`: new steps `check` (a read-only question put to the site's data, no model), `wait` (durable timer up to 7 days), `branch` (over numbers a check found, both arms written out), `map` (over a check's list, with a required cap of 20), `retry` (2 to 3 tries, doubling pause) and `prepare` (fills the schedule or publish dialog; the press is the owner's). New triggers: idle (a draft quiet for N days, once per quiet spell), state (a check's question turning from false to true) and chained (after another workflow, 2 hops, cycle check on save). A pure next-step reducer (`Progress`, `next`, `advance`) drives real runs, runs woken from a timer and dry runs. 59 unit tests, including that no step kind names a tool or an action.
+- Dry run: `POST /admin/agent/workflows/dry-run` follows a definition against what earlier runs recorded (`agent_workflow_step_runs`), runs the read-only checks for real, and shows the steps, their inputs, the branch taken, the cost on this path and on the dearest path (a guess is flagged when a step never ran). The schedule editor shows "Cost estimate per run" from it; Settings → Workflows has a Dry run button on each routine and in the editor.
+- Host: `wait` stores the run (`agent_workflow_timers`, slot state `sleeping`) and the worker wakes it on the version it began with; a sleeping run counts as running for the overlap rule and switching a routine off stops it. Idle, state and chained slots are made by the same worker. Each step of a run is recorded with its answer and cost. A `prepare` step leaves a notice that opens the document in the editor with the dialog open (`?prepare=schedule` or `publish`, removed from the address once used).
+- Starter library (`infra/agent/workflow_starters.rs`): weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest; a "Start from a template" menu on Settings → Workflows fills the editor with a copy under a free name and the owner's time zone. Each passes `problems()` and dry-runs to its end; none is on until the owner saves and turns it on.
+- Editor: Idle added to the trigger choice (as the board shows); steps without fields (check, wait, branch, map, retry, prepare) show as one line and are kept as they are; a new workflow whose name is taken is refused instead of overwriting.
+- Migration 0108 (additive): two CHECK lists on `agent_workflow_slots` widened; tables `agent_workflow_timers`, `agent_workflow_step_runs`, `agent_workflow_state`.
+- Not built: background class that yields to typing (the runtime exposes no priority class), pause all, `tool` step, versions/diff/rollback, canvas, runs calendar, `/run` and ⌘K, inbound trigger; no picker for state and chained triggers because the board shows none.
+
+## 2026-12-21 — Checklist sync, batch 4: a tick taken back, public helper cap noted
+- Taken back: "`arc-swap` for specs, policy table and kill switches" (§36), ticked in batch 2 on the strength of `DomainHandle` in `agent-domain`. Checking again, genuine.dev never calls it (the contracts are embedded and read at boot), so the line is open with a partial note. The §66 hot-reload line stays ticked but now says it is the crate's capability and the host does not call the reload yet.
+- Partial note on the public helper's global cap (§23): six live visitor runs, no queue.
+- Docs only; no code changed.
+
+## 2026-12-21 — Style layer: voice drift, shared ignore list, seeded dictionary, whole-post summary (lane F, AGENT-PLAN §65.2 G1–G5)
+- Settings → AI → Your voice: choose published posts, the browser measures sentence length, grade (with their spread across paragraphs), first-person and hedge rates and keeps only those numbers and the post addresses (`lib/editor/voice.ts`). The "Drift from my voice" switch (off by default) needs three posts and twenty measured paragraphs.
+- A paragraph more than two spreads from the author's usual is a `Drifts from your voice` note in Checks with "✦ rewrite it" (W1 diff aimed at the usual sentence length and grade); `lib/editor/voiceDrift.ts` maps it back to its block.
+- Checks → Writing style gains the drift row and a "Whole-post style pass" row (flagged sentences that would go to the model, Run); a `Writing style` summary note joins the report and the publish checklist (G5, feeds the W7 review).
+- G3: one `ignoreIdAt` for Harper's underlines, the style underlines and the model passes; G4: tests for the code-aware skips through real prose extraction; the glossary's spellings win in the consistency rule and Harper's dictionary is seeded from glossary terms (and splits tags, topics and terms into their words).
+- `readability.fleschKincaid` exposes the unrounded grade for paragraphs; `readingGrade` is unchanged.
+
+## 2026-12-21 — Checklist sync, batch 3: two more lines ticked, notes on the earliest sections
+- Ticked: the untrusted-context rule on the new write tools (A6), and argument types with structured validation errors (§25).
+- Partial notes on the §2 read and propose tools, the skill checks (§3), past-run search (§5) and the reference reading for ADR-110 (§4), which is still marked "proposed" in the decision log.
+- Docs only; no code changed.
+
+## 2026-12-21 — Agent plan §68 gains N15: generate images (P6, off by default)
+- AGENT-PLAN §68 N15 (not built) and the §28 scoped-out row updated: the owner asked for generated images beside code, SVG, animation and text. Planned with a second provider behind a switch, a daily cap, stored prompt and a generated label; vector and the cover catalogue stay first.
+
+## 2026-12-21 — Agent plan §68 gains N14: every directive carries its own AI menu from the registry
+- AGENT-PLAN §68 N14 (not built): each registry entry declares its AI actions (improve inside, add or reorder parts, convert, fix arguments, explain), shown on the block itself. Why: the owner asked whether AI can help with any `:::` directive in edit mode; selection actions cover it generically, but part-level edits (H5) and the W2 SVG, list and table items are still open and had no common home.
+
+## 2026-12-21 — Agent plan §68: start a post, and the checks a careful technical reader makes
+- AGENT-PLAN gains §68 (thirteen features N1 to N13 with a checklist, nothing built): interview mode, raw material to first draft, reading a source into research notes, post-kind recipes with a done meter, a promise check, prose-versus-code consistency, cut to N words, series continuity, a pick-up brief, an assumed-knowledge list, two outline shapes, a guided edit in passes and reader questions that become answers. Why: the owner asked what is missing for writing high-quality articles faster; the plan covered rewrite, review and publish well but not the blank-page start. N1, N2, N4 and N5 are the "Start a post" flow, to build first (board first). §29 gets matching lines under P2, P3 and P5.
+
 ## 2026-12-21 — ⌘K: typed modes, settings by value, publishing by typing, pins, phone sheet (board 45)
 - `@` lists series, `/` lists Settings (owner), `!` sends the rest as a question to the assistant (owner); each shows what it read under the box. `parseIntent` takes `owner` so readers type `/` and `!` as plain text.
 - Settings rows show what the section holds now (`lib/admin/settingsFacts.ts`, moved out of the Settings rail and shared) and match it: "comments off" finds Analytics and comments. Asked when the owner opens the palette, again once a minute old.
