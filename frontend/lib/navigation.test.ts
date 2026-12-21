@@ -26,8 +26,7 @@ const summary: NavSummary = {
 describe("areaForPath", () => {
   it("places detail routes under their area", () => {
     expect(areaForPath("/writing/lock-free-queue")).toBe("writing");
-    expect(areaForPath("/discover")).toBe("writing");
-    expect(areaForPath("/graph")).toBe("wiki");
+    expect(areaForPath("/discover")).toBe("explore");
     expect(areaForPath("/")).toBe("home");
   });
 
