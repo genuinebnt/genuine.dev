@@ -1961,7 +1961,7 @@ A feature with a blank first screen gets abandoned. The first-run flow is short 
 
 - [ ] P1 Board: first-run flow, switch-on check, try-it sample draft, empty states (light, dark, 390 px)
 - [ ] P1 Switch-on check, defaults picker and the sample-draft sandbox
-- [ ] P2 Voice fingerprint and style-sheet proposal; memory seeding with per-item approval
+- [ ] (partial 2026-12-21: memory seeding is built: `POST /admin/agent/memories/seed` (button "Learn from my posts" on the Memory page) reads the owner's latest 12 published posts not read before (sample content skipped), proposes up to eight habits of their writing, each with a quote that must be in a post and shown under the note as its origin (migration `memory_origin`); each is approved one by one; not run in a browser or against a live model; NOT built: the voice fingerprint, the style sheet proposal, the first-run flow around it) P2 Voice fingerprint and style-sheet proposal; memory seeding with per-item approval
 - [ ] P2 Demo rows tagged `is_demo`, seeded once via the `seeded_items` ledger, excluded from metrics, removable
 - [ ] P3 "How it works" page; empty-state copy reviewed with the copy-check skill
 

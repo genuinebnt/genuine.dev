@@ -1,5 +1,5 @@
-//! The two jobs of the assistant's memory that need a model's judgement (docs/AGENT-PLAN.md §5, §54): proposing notes worth
-//! keeping from what the owner said in past conversations, and finding notes that disagree with a newer one or that a
+//! The jobs of the assistant's memory that need a model's judgement (docs/AGENT-PLAN.md §5, §48, §54): proposing notes worth
+//! keeping from what the owner said in past conversations or wrote in their posts, and finding notes that disagree with a newer one or that a
 //! pinned note already covers. Rules pick what to ask about; the model only answers, and what it answers counts only as far as
 //! the words it quotes are really there. Nothing is kept or removed here: a proposal waits for Approve or Reject, and a finding
 //! is shown for the owner to act on (an accepted removal is an ordinary move to the Trash).
@@ -17,11 +17,14 @@ use crate::error::AppError;
 const MAX_TURNS: i64 = 30;
 /// What is read of one turn: a pasted draft would crowd out what the owner said about how they work.
 const TURN_CHARS: usize = 1_000;
-/// Notes proposed at once: the owner reviews each, so a long list is a chore.
-const MAX_PROPOSALS: usize = 3;
+/// Posts a seeding run reads, and how much of each: enough to see habits, not to bill for a whole archive.
+const SEED_POSTS: i64 = 12;
+const POST_CHARS: usize = 2_500;
+/// The longest quote kept as a note's origin.
+const ORIGIN_QUOTE_CHARS: usize = 160;
 /// A quote shorter than this proves nothing about where a note came from.
 const MIN_QUOTE_CHARS: usize = 8;
-const PROPOSE_MAX_TOKENS: u32 = 500;
+const PROPOSE_MAX_TOKENS: u32 = 700;
 const JUDGE_MAX_TOKENS: u32 = 300;
 
 /// How alike (cosine) two notes of one scope must be before the judge is asked about them: alike enough to be about the same
@@ -34,11 +37,73 @@ const MAX_PAIRS: i64 = 12;
 
 /// `site_settings` key holding when the last suggestion run stopped reading, so a turn is never read twice.
 const READ_UNTIL_KEY: &str = "agent_memory_suggested_until";
+/// The same for seeding from posts: the newest `published_at` already read.
+const SEEDED_UNTIL_KEY: &str = "agent_memory_seeded_until";
 
-/// One thing the owner typed to the assistant.
+/// Where proposals are drawn from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reading {
+    /// What the owner typed to the assistant.
+    Chats,
+    /// What the owner published.
+    Posts,
+}
+
+impl Reading {
+    /// Notes proposed at once: the owner reviews each, so a long list is a chore.
+    fn limit(self) -> usize {
+        match self {
+            Self::Chats => 3,
+            Self::Posts => 8,
+        }
+    }
+
+    fn heading(self) -> &'static str {
+        match self {
+            Self::Chats => "Message",
+            Self::Posts => "Post",
+        }
+    }
+
+    fn system(self) -> String {
+        match self {
+            Self::Chats => format!(
+                "You read messages a blog owner typed to their writing assistant. Pick at most {} LASTING preferences or facts \
+                about how they want things done that the assistant should remember for every later conversation, for example a \
+                style rule, a naming habit or something they never want. Skip what is about one post only, one-off requests, \
+                questions and anything the owner did not say. {ANSWER}",
+                self.limit()
+            ),
+            Self::Posts => format!(
+                "You read posts a blog owner published. Pick at most {} habits of THEIR writing that an assistant helping them \
+                should keep to: preferred terms or spellings, things they never write, a recurring structure or way of opening or \
+                closing. Only what shows in more than one place or is clearly deliberate; nothing about one post's subject. {ANSWER}",
+                self.limit()
+            ),
+        }
+    }
+
+    /// What the Memory page shows under a note so the owner can see where it came from.
+    fn origin(self, quote: &str, label: &str) -> String {
+        let quote: String = quote.chars().take(ORIGIN_QUOTE_CHARS).collect();
+        match self {
+            Self::Chats => format!("You said: “{quote}”"),
+            Self::Posts => format!("“{quote}” in {label}"),
+        }
+    }
+}
+
+const ANSWER: &str = "Answer with ONLY a JSON object: {\"notes\": [{\"note\": the memory in one short sentence of at most 200 \
+    characters, \"quote\": words copied EXACTLY from ONE message or post that show it}]}. Never invent a quote. Answer \
+    {\"notes\": []} when nothing qualifies.";
+
+/// One thing the owner typed or published.
 #[derive(Debug, Clone)]
-pub struct Said {
-    pub run_id: Uuid,
+pub struct Source {
+    /// The run of a chat message; none for a post.
+    pub run_id: Option<Uuid>,
+    /// A post's title; empty for a message.
+    pub label: String,
     pub text: String,
 }
 
@@ -48,7 +113,9 @@ pub struct Proposal {
     pub body: String,
     pub quote: String,
     /// The run whose message holds the quote.
-    pub source_run: Uuid,
+    pub source_run: Option<Uuid>,
+    /// Where it came from, in words, for the Memory page.
+    pub origin: String,
 }
 
 /// Lower case, one space between words: how two texts are compared when asking "are these words in there".
@@ -65,15 +132,8 @@ fn quotes(text: &str, quote: &str) -> bool {
     quote.chars().count() >= MIN_QUOTE_CHARS && plain(text).contains(&quote)
 }
 
-const PROPOSE_SYSTEM: &str = "You read messages a blog owner typed to their writing assistant. Pick at most three LASTING \
-    preferences or facts about how they want things done that the assistant should remember for every later conversation, for \
-    example a style rule, a naming habit or something they never want. Skip what is about one post only, one-off requests, \
-    questions and anything the owner did not say. Answer with ONLY a JSON object: \
-    {\"notes\": [{\"note\": the memory in one short sentence of at most 200 characters, \"quote\": words copied EXACTLY from ONE \
-    message that show it}]}. Never invent a quote. Answer {\"notes\": []} when nothing qualifies.";
-
-/// What the model proposed, kept only where the quote is really in one of `said` and the note is a valid memory.
-fn parse_proposals(answer: &str, said: &[Said]) -> Vec<Proposal> {
+/// What the model proposed, kept only where the quote is really in one of `sources` and the note is a valid memory.
+fn parse_proposals(answer: &str, reading: Reading, sources: &[Source]) -> Vec<Proposal> {
     #[derive(Deserialize)]
     struct Note {
         note: String,
@@ -98,41 +158,46 @@ fn parse_proposals(answer: &str, said: &[Said]) -> Vec<Proposal> {
         let Ok(body) = memory::clean(&note.note) else {
             continue;
         };
-        let Some(source) = said.iter().find(|s| quotes(&s.text, &note.quote)) else {
+        let Some(source) = sources.iter().find(|s| quotes(&s.text, &note.quote)) else {
             continue;
         };
         if proposals.iter().any(|p| p.body.eq_ignore_ascii_case(&body)) {
             continue;
         }
         proposals.push(Proposal {
+            origin: reading.origin(note.quote.trim(), &source.label),
             body,
             quote: note.quote.trim().to_owned(),
             source_run: source.run_id,
         });
-        if proposals.len() == MAX_PROPOSALS {
+        if proposals.len() == reading.limit() {
             break;
         }
     }
     proposals
 }
 
-/// Asks the model what is worth remembering from `said`. `None` when it could not be asked; an empty list when nothing is.
-pub async fn propose<M: TextModel>(model: &M, said: &[Said]) -> Option<Vec<Proposal>> {
-    let messages: String = said
+/// Asks the model what is worth remembering from `sources`. `None` when it could not be asked; an empty list when nothing is.
+pub async fn propose<M: TextModel>(
+    model: &M,
+    reading: Reading,
+    sources: &[Source],
+) -> Option<Vec<Proposal>> {
+    let text: String = sources
         .iter()
         .enumerate()
-        .map(|(place, s)| format!("Message {}: {}\n\n", place + 1, s.text))
+        .map(|(place, s)| format!("{} {}: {}\n\n", reading.heading(), place + 1, s.text))
         .collect();
     let answer = model
         .complete(AiRequest {
             messages: vec![
                 AiMessage {
                     role: Role::System,
-                    content: PROPOSE_SYSTEM.to_owned(),
+                    content: reading.system(),
                 },
                 AiMessage {
                     role: Role::User,
-                    content: messages,
+                    content: text,
                 },
             ],
             max_tokens: PROPOSE_MAX_TOKENS,
@@ -140,32 +205,80 @@ pub async fn propose<M: TextModel>(model: &M, said: &[Said]) -> Option<Vec<Propo
         .await
         .map_err(|error| tracing::warn!(%error, "the memory proposals could not be asked for"))
         .ok()?;
-    Some(parse_proposals(&answer.text, said))
+    Some(parse_proposals(&answer.text, reading, sources))
 }
 
-/// What a suggestion run did.
+/// What a suggestion or seeding run did.
 #[derive(Debug, Serialize)]
 pub struct Suggested {
-    /// How many unread messages were looked at; 0 when there were none and no model was asked.
+    /// How many unread messages or posts were looked at; 0 when there were none and no model was asked.
     pub read: usize,
     /// The notes now waiting under Proposed.
     pub proposed: Vec<Memory>,
 }
 
+async fn read_until(pool: &PgPool, key: &str) -> Result<Option<OffsetDateTime>, AppError> {
+    Ok(
+        sqlx::query_scalar(
+            "select (value #>> '{}')::timestamptz from site_settings where key = $1",
+        )
+        .bind(key)
+        .fetch_optional(pool)
+        .await?
+        .flatten(),
+    )
+}
+
+async fn move_read_until(pool: &PgPool, key: &str, until: OffsetDateTime) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into site_settings (key, value) values ($1, to_jsonb($2::timestamptz::text))
+         on conflict (key) do update set value = excluded.value, updated_at = now()",
+    )
+    .bind(key)
+    .bind(until)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Adds each proposal as a proposed memory unless the same text is held in any state (approved, rejected or trashed), so a
+/// rejected note stays rejected. Returns the rows added.
+async fn add_proposed(pool: &PgPool, proposals: Vec<Proposal>) -> Result<Vec<Memory>, AppError> {
+    let mut added = Vec::new();
+    for proposal in proposals {
+        let known: bool = sqlx::query_scalar(
+            "select exists (select 1 from agent_memories where lower(body) = lower($1))",
+        )
+        .bind(&proposal.body)
+        .fetch_one(pool)
+        .await?;
+        if known {
+            continue;
+        }
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "insert into agent_memories (id, body, state, source_run, origin) values ($1, $2, 'proposed', $3, $4)",
+        )
+        .bind(id)
+        .bind(&proposal.body)
+        .bind(proposal.source_run)
+        .bind(&proposal.origin)
+        .execute(pool)
+        .await?;
+        if let Some(memory) = memory::get(pool, id).await? {
+            added.push(memory);
+        }
+    }
+    Ok(added)
+}
+
 /// Reads what the owner said since the last run, asks the model for lasting preferences in it, and adds each as a proposed
-/// memory. A text already kept in any state (approved, rejected or trashed) is not proposed again, so a rejected note stays
-/// rejected. The reading position moves on only when the model answered, so a failed call loses nothing.
+/// memory. The reading position moves on only when the model answered, so a failed call loses nothing.
 pub async fn suggest<M: TextModel>(
     pool: &PgPool,
     model: &M,
 ) -> Result<Option<Suggested>, AppError> {
-    let since: Option<OffsetDateTime> = sqlx::query_scalar(
-        "select (value #>> '{}')::timestamptz from site_settings where key = $1",
-    )
-    .bind(READ_UNTIL_KEY)
-    .fetch_optional(pool)
-    .await?
-    .flatten();
+    let since = read_until(pool, READ_UNTIL_KEY).await?;
     let mut turns: Vec<(Uuid, String, OffsetDateTime)> = sqlx::query_as(
         "select run_id, prompt, created_at from agent_thread_turns
          where status = 'finished' and ($1::timestamptz is null or created_at > $1)
@@ -182,51 +295,63 @@ pub async fn suggest<M: TextModel>(
             proposed: Vec::new(),
         }));
     };
-    let said: Vec<Said> = turns
+    let said: Vec<Source> = turns
         .iter()
-        .map(|(run_id, prompt, _)| Said {
-            run_id: *run_id,
+        .map(|(run_id, prompt, _)| Source {
+            run_id: Some(*run_id),
+            label: String::new(),
             text: prompt.chars().take(TURN_CHARS).collect(),
         })
         .collect();
 
-    let Some(proposals) = propose(model, &said).await else {
+    let Some(proposals) = propose(model, Reading::Chats, &said).await else {
         return Ok(None);
     };
-    let mut proposed = Vec::new();
-    for proposal in proposals {
-        let known: bool = sqlx::query_scalar(
-            "select exists (select 1 from agent_memories where lower(body) = lower($1))",
-        )
-        .bind(&proposal.body)
-        .fetch_one(pool)
-        .await?;
-        if known {
-            continue;
-        }
-        let id = Uuid::now_v7();
-        sqlx::query(
-            "insert into agent_memories (id, body, state, source_run) values ($1, $2, 'proposed', $3)",
-        )
-        .bind(id)
-        .bind(&proposal.body)
-        .bind(proposal.source_run)
-        .execute(pool)
-        .await?;
-        if let Some(memory) = memory::get(pool, id).await? {
-            proposed.push(memory);
-        }
-    }
-    sqlx::query(
-        "insert into site_settings (key, value) values ($1, to_jsonb($2::timestamptz::text))
-         on conflict (key) do update set value = excluded.value, updated_at = now()",
-    )
-    .bind(READ_UNTIL_KEY)
-    .bind(newest)
-    .execute(pool)
-    .await?;
+    let proposed = add_proposed(pool, proposals).await?;
+    move_read_until(pool, READ_UNTIL_KEY, newest).await?;
     Ok(Some(Suggested {
         read: said.len(),
+        proposed,
+    }))
+}
+
+/// First-run seeding (plan §48): reads the owner's latest published posts that were not read before (sample content is
+/// skipped) and proposes habits of their writing. Each waits for Approve like any other proposal.
+pub async fn seed<M: TextModel>(pool: &PgPool, model: &M) -> Result<Option<Suggested>, AppError> {
+    let since = read_until(pool, SEEDED_UNTIL_KEY).await?;
+    let mut posts: Vec<(String, String, OffsetDateTime)> = sqlx::query_as(
+        "select title, body_markdown, published_at from documents
+         where kind = 'post' and status = 'published' and origin = 'owner' and published_at is not null
+           and ($1::timestamptz is null or published_at > $1)
+         order by published_at desc limit $2",
+    )
+    .bind(since)
+    .bind(SEED_POSTS)
+    .fetch_all(pool)
+    .await?;
+    posts.reverse();
+    let Some(newest) = posts.last().map(|(_, _, at)| *at) else {
+        return Ok(Some(Suggested {
+            read: 0,
+            proposed: Vec::new(),
+        }));
+    };
+    let read: Vec<Source> = posts
+        .into_iter()
+        .map(|(title, body, _)| Source {
+            run_id: None,
+            text: body.chars().take(POST_CHARS).collect(),
+            label: title,
+        })
+        .collect();
+
+    let Some(proposals) = propose(model, Reading::Posts, &read).await else {
+        return Ok(None);
+    };
+    let proposed = add_proposed(pool, proposals).await?;
+    move_read_until(pool, SEEDED_UNTIL_KEY, newest).await?;
+    Ok(Some(Suggested {
+        read: read.len(),
         proposed,
     }))
 }
@@ -452,9 +577,18 @@ mod tests {
         }
     }
 
-    fn said(text: &str) -> Said {
-        Said {
-            run_id: Uuid::now_v7(),
+    fn said(text: &str) -> Source {
+        Source {
+            run_id: Some(Uuid::now_v7()),
+            label: String::new(),
+            text: text.to_owned(),
+        }
+    }
+
+    fn post(title: &str, text: &str) -> Source {
+        Source {
+            run_id: None,
+            label: title.to_owned(),
             text: text.to_owned(),
         }
     }
@@ -471,6 +605,7 @@ mod tests {
             last_used_at: None,
             trashed_at: None,
             created_at: OffsetDateTime::now_utc() - time::Duration::days(age_days),
+            origin: None,
         }
     }
 
@@ -489,11 +624,12 @@ mod tests {
         ];
         let answer = r#"{"notes":[{"note":"Never use semicolons in posts.","quote":"I NEVER use  semicolons"}]}"#;
 
-        let proposals = parse_proposals(answer, &messages);
+        let proposals = parse_proposals(answer, Reading::Chats, &messages);
 
         assert_eq!(proposals.len(), 1);
         assert_eq!(proposals[0].body, "Never use semicolons in posts.");
         assert_eq!(proposals[0].source_run, messages[1].run_id);
+        assert_eq!(proposals[0].origin, "You said: “I NEVER use  semicolons”");
     }
 
     #[test]
@@ -504,7 +640,7 @@ mod tests {
             {"note":"Short.","quote":"never"},
             {"note":"Never use semicolons.","quote":"never use semicolons"}]}"#;
 
-        let proposals = parse_proposals(answer, &messages);
+        let proposals = parse_proposals(answer, Reading::Chats, &messages);
 
         assert_eq!(
             proposals
@@ -529,7 +665,7 @@ mod tests {
             {{"note":"Four","quote":"zeta eta theta"}}]}}"#
         );
 
-        let bodies: Vec<String> = parse_proposals(&answer, &messages)
+        let bodies: Vec<String> = parse_proposals(&answer, Reading::Chats, &messages)
             .into_iter()
             .map(|p| p.body)
             .collect();
@@ -538,9 +674,43 @@ mod tests {
     }
 
     #[test]
+    fn a_note_from_a_post_names_the_post_and_allows_more_notes_than_a_chat() {
+        let posts = [
+            post(
+                "Lock-free queues",
+                "We say cache line, never cacheline, throughout.",
+            ),
+            post("Atomics", "Each part ends with a short recap of the idea."),
+        ];
+        let notes: Vec<String> = (1..=9)
+            .map(|n| {
+                let (note, quote) = if n % 2 == 1 {
+                    (format!("Habit {n}"), "never cacheline")
+                } else {
+                    (format!("Habit {n}"), "ends with a short recap")
+                };
+                format!(r#"{{"note":"{note}","quote":"{quote}"}}"#)
+            })
+            .collect();
+        let answer = format!(r#"{{"notes":[{}]}}"#, notes.join(","));
+
+        let proposals = parse_proposals(&answer, Reading::Posts, &posts);
+
+        assert_eq!(proposals.len(), 8);
+        assert_eq!(proposals[0].origin, "“never cacheline” in Lock-free queues");
+        assert_eq!(proposals[1].origin, "“ends with a short recap” in Atomics");
+        assert_eq!(proposals[0].source_run, None);
+    }
+
+    #[test]
     fn an_answer_that_is_not_json_proposes_nothing() {
         assert!(
-            parse_proposals("Sure! Here you go.", &[said("whatever the owner said")]).is_empty()
+            parse_proposals(
+                "Sure! Here you go.",
+                Reading::Chats,
+                &[said("whatever the owner said")]
+            )
+            .is_empty()
         );
     }
 
@@ -551,7 +721,9 @@ mod tests {
         ]);
         let messages = [said("Always open with the result, then the method.")];
 
-        let proposals = propose(&model, &messages).await.expect("answered");
+        let proposals = propose(&model, Reading::Chats, &messages)
+            .await
+            .expect("answered");
 
         assert_eq!(proposals.len(), 1);
         assert!(model.1.lock().expect("asked")[0].contains("Message 1: Always open with"));

@@ -212,6 +212,7 @@ describe("memory segments", () => {
     last_used_at: null,
     trashed_at: null,
     created_at: "2026-12-01T00:00:00Z",
+    origin: null,
     ...over,
   });
   const items = [
