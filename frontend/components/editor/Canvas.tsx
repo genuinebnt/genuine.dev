@@ -10,6 +10,7 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { ComposeCard } from "./ComposeCard";
+import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
 import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
 import { SelectionTooltip } from "./SelectionTooltip";
@@ -293,6 +294,9 @@ export function Canvas({ session }: { session: EditorSession }) {
             }
           }}
         />
+        <StartStrip session={session} />
+        <PromiseBar session={session} />
+        <StartEntry session={session} />
         <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => setHovered(null)}>
           {hovered && (
             <div className="ed-gut" style={{ top: hovered.top, left: -60 }}>
@@ -316,6 +320,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <EditorContent editor={editor} />
           <SelectionTooltip session={session} column={column} />
           <ComposeCard session={session} column={column} />
+          <StartSectionCard session={session} column={column} />
           <VisualCard session={session} column={column} />
           <SuggestCard session={session} column={column} />
           <ImageAssistCard session={session} column={column} />

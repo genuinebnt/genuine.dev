@@ -11,7 +11,8 @@ export type EditorView = "visual" | "markdown";
 /** The views the author can move to the other side: Outline lives on the left, Checks and AI on the right (Refresh30, M315). */
 export type MovableView = "outline" | "checks" | "ai";
 export type LeftPanel = "files" | "find" | "history" | MovableView;
-export type RightTab = "block" | "document" | "tools" | MovableView;
+/** `start` is the "Start a post" panel: it has a tab only while that flow is open. */
+export type RightTab = "block" | "document" | "tools" | "start" | MovableView;
 export type PanelSideName = "left" | "right";
 
 export type Layout = {
@@ -50,7 +51,7 @@ const MOVABLE_VIEWS: readonly MovableView[] = ["outline", "checks", "ai"];
 const HOME_SIDE: Record<MovableView, PanelSideName> = { outline: "left", checks: "right", ai: "right" };
 /** The views each side starts with, in the order their tabs show. A moved-in view joins at the end. */
 const LEFT_HOME: readonly LeftPanel[] = ["files", "outline", "find", "history"];
-const RIGHT_HOME: readonly RightTab[] = ["block", "document", "checks", "ai", "tools"];
+const RIGHT_HOME: readonly RightTab[] = ["block", "document", "checks", "ai", "start", "tools"];
 
 /** The side a movable view is on now. */
 export function sideOf(layout: Pick<Layout, "moved">, view: MovableView): PanelSideName {
@@ -65,8 +66,8 @@ export function leftViews(layout: Pick<Layout, "moved">): LeftPanel[] {
 }
 
 /** The right panel's views in tab order, which is also the order of their keys, ⌘⌥1 and on. */
-export function rightViews(layout: Pick<Layout, "moved">): RightTab[] {
-  const own = RIGHT_HOME.filter((view) => !isMovable(view) || sideOf(layout, view) === "right");
+export function rightViews(layout: Pick<Layout, "moved">, startOpen = false): RightTab[] {
+  const own = RIGHT_HOME.filter((view) => (view === "start" ? startOpen : !isMovable(view) || sideOf(layout, view) === "right"));
   return [...own, ...MOVABLE_VIEWS.filter((view) => HOME_SIDE[view] === "left" && sideOf(layout, view) === "right")];
 }
 

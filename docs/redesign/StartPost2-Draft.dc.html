@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start a post: interview, facts, outlines, draft</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="startpost.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark sp-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A2 · Start a post: interview, facts, outline, draft (N1 N2 N4 N5 N11)</h1>
+<p class="sp-note">The middle of the flow in the real editor. The side panel holds the interview and the <b>done meter</b>; the page holds the outline and the sections as they arrive. Every section comes in as the cards you already know (insert proposal, Accept, Reject, Tweak) and carries a <b>source line</b> pointing at your own words.</p>
+
+<section class="sp-sec">
+  <div class="sp-h">The workspace mid-flow <span>post-mortem, promise set, interview at question 6, outline accepted, two sections drafted</span></div>
+  <div class="sp-win">
+    <div class="sp-wbar"><b>Why the retire list grew without bound</b><span>draft · saved</span><span class="r"><span class="sp-chip v">Post-mortem</span><span class="sp-chip">Checks 2</span><span class="sp-chip v"><span>✦</span> Assistant</span></span></div>
+    <div class="sp-ws" style="grid-template-columns:minmax(0,1fr) 392px;min-height:640px">
+      <div class="sp-main">
+        <div class="sp-card" style="background:var(--inset);padding:9px 12px"><div class="sp-row"><span class="sp-k">Promise</span><span style="font-size:13px">tell a stale hazard pointer from a live one, and fix the leak in their own reclaimer.</span><span class="sp-btn ghost sm r">Edit</span></div></div>
+        <div class="sp-doc" style="display:grid;gap:12px">
+          <h2>Why the retire list grew without bound</h2>
+          <h3>What happened</h3>
+          <p>On Tuesday the reclaimer's retire list reached 41,207 entries against an expected ceiling of 512. The process did not crash until the panic at <code>src/reclaim.rs:88</code>.</p>
+          <div class="sp-card v" style="gap:10px">
+            <div class="sp-row"><span class="sp-mk">✦</span><b style="font-size:13px">Section 2 of 5 · Timeline</b><span class="sp-chip g r">Check passed</span></div>
+            <p style="font-size:14px;line-height:1.65;color:var(--fg)"><span class="sp-add">09:12 the alert fired. 09:40 I saw epoch 912 with the oldest pinned epoch at 14. 10:05 found the thread that never unpinned.</span></p>
+            <div class="sp-row"><span class="sp-chip">from your answer 3</span><span class="sp-chip">from the log, line 2</span><span class="sp-chip w">1 gap: <b>TODO: you</b> what you did at 09:40</span></div>
+            <div class="sp-btns"><span class="sp-btn sm pri">Accept</span><span class="sp-btn sm ghost">Tweak</span><span class="sp-btn sm ghost">Reject</span><span class="sp-m r">Nothing is written until you accept</span></div>
+          </div>
+          <h3 style="color:var(--dim)">Cause</h3>
+          <div class="sp-card dim"><span class="sp-k">Section 3 of 5 · waiting for your answer to question 7</span></div>
+        </div>
+      </div>
+      <div class="sp-side">
+        <div class="sp-tabs"><span>Chat</span><span class="on">Start a post</span><span>Checks</span></div>
+        <div class="sp-card"><div class="sp-row"><span class="sp-k">Done meter · Post-mortem</span><span class="sp-m r">3 of 5</span></div><div class="sp-bar a"><i style="width:60%"></i></div>
+          <div style="display:grid;gap:7px;margin-top:4px"><div class="sp-ck"><i class="y">✓</i><span>Timeline with times</span><span class="sp-m">§2</span></div><div class="sp-ck"><i class="p">·</i><span>The cause, stated once</span><span class="sp-m">draft</span></div><div class="sp-ck"><i class="n"></i><span>"What I would do differently"</span><span class="sp-m">missing</span></div><div class="sp-ck"><i class="y">✓</i><span>Promise delivered in the ending</span><span class="sp-m">§5</span></div><div class="sp-ck"><i class="y">✓</i><span>A code block that runs</span><span class="sp-m">§3</span></div></div></div>
+        <div class="sp-card v"><div class="sp-gl"><i>✦</i><b style="font-size:13.5px">Question 7 of about 10 · What was the first thing you suspected, and why was it wrong?</b></div></div>
+        <div class="sp-q">"I blamed the allocator for a day. It was one thread parked in a syscall holding an old epoch."<br><span class="sp-m" style="font-style:normal">your answer 6, kept as a quote</span></div>
+        <div class="sp-in ph" style="min-height:70px;align-items:flex-start">Type your answer…</div>
+        <div class="sp-btns"><span class="sp-btn sm pri">Answer</span><span class="sp-btn sm ghost">Skip</span><span class="sp-btn sm ghost">Come back later</span><span class="sp-btn sm ghost">Enough</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Material in, facts out <span>N2: the facts list is shown to you before anything is drafted, so you can strike a wrong one</span></div>
+  <div class="sp-g sp-g21">
+    <div class="sp-tile"><div class="sp-tag"><b>Facts list</b> · 9 found in 3 pieces of material</div><div class="sp-st">
+      <div class="sp-list">
+        <div><span class="sp-chip f">log</span><span>Retire list reached 41,207 entries, expected under 512</span><span class="sp-m r">paste 1, line 2</span><span class="sp-btn ghost sm">Strike</span></div>
+        <div><span class="sp-chip f">log</span><span>Epoch 912 with the oldest pinned epoch at 14</span><span class="sp-m r">paste 1, line 3</span><span class="sp-btn ghost sm">Strike</span></div>
+        <div><span class="sp-chip a">answer</span><span>One thread parked in a syscall held an old epoch</span><span class="sp-m r">answer 6</span><span class="sp-btn ghost sm">Strike</span></div>
+        <div style="opacity:.5"><span class="sp-chip">numbers</span><span style="text-decoration:line-through">Throughput dropped 12 percent</span><span class="sp-m r">struck by you</span><span class="sp-btn ghost sm">Restore</span></div>
+        <div><span class="sp-chip w">gap</span><span>What you did between 09:12 and 10:05</span><span class="sp-m r">no source</span><span class="sp-btn sm">Answer</span></div>
+      </div>
+      <div class="sp-row"><span class="sp-chip g">Every command, number and snippet appears verbatim in your material ✓</span><span class="sp-btn pri sm r">Make outline</span></div>
+    </div><small><b>The verbatim rule is code, not a request.</b> A number or command in a draft that is not in the material is refused before you see it (the W13 check). A gap is listed, never filled.</small></div>
+    <div class="sp-tile"><div class="sp-tag"><b>The trace rule</b> · what a sentence carries</div><div class="sp-st">
+      <div class="sp-card"><p style="color:var(--fg);font-size:14px">The retire list grew <span class="sp-mark v">because one thread never unpinned</span> its epoch.</p><div class="sp-chips"><span class="sp-chip v">answer 6</span><span class="sp-chip f">log line 3</span></div></div>
+      <div class="sp-card w"><p style="color:var(--fg);font-size:14px"><span class="sp-mark w">TODO: you</span> explain why the thread was parked.</p><span class="sp-m">No material for this step, so it asks instead of writing something plausible.</span></div>
+      <span class="sp-m">Eval: a draft sentence with no source in the answers counts as a failure.</span>
+    </div><small>Hover a sentence to see its source; click to open the answer or the pasted line it came from.</small></div>
+  </div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Outline <span>N11: two or three different shapes for the same facts; nothing is written until you pick</span></div>
+  <div class="sp-g sp-g3">
+    <div class="sp-card on"><div class="sp-row"><b>Problem first</b><span class="sp-chip a r">Picked</span></div><ol style="margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;color:var(--mut)"><li>The alert and the number</li><li>Timeline</li><li>Cause</li><li>Fix and test</li><li>What I would do differently</li></ol><span class="sp-k">Leaves out</span><span style="font-size:12.5px;color:var(--mut)">The tour of how epochs work. Linked instead.</span></div>
+    <div class="sp-card"><div class="sp-row"><b>Story in time order</b></div><ol style="margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;color:var(--mut)"><li>Tuesday morning</li><li>First suspicion: the allocator</li><li>The thread that never unpinned</li><li>The fix</li><li>What I would do differently</li></ol><span class="sp-k">Leaves out</span><span style="font-size:12.5px;color:var(--mut)">The numbers table, moved into the story.</span></div>
+    <div class="sp-card"><div class="sp-row"><b>Concept first</b></div><ol style="margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;color:var(--mut)"><li>What a grace period promises</li><li>How a pin breaks it</li><li>The incident</li><li>The fix</li><li>What I would do differently</li></ol><span class="sp-k">Leaves out</span><span style="font-size:12.5px;color:var(--mut)">The timeline, shortened to two lines.</span></div>
+  </div>
+  <div class="sp-row"><span class="sp-btn pri">Use Problem first</span><span class="sp-btn ghost">Mix sections from several</span><span class="sp-btn ghost">Another shape</span><span class="sp-m r">One cheap call from the same facts list, so no new facts appear</span></div>
+</section>
+
+<section class="sp-sec">
+  <div class="sp-h">Drafting, one section at a time <span>each section ends with its own check before the next starts</span></div>
+  <div class="sp-flow"><div class="done"><span class="sp-k g">✓ §1</span><b>The alert</b><span>accepted</span></div><div class="on"><span class="sp-k a">§2</span><b>Timeline</b><span>waiting for your decision</span></div><div><span class="sp-k">§3</span><b>Cause</b><span>needs answer 7</span></div><div><span class="sp-k">§4</span><b>Fix and test</b><span>needs code you pasted</span></div><div><span class="sp-k">§5</span><b>Differently</b><span>needs your answer</span></div></div>
+  <div class="sp-g sp-g3">
+    <div class="sp-card"><span class="sp-k g">Check after a section</span><p>Facts all traced · numbers verbatim · the promise is not drifting. Failing one shows as a note on the card, not a silent change.</p></div>
+    <div class="sp-card"><span class="sp-k">Stop any time</span><p>"Draft the rest" is never offered: the flow only proposes the next section when you accept or skip this one.</p></div>
+    <div class="sp-card"><span class="sp-k">Finish</span><p>Last section accepted: the done meter shows what is still missing, the promise check runs (A4), and the pick-up brief is ready for tomorrow.</p></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2305}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

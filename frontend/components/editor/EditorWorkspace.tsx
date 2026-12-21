@@ -264,7 +264,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           case "Digit3":
           case "Digit4":
           case "Digit5":
-            return event.altKey ? (dispatchLayout({ type: "openRight", tab: rightViews(layout)[Number(event.code.slice(5)) - 1] }), true) : false;
+            return event.altKey ? (dispatchLayout({ type: "openRight", tab: rightViews(layout, session.startOpen)[Number(event.code.slice(5)) - 1] }), true) : false;
           case "Period":
             return (dispatchLayout({ type: "toggleZen" }), true);
           case "KeyM":

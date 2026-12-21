@@ -222,6 +222,13 @@ async function openHandoff(page) {
   await page.addStyleTag({ content: "[data-tile=handoff]{width:280px!important;box-sizing:border-box}" });
 }
 
+/** The assistant answers "ready" before the page asks, so the entry card is there when the editor is. */
+async function startPostReady(page) {
+  await assistantOn(page);
+  await page.reload({ waitUntil: "load" });
+  await page.waitForSelector("[data-tile=start-post-entry]", { timeout: 60_000 });
+}
+
 /** A post with the reading companion switched on, scrolled to the "Ask this post" card (M287). */
 async function showAskPost(page) {
   await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
@@ -1229,5 +1236,52 @@ export const TILES = [
     ignoreExtra: true,
     maxPixelRatio: 0.35,
     tolerancePx: 40,
+  },
+  {
+    id: "N1-entry",
+    name: "Start a post: entry card",
+    board: "StartPost1-Flow",
+    boardStage: ".sp-tile:has(.sp-tag b:text(\"Entry\")) .sp-card.v",
+    board_setup: async (page, root) => root.evaluate((card) => card.querySelectorAll("span.sp-btn").forEach((span) => { const button = document.createElement("button"); button.className = span.className; button.textContent = span.textContent; span.replaceWith(button); })),
+    viewport: EDITOR_DESKTOP,
+    app: { route: NEW_POST, auth: true, root: "[data-tile=start-post-entry]", setup: async (page) => {
+        await startPostReady(page);
+        // The board's card sits in a 573px window; the app's fills the editor column.
+        await page.addStyleTag({ content: "[data-tile=start-post-entry]{width:573px!important;box-sizing:border-box}" });
+      },
+    },
+    // The board draws its button as a span, so it becomes a button here to be paired with the app's. The board says the card returns "under ⋯ → Start a post"; the editor has no such menu, so the subbar carries the button (noted in the PR).
+    text: "ignore",
+    ignoreExtra: true,
+    ignoreStyle: ["textAlign"], // the stand-in button made from the board's span has no text-align of its own
+    maxPixelRatio: 0.2,
+    tolerancePx: 8,
+  },
+  {
+    id: "N1-strip",
+    name: "Start a post: progress strip",
+    board: "StartPost1-Flow",
+    boardStage: ".sp-tile:has(.sp-tag b:text(\"Progress strip\")) .sp-flow",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: NEW_POST,
+      auth: true,
+      root: "[data-tile=start-post-strip] .sp-flow",
+      setup: async (page) => {
+        await startPostReady(page);
+        await page.click("[data-tile=start-post-entry] button");
+        await page.click('.sp-kind:has-text("Post-mortem")');
+        await page.click('.sp-panel button:has-text("Use Post-mortem")');
+        await page.fill(".sp-promise-field", "tell a stale hazard pointer from a live one.");
+        await page.click('.sp-panel button:has-text("Next")');
+        await page.waitForSelector("[data-tile=start-post-strip] .sp-flow");
+        // The board's strip is 643px wide; the app's fills the editor column.
+        await page.addStyleTag({ content: "[data-tile=start-post-strip] .sp-flow{width:643px!important;box-sizing:border-box}" });
+      },
+    },
+    // The board shows interview question 6; the app is at the choice of how to bring material, so one caption is shorter and wraps once less.
+    text: "ignore",
+    maxPixelRatio: 0.3,
+    tolerancePx: 20,
   },
 ];

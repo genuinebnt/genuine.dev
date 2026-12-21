@@ -430,6 +430,73 @@ export async function adminAiSplitNames(req: AiSplitReq): Promise<{ parts: { tit
   return res.json();
 }
 
+// ── Start a post (AGENT-PLAN §68.1) ──
+
+export interface StartContext {
+  kind: string;
+  promise: string;
+  needs: string[];
+}
+
+export interface StartFactsOut {
+  pieces: { id: string; kinds: string[]; text: string; removed: { kind: string; preview: string }[] }[];
+  facts: { id: string; class: string; text: string; source: string; quote: string; line: number }[];
+  gaps: string[];
+  dropped: number;
+}
+
+/** Scrubs and sorts the material, then finds the facts in it, each with the line it came from. */
+export async function adminStartFacts(req: StartContext & { pieces: { id: string; question?: string; text: string }[] }): Promise<StartFactsOut> {
+  const res = await authed("/api/admin/ai/start/facts", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The next interview question; `done` when the interview has what it needs. */
+export async function adminStartQuestion(req: StartContext & { asked: { question: string; answer: string | null }[] }): Promise<{ question: string | null; done: boolean }> {
+  const res = await authed("/api/admin/ai/start/question", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface StartShape {
+  name: string;
+  sections: { title: string; fact_ids: string[] }[];
+  leaves_out: string;
+}
+
+export async function adminStartOutlines(req: StartContext & { facts: { id: string; text: string }[] }): Promise<{ shapes: StartShape[] }> {
+  const res = await authed("/api/admin/ai/start/outlines", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface StartSectionOut {
+  markdown: string;
+  sources: string[];
+  todos: string[];
+  refused: { text: string; why: string }[];
+}
+
+export async function adminStartSection(req: {
+  kind: string;
+  promise: string;
+  title: string;
+  facts: { id: string; text: string; quote: string; class: string }[];
+  previous: string;
+}): Promise<StartSectionOut> {
+  const res = await authed("/api/admin/ai/start/section", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface PromiseReview {
+  sections: { anchor: string; verdict: "serving" | "neutral" | "drifting"; quote: string | null; why: string; by: "rule" | "model" }[];
+  missing: string[];
+  ending: { delivers: boolean; why: string } | null;
+}
+
+export async function adminStartPromise(req: { promise: string; sections: { anchor: string; text: string }[] }): Promise<PromiseReview> {
+  const res = await authed("/api/admin/ai/start/promise", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 /** The parts to make drafts of, in order, and the series that holds them. */
 export interface SeriesSplitReq {
   name: string;

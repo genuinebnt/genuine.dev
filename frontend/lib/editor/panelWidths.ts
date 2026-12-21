@@ -13,7 +13,7 @@ export const RIGHT_EXPANDED = RIGHT_SNAPS[RIGHT_SNAPS.length - 1];
 export const MIN_CANVAS_PX = 520;
 /** The activity bar's column, which no panel can use. */
 const ACTIVITY_BAR_PX = 44;
-const DEFAULT_RIGHT: Record<RightTab, number> = { block: 260, document: 320, checks: 320, ai: 420, tools: 320, outline: 320 };
+const DEFAULT_RIGHT: Record<RightTab, number> = { block: 260, document: 320, checks: 320, ai: 420, start: 380, tools: 320, outline: 320 };
 
 export const DEFAULT_WIDTHS: PanelWidths = { left: 272, right: DEFAULT_RIGHT };
 export const WIDTH_LIMITS: Record<PanelSide, readonly [number, number]> = { left: [220, 440], right: [RIGHT_SNAPS[0], RIGHT_EXPANDED] };
