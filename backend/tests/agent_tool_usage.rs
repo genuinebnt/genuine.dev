@@ -2,6 +2,7 @@
 
 mod support;
 
+use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::run_index::{self, Audience};
 use genuine_dev::infra::agent::tool_usage;
 use serde_json::json;
@@ -82,4 +83,47 @@ async fn counts_each_tool_asked_for_in_the_window_busiest_first_and_leaves_old_r
 
     let counts: Vec<(&str, i64)> = used.iter().map(|u| (u.tool.as_str(), u.calls)).collect();
     assert_eq!(counts, vec![("docs.list", 2), ("memory.remember", 1)]);
+}
+
+async fn change(
+    pool: &PgPool,
+    tool: &str,
+    state: &str,
+    parent: Option<Uuid>,
+    days_ago: i32,
+) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "insert into action_journal (id, run_id, actor, tool, target_kind, target_id, before, after, state, parent_id, created_at) \
+         values ($1, null, 'assistant', $2, 'document', 'epochs', '{}', '{}', $3, $4, now() - make_interval(days => $5))",
+    )
+    .bind(id)
+    .bind(tool)
+    .bind(state)
+    .bind(parent)
+    .bind(days_ago)
+    .execute(pool)
+    .await
+    .expect("change");
+    id
+}
+
+#[tokio::test]
+async fn the_journal_lists_the_assistants_own_changes_in_the_window_and_leaves_out_the_undo_rows() {
+    let pool = fresh_database().await;
+    let undone = change(&pool, "tags.merge", "undone", None, 2).await;
+    change(&pool, "tags.merge", "applied", Some(undone), 2).await;
+    change(&pool, "docs.set_status", "applied", None, 1).await;
+    change(&pool, "settings.set_theme", "applied", None, 40).await;
+
+    let lines = journal::recent(&pool, 7).await.expect("recent");
+
+    let seen: Vec<(&str, &str)> = lines
+        .iter()
+        .map(|line| (line.tool.as_str(), line.state.as_str()))
+        .collect();
+    assert_eq!(
+        seen,
+        vec![("docs.set_status", "applied"), ("tags.merge", "undone")]
+    );
 }

@@ -33,6 +33,7 @@ use super::assistant::Audience;
 use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
+use super::journal_pack;
 use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
@@ -48,7 +49,7 @@ use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 32] = [
+const BUILT_IN: [&str; 33] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -75,6 +76,7 @@ const BUILT_IN: [&str; 32] = [
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
     include_str!("domains/lookup/domain.json"),
+    include_str!("domains/journal/domain.json"),
     include_str!("domains/code/domain.json"),
     include_str!("domains/asm/domain.json"),
     include_str!("domains/models/domain.json"),
@@ -896,6 +898,7 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
+    let journal = journal_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let code = code_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let asm = asm_pack::tools(shared.asm.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
@@ -914,6 +917,7 @@ fn host_bindings(
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
         coded(lookup, Tier::T0, &["admin"]),
+        coded(journal, Tier::T0, &["admin"]),
         coded(code, Tier::T0, &["admin"]),
         coded(asm, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
@@ -1108,6 +1112,7 @@ mod tests {
                 "ideas.delete",
                 "ideas.make_draft",
                 "ideas.update",
+                "journal.recent",
                 "library.save_view",
                 "lookup.advisories",
                 "lookup.browser_support",
@@ -1168,7 +1173,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 76);
+        assert_eq!(registered(&admin).len(), 77);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
