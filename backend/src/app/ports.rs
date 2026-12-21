@@ -629,7 +629,17 @@ pub trait ReactionRepository {
 pub trait SiteSettingsRepository {
     /// Reads a settings blob, or `None` when the owner has never saved one.
     async fn get(&self, key: &str) -> Result<Option<JsonValue>, AppError>;
-    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError>;
+    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+        self.put_noted(key, value, None).await
+    }
+    /// `put` that also writes `note` (the assistant's journal row) in the same transaction, so the setting and the record of
+    /// it stand or fall together.
+    async fn put_noted(
+        &self,
+        key: &str,
+        value: &JsonValue,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError>;
     /// Removes a saved value, so the next read is the default again.
     async fn delete(&self, key: &str) -> Result<(), AppError>;
 }

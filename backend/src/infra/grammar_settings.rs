@@ -4,7 +4,9 @@ use std::collections::HashSet;
 
 use sqlx::PgPool;
 
+use crate::app::ports::ChangeNote;
 use crate::error::AppError;
+use crate::infra::agent::journal;
 use crate::infra::grammar::CheckProfile;
 
 pub struct PgGrammarSettings {
@@ -25,20 +27,23 @@ impl PgGrammarSettings {
         )
     }
 
-    pub async fn add_word(&self, word: &str) -> Result<(), AppError> {
+    /// `note` on each write is the assistant's journal row, written in the same transaction.
+    pub async fn add_word(&self, word: &str, note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query("insert into grammar_dictionary (word) values ($1) on conflict do nothing")
             .bind(word)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(())
+        journal::commit_noted(tx, note).await
     }
 
-    pub async fn remove_word(&self, word: &str) -> Result<(), AppError> {
+    pub async fn remove_word(&self, word: &str, note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query("delete from grammar_dictionary where word = $1")
             .bind(word)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(())
+        journal::commit_noted(tx, note).await
     }
 
     pub async fn disabled_rules(&self) -> Result<HashSet<String>, AppError> {
@@ -48,21 +53,27 @@ impl PgGrammarSettings {
         Ok(rules.into_iter().collect())
     }
 
-    pub async fn set_rule_enabled(&self, rule: &str, enabled: bool) -> Result<(), AppError> {
+    pub async fn set_rule_enabled(
+        &self,
+        rule: &str,
+        enabled: bool,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         if enabled {
             sqlx::query("delete from grammar_disabled_rules where rule = $1")
                 .bind(rule)
-                .execute(&self.pool)
+                .execute(&mut *tx)
                 .await?;
         } else {
             sqlx::query(
                 "insert into grammar_disabled_rules (rule) values ($1) on conflict do nothing",
             )
             .bind(rule)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
         }
-        Ok(())
+        journal::commit_noted(tx, note).await
     }
 
     /// Everything a check needs. Topic and tag names and glossary terms are the site's technical

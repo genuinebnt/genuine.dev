@@ -1455,7 +1455,12 @@ impl SiteSettingsRepository for PgSiteSettingsRepository {
         Ok(value)
     }
 
-    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+    async fn put_noted(
+        &self,
+        key: &str,
+        value: &JsonValue,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
         // Locked so two saves of one key cannot both record the same "before".
         let before = sqlx::query_scalar::<_, JsonValue>(
@@ -1475,8 +1480,7 @@ impl SiteSettingsRepository for PgSiteSettingsRepository {
         if settings_history::is_tracked(key) && before.as_ref() != Some(value) {
             settings_history::record(&mut tx, key, before.as_ref(), value).await?;
         }
-        tx.commit().await?;
-        Ok(())
+        crate::infra::agent::journal::commit_noted(tx, note).await
     }
 
     async fn delete(&self, key: &str) -> Result<(), AppError> {

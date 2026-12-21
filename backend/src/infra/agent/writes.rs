@@ -109,6 +109,11 @@ pub(super) fn with_note(mut request: Request, note: Value) -> Request {
         }
         // A `DELETE` has no body of its own; the note is all it carries.
         None => request.body = Some(serde_json::json!({ "journal": note })),
+        // A list has no room for a note, so it travels wrapped (`api::topics::TopicsIn`).
+        Some(Value::Array(items)) => {
+            let items = std::mem::take(items);
+            request.body = Some(serde_json::json!({ "items": items, "journal": note }));
+        }
         Some(_) => {}
     }
     request

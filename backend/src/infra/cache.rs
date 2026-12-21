@@ -223,8 +223,13 @@ impl<R: SiteSettingsRepository> SiteSettingsRepository for CachedSiteSettingsRep
         Ok(value)
     }
 
-    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
-        self.inner.put(key, value).await?;
+    async fn put_noted(
+        &self,
+        key: &str,
+        value: &JsonValue,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        self.inner.put_noted(key, value, note).await?;
         self.by_key.invalidate(key).await;
         // Same reasoning as content's `invalidate_all`: a write landing just
         // after this returns must not still observe the pre-invalidation

@@ -15,13 +15,14 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{asks_words, journal_change, send, within_daily_limit};
+use super::writes::{asks_words, made_note, send, take_back, with_note, within_daily_limit};
 use crate::domain::{
     DigestSettings, DomainError, FeaturedPosts, FontSettings, NavigationSettings, SiteLayout,
     SiteProfile, SiteTheme, Topic, WritingGoal, validate_topics,
@@ -384,30 +385,19 @@ async fn plan(
     Ok((before, next))
 }
 
-async fn put(
-    dispatch: &dyn AdminDispatch,
-    context: &ToolContext,
-    setting: &Setting,
-    value: &Value,
-) -> Result<Value, ToolError> {
-    send(
-        dispatch,
-        context,
-        Request {
-            verb: WriteVerb::Put,
-            uri: setting.write_uri.to_owned(),
-            body: Some(value.clone()),
-        },
-        "saving the setting",
-        "there is no such setting",
-    )
-    .await
+fn put_request(setting: &Setting, value: &Value) -> Request {
+    Request {
+        verb: WriteVerb::Put,
+        uri: setting.write_uri.to_owned(),
+        body: Some(value.clone()),
+    }
 }
 
 /// Puts the setting back as it was, unless it was changed since.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let Some(setting) = by_name(&entry.target_id) else {
         return Ok(Reversal::Refused(
@@ -429,23 +419,15 @@ pub async fn reverse(
                 .to_owned(),
         ));
     }
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(
-            WriteVerb::Put,
-            setting.write_uri.to_owned(),
-            Some(then.clone()),
-            run,
-        )
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the setting could not be put back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        put_request(setting, then),
+        "the setting could not be put back",
+    )
+    .await
 }
 
 struct SetSetting {
@@ -475,16 +457,23 @@ impl Tool for SetSetting {
         Box::pin(async move {
             within_daily_limit(&self.pool).await?;
             let (before, next) = plan(&*self.dispatch, self.setting, &args).await?;
-            put(&*self.dispatch, &context, self.setting, &next).await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            // The route writes the journal row in the same transaction as the setting.
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 self.setting.tool,
                 (SIDE, self.setting.name),
                 &json!({ SIDE: before }),
                 &json!({ SIDE: next }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(put_request(self.setting, &next), note),
+                "saving the setting",
+                "there is no such setting",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "saved": self.setting.name, "journal": entry }),
             ))

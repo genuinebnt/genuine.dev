@@ -32,11 +32,15 @@ pub async fn load_settings(pool: &PgPool) -> Result<DigestSettings, AppError> {
         .unwrap_or_default())
 }
 
-pub async fn save_settings(pool: &PgPool, settings: DigestSettings) -> Result<(), AppError> {
+pub async fn save_settings(
+    pool: &PgPool,
+    settings: DigestSettings,
+    note: Option<&crate::app::ports::ChangeNote>,
+) -> Result<(), AppError> {
     let value = serde_json::to_value(settings)
         .map_err(|err| AppError::Config(format!("could not encode digest settings: {err}")))?;
     PgSiteSettingsRepository::new(pool.clone())
-        .put(DigestSettings::SETTINGS_KEY, &value)
+        .put_noted(DigestSettings::SETTINGS_KEY, &value, note)
         .await?;
     Ok(())
 }

@@ -345,7 +345,7 @@ async fn rename_if_slug_changed(
     if renamed {
         let mut featured = featured::load(settings).await?;
         featured.rename(previous.as_str(), requested.as_str());
-        featured::store(settings, &featured).await?;
+        featured::store(settings, &featured, None).await?;
         content_repo.invalidate_all().await;
     }
     Ok(())

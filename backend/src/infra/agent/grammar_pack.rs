@@ -9,13 +9,14 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{asks_words, journal_change, send, within_daily_limit};
+use super::writes::{asks_words, made_note, send, take_back, with_note, within_daily_limit};
 use crate::infra::grammar::HarperChecker;
 use crate::infra::grammar_settings::PgGrammarSettings;
 
@@ -126,6 +127,7 @@ fn request(item: &Item, on: bool) -> Request {
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some((item, then)), Some((_, now))) = (
         Item::from_side(&entry.before),
@@ -140,20 +142,15 @@ pub async fn reverse(
         return Ok(Reversal::Reversed { target: None });
     }
     debug_assert_eq!(found, now);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let put_back = request(&item, then);
-    let (status, _) = dispatch
-        .write(put_back.verb, put_back.uri, put_back.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "`{}` could not be put back ({status}). Nothing was changed",
-            item.name()
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        request(&item, then),
+        &format!("`{}` could not be put back", item.name()),
+    )
+    .await
 }
 
 #[derive(Deserialize)]
@@ -230,23 +227,22 @@ impl Tool for Change {
             let tool = self.descriptor.name.as_str();
             within_daily_limit(&self.pool).await?;
             let (item, was, wanted) = plan(&*self.dispatch, tool, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                request(&item, wanted),
-                "changing the checker",
-                "the checker has no such entry",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 tool,
                 (SIDE, item.name()),
                 &item.side(was),
                 &item.side(wanted),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(request(&item, wanted), note),
+                "changing the checker",
+                "the checker has no such entry",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "changed": item.name(), "on": wanted, "journal": entry }),
             ))
