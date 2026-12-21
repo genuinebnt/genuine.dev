@@ -1,34 +1,22 @@
 /**
  * Converting a block from one shape to another (AGENT-PLAN §65.4, C1 and C4).
  *
- * Most conversions of a list-like block never need a model: a bullet list, a `:::stack`, a
- * `:::matrix`, a `:::grid` and the like are the same label-and-text pairs written differently. Those
- * run here, on the block's Markdown, and are exact. Anything that has to choose wording or
- * structure (prose to a callout, a list to cards) is marked `model` in the matrix and goes through
- * the composer instead. `meaningDelta` is the check both routes share: it lists every sentence that
- * a conversion dropped or added, so a card can show it before the author accepts.
+ * What converts to what, and what each conversion gives up, is the render crate's directive catalogue
+ * (`catalogue/conversions.rs`, exported to `catalogue.generated.json` and kept current by a test there), so
+ * the editor keeps no second copy. This module is the other half: it reads a block's Markdown into
+ * label-and-text pairs and writes it back as another shape. Conversions the catalogue marks `shape` are
+ * exact and run here with no model; the ones it marks `model` must choose wording or structure and go
+ * through the composer. `meaningDelta` is the check both routes share: it lists every sentence a conversion
+ * dropped or added, so a card can show it before the author accepts.
  */
 
-/** The shapes the matrix knows. Each is written as Markdown (a list, a table) or as one directive. */
-export type Shape = "prose" | "bullets" | "numbers" | "stack" | "meta-pills" | "icon-cards" | "timeline" | "matrix" | "grid" | "signals" | "cards" | "callout" | "details" | "quote";
+import catalogue from "./catalogue.generated.json";
+
+/** A shape's id in the catalogue (`bullets`, `stack`, `callout`, ...). */
+export type Shape = string;
 
 /** What each shape is called in a menu. */
-export const SHAPE_LABEL: Record<Shape, string> = {
-  prose: "Paragraph",
-  bullets: "Bulleted list",
-  numbers: "Numbered list",
-  stack: "Stack",
-  "meta-pills": "Meta pills",
-  "icon-cards": "Icon cards",
-  timeline: "Timeline",
-  matrix: "Matrix",
-  grid: "Grid",
-  signals: "Signals",
-  cards: "Cards",
-  callout: "Callout",
-  details: "Details",
-  quote: "Quote",
-};
+export const SHAPE_LABEL: Record<Shape, string> = Object.fromEntries(catalogue.shapes.map((shape) => [shape.id, shape.label]));
 
 /** How a conversion is done: `shape` is exact and needs no model; `model` is proposed by the composer. */
 export type ConversionRoute = "shape" | "model";
@@ -41,49 +29,13 @@ export interface Conversion {
   note: string;
 }
 
-/** The shapes made of label-and-text pairs, which convert among themselves exactly. */
-const PAIR_SHAPES: Shape[] = ["bullets", "numbers", "stack", "meta-pills", "icon-cards", "timeline", "matrix", "grid", "signals"];
-
-function pairNote(from: Shape, to: Shape): string {
-  const notes: string[] = [];
-  if (from === "icon-cards") notes.push("drops the icons");
-  if (from === "timeline") notes.push("drops the current marker and icons");
-  if (from === "matrix") notes.push("drops the heading row");
-  if (to === "matrix") notes.push("adds a heading row");
-  if (to === "icon-cards" && from !== "icon-cards") notes.push("gives every card the same icon");
-  if (to === "timeline") notes.push("each item must start with a year");
-  if (["stack", "meta-pills", "icon-cards", "timeline", "grid", "signals"].includes(to) && from !== to) notes.push("each item needs a label and a text");
-  return notes.join("; ");
-}
-
-function modelConversion(to: Shape, note: string): Conversion {
-  return { to, route: "model", note };
-}
-
-function pairConversions(from: Shape): Conversion[] {
-  return [
-    ...PAIR_SHAPES.filter((to) => to !== from).map((to): Conversion => ({ to, route: "shape", note: pairNote(from, to) })),
-    ...(from === "bullets" || from === "numbers" ? [modelConversion("cards", "needs a colour and a responsibility for each")] : []),
-  ];
-}
-
-/** The conversion matrix (C1): for each shape, every shape it can become and how. */
-export const CONVERSION_MATRIX: Record<Shape, Conversion[]> = {
-  prose: [modelConversion("callout", "needs a tone and a title"), modelConversion("details", "needs a summary line"), modelConversion("quote", "needs an attribution"), modelConversion("bullets", "splits the paragraph into points")],
-  bullets: pairConversions("bullets"),
-  numbers: pairConversions("numbers"),
-  stack: pairConversions("stack"),
-  "meta-pills": pairConversions("meta-pills"),
-  "icon-cards": pairConversions("icon-cards"),
-  timeline: pairConversions("timeline"),
-  matrix: pairConversions("matrix"),
-  grid: pairConversions("grid"),
-  signals: pairConversions("signals"),
-  cards: [modelConversion("bullets", "drops the colour and tags"), modelConversion("matrix", "drops the colour and tags")],
-  callout: [modelConversion("details", "needs a summary line"), modelConversion("prose", "drops the tone")],
-  details: [modelConversion("callout", "needs a tone"), modelConversion("prose", "drops the summary line")],
-  quote: [modelConversion("prose", "drops the attribution")],
-};
+/** The conversion matrix (C1), read from the catalogue: for each shape, every shape it can become and how. */
+export const CONVERSION_MATRIX: Record<Shape, Conversion[]> = Object.fromEntries(
+  catalogue.shapes.map((shape) => [
+    shape.id,
+    catalogue.conversions.filter((conversion) => conversion.from === shape.id).map((conversion): Conversion => ({ to: conversion.to, route: conversion.route as ConversionRoute, note: conversion.note })),
+  ]),
+);
 
 /** One label-and-text pair of a block, whatever shape it came in. */
 interface Row {
@@ -230,22 +182,74 @@ function writeEntries({ rows, shape }: Entries, to: Shape): string | null {
   }
 }
 
+/** The file extension of each language a project can name a file after (the renderer's own table, `codebase.rs`). */
+const EXTENSION_OF: Record<string, string> = { rust: "rs", toml: "toml", python: "py", javascript: "js", typescript: "ts", tsx: "tsx", go: "go", bash: "sh", sh: "sh", json: "json", markdown: "md", yaml: "yml", c: "c", cpp: "cpp", java: "java", sql: "sql" };
+
+const FENCE_OPEN = /^(`{3,})\s*([A-Za-z0-9+#_-]*)\s*$/;
+
+/** A fenced code block of one language and nothing else, or `null`. */
+function readCode(source: string): { language: string; code: string } | null {
+  const lines = source.trim().split("\n");
+  const open = FENCE_OPEN.exec(lines[0]);
+  if (!open || lines.length < 3 || lines.at(-1)?.trim() !== open[1]) return null;
+  return { language: open[2], code: lines.slice(1, -1).join("\n") };
+}
+
+/** A `:::codebase` of one file and no walkthrough: the same code, with a name. */
+function readSingleFileProject(source: string): { title: string; path: string; language: string; code: string } | null {
+  const lines = source.trim().split("\n");
+  const open = /^:::codebase(?:\s+"([^"]*)")?\s*$/.exec(lines[0]);
+  if (!open || lines.at(-1)?.trim() !== ":::") return null;
+  const body = lines.slice(1, -1);
+  if (body.some((line) => line.startsWith(":::"))) return null;
+  const fence = /^(`{3,})\s*([A-Za-z0-9+#_-]*)\s+filename="([^"]+)"\s*$/.exec(body[0] ?? "");
+  if (!fence || body.at(-1)?.trim() !== fence[1] || body.slice(1, -1).some((line) => line.trim() === fence[1])) return null;
+  return { title: open[1] ?? "", path: fence[3], language: fence[2], code: body.slice(1, -1).join("\n") };
+}
+
+/** A code fence written as a one-file project, named after its language; `null` when the language has no file extension to name it by. */
+function writeProject(code: { language: string; code: string }): string | null {
+  const extension = EXTENSION_OF[code.language];
+  if (!extension) return null;
+  const path = `main.${extension}`;
+  return `:::codebase "${path}"\n\`\`\`${code.language} filename="${path}"\n${code.code}\n\`\`\`\n:::`;
+}
+
+/** What a block's Markdown is, as far as this module can read it. */
+type Read = { shape: Shape; entries: Entries } | { shape: "code"; code: { language: string; code: string } } | { shape: "code-project"; project: { language: string; code: string } };
+
+function read(source: string): Read | null {
+  const entries = readEntries(source);
+  if (entries) return { shape: entries.shape, entries };
+  const project = readSingleFileProject(source);
+  if (project) return { shape: "code-project", project };
+  const code = readCode(source);
+  return code ? { shape: "code", code } : null;
+}
+
+/** `source` as `to`, or `null` when this block does not fit it (a missing label, a language with no file extension). */
+function write(found: Read, to: Shape): string | null {
+  if ("entries" in found) return writeEntries(found.entries, to);
+  if ("code" in found) return to === "code-project" ? writeProject(found.code) : null;
+  return to === "code" ? `\`\`\`${found.project.language}\n${found.project.code}\n\`\`\`` : null;
+}
+
 /** The shape a block of Markdown is in, when this module can read it. */
 export function shapeOf(source: string): Shape | null {
-  return readEntries(source)?.shape ?? null;
+  return read(source)?.shape ?? null;
 }
 
 /** The shapes this block can become without a model. */
 export function shapeOnlyTargets(source: string): Shape[] {
-  const entries = readEntries(source);
-  if (!entries) return [];
-  return CONVERSION_MATRIX[entries.shape].filter((conversion) => conversion.route === "shape" && writeEntries(entries, conversion.to) !== null).map((conversion) => conversion.to);
+  const found = read(source);
+  if (!found) return [];
+  return CONVERSION_MATRIX[found.shape].filter((conversion) => conversion.route === "shape" && write(found, conversion.to) !== null).map((conversion) => conversion.to);
 }
 
 /** `source` written as `to`, or `null` when that needs a model or this block does not fit the shape. */
 export function convertShapeOnly(source: string, to: Shape): string | null {
-  const entries = readEntries(source);
-  return entries && shapeOnlyTargets(source).includes(to) ? writeEntries(entries, to) : null;
+  const found = read(source);
+  return found && shapeOnlyTargets(source).includes(to) ? write(found, to) : null;
 }
 
 /** What a conversion changed in meaning: statements that went missing or appeared. */
@@ -262,7 +266,7 @@ function statements(markdown: string): { raw: string; key: string }[] {
   const found: string[] = [];
   for (const line of markdown.split("\n")) {
     const trimmed = line.trim();
-    if (!trimmed || /^\|?[\s:|-]+\|?$/.test(trimmed) || trimmed === ":::") continue;
+    if (!trimmed || /^\|?[\s:|-]+\|?$/.test(trimmed) || trimmed === ":::" || /^`{3,}/.test(trimmed)) continue;
     const open = DIRECTIVE_OPEN.exec(trimmed);
     if (open) {
       for (const quoted of (open[2] ?? "").matchAll(/"([^"]+)"/g)) found.push(quoted[1]);
@@ -270,7 +274,7 @@ function statements(markdown: string): { raw: string; key: string }[] {
       continue;
     }
     const content = trimmed.replace(/^([-*+]|\d+[.)])\s+/, "").replace(/^[#>]+\s*/, "");
-    found.push(...content.split(/\s*\|\s*|\s[—–]\s|:\s|(?<=[.!?])\s+/));
+    found.push(...content.split(/\s*\|\s*|\s[—–]\s|:\s|(?<=[.!?][*_`"”')]*)\s+/));
   }
   return found
     .map((raw) => ({ raw: raw.trim(), key: raw.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean).join(" ") }))
@@ -293,6 +297,23 @@ export function meaningDelta(before: string, after: string): MeaningDelta {
   }
   const dropped = [...unmatched.values()].flatMap((entry) => Array<string>(entry.count).fill(entry.raw));
   return { dropped, added };
+}
+
+/** Directives whose body is ordinary Markdown, so a sentence can be put back inside them. */
+const PROSE_BODY = new Set(["callout", "aside", "quote", "details"]);
+
+/** `markdown` with a dropped `sentence` put back: inside a callout, quote or details before its closing line, otherwise as a paragraph after it. */
+export function keepSentence(markdown: string, sentence: string): string {
+  const lines = markdown.trimEnd().split("\n");
+  const open = DIRECTIVE_OPEN.exec(lines[0].trim());
+  const flat = open && PROSE_BODY.has(open[1]) && lines.at(-1)?.trim() === ":::" && !lines.slice(1, -1).some((line) => line.startsWith(":::"));
+  if (flat) return [...lines.slice(0, -1), sentence, ":::"].join("\n");
+  return `${lines.join("\n")}\n\n${sentence}`;
+}
+
+/** What to tell the composer when the author wants a result again with nothing dropped. */
+export function keepEverySentenceInstruction(dropped: string[]): string {
+  return `Keep every sentence of the original text. The last answer left out: ${dropped.map((sentence) => `“${sentence}”`).join(", ")}. Put each of them back in.`;
 }
 
 /** The instruction the composer gets for a conversion that needs wording: every word stays, only the shape changes. */
