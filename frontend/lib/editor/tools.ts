@@ -6,6 +6,7 @@
  * where its answer goes, the checks it passes first and what it costs. No React and no editor here, so the
  * choices are testable.
  */
+import { LAB_INSTRUCTION } from "./titleLab";
 
 /** The kind of place the caret or selection is in, which decides what the assistant offers. */
 export type CaretKind = "empty" | "paragraph" | "heading" | "code" | "list" | "table" | "directive" | "other";
@@ -13,7 +14,7 @@ export type CaretKind = "empty" | "paragraph" | "heading" | "code" | "list" | "t
 /** Where a tool's answer goes: over the selection, over the whole block, after the block, or at the top of the document. */
 export type ToolScope = "selection" | "block" | "after" | "start";
 
-export type ToolGroup = "Write" | "Clarity" | "Structure" | "Code" | "Evidence";
+export type ToolGroup = "Write" | "Clarity" | "Structure" | "Code" | "Evidence" | "Visual";
 
 /**
  * What the owner gets back: a W1 block diff to accept or reject, a new block inserted through the composer card,
@@ -46,6 +47,12 @@ export type CheckId =
   /** The code runner re-runs the block when one is set up. */
   | "runner";
 
+/**
+ * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
+ * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
+ */
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass";
+
 /** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
 
@@ -68,8 +75,13 @@ export type Tool = {
   skill: Skill;
   checks: CheckId[];
   cost: Cost;
+  handler?: ToolHandler;
+  /** Also a chip at the top of the AI tab, which reads its chips from here and keeps no list of its own. */
+  chip?: boolean;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
   strip?: boolean;
+  /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
+  keepsWords?: boolean;
 };
 
 type ToolSpec = Omit<Tool, "output" | "skill" | "checks" | "cost"> & Partial<Pick<Tool, "output" | "skill" | "checks" | "cost">>;
@@ -114,16 +126,19 @@ export const TOOLS: Tool[] = [
   tool({ id: "continue", label: "Continue from the last paragraph", hint: "", group: "Write", places: ["empty"], instruction: "Continue the draft from the paragraph above with the next paragraph or two.", scope: "after" }),
   tool({ id: "add-example", label: "Add an example", hint: "code or a small scenario", group: "Write", places: ["empty"], instruction: "Add a short, concrete example that illustrates the point just made above.", scope: "after" }),
 
+  tool({ id: "clarity-pass", label: "Clarity pass", hint: "jargon, undefined acronyms, long and passive sentences", group: "Clarity", places: "document", instruction: "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.", scope: "selection", handler: "clarity", cost: "local", checks: ["readability", "facts-kept", "word-diff"] }),
+  tool({ id: "style-pass", label: "Style pass", hint: "every flagged sentence at once, only those go to the model", group: "Clarity", places: "document", instruction: "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.", scope: "selection", handler: "style-pass", cost: "local", checks: ["facts-kept", "word-diff"] }),
+  tool({ id: "consistency", label: "Consistency", hint: "the same thing written two ways, in this post", group: "Clarity", places: "document", instruction: "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.", scope: "selection", handler: "consistency", cost: "local", checks: ["glossary", "word-diff"] }),
   tool({ id: "tighten", label: "Tighten", hint: "same meaning, fewer words", group: "Clarity", places: ["paragraph"], instruction: "Tighten this paragraph. Keep every fact, its voice and its Markdown.", scope: "block" }),
   tool({ id: "expand-paragraph", label: "Expand the paragraph", hint: "a sentence or two more", group: "Clarity", places: ["paragraph"], instruction: "Expand this paragraph with a sentence or two more detail, in the same voice.", scope: "block" }),
   tool({ id: "explain-simply", label: "Explain it more simply", hint: "for a newcomer", group: "Clarity", places: ["paragraph"], instruction: "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.", scope: "block" }),
-  tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", scope: "block" }),
+  tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", keepsWords: true, scope: "block" }),
   tool({ id: "diagram-for", label: "Add a diagram for it", hint: "mermaid or SVG", group: "Structure", places: ["paragraph"], instruction: "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.", scope: "after" }),
-  tool({ id: "define-term", label: "Define this term", hint: "an aside after the paragraph", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after" }),
+  tool({ id: "define-term", label: "Define this term", hint: "your glossary first, else an aside", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after", handler: "define", checks: ["glossary", "renderer"] }),
 
   tool({ id: "outline-under", label: "Outline under it", hint: "bullets", group: "Write", places: ["heading"], instruction: "Write a short bullet outline of what the section under this heading should cover, given the rest of the draft.", scope: "after" }),
   tool({ id: "draft-under", label: "Draft the section", hint: "", group: "Write", places: ["heading"], instruction: "Draft the section under this heading, matching the draft's voice and depth.", scope: "after" }),
-  tool({ id: "transition", label: "Write the bridge into it", hint: "from the section before", group: "Clarity", places: ["heading"], instruction: "Write one or two sentences that bridge from the end of the previous section into this heading's section. Insert nothing else.", scope: "after" }),
+  tool({ id: "transition", label: "Transition", hint: "the bridge between two selected sections", group: "Clarity", places: ["heading", "paragraph"], instruction: "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.", scope: "after", handler: "transition" }),
 
   tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after" }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
@@ -133,16 +148,54 @@ export const TOOLS: Tool[] = [
   tool({ id: "regex-explainer", label: "Explain the regular expression", hint: "part by part", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.", scope: "after" }),
   WRITE_BEFORE,
 
-  tool({ id: "list-steps", label: "Turn it into numbered steps", hint: "", group: "Structure", places: ["list"], instruction: "Turn this list into a numbered procedure, one clear step each, keeping every item.", scope: "block" }),
-  tool({ id: "list-matrix", label: "Turn it into a table", hint: "matrix", group: "Structure", places: ["list"], instruction: "Turn this list into a :::matrix table with sensible columns.", scope: "block" }),
-  tool({ id: "list-cards", label: "Turn it into cards", hint: "block", group: "Structure", places: ["list"], instruction: "Turn this list into a :::cards block, one card per item.", scope: "block" }),
+  tool({ id: "list-steps", label: "Turn it into numbered steps", hint: "", group: "Structure", places: ["list"], instruction: "Turn this list into a numbered procedure, one clear step each, keeping every item.", keepsWords: true, scope: "block" }),
+  tool({ id: "list-matrix", label: "Turn it into a table", hint: "matrix", group: "Structure", places: ["list"], instruction: "Turn this list into a :::matrix table with sensible columns.", keepsWords: true, scope: "block" }),
+  tool({ id: "list-cards", label: "Turn it into cards", hint: "block", group: "Structure", places: ["list"], instruction: "Turn this list into a :::cards block, one card per item.", keepsWords: true, scope: "block" }),
 
   tool({ id: "table-summary", label: "Summarise the table", hint: "a paragraph after it", group: "Structure", places: ["table"], instruction: "Write a short paragraph after this table that says what it shows and the one thing to take from it.", scope: "after" }),
-  tool({ id: "table-matrix", label: "Style it as a matrix", hint: "block", group: "Structure", places: ["table"], instruction: "Wrap this table in the :::matrix directive, unchanged.", scope: "block" }),
+  tool({ id: "table-matrix", label: "Style it as a matrix", hint: "block", group: "Structure", places: ["table"], instruction: "Wrap this table in the :::matrix directive, unchanged.", keepsWords: true, scope: "block" }),
 
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 
-  tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start" }),
+  tool({ id: "title-lab", label: "Title and hook lab", hint: "five titles and openings, lengths measured", group: "Structure", places: "document", instruction: LAB_INSTRUCTION, scope: "start", output: "panel", checks: ["length"], handler: "title-lab", chip: true }),
+  tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start", checks: ["length", "renderer"], handler: "tldr", chip: true }),
+
+  tool({
+    id: "make-visual",
+    label: "Make it visual",
+    hint: "two or three layouts, drawn live",
+    group: "Visual",
+    places: ["paragraph", "heading", "list", "table", "directive", "other"],
+    instruction: "Suggest two or three ways to lay this section out with blocks the site already has (cards, a matrix, tabs, a timeline), say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    scope: "block",
+    output: "panel",
+    cost: "model",
+    handler: "visual",
+  }),
+  tool({
+    id: "make-post-visual",
+    label: "Make the whole post visual",
+    hint: "layouts for the post as a whole",
+    group: "Visual",
+    places: "document",
+    instruction: "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "visual",
+  }),
+  tool({
+    id: "visual-pass",
+    label: "Visual pass",
+    hint: "up to three places a richer block would help",
+    group: "Visual",
+    places: "document",
+    instruction: "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
+    scope: "start",
+    output: "panel",
+    cost: "model",
+    handler: "visual-pass",
+  }),
 ];
 
 /** The tools that are the selection strip's and the tooltip's buttons, in order. */

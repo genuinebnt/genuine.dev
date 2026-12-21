@@ -1,12 +1,12 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
-import { Segmented } from "../../../../components/admin/settings/controls";
-import StatusLabel from "../../../../components/ui/StatusLabel";
+import { Segmented, Switch } from "../../../../components/admin/settings/controls";
 import { Select } from "../../../../components/ui/Select";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { failureReason } from "../../../../lib/admin/client";
@@ -16,7 +16,9 @@ import {
   fetchWritingDefaults,
   saveWritingDefaults,
   TEMPLATE_LIMIT,
+  SPELLCHECK_LANGUAGES,
   type Autosave,
+  type SpellcheckLanguage,
   type WritingDefaults,
 } from "../../../../lib/writingDefaults";
 
@@ -96,12 +98,11 @@ export default function WritingSettingsPage() {
           changed={isChanged(saved, draft, "new_post_template")}
           onReset={() => reset("new_post_template")}
         >
-          <textarea
+          <textarea {...areaProps("code")}
             id="writing-template-input"
             className="k-inp mono set-area"
             rows={6}
             maxLength={TEMPLATE_LIMIT}
-            spellCheck={false}
             value={draft.new_post_template}
             placeholder={"## Context\n\n## What I tried\n"}
             onChange={(event) => setDraft((current) => ({ ...current, new_post_template: event.target.value }))}
@@ -121,11 +122,28 @@ export default function WritingSettingsPage() {
         >
           <Segmented value={draft.autosave} options={AUTOSAVE} label="Drafts save after" onChange={(autosave) => setDraft((current) => ({ ...current, autosave }))} />
         </SettingField>
-        <SettingField id="writing-smart-quotes" label="Smart quotes" help="Straight quotes become curly as you type.">
-          <StatusLabel kind="planned" />
+        <SettingField
+          id="writing-smart-quotes"
+          label="Smart quotes"
+          help="Straight quotes become curly as you type. Code blocks keep straight ones."
+          changed={isChanged(saved, draft, "smart_quotes")}
+          onReset={() => reset("smart_quotes")}
+        >
+          <Switch on={draft.smart_quotes} label="Smart quotes" onChange={(smart_quotes) => setDraft((current) => ({ ...current, smart_quotes }))} />
         </SettingField>
-        <SettingField id="writing-spellcheck" label="Spellcheck language" help="Which dictionary the editor underlines with.">
-          <StatusLabel kind="planned" />
+        <SettingField
+          id="writing-spellcheck"
+          label="Spellcheck language"
+          help="Which dictionary the editor underlines with. Off leaves spellcheck out of the editor."
+          changed={isChanged(saved, draft, "spellcheck_language")}
+          onReset={() => reset("spellcheck_language")}
+        >
+          <Select
+            ariaLabel="Spellcheck language"
+            value={draft.spellcheck_language}
+            onChange={(spellcheck_language) => setDraft((current) => ({ ...current, spellcheck_language: spellcheck_language as SpellcheckLanguage }))}
+            options={SPELLCHECK_LANGUAGES}
+          />
         </SettingField>
       </section>
       <ResetSection section="writing" name="Writing defaults" onDone={reload} />

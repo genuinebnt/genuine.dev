@@ -1,4 +1,5 @@
 import { authed } from "./admin/client";
+import { formatDay, formatTime } from "./dates";
 
 export type AuditEvent = {
   id: string;
@@ -46,11 +47,11 @@ export async function fetchCspViolations(): Promise<CspViolation[]> {
   return (await authed("/api/admin/security/csp")).json();
 }
 
-/** `14:02:11` for today's events, `Nov 1` for older ones: the log is read newest first. */
+/** `14:02:11` for today's events, `1 Nov` for older ones: the log is read newest first. */
 export function eventTime(iso: string, now = new Date()): string {
   const at = new Date(iso);
-  if (at.toDateString() === now.toDateString()) return at.toLocaleTimeString("en-GB");
-  return at.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  if (at.toDateString() === now.toDateString()) return formatTime(at, { local: true, seconds: true });
+  return formatDay(at, { local: true });
 }
 
 /** `42 s`, `11 min`: how long until a block lifts. */

@@ -11,7 +11,8 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::domain::{
-    TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag, validate_topics,
+    TagNote, TagRewrite, TagState, TagUse, Topic, near_duplicate_groups, parse_tag,
+    parse_tag_description, validate_topics,
 };
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::restored::Restored;
@@ -49,9 +50,37 @@ pub async fn tag_aliases(State(pool): State<PgPool>) -> Result<Json<Vec<AliasOut
     ))
 }
 
+/// The sentence readers see for each tag that has one, so the Articles page can show it under a tag filter.
+pub async fn tag_descriptions(State(pool): State<PgPool>) -> Result<Json<Vec<TagNote>>, ApiError> {
+    Ok(Json(PgTagRepository::new(pool).descriptions().await?))
+}
+
+#[derive(Deserialize)]
+pub struct TagDescriptionIn {
+    tag: String,
+    description: String,
+}
+
+/// Sets or clears one tag's description. A proposal from "Edit with AI" is only a proposal: this is
+/// the write, after the owner pressed Save.
+pub async fn put_tag_description(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(input): Json<TagDescriptionIn>,
+) -> Result<StatusCode, ApiError> {
+    let tag = parse_tag(&input.tag)?;
+    let description = parse_tag_description(&input.description)?;
+    PgTagRepository::new(pool)
+        .set_description(&tag, &description)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[derive(Serialize)]
 pub struct TagOverview {
     tags: Vec<TagUse>,
+    /// The description of each tag that has one.
+    descriptions: Vec<TagNote>,
     /// Tags that look like one tag spelled differently, most-used first in each group.
     near_duplicates: Vec<Vec<TagUse>>,
     aliases: Vec<AliasOut>,
@@ -63,6 +92,7 @@ pub async fn overview(
 ) -> Result<Json<TagOverview>, ApiError> {
     let repo = PgTagRepository::new(pool);
     let tags = repo.usage().await?;
+    let descriptions = repo.descriptions().await?;
     let near_duplicates = near_duplicate_groups(&tags);
     let aliases = repo
         .aliases()
@@ -72,6 +102,7 @@ pub async fn overview(
         .collect();
     Ok(Json(TagOverview {
         tags,
+        descriptions,
         near_duplicates,
         aliases,
     }))

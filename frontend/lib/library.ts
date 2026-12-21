@@ -6,6 +6,7 @@ import type { AdminItem, DocumentViews } from "./admin/types";
 import type { DocStatus } from "./lifecycle";
 import { docWiki } from "./metadata";
 import { deriveTopic } from "./topic";
+import { formatDay, formatTime, formatWeekday, getTimeSettings, weekColumn } from "./dates";
 
 export type Collection = "everything" | "posts" | "series" | "wiki" | "pages" | "til";
 
@@ -88,14 +89,21 @@ export function matchesQuery(row: LibraryRow, query: string): boolean {
 
 /** Whether a series passes the board's filter: its name matches the search, or
  *  one of its parts passes both the search and the status. */
-export function seriesMatches(name: string, parts: LibraryRow[], status: StatusFilter, query: string): boolean {
+export function seriesMatches(name: string, parts: LibraryRow[], status: StatusFilter, query: string, since = ""): boolean {
   const q = query.trim().toLowerCase();
-  if (status === "all" && (!q || name.toLowerCase().includes(q))) return true;
-  return filterRows(parts, status, query).length > 0;
+  if (status === "all" && !since && (!q || name.toLowerCase().includes(q))) return true;
+  return filterRows(parts, status, query, since).length > 0;
 }
 
-export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string): LibraryRow[] {
-  return rows.filter((r) => (status === "all" || r.status === status) && matchesQuery(r, query));
+/** Whether a row was last changed on or after the start of `since` (a `YYYY-MM-DD` day in the owner's zone); no `since` keeps every row. */
+export function changedSince(row: Pick<AdminItem, "updated_at">, since: string): boolean {
+  if (!since) return true;
+  const start = new Date(`${since}T00:00`).getTime();
+  return Number.isNaN(start) || Date.parse(row.updated_at) >= start;
+}
+
+export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string, since = ""): LibraryRow[] {
+  return rows.filter((r) => (status === "all" || r.status === status) && matchesQuery(r, query) && changedSince(r, since));
 }
 
 export type SortKey = "updated" | "published" | "views" | "title";
@@ -181,24 +189,19 @@ export function compactCount(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n);
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** "Tue 09:00" within the coming week, else "Nov 12 · 09:00". */
+/** "Tue 09:00" within the coming week, else "12 Nov · 09:00". */
 export function slotLabel(iso: string, now: Date): string {
   const at = new Date(iso);
-  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  const time = formatTime(at, { local: true });
   const withinWeek = at.getTime() - now.getTime() < 7 * DAY_MS;
-  return withinWeek ? `${WEEKDAY.format(at)} ${time}` : `${monthDay(at)} · ${time}`;
+  return withinWeek ? `${formatWeekday(at, { local: true })} ${time}` : `${monthDay(at)} · ${time}`;
 }
 
-/** "Nov 12" — month first, as the boards write dates. */
+/** "12 Nov", or "2026-11-12": the day in the owner's date style. */
 export function monthDay(at: Date): string {
-  const parts = DAY_MONTH.formatToParts(at);
-  const month = parts.find((p) => p.type === "month")?.value ?? "";
-  const day = parts.find((p) => p.type === "day")?.value ?? "";
-  return `${month} ${day}`;
+  return formatDay(at, { local: true });
 }
 
 /** "4 s ago", "2 h ago", "yesterday", "16 d ago" (within a month), else "Oct 26". */
@@ -298,15 +301,15 @@ export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
 
 const WEEK_DAY_MS = 7 * DAY_MS;
 
-/** Monday 00:00 of the week `now` falls in, in the browser's time zone. */
+/** 00:00 of the first day of the week `now` falls in (the owner's choice, Monday by default), in the browser's time zone. */
 function startOfWeek(now: Date): Date {
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  return monday;
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  first.setDate(first.getDate() - weekColumn(first.getDay()));
+  return first;
 }
 
 export type WeekSummary = {
-  /** "Dec 14–20": the Monday to Sunday the card talks about. */
+  /** "14–20 Dec": the week the card talks about. */
   range: string;
   published: { count: number; reads: number };
   drafts: { count: number; latestTitle: string | null };
@@ -317,7 +320,7 @@ export function weekSummary(rows: LibraryRow[], now: Date): WeekSummary {
   const monday = startOfWeek(now);
   const sunday = new Date(monday.getTime() + WEEK_DAY_MS - DAY_MS);
   const sameMonth = monday.getMonth() === sunday.getMonth();
-  const range = `${monthDay(monday)}–${sameMonth ? sunday.getDate() : monthDay(sunday)}`;
+  const range = sameMonth && getTimeSettings().date_style === "day_month" ? `${monday.getDate()}–${monthDay(sunday)}` : `${monthDay(monday)}–${monthDay(sunday)}`;
   const publishedThisWeek = rows.filter(
     (row) => row.status === "published" && row.published_at !== null && Date.parse(row.published_at) >= monday.getTime(),
   );
@@ -328,8 +331,6 @@ export function weekSummary(rows: LibraryRow[], now: Date): WeekSummary {
     drafts: { count: drafts.length, latestTitle: drafts[0]?.title ?? null },
   };
 }
-
-const WEEKDAY_SHORT = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 
 /** One phone row's right-hand figure and its grey line under the title, by what the document is. */
 export function phoneRowFacts(row: LibraryRow, bookTitles: Map<string, string>, now: Date): { label: string; color: string; figure: string; detail: string } {
@@ -344,7 +345,7 @@ export function phoneRowFacts(row: LibraryRow, bookTitles: Map<string, string>, 
   if (row.status === "scheduled" && row.scheduled_at) {
     const at = new Date(row.scheduled_at);
     const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
-    return { label: "scheduled", color: "var(--vio)", figure: WEEKDAY_SHORT.format(at), detail: topic ? `${time} · ${topic}` : time };
+    return { label: "scheduled", color: "var(--vio)", figure: formatWeekday(at, { local: true }), detail: topic ? `${time} · ${topic}` : time };
   }
   return {
     label: "live",

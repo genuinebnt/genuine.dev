@@ -75,6 +75,21 @@ pub struct AiUsage {
     pub cost_usd: Option<f64>,
 }
 
+/// What a finished model call returned: its text and what producing it used.
+#[derive(Debug, Clone)]
+pub struct ModelAnswer {
+    pub text: String,
+    pub usage: AiUsage,
+}
+
+/// One text completion from whichever model the owner configured. A port so features that
+/// write a line with the model (why a reference fits a post) are tested with a fake that
+/// answers from a script, with no key and no network.
+#[allow(async_fn_in_trait)]
+pub trait TextModel: Send + Sync {
+    async fn complete(&self, request: AiRequest) -> Result<ModelAnswer, AppError>;
+}
+
 /// Vectors for a batch of texts, in input order, and what computing them used.
 #[derive(Debug, Clone)]
 pub struct Embedded {
@@ -100,6 +115,10 @@ pub trait ContentRepository {
     /// Insert or update by slug (admin save). Stores the lifecycle as given:
     /// `Lifecycle::transition` has already decided its dates.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
+    /// `upsert` that also writes `note` in the same transaction, so the change to the document and the assistant's
+    /// record of it either both stand or neither does (a save that crashes between them cannot leave a change no one
+    /// can undo, nor an Undo recorded for words that were never put back). A note that cannot be written fails the save.
+    async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
     async fn list_all(&self) -> Result<Vec<Document>, AppError>;
@@ -119,6 +138,31 @@ pub trait ContentRepository {
     /// worker's due list. One query on `documents`, so it lives on this port
     /// rather than a dedicated one (see the ADR note on over-fragmentation).
     async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError>;
+}
+
+/// What the assistant's action journal says about a document save, written with it (see `ContentRepository::upsert_noted`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChangeNote {
+    /// The save is a change the assistant made: a new journal row, which the caller gave its id.
+    Made(MadeChange),
+    /// The save puts back an earlier change: that row becomes undone and its inverse is added (Redo is the same again).
+    TakenBack {
+        entry: uuid::Uuid,
+        /// The caller's idempotency key for this press, kept on the inverse row.
+        key: Option<String>,
+    },
+}
+
+/// A journal row for a change the assistant made.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MadeChange {
+    pub id: uuid::Uuid,
+    pub run: uuid::Uuid,
+    pub tool: String,
+    pub target_kind: String,
+    pub target_id: String,
+    pub before: serde_json::Value,
+    pub after: serde_json::Value,
 }
 
 /// A scheduled document due to be auto-published by the scheduled-publish worker.
@@ -254,6 +298,12 @@ pub struct Comment {
     pub name: String,
     pub body: String,
     pub created_at: OffsetDateTime,
+    /// The top-level comment this one answers; `None` for a top-level comment.
+    pub parent_id: Option<Uuid>,
+    /// Written by the owner from the moderation screen.
+    pub by_owner: bool,
+    /// Waiting for the owner's approval; readers do not see it yet.
+    pub held: bool,
 }
 
 /// A comment joined with its post's slug + title — for the admin moderation view.
@@ -264,17 +314,63 @@ pub struct AdminComment {
     pub created_at: OffsetDateTime,
     pub post_slug: String,
     pub post_title: String,
+    pub parent_id: Option<Uuid>,
+    /// Who the comment answers, for the row's "replying to".
+    pub parent_name: Option<String>,
+    pub by_owner: bool,
+    pub held: bool,
+}
+
+/// The comment an owner's reply goes under, with the post it is on.
+pub struct ReplyTarget {
+    pub document_id: Uuid,
+    pub post_slug: String,
+    pub post_title: String,
+    pub name: String,
+}
+
+/// What a reader (or the owner) is adding.
+pub struct NewComment<'a> {
+    pub name: &'a str,
+    pub body: &'a str,
+    /// The comment it answers; a reply to a reply is stored under the reply's parent.
+    pub parent_id: Option<Uuid>,
+    pub held: bool,
+    pub by_owner: bool,
+    /// Asks for an email when someone replies; nothing is sent until the address confirms.
+    pub notify_email: Option<&'a str>,
+}
+
+/// Why a comment could not be stored.
+pub enum CommentRefused {
+    /// The comment it answers is not visible under this post.
+    NoSuchParent,
 }
 
 /// Persistence for comments (public post comments + admin moderation).
 #[allow(async_fn_in_trait)]
 pub trait CommentRepository {
+    /// What readers see: every comment that is not held, oldest first.
     async fn list(&self, document_id: Uuid) -> Result<Vec<Comment>, AppError>;
-    async fn insert(&self, document_id: Uuid, name: &str, body: &str) -> Result<Comment, AppError>;
+    async fn insert(
+        &self,
+        document_id: Uuid,
+        new: &NewComment<'_>,
+    ) -> Result<Result<Comment, CommentRefused>, AppError>;
     /// Every comment across all posts, newest first — the admin moderation view.
     async fn list_all_with_post(&self) -> Result<Vec<AdminComment>, AppError>;
+    /// Shows a held comment to readers and tells the thread about it. `false` when there is no such comment.
+    async fn approve(&self, id: Uuid) -> Result<bool, AppError>;
+    /// The comment `id` and its post, when it exists: where an owner's reply goes.
+    async fn reply_target(&self, id: Uuid) -> Result<Option<ReplyTarget>, AppError>;
+    /// How many comments wait for the owner.
+    async fn held_count(&self) -> Result<i64, AppError>;
     /// Idempotent — deleting a missing id is not an error.
     async fn delete(&self, id: Uuid) -> Result<(), AppError>;
+    /// The commenter followed the link in the confirmation mail. `false` for an unknown token.
+    async fn confirm_reply_alert(&self, token: Uuid) -> Result<bool, AppError>;
+    /// The commenter followed the unsubscribe link of a reply mail. `false` for an unknown token.
+    async fn stop_reply_alert(&self, token: Uuid) -> Result<bool, AppError>;
 }
 
 // ── Document revisions ────────────────────────────────────────────────────────────
@@ -347,6 +443,8 @@ pub struct OwnerQueue {
     pub scheduled: i64,
     /// Reader comments in the last seven days.
     pub comments_this_week: i64,
+    /// Comments held for approval.
+    pub comments_waiting: i64,
 }
 
 #[allow(async_fn_in_trait)]
@@ -370,6 +468,8 @@ pub trait NotificationRepository {
     async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError>;
     /// How the owner routed each event (Settings → Notifications).
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
+    /// Holds a stored notification for the next weekly digest.
+    async fn hold_for_digest(&self, notification_id: Uuid) -> Result<(), AppError>;
     /// Queues a plain email to the owner for a notification already stored, to be sent by the outbox worker.
     async fn queue_alert_email(
         &self,
@@ -792,4 +892,14 @@ pub trait AnalyticsRepository {
     ) -> Result<Vec<RouteLatency>, AppError>;
     async fn recent_requests(&self, limit: i64) -> Result<Vec<LogRow>, AppError>;
     async fn database_stats(&self) -> Result<DatabaseStats, AppError>;
+}
+
+/// Why a cited page could not be read; the words are shown to the author under "could not read it".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceUnreadable(pub String);
+
+/// Reads the plain text of a page a claim cites: a web page, or one of the author's own posts (`[[slug]]`).
+#[allow(async_fn_in_trait)]
+pub trait SourceReader: Send + Sync {
+    async fn read(&self, address: &str) -> Result<String, SourceUnreadable>;
 }

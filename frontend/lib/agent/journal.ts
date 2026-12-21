@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
 import { AgentRefused } from "./client";
+import { formatDateTime } from "../dates";
 
 /** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
 export type JournalSide = {
@@ -34,6 +35,10 @@ export type JournalSide = {
   view?: { name: string; status: string; query: string; sort: string } | null;
   /** A reviewer's comment and whether it is resolved. */
   review_comment?: { slug: string; resolved: boolean } | null;
+  /** A draft's due date on the Calendar (`null` when it has none). */
+  due?: string | null;
+  /** A note the assistant was allowed to remember (`null` before it was kept). */
+  memory?: { body: string; always: boolean } | null;
   /** The owner's reply under a reviewer's comment (`null` before it was posted or once withdrawn). */
   reply?: { slug: string; parent: string; anchor: string; body: string } | null;
   /** Notifications the owner's inbox changed: which ones, and whether they are read now. */
@@ -210,14 +215,14 @@ function grammarLabel(root: JournalEntry): string {
   return `${now?.on ? "Added" : "Removed"} “${root.target_id}” ${now?.on ? "to" : "from"} the dictionary`;
 }
 
-const WHEN = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const when = (iso: string) => formatDateTime(iso, { local: true, year: "always" });
 
 function lifecycleLabel(root: JournalEntry): string {
-  if (root.tool === "calendar.move_post" && root.after.lifecycle?.scheduled_at) return `Moved ${root.target_id} to ${WHEN.format(new Date(root.after.lifecycle.scheduled_at))} UTC`;
+  if (root.tool === "calendar.move_post" && root.after.lifecycle?.scheduled_at) return `Moved ${root.target_id} to ${when(root.after.lifecycle.scheduled_at)}`;
   if (root.tool === "docs.delete") return `Deleted the document “${shorten(root.before.document?.title ?? root.target_id)}”`;
   const now = root.after.lifecycle;
   if (now?.status === "published") return `Published ${root.target_id}`;
-  if (now?.status === "scheduled" && now.scheduled_at) return `Scheduled ${root.target_id} for ${WHEN.format(new Date(now.scheduled_at))} UTC`;
+  if (now?.status === "scheduled" && now.scheduled_at) return `Scheduled ${root.target_id} for ${when(now.scheduled_at)}`;
   return `Moved ${root.target_id} back to a draft`;
 }
 
@@ -240,6 +245,8 @@ const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
 
 function labelFor(root: JournalEntry): string {
   if (root.tool === "reviews.resolve_comment") return `${root.after.review_comment?.resolved ? "Resolved" : "Reopened"} a review comment on ${root.after.review_comment?.slug ?? "a draft"}`;
+  if (root.tool === "calendar.set_due") return root.after.due ? `Set the due date of ${root.target_id} to ${root.after.due}` : `Cleared the due date of ${root.target_id}`;
+  if (root.tool === "memory.remember") return `Remembered “${shorten(root.after.memory?.body ?? root.before.memory?.body ?? "")}”`;
   if (root.tool === "reviews.reply") return `Replied to a reviewer on ${root.after.reply?.slug ?? "a draft"}: “${shorten(root.after.reply?.body ?? "")}”`;
   if (root.tool === "notifications.mark_read") {
     const count = root.after.notifications?.ids.length ?? 0;
@@ -315,7 +322,13 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
 
 /** Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since. */
 export async function undoChange(id: string): Promise<void> {
-  await check(await fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: headers() }), "That couldn't be undone. Try again in a moment.");
+  // One key per press: if the answer is lost and the press is sent again, the server hands back the first press's result instead of
+  // taking the change back a second time.
+  const sent = () =>
+    fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers(), "idempotency-key": key } });
+  const key = crypto.randomUUID();
+  const res = await sent().catch(() => sent());
+  await check(res, "That couldn't be undone. Try again in a moment.");
 }
 
 /** A change that was left alone, and why. */

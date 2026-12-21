@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ReviewComment } from "../../lib/admin/authorTools";
 import { timeAgo } from "../../lib/admin/notifications";
@@ -8,6 +9,7 @@ import { fetchReview, leaveReviewComment, selectedPassage, type ReviewPage } fro
 import { topicColor } from "../../lib/topic";
 import { PostBody } from "../post/PostBody";
 import { StatusCentre, StatusIcon } from "../status/StatusCentre";
+import { formatDay } from "../../lib/dates";
 
 const NAME_KEY = "folio_reviewer_name";
 
@@ -70,7 +72,7 @@ function OpenDraft({ token, page }: { token: string; page: ReviewPage }) {
     return () => document.removeEventListener("selectionchange", onSelect);
   }, [canComment]);
 
-  const closes = new Date(page.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const closes = formatDay(page.expires_at, { month: "long" });
 
   return (
     <div className={`rv-page${canComment ? "" : " solo"}`}>
@@ -179,11 +181,11 @@ function CommentForm({
       )}
       <div className="k-fld">
         <label htmlFor="rv-name">Your name</label>
-        <input id="rv-name" className="k-inp" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        <input {...fieldProps("name")} id="rv-name" className="k-inp" required maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="k-fld">
         <label htmlFor="rv-body">Comment</label>
-        <textarea
+        <textarea {...areaProps("text")}
           id="rv-body"
           className="k-inp rv-text"
           required
@@ -193,10 +195,9 @@ function CommentForm({
           onChange={(e) => setBody(e.target.value)}
         />
       </div>
-      <input
+      <input {...fieldProps("honeypot")}
         className="rv-hp"
         tabIndex={-1}
-        autoComplete="off"
         aria-hidden="true"
         name="website"
         value={website}

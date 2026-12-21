@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   adminChangeLifecycle,
+  adminDigestSettings,
   adminDocumentViews,
   adminList,
   adminPublishingSlots,
   adminSetDueDate,
   failureReason,
+  type DigestSettings,
 } from "../../../lib/admin/client";
 import type { AdminItem, PublishingSlot } from "../../../lib/admin/types";
 import { writingStats } from "../../../lib/admin/authorTools";
@@ -19,6 +21,8 @@ import { shiftDate, shiftMonth as shiftIsoMonth } from "../../../lib/dateTime";
 import { clock, liftAt, minutesOf, slotBands, timeOnDayAt } from "../../../lib/calendarWeek";
 import { topicOf, upNext } from "../../../lib/library";
 import { listMissing, missingOfDoc } from "../../../lib/calendarChecks";
+import type { Move } from "../../../lib/calendarMoves";
+import { digestDays } from "../../../lib/calendarNewsletter";
 import { planTheMonth, postsPerMonth } from "../../../lib/calendarPlan";
 import {
   dayKey,
@@ -46,20 +50,27 @@ import DayCard from "./calendar/DayCard";
 import MonthGrid from "./calendar/MonthGrid";
 import MonthList from "./calendar/MonthList";
 import SummaryTiles from "./calendar/SummaryTiles";
+import FeedPanel from "./calendar/FeedPanel";
 import HoverPreview, { PREVIEW_DELAY_MS, type PreviewTarget } from "./calendar/HoverPreview";
 import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
-import { SHORT_DATE, ZONE_NAME, pad, type Dragged } from "./calendar/constants";
+import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
+import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, monthName, weekOrder, weekdayName } from "../../../lib/dates";
 
 type View = "month" | "week" | "year" | "list";
 
 const VIEW_KEYS: Record<string, View> = { m: "month", w: "week", y: "year", l: "list" };
-const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const MONTH_YEAR = { format: (date: Date): string => formatMonth(date.getFullYear(), date.getMonth() + 1, "long") };
+/** "14–20 Dec", or the two whole dates when the owner writes days as 2026-12-14. */
+function weekRange(first: Date, last: Date): string {
+  if (getTimeSettings().date_style === "iso" || first.getMonth() !== last.getMonth()) return `${formatDay(dayKey(first))}–${formatDay(dayKey(last))}`;
+  return `${first.getDate()}–${formatDay(dayKey(last))}`;
+}
 const TIME_OF_DAY = (iso: string) => {
   const at = new Date(iso);
-  return `${SHORT_DATE.format(at)}, ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return `${SHORT_DATE.format(at)}, ${formatTime(at, { local: true })}`;
 };
 
 /** A key press meant for typing, not for the Calendar's shortcuts (listed on the `?` sheet in `lib/shortcuts.ts`). */
@@ -93,6 +104,7 @@ export default function PublishingCalendar() {
   const [error, setError] = useState<string | null>(null);
   const [quick, setQuick] = useState<{ key: string; at: DOMRect } | null>(null);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  const [digest, setDigest] = useState<DigestSettings | null>(null);
   const [reach, setReach] = useState<Map<string, number> | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
   const { docOf, ensure } = useDocs(items);
@@ -101,6 +113,7 @@ export default function PublishingCalendar() {
     adminList().then(setItems, () => router.push("/admin/login"));
     adminPublishingSlots().then(setSlots, () => setSlots([]));
     adminIdeas().then(setLane, () => undefined);
+    adminDigestSettings().then(setDigest, () => setDigest(null));
     writingStats().then((stats) => setGoal(stats.posts_per_month), () => setGoal(null));
   }, [router]);
 
@@ -119,6 +132,8 @@ export default function PublishingCalendar() {
   const weeks = useMemo(() => monthWeeks(month.year, month.month, events, slots, new Date(), quiet), [month, events, slots, quiet]);
   const drafts = useMemo(() => (items ?? []).filter((r) => r.status === "draft"), [items]);
   const suggestion = planTheMonth(drafts, weeks, slots, todayKey);
+  const lastShown = dayKey(new Date(month.year, month.month + (view === "year" ? 12 : 2), 1));
+  const digestOn = digest?.enabled ? digestDays(digest.next_send, digest.cadence, lastShown) : new Map<string, string>();
   const plan = suggestion && !dismissedPlans.includes(`${suggestion.slug}|${suggestion.dayKey}`) ? suggestion : null;
 
   /** Runs a change and tells the owner what happened; Undo puts the post back where it was. */
@@ -226,6 +241,32 @@ export default function PublishingCalendar() {
     setQuick(open ? { key, at } : null);
   }
 
+  /** Moves several posts and puts them all back on Undo; if one fails, the ones already moved go back at once. */
+  function moveMany(moves: Move[], text: string) {
+    const revert = (move: Move) => adminChangeLifecycle(move.slug, move.from ? "scheduled" : "draft", move.from);
+    return run(
+      async () => {
+        const done: Move[] = [];
+        try {
+          for (const move of moves) {
+            await adminChangeLifecycle(move.slug, "scheduled", move.to);
+            done.push(move);
+          }
+        } catch (failure) {
+          for (const move of done.reverse()) await revert(move).catch(() => undefined);
+          throw failure;
+        }
+      },
+      "Nothing was moved. Try again.",
+      {
+        text,
+        undo: async () => {
+          for (const move of moves) await revert(move);
+        },
+      },
+    );
+  }
+
   function applyPlan() {
     if (!plan) return Promise.resolve();
     return reschedule(plan.slug, plan.title, "scheduled", plan.at, { status: "draft", at: null });
@@ -255,6 +296,8 @@ export default function PublishingCalendar() {
       return run(() => adminUpdateIdea(ideaId, { title: idea.title, topic: idea.topic, note: idea.note, target_date: null }), "That idea wasn't changed.");
     },
     applyPlan,
+    moveMany,
+    scheduleHere: (slug: string) => Promise.resolve(dropOnDay(selected, undefined, slug)),
     dismissPlan: () => plan && setDismissedPlans((current) => [...current, `${plan.slug}|${plan.dayKey}`]),
   };
 
@@ -323,6 +366,7 @@ export default function PublishingCalendar() {
   const inThisMonth = [...events.entries()]
     .filter(([key]) => key >= dayKey(monthStart) && key < dayKey(monthEnd))
     .flatMap(([, list]) => list);
+  const monthIsEmpty = inThisMonth.length === 0 && monthEnd.getTime() > new Date(today.getFullYear(), today.getMonth(), 1).getTime();
   const byTopic = new Map<string, number>();
   for (const event of inThisMonth) if (event.topic) byTopic.set(event.topic, (byTopic.get(event.topic) ?? 0) + 1);
   const weekDays = view === "week" ? (shownWeeks[0]?.days ?? []) : [];
@@ -330,12 +374,12 @@ export default function PublishingCalendar() {
     view === "year"
       ? String(month.year)
       : view === "week" && weekDays.length
-        ? `Week ${shownWeeks[0].number} · ${weekDays[0].date.getDate()}–${weekDays[6].date.getDate()} ${new Intl.DateTimeFormat("en-GB", { month: "short" }).format(weekDays[6].date)}`
+        ? `Week ${shownWeeks[0].number} · ${weekRange(weekDays[0].date, weekDays[6].date)}`
         : MONTH_YEAR.format(monthStart);
   const peaks = slotBands(slots)
     .sort((a, b) => b.lift - a.lift)
     .slice(0, 2)
-    .map((band) => `${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][band.column]} ${pad(band.hour)}:00`);
+    .map((band) => `${weekdayName(weekOrder()[band.column])} ${formatWallTime(band.hour, 0)}`);
 
   return (
     <div className="c-page">
@@ -351,9 +395,12 @@ export default function PublishingCalendar() {
               Publishing <em className="rgb">calendar.</em>
             </h1>
           </div>
-          <Link className="c-link" href="/admin">
-            Library →
-          </Link>
+          <div className="c-title-links">
+            <FeedPanel />
+            <Link className="c-link" href="/admin">
+              Library →
+            </Link>
+          </div>
         </div>
 
         <SummaryTiles items={items} month={month} goal={goal} streak={streak} queue={queue} slots={slots} today={today} />
@@ -417,6 +464,22 @@ export default function PublishingCalendar() {
           </div>
         )}
 
+        {view === "month" && monthIsEmpty && (
+          <div className="c-empty" role="status">
+            <b>Nothing planned in {monthName(monthStart.getMonth() + 1)}</b>
+            <span>{plan ? `“${plan.title}” can go on ${SHORT_DATE.format(parseDayKey(plan.dayKey))}.` : "Start with an idea, or write a draft to schedule."}</span>
+            <span className="sp" />
+            {plan && (
+              <button type="button" className="k-btn xs go" disabled={busy} onClick={() => void applyPlan()}>
+                Plan {monthName(monthStart.getMonth() + 1)}
+              </button>
+            )}
+            <button type="button" className="k-btn xs" onClick={() => document.querySelector<HTMLInputElement>(".c-idea-in")?.focus()}>
+              New idea
+            </button>
+          </div>
+        )}
+
         {error && <p className="lb-err" role="alert">{error}</p>}
 
         <div className="c-layout">
@@ -441,6 +504,7 @@ export default function PublishingCalendar() {
                 topic={topic}
                 now={today}
                 externalDrag={(!!dragged && !dragged.scheduledAt) || draggedIdea !== null}
+                digest={digestOn}
                 checks={missingFor}
                 onHover={showPreview}
                 onLeave={hidePreview}
@@ -456,6 +520,7 @@ export default function PublishingCalendar() {
                 label={MONTH_YEAR.format(monthStart)}
                 weeks={shownWeeks}
                 dropHint={dropOn ? dropHint(dropOn) : null}
+                digest={digestOn}
                 checks={missingFor}
                 onHover={showPreview}
                 onLeave={hidePreview}
@@ -505,6 +570,10 @@ export default function PublishingCalendar() {
                 quietDays={selectedDay?.quietDays ?? null}
                 plan={view === "year" ? null : plan}
                 drafts={drafts}
+                rows={items}
+                slots={slots}
+                todayKey={todayKey}
+                digestAt={digestOn.get(selected) ?? null}
                 busy={busy}
                 actions={dayActions}
                 onDragDraft={(slug) => setDragged({ slug, scheduledAt: null })}

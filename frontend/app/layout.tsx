@@ -14,6 +14,7 @@ import {
   fetchSiteLayout,
   fetchFontSettings,
   fetchSiteReading,
+  fetchTimeSettings,
   fetchAnalyticsRules,
   fetchPublicNotice,
 } from "../lib/siteTheme";
@@ -23,11 +24,14 @@ import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
+import AnswerDrawer from "../components/ai/AnswerDrawer";
 import RouteFocus from "../components/ui/RouteFocus";
 import SiteNoticeBar from "../components/SiteNoticeBar";
 import Analytics from "../components/Analytics";
 import BrowserColor from "../components/BrowserColor";
 import ErrorReporter from "../components/ErrorReporter";
+import TimeSettingsBoot from "../components/TimeSettingsBoot";
+import { setTimeSettings } from "../lib/dates";
 import { SITE_URL } from "../lib/site";
 import { titleTemplate } from "../lib/pageTitle";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../lib/socialCard";
@@ -89,7 +93,7 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice] = await Promise.all([
+  const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice, timeSettings] = await Promise.all([
     fetchSiteTheme(),
     fetchSiteLayout(),
     fetchTopics(),
@@ -98,7 +102,10 @@ export default async function RootLayout({
     fetchSiteReading(),
     fetchAnalyticsRules(),
     fetchPublicNotice(),
+    fetchTimeSettings(),
   ]);
+  // The server copy too: server components format dates with the same module.
+  setTimeSettings(timeSettings);
   // Only the two fonts actually in play ever load on the public site — the
   // admin settings page loads the full catalog separately, for live preview.
   const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
@@ -118,6 +125,7 @@ export default async function RootLayout({
         <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
       </head>
       <body>
+        <TimeSettingsBoot settings={timeSettings} />
         <SiteEnhancements />
         <ConfirmProvider>
           <AppChrome
@@ -129,6 +137,7 @@ export default async function RootLayout({
           </AppChrome>
         </ConfirmProvider>
         <ToastHost />
+        <AnswerDrawer />
         <RouteFocus />
         <PaletteLauncher />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />

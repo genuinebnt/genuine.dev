@@ -1,6 +1,7 @@
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
+import { moveFrom } from "./popup";
 import { parseRanges, rangesLabel, type LineRange } from "./ranges";
 import {
   cursorLine,
@@ -97,6 +98,26 @@ export function activateCodeProjects(root: ParentNode): () => void {
   return () => cleanups.forEach((cleanup) => cleanup());
 }
 
+/**
+ * Makes `target` as big as the biggest thing it will ever show, so swapping its text from step to step
+ * never moves what is below it. Every variant is laid over the visible text in the same grid cell,
+ * hidden: the cell takes the tallest, and the browser re-measures it whenever the width changes.
+ * Returns the undo that puts the server's markup back.
+ */
+function reserveSpaceFor(target: HTMLElement, variants: Array<(ghost: HTMLElement) => void>): () => void {
+  const stack = el("span", { class: "cp-say-stack" });
+  target.replaceWith(stack);
+  stack.append(target);
+  for (const fill of variants) {
+    const ghost = el("span", { class: target.className, "aria-hidden": "true" });
+    ghost.classList.add("cp-say-ghost");
+    ghost.setAttribute("inert", "");
+    fill(ghost);
+    stack.append(ghost);
+  }
+  return () => stack.replaceWith(target);
+}
+
 function activateOne(figure: HTMLElement): () => void {
   const project = readProject(figure);
   const byPath = new Map(project.files.map((f) => [f.path, f]));
@@ -107,6 +128,17 @@ function activateOne(figure: HTMLElement): () => void {
   const live = figure.querySelector<HTMLElement>(".cp-live");
   const title = figure.dataset.title ?? "project";
   const slug = figure.id;
+  const releaseNarrationSpace: Array<() => void> = [];
+  const sayTarget = figure.querySelector<HTMLElement>("[data-cp-say]");
+  const whereTarget = figure.querySelector<HTMLElement>("[data-cp-where]");
+  if (sayTarget) {
+    releaseNarrationSpace.push(reserveSpaceFor(sayTarget, project.stepHtml.map((html) => (ghost) => (ghost.innerHTML = html))));
+  }
+  if (whereTarget) {
+    // A step in another file than the open one shows "↩ file · lines", so both forms are reserved.
+    const variants = project.stepWhere.flatMap((where) => [where, `↩ ${where}`]);
+    releaseNarrationSpace.push(reserveSpaceFor(whereTarget, variants.map((text) => (ghost) => (ghost.textContent = text))));
+  }
 
   const openAtStart = Array.from(figure.querySelectorAll<HTMLElement>(".cp-tab:not([hidden])")).map((t) => t.dataset.path ?? "");
   let state: ReaderState = initialState({
@@ -130,10 +162,10 @@ function activateOne(figure: HTMLElement): () => void {
     }
     return rows;
   }
-  /** Where the keyboard was before an overlay or the present view took it, so closing gives it back. */
+  /** Where the keyboard was before an overlay or the expanded popup took it, so closing gives it back. */
   let returnFocus: HTMLElement | null = null;
-  /** Where the keyboard was when Present began; the overlays opened inside it keep their own. */
-  let presentReturn: HTMLElement | null = null;
+  /** Where the keyboard was when the popup opened; the overlays opened inside it keep their own. */
+  let expandReturn: HTMLElement | null = null;
   let menuOpen = false;
 
   const stepCounts = new Map<string, number>();
@@ -282,6 +314,40 @@ function activateOne(figure: HTMLElement): () => void {
       tick.classList.toggle("past", at !== null && i < at);
       tick.classList.toggle("now", i === at);
     });
+    // The popup lists every step; the one being read is open and kept in view.
+    narr.querySelectorAll<HTMLElement>(".cp-steps > li").forEach((item, i) => {
+      item.classList.toggle("on", i === at);
+      if (i === at) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    if (next.expanded) narr.querySelector<HTMLElement>(".cp-steps > li.on")?.scrollIntoView({ block: "nearest" });
+  }
+
+  /** The popup grows out of the block's place on the page, which keeps its room so the page does not jump. */
+  let spacer: HTMLElement | null = null;
+  function openPopup() {
+    const from = figure.getBoundingClientRect();
+    spacer = document.createElement("div");
+    spacer.className = "cp-spacer";
+    spacer.style.blockSize = `${from.height}px`;
+    figure.before(spacer);
+    requestAnimationFrame(() => void moveFrom(figure, from));
+  }
+  /** The popup shrinks back into the block's place; until it lands it stays above the dimmed page, and the dim fades out. */
+  function removeSpacer() {
+    spacer?.remove();
+    spacer = null;
+  }
+  function closePopup(from: DOMRect) {
+    removeSpacer();
+    const page = document.documentElement;
+    figure.classList.add("closing");
+    page.classList.add("cp-closing");
+    const settle = () => {
+      figure.classList.remove("closing");
+      page.classList.remove("cp-closing");
+    };
+    moveFrom(figure, from).then(settle, settle);
   }
 
   function applyView(next: ReaderState) {
@@ -380,23 +446,25 @@ function activateOne(figure: HTMLElement): () => void {
   function applyLayout(next: ReaderState) {
     main.classList.toggle("split", next.split !== null);
     figure.classList.toggle("finding", next.overlay === "find");
-    figure.classList.toggle("present", next.present);
-    document.documentElement.classList.toggle("cp-presenting", next.present);
-    if (next.present) {
+    // Measured before the class moves the block, so the popup can grow out of where it was.
+    const popupBox = figure.getBoundingClientRect();
+    const changed = next.expanded !== figure.classList.contains("expanded");
+    if (changed && next.expanded) openPopup();
+    figure.classList.toggle("expanded", next.expanded);
+    document.documentElement.classList.toggle("cp-expanded", next.expanded);
+    if (changed && !next.expanded) closePopup(popupBox);
+    if (next.expanded) {
       figure.setAttribute("role", "dialog");
       figure.setAttribute("aria-modal", "true");
     } else {
       figure.removeAttribute("role");
       figure.removeAttribute("aria-modal");
     }
+    figure.dataset.pane = next.pane;
+    figure.querySelectorAll<HTMLElement>(".cp-pseg [data-pane]").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.pane === next.pane)));
     figure.querySelector<HTMLElement>(".cp-split")?.setAttribute("aria-pressed", String(next.split !== null));
-    figure.querySelector<HTMLElement>(".cp-present")?.setAttribute("aria-pressed", String(next.present));
+    figure.querySelector<HTMLElement>(".cp-expand")?.setAttribute("aria-pressed", String(next.expanded));
     figure.querySelector<HTMLElement>(".cp-find")?.setAttribute("aria-pressed", String(next.overlay === "find"));
-    const where = figure.querySelector<HTMLElement>("[data-cp-pwhere]");
-    if (where) {
-      const focus = next.focus;
-      where.textContent = focus ? `${focus.file}${focus.ranges.length > 0 ? ` · ${rangesLabel(focus.ranges)}` : ""}` : (next.active ?? "");
-    }
   }
 
   function apply(next: ReaderState) {
@@ -437,8 +505,6 @@ function activateOne(figure: HTMLElement): () => void {
       } else if (dir) {
         const open = !next.collapsed.includes(dir);
         row.setAttribute("aria-expanded", String(open));
-        const caret = row.querySelector<HTMLElement>(".k");
-        if (caret) caret.textContent = open ? "▾" : "▸";
       }
     });
     figure.querySelectorAll<HTMLElement>(".tree").forEach(rovingTabindex);
@@ -503,17 +569,14 @@ function activateOne(figure: HTMLElement): () => void {
         giveFocusBack();
       }
     }
-    if (state.present !== before.present) {
-      if (state.present) {
-        presentReturn = document.activeElement as HTMLElement | null;
+    if (state.expanded !== before.expanded) {
+      if (state.expanded) {
+        expandReturn = document.activeElement as HTMLElement | null;
         closeMenu();
-        // The browser's own fullscreen where it allows one; the block is fixed to the viewport either way.
-        void figure.requestFullscreen?.().catch(() => undefined);
         figure.querySelector<HTMLElement>(".cp-leave")?.focus();
       } else {
-        if (document.fullscreenElement === figure) void document.exitFullscreen().catch(() => undefined);
-        giveFocusBack(presentReturn);
-        presentReturn = null;
+        giveFocusBack(expandReturn);
+        expandReturn = null;
       }
     }
     const stepChanged = state.step !== before.step || state.focus !== before.focus;
@@ -673,8 +736,8 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".cp-find")) return send({ type: state.overlay === "find" ? "closeOverlay" : "openFind" });
     if (target.closest(".cp-view")) return toggleMenu();
     if (target.closest(".cp-split")) return send({ type: "toggleSplit" });
-    if (target.closest(".cp-present")) return send({ type: "setPresent", on: true });
-    if (target.closest(".cp-leave")) return send({ type: "setPresent", on: false });
+    if (target.closest(".cp-expand")) return send({ type: "setExpanded", on: true });
+    if (target.closest(".cp-leave")) return send({ type: "setExpanded", on: false });
     if (target.closest(".cp-sidex")) return send({ type: "toggleSplit" });
     const sideTarget = (e as MouseEvent).altKey && canSplit() ? (target.closest<HTMLElement>(".cp-tab, .tree .it[data-path]")?.dataset.path ?? null) : null;
     if (sideTarget) return send({ type: "openToSide", path: sideTarget });
@@ -698,8 +761,15 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".scrim")) return send({ type: "closeSheet" });
     if (target.closest(".cp-copyall")) return copyAll();
     if (target.closest(".cp-zip")) return download();
-    const tick = target.closest<HTMLElement>(".pl-tick[data-step]");
-    if (tick) return send({ type: "goToStep", step: Number(tick.dataset.step) });
+    const pane = target.closest<HTMLElement>(".cp-pseg [data-pane]")?.dataset.pane;
+    if (pane === "code" || pane === "files" || pane === "steps") return send({ type: "setPane", pane });
+    const tick = target.closest<HTMLElement>(".pl-tick[data-step], .cp-steps > li[data-step]");
+    if (tick) {
+      send({ type: "goToStep", step: Number(tick.dataset.step) });
+      // Picking a step from the list is asking to see its lines.
+      if (tick.matches("li")) send({ type: "setPane", pane: "code" });
+      return;
+    }
     const away = target.closest<HTMLElement>("[data-cp-where][data-away]");
     if (away) return returnToStep();
     const act = target.closest<HTMLElement>("[data-act]")?.dataset.act;
@@ -746,6 +816,11 @@ function activateOne(figure: HTMLElement): () => void {
       send({ type: "openQuickOpen" });
       return;
     }
+    if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "e") {
+      e.preventDefault();
+      send({ type: "setExpanded", on: !state.expanded });
+      return;
+    }
     if (mod && e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       send({ type: "openFind" });
@@ -764,14 +839,14 @@ function activateOne(figure: HTMLElement): () => void {
         figure.querySelector<HTMLElement>(".cp-view")?.focus();
       } else if (state.overlay) send({ type: "closeOverlay" });
       else if (state.selection) send({ type: "clearSelection" });
-      else if (state.present) send({ type: "setPresent", on: false });
+      else if (state.expanded) send({ type: "setExpanded", on: false });
       else if (state.sheet) send({ type: "closeSheet" });
       else return;
       e.preventDefault();
       return;
     }
     if (e.key === "Tab" && menuOpen && viewMenu.element.contains(target)) trapFocus(e, viewMenu.element);
-    else if (e.key === "Tab" && state.present) trapFocus(e, figure);
+    else if (e.key === "Tab" && state.expanded) trapFocus(e, figure);
     if (e.shiftKey && !mod && !e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp") && target.matches(".cp-code")) {
       const file = target.closest<HTMLElement>(".cp-file")?.dataset.path;
       if (file) {
@@ -812,7 +887,7 @@ function activateOne(figure: HTMLElement): () => void {
     if (row) treeKey(e, row);
   };
 
-  /** In the present view, and in the View options popover, the keyboard stays inside `within`. */
+  /** In the expanded popup, and in the View options popover, the keyboard stays inside `within`. */
   function trapFocus(e: KeyboardEvent, within: HTMLElement) {
     const stops = Array.from(
       within.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input, [tabindex="0"]'),
@@ -870,6 +945,7 @@ function activateOne(figure: HTMLElement): () => void {
     const target = e.target as HTMLElement | null;
     if (!target) return;
     const inFigure = figure.contains(target);
+    if (state.expanded && !inFigure && e.button === 0) send({ type: "setExpanded", on: false });
     if (menuOpen && !viewMenu.element.contains(target) && !target.closest(".cp-view")) closeMenu();
     if (sideMenu && !sideMenu.contains(target)) closeSideMenu();
     if (state.overlay === "quickOpen" && !quickOpen.element.contains(target)) send({ type: "closeOverlay" });
@@ -895,9 +971,6 @@ function activateOne(figure: HTMLElement): () => void {
     dragging = null;
   };
   const onScroll = () => placeChip();
-  const onFullscreenChange = () => {
-    if (!document.fullscreenElement && state.present) send({ type: "setPresent", on: false });
-  };
 
   figure.dataset.cp = "live";
   apply(state);
@@ -905,7 +978,6 @@ function activateOne(figure: HTMLElement): () => void {
   figure.addEventListener("keydown", onKeydown);
   figure.addEventListener("contextmenu", onContextMenu);
   figure.addEventListener("scroll", onScroll, { capture: true, passive: true });
-  figure.addEventListener("fullscreenchange", onFullscreenChange);
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("pointermove", onPointerMove);
   document.addEventListener("pointerup", endDrag);
@@ -924,20 +996,21 @@ function activateOne(figure: HTMLElement): () => void {
     figure.removeEventListener("keydown", onKeydown);
     figure.removeEventListener("contextmenu", onContextMenu);
     figure.removeEventListener("scroll", onScroll, { capture: true });
-    figure.removeEventListener("fullscreenchange", onFullscreenChange);
     document.removeEventListener("pointerdown", onPointerDown);
     document.removeEventListener("pointermove", onPointerMove);
     document.removeEventListener("pointerup", endDrag);
     document.removeEventListener("pointercancel", endDrag);
-    document.documentElement.classList.remove("cp-presenting");
+    document.documentElement.classList.remove("cp-expanded", "cp-closing");
+    removeSpacer();
     closeSideMenu();
     clearMatch();
     // Hand back the server's markup as it was, so a block activated again starts clean.
+    releaseNarrationSpace.forEach((release) => release());
     for (const added of [quickOpen.element, find.element, viewMenu.element, chip]) added.remove();
     figure.querySelectorAll(".fo, .fc, .cp-sidex").forEach((node) => node.remove());
     figure.querySelectorAll<HTMLElement>(".ln[hidden]").forEach((row) => (row.hidden = false));
     figure.querySelectorAll(".ln.pick, .ln.fold").forEach((row) => row.classList.remove("pick", "fold"));
-    figure.classList.remove("wrap", "no-ln", "no-dim", "result", "finding", "present");
+    figure.classList.remove("wrap", "no-ln", "no-dim", "result", "finding", "expanded");
     figure.style.removeProperty("--cp-zoom");
     main.classList.remove("split");
     figure.removeEventListener("beforematch", onBeforeMatch);

@@ -38,3 +38,21 @@ pub async fn most_read_posts(
     .await?;
     Ok(rows)
 }
+
+/// Up to `limit` published posts to point a new subscriber at: the most read of all time, and where
+/// too few have been read, the newest, so the welcome email never has an empty slot to fill.
+pub async fn best_posts(pool: &PgPool, limit: i64) -> Result<Vec<PopularPost>, AppError> {
+    let rows = sqlx::query_as::<_, PopularPost>(
+        "select d.slug, d.title, d.metadata->>'topic' as topic, \
+                (select count(*) from page_views v where v.path = $2 || '/' || d.slug) as views \
+         from documents d \
+         where d.kind = 'post' and d.status = 'published' \
+         order by views desc, d.published_at desc nulls last, d.slug \
+         limit $1",
+    )
+    .bind(limit)
+    .bind(WRITING_PATH)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}

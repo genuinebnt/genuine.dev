@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRef, useState } from "react";
 import IconButton from "../../ui/IconButton";
 
@@ -31,7 +32,7 @@ export default function InlineEdit({ value, label, onCommit }: { value: string; 
     if (next && next !== value) onCommit(next);
   };
   return (
-    <input
+    <input {...fieldProps("text")}
       ref={(node) => {
         field.current = node;
         node?.focus();

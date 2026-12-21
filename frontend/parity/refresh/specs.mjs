@@ -177,6 +177,18 @@ async function uploadCover(page) {
   await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
+/** Gives the open editor a token that ends `inMs` from now (the page only reads its `exp`), so the session strip or sheet shows. */
+function endSessionIn(inMs) {
+  return async (page) => {
+    await editorReady(page);
+    await page.evaluate((ms) => {
+      const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+      localStorage.setItem("folio_token", `${encode({ alg: "HS256" })}.${encode({ sub: "parity", exp: Math.floor((Date.now() + ms) / 1000) })}.x`);
+      window.dispatchEvent(new Event("auth-change"));
+    }, inMs);
+  };
+}
+
 const REFRESH30 = "Refresh30-Editor-panels";
 const EDITOR_DESKTOP = { width: 1440, height: 900 };
 const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
@@ -385,12 +397,6 @@ export const TILES = [
     tolerancePx: 4,
     maxPixelRatio: 0.1,
   },
-  { id: "M20-mr-lead-phone", name: "Most read, first post, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-cov", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
-  { id: "M20-mr-row-phone", name: "Most read, a ranked row, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-pc.thumb.rk3", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(2)" }, ...SAMPLE },
-  { id: "M20-sech-phone", name: "Section heading, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-sech", boardNth: 2, viewport: PHONE, app: { route: "/", root: ".hm-mostread .hm-sech" }, ...SAMPLE },
-  { id: "M20-mr-lead-desktop", name: "Most read, first post, desktop", board: "Refresh02-Home-lower-desktop", boardStage: ".mx-cov", viewport: { width: 1440, height: 900 }, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
-  { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
-  { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
   {
     id: "M223",
     name: "Settings save bar",
@@ -411,7 +417,7 @@ export const TILES = [
     },
     // The board draws the bar over the fields behind it; the part under test is the bar.
     board_setup: async (page) => { await page.addStyleTag({ content: ".mx8-save{position:static!important;width:320px;box-sizing:border-box}.mx8-in{display:none!important}" }); },
-    ignoreStyle: ["textAlign"], // button vs span defaults; nothing visible
+    ignoreStyle: ["textAlign"], // the board draws the fix as a span, the app as a button // button vs span defaults; nothing visible
     ignoreExtra: true, // the app adds a visually hidden copy of the count for screen readers
     tolerancePx: 2,
     maxPixelRatio: 0.02, // the black shadow's edge blends differently over the light page
@@ -757,6 +763,109 @@ export const TILES = [
     text: "ignore",
   },
   {
+    id: "M358-refused",
+    name: "Optimistic actions: the row an item gets when the server refuses",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M358')) .mx8-row:nth-of-type(2)",
+    viewport: DESKTOP,
+    // The board draws "Try again" as a span; the app's is a button.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.offsetParent !== null && candidate.querySelector(".tag")?.textContent?.includes("M358"));
+        const row = tile.querySelectorAll(".mx8-row")[1];
+        const retry = row.querySelectorAll(":scope > span")[1];
+        const button = document.createElement("button"); button.setAttribute("style", retry.getAttribute("style") ?? ""); button.textContent = retry.textContent; retry.replaceWith(button);
+      });
+    },
+    app: {
+      route: "/admin/assistant/inbox",
+      auth: true,
+      root: "[data-tile=refused-note]",
+      setup: async (page) => {
+        await page.route("**/api/admin/agent/inbox", (route) =>
+          route.fulfill({ json: [{ run: "r1", call: "c1", tool: "library.set_status", args: { slug: "x", status: "published" }, asked_at: new Date().toISOString() }] }));
+        await page.route("**/api/admin/agent/runs/r1/decision", (route) => route.fulfill({ status: 500, json: { error: "kept its place" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click(".ag-inbox .k-btn.go");
+        await page.waitForSelector("[data-tile=refused-note]");
+        // The board draws the row in a 284 px stage; in the app it fills the page.
+        await page.addStyleTag({ content: "[data-tile=refused-note]{width:284px;box-sizing:border-box}" });
+      },
+    },
+    // The reason is the server's own words when it gave one; the board's is the sample's.
+    text: "ignore",
+  },
+  {
+    id: "M354",
+    name: "Site health board: the rows and their fix buttons",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M354')) .mx8-in",
+    viewport: DESKTOP,
+    // The board lists its sample rows in a sample order; the app puts what is broken first, then what is merely old.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.offsetParent !== null && candidate.querySelector(".tag")?.textContent?.includes("M354"));
+        const stage = tile.querySelector(".mx8-in");
+        // The tile clips its fifth row; the list in the app does not.
+        stage.style.bottom = "auto";
+        const rows = [...stage.children];
+        const order = ["Broken links", "Missing alt text", "Series gap", "Untouched for 12 months", "No backlinks"];
+        order.forEach((title) => stage.append(rows.find((row) => row.textContent.startsWith(title))));
+        // The board draws the title as a text node and the fix as a span; the app's are buttons inside a wrapper per row.
+        for (const row of stage.children) {
+          const label = document.createElement("button");
+          label.textContent = row.firstChild.textContent;
+          label.setAttribute("style", "padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start");
+          row.firstChild.replaceWith(label);
+          for (const fix of row.querySelectorAll(".mx8-btn")) {
+            // A row with one page behind it links straight to that page.
+            const control = document.createElement(row.textContent.startsWith("Series gap") ? "a" : "button");
+            control.className = fix.className; control.setAttribute("style", fix.getAttribute("style") ?? ""); control.textContent = fix.textContent;
+            if (control.tagName === "A") control.setAttribute("href", "/admin/series");
+            fix.replaceWith(control);
+          }
+        }
+        for (const row of [...stage.children]) {
+          const wrapper = document.createElement("div");
+          row.replaceWith(wrapper); wrapper.append(row);
+        }
+      });
+    },
+    app: {
+      route: "/admin/health",
+      auth: true,
+      root: "[data-tile=site-health-rows]",
+      setup: async (page) => {
+        const post = (slug, extra = {}) => ({ slug, title: slug, ...extra });
+        const finding = (check, severity, items) => ({ check, severity, items, ignored: [] });
+        const board = {
+          settings: { untouched_months: 12, ignored: [] },
+          links_checked_at: new Date().toISOString(),
+          findings: [
+            finding("broken_links", "error", [post("a", { count: 3 }), post("b", { count: 2 })]),
+            finding("missing_alt", "warning", [post("a", { count: 4 })]),
+            finding("series_gap", "warning", [post("raft", { missing_parts: [3] })]),
+            finding("untouched", "warning", [post("a"), post("b"), post("c")]),
+            finding("no_backlinks", "info", [post("a"), post("b")]),
+          ],
+        };
+        await page.route("**/api/admin/site-health", (route) => route.fulfill({ json: board }));
+        await page.route("**/api/admin/ai/availability", (route) =>
+          route.fulfill({ json: { model: "test", monthly_cap_cents: 1000, spent_cents: 0, features: [{ feature: "agent", state: "ready" }] } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click("text=Show suggestions");
+        await page.waitForSelector("[data-tile=site-health-rows] .sh-row");
+        // The board's stage is 284px wide and 170px tall; the app's list fills the page.
+        await page.addStyleTag({ content: "[data-tile=site-health-rows]{width:284px;margin:0;box-sizing:border-box}" });
+      },
+    },
+    // The sample's text is illustrative ("Part 3 missing", counts); the geometry of the rows and buttons is what is compared.
+    text: "ignore",
+    ignoreExtra: true,
+    ignoreStyle: ["textAlign"], // the board draws the fix as a span, the app as a button
+    maxPixelRatio: 0.08,
+  },
+  {
     id: "M345",
     name: "Reading fonts in Aa",
     board: "Refresh33-More-components",
@@ -801,6 +910,203 @@ export const TILES = [
     // The board draws gradients as stand-ins for the photo and 34 px crops on a 340 px stage; the app crops the real cover in the panel's width.
     text: "ignore",
     maxPixelRatio: 0.6,
+    tolerancePx: 40,
+  },
+  {
+    id: "M353",
+    name: "One date and time picker: the presets under the field",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M353')) .mx8-in > div:first-child > div:last-child",
+    viewport: DESKTOP,
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx3-t .mx8-in > div:first-child > div:last-child .mx12-chip").forEach((chip) => {
+        const button = document.createElement("button"); button.className = chip.className; button.textContent = chip.textContent; chip.replaceWith(button);
+      }));
+    },
+    app: {
+      route: "/admin/analytics",
+      auth: true,
+      root: "[data-tile=datetime-field] .dtf-presets",
+      setup: async (page) => {
+        await page.getByRole("button", { name: "Since", exact: true }).click();
+        await page.waitForSelector("[data-tile=datetime-field]");
+        await page.addStyleTag({ content: "[data-tile=datetime-field] .dtf-presets{width:150px}" });
+        // The board's second chip is the chosen day.
+        await page.locator("[data-tile=datetime-field] .dtf-presets button").nth(1).click();
+      },
+    },
+    // A Since field looks back, so its presets are Today, Yesterday and A week ago; the board's are the publish field's. Chip size, border and selected state are what is compared.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "M347",
+    name: "Cite this post: the menu in the end bar",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M347')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".cite-menu",
+      setup: async (page) => {
+        await page.evaluate(() => localStorage.setItem("citeChoice", "bibtex"));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".cite-btn", { timeout: 60_000 });
+        await page.locator(".cite-btn").scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        await page.locator(".cite-btn").click();
+        await page.waitForSelector(".cite-menu");
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with menu roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the marked row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.15, // the same accent tints the marked row
+  },
+  {
+    id: "M346",
+    name: "One selection menu: Highlight, Note, Ask, Quote and the overflow",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M346')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".sel-menu",
+      setup: async (page) => {
+        // Ask shows only when the companion is on; the board draws it, so the app is asked with it on.
+        await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".px-body p", { timeout: 60_000 });
+        await page.waitForTimeout(900);
+        await page.evaluate(() => {
+          const paragraph = [...document.querySelectorAll(".px-body p")].find((candidate) => (candidate.textContent ?? "").length > 120);
+          if (!paragraph) return;
+          paragraph.scrollIntoView({ block: "center" });
+          const text = paragraph.firstChild?.nodeType === 3 ? paragraph.firstChild : paragraph.querySelector("*")?.firstChild;
+          if (!text) return;
+          const range = document.createRange();
+          range.setStart(text, 2);
+          range.setEnd(text, Math.min(40, (text.textContent ?? "").length));
+          const selection = getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          document.querySelector(".px-body")?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        });
+        await page.waitForSelector(".sel-menu", { timeout: 10_000 });
+        // The board draws Ask lit, which is the app's hover state.
+        await page.locator(".sel-menu button", { hasText: "Ask" }).hover();
+        await page.waitForTimeout(500);
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with toolbar roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the lit row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.2,
+  },
+  {
+    id: "M356",
+    name: "Editor: edited on another device, with Compare, Take theirs and Keep mine",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M356')) .mx8-in",
+    viewport: EDITOR_DESKTOP,
+    // The board's third line explains the tile to the reader of the board; it is not part of the banner.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.textContent.includes("M356"));
+        tile?.querySelector(".mx8-meta")?.remove();
+        // The board draws its buttons as spans; the app's are buttons.
+        tile?.querySelectorAll(".mx8-btn").forEach((span) => {
+          const button = document.createElement("button");
+          button.className = span.className;
+          button.innerHTML = span.innerHTML;
+          span.replaceWith(button);
+        });
+      });
+    },
+    app: {
+      route: EDITOR_ROUTE,
+      auth: true,
+      root: "[data-tile=editor-elsewhere]",
+      setup: async (page) => {
+        await editorReady(page);
+        // Another device saved two minutes ago: the editor's next freshness check finds a newer version.
+        await page.route("**/api/admin/docs/*/version", (route) => route.fulfill({ json: { version: "1", saved_at: Math.floor(Date.now() / 1000) - 120 } }));
+        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+        await page.waitForSelector("[data-tile=editor-elsewhere]");
+      },
+    },
+    // The banner spans the canvas and the board's tile is its 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+
+  {
+    id: "M352",
+    name: "Graph as a list: switch, sort and pages grouped by topic",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M352')) .mx8-in",
+    // The board draws the list inside a padded stage; the comparison is of the list itself.
+    board_setup: async (page, root) => { await root.evaluate((el) => { el.style.position = "static"; el.style.inset = "0"; }); },
+    viewport: DESKTOP,
+    app: {
+      route: "/graph?view=list",
+      root: "[data-tile=graph-center]",
+      // The board's tile is 308 px wide and lists three sample pages; the app lists the seeded blog, so the same words go in.
+      setup: async (page) => {
+        await page.waitForSelector("[data-tile=graph-list] .gr-lrow");
+        // The page finishes hydrating and reading the read history first; a change made before that is rendered away.
+        await page.waitForTimeout(2500);
+        await page.addStyleTag({ content: "[data-tile=graph-center]{width:308px}" });
+        await page.evaluate(() => {
+          const groups = [...document.querySelectorAll("[data-tile=graph-list] .gr-lgrp")];
+          groups.slice(2).forEach((group) => group.remove());
+          const words = [["Rust · 6", [["Reclaiming memory", "9 links"], ["Hazard pointers", "7 links"]]], ["Databases · 4", [["B-trees", "5 links"]]]];
+          groups.slice(0, 2).forEach((group, i) => {
+            group.querySelector(".gr-lk").textContent = words[i][0];
+            const rows = [...group.querySelectorAll(".gr-lrow")];
+            rows.slice(words[i][1].length).forEach((row) => row.closest("li").remove());
+            rows.slice(0, words[i][1].length).forEach((row, j) => { row.firstChild.textContent = words[i][1][j][0]; row.querySelector(".gr-lm").textContent = words[i][1][j][1]; });
+          });
+          document.querySelector(".gr-vfil")?.remove();
+          document.querySelector(".gr-lrow.on")?.classList.remove("on");
+        });
+      },
+    },
+    // Extra: the screen-reader status line. Left over: the sort is the site's Select (a button and a chevron), the board draws one span "sort: links ▾".
+    text: "exact",
+    ignoreExtra: true,
+    maxPixelRatio: 0.2,
+  },
+  {
+    id: "M355-strip",
+    name: "Editor: Signed in for 5 more minutes, with Stay signed in",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx12-strip",
+    viewport: EDITOR_DESKTOP,
+    // The board's link is an anchor; the app's is a button that renews the token.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx12-strip a").forEach((link) => {
+        const button = document.createElement("button");
+        button.innerHTML = link.innerHTML;
+        link.replaceWith(button);
+      }));
+    },
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-strip] .ed-strip", setup: endSessionIn(5 * 60_000 - 1_000) },
+    // The strip spans the canvas; the tile is a 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "M355-sheet",
+    name: "Editor: Sign in again over the draft",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx8-card",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-sheet]", setup: endSessionIn(-1_000) },
+    // The sheet is a dialog with its own header and the draft's real word count and save time.
+    text: "ignore",
+    maxPixelRatio: 0.7,
     tolerancePx: 40,
   },
 ];

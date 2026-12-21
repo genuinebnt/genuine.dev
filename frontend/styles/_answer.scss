@@ -1,0 +1,69 @@
+// Ask answers with room to open (docs/redesign board 39, M417-M436): the card's preview, the panel an answer opens in, and the
+// rich reply inside it. `--tone` is the reader's accent or the owner's violet, set by the surface that holds the part.
+
+.tone-acc { --tone: var(--acc); }
+.tone-vio { --tone: var(--vio); }
+
+// ── the card's part: a two-line preview, a meta line and Open ────────────────
+.ans-slot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.ans-h { display: flex; justify-content: space-between; align-items: center; }
+.ans-link { padding: 0; border: 0; background: none; font: 600 12.5px var(--sans); color: var(--tone, var(--acc)); cursor: pointer; text-underline-offset: 3px; }
+.ans-link:hover { text-decoration: underline; }
+.ans-whole { display: grid; gap: 6px; justify-items: start; font: 400 13.5px/1.55 var(--sans); color: var(--mut); }
+.ans-pv { margin: 0; font: 400 13.5px/1.55 var(--sans); color: var(--mut); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+.ans-chip { display: inline-block; margin-inline: 2px; padding: 0 6px; border: 1px solid color-mix(in oklab, var(--tone, var(--acc)) 40%, var(--line2)); border-radius: 6px; font: 600 11px var(--mono); color: var(--tone, var(--acc)); vertical-align: 1px; }
+.ans-mt { display: flex; align-items: center; gap: 10px; font: 500 11.5px var(--mono); color: var(--dim); }
+.ans-mt > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ans-open { display: inline-flex; align-items: center; gap: 6px; block-size: 30px; padding-inline: 12px; border: 1px solid color-mix(in oklab, var(--tone, var(--acc)) 55%, var(--line)); border-radius: 10px; background: color-mix(in oklab, var(--tone, var(--acc)) 10%, transparent); color: var(--tone, var(--acc)); font: 600 12.5px var(--sans); cursor: pointer; flex: none; }
+.ans-open svg { width: 13px; height: 13px; }
+.ans-open:hover { background: color-mix(in oklab, var(--tone, var(--acc)) 18%, transparent); }
+.ans-note { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
+.ans-err { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--bad); }
+.ans-dots { display: inline-flex; gap: 4px; }
+.ans-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--tone, var(--acc)); animation: ans-dot 1.2s ease-in-out infinite; } /* motion: a looping three-dot pulse is a texture, not a response to input */
+.ans-dots i:nth-child(2) { animation-delay: 0.15s; } /* motion: the dot's offset in the loop is a position, not a speed */
+.ans-dots i:nth-child(3) { animation-delay: 0.3s; } /* motion: the dot's offset in the loop is a position, not a speed */
+@keyframes ans-dot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ans-dots i { animation: none; } }
+@media (pointer: coarse) { .ans-open { block-size: 40px; } .ans-link { min-block-size: 36px; } }
+
+// ── the panel: beside the page from 1400px, over its edge below, a sheet on a phone ──
+.ans-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; inline-size: 380px; display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); animation: ans-in var(--dur-slow) var(--ease) both; }
+@media (min-width: 1400px) { html[data-ans-panel="open"] body { padding-inline-end: 380px; } }
+@media (max-width: 1399px) { .ans-dk { box-shadow: -18px 0 40px -24px var(--shadow); } }
+@keyframes ans-in { from { transform: translateX(16px); opacity: 0; } }
+.ans-ph { display: flex; align-items: center; gap: 8px; block-size: 48px; padding-inline: 14px; border-block-end: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
+.ans-sp { inline-size: 14px; block-size: 14px; flex: none; color: var(--tone, var(--acc)); }
+.ans-about { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px var(--mono); color: var(--dim); }
+.ans-x { inline-size: 28px; block-size: 28px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 9px; background: none; color: var(--mut); font: 400 16px var(--sans); cursor: pointer; flex: none; }
+.ans-x:hover { color: var(--fg); border-color: var(--line); }
+.ans-bd { flex: 1; min-block-size: 0; padding: 14px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ans-bd::-webkit-scrollbar { display: none; }
+.ans-me { justify-self: start; max-inline-size: 92%; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--raise); font: 400 13.5px/1.5 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
+.ans-box { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); font: 400 13.5px/1.6 var(--sans); color: var(--mut); min-width: 0; }
+.ans-box .ag-ans { color: var(--mut); }
+.ans-box .ag-ans .cite, .ag-ans a.cite { display: inline-block; padding: 0 6px; border: 1px solid color-mix(in oklab, var(--tone, var(--vio)) 40%, var(--line2)); border-radius: 6px; font: 600 11px var(--mono); color: var(--tone, var(--vio)); text-decoration: none; }
+.ans-cap { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block-start: 8px; border-block-start: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--dim); }
+.ans-cap .r { display: inline-flex; gap: 12px; }
+.ans-cap .ans-link { font: 600 11px var(--mono); }
+.ans-ft { padding: 12px 14px 14px; border-block-start: 1px solid var(--line2); flex: none; }
+.ans-in { display: flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 14px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.ans-in:focus-within { border-color: var(--tone, var(--acc)); }
+.ans-in input { flex: 1; min-inline-size: 0; block-size: 42px; border: 0; background: none; outline: 0; font: 400 13.5px var(--sans); color: var(--fg); }
+.ans-in input::placeholder { color: var(--dim); }
+.ans-in button { block-size: 34px; padding-inline: 14px; border: 0; border-radius: 9px; background: var(--tone, var(--acc)); color: var(--on-acc); font: 700 13px var(--sans); cursor: pointer; flex: none; }
+.ans-in button:disabled { opacity: 0.45; cursor: default; }
+
+.ans-scrim { position: fixed; inset: 0; z-index: 59; background: color-mix(in oklab, #000 52%, transparent); animation: ag-fade var(--dur) var(--ease) both; }
+.ans-sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; block-size: 80dvh; display: flex; flex-direction: column; min-block-size: 0; border-block-start: 1px solid var(--line); border-radius: 18px 18px 0 0; background: var(--panel); animation: ag-rise var(--dur-slow) var(--ease) both; will-change: transform; }
+.ans-sheet.dragging { transition: none; animation: none; }
+.ans-gh { touch-action: none; display: grid; flex: none; }
+.ans-grab { inline-size: 38px; block-size: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line); }
+.ans-sheet .ans-ph { block-size: 46px; border-block-end: 0; }
+.ans-sheet .ans-bd { padding-block-start: 0; }
+.ans-sheet .ans-ft { padding-block-end: calc(18px + env(safe-area-inset-bottom, 0px)); }
+// 16px on touch: the browser zooms into a smaller field.
+.ans-sheet .ans-in input { font-size: 16px; }
+
+// The plain-text fallback while the renderer loads keeps the model's line breaks.
+.ag-plain { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

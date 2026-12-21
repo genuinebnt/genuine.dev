@@ -1,5 +1,5 @@
 /**
- * The reader's comfort settings in the Appearance popover: page size, high contrast and the readable font. Kept in
+ * The reader's comfort settings in the Appearance popover: page size, high contrast, the readable font and slow motion. Kept in
  * this browser and applied as attributes on <html> (the stylesheet in `_comfort.scss` reads
  * them). Ported from anneal's `uiprefs`; the boot script mirrors `applyComfort` before first paint.
  */
@@ -8,9 +8,9 @@ export const COMFORT_PREFS_KEY = "comfortPrefs";
 export const ZOOM_STEPS = ["100", "110", "125"] as const;
 export type Zoom = (typeof ZOOM_STEPS)[number];
 
-export type ComfortPrefs = { zoom: Zoom; highContrast: boolean; readableFont: boolean };
+export type ComfortPrefs = { zoom: Zoom; highContrast: boolean; readableFont: boolean; slowMotion: boolean };
 
-export const DEFAULT_COMFORT: ComfortPrefs = { zoom: "100", highContrast: false, readableFont: false };
+export const DEFAULT_COMFORT: ComfortPrefs = { zoom: "100", highContrast: false, readableFont: false, slowMotion: false };
 
 export function parseComfortPrefs(raw: string | null): ComfortPrefs {
   let stored: Record<string, unknown> = {};
@@ -24,6 +24,7 @@ export function parseComfortPrefs(raw: string | null): ComfortPrefs {
     zoom: ZOOM_STEPS.find((step) => step === stored.zoom) ?? DEFAULT_COMFORT.zoom,
     highContrast: stored.highContrast === true,
     readableFont: stored.readableFont === true,
+    slowMotion: stored.slowMotion === true,
   };
 }
 
@@ -44,6 +45,8 @@ export function applyComfort(prefs: ComfortPrefs) {
   else delete root.dataset.contrast;
   if (prefs.readableFont) root.dataset.readable = "on";
   else delete root.dataset.readable;
+  if (prefs.slowMotion) root.dataset.slowMotion = "x5";
+  else delete root.dataset.slowMotion;
 }
 
 export function writeComfortPrefs(change: Partial<ComfortPrefs>) {

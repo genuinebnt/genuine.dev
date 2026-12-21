@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { decideCall } from "../../../lib/agent/client";
@@ -9,7 +10,7 @@ import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
-import AnswerBody from "./AnswerBody";
+import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
@@ -33,7 +34,7 @@ function Bot({ turn, number, onStop, onRetry, onDecide, onTryAgain, aboutSelecti
       <RunCard view={view} number={number} onStop={onStop} />
       {view.text && (
         <div className="msg ai">
-          <AnswerBody text={view.text} streaming={view.status === "streaming"} />
+          <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
       {!view.text && view.status === "streaming" && view.steps.length === 0 && (
@@ -219,7 +220,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
       <div className="ag-cp">
         {phone ? (
           <div className="ag-in">
-            <input ref={field} aria-label="Message" placeholder="Ask, or say what to change" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} enterKeyHint="send" />
+            <input {...fieldProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
             <button className="go" type="button" disabled={!draft.trim() || busy} onClick={() => submit(draft)}>
               Send
             </button>
@@ -233,7 +234,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
                 </button>
               ))}
             </div>
-            <textarea ref={field} aria-label="Message" placeholder="Ask, or say what to change…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
+            <textarea {...areaProps("chat")} ref={field} aria-label="Message" placeholder="Ask, or say what to change…" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onKeyDown} />
           </>
         )}
       </div>

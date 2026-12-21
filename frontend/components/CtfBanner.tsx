@@ -1,9 +1,10 @@
 import type { CtfMeta } from "../lib/metadata";
+import { formatDay } from "../lib/dates";
 
 function formatSolvedAt(iso: string): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return formatDay(date, { year: "always" });
 }
 
 /**

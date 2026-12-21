@@ -57,6 +57,8 @@ export type EditorFields = {
   readFirst: string;
   /** `metadata.level`: beginner, intermediate or advanced; empty for none. */
   level: string;
+  /** `metadata.due`: the draft's own deadline as `YYYY-MM-DD`, shown on the Calendar; empty for none. */
+  due: string;
   seriesName: string;
   seriesPart: string;
   seriesLabel: string;
@@ -67,7 +69,7 @@ export type EditorFields = {
   ctfDifficulty: string;
   ctfPlatform: string;
   ctfPoints: string;
-  /** `datetime-local` value; saved only when `status` is `scheduled`. */
+  /** local date-and-time value; saved only when `status` is `scheduled`. */
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;
@@ -105,6 +107,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     wordGoal: typeof md.goal === "number" ? String(md.goal) : "",
     readFirst: csv(md.readFirst),
     level: typeof md.level === "string" ? md.level : "",
+    due: typeof md.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(md.due) ? md.due : "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
     seriesLabel: doc.series?.label ?? "",
@@ -149,7 +152,7 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "wikiBook" | "wikiParent"
+    | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "due" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "coverFocus" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -201,6 +204,8 @@ export function buildDocMetadata(
   else delete next.readFirst;
   if (fields.level) next.level = fields.level;
   else delete next.level;
+  if (fields.due) next.due = fields.due;
+  else delete next.due;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
   if (fields.coverFocus) next.coverFocus = fields.coverFocus;

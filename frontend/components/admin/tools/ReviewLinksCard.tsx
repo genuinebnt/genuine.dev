@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   REVIEW_EXPIRIES,
@@ -19,6 +20,7 @@ import {
 import { failureReason } from "../../../lib/admin/client";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
+import { formatDay } from "../../../lib/dates";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
 
@@ -102,7 +104,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
         <div className="k-fld">
           <span className="k-fld-l">Link</span>
           <div className="k-inpw" style={{ "--pr": link ? "148px" : "96px" } as CSSProperties}>
-            <input
+            <input {...fieldProps("url")}
               className="k-inp mono"
               readOnly
               aria-label="Review link"
@@ -129,7 +131,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
           {link && (
             <span className="k-help">
               {link.access === "comment" ? "Readers can comment" : "Read only"} · closes{" "}
-              {new Date(link.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+              {formatDay(link.expires_at, { local: true })}
               {" · "}
               {link.views === 1 ? "opened once" : `opened ${link.views} times`}
               {" · "}
@@ -262,7 +264,7 @@ function CommentThread({
                 if (draft.trim()) void send(comment.anchor);
               }}
             >
-              <input
+              <input {...fieldProps("text")}
                 className="k-inp"
                 autoFocus
                 value={draft}

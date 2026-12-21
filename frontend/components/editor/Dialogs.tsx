@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../SmoothFill";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -14,6 +15,7 @@ import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
+import { formatDay } from "../../lib/dates";
 
 /** A centred dialog over a scrim; Escape and a click on the scrim close it. */
 export function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
@@ -91,7 +93,7 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
     >
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span className="k-selbtn" style={{ minWidth: 0 }}>
-          {label} · {new Date(revision.created_at * 1000).toLocaleDateString()}
+          {label} · {formatDay(revision.created_at * 1000, { local: true, year: "always" })}
         </span>
         <span>→</span>
         <span className="k-selbtn" style={{ minWidth: 0 }}>
@@ -364,7 +366,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
       )}
       <div className="k-fld">
         <label htmlFor="ed-media-alt">Alt text</label>
-        <textarea id="ed-media-alt" className="k-inp" style={{ minHeight: 64 }} placeholder="What the image shows, for someone who can't see it" value={alt} onChange={(event) => setAlt(event.target.value)} />
+        <textarea {...areaProps("text")} id="ed-media-alt" className="k-inp" style={{ minHeight: 64 }} placeholder="What the image shows, for someone who can't see it" value={alt} onChange={(event) => setAlt(event.target.value)} />
       </div>
       {error && <p className="err">{error}</p>}
     </Dialog>
@@ -386,7 +388,7 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        <input autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input {...fieldProps("search")} autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
         <button
           type="button"
           className="chip sm"
@@ -494,7 +496,7 @@ export function FromNotesDialog({ session, onClose }: { session: EditorSession; 
         </>
       }
     >
-      <textarea className="k-inp" style={{ minHeight: 220, padding: 12 }} placeholder="Paste an outline, bullet notes, or a rough brain dump…" value={notes} onChange={(event) => setNotes(event.target.value)} />
+      <textarea {...areaProps("text")} className="k-inp" style={{ minHeight: 220, padding: 12 }} placeholder="Paste an outline, bullet notes, or a rough brain dump…" value={notes} onChange={(event) => setNotes(event.target.value)} />
       {!session.aiModel && session.aiReason && <p className="err">{session.aiReason}</p>}
     </Dialog>
   );

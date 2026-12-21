@@ -1,4 +1,5 @@
 import { parseIsoDate, toIsoDate } from "./calendar";
+import { formatDay } from "./dates";
 
 /** A `YYYY-MM-DDTHH:mm` local value split into its date and time halves ("" when missing). */
 export function splitLocalInput(value: string): { date: string; time: string } {
@@ -45,4 +46,13 @@ export function shiftMonth(iso: string, deltaMonths: number): string {
   const target = new Date(parsed.year, parsed.month - 1 + deltaMonths, 1);
   const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
   return toIsoDate(target.getFullYear(), target.getMonth() + 1, Math.min(parsed.day, lastDay));
+}
+
+/** The chosen value as the chip shows it, "Tue 22 Dec · 09:00" (the year only when it is not this one); "" when there is none. */
+export function chipLabel(value: string, now: Date): string {
+  const { date, time } = splitLocalInput(value.includes("T") ? value : `${value}T`);
+  const parsed = parseIsoDate(date);
+  if (!parsed) return "";
+  const day = formatDay(date, { weekday: "short", year: "auto", now });
+  return value.includes("T") && time ? `${day} · ${time}` : day;
 }

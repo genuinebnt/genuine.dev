@@ -4,6 +4,7 @@
 
 pub mod chunking;
 pub mod embeddings;
+pub mod model;
 pub mod pipeline;
 pub mod reindex;
 pub mod tools;
@@ -286,6 +287,22 @@ pub async fn stream(
 /// Runs one completion against the configured provider.
 pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
     run(settings, req).await
+}
+
+/// The model configured in Settings → AI, behind the [`TextModel`] port.
+pub struct ConfiguredModel(pub AiSettings);
+
+impl crate::app::ports::TextModel for ConfiguredModel {
+    async fn complete(
+        &self,
+        request: AiRequest,
+    ) -> Result<crate::app::ports::ModelAnswer, AppError> {
+        let completed = complete(&self.0, request).await?;
+        Ok(crate::app::ports::ModelAnswer {
+            text: completed.text,
+            usage: completed.usage,
+        })
+    }
 }
 
 #[cfg(test)]

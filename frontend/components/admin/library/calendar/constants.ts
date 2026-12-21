@@ -1,4 +1,5 @@
-import type { DayEvent } from "../../../../lib/publishingCalendar";
+import { formatDay } from "../../../../lib/dates";
+import { dayKey, type DayEvent } from "../../../../lib/publishingCalendar";
 
 export const KIND_LABEL: Record<DayEvent["kind"], string> = {
   published: "PUBLISHED",
@@ -14,8 +15,12 @@ export const KIND_COLOR: Record<DayEvent["kind"], string> = {
   idea: "var(--mut)",
   slot: "var(--grn)",
 };
-export const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
-export const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+/** A calendar day as text, in the owner's date style. Days here are the browser's local days, so they are read as calendar days and no zone moves them. */
+const dayText = (weekday: "short" | "long", month: "short" | "long") => ({
+  format: (date: Date): string => formatDay(dayKey(date), { weekday, month }),
+});
+export const LONG_DATE = dayText("long", "long");
+export const SHORT_DATE = dayText("short", "short");
 export const pad = (n: number) => String(n).padStart(2, "0");
 
 /** What the Calendar drags: a scheduled post to move, a draft to schedule, or an idea to date. */

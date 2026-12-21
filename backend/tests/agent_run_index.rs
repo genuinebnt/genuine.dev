@@ -170,3 +170,51 @@ async fn a_child_run_remembers_its_parent_and_is_never_carried_on_by_a_restart()
             .expect("parent");
     assert_eq!(recorded, Some(parent));
 }
+
+#[tokio::test]
+async fn a_runs_summary_goes_a_year_after_it_ended_and_never_while_it_has_steps_or_a_child() {
+    use genuine_dev::infra::agent::retention::trim_summaries;
+
+    let pool = fresh_database().await;
+    let (old, recent, with_steps, parent, child) = (
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+        Uuid::now_v7(),
+    );
+    for run in [old, recent, with_steps, parent] {
+        run_index::register(&pool, run, Audience::Guest, None, None)
+            .await
+            .expect("register");
+    }
+    run_index::register_child(&pool, child, parent)
+        .await
+        .expect("register child");
+    step(&pool, with_steps).await;
+    for run in [old, recent, with_steps, parent, child] {
+        run_index::finish(&pool, run, "finished")
+            .await
+            .expect("finish");
+    }
+    sqlx::query("update agent_runs set ended_at = now() - interval '400 days' where id = any($1)")
+        .bind(vec![old, with_steps, parent, child])
+        .execute(&pool)
+        .await
+        .expect("age");
+
+    let first = trim_summaries(&pool, 365).await.expect("trim");
+    let second = trim_summaries(&pool, 365).await.expect("trim again");
+
+    let left: Vec<Uuid> = sqlx::query_scalar("select id from agent_runs")
+        .fetch_all(&pool)
+        .await
+        .expect("left");
+    assert_eq!(
+        (first, second),
+        (2, 1),
+        "old and the child, then the parent"
+    );
+    assert!(left.contains(&recent) && left.contains(&with_steps));
+    assert_eq!(left.len(), 2);
+}

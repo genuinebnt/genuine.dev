@@ -179,6 +179,18 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "insights.list",
+        path: "/admin/insights",
+        summary: "The few things the site's checks think are worth a look now (stale draft, backup age, AI spend), each with the facts behind it.",
+        query: &[("surface", "articles")],
+    },
+    ReadOp {
+        name: "insights.checks",
+        path: "/admin/insights/prefs",
+        summary: "Every insight check, whether it is on, and how often its cards were shown and acted on over 30 days.",
+        query: &[],
+    },
+    ReadOp {
         name: "tags.overview",
         path: "/admin/tags",
         summary: "Every tag and topic with how many documents use it.",
@@ -270,6 +282,12 @@ pub const READS: &[ReadOp] = &[
         name: "health.report",
         path: "/admin/health",
         summary: "Site health: broken links, missing alt text, stale posts and other problems found.",
+        query: &[],
+    },
+    ReadOp {
+        name: "health.site",
+        path: "/admin/site-health",
+        summary: "The site health board: posts untouched for a year, pages with dead links, images without alt text, posts with no cover, series with a missing part and posts nothing links to, minus what the owner ignored.",
         query: &[],
     },
     ReadOp {
@@ -404,10 +422,14 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/compose", "T1"),
     ("POST", "/admin/ai/review/sections", "T0"),
     ("POST", "/admin/ai/review", "T0"),
+    ("POST", "/admin/ai/visual", "T0"),
+    ("POST", "/admin/ai/visual/pass", "T0"),
     ("POST", "/admin/ai/reindex", "T2"),
     ("POST", "/admin/ai/reindex/pause", "T2"),
     ("POST", "/admin/ai/reply-draft", "T1"),
-    ("POST", "/admin/library/brief", "T1"),
+    ("POST", "/admin/insights/refresh", "T0"),
+    ("POST", "/admin/insights/{key}/state", "T1"),
+    ("PUT", "/admin/insights/prefs/{detector}", "T2"),
     ("POST", "/admin/ai/reembed/{slug}", "T2"),
     ("PUT", "/admin/docs/{slug}/lifecycle", "T3"),
     ("DELETE", "/admin/docs/{slug}", "T3"),
@@ -420,6 +442,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/media/shelve", "T3"),
     ("PUT", "/admin/theme", "T2"),
     ("PUT", "/admin/topics", "T2"),
+    ("PUT", "/admin/tags/description", "T1"),
     ("POST", "/admin/tags/preview", "T0"),
     ("POST", "/admin/tags/apply", "T1"),
     ("PUT", "/admin/redirects", "T1"),
@@ -436,8 +459,10 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/home-layout", "T2"),
     ("PUT", "/admin/analytics-rules", "T2"),
     ("PUT", "/admin/feed-settings", "T2"),
+    ("PUT", "/admin/time-settings", "T2"),
     ("PUT", "/admin/writing-defaults", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
+    ("PUT", "/admin/site-health/settings", "T2"),
     ("PUT", "/admin/media-settings", "T2"),
     ("PUT", "/admin/site-notice", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
@@ -463,9 +488,13 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/links/check", "T2"),
     ("POST", "/admin/references/lookup", "T0"),
     ("POST", "/admin/references/suggest", "T0"),
+    ("POST", "/admin/references/health", "T0"),
+    ("POST", "/admin/claims/verify", "T0"),
     ("PUT", "/admin/docs/{slug}/social", "T1"),
     ("PUT", "/admin/docs/{slug}/due", "T1"),
     ("DELETE", "/admin/comments/{id}", "T3"),
+    ("POST", "/admin/comments/{id}/approve", "T2"),
+    ("POST", "/admin/comments/{id}/reply", "T3"),
     ("POST", "/admin/analytics/ask", "T0"),
     ("POST", "/admin/notifications/read", "T2"),
     ("POST", "/admin/notifications/read-all", "T2"),
@@ -477,6 +506,11 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "GET",
+        "/admin/docs/{slug}/version",
+        "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
+    ),
     (
         "POST",
         "/admin/ai/edit-fields",
@@ -524,6 +558,32 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
+        "GET",
+        "/admin/passkeys",
+        "lists the keys that can sign in; sign-in is the owner's alone",
+    ),
+    (
+        "POST",
+        "/admin/passkeys/options",
+        "starts adding a way to sign in and needs the passphrase",
+    ),
+    (
+        "POST",
+        "/admin/passkeys",
+        "adds a way to sign in; only the owner's own device can make one",
+    ),
+    ("DELETE", "/admin/passkeys/{id}", "removes a way to sign in"),
+    (
+        "GET",
+        "/admin/sessions",
+        "lists the owner's signed-in devices with where they connect from",
+    ),
+    (
+        "DELETE",
+        "/admin/sessions/{id}",
+        "ends a sign-in; an assistant that could end sessions could lock the owner out",
+    ),
+    (
         "POST",
         "/admin/auth/sign-out-everywhere",
         "ends every session and asks for the passphrase again",
@@ -559,6 +619,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "hides a note again after Undo took its approval back; Undo calls it, a model never does",
     ),
     (
+        "PUT",
+        "/admin/guestbook/{id}/reply",
+        "answers a visitor in public in the owner's own name; the owner writes it, a model only drafts one in the reply helper",
+    ),
+    (
         "POST",
         "/admin/guestbook/restore",
         "puts a removed note back after Undo; Undo calls it, a model never does",
@@ -587,6 +652,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/import/github-zip",
         "returns a repository's zip to the import dialog, bytes the assistant cannot read; it would also let a model fetch any public repository",
+    ),
+    (
+        "GET",
+        "/admin/calendar/feed",
+        "carries the private calendar link, a bearer secret",
+    ),
+    (
+        "POST",
+        "/admin/calendar/feed/token",
+        "replaces the private calendar link, which breaks every calendar subscribed to the old one",
     ),
     (
         "GET",

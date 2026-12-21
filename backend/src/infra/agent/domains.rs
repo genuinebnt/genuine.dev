@@ -138,6 +138,8 @@ pub struct AgentDomains {
     guest: Roster,
     /// Extra contracts found in the folder that were not accepted, with why. They are logged at boot and never run.
     refused: Vec<(String, String)>,
+    /// How many of `contracts` ship with the app; the rest came from the owner's folder.
+    built_in: usize,
 }
 
 /// What one run of one audience is built from.
@@ -265,6 +267,7 @@ impl AgentDomains {
             shared,
             guest,
             refused,
+            built_in: BUILT_IN.len(),
         })
     }
 
@@ -297,6 +300,26 @@ impl AgentDomains {
                 .iter()
                 .any(|decl| decl.spec.name == name && decl.audience == audience.name())
         })
+    }
+
+    /// The names of `audience`'s agents, which a saved routine may ask to run.
+    pub fn agent_names(&self, audience: Audience) -> Vec<String> {
+        self.contracts
+            .iter()
+            .flat_map(|loaded| loaded.contract.agents.iter())
+            .filter(|decl| decl.audience == audience.name())
+            .map(|decl| decl.spec.name.clone())
+            .collect()
+    }
+
+    /// What the owner's Packs and agents screen shows: the accepted contracts, their agents and connectors, and the refused.
+    pub fn catalogue(&self) -> super::catalogue::Catalogue {
+        super::catalogue::build(
+            &self.contracts,
+            self.built_in,
+            &self.refused,
+            &self.shared.outside.conditions(),
+        )
     }
 
     /// The contracts that were found but not accepted, with why.
@@ -515,16 +538,12 @@ fn host_bindings(
     };
     let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let mut docs = docs_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     docs.extend(
         notes_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
-    docs.extend(
-        social_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
-    );
+    docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     let reviews = reviews_pack::tools(port.clone(), pool.clone())
@@ -682,6 +701,22 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn the_catalogue_lists_every_built_in_contract_with_its_agents() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let catalogue = domains.catalogue();
+        assert_eq!(catalogue.packs.len(), BUILT_IN.len());
+        assert!(catalogue.packs.iter().all(|pack| pack.built_in));
+        assert!(
+            catalogue
+                .agents
+                .iter()
+                .any(|agent| agent.audience == "admin" && agent.domain == "assistant")
+        );
+        assert!(catalogue.refused.is_empty());
+    }
+
     fn allowed(roster: &Roster) -> Vec<&str> {
         roster
             .agent
@@ -714,6 +749,7 @@ mod tests {
                 "admin.read",
                 "backup.run",
                 "calendar.move_post",
+                "calendar.set_due",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -782,7 +818,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 57);
+        assert_eq!(registered(&admin).len(), 58);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -871,6 +907,27 @@ mod tests {
         let guest = roster(Audience::Guest).system_prompt;
         assert!(admin.contains("working for its owner") && admin.contains("memory.remember"));
         assert!(guest.contains("visitor") && !guest.contains("memory.remember"));
+    }
+
+    /// The prompt teaches the callout by example, so the example has to be one the renderer accepts as written.
+    #[tokio::test]
+    async fn the_callout_example_in_the_answer_format_prompt_renders_as_a_callout() {
+        use render::{MarkdownRenderer, NoLinkTargets, Renderer};
+        for audience in [Audience::Admin, Audience::Guest] {
+            let prompt = roster(audience).system_prompt;
+            let start = prompt
+                .find(":::callout tip")
+                .expect("the prompt shows a callout");
+            let example = &prompt[start..];
+            let end = example.find("\n:::").expect("the example is closed") + "\n:::".len();
+            let rendered = MarkdownRenderer::new().render(&example[..end], &NoLinkTargets);
+            assert!(
+                rendered.diagnostics.is_empty(),
+                "{:?}",
+                rendered.diagnostics
+            );
+            assert!(rendered.html.contains("callout"), "{}", rendered.html);
+        }
     }
 
     fn settings_for(dir: &Path) -> DomainSettings {

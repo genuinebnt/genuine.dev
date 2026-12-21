@@ -1,10 +1,11 @@
 /**
- * The publishing Calendar's model (docs/redesign Calendar): a Monday-first month of
+ * The publishing Calendar's model (docs/redesign Calendar): a month of
  * six weeks, what happens on each day, and the best reading slots in local time.
  * Pure; dates are the browser's local dates.
  */
 import type { AdminItem, PublishingSlot } from "./admin/types";
 import type { Idea } from "./contentTools";
+import { weekColumn } from "./dates";
 
 /** What a day can hold, in the order the day's cell and card list it: posts, then due drafts, then ideas. */
 export type DayKind = "published" | "scheduled" | "due" | "idea" | "slot";
@@ -18,6 +19,8 @@ export type DayEvent = {
   topic?: string;
   /** RFC 3339; set for published and scheduled events. */
   at?: string;
+  /** A scheduled post that emails subscribers when it goes out. */
+  notify?: boolean;
 };
 
 export type CalendarDay = {
@@ -54,10 +57,10 @@ export function isoWeek(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
 }
 
-/** The Monday on or before `date`. */
-export function mondayOf(date: Date): Date {
+/** The first day of the week (the owner's choice, Monday by default) on or before `date`. */
+export function weekStartOf(date: Date): Date {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setDate(d.getDate() - weekColumn(d.getDay()));
   return d;
 }
 
@@ -99,7 +102,7 @@ export function eventsByDay(
       continue;
     }
     const at = row.status === "published" ? row.published_at : row.status === "scheduled" ? row.scheduled_at : null;
-    if (at) add(dayKey(new Date(at)), { kind: row.status === "published" ? "published" : "scheduled", ...common, at });
+    if (at) add(dayKey(new Date(at)), { kind: row.status === "published" ? "published" : "scheduled", ...common, at, ...(row.status === "scheduled" ? { notify: row.metadata.notify !== false } : {}) });
   }
   for (const idea of ideas) {
     if (idea.target_date) add(idea.target_date, { kind: "idea", ideaId: idea.id, title: idea.title, topic: idea.topic ?? "" });
@@ -138,7 +141,7 @@ export function quietGaps(events: Map<string, DayEvent[]>, today: Date, usualGap
 }
 
 /**
- * Six Monday-first weeks covering `month` (0-based) of `year`. An open day from today
+ * Six weeks, from the owner's first day of the week, covering `month` (0-based) of `year`. An open day from today
  * on that falls on a best-slot weekday is marked as a slot.
  */
 export function monthWeeks(
@@ -151,7 +154,7 @@ export function monthWeeks(
 ): CalendarWeek[] {
   const slotDays = new Set(slots.map((s) => localSlot(s).weekday));
   const todayKey = dayKey(today);
-  const start = mondayOf(new Date(year, month, 1));
+  const start = weekStartOf(new Date(year, month, 1));
   const weeks: CalendarWeek[] = [];
   for (let w = 0; w < 6; w++) {
     const days: CalendarDay[] = [];

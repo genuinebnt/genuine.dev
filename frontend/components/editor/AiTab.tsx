@@ -1,23 +1,31 @@
 "use client";
 
+import RichAnswer from "../ai/RichAnswer";
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
 import { tabHref } from "../../lib/editor/openTabs";
-import { CHAT_PROMPTS } from "../../lib/editor/tools";
-import { continueWriting, draftSummary } from "./aiTasks";
+import { sectionAround } from "../../lib/editor/composeTargets";
+import { CHAT_PROMPTS, TOOLS } from "../../lib/editor/tools";
+import { continueWriting } from "./aiTasks";
+import { DefineCard } from "./DefineCard";
+import { ClaimsCard } from "./ClaimsCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
 import { ReportCard } from "./ReportCard";
+import { runTool } from "./runTool";
+import { TitleLabCard } from "./TitleLabCard";
+import { TldrCard } from "./TldrCard";
 import type { ReviewReader } from "../../lib/admin/client";
 import { READERS, ReviewCard } from "./ReviewCard";
 import type { EditorSession } from "./useEditorSession";
 
 type Card =
-  | { kind: "titles"; options: { title: string; note: string }[]; picked: number }
   | { kind: "review"; run: number }
   | { kind: "links"; run: number }
+  | { kind: "claims"; run: number }
   | { kind: "reader"; run: number; reader: ReviewReader }
   | { kind: "metadata"; run: number }
   | { kind: "report"; run: number }
@@ -28,42 +36,16 @@ const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
 /** The section the cursor is in: from its heading to the next heading at the same level or above. */
 function sectionAt(session: EditorSession): { from: number; to: number; heading: string } | null {
   const { editor } = session;
-  if (!editor) return null;
-  const { doc, selection } = editor.state;
-  const index = doc.resolve(selection.from).index(0);
-  let start = -1;
-  let level = 0;
-  for (let i = index; i >= 0; i -= 1) {
-    const node = doc.child(i);
-    if (node.type.name === "heading") {
-      start = i;
-      level = Number(node.attrs.level);
-      break;
-    }
-  }
-  let end = doc.childCount;
-  for (let i = Math.max(start, index) + 1; i < doc.childCount; i += 1) {
-    const node = doc.child(i);
-    if (node.type.name === "heading" && Number(node.attrs.level) <= (level || 6)) {
-      end = i;
-      break;
-    }
-  }
-  const first = Math.max(start, 0);
-  let from = 0;
-  for (let i = 0; i < first; i += 1) from += doc.child(i).nodeSize;
-  let to = from;
-  for (let i = first; i < end; i += 1) to += doc.child(i).nodeSize;
-  return { from, to, heading: start >= 0 ? doc.child(start).textContent : "the opening" };
+  return editor ? sectionAround(editor.state.doc, editor.state.selection.from) : null;
 }
 
 /**
  * The AI tab: one-click asks about the draft, a conversation that sees the draft (and the
  * site, through retrieval), and the cards an answer becomes when it can be applied (Editor
- * board "✦ AI"; EditorParts "AI · titles").
+ * board "✦ AI").
  */
 export function AiTab({ session, onAction, onPublish }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void }) {
-  const { editor, renderer, chat, chatBusy, sendChat, fields, setField, stats, aiModel } = session;
+  const { editor, renderer, chat, chatBusy, sendChat, stats, aiModel } = session;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState("");
@@ -79,32 +61,6 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };
-
-  const suggestTitles = () =>
-    run(async () => {
-      const answer = await session.ask(
-        "Suggest three titles for this document, one per line, each followed by ' — ' and one or two words on what makes it different (shorter, clearer, SEO). No numbering, no quotes.",
-        fields.title || "(untitled)",
-      );
-      const options = answer
-        .split("\n")
-        .map((line) => line.replace(/^[\s\-*\d.]+/, "").trim())
-        .filter(Boolean)
-        .slice(0, 3)
-        .map((line) => {
-          const [title, note = ""] = line.split(/\s+—\s+|\s+-\s+/);
-          return { title: title.replace(/^["“]|["”]$/g, ""), note };
-        });
-      setCard({ kind: "titles", options, picked: 0 });
-    });
-
-  const writeSummary = () =>
-    run(async () => {
-      const summary = await draftSummary(session);
-      if (!summary) return;
-      setField("summary", summary);
-      session.notify({ icon: "✦", tone: "var(--vio)", text: "Summary written", detail: `${summary.length} / 160 characters` });
-    });
 
   const tightenSection = () => {
     const section = sectionAt(session);
@@ -141,8 +97,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
   };
 
   const CHIPS: { label: string; go: () => void; tone?: string; /** Needs no model: it reads the checks already run. */ local?: boolean }[] = [
-    { label: "Suggest 3 titles", go: suggestTitles, tone: "var(--vio)" },
-    { label: "Write the summary", go: writeSummary },
+    ...TOOLS.filter((tool) => tool.chip).map((tool) => ({ label: tool.label, go: () => runTool(session, tool), tone: "var(--vio)" })),
     ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
     { label: "Tighten section", go: tightenSection },
     { label: "Continue writing", go: continueFromCursor },
@@ -150,6 +105,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     { label: "Suggest links", go: () => setCard({ kind: "links", run: Date.now() }), tone: "var(--vio)" },
     { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
     ...(Object.keys(READERS) as ReviewReader[]).map((reader) => ({ label: READERS[reader].chip, go: () => setCard({ kind: "reader", run: Date.now(), reader }), tone: "var(--vio)" })),
+    { label: "Check claims", go: () => setCard({ kind: "claims", run: Date.now() }), tone: "var(--vio)", local: true },
     { label: "Review before publish", go: () => setCard({ kind: "report", run: Date.now() }), tone: "var(--vio)", local: true },
   ];
 
@@ -168,7 +124,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       <div className="chat" ref={thread}>
         {chat.map((turn, index) => (
           <div key={index} className={`k-msg ${turn.role}`}>
-            {turn.text}
+            {turn.role === "ai" ? <RichAnswer text={turn.text} streaming={false} /> : turn.text}
             {turn.sources && turn.sources.length > 0 && (
               <div className="k-src">
                 {turn.sources.map((source) => (
@@ -180,53 +136,6 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
             )}
           </div>
         ))}
-
-        {card?.kind === "titles" && (
-          <div className="k-ai-card">
-            <div className="h">Suggest 3 titles</div>
-            <div style={{ display: "grid", gap: 6 }}>
-              <button className={`ly-it${card.picked === -1 ? " on" : ""}`} type="button" onClick={() => setCard({ ...card, picked: -1 })}>
-                <div className="ly-itt">
-                  <h5>{fields.title || "Untitled"}</h5>
-                  <span>current</span>
-                </div>
-              </button>
-              {card.options.map((option, index) => (
-                <button
-                  key={option.title}
-                  className={`ly-it${card.picked === index ? " on" : ""}`}
-                  type="button"
-                  style={card.picked === index ? ({ "--c": "var(--vio)" } as CSSProperties) : undefined}
-                  onClick={() => setCard({ ...card, picked: index })}
-                >
-                  <div className="ly-itt">
-                    <h5>{option.title}</h5>
-                    <span>{option.note}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            <div className="k-ai-acts">
-              <button
-                className="go"
-                type="button"
-                onClick={() => {
-                  const picked = card.options[card.picked];
-                  if (picked) setField("title", picked.title);
-                  setCard(null);
-                }}
-              >
-                Use selected
-              </button>
-              <button type="button" disabled={busy} onClick={suggestTitles}>
-                More
-              </button>
-              <button type="button" onClick={() => setCard(null)}>
-                Discard
-              </button>
-            </div>
-          </div>
-        )}
 
         {card?.kind === "section" && (
           <div className="k-ai-card">
@@ -252,8 +161,13 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "claims" && <ClaimsCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "links" && <LinksCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "reader" && <ReviewCard key={card.run} session={session} reader={card.reader} onClose={() => setCard(null)} />}
+
+        {session.toolCard?.kind === "title-lab" && <TitleLabCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "tldr" && <TldrCard key={session.toolCard.run} session={session} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
 
         {(chatBusy || busy) && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>
@@ -267,7 +181,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       </div>
 
       <div className="ask">
-        <textarea
+        <textarea {...areaProps("chat")}
           className="k-inp"
           placeholder="Ask about this draft…"
           aria-label="Ask AI"

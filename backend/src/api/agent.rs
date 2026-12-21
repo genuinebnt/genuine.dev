@@ -11,7 +11,7 @@ use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::routing::{get, post};
 use serde::Deserialize;
@@ -57,6 +57,7 @@ const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
+const PACKS: &str = "/admin/agent/packs";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -77,6 +78,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOURNAL_UNDO, post(undo_change))
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
+        .route(PACKS, get(packs))
 }
 
 #[derive(Deserialize)]
@@ -257,7 +259,7 @@ pub async fn start(
 }
 
 /// Keeps the turn's answer and the run index's ending, each from its own watch so neither depends on a browser.
-fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
+pub(super) fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(record_turn(tap, pool.clone(), run.0));
     }
@@ -301,6 +303,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             ai_usage::admit(pool, AiFeature::Agent).await?;
             let owner = AuthUser {
                 user_id: run.owner_id,
+                session_id: None,
             };
             let token = super::auth::encode_jwt(owner.user_id).map_err(|_| ApiError::Internal)?;
             let domains = &state.agent_domains;
@@ -512,13 +515,16 @@ pub async fn inbox(
     State(pool): State<PgPool>,
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Waiting>>, ApiError> {
-    Ok(Json(waiting_for_owner(&pool, &state, &user).await?))
+    Ok(Json(waiting_for_owner(&pool, &state, &user, true).await?))
 }
 
+/// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.
+/// The inbox page wants that; the jobs tray, which is read every few seconds, does not.
 async fn waiting_for_owner(
     pool: &PgPool,
     state: &AppState,
     user: &AuthUser,
+    check_current: bool,
 ) -> Result<Vec<Waiting>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let cardless = ai_usage::load_features(pool).await.settings_without_card;
@@ -534,7 +540,11 @@ async fn waiting_for_owner(
         .filter(|tool| tool.descriptor().requires_owner || tool.descriptor().owner_when_tainted)
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
-    Ok(inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?)
+    let mut waiting = inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?;
+    if check_current {
+        inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
+    }
+    Ok(waiting)
 }
 
 /// One change waiting for the owner, with the conversation it came from so the tray can open it.
@@ -562,7 +572,7 @@ pub async fn jobs(
     State(state): State<AppState>,
 ) -> Result<Json<Jobs>, ApiError> {
     let running = jobs::running(&pool, hub.live()).await?;
-    let waiting = waiting_for_owner(&pool, &state, &user).await?;
+    let waiting = waiting_for_owner(&pool, &state, &user, false).await?;
     let runs: Vec<Uuid> = waiting.iter().map(|item| item.run).collect();
     let names = jobs::names(&pool, &runs).await?;
     let needs_you = waiting
@@ -579,21 +589,37 @@ pub async fn jobs(
     }))
 }
 
+/// The idempotency key the caller sent, when it sent one: a line of printable characters, at most 100.
+fn idempotency_key(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
+    let Some(value) = headers.get("idempotency-key") else {
+        return Ok(None);
+    };
+    let key = value
+        .to_str()
+        .ok()
+        .map(str::trim)
+        .filter(|key| !key.is_empty() && key.len() <= 100)
+        .ok_or_else(|| ApiError::BadRequest("the Idempotency-Key is not usable".to_owned()))?;
+    Ok(Some(key.to_owned()))
+}
+
 /// Takes one change back, or puts back a change that was taken back (the same call: Redo undoes the undo). A passage the
 /// owner has edited since is refused with the reason and left as it is.
 pub async fn undo_change(
     user: AuthUser,
     State(pool): State<PgPool>,
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
 ) -> Result<Json<journal::Entry>, ApiError> {
+    let key = idempotency_key(&headers)?;
     let entry = journal::get(&pool, id)
         .await
         .map_err(crate::error::AppError::from)?
         .ok_or(ApiError::NotFound)?;
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let port = state.agent_domains.owner_port(token);
-    match undo::undo(&*port, &pool, &entry).await {
+    match undo::undo(&*port, &pool, &entry, key.as_deref()).await {
         Ok(Undo::Done(inverse)) => Ok(Json(*inverse)),
         Ok(Undo::AlreadyUndone) => Err(ApiError::Conflict(
             "that change was already taken back".to_owned(),
@@ -751,6 +777,14 @@ pub async fn tool_result(
         })
     };
     delivered(hub.deliver(RunId(run), Inbound::ClientToolResult { call, result }))
+}
+
+/// What the assistant is made of: the contracts, their agents and connectors, and any contract that was refused.
+pub async fn packs(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Json<crate::infra::agent::catalogue::Catalogue> {
+    Json(state.agent_domains.catalogue())
 }
 
 #[cfg(test)]

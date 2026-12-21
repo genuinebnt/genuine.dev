@@ -2,9 +2,9 @@ import { authed } from "./admin/client";
 
 /**
  * Which events reach the owner and how (Settings → Notifications). Mirrors
- * `backend/src/domain/owner_alerts.rs`. `email` also keeps the tray item.
+ * `backend/src/domain/owner_alerts.rs`. `email` and `digest` also keep the tray item.
  */
-export type Channel = "tray" | "email" | "off";
+export type Channel = "tray" | "email" | "digest" | "off";
 
 export type OwnerAlerts = {
   comment: Channel;
@@ -33,8 +33,8 @@ export const ALERT_EVENTS = [
   { key: "errors", label: "Error spike", help: "A new kind of error reached the error log." },
 ] as const satisfies readonly { key: Exclude<keyof OwnerAlerts, "email">; label: string; help: string }[];
 
-/** Whether any event is routed to email, which is when an address is needed. */
-export const usesEmail = (alerts: OwnerAlerts): boolean => ALERT_EVENTS.some((event) => alerts[event.key] === "email");
+/** Whether any event is routed to email or the weekly digest, which is when an address is needed. */
+export const usesEmail = (alerts: OwnerAlerts): boolean => ALERT_EVENTS.some((event) => alerts[event.key] === "email" || alerts[event.key] === "digest");
 
 export async function fetchOwnerAlerts(): Promise<OwnerAlerts> {
   return { ...DEFAULT_OWNER_ALERTS, ...((await (await authed("/api/admin/owner-alerts")).json()) as Partial<OwnerAlerts>) };

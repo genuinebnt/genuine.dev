@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import EmptyState from "../ui/EmptyState";
@@ -22,13 +23,14 @@ import { useStoredList } from "./useStoredList";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { ChecksTab } from "./RightPanel";
+import { formatDay } from "../../lib/dates";
 
 function ago(seconds: number): string {
   const s = Math.max(0, Date.now() / 1000 - seconds);
   if (s < 60) return `${Math.round(s)} s ago`;
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return new Date(seconds * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDay(seconds * 1000, { local: true });
 }
 
 /** History: the server's revisions, newest first, each comparable with now and restorable. */
@@ -213,7 +215,7 @@ function VersionName({ revision, onName }: { revision: RevisionItem | undefined;
   };
   return (
     <div className="ed-vname" data-tile="editor-version-name">
-      <input
+      <input {...fieldProps("text")}
         className="k-inp"
         aria-label="Version name"
         placeholder="Name this version"

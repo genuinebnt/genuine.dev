@@ -61,7 +61,7 @@ export function describeSaveState(state: SaveState, now: number): string {
   }
 }
 
-function ago(ms: number): string {
+export function ago(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (seconds < 60) return `${seconds} s ago`;
   const minutes = Math.round(seconds / 60);

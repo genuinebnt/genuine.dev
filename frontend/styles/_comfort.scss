@@ -3,6 +3,9 @@
 html[data-zoom="110"] { zoom: 1.1; }
 html[data-zoom="125"] { zoom: 1.25; }
 
+// Every motion five times as long, to watch one closely when reviewing. It beats the owner's "Calm" level.
+html[data-slow-motion="x5"]:root { --motion-scale: 5; }
+
 // Text and lines pushed toward the extreme of whichever theme is active, and the controls drawn with a heavier
 // border (board 29, M274). The reader's own switch (`data-contrast="high"`) and the system's "more contrast"
 // setting (`prefers-contrast`) do the same; a reader who chose in the popover is not overruled by the system.

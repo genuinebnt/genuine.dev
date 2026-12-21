@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 13;
+pub const RENDERER_VERSION: i64 = 16;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -1355,7 +1355,12 @@ impl MarkdownRenderer {
             .collect()
     }
 
-    fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
+    pub(crate) fn render_code_block(
+        &self,
+        fence: CodeFence,
+        code: &str,
+        run_index: Option<usize>,
+    ) -> String {
         let CodeFence {
             language,
             filename,

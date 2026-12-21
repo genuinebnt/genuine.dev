@@ -7,6 +7,8 @@ import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggesti
 import { slugFrom } from "../../lib/editor/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { blockAtLine } from "../../lib/editor/blockLines";
+import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
+import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
@@ -16,7 +18,7 @@ import type { EditorSession } from "./useEditorSession";
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
 export const fieldId = (field: EditableField) => `ed-f-${field}`;
 
-const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+export const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
 /** A one-sentence summary for lists, feeds and search, from the whole draft. */
 export async function draftSummary(session: EditorSession): Promise<string> {
@@ -74,23 +76,23 @@ export async function draftShareTitle(session: EditorSession): Promise<string> {
   return unquote(answer).slice(0, CARD_TITLE_MAX).trim();
 }
 
-/** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
-export async function draftAlt(session: EditorSession, pos: number): Promise<string> {
-  const { editor } = session;
-  const image = editor?.state.doc.nodeAt(pos);
-  if (!editor || !image) return "";
-  const $pos = editor.state.doc.resolve(pos);
-  const index = $pos.index(0);
-  const doc = editor.state.doc;
+/** What the model is told about the image at `pos`: its file and the text of the blocks around it (it cannot see the picture). */
+export function imageContext(doc: ProseNode, pos: number): string {
+  const image = doc.nodeAt(pos);
+  if (!image) return "";
+  const index = doc.resolve(pos).index(0);
   const nearby = [index - 1, index + 1]
     .filter((i) => i >= 0 && i < doc.childCount)
     .map((i) => doc.child(i).textContent)
     .join("\n");
-  const answer = await session.ask(
-    "Write alt text for this image: one sentence saying what it shows, for someone using a screen reader. Answer with the alt text only.",
-    `Image file: ${String(image.attrs.src ?? "")}\nText around it:\n${nearby}`,
-  );
-  return unquote(answer);
+  return `Image file: ${String(image.attrs.src ?? "")}\nText around it:\n${nearby}`;
+}
+
+/** Alt text for the image at `pos`, from its file name and the paragraphs around it. */
+export async function draftAlt(session: EditorSession, pos: number): Promise<string> {
+  const { editor } = session;
+  if (!editor?.state.doc.nodeAt(pos)) return "";
+  return unquote(await session.ask(ALT_INSTRUCTION, imageContext(editor.state.doc, pos)));
 }
 
 /** Tags for the draft, as bare words, that aren't already on it. */
@@ -222,6 +224,17 @@ function repairDirective(session: EditorSession, line: number, problem: string):
 /** What a rewrite is called on its card and what the model is told; the four strip actions come from the tool registry. */
 export type EditSpec = { kind: string; instruction: string };
 
+/** A sentence for the card when an edit's answer broke the promise its kind makes (comments only), else null. */
+function checkFor(kind: string, original: string, answer: string, language: string | null): string | null {
+  return kind === "Add comments" ? commentsOnlyWarning(original, answer, language) : null;
+}
+
+/** The language of the code block holding `pos`, or null outside one. */
+function codeLanguageAt(doc: ProseNode, pos: number): string | null | undefined {
+  const parent = doc.resolve(pos).parent;
+  return parent.type.name === "codeBlock" ? ((parent.attrs.language as string | null) ?? null) : undefined;
+}
+
 /** One of the strip's tools as an edit; undefined for a label the registry does not know. */
 export function editSpecFor(action: AiAction): EditSpec | null {
   const instruction = STRIP_TOOLS.find((tool) => tool.label === action)?.instruction;
@@ -240,13 +253,13 @@ const NEIGHBOUR_CHARS = 600;
 const PARALLEL_BLOCKS = 3;
 
 /** Why a proposal was not shown: the answer is more than text for the block, or the renderer's linter found a broken directive in it. */
-type Unshown = "structural" | "broken";
+export type Unshown = "structural" | "broken";
 
 /**
  * The inline content of an answer that can replace text inside one block: a single paragraph (or heading). Anything
  * longer or of another shape would lose words on Accept, so it is reported instead of being cut down.
  */
-function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
+export function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
   const blocks = session.renderer.parse(answer).content ?? [];
   const only = blocks.length === 1 ? blocks[0] : null;
   if (!only || (only.type !== "paragraph" && only.type !== "heading")) return blocks.length === 0 ? [{ type: "text", text: answer }] : "structural";
@@ -267,10 +280,15 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, target: Re
   const instruction = tweaks.length ? `${spec.instruction} Also: ${tweaks.join("; ")}.` : spec.instruction;
   const answer = await session.ask(instruction, original, neighbours(doc, target.from));
   if (!answer) return null;
-  const content = inlineAnswer(session, answer);
+  // Code is text the model returns as code, maybe in a fence; it is never read as Markdown.
+  const language = codeLanguageAt(doc, target.from);
+  const code = language !== undefined ? codeFromAnswer(answer) : null;
+  const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
   if (typeof content === "string") return content;
   const place = relocated(editor.state.doc, target, original);
-  return place ? createRewrite(editor.state.doc, { ...place, content, kind: spec.kind, instruction: spec.instruction, tweaks }) : null;
+  if (!place) return null;
+  const warning = code === null ? null : checkFor(spec.kind, original, code, language ?? null);
+  return createRewrite(editor.state.doc, { ...place, content, kind: spec.kind, instruction: spec.instruction, tweaks, ...(warning ? { warning } : {}) });
 }
 
 /**
@@ -296,7 +314,9 @@ function relocated(doc: ProseNode, target: RewriteTarget, original: string): Rew
 export async function requestEdit(session: EditorSession, spec: EditSpec, from: number, to: number): Promise<void> {
   const { editor } = session;
   if (!editor || from >= to) return;
-  const { targets, tooMany } = rewriteTargets(editor.state.doc, from, to);
+  // Code is edited as selected, inside its one block; prose is rewritten block by block.
+  const inCode = codeLanguageAt(editor.state.doc, from) !== undefined && editor.state.doc.resolve(from).sameParent(editor.state.doc.resolve(to));
+  const { targets, tooMany } = inCode ? { targets: [{ from, to }], tooMany: false } : rewriteTargets(editor.state.doc, from, to);
   if (targets.length === 0) {
     session.notify({ icon: "✦", tone: "var(--warn)", text: "Nothing to rewrite there", detail: "select some paragraph or heading text" });
     return;

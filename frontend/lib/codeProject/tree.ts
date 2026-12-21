@@ -58,11 +58,14 @@ function byName(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
 }
 
-/** The short tag the explorer shows before a file name: its extension, or a dot when it has none. */
-export function fileKind(path: string): string {
-  const name = path.slice(path.lastIndexOf("/") + 1);
+/**
+ * What the explorer picks a file's icon by: its extension, or its whole name when it has none (`Makefile`,
+ * `.gitignore`), lower-cased. The renderer (`icon_key` in render::codebase) says the same for the reader.
+ */
+export function iconKey(path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
   const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1, dot + 5).toLowerCase() : "·";
+  return dot > 0 ? name.slice(dot + 1) : name;
 }
 
 /**

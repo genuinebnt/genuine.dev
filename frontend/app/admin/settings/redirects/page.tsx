@@ -1,7 +1,10 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useState } from "react";
+import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
+import { Checkbox } from "@/components/ui/Checkbox";
 import InlineEdit from "../../../../components/admin/settings/InlineEdit";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -23,6 +26,8 @@ export default function RedirectSettingsPage() {
   const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const load = useCallback(() => {
     adminRedirects().then(setRules, () => setError("Couldn't load redirects."));
@@ -54,6 +59,11 @@ export default function RedirectSettingsPage() {
     }
   }
 
+  async function retargetAccepted(saves: { id: string; changes: Record<string, string> }[]) {
+    for (const { id, changes } of saves) await adminSaveRedirect(id, changes.to);
+    load();
+  }
+
   async function remove(rule: RedirectRow) {
     const ok = await confirm({
       title: `Remove the redirect from ${rule.from}?`,
@@ -77,6 +87,14 @@ export default function RedirectSettingsPage() {
           <span>Redirects</span>
           <span className="k-pill c k-st-pub">{rules ? `${rules.length} ${rules.length === 1 ? "rule" : "rules"}` : "loading"}</span>
         </h5>
+        {aiOpen && picked.length > 0 && rules && (
+          <BulkEditWithAi
+            kind="redirect"
+            items={rules.filter((rule) => picked.includes(rule.from)).map((rule) => ({ id: rule.from, label: rule.from, values: { to: rule.to } }))}
+            onSave={retargetAccepted}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         <SettingsList
           items={rules}
           rowKey={(rule) => rule.from}
@@ -84,6 +102,13 @@ export default function RedirectSettingsPage() {
           noun="redirects"
           sorts={RULE_SORTS}
           empty={{ title: "No redirects yet", text: "When you change a post's address, the old one can point here." }}
+          actions={
+            picked.length > 0 && (
+              <button type="button" className="set-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+                ✦ Edit {picked.length} with AI
+              </button>
+            )
+          }
         >
           {(rule) => (
             <SettingsRow
@@ -98,6 +123,9 @@ export default function RedirectSettingsPage() {
                 </>
               }
             >
+              <Checkbox checked={picked.includes(rule.from)} onChange={(on) => setPicked((all) => (on ? [...all, rule.from] : all.filter((from) => from !== rule.from)))}>
+                <span className="set-vh">Select the redirect from {rule.from}</span>
+              </Checkbox>
               <span className="set-name mono">{rule.from}</span>
               <span aria-hidden="true">→</span>
               <InlineEdit value={rule.to} label={`the target of ${rule.from}`} onCommit={(next) => void retarget(rule, next)} />
@@ -107,10 +135,10 @@ export default function RedirectSettingsPage() {
 
         <div className="k-lab">Add a redirect</div>
         <SettingField id="redirect-from" label="From" labelFor="redirect-from-input" wide>
-          <input id="redirect-from-input" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input {...fieldProps("code")} id="redirect-from-input" className="k-inp mono" placeholder="/writing/old-name" value={from} onChange={(e) => setFrom(e.target.value)} />
         </SettingField>
         <SettingField id="redirect-to" label="To" labelFor="redirect-to-input" wide error={error}>
-          <input id="redirect-to-input" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
+          <input {...fieldProps("code")} id="redirect-to-input" className="k-inp mono" placeholder="/writing/new-name" value={to} onChange={(e) => setTo(e.target.value)} />
         </SettingField>
         <div className="ct-acts">
           <button type="button" className="set-btn p" disabled={saving || !from.trim() || !to.trim()} onClick={() => void add()}>

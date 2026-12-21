@@ -12,7 +12,9 @@ import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
-import { claimIn } from "./claims";
+import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
+import { needsNote, verdictLine, type ClaimVerdict } from "./claimVerdicts";
+import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 
 export type CheckSeverity = "error" | "warning" | "note";
@@ -72,6 +74,12 @@ export type CheckInput = {
   ownSlug?: string;
   /** The owner's Media setting: an image without alt text is an error, not a warning. */
   altRequired?: boolean;
+  /** Every page of the site by its public path, and whether readers can open it; a link to one that cannot be opened is flagged. */
+  ownPages?: OwnPage[];
+  /** Where the editor runs, so an absolute link to this site is read as one of its own pages. */
+  origin?: string;
+  /** What checking each claim against its cited page found, by claim id; only the ones that were checked. */
+  claimVerdicts?: Record<string, ClaimVerdict>;
 };
 
 export type DocumentStats = {
@@ -148,7 +156,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -157,7 +165,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   const kind = block?.[1] ?? id;
   if (kind === "alt") return { area: "media", pos };
   if (kind === "claim") return { area: "claims", pos };
-  if (["insecure", "dead", "vague", "mention"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
+  if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
   if (["repeat", "readability"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
@@ -224,11 +232,26 @@ export function runChecks(input: CheckInput): Check[] {
       if (repeated) {
         add({ id: `repeat-${pos}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
       }
-      const claim = claims < MAX_CLAIM_NOTES && !hasSourceMark(node) ? claimIn(text) : null;
-      if (claim) {
-        claims += 1;
-        add({ id: `claim-${pos}`, severity: "note", title: "Claim without a source", detail: `Block ${block}: “${claim.length > 90 ? `${claim.slice(0, 90)}…` : claim}” has no link beside it`, action: null });
+      for (const claim of claimsInBlock(text, input.rendered?.claims ?? [])) {
+        if (claims >= MAX_CLAIM_NOTES) break;
+        const verdict = input.claimVerdicts?.[claim.id];
+        if (isUnsourced(claim)) {
+          claims += 1;
+          add({ id: `claim-${pos}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
+        } else if (verdict && needsNote(verdict)) {
+          claims += 1;
+          const differs = verdict.verdict === "contradicted";
+          add({
+            id: `claim-${pos}-${claim.id}`,
+            severity: differs ? "warning" : "note",
+            title: differs ? "The cited page says something different" : "The cited page does not say this",
+            detail: `Block ${block}: “${claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text}” · ${verdictLine(verdict)}`,
+            action: null,
+          });
+        }
       }
+      const syntax = brokenSyntaxIn(text);
+      if (syntax) add({ id: `syntax-${pos}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });
       if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
         add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
       } else if (longestSentence(text) > LONG_SENTENCE_WORDS) {
@@ -242,6 +265,10 @@ export function runChecks(input: CheckInput): Check[] {
       if (href.startsWith("http://")) {
         add({ id: `insecure-${pos}-${href}`, severity: "warning", title: "Link isn't https", detail: `Block ${block} · ${href}`, action: null });
       }
+      const scheme = schemeProblem(href);
+      if (scheme) add({ id: `scheme-${pos}-${href}`, severity: "warning", title: scheme.title, detail: `Block ${block} · ${scheme.detail}`, action: null });
+      const own = input.ownPages ? ownSiteProblem(href, input.origin ?? "", input.ownPages) : null;
+      if (own) add({ id: `own-${pos}-${href}`, severity: own.id === "own-missing" ? "error" : "warning", title: own.title, detail: `Block ${block} · ${own.detail}`, action: null });
       const dead = deadLinkCheck(block, href, input.linkStates?.[href]);
       if (dead) add({ ...dead, id: `dead-${pos}-${href}` });
       if (VAGUE_LINK_TEXT.test((child.text ?? "").trim())) {
@@ -382,13 +409,3 @@ export function passedChecks(
 
 /** More than this is a lecture on sourcing; the report names the first few. */
 const MAX_CLAIM_NOTES = 4;
-
-/** A paragraph that links somewhere is taken to be sourced. */
-function hasSourceMark(node: Node): boolean {
-  let found = false;
-  node.descendants((child) => {
-    if (child.marks.some((mark) => mark.type.name === "link" || mark.type.name === "wikilink")) found = true;
-    return !found;
-  });
-  return found;
-}

@@ -30,6 +30,7 @@ pub async fn run() -> Result<(), BoxError> {
     seed_content(&pool).await?;
     seed_admin(&pool, &config).await?;
     restore_sessions_cutoff(&pool).await?;
+    restore_revoked_sessions(&pool).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
 
     let state = AppState::new(pool);
@@ -59,7 +60,12 @@ pub async fn run() -> Result<(), BoxError> {
             state.notifications.clone(),
         ),
     );
+    crate::infra::events::spawn(
+        state.pool.clone(),
+        crate::infra::agent::workflows::WorkflowEvents::new(state.pool.clone()),
+    );
     crate::infra::events::spawn_trimming(state.pool.clone());
+    crate::infra::insights::run::spawn(state.pool.clone(), state.content_repo.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
         state.link_checker.clone(),
@@ -72,6 +78,7 @@ pub async fn run() -> Result<(), BoxError> {
 
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
+    crate::api::spawn_workflow_worker(state.clone());
     let hubs = (
         state.agent_hub.clone(),
         state.guest_hub.0.clone(),
@@ -186,6 +193,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
 
     crate::api::router()
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.pool.clone(),
+            crate::api::sessions::note_activity,
+        ))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::api::site_notice::hold_admin_writes_during_deploy,
@@ -354,6 +365,17 @@ async fn seed_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
 }
 
 /// Admin user: requires `ADMIN_PASSWORD` in production; defaults to admin/admin in dev.
+/// Puts the sessions the owner ended from Settings back after a restart, for the same reason.
+async fn restore_revoked_sessions(pool: &sqlx::PgPool) -> Result<(), BoxError> {
+    for id in crate::infra::sessions::PgSessionRepository::new(pool.clone())
+        .revoked_ids()
+        .await?
+    {
+        crate::api::auth::refuse_session(id);
+    }
+    Ok(())
+}
+
 /// Puts "Sign out everywhere" back after a restart, so a token it ended does not come back to life.
 async fn restore_sessions_cutoff(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     let stored = sqlx::query_scalar::<_, serde_json::Value>(

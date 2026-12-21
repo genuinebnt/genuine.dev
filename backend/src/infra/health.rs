@@ -12,10 +12,11 @@ use time::OffsetDateTime;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
-use crate::domain::{PinnedCrate, pinned_crates};
+use crate::domain::{PinnedCrate, pinned_crates, references_from_metadata};
 use crate::error::AppError;
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome, LinkState};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::wayback;
 
 /// A published page, with what the report needs to name it and find its links.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -58,6 +59,24 @@ pub struct PageRef {
     pub title: String,
 }
 
+/// A published page as the site health board sees it.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct BoardPage {
+    pub slug: String,
+    pub title: String,
+    pub kind: String,
+    pub updated_at: OffsetDateTime,
+    pub has_cover: bool,
+}
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct SeriesPartRow {
+    pub series_slug: String,
+    pub series_name: String,
+    pub part: i32,
+    pub published: bool,
+}
+
 pub struct PgContentHealth {
     pool: PgPool,
 }
@@ -95,6 +114,28 @@ impl PgContentHealth {
                  select 1 from document_links l join documents f on f.id = l.from_document_id \
                  where l.to_slug = d.slug and f.status = 'published' and f.id <> d.id) \
              order by d.published_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Every published page with the one fact the board cannot get from the rendered pages: whether it has a cover.
+    pub async fn board_pages(&self) -> Result<Vec<BoardPage>, AppError> {
+        Ok(sqlx::query_as::<_, BoardPage>(
+            "select slug, title, kind, updated_at, coalesce(cover_image, '') <> '' as has_cover \
+             from documents where status = 'published' order by published_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Every part of every series in reading order, with whether it is public yet.
+    pub async fn series_parts(&self) -> Result<Vec<SeriesPartRow>, AppError> {
+        Ok(sqlx::query_as::<_, SeriesPartRow>(
+            "select s.slug as series_slug, s.name as series_name, d.series_part as part, \
+                    d.status = 'published' as published \
+             from documents d join series s on s.id = d.series_id \
+             order by s.slug, d.series_part",
         )
         .fetch_all(&self.pool)
         .await?)
@@ -212,16 +253,39 @@ pub fn external_links(body_html: &str, own_host: Option<&str>) -> Vec<String> {
     let links: BTreeSet<String> = document
         .select(&anchors)
         .filter_map(|a| a.value().attr("href"))
-        .filter_map(|href| url::Url::parse(href).ok())
-        .filter(|url| matches!(url.scheme(), "http" | "https"))
-        .filter(|url| url.host_str().is_some_and(|host| Some(host) != own_host))
-        .map(|mut url| {
-            // A fragment is a place on the page, not a different page.
-            url.set_fragment(None);
-            url.to_string()
-        })
+        .filter_map(|href| external_address(href, own_host))
         .collect();
     links.into_iter().collect()
+}
+
+/// An absolute http(s) address off this site, without its fragment (a place on the page, not a
+/// different page); `None` for anything else.
+fn external_address(href: &str, own_host: Option<&str>) -> Option<String> {
+    let mut url = url::Url::parse(href).ok()?;
+    let off_site = url.host_str().is_some_and(|host| Some(host) != own_host);
+    if !matches!(url.scheme(), "http" | "https") || !off_site {
+        return None;
+    }
+    url.set_fragment(None);
+    Some(url.to_string())
+}
+
+/// The addresses a page lists as references (`metadata.references`), off this site.
+pub fn reference_links(metadata: &JsonValue, own_host: Option<&str>) -> Vec<String> {
+    let addresses: BTreeSet<String> = references_from_metadata(metadata)
+        .iter()
+        .filter_map(|reference| external_address(&reference.url, own_host))
+        .collect();
+    addresses.into_iter().collect()
+}
+
+/// Every external address a published page points readers at: its body's links and its references.
+pub fn page_links(page: &PublishedPage, own_host: Option<&str>) -> Vec<String> {
+    let mut links = external_links(&page.body_html, own_host);
+    links.extend(reference_links(&page.metadata, own_host));
+    links.sort();
+    links.dedup();
+    links
 }
 
 /// How many images in a rendered page have no alt text. An empty `alt=""` counts as missing:
@@ -305,7 +369,7 @@ async fn check_once(
         .published_pages()
         .await?
         .iter()
-        .flat_map(|page| external_links(&page.body_html, host.as_deref()))
+        .flat_map(|page| page_links(page, host.as_deref()))
         .collect();
     let due = health
         .links_due(
@@ -371,6 +435,7 @@ async fn check_once(
         });
     }
     while tasks.join_next().await.is_some() {}
+    archive_dead_references(pool, checker, &health, host.as_deref()).await;
     let newly_broken = *newly_broken.lock().unwrap_or_else(|p| p.into_inner());
     if newly_broken > 0 {
         insert_notification(
@@ -388,6 +453,82 @@ async fn check_once(
         .await?;
     }
     Ok(())
+}
+
+/// The most dead reference addresses asked about at the Wayback Machine in one run: it is a
+/// polite one-a-second walk of a single host, so a big backlog spreads over several runs.
+const ARCHIVE_LOOKUPS_PER_RUN: usize = 25;
+
+/// Asks the Wayback Machine about each reference address the link check found gone, so the editor can
+/// offer a copy without waiting. Answers are kept for a week (`wayback::ASK_AGAIN_AFTER`); a failure
+/// is not an answer and is simply retried on the next run.
+async fn archive_dead_references(
+    pool: &PgPool,
+    checker: &LinkChecker,
+    health: &PgContentHealth,
+    host: Option<&str>,
+) {
+    let result: Result<(), AppError> = async {
+        let listed: BTreeSet<String> = health
+            .published_pages()
+            .await?
+            .iter()
+            .flat_map(|page| reference_links(&page.metadata, host))
+            .collect();
+        let mut dead: Vec<String> = health
+            .broken_among(&listed.into_iter().collect::<Vec<_>>())
+            .await?
+            .into_iter()
+            .collect();
+        dead.sort();
+        dead.truncate(ARCHIVE_LOOKUPS_PER_RUN);
+        wayback::snapshots_for(pool, checker, &dead).await?;
+        Ok(())
+    }
+    .await;
+    if let Err(err) = result {
+        tracing::warn!("could not look up archived copies of dead references: {err}");
+    }
+}
+
+/// How one reference's address stands, for the editor's Health card.
+#[derive(Debug, Clone)]
+pub struct ReferenceHealth {
+    pub url: String,
+    pub state: LinkState,
+    pub status: Option<u16>,
+    /// The Wayback Machine's copy, looked up only for an address that is gone.
+    pub archive: Option<wayback::Snapshot>,
+}
+
+/// Where each reference address stands now (the shared 24-hour link cache, or asking its server) and,
+/// for those the server says are gone, the Wayback Machine's copy.
+pub async fn reference_health(
+    pool: &PgPool,
+    checker: &LinkChecker,
+    urls: &[String],
+) -> Result<Vec<ReferenceHealth>, AppError> {
+    let states = link_states(pool, checker, urls).await?;
+    let gone: Vec<String> = states
+        .iter()
+        .filter(|(_, state, _)| *state == LinkState::Broken)
+        .map(|(url, _, _)| url.clone())
+        .take(ARCHIVE_LOOKUPS_PER_RUN)
+        .collect();
+    let copies: HashMap<String, Option<wayback::Snapshot>> =
+        wayback::snapshots_for(pool, checker, &gone)
+            .await?
+            .into_iter()
+            .collect();
+    Ok(states
+        .into_iter()
+        .map(|(url, state, status)| ReferenceHealth {
+            archive: copies.get(&url).cloned().flatten(),
+            url,
+            state,
+            status,
+        })
+        .collect())
 }
 
 /// Where a link stands now, asking its server only if the last answer is over a day old.
@@ -475,6 +616,34 @@ mod tests {
         assert_eq!(
             external_links(html, Some("example.dev")),
             ["https://doc.rust-lang.org/std/"]
+        );
+    }
+}
+
+#[cfg(test)]
+mod reference_link_tests {
+    use super::*;
+
+    #[test]
+    fn references_add_their_addresses_to_a_pages_links_once_and_off_site_only() {
+        let page = PublishedPage {
+            slug: "a".into(),
+            title: "A".into(),
+            kind: "post".into(),
+            metadata: serde_json::json!({ "references": [
+                { "kind": "paper", "title": "T", "url": "https://arxiv.org/abs/1706.03762#x" },
+                { "kind": "blog", "title": "Own", "url": "https://example.dev/writing/b" },
+                { "kind": "blog", "title": "Dup", "url": "https://doc.rust-lang.org/std/" },
+            ]}),
+            body_html: r#"<a href="https://doc.rust-lang.org/std/">std</a>"#.into(),
+            updated_at: OffsetDateTime::UNIX_EPOCH,
+        };
+        assert_eq!(
+            page_links(&page, Some("example.dev")),
+            [
+                "https://arxiv.org/abs/1706.03762",
+                "https://doc.rust-lang.org/std/"
+            ]
         );
     }
 }

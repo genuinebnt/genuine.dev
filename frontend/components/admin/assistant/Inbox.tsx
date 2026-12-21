@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import { decideCall } from "../../../lib/agent/client";
 import { listInbox, rowsOf, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -10,6 +11,9 @@ import { openAssistant } from "../../../lib/agent/dock";
 import { useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
+import PullToRefresh from "../../ui/PullToRefresh";
+import RefreshButton from "../../ui/RefreshButton";
+import RefusedNote from "../../ui/RefusedNote";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -19,11 +23,11 @@ export default function Inbox() {
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<{ call: string; text: string } | null>(null);
   const [deckOn, setDeckOn] = useState(false);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
+  // A change that can no longer be made is shown, but only Discard is left; it never goes into the one-by-one deck.
+  const current = useMemo(() => rows.filter((row) => !row.out_of_date), [rows]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -40,96 +44,105 @@ export default function Inbox() {
     return () => controller.abort();
   }, [load]);
 
-  const answer = async (row: InboxRow, approve: boolean): Promise<boolean> => {
-    setBusy(row.call);
-    setProblem(null);
-    let sent = true;
-    try {
-      await decideCall(row.run, row.call, approve);
-      // The run carries on; give it a moment to record the answer before the list is read again.
-      await new Promise((resolve) => setTimeout(resolve, 600));
-    } catch (error) {
-      sent = false;
-      setProblem({ call: row.call, text: error instanceof Error ? error.message : "That couldn’t be sent. Try again in a moment." });
-    }
-    await load();
-    setBusy(null);
-    return sent;
-  };
+  // Accept and Discard answer at once: the row leaves, and comes back in its place with "Couldn't save" if the server refuses (M358).
+  const decision = useOptimisticAction<{ row: Waiting; approve: boolean; index: number }>({
+    keyOf: ({ row }) => row.call,
+    apply: ({ row }) => setItems((current) => current && current.filter((item) => item.call !== row.call)),
+    send: ({ row, approve }) => decideCall(row.run, row.call, approve),
+    rollback: ({ row, index }) =>
+      setItems((current) => {
+        if (!current || current.some((item) => item.call === row.call)) return current;
+        const restored = [...current];
+        restored.splice(Math.min(index, restored.length), 0, row);
+        return restored;
+      }),
+    // The run carries on; give it a moment to record the answer before the list is read again.
+    settle: () => void window.setTimeout(() => void load(), 600),
+    reasonOf: (error) => (error instanceof Error ? error.message : null),
+  });
+  const answer = (row: InboxRow, approve: boolean) => decision.run({ row, approve, index: items?.findIndex((item) => item.call === row.call) ?? 0 });
 
   const threadOf = (call: string) => jobs.needs_you.find((job) => job.call === call)?.thread ?? null;
   const cards = useMemo(
-    () => rows.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
+    () => current.map((row) => deckCardOf(row, { ask: (thread) => openAssistant({ thread }), thread: threadOf(row.call) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, jobs.needs_you],
+    [current, jobs.needs_you],
   );
 
   return (
-    <div className="ag-page ag-inbox">
-      <HeaderPlace here="Assistant" />
-      <div className="mh">
-        <div>
-          <h2>Inbox</h2>
-          <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+    <PullToRefresh onRefresh={() => load()}>
+      <div className="ag-page ag-inbox">
+        <HeaderPlace here="Assistant" />
+        <div className="mh">
+          <div>
+            <h2>Inbox</h2>
+            <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+          </div>
+          <span className="ag-inbox-acts">
+            <RefreshButton onRefresh={() => load()} />
+            <Link className="k-btn xs" href="/admin/assistant">
+              ← Assistant
+            </Link>
+          </span>
         </div>
-        <Link className="k-btn xs" href="/admin/assistant">
-          ← Assistant
-        </Link>
+        {failed && (
+          <p className="err" role="alert">
+            {failed}
+          </p>
+        )}
+        {current.length > 1 && (
+          <div className="ag-rd-switch">
+            <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
+              {deckOn ? "Show as a list" : `Review one by one · ${current.length}`}
+            </button>
+          </div>
+        )}
+        {deckOn && current.length > 1 && (
+          <ReviewDeck
+            cards={cards}
+            onVerdict={(call, verdict) => {
+              const row = rows.find((candidate) => candidate.call === call);
+              return row ? answer(row, verdict === "apply") : false;
+            }}
+          />
+        )}
+        {deckOn &&
+          decision.refusals.map(([call, refusal]) => (
+            <RefusedNote key={call} reason={refusal.reason} onRetry={() => void decision.retry(call)} />
+          ))}
+        <ul className="list" aria-label="Suggestions" hidden={deckOn && current.length > 1}>
+          {items === null && !failed && <li className="none">Loading…</li>}
+          {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
+          {rows.map((row) => (
+            <li key={row.call} className={[open === row.call ? "on" : "", row.out_of_date ? "stale" : ""].filter(Boolean).join(" ")}>
+              <span className="tp">{row.kind}</span>
+              <span className="what">
+                <b>{row.words.title}</b>
+                {row.subject && <small>{row.subject}</small>}
+                <small>asked {ago(row.asked_at)}</small>
+                {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
+                {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
+                {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
+              </span>
+              <span className="acts">
+                {!row.out_of_date && (
+                  <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
+                    Accept
+                  </button>
+                )}
+                {!row.out_of_date && (
+                  <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
+                    Review
+                  </button>
+                )}
+                <button type="button" className="k-btn xs" onClick={() => void answer(row, false)}>
+                  Discard
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      {failed && (
-        <p className="err" role="alert">
-          {failed}
-        </p>
-      )}
-      {rows.length > 1 && (
-        <div className="ag-rd-switch">
-          <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
-            {deckOn ? "Show as a list" : `Review one by one · ${rows.length}`}
-          </button>
-        </div>
-      )}
-      {deckOn && rows.length > 1 && (
-        <ReviewDeck
-          cards={cards}
-          busy={busy !== null}
-          onVerdict={(call, verdict) => {
-            const row = rows.find((candidate) => candidate.call === call);
-            return row ? answer(row, verdict === "apply") : false;
-          }}
-        />
-      )}
-      {problem && deckOn && (
-        <p className="err" role="alert">
-          {problem.text}
-        </p>
-      )}
-      <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
-        {items === null && !failed && <li className="none">Loading…</li>}
-        {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
-        {rows.map((row) => (
-          <li key={row.call} className={open === row.call ? "on" : ""}>
-            <span className="tp">{row.kind}</span>
-            <span className="what">
-              <b>{row.words.title}</b>
-              {row.subject && <small>{row.subject}</small>}
-              <small>asked {ago(row.asked_at)}</small>
-              {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
-              {problem?.call === row.call && <small role="alert">{problem.text}</small>}
-            </span>
-            <span className="acts">
-              <button type="button" className="k-btn xs go" disabled={busy !== null} onClick={() => void answer(row, true)}>
-                Accept
-              </button>
-              <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
-                Review
-              </button>
-              <button type="button" className="k-btn xs" disabled={busy !== null} onClick={() => void answer(row, false)}>
-                Discard
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </PullToRefresh>
   );
 }

@@ -3,7 +3,9 @@
 //! code as WASM (`crates/render-wasm`), which keeps the editor and the site rendering alike.
 
 pub mod catalogue;
+pub mod claims;
 mod codebase;
+mod comment;
 pub mod directive;
 pub mod editor;
 mod highlight;

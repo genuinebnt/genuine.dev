@@ -102,15 +102,6 @@ section.done {
   > p { margin: 0; max-width: 420px; font-size: 14px; color: var(--mut); }
   .k-chips { justify-content: center; }
 }
-// The board spins the whole medal; only the ring turns here, so the count stays upright.
-section.done .medal {
-  position: relative; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%;
-  &::before {
-    content: ""; position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)); animation: sr-spin 8s linear infinite;
-  }
-  b { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); font: 800 22px var(--sans); }
-}
 // "Take it with you" (Extras board): the book on the left, its three downloads on the right.
 .sr-take { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .sr-take-book { display: flex; gap: 12px; align-items: center; min-width: 0; b { overflow-wrap: anywhere; } }
@@ -131,8 +122,6 @@ section.done .medal {
   .bk .px { --px-w: none; button { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
 }
 
-@keyframes sr-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { section.done .medal::before { animation: none; } }
 
 @media (max-width: 900px) {
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
@@ -157,13 +146,19 @@ section.fd {
 }
 // TIL (Extras board): one dated row per note.
 .til-list { padding: 8px 16px; }
+.til-bar { display: grid; gap: 10px; margin-block-end: 14px; }
 .til {
-  display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2);
-  color: inherit; text-decoration: none; &:first-of-type { border-top: 0; }
-  .num { font: 500 11px var(--mono); color: var(--dim); padding-top: 2px; }
+  display: flex; align-items: flex-start; gap: 12px; padding-block: 10px; border-block-start: 1px solid var(--line2);
+  &:first-of-type { border-block-start: 0; }
+  .til-main { flex: 1; min-inline-size: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; color: inherit; text-decoration: none; }
+  .num { font: 500 11px var(--mono); color: var(--dim); padding-block-start: 2px; }
   b { font-size: 13.5px; color: var(--fg); }
   small { display: block; font-size: 12px; color: var(--dim); }
-  &:hover b { color: var(--acc); }
+  .til-main:hover b { color: var(--acc); }
+  .til-grew { flex: none; padding-block-start: 2px; font: 600 11px var(--mono); color: var(--acc); text-decoration: none; &:hover { text-decoration: underline; } }
+}
+@media (max-width: 520px) {
+  .til { flex-wrap: wrap; .til-grew { padding-inline-start: 74px; } }
 }
 .til-note h1 { font-size: 26px; }
 .gl { gap: 18px; }
@@ -172,7 +167,8 @@ section.fd {
 .gl-term-card { cursor: default; &:hover { translate: none; box-shadow: none; } &:target { border-color: var(--vio); } }
 .gl-form { gap: 10px; textarea { height: auto; padding-top: 8px; resize: vertical; overscroll-behavior: contain; } }
 .gl-form-acts, .gl-row-acts { display: flex; gap: 8px; }
-.gl-list { padding: 6px 18px; }
+.gl-list { padding: 6px 18px; > .ea-bulk, > .ea-card { margin-block: 8px; } }
+.gl-row > div:not(.gl-row-acts) { flex: 1; min-width: 0; }
 .gl-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line2); p { margin: 4px 0 0; font-size: 13px; color: var(--mut); } &:first-child { border-top: 0; } }
 .fd-list { padding: 6px 18px; }
 .feed {
@@ -196,6 +192,12 @@ section.fd {
 .gb-hp { position: absolute; left: -9999px; }
 .gb-acts { display: flex; align-items: center; gap: 12px; }
 .gb-list { padding: 4px 16px; }
+// The owner's answer, drawn as in board 31 (M252): indented under the note with an accent rule.
+.gb-reply {
+  display: grid; gap: 4px; margin-block-start: 8px; margin-inline-start: 14px; padding-inline-start: 12px;
+  border-inline-start: 2px solid color-mix(in oklab, var(--acc) 55%, transparent);
+  header b { color: var(--acc); }
+}
 .gb-note {
   display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line2);
   &:first-child { border-top: 0; }
@@ -214,3 +216,6 @@ section.fd {
   time, span { font: 500 11px var(--mono); color: var(--dim); }
 }
 .mod-acts { display: flex; gap: 8px; }
+// The owner's reply box under a note in the guestbook queue (board 31, M252).
+.gb-owner-reply { display: grid; gap: 8px; margin-block-start: 8px; }
+.gb-reply-now { margin: 0; font-size: 12.5px; color: var(--mut); line-height: 1.5; b { color: var(--acc); font-weight: 600; margin-inline-end: 6px; } }

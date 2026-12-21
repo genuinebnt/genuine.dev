@@ -1,6 +1,8 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { POST_LEVELS } from "../../lib/metadata";
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { NumberField } from "@/components/ui/NumberField";
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { failureReason, uploadImage } from "../../lib/admin/client";
@@ -193,7 +195,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <label htmlFor={fieldId("slug")}>Slug</label>
         <div className="k-inpw">
           <span className="pre">{prefix}</span>
-          <input
+          <input {...fieldProps("slug")}
             id={fieldId("slug")}
             className="k-inp mono"
             style={{ "--pl": `${prefix.length * 7.2 + 16}px` } as CSSProperties}
@@ -256,7 +258,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           {fields.seriesName && (
             <div style={{ display: "flex", gap: 6 }}>
               <NumberField ariaLabel="Part" min={1} width={72} value={fields.seriesPart} onChange={(part) => setField("seriesPart", part)} />
-              <input className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
+              <input {...fieldProps("text")} className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
             </div>
           )}
         </div>
@@ -294,7 +296,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
             {summaryBusy ? "✦ writing…" : "✦ write it"}
           </button>
         </label>
-        <textarea id={fieldId("summary")} className="k-inp" value={fields.summary} onChange={(event) => setField("summary", event.target.value)} />
+        <textarea {...areaProps("text")} id={fieldId("summary")} className="k-inp" value={fields.summary} onChange={(event) => setField("summary", event.target.value)} />
         <span className={`k-help${fields.summary.length > SUMMARY_LIMIT ? " err" : ""}`}>
           {fields.summary.length} / {SUMMARY_LIMIT}
         </span>
@@ -356,12 +358,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           }}
         />
         <span className="k-help">{IMAGE_LIMITS_HINT}</span>
-        {fields.coverImage && <input id="ed-f-cover-alt" className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+        {fields.coverImage && <input {...fieldProps("text")} id="ed-f-cover-alt" className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 
       <div className="k-fld">
         <label htmlFor="ed-f-goal">Word goal</label>
-        <input id="ed-f-goal" className="k-inp mono" inputMode="numeric" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
+        <input {...fieldProps("number")} id="ed-f-goal" className="k-inp mono" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
         <span className="k-help">The status bar shows how far the draft is. Leave empty for no goal.</span>
       </div>
 
@@ -369,7 +371,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <>
           <div className="k-fld">
             <label htmlFor="ed-f-readfirst">Read first</label>
-            <input id="ed-f-readfirst" className="k-inp mono" placeholder="post-slug, wiki-page-slug" value={fields.readFirst} onChange={(event) => setField("readFirst", event.target.value)} />
+            <input {...fieldProps("code")} id="ed-f-readfirst" className="k-inp mono" placeholder="post-slug, wiki-page-slug" value={fields.readFirst} onChange={(event) => setField("readFirst", event.target.value)} />
             <span className="k-help">Up to four posts or wiki pages this one builds on, shown as chips at the top. Only published ones appear.</span>
           </div>
           <div className="k-fld">
@@ -382,13 +384,20 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
             />
           </div>
+          {fields.status === "draft" && (
+            <div className="k-fld">
+              <label htmlFor="ed-f-due">Due date</label>
+              <DateTimeField dateOnly ariaLabel="Due date" value={fields.due} onChange={(due) => setField("due", due)} />
+              <span className="k-help">Your own deadline, shown on the Calendar. Nothing is published on it.</span>
+            </div>
+          )}
         </>
       )}
 
       {fields.kind === "post" && (
         <div className="k-fld">
           <label htmlFor="ed-f-glyph">Code glyph</label>
-          <textarea id="ed-f-glyph" className="k-inp mono" style={{ minHeight: 64 }} placeholder={"compare_exchange(head, A → B)\nABA: tag += 1"} value={fields.glyph} onChange={(event) => setField("glyph", event.target.value)} />
+          <textarea {...areaProps("code")} id="ed-f-glyph" className="k-inp mono" style={{ minHeight: 64 }} placeholder={"compare_exchange(head, A → B)\nABA: tag += 1"} value={fields.glyph} onChange={(event) => setField("glyph", event.target.value)} />
           <span className="k-help">A few short lines drawn on the post&apos;s cover; the first is its caption.</span>
         </div>
       )}
@@ -428,7 +437,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <Fold id="ctf" title="CTF write-up" keywords="event challenge capture the flag" hint={fields.ctfEvent || undefined} startsOpen={false}>
         <div className="k-fld">
           <span className="k-fld-l">Event</span>
-          <input className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
+          <input {...fieldProps("text")} className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
           {fields.ctfEvent && (
             <>
               <div style={{ display: "flex", gap: 6 }}>
@@ -451,7 +460,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
                   onChange={(difficulty) => setField("ctfDifficulty", difficulty)}
                   options={[{ value: "", label: "Difficulty" }, ...CTF_DIFFICULTIES.map((difficulty) => ({ value: difficulty, label: difficulty }))]}
                 />
-                <input className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
+                <input {...fieldProps("text")} className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
               </div>
             </>
           )}
@@ -464,11 +473,11 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       <Fold id="seo" title="Search engines" keywords="meta description share title social image canonical noindex open graph" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
       <div className="k-fld">
         <span className="k-fld-l">Meta description</span>
-        <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
+        <textarea {...areaProps("text")} className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
         {fields.metaDescription && <span className={`k-help${fields.metaDescription.length > 160 ? " err" : ""}`}>{fields.metaDescription.length} / 160</span>}
-        <input className="k-inp" placeholder="Share title: the post title when empty" aria-label="Share title" maxLength={CARD_TITLE_MAX} value={fields.ogTitle} onChange={(event) => setField("ogTitle", event.target.value)} />
-        <input className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
-        <input className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
+        <input {...fieldProps("text")} className="k-inp" placeholder="Share title: the post title when empty" aria-label="Share title" maxLength={CARD_TITLE_MAX} value={fields.ogTitle} onChange={(event) => setField("ogTitle", event.target.value)} />
+        <input {...fieldProps("url")} className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
+        <input {...fieldProps("url")} className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
         <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />
       </div>
       </Fold>

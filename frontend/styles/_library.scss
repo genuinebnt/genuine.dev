@@ -31,15 +31,20 @@
 .lb-row { position: relative; }
 // Suggestion card (docs/redesign Refresh23 `.mx7-new`).
 .lb-sug {
-  position: relative; display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 18px 20px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
   h4 { margin: 0; font: 700 18px var(--sans); color: var(--fg); }
   p { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--mut); }
 }
 .lb-sug-hd {
   display: flex; align-items: center; gap: 10px; font: 500 11px var(--mono); letter-spacing: 0.12em; color: var(--vio); text-transform: uppercase;
+  > span:first-child, .lb-sug-n { white-space: nowrap; }
   .lb-sug-k { color: var(--c, var(--warn)); }
   .lb-sug-sp { flex: 1; }
   .lb-sug-n { letter-spacing: 0; text-transform: none; font: 500 11.5px var(--mono); color: var(--dim); }
+}
+@media (max-width: 700px) {
+  // The check's name can be long ("Ready to schedule"); on a phone it takes its own line under the header.
+  .lb-sug-hd { flex-wrap: wrap; row-gap: 2px; .lb-sug-k { order: 5; flex-basis: 100%; } }
 }
 .lb-sug-hd .hd-ib svg { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
 .lb-sug-sw {
@@ -92,6 +97,16 @@
   &::before { content: ""; position: absolute; left: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
 }
 .lb-sort { height: 34px; width: auto; min-width: 130px; }
+// The filter bar is two rows that read as one: what to find, then how to narrow and show it. Every control is 34px so the rows line up.
+.lb-bar {
+  display: grid; gap: 8px; padding: 8px 10px;
+  .lb-bar-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .k-srch { height: 34px; }
+  .dtf .k-inp { height: 34px; min-height: 34px; }
+  .dtf .dtf-open { width: 34px; height: 34px; min-height: 34px; }
+  .k-refresh { height: 34px; padding-inline: 12px; }
+  .k-seg button { height: 26px; }
+}
 .lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .lb-err { margin: 0; font: 500 12px var(--mono); color: var(--bad); }
 // Wiki collection: a chapter row carries its depth and can be dragged.
@@ -337,7 +352,7 @@
   a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
 }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.c-when { height: 32px; width: auto; min-width: 180px; font-size: 12px; }
+.c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
 @media (max-width: 1180px) {
   .c-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -348,11 +363,11 @@
   .c-card { flex: none; overflow: visible; }
   .c-wrap { padding-inline: 20px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .c-sum { grid-template-columns: 1fr; }
   .c-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
   .c-wk span { display: none; }
-  .c-day { min-height: 60px; padding: 4px; .k, .t, .tg, .flag { display: none; } }
+  .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-drophint { display: none; } .c-dots { display: flex; } }
   .c-grid { padding: 8px; }
   .c-wrap { padding-inline: 12px; }
   .c-key { grid-template-columns: repeat(2, 34px auto); }
@@ -510,3 +525,74 @@
 .c-chk { font: 700 11px var(--mono); color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 5px; align-self: flex-start; white-space: nowrap; }
 .c-blk .c-blk-chk { color: var(--warn); }
 .c-checks { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-bg); font-size: 12.5px; color: var(--fg); .k-btn { justify-self: start; } }
+
+// Board 32 M330: newsletter days.
+.c-mail { font: 700 11px var(--mono); color: var(--grn); }
+.c-blk.mail { background: var(--grn-bg); border: 1px solid var(--grn); span { color: var(--grn); } }
+
+// Board 32 M338/M339: moving several posts at once.
+.c-bulk { display: grid; gap: 8px; }
+.c-bulk-panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.c-bulk-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } em { font: 500 11px var(--mono); font-style: normal; color: var(--dim); white-space: nowrap; } }
+}
+.c-empty {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border: 1px dashed var(--line); border-radius: 12px; background: var(--panel);
+  b { font: 700 14px var(--sans); color: var(--fg); } span { color: var(--mut); font-size: 13px; } .sp { flex: 1; }
+}
+
+// Board 32 M336: dots on the month and the week as a day strip on a phone.
+.c-dots {
+  display: none; gap: 3px; margin-top: auto; justify-content: center;
+  i { width: 6px; height: 6px; border-radius: 50%; background: var(--grn); }
+  i.scheduled { background: var(--vio); }
+  i.due { background: var(--warn); }
+  i.idea { background: transparent; border: 1px dashed var(--mut); }
+  i.mail { background: transparent; border: 1px solid var(--grn); }
+}
+.c-wkagenda { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px; display: grid; gap: 6px; }
+.c-strip {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+  button { padding: 8px 0; border: 0; border-radius: 8px; background: none; font: 600 11px var(--mono); color: var(--mut); cursor: pointer; &.on { background: var(--acc-bg); color: var(--acc); } }
+}
+.c-ag-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 30px; border-top: 1px solid var(--line2); padding-top: 4px;
+  > span { font: 500 10px var(--mono); color: var(--dim); padding-top: 4px; }
+  > div { display: grid; gap: 4px; min-width: 0; }
+}
+.c-ag-post {
+  display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-left-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
+  b { font: 600 12.5px var(--sans); } em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
+  &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
+}
+.c-ag-band { border: 1px dashed var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10px var(--mono); padding: 6px 8px; }
+.c-ag-mail { border: 1px solid var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; }
+
+// Board 32 M331: the calendar feed.
+.c-title-links { display: flex; gap: 18px; align-items: center; }
+.c-feed { position: relative; }
+button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
+.c-feed-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 340px; max-width: calc(100vw - 24px); display: grid; gap: 8px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--raise); box-shadow: 0 18px 40px -18px #000;
+  .k-inp { font-size: 11px; }
+}
+
+// Refresh38 F: the admin home strip, the engine's `home` surface.
+.lb-strip {
+  margin-block-end: 16px;
+  display: flex; align-items: center; gap: 14px; padding: 8px 12px 8px 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+  > ul { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; margin: 0; padding: 0; list-style: none; }
+  li { display: flex; align-items: center; gap: 8px; min-width: 0; font: 600 13px/18px var(--sans); color: var(--fg); }
+  li i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--acc)); }
+  li b { font-weight: 600; }
+  li a { font: 500 12px/16px var(--mono); color: var(--acc); text-decoration: none; white-space: nowrap; &:hover { text-decoration: underline; } }
+  li .hd-ib { color: var(--dim); }
+}
+.lb-strip-lab { flex: none; font: 600 10.5px/14px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+@media (max-width: 700px) {
+  .lb-strip { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 12px 10px; }
+  .lb-strip > ul { flex-direction: column; align-items: stretch; gap: 8px; }
+  .lb-strip li { flex-wrap: wrap; }
+}

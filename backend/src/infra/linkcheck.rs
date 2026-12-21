@@ -29,13 +29,16 @@ const USER_AGENT_TOKEN: &str = "genuine-dev-linkcheck";
 /// The most of a page's body read for its title: the head of any real page is well inside this.
 const PAGE_MAX_BYTES: usize = 256 * 1024;
 
+/// The most of a page read as a source: long enough for an article, short enough that a huge response costs nothing.
+const READ_MAX_BYTES: usize = 1024 * 1024;
+
 /// The start of a page fetched by [`LinkChecker::fetch_page`].
 #[derive(Debug, Clone)]
 pub struct FetchedPage {
     pub status: u16,
     /// Where the redirects ended; the address worth keeping.
     pub final_url: Url,
-    /// The first [`PAGE_MAX_BYTES`] of an HTML page, empty for anything else.
+    /// The first [`PAGE_MAX_BYTES`] of the body when it is the kind asked for (HTML for a page), empty otherwise.
     pub body: String,
 }
 
@@ -167,6 +170,35 @@ impl LinkChecker {
     /// copy from it: its title and author. Every hop is vetted like a link check, and the body
     /// is cut at [`PAGE_MAX_BYTES`], so a huge or endless response costs nothing.
     pub async fn fetch_page(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        self.fetch(raw_url, |kind| kind.contains("html"), PAGE_MAX_BYTES)
+            .await
+    }
+
+    /// Like [`Self::fetch_page`] for an API that answers with JSON (the Wayback availability
+    /// check): the same vetting of every hop, the same cap, but only a JSON body is read.
+    pub async fn fetch_json(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        self.fetch(raw_url, |kind| kind.contains("json"), PAGE_MAX_BYTES)
+            .await
+    }
+
+    /// Reads a page to be quoted from (HTML or plain text, up to [`READ_MAX_BYTES`]), with every safeguard of
+    /// [`LinkChecker::fetch_page`]: public addresses only, pinned connections, robots.txt, a polite pace per host.
+    pub async fn fetch_readable(&self, raw_url: &str) -> Result<FetchedPage, LinkOutcome> {
+        self.fetch(
+            raw_url,
+            |kind| kind.contains("html") || kind.starts_with("text/plain"),
+            READ_MAX_BYTES,
+        )
+        .await
+    }
+
+    /// Reads the body only when the response's content type satisfies `wanted_kind`.
+    async fn fetch(
+        &self,
+        raw_url: &str,
+        wanted_kind: fn(&str) -> bool,
+        max_bytes: usize,
+    ) -> Result<FetchedPage, LinkOutcome> {
         let mut url = Url::parse(raw_url).map_err(|_| LinkOutcome::Refused)?;
         let _permit = self
             .permits
@@ -196,13 +228,13 @@ impl LinkChecker {
                 url = next;
                 continue;
             }
-            let is_html = response
+            let readable = response
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|value| value.to_str().ok())
-                .is_some_and(|kind| kind.contains("html"));
-            let body = if is_html {
-                read_capped(response, PAGE_MAX_BYTES).await
+                .is_some_and(wanted_kind);
+            let body = if readable {
+                read_capped(response, max_bytes).await
             } else {
                 String::new()
             };

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -33,8 +34,9 @@ import {
   type IndexStatus,
 } from "../../../../lib/admin/client";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
-import { FEATURE_COPY, formatCost, monthName, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { formatTime } from "../../../../lib/dates";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -182,7 +184,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
       </SettingField>
       <SettingField id="ai-model" label="Model" labelFor="ai-model-input" wide {...field("model", () => saved && setModel(saved.model))}>
-        <input id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+        <input {...fieldProps("code")} id="ai-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
       </SettingField>
       <SettingField
         id="ai-fast-model"
@@ -192,11 +194,11 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
         wide
         {...field("fastModel", () => saved && setFastModel(saved.fast_model ?? ""))}
       >
-        <input id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
+        <input {...fieldProps("code")} id="ai-fast-model-input" className="k-inp mono" value={fastModel} placeholder="Same as Model" onChange={(e) => setFastModel(e.target.value)} />
       </SettingField>
       {showsBaseUrl && (
         <SettingField id="ai-base" label="Base URL" labelFor="ai-base-input" wide {...field("baseUrl", () => saved && setBaseUrl(saved.base_url ?? ""))}>
-          <input
+          <input {...fieldProps("url")}
             id="ai-base-input"
             className="k-inp mono"
             value={baseUrl}
@@ -345,7 +347,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
         changed={isChanged(savedDraft, draft, "model")}
         onReset={() => setModel(savedDraft.model)}
       >
-        <input id="embed-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+        <input {...fieldProps("code")} id="embed-model-input" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
       </SettingField>
       {saved && (
         <SecretField
@@ -467,6 +469,12 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
     if (capValid && capCents !== features.monthly_cap_cents) void save({ ...features, monthly_cap_cents: capCents });
   }
 
+  const [searches, setSearches] = useState(String(features.reference_searches_per_day));
+  const searchLimit = parseWholeIn(searches, 1, MAX_REFERENCE_SEARCHES_PER_DAY);
+  function commitSearches() {
+    if (searchLimit !== null && searchLimit !== features.reference_searches_per_day) void save({ ...features, reference_searches_per_day: searchLimit });
+  }
+
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
@@ -482,17 +490,33 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
       >
         <div className="k-inpw set-short">
           <span className="pre">$</span>
-          <input
+          <input {...fieldProps("decimal")}
             id="ai-cap-input"
             className={`k-inp mono${capValid ? "" : " err"}`}
             style={{ "--pl": "26px" } as CSSProperties}
-            inputMode="decimal"
             value={cap}
             onChange={(e) => setCap(e.target.value)}
             onBlur={commitCap}
             onKeyDown={(e) => e.key === "Enter" && commitCap()}
           />
         </div>
+      </SettingField>
+      <SettingField
+        id="ai-reference-searches"
+        label="Reference searches per day"
+        labelFor="ai-reference-searches-input"
+        help="Suggest more asks outside indexes and opens each result. It stops here and says so; the line on why a result fits spends from the monthly cap."
+        error={searchLimit === null ? `Enter a whole number from 1 to ${MAX_REFERENCE_SEARCHES_PER_DAY}.` : null}
+      >
+        <input
+          id="ai-reference-searches-input"
+          {...fieldProps("number")}
+          className={`k-inp mono num${searchLimit === null ? " err" : ""}`}
+          value={searches}
+          onChange={(e) => setSearches(e.target.value)}
+          onBlur={commitSearches}
+          onKeyDown={(e) => e.key === "Enter" && commitSearches()}
+        />
       </SettingField>
       <SettingField id="ai-selection-only" label="Drafts" help="Send only the selected block, not the whole draft.">
         <Switch on={features.selection_only} label="Send only the selected block, not the whole draft" onChange={(on) => void save({ ...features, selection_only: on })} />
@@ -538,7 +562,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         <div className="set-log">
           {(usage?.recent ?? []).map((call) => (
             <div key={`${call.at}-${call.label}`}>
-              <span>{new Date(call.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+              <span>{formatTime(call.at, { local: true })}</span>
               <span data-tip={call.label}>{call.label}</span>
               <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
             </div>
@@ -554,5 +578,6 @@ function usageLabel(kind: string): string {
   if (kind === "embeddings") return "Embeddings";
   if (kind === "test") return "Connection tests";
   if (kind === "ask") return "Ask (older chat)";
+  if (kind === "reference-search") return "Reference searches";
   return kind;
 }

@@ -13,6 +13,7 @@ import {
   readingStats,
   selectPosts,
   splitPinned,
+  weekEnd,
   weeklyActivity,
   writingHref,
   writingTiles,
@@ -98,6 +99,21 @@ describe("kind filter", () => {
   });
 });
 
+describe("a heatmap week", () => {
+  it("keeps only the posts published from its Monday to its Sunday", () => {
+    const week = { ...DEFAULT_QUERY, week: "2026-10-26" };
+    expect(selectPosts(posts, week, nobody).map((p) => p.slug)).toEqual(["queue", "raft"]);
+    expect(selectPosts(posts, { ...DEFAULT_QUERY, week: "2026-10-27" }, nobody).map((p) => p.slug)).toEqual(["queue"]);
+    expect(weekEnd("2026-10-26")).toBe("2026-11-01");
+  });
+
+  it("ignores a week in the address that is not a day, and keeps a real one in the link", () => {
+    expect(parseWritingQuery(new URLSearchParams("week=soon")).week).toBeNull();
+    expect(parseWritingQuery(new URLSearchParams("week=2026-13-45")).week).toBeNull();
+    expect(writingHref(DEFAULT_QUERY, { week: "2026-10-26" })).toBe("/writing?week=2026-10-26");
+  });
+});
+
 describe("groupByMonth", () => {
   it("starts a group when the month changes", () => {
     expect(groupByMonth(posts).map((g) => [g.month, g.posts.length])).toEqual([["2026-10", 2], ["2025-10", 1]]);
@@ -116,6 +132,10 @@ describe("activityGrid", () => {
   it("counts posts on their day and drops those older than the grid", () => {
     expect(grid.flat().find((c) => c.date === "2026-10-29")?.count).toBe(1);
     expect(activityTotal(grid)).toBe(2);
+  });
+  it("names the topic a day's posts are in, for the cell's colour", () => {
+    expect(grid.flat().find((c) => c.date === "2026-10-29")?.topic).toBe("rust");
+    expect(grid.flat().find((c) => c.date === "2026-10-30")?.topic).toBeNull();
   });
 });
 

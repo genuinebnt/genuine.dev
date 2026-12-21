@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import type { Heading } from "../../lib/api";
 import { fetchCompanionState, type CompanionRequest } from "../../lib/companion/client";
-import AnswerView from "./AnswerView";
+import AnswerSlot from "../ai/AnswerSlot";
 import { useCompanion } from "./useCompanion";
 
 /**
@@ -30,7 +31,20 @@ export default function AskCard({
 }) {
   const [ready, setReady] = useState(false);
   const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
+  const id = useId();
   const { answer, ask, stop, clear } = useCompanion();
+  const busy = answer.phase === "waiting" || answer.phase === "streaming";
+  const send = useCallback(
+    (text: string) => {
+      const next = text.trim();
+      if (!next || busy) return;
+      setQuestion(next);
+      setAsked(next);
+      void ask(request(next), next);
+    },
+    [ask, busy, request],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -41,13 +55,6 @@ export default function AskCard({
   }, []);
 
   if (!ready) return null;
-  const busy = answer.phase === "waiting" || answer.phase === "streaming";
-  const send = (text: string) => {
-    const asked = text.trim();
-    if (!asked || busy) return;
-    setQuestion(asked);
-    void ask(request(asked), asked);
-  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     send(question);
@@ -56,7 +63,7 @@ export default function AskCard({
     <section className="cmp-askcard" data-tile={tile} aria-label={about}>
       <span className="k">{kicker}</span>
       <form className="f" onSubmit={submit}>
-        <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={placeholder} aria-label={about} maxLength={400} />
+        <input {...fieldProps("chat")} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={placeholder} aria-label={about} maxLength={400} />
         <button type="submit" disabled={busy || !question.trim()}>
           Ask
         </button>
@@ -70,7 +77,7 @@ export default function AskCard({
           ))}
         </div>
       )}
-      <AnswerView answer={answer} headings={headings} onStop={stop} onClear={clear} />
+      <AnswerSlot id={id} about={about} question={asked} answer={answer} headings={headings} links="site" tone="acc" follow={send} stop={stop} clear={clear} />
     </section>
   );
 }

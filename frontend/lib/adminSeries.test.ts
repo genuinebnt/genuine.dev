@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdminItem } from "./admin/types";
-import { blankOutcome, groupSeries, nextStep, outcomeProblem, placeBefore, shift } from "./adminSeries";
+import { blankOutcome, groupSeries, nextStep, outcomeProblem, placeBefore, shift, withParts } from "./adminSeries";
 import type { SeriesRecord } from "./series";
 
 type Row = Pick<AdminItem, "slug" | "title" | "kind" | "series">;
@@ -85,5 +85,18 @@ describe("outcome cards", () => {
     expect(outcomeProblem(card)).toBe("Name every box.");
     card.diagram = [{ kind: "box", text: "leader", tone: "violet" }];
     expect(outcomeProblem(card)).toBeNull();
+  });
+});
+
+describe("withParts", () => {
+  it("numbers the parts again in the new order", () => {
+    const [moved] = withParts([record("s", [["a", 1], ["b", 2], ["c", 3]])], "s", ["c", "a", "b"]);
+    expect(moved.parts.map((p) => [p.slug, p.part])).toEqual([["c", 1], ["a", 2], ["b", 3]]);
+  });
+
+  it("takes a post out of the series it came from when it joins another", () => {
+    const [from, to] = withParts([record("from", [["a", 1], ["b", 2], ["c", 3]]), record("to", [["x", 1]])], "to", ["x", "b"]);
+    expect(from.parts.map((p) => [p.slug, p.part])).toEqual([["a", 1], ["c", 2]]);
+    expect(to.parts.map((p) => p.slug)).toEqual(["x", "b"]);
   });
 });

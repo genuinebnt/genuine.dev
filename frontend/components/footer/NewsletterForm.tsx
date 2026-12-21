@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { checkInboxPath, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
@@ -31,8 +32,8 @@ export function NewsletterForm({ id = "subscribe" }: { id?: string }) {
         <label className="ft2-sr" htmlFor={`${id}-email`}>
           Email
         </label>
-        <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden />
-        <input id={`${id}-email`} name="email" type="email" placeholder="you@company.com" required />
+        <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />
+        <input {...fieldProps("email")} id={`${id}-email`} name="email" type="email" placeholder="you@company.com" required />
         <button className="ft2-btn" type="submit" disabled={sending}>
           Subscribe
         </button>

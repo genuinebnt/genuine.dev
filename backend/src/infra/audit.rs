@@ -26,12 +26,16 @@ const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/ai/compose",
     "/api/admin/ai/review",
     "/api/admin/ai/review/sections",
+    "/api/admin/ai/visual",
+    "/api/admin/ai/visual/pass",
     "/api/admin/ai/test",
     "/api/admin/library/brief",
     "/api/admin/analytics/ask",
     "/api/admin/tags/preview",
     "/api/admin/references/lookup",
     "/api/admin/references/suggest",
+    "/api/admin/references/health",
+    "/api/admin/claims/verify",
     "/api/admin/docs",
 ];
 const NOT_A_CHANGE_PREFIXES: &[&str] = &["/api/admin/notifications"];

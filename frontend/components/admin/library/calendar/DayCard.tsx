@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import Link from "next/link";
 import { useState, type CSSProperties, type FormEvent } from "react";
@@ -10,7 +11,11 @@ import { topicOf } from "../../../../lib/library";
 import { topicColor } from "../../../../lib/topic";
 import type { MonthPlan } from "../../../../lib/calendarPlan";
 import { KIND_COLOR, KIND_LABEL, LONG_DATE, SHORT_DATE, ZONE_NAME } from "./constants";
+import BulkMoves from "./BulkMoves";
 import PlanCard from "./PlanCard";
+import type { Move } from "../../../../lib/calendarMoves";
+import type { PublishingSlot } from "../../../../lib/admin/types";
+import { formatTime, formatWeekday } from "../../../../lib/dates";
 
 /** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
 const DETAILED_EVENTS = 3;
@@ -24,6 +29,9 @@ export type DayCardActions = {
   /** What a scheduled post still lacks before it goes out; empty when it is ready or still being read. */
   checks: (slug: string) => { id: string; label: string }[];
   applyPlan: () => Promise<void>;
+  moveMany: (moves: Move[], text: string) => Promise<void>;
+  /** Schedules a draft on the picked day at its best slot: what a drag does, for a phone. */
+  scheduleHere: (slug: string) => Promise<void>;
   dismissPlan: () => void;
 };
 
@@ -38,6 +46,10 @@ export default function DayCard({
   quietDays,
   plan,
   drafts,
+  rows,
+  slots,
+  todayKey,
+  digestAt,
   busy,
   actions,
   onDragDraft,
@@ -49,6 +61,12 @@ export default function DayCard({
   quietDays: number | null;
   plan: MonthPlan | null;
   drafts: AdminItem[];
+  /** Every Library row, for the moves that touch several posts. */
+  rows: AdminItem[];
+  slots: PublishingSlot[];
+  todayKey: string;
+  /** When the newsletter digest goes out on this day, if it does. */
+  digestAt: string | null;
   busy: boolean;
   actions: DayCardActions;
   onDragDraft: (slug: string) => void;
@@ -59,6 +77,7 @@ export default function DayCard({
   const [dueEditing, setDueEditing] = useState<string | null>(null);
   const [ideaTitle, setIdeaTitle] = useState("");
   const date = LONG_DATE.format(parseDayKey(dayKeyValue));
+  const isPast = dayKeyValue < todayKey;
   const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
 
   function submitIdea(event: FormEvent) {
@@ -112,7 +131,7 @@ export default function DayCard({
                 <div>
                   <span>Time</span>
                   <b>
-                    {new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(event.at))}
+                    {formatWeekday(event.at, { local: true })} {formatTime(event.at, { local: true })}
                     {" · "}
                     {ZONE_NAME}
                   </b>
@@ -206,7 +225,7 @@ export default function DayCard({
       )}
 
       <form className="c-acts" onSubmit={submitIdea}>
-        <input
+        <input {...fieldProps("text")}
           className="k-inp c-idea-in"
           value={ideaTitle}
           onChange={(e) => setIdeaTitle(e.target.value)}
@@ -217,6 +236,14 @@ export default function DayCard({
           Add idea
         </button>
       </form>
+
+      {digestAt && (
+        <span className="c-note">
+          ✉ The newsletter digest goes out at {formatTime(digestAt, { local: true })}. <Link href="/admin/settings/newsletter">Settings</Link>
+        </span>
+      )}
+
+      <BulkMoves rows={rows} slots={slots} dayKeyValue={dayKeyValue} todayKey={todayKey} busy={busy} onMove={actions.moveMany} />
 
       {plan && <PlanCard plan={plan} busy={busy} onSchedule={() => void actions.applyPlan()} onDismiss={actions.dismissPlan} />}
 
@@ -258,6 +285,11 @@ export default function DayCard({
                 ) : (
                   <button type="button" className="k-btn xs ghost" onClick={() => setDueEditing(draft.slug)}>
                     {due ? "Change due date" : "Set due date"}
+                  </button>
+                )}
+                {!isPast && (
+                  <button type="button" className="k-btn xs" disabled={busy} onClick={() => void actions.scheduleHere(draft.slug)}>
+                    Schedule here
                   </button>
                 )}
                 {due && dueEditing !== draft.slug && (

@@ -44,6 +44,17 @@ impl Mcp {
         }
     }
 
+    /// What the last connection found. A connection being made right now counts as not tried, so the screen never waits.
+    pub(crate) fn condition(&self) -> crate::Condition {
+        match self.connection.try_lock().as_deref() {
+            Ok(Some(connection)) if !connection.refused.is_empty() => {
+                crate::Condition::Changed(connection.refused.iter().cloned().collect())
+            }
+            Ok(Some(_)) => crate::Condition::Ready,
+            _ => crate::Condition::NotTried,
+        }
+    }
+
     pub(crate) async fn call(
         &self,
         client: &reqwest::Client,

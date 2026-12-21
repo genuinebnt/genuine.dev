@@ -69,5 +69,5 @@ export default async function Post({
   if (!doc) notFound();
   // The whole list only matters to the completion card's "Next:" under a series' last part.
   const [series, seriesList] = doc.series ? await Promise.all([fetchSeries(doc.series.slug), fetchSeriesList()]) : [null, []];
-  return <PostPage doc={doc} posts={posts} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled} />;
+  return <PostPage doc={doc} posts={posts} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled} brand={profile.brand} />;
 }

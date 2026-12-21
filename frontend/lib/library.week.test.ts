@@ -29,7 +29,7 @@ describe("weekSummary", () => {
       row({ slug: "last-week", published_at: new Date(2026, 11, 13, 23).toISOString(), views: 5000 }),
     ];
     const summary = weekSummary(rows, sunday);
-    expect(summary.range).toBe("Dec 14–20");
+    expect(summary.range).toBe("14–20 Dec");
     expect(summary.published).toEqual({ count: 2, reads: 1900 });
   });
 

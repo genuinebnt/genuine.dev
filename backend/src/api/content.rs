@@ -1,11 +1,12 @@
 //! Public content endpoints (posts, pages, search, comments).
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -19,19 +20,23 @@ use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::DocumentAdjacencyRepository as _;
 use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{
-    AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
+    AdjacentDoc, Comment, CommentRefused, CommentRepository, ContentRepository, NewComment,
+    ReactionRepository, RevisionRepository,
 };
+use crate::domain::is_plausible_email;
 use crate::domain::{
     Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::changes::PgDocumentChanges;
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
     REVISION_RETENTION,
 };
 use crate::infra::subscribers::PgSubscriberRepository;
+use render::MarkdownRenderer;
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
     PgCommentRepository::new(pool.clone())
@@ -60,7 +65,11 @@ pub(crate) async fn readable_doc(
     content_repo: &SharedContentRepo,
     slug: &str,
 ) -> Result<Document, ApiError> {
-    let doc = published_doc(content_repo, slug).await?;
+    ensure_not_retired(published_doc(content_repo, slug).await?)
+}
+
+/// 410 for a page the owner has retired, with the notice the gateway shows; the document otherwise.
+fn ensure_not_retired(doc: Document) -> Result<Document, ApiError> {
     match Retirement::from_metadata(&doc.metadata) {
         Some(retirement) => Err(ApiError::Gone(GoneNotice {
             title: doc.title,
@@ -235,15 +244,40 @@ pub async fn list_posts(
     ))
 }
 
-/// Every published TIL, newest first.
+/// A TIL with the post it grew into, when one links to it.
+#[derive(Serialize)]
+pub struct TilItem {
+    #[serde(flatten)]
+    note: PostItem,
+    grew_into: Option<PostNavItem>,
+}
+
+/// Every published TIL, newest first. A note that a published post links to with `[[slug]]`
+/// carries that post, so the list can say "Grew into a post".
 pub async fn list_til(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<TilItem>>, ApiError> {
     let mut notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await?;
     notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
-    Ok(Json(notes.into_iter().map(item).collect()))
+    let slugs: Vec<String> = notes.iter().map(|note| note.slug.to_string()).collect();
+    let mut grown = crate::infra::repo::first_post_linking_to(&pool, &slugs).await?;
+    Ok(Json(
+        notes
+            .into_iter()
+            .map(|note| {
+                let grew_into = grown
+                    .remove(&note.slug.to_string())
+                    .map(|(slug, title)| PostNavItem { slug, title });
+                TilItem {
+                    note: item(note),
+                    grew_into,
+                }
+            })
+            .collect(),
+    ))
 }
 
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
@@ -387,6 +421,49 @@ pub async fn get_doc(
     Ok(Json(assemble_detail(pool, doc).await?))
 }
 
+/// The text of a post as one Markdown file: its title as the heading, then the body as written.
+/// "Copy post as Markdown" copies this same text, so the file and the button never differ.
+fn markdown_document(title: &str, body_markdown: &str) -> String {
+    format!("# {title}\n\n{}\n", body_markdown.trim())
+}
+
+/// A published post's own Markdown (`/writing/<slug>.md`). Only public posts: a draft, a page or an
+/// unknown slug is a 404, so the file never reveals that a draft exists. Marked `noindex` with the post
+/// as canonical, so search engines keep indexing the page and not this copy.
+pub async fn get_post_markdown(
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Response, ApiError> {
+    let slug = crate::api::parse_slug_or_404(&slug)?;
+    let doc = content_repo
+        .get_published_by_slug(&slug)
+        .await?
+        .filter(|doc| doc.kind == Kind::Post)
+        .ok_or(ApiError::NotFound)?;
+    let doc = ensure_not_retired(doc)?;
+    let canonical = format!(
+        "{}{}",
+        crate::config::site_url(),
+        crate::domain::post_path(&doc.slug)
+    );
+    let headers = [
+        (
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/markdown; charset=utf-8"),
+        ),
+        (
+            HeaderName::from_static("x-robots-tag"),
+            HeaderValue::from_static("noindex"),
+        ),
+        (
+            header::LINK,
+            HeaderValue::from_str(&format!("<{canonical}>; rel=\"canonical\""))
+                .map_err(|_| ApiError::NotFound)?,
+        ),
+    ];
+    Ok((headers, markdown_document(&doc.title, &doc.body_markdown)).into_response())
+}
+
 /// One retired page, as the frontend's gateway needs it to answer 410 itself.
 #[derive(Serialize)]
 pub struct RetiredPage {
@@ -473,13 +550,44 @@ pub struct CommentOut {
     id: Uuid,
     name: String,
     body: String,
+    /// The body as safe HTML (Markdown, highlighted code), see `MarkdownRenderer::render_comment`.
+    html: String,
     date: String,
+    /// The top-level comment this answers.
+    parent_id: Option<Uuid>,
+    by_owner: bool,
+    /// The comment is saved but waits for the owner; only the author's own answer to a post says so.
+    held: bool,
 }
+
+impl CommentOut {
+    fn from_comment(c: Comment) -> Self {
+        Self {
+            html: COMMENT_RENDERER.render_comment(&c.body),
+            id: c.id,
+            name: c.name,
+            body: c.body,
+            date: c.created_at.date().to_string(),
+            parent_id: c.parent_id,
+            by_owner: c.by_owner,
+            held: c.held,
+        }
+    }
+}
+
+/// One renderer for every comment: building the highlighter is the cost, not rendering.
+static COMMENT_RENDERER: LazyLock<MarkdownRenderer> = LazyLock::new(MarkdownRenderer::new);
 
 #[derive(Deserialize)]
 pub struct CommentIn {
     name: String,
     body: String,
+    /// The comment this answers.
+    #[serde(default)]
+    parent_id: Option<Uuid>,
+    /// Asks for an email when someone replies (confirmed first, like the newsletter).
+    #[serde(default)]
+    notify_email: Option<String>,
     /// Honeypot — hidden in the UI, so a non-empty value means a bot.
     #[serde(default)]
     website: String,
@@ -493,30 +601,74 @@ pub async fn list_comments(
     let doc = published_doc(&content_repo, &slug).await?;
 
     let comments = comment_repo(&pool).list(doc.id).await?;
-    let out = comments
-        .into_iter()
-        .map(|c| CommentOut {
-            id: c.id,
-            name: c.name,
-            body: c.body,
-            date: c.created_at.date().to_string(),
-        })
-        .collect();
-    Ok(Json(out))
+    Ok(Json(
+        comments.into_iter().map(CommentOut::from_comment).collect(),
+    ))
 }
 
+/// A body is checked the same way to preview and to post.
+fn check_comment_body(body: &str) -> Result<&str, ApiError> {
+    let body = body.trim();
+    if body.is_empty() {
+        return Err(ApiError::BadRequest("write something first".into()));
+    }
+    if body.len() > MAX_COMMENT_BYTES {
+        return Err(ApiError::BadRequest("that comment is too long".into()));
+    }
+    Ok(body)
+}
+
+const MAX_COMMENT_BYTES: usize = 4000;
+
+#[derive(Deserialize)]
+pub struct CommentPreviewIn {
+    body: String,
+}
+
+#[derive(Serialize)]
+pub struct CommentPreviewOut {
+    html: String,
+}
+
+/// What a comment will look like, for the form's Preview tab. Public, so it is limited like posting is.
+pub async fn preview_comment(
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<CommentPreviewIn>,
+) -> Result<Json<CommentPreviewOut>, ApiError> {
+    limiter
+        .check(
+            &format!("comment-preview:{}", client_ip(&headers)),
+            60,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
+    // An empty preview is not an error: the tab says there is nothing to show.
+    let body = req.body.trim();
+    if body.len() > MAX_COMMENT_BYTES {
+        return Err(ApiError::BadRequest("that comment is too long".into()));
+    }
+    Ok(Json(CommentPreviewOut {
+        html: COMMENT_RENDERER.render_comment(body),
+    }))
+}
+
+// One extractor per thing the handler reads, which is how axum hands them over.
+#[allow(clippy::too_many_arguments)]
 pub async fn create_comment(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     State(settings): State<SharedSiteSettingsRepo>,
+    State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
     headers: HeaderMap,
     Json(body): Json<CommentIn>,
 ) -> Result<Json<CommentOut>, ApiError> {
     // The frontend already hides the form when disabled — this is the real
     // gate, so a direct API call can't post a comment nobody can see anyway.
-    if !crate::api::profile::load(&settings).await?.comments_enabled {
+    let profile = crate::api::profile::load(&settings).await?;
+    if !profile.comments_enabled {
         return Err(ApiError::NotFound);
     }
     // Honeypot filled → accept-but-drop, so the bot doesn't learn it was caught.
@@ -525,7 +677,11 @@ pub async fn create_comment(
             id: Uuid::now_v7(),
             name: body.name.trim().to_owned(),
             body: body.body.trim().to_owned(),
+            html: String::new(),
             date: time::OffsetDateTime::now_utc().date().to_string(),
+            parent_id: None,
+            by_owner: false,
+            held: profile.comments_hold,
         }));
     }
     limiter
@@ -536,24 +692,83 @@ pub async fn create_comment(
         )
         .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     // Basic validation — keep it simple, no auth required.
-    if body.name.trim().is_empty() || body.body.trim().is_empty() {
+    let name = body.name.trim();
+    if name.is_empty() {
         return Err(ApiError::BadRequest("name and body are required".into()));
     }
-    if body.name.len() > 80 || body.body.len() > 4000 {
+    if name.len() > 80 {
         return Err(ApiError::BadRequest("name or body too long".into()));
     }
+    let text = check_comment_body(&body.body)?;
+    let notify_email = match body.notify_email.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(address) if is_plausible_email(address) => Some(address.to_lowercase()),
+        Some(_) => {
+            return Err(ApiError::BadRequest(
+                "that email does not look right".into(),
+            ));
+        }
+    };
 
     let doc = published_doc(&content_repo, &slug).await?;
 
-    let comment = comment_repo(&pool)
-        .insert(doc.id, body.name.trim(), body.body.trim())
+    let stored = comment_repo(&pool)
+        .insert(
+            doc.id,
+            &NewComment {
+                name,
+                body: text,
+                parent_id: body.parent_id,
+                held: profile.comments_hold,
+                by_owner: false,
+                notify_email: notify_email.as_deref(),
+            },
+        )
         .await?;
-    Ok(Json(CommentOut {
-        id: comment.id,
-        name: comment.name,
-        body: comment.body,
-        date: comment.created_at.date().to_string(),
-    }))
+    let comment = match stored {
+        Ok(comment) => comment,
+        Err(CommentRefused::NoSuchParent) => return Err(ApiError::NotFound),
+    };
+    if comment.held {
+        let told = insert_notification(
+            &PgNotificationRepository::new(pool),
+            &hub,
+            "comment",
+            &format!("{} commented on {}", comment.name, doc.title),
+            "Waiting for your approval",
+            Some("/admin/comments"),
+            Some(&doc.slug),
+        )
+        .await;
+        if let Err(err) = told {
+            tracing::warn!("could not record the comment notification: {err}");
+        }
+    }
+    Ok(Json(CommentOut::from_comment(comment)))
+}
+
+/// The page behind the confirmation mail's link.
+pub async fn confirm_comment_alert(
+    State(pool): State<PgPool>,
+    Path(token): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if comment_repo(&pool).confirm_reply_alert(token).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+/// The stop link of a reply mail, and what a mail client POSTs from its own unsubscribe button.
+pub async fn stop_comment_alert(
+    State(pool): State<PgPool>,
+    Path(token): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if comment_repo(&pool).stop_reply_alert(token).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 // ── Reactions ─────────────────────────────────────────────────────────────────
@@ -625,4 +840,21 @@ pub async fn create_reaction(
     }
     let (counts, mine) = reactions.summary(&slug, &req.reactor).await?;
     Ok(Json(reaction_summary(counts, mine)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::markdown_document;
+
+    #[test]
+    fn markdown_document_puts_the_title_over_the_body_and_ends_with_one_newline() {
+        let text = markdown_document(
+            "Hazard pointers",
+            "\nFirst paragraph.\n\n```rust\nlet x = 1;\n```\n\n",
+        );
+        assert_eq!(
+            text,
+            "# Hazard pointers\n\nFirst paragraph.\n\n```rust\nlet x = 1;\n```\n"
+        );
+    }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newFile } from "./model";
-import { canDropInto, fileKind, treeRows } from "./tree";
+import { canDropInto, iconKey, treeRows } from "./tree";
 
 const project = (...paths: string[]) => ({ files: paths.map((path) => newFile(path)) });
 
@@ -34,13 +34,13 @@ describe("treeRows", () => {
   });
 });
 
-describe("fileKind", () => {
-  it("tags a file by its extension, a dotfile or bare name by a dot", () => {
-    expect(fileKind("src/main.rs")).toBe("rs");
-    expect(fileKind("Cargo.toml")).toBe("toml");
-    expect(fileKind("Makefile")).toBe("·");
-    expect(fileKind(".gitignore")).toBe("·");
-    expect(fileKind("a/b.typescript")).toBe("type");
+describe("iconKey", () => {
+  it("is the extension, or the whole lower-cased name when there is none", () => {
+    expect(iconKey("src/Main.RS")).toBe("rs");
+    expect(iconKey("Cargo.toml")).toBe("toml");
+    expect(iconKey("a.b/Makefile")).toBe("makefile");
+    expect(iconKey(".gitignore")).toBe(".gitignore");
+    expect(iconKey("a/b.typescript")).toBe("typescript");
   });
 });
 

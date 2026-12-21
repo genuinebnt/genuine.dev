@@ -1,8 +1,11 @@
 import { API } from "../api";
-import { getToken, setToken } from "../auth/session";
+import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
+import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
+import type { ClaimVerdict } from "../editor/claimVerdicts";
 import type { OwnerGuestbookNote } from "../guestbook";
-import type { LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
+import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
+import type { HealthAnswer } from "../referenceHealth";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -26,17 +29,32 @@ export class ApiRequestError extends Error {
   status: number;
   /** The server's own `{ "error": … }` sentence, when it sent one: safe to show the owner. */
   reason: string | null;
-  constructor(message: string, status: number, reason: string | null = null) {
+  /** The server's machine-readable `code` for a refusal a screen acts on (`edited_elsewhere`), when it sent one. */
+  code: string | null;
+  /** The whole JSON body of the refusal, for the fields a `code` carries. */
+  body: Record<string, unknown> | null;
+  constructor(message: string, status: number, reason: string | null = null, body: Record<string, unknown> | null = null) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
     this.reason = reason;
+    this.body = body;
+    this.code = typeof body?.code === "string" ? body.code : null;
   }
 }
 
 /** What to tell the owner when a request failed. */
 export function failureReason(err: unknown, fallback: string): string {
   return err instanceof ApiRequestError && err.reason ? err.reason : fallback;
+}
+
+function jsonBody(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 function errorField(body: string): string | null {
@@ -82,8 +100,9 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
     cache: "no-store",
   });
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_REFUSED_EVENT));
     const detail = await res.text().catch(() => "");
-    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail));
+    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail), jsonBody(detail));
   }
   return res;
 }
@@ -94,8 +113,29 @@ export const adminList = async (): Promise<AdminItem[]> =>
 export const adminGet = async (slug: string): Promise<EditDoc> =>
   (await authed(`/api/admin/docs/${slug}`)).json();
 
-export const adminSave = async (req: SaveReq): Promise<{ slug: string }> =>
-  (await authed("/api/admin/docs", { method: "POST", body: JSON.stringify(req) })).json();
+/**
+ * Saves a document. `version` is the state the editor loaded (`EditDoc.version`, or the last save's):
+ * the server refuses the save with `edited_elsewhere` when another device has saved since.
+ */
+export const adminSave = async (req: SaveReq, version?: string | null): Promise<{ slug: string; version: string }> =>
+  (
+    await authed("/api/admin/docs", {
+      method: "POST",
+      body: JSON.stringify(req),
+      headers: version ? { "if-match": version } : undefined,
+    })
+  ).json();
+
+/** Where a document stands on the server now, without its body. */
+export const adminDocVersion = async (slug: string): Promise<{ version: string; saved_at: number }> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/version`)).json();
+
+/** The refusal a save gets when the document was saved elsewhere since it was opened: who saved and when. */
+export function editedElsewhere(error: unknown): { version: string; savedAt: number } | null {
+  if (!(error instanceof ApiRequestError) || error.status !== 412 || error.code !== "edited_elsewhere") return null;
+  const { version, saved_at: savedAt } = error.body ?? {};
+  return typeof version === "string" && typeof savedAt === "number" ? { version, savedAt } : null;
+}
 
 /** A directive the renderer understood but the author probably mis-typed. */
 export interface RenderDiagnostic {
@@ -217,18 +257,6 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
 export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
 
-/** One card of the Library's "This week" brief. */
-export interface BriefCard {
-  title: string;
-  tag: string;
-  text: string;
-  action: string;
-  slug: string | null;
-}
-
-export const adminLibraryBrief = async (): Promise<BriefCard[]> =>
-  ((await (await authed("/api/admin/library/brief", { method: "POST" })).json()) as { cards: BriefCard[] }).cards;
-
 /** A reply for the owner to edit and send themselves; nothing is posted. */
 export async function adminDraftReply(source: "comment" | "guestbook", message: string, postTitle?: string): Promise<string> {
   const res = await authed("/api/admin/ai/reply-draft", {
@@ -267,6 +295,8 @@ export interface AiFeaturesView {
   setting_changes_per_day: number;
   /** Apply preference changes without the Allow card, unless the run read text strangers wrote. */
   settings_without_card: boolean;
+  /** The most "Suggest more" searches of outside indexes in a day. */
+  reference_searches_per_day: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
@@ -341,6 +371,36 @@ export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
   return res.json();
 }
 
+/** What "Make it visual" is told: the section to lay out, the post's title and its headings so a layout fits the whole. */
+export interface AiVisualReq {
+  section: string;
+  title: string;
+  outline: string;
+}
+
+/** The layouts that passed the renderer and the catalogue, and the ones left out with the reason. */
+export interface AiVisualOut {
+  layouts: VisualLayout[];
+  rejected: { name: string; why: string }[];
+}
+
+export async function adminAiVisualLayouts(req: AiVisualReq): Promise<AiVisualOut> {
+  const res = await authed("/api/admin/ai/visual", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The blocks the editor's own rules picked for the visual pass, numbered so an answer can name one. */
+export interface AiVisualPassReq {
+  title: string;
+  outline: string;
+  candidates: { id: number; markdown: string }[];
+}
+
+export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places: VisualPlace[] }> {
+  const res = await authed("/api/admin/ai/visual/pass", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 export type ReviewKind = "fact" | "code" | "directive" | "wording" | "flow";
 /** Who reads the section for `adminReviewSection`: flow findings only, no fixes. */
 export type ReviewReader = "skimmer" | "beginner" | "scraper";
@@ -383,6 +443,14 @@ export const adminComments = async (): Promise<AdminComment[]> =>
 
 export const adminDeleteComment = (id: string) =>
   authed(`/api/admin/comments/${id}`, { method: "DELETE" });
+
+/** Shows a comment that was waiting, and tells the people following its thread. */
+export const adminApproveComment = (id: string) =>
+  authed(`/api/admin/comments/${id}/approve`, { method: "POST" });
+
+/** The owner answers a comment; the answer shows at once under it. */
+export const adminReplyToComment = async (id: string, body: string): Promise<AdminComment> =>
+  (await authed(`/api/admin/comments/${id}/reply`, { method: "POST", body: JSON.stringify({ body }) })).json();
 
 export const adminDuplicate = async (slug: string): Promise<{ slug: string }> =>
   (await authed(`/api/admin/docs/${slug}/duplicate`, { method: "POST" })).json();
@@ -427,6 +495,13 @@ export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledA
 /** Sets a draft's due date (`YYYY-MM-DD`), or clears it with `null`. */
 export const adminSetDueDate = (slug: string, due: string | null) =>
   authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
+
+/** The private calendar feed's address (made on first use). Anyone holding it can read the feed. */
+export const adminCalendarFeed = async (): Promise<{ url: string }> => (await authed("/api/admin/calendar/feed")).json();
+
+/** A new feed address; the old one stops working at once. */
+export const adminNewCalendarFeed = async (): Promise<{ url: string }> =>
+  (await authed("/api/admin/calendar/feed/token", { method: "POST" })).json();
 
 /** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
 export const adminDocumentViews = async (): Promise<DocumentViews> =>
@@ -549,7 +624,7 @@ export interface AiDocContext {
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
 
-export type EmailTemplate = "new-post" | "confirm" | "digest";
+export type EmailTemplate = "new-post" | "confirm" | "welcome" | "digest";
 
 /** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
 export interface EmailPreview {
@@ -640,15 +715,32 @@ export const adminCheckLinks = async (urls: string[]): Promise<{ url: string; st
 export const adminLookupReferences = async (items: LookupItem[]): Promise<LookupAnswer[]> =>
   (await authed("/api/admin/references/lookup", { method: "POST", body: JSON.stringify({ items }) })).json();
 
-/** Related papers for a topic from arXiv and OpenAlex; changes nothing. */
-export const adminSuggestReferences = async (query: string): Promise<Suggestions> =>
-  (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query }) })).json();
+/**
+ * Related papers for the post from arXiv and OpenAlex, each page opened and title-checked, with the model's line
+ * on which passage it supports. Takes one search from the day's budget; changes nothing.
+ */
+export const adminSuggestReferences = async (query: string, paragraphs: DraftParagraph[], skip: string[]): Promise<Suggestions> =>
+  (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query, paragraphs, skip }) })).json();
+
+/**
+ * Whether each reference address still answers (the shared daily link cache) and, for a page that is gone, the
+ * Wayback Machine's copy. Changes no post.
+ */
+export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer[]> =>
+  (await authed("/api/admin/references/health", { method: "POST", body: JSON.stringify({ urls }) })).json();
+
+/** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
+export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
+  (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 
 export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await authed("/api/admin/guestbook")).json();
 
 export const adminApproveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}/approve`, { method: "POST" });
+
+/** Answers a note in public under it; an empty reply takes the answer back. */
+export const adminReplyGuestbookNote = (id: string, reply: string) => authed(`/api/admin/guestbook/${id}/reply`, { method: "PUT", body: JSON.stringify({ reply }) });
 
 export const adminRemoveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}`, { method: "DELETE" });
 

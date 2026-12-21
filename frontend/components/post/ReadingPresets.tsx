@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
 import {
   MAX_NAME_LENGTH,
@@ -55,7 +56,7 @@ export function ReadingPresets({ prefs }: { prefs: ReadingPrefs }) {
           );
         })}
         {naming ? (
-          <input
+          <input {...fieldProps("text")}
             className="rdl-chip-in"
             aria-label="Preset name"
             value={draft}

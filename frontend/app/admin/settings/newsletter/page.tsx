@@ -15,10 +15,12 @@ import {
   type EmailTemplate,
 } from "../../../../lib/admin/client";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile } from "../../../../lib/siteProfile";
+import { formatDay, getTimeSettings } from "../../../../lib/dates";
 
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
   { value: "confirm", label: "Confirm" },
+  { value: "welcome", label: "Welcome" },
   { value: "digest", label: "Digest" },
 ];
 
@@ -27,9 +29,9 @@ const CADENCES: { value: DigestSettings["cadence"]; label: string }[] = [
   { value: "monthly", label: "Monthly" },
 ];
 
-/** `Mon 3 Nov, 09:00 UTC`, the way the board states the next send. */
+/** `Mon 3 Nov, 09:00 UTC`, the way the board states the next send. The send time is fixed in UTC, so the day is read in UTC too. */
 function sendTime(iso: string): string {
-  return `${new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}, 09:00 UTC`;
+  return `${formatDay(iso, { weekday: "short", settings: { ...getTimeSettings(), time_zone: "UTC" } })}, 09:00 UTC`;
 }
 
 /** Settings → Newsletter → Digest: whether the sign-up offers it, how often, and who chose it. */

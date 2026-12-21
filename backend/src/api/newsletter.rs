@@ -18,12 +18,13 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
 };
-use crate::domain::{DigestCadence, DigestSettings};
+use crate::domain::{DigestCadence, DigestSettings, post_path};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
-use crate::infra::email_templates::{self, RenderedEmail, Scheme};
+use crate::infra::email_templates::{self, AlsoNew, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::popular::best_posts;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
 use crate::infra::{digest, newsletter};
@@ -305,6 +306,7 @@ pub async fn stats(
 pub enum Template {
     NewPost,
     Confirm,
+    Welcome,
     Digest,
 }
 
@@ -343,6 +345,28 @@ async fn render(
             SAMPLE_TOKEN,
             scheme,
         )),
+        Template::Welcome => {
+            let posts = best_posts(pool, 3)
+                .await?
+                .into_iter()
+                .map(|post| AlsoNew {
+                    path: post_path(&post.slug),
+                    title: post.title,
+                    topic: post.topic,
+                })
+                .collect::<Vec<_>>();
+            if posts.is_empty() {
+                return Err(ApiError::BadRequest(
+                    "publish a post to preview this email".to_owned(),
+                ));
+            }
+            Ok(email_templates::welcome(
+                &site,
+                &posts,
+                SAMPLE_TOKEN,
+                scheme,
+            ))
+        }
         Template::Digest => {
             let cadence = digest::load_settings(pool).await?.cadence;
             let mail = digest::preview_mail(pool, cadence, OffsetDateTime::now_utc())

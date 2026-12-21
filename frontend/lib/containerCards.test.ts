@@ -17,14 +17,12 @@ function mediaBlocks(css: string): string[] {
 }
 
 describe("cards fit their container (M350)", () => {
-  it("lets no screen-width media query restyle a post, most-read or series card", () => {
-    const restyling = mediaBlocks(home).filter((block) => /@media[^{]*(max|min)-width/.test(block) && /\.(k-pc|hm-mr|hm-sc)\b/.test(block));
+  it("lets no screen-width media query restyle a post card", () => {
+    const restyling = mediaBlocks(home).filter((block) => /@media[^{]*(max|min)-width/.test(block) && /\.k-pc\b/.test(block));
     expect(restyling).toEqual([]);
   });
 
-  it("measures the three cards against their own cell", () => {
+  it("measures the post card against its own cell", () => {
     expect(home).toMatch(/@container card \(max-width: 399px\)[^]*\.k-pc/);
-    expect(home).toMatch(/@container card \(max-width: 399px\)[^]*\.hm-mr/);
-    expect(home).toMatch(/@container card \(max-width: 339px\)[^]*\.hm-sc/);
   });
 });

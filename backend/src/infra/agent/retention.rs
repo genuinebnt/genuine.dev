@@ -1,6 +1,7 @@
 //! How long the assistant's run logs are kept (docs/AGENT-PLAN.md §49, §62 A8). A finished run keeps its row in
 //! `agent_runs` (who, when, how it ended); its step log, which holds what was asked and answered, is deleted once it is
-//! older than the keep time. This matters most for guests, whose questions are otherwise stored with no end date.
+//! older than the keep time. This matters most for guests, whose questions are otherwise stored with no end date. A run's
+//! own row (the summary) goes a year after it ended.
 
 use std::time::Duration;
 
@@ -9,6 +10,9 @@ use sqlx::PgPool;
 /// Days a finished run's step log is kept. The plan makes this a setting on the Data and privacy page; until that
 /// screen is drawn it is fixed here.
 pub const KEEP_DAYS: i32 = 30;
+
+/// Days a finished run's summary row is kept (plan §49: full detail 30 days, summaries 12 months).
+pub const KEEP_SUMMARY_DAYS: i32 = 365;
 
 const TRIM_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
@@ -30,7 +34,23 @@ pub async fn trim_step_logs(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
-/// Starts the daily job that trims old step logs.
+/// Deletes the row of every run that ended more than `keep_days` ago and whose step log is already gone, and returns how many
+/// went. A run that another run names as its parent stays until that child goes, so a child never points at nothing.
+pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
+    Ok(sqlx::query(
+        "delete from agent_runs runs
+         where runs.state <> 'running'
+           and coalesce(runs.ended_at, runs.created_at) < now() - make_interval(days => $1)
+           and not exists (select 1 from agent_run_steps steps where steps.run_id = runs.id)
+           and not exists (select 1 from agent_runs child where child.parent_run_id = runs.id)",
+    )
+    .bind(keep_days)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
+/// Starts the daily job that trims old step logs and then old run summaries.
 pub fn spawn_trimming(pool: PgPool) {
     tokio::spawn(async move {
         // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
@@ -46,6 +66,19 @@ pub fn spawn_trimming(pool: PgPool) {
                     );
                 }
                 Err(error) => tracing::warn!(%error, "old assistant run logs could not be deleted"),
+            }
+            match trim_summaries(&pool, KEEP_SUMMARY_DAYS).await {
+                Ok(0) => {}
+                Ok(runs) => {
+                    tracing::info!(
+                        runs,
+                        keep_days = KEEP_SUMMARY_DAYS,
+                        "old assistant run summaries were deleted"
+                    );
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "old assistant run summaries could not be deleted");
+                }
             }
             tokio::time::sleep(TRIM_EVERY).await;
         }

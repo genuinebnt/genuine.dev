@@ -38,6 +38,8 @@ pub struct NotificationListOut {
     unread: i64,
     scheduled: i64,
     comments_this_week: i64,
+    /// Comments held for approval.
+    comments_waiting: i64,
 }
 
 #[derive(Deserialize)]
@@ -87,6 +89,7 @@ pub async fn list(
         unread,
         scheduled: queue.scheduled,
         comments_this_week: queue.comments_this_week,
+        comments_waiting: queue.comments_waiting,
     }))
 }
 

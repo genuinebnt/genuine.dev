@@ -24,7 +24,7 @@
 // No one-word last lines, anywhere. Titles are balanced, summaries and running text are
 // pretty-wrapped. One global rule, so a new card or page title gets it without asking; `:where` keeps
 // the specificity at zero, so a component that really needs another wrap (a code line) says so itself.
-:where(h1, h2, h3, h4, .ly-h1, .k-ly-h1, .h-hero, .gr-title, .np-title, .pt, .hm-sc .top b, .wri-r b, .wri-mini b) { text-wrap: balance; }
+:where(h1, h2, h3, h4, .ly-h1, .k-ly-h1, .h-hero, .gr-title, .np-title, .pt, .wri-r b) { text-wrap: balance; }
 :where(p, li, figcaption, .k-lede, .lead, .px-lede, .pt small, .dek) { text-wrap: pretty; }
 :where(.pullquote p) { text-wrap: balance; }
 

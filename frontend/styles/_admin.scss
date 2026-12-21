@@ -23,6 +23,12 @@
 .cm-row:first-child { border-top: 0; }
 .cm-av { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raise); border: 1px solid var(--line); font: 600 11px var(--mono); color: var(--mut); }
 .cm-main { flex: 1; min-width: 0; }
+.cm-row.re { margin-inline-start: 24px; }
+.cm-row.held { background: color-mix(in oklab, var(--warn) 6%, transparent); }
+.cm-hold { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--warn); }
+.cm-acts { display: flex; gap: 6px; flex: none; }
+.cm-reply { display: grid; gap: 8px; margin-top: 8px; }
+.cm-reply-ac { display: flex; gap: 6px; }
 .cm-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; font-size: 13px; }
 .cm-head time, .cm-head span { font: 500 11px var(--mono); color: var(--dim); }
 .cm-head a { font: 500 11px var(--mono); color: var(--mut); text-decoration: none; &:hover { color: var(--acc); } }
@@ -56,33 +62,4 @@
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-}
-input[type="date"],
-input[type="time"],
-input[type="datetime-local"]{
-  min-height: 28px;
-  line-height: 1.35;
-  // color-scheme now inherits from the themed root, so the popup matches the theme.
-  &::-webkit-datetime-edit { font-family: var(--mono); padding: 0; }
-  &::-webkit-datetime-edit-fields-wrapper { padding: 0; }
-  &::-webkit-datetime-edit-text,
-  &::-webkit-datetime-edit-month-field,
-  &::-webkit-datetime-edit-day-field,
-  &::-webkit-datetime-edit-year-field,
-  &::-webkit-datetime-edit-hour-field,
-  &::-webkit-datetime-edit-minute-field,
-  &::-webkit-datetime-edit-second-field,
-  &::-webkit-datetime-edit-meridiem-field {
-    color: var(--fg);
-    font-family: var(--mono);
-    padding: 0 1px;
-  }
-  &::-webkit-calendar-picker-indicator {
-    // Icon colour follows the themed color-scheme now — no per-theme invert hack.
-    cursor: pointer;
-    opacity: 0.6;
-    padding: 2px;
-    border-radius: 3px;
-    &:hover { opacity: 1; }
-  }
 }

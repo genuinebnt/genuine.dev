@@ -16,6 +16,7 @@ import { connectNotificationWs } from "../../lib/admin/notificationsWs";
 import type { AdminNotificationList } from "../../lib/admin/types";
 import { BellIcon } from "../navbar/icons";
 import IconButton from "../ui/IconButton";
+import { formatDay } from "../../lib/dates";
 
 /** The socket pushes changes; this only covers the time it is down. */
 const FALLBACK_POLL_MS = 120_000;
@@ -145,7 +146,7 @@ export default function Notifications() {
           <div className="nt-pop" role="dialog" aria-label="Notifications" ref={popRef}>
             <div className="nt-head">
               <b>Notifications</b>
-              <time>{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</time>
+              <time>{formatDay(now, { weekday: "long", month: "long", local: true })}</time>
               <button type="button" className="nt-close" aria-label="Close" onClick={() => setOpen(false)}>
                 <CloseGlyph />
               </button>
@@ -166,8 +167,16 @@ export default function Notifications() {
                 <b>{list?.comments_this_week ?? 0}</b>
                 <span>comments</span>
               </div>
-              {budgetUsed !== null && (
+              {(list?.comments_waiting ?? 0) > 0 && (
                 <div style={{ "--i": 3 } as CSSProperties}>
+                  <Link href="/admin/comments" onClick={() => setOpen(false)}>
+                    <b>{list?.comments_waiting}</b>
+                    <span>waiting</span>
+                  </Link>
+                </div>
+              )}
+              {budgetUsed !== null && (
+                <div style={{ "--i": 4 } as CSSProperties}>
                   <b>{budgetUsed}%</b>
                   <span>AI budget</span>
                 </div>

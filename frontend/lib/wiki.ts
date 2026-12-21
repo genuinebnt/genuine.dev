@@ -1,4 +1,5 @@
 import type { PostItem, WikiBook, WikiHistoryEntry } from "./api";
+import { formatDay } from "./dates";
 
 /** Where a page of `book` is served: the book's own URL for its root page, under it otherwise. */
 export function wikiPagePath(book: string, slug: string): string {
@@ -64,9 +65,9 @@ export function filterShelf(books: WikiBook[], query: string): WikiBook[] {
   });
 }
 
-/** `2026-10-12` → `Oct 12`, read as a calendar day so no timezone shifts it. */
+/** `2026-10-12` → `12 Oct`, read as a calendar day so no timezone shifts it. */
 export function shortDay(isoDay: string): string {
-  return new Date(`${isoDay}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(isoDay);
 }
 
 /** What a History row says a version changed. */

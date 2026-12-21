@@ -20,6 +20,27 @@ pub enum Autosave {
     Slow,
 }
 
+/// Which dictionary the editor underlines with. `Off` keeps the browser's spellcheck out of the editor, as it
+/// always was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum SpellcheckLanguage {
+    #[default]
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "en-US")]
+    EnglishUs,
+    #[serde(rename = "en-GB")]
+    EnglishUk,
+    #[serde(rename = "en-IN")]
+    EnglishIndia,
+    #[serde(rename = "de")]
+    German,
+    #[serde(rename = "fr")]
+    French,
+    #[serde(rename = "es")]
+    Spanish,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WritingDefaults {
@@ -28,6 +49,9 @@ pub struct WritingDefaults {
     /// Markdown a new post's body starts with. Empty starts blank.
     pub new_post_template: String,
     pub autosave: Autosave,
+    /// Straight quotes become curly as the owner types.
+    pub smart_quotes: bool,
+    pub spellcheck_language: SpellcheckLanguage,
 }
 
 impl WritingDefaults {
@@ -63,6 +87,23 @@ mod tests {
         let saved: WritingDefaults = serde_json::from_value(serde_json::json!({})).unwrap();
         assert_eq!(saved, WritingDefaults::default());
         assert_eq!(saved.autosave, Autosave::Quick);
+    }
+
+    #[test]
+    fn a_blob_saved_before_these_settings_keeps_straight_quotes_and_no_spellcheck() {
+        let saved: WritingDefaults =
+            serde_json::from_value(serde_json::json!({ "autosave": "5" })).unwrap();
+        assert!(!saved.smart_quotes);
+        assert_eq!(saved.spellcheck_language, SpellcheckLanguage::Off);
+    }
+
+    #[test]
+    fn a_language_the_editor_does_not_offer_is_refused() {
+        let unknown = serde_json::json!({ "spellcheck_language": "xx-YY" });
+        assert!(serde_json::from_value::<WritingDefaults>(unknown).is_err());
+        let british = serde_json::json!({ "spellcheck_language": "en-GB" });
+        let saved: WritingDefaults = serde_json::from_value(british).unwrap();
+        assert_eq!(saved.spellcheck_language, SpellcheckLanguage::EnglishUk);
     }
 
     #[test]

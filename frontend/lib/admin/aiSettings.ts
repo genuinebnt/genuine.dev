@@ -1,4 +1,5 @@
 import { ApiRequestError, type AiFeature } from "./client";
+import { monthName as monthNameOf } from "../dates";
 
 /** How each AI feature is described in Settings → AI (copy from the `Settings` board). */
 export const FEATURE_COPY: Record<
@@ -34,11 +35,11 @@ export const FEATURE_COPY: Record<
     usageLabel: "Ask your analytics",
   },
   brief: {
-    title: "This week on the Library",
-    detail: "Three cards on what to schedule, revisit or write next, from your documents and views.",
-    where: "library",
+    title: "Insight wording",
+    detail: "Rewords the insight cards on Articles, the Library and the admin home. The sentences work without it; every number is checked against the facts.",
+    where: "articles · library · home",
     readersSee: false,
-    usageLabel: "Library brief",
+    usageLabel: "Insight wording",
   },
   companion: {
     title: "Reading companion",
@@ -71,7 +72,7 @@ export function formatCost(usd: number): string {
 }
 
 export function monthName(date: Date): string {
-  return date.toLocaleString("en", { month: "long", timeZone: "UTC" });
+  return monthNameOf(date.getUTCMonth() + 1);
 }
 
 /** What the connection test tells the owner when it fails: the server's own sentence when it sent one, else the likely cause by status. */
@@ -108,3 +109,6 @@ export function parseWholeIn(text: string, min: number, max: number): number | n
   const value = Number(trimmed);
   return value >= min && value <= max ? value : null;
 }
+
+/** The most reference searches a day the server accepts. */
+export const MAX_REFERENCE_SEARCHES_PER_DAY = 200;

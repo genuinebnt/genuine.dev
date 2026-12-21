@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { fieldProps } from "@/lib/fieldKinds";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
+import BulkEditWithAi from "../admin/editAi/BulkEditWithAi";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { adminMetadata } from "../../lib/metadata";
 import {
@@ -21,6 +23,9 @@ import { FoundReferences } from "./FoundReferences";
 import { SuggestedReferences } from "./SuggestedReferences";
 import { toList } from "../../lib/editor/formState";
 import { blockAtLine } from "../../lib/editor/blockLines";
+import { draftBlockTexts } from "../../lib/editor/referenceTies";
+import { ReferenceTie } from "./ReferenceTie";
+import { ReferenceHealth } from "./ReferenceHealth";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
@@ -38,6 +43,7 @@ const Arrow = ({ down }: { down?: boolean }) => (
 export function ReferencesFold({ session }: { session: EditorSession }) {
   const { fields, setField, docs } = session;
   const rows = fields.references;
+  const [aiOpen, setAiOpen] = useState(false);
 
   const knownAuthors = useMemo(() => {
     const authors = new Set<string>();
@@ -54,15 +60,39 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
     [editor, renderer, markdown],
   );
 
+  // The draft's text is read again as it is edited (not on every key), so a row can say when its sentence is gone.
+  const anyTied = rows.some((row) => row.cite);
+  const [blocks, setBlocks] = useState<string[]>(() => draftBlockTexts(editor.state.doc));
+  useEffect(() => {
+    if (!anyTied) return;
+    let timer: number | undefined;
+    const read = () => setBlocks(draftBlockTexts(editor.state.doc));
+    const soon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(read, 400);
+    };
+    read();
+    editor.on("update", soon);
+    return () => {
+      window.clearTimeout(timer);
+      editor.off("update", soon);
+    };
+  }, [editor, anyTied]);
+
   const change = (key: string, patch: Partial<ReferenceDraft>) =>
     setField("references", rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const saved = referencesFromDrafts(rows).length;
+  const acceptIntoDraft = async (saves: { id: string; changes: Record<string, string> }[]) => {
+    const byKey = new Map(saves.map((save) => [save.id, save.changes]));
+    setField("references", rows.map((row) => ({ ...row, ...byKey.get(row.key) })));
+  };
 
   return (
     <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
       <div className="k-fld">
         <FoundReferences markdown={markdown} rows={rows} paragraphAt={paragraphAt} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
-        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} onAdd={(draft) => setField("references", [...rows, draft])} />
+        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
+        <ReferenceHealth rows={rows} blocks={blocks} onChange={(next) => setField("references", next)} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
           return (
@@ -84,8 +114,8 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                   ×
                 </button>
               </div>
-              <input className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
-              <input
+              <input {...fieldProps("text")} className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />
+              <input {...fieldProps("url")}
                 className="k-inp mono"
                 placeholder="https://"
                 aria-label={`Reference ${index + 1} address`}
@@ -103,11 +133,26 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                 onChange={(author) => change(row.key, { author })}
                 items={knownAuthors}
               />
-              <input className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              <input {...fieldProps("text")} className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
+              <ReferenceTie editor={editor} blocks={blocks} cite={row.cite} onChange={(cite) => change(row.key, { cite })} />
               {problem && <span className="k-help err">{problem}: this one is not saved yet.</span>}
             </div>
           );
         })}
+        {rows.length > 0 && (
+          <button type="button" className="k-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+            ✦ Edit all with AI
+          </button>
+        )}
+        {aiOpen && rows.length > 0 && (
+          <BulkEditWithAi
+            kind="reference"
+            toDraft
+            items={rows.map((row, index) => ({ id: row.key, label: row.title.trim() || `Reference ${index + 1}`, values: { title: row.title, author: row.author, note: row.note } }))}
+            onSave={acceptIntoDraft}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         {rows.length < REFERENCE_LIMITS.count && (
           <button type="button" className="k-btn" onClick={() => setField("references", [...rows, blankReference()])}>
             Add a reference

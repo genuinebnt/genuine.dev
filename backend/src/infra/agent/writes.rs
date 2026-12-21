@@ -7,6 +7,7 @@ use serde_json::Value;
 use super::admin_pack::{AdminDispatch, fit};
 use super::docs_pack::{failed, invalid};
 use super::records::Request;
+use super::undo::Reversal;
 
 /// Sends `request` as the owner on behalf of this run. `what` finishes "… failed with status N" ("adding the note");
 /// `missing` is said when the route finds nothing at that address.
@@ -78,4 +79,57 @@ pub fn asks_words(without_card: bool) -> &'static str {
     } else {
         "The owner sees it and must allow it."
     }
+}
+
+/// What a route is told so that its own transaction writes the journal row beside the change: this change was `tool`'s, to
+/// `target`, going from `before` to `after`, and its row is to have `id` (so the tool can name it without waiting for an answer).
+pub(super) fn made_note(
+    id: uuid::Uuid,
+    tool: &str,
+    target: (&str, &str),
+    before: &Value,
+    after: &Value,
+) -> Value {
+    serde_json::json!({ "made": {
+        "id": id,
+        "tool": tool,
+        "target_kind": target.0,
+        "target_id": target.1,
+        "before": before,
+        "after": after,
+    } })
+}
+
+/// `request` with `note` in its body, for a route that takes a journal note (`api::journal_note`).
+pub(super) fn with_note(mut request: Request, note: Value) -> Request {
+    if let Some(fields) = request.body.as_mut().and_then(Value::as_object_mut) {
+        fields.insert("note".to_owned(), note);
+    }
+    request
+}
+
+/// Puts a journaled change back by sending the route the request that undoes it, with a note that makes the route take the
+/// change back and write its inverse row in the same transaction. `failure` finishes "… could not be put back (N)".
+pub(super) async fn take_back(
+    dispatch: &dyn AdminDispatch,
+    entry: &super::journal::Entry,
+    key: Option<&str>,
+    request: Request,
+    failure: &str,
+) -> Result<Reversal, ToolError> {
+    let request = with_note(
+        request,
+        serde_json::json!({ "undo": { "entry": entry.id, "key": key } }),
+    );
+    // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
+    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
+    let (status, _) = dispatch
+        .write(request.verb, request.uri, request.body, run)
+        .await
+        .map_err(failed)?;
+    Ok(if (200..300).contains(&status) {
+        Reversal::Noted
+    } else {
+        Reversal::Refused(format!("{failure} ({status}). Nothing was changed"))
+    })
 }

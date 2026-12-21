@@ -2,14 +2,19 @@
 
 mod admin;
 mod agent;
+mod agent_workflows;
+pub mod journal_note;
 pub use agent::resume_unfinished;
+pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_guest;
 mod ai;
 mod analytics;
 mod analytics_live;
 pub mod auth;
+mod calendar_feed;
 mod changes;
+mod claims;
 mod content;
 mod content_backup;
 mod deploy;
@@ -24,11 +29,13 @@ mod guestbook;
 mod health;
 mod ideas;
 mod import;
+mod insights;
 mod library;
 mod navigation;
 mod newsletter;
 mod notifications;
 mod ops;
+mod passkeys;
 mod pins;
 mod popular;
 mod profile;
@@ -44,9 +51,11 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+pub mod sessions;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
+mod site_health;
 pub(crate) mod site_notice;
 mod state;
 mod status;
@@ -69,7 +78,9 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
+use crate::domain::time_settings::TimeSettings;
 use crate::domain::writing_defaults::WritingDefaults;
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
@@ -101,6 +112,7 @@ fn api_routes() -> Router<AppState> {
         .route("/theme", get(theme::get))
         .route("/topics", get(topics::list))
         .route("/tags/aliases", get(topics::tag_aliases))
+        .route("/tags/descriptions", get(topics::tag_descriptions))
         .route("/redirects", get(redirects::list_public))
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
@@ -110,6 +122,7 @@ fn api_routes() -> Router<AppState> {
         .route("/analytics-rules", get(site_blob::get::<AnalyticsRules>))
         .route("/site-notice", get(site_notice::current))
         .route("/feed-settings", get(site_blob::get::<FeedSettings>))
+        .route("/time-settings", get(site_blob::get::<TimeSettings>))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/status/history", get(status::history))
@@ -143,11 +156,21 @@ fn api_routes() -> Router<AppState> {
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route("/posts/{slug}/github", get(publish::post_links))
+        .route("/posts/{slug}/markdown", get(content::get_post_markdown))
         .route("/til", get(content::list_til))
         .route("/til/{slug}", get(content::get_doc))
         .route(
             "/posts/{slug}/comments",
             get(content::list_comments).post(content::create_comment),
+        )
+        .route("/comments/preview", post(content::preview_comment))
+        .route(
+            "/comments/alerts/{token}/confirm",
+            post(content::confirm_comment_alert),
+        )
+        .route(
+            "/comments/alerts/{token}/stop",
+            post(content::stop_comment_alert),
         )
         .route(
             "/posts/{slug}/reactions",
@@ -192,6 +215,20 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/security/csp", get(security::csp_violations))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
+        .route("/auth/renew", post(auth::renew))
+        .route("/auth/passkey/options", post(passkeys::sign_in_options))
+        .route("/auth/passkey", post(passkeys::sign_in))
+        .route(
+            "/admin/passkeys",
+            get(passkeys::list).post(passkeys::register),
+        )
+        .route(
+            "/admin/passkeys/options",
+            post(passkeys::registration_options),
+        )
+        .route("/admin/passkeys/{id}", delete(passkeys::remove))
+        .route("/admin/sessions", get(sessions::list))
+        .route("/admin/sessions/{id}", delete(sessions::end))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
@@ -224,6 +261,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
+        .route("/admin/ai/visual", post(ai::visual_layouts))
+        .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(
@@ -233,7 +272,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/usage", get(ai::usage))
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
-        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/admin/library/discussions", get(library::discussions))
@@ -243,7 +281,11 @@ fn api_routes() -> Router<AppState> {
             put(library::change_lifecycle),
         )
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
+        .route("/admin/calendar/feed", get(calendar_feed::current_link))
+        .route("/admin/calendar/feed/token", post(calendar_feed::new_link))
+        .route("/calendar/{file}", get(calendar_feed::feed))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
+        .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route(
             "/admin/docs/{slug}/related",
@@ -288,6 +330,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/theme", put(theme::put))
         .route("/admin/topics", put(topics::replace_all))
         .route("/admin/tags", get(topics::overview))
+        .route("/admin/tags/description", put(topics::put_tag_description))
         .route("/admin/tags/preview", post(topics::preview))
         .route("/admin/tags/apply", post(topics::apply))
         .route("/admin/tags/restore", post(topics::restore))
@@ -302,6 +345,11 @@ fn api_routes() -> Router<AppState> {
             get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
+        .route("/admin/insights", get(insights::list))
+        .route("/admin/insights/refresh", post(insights::refresh))
+        .route("/admin/insights/prefs", get(insights::prefs))
+        .route("/admin/insights/prefs/{detector}", put(insights::set_pref))
+        .route("/admin/insights/{key}/state", post(insights::change_state))
         .route("/admin/suggestions", get(suggestions::list))
         .route("/admin/pins", get(pins::list).post(pins::create))
         .route("/admin/pins/{id}", delete(pins::remove))
@@ -330,6 +378,7 @@ fn api_routes() -> Router<AppState> {
             put(site_blob::put::<AnalyticsRules>),
         )
         .route("/admin/feed-settings", put(site_blob::put::<FeedSettings>))
+        .route("/admin/time-settings", put(site_blob::put::<TimeSettings>))
         .route(
             "/admin/writing-defaults",
             get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
@@ -403,6 +452,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}/changes/restore", post(changes::restore))
         .route("/admin/guestbook", get(guestbook::list_for_owner))
         .route("/admin/guestbook/{id}/approve", post(guestbook::approve))
+        .route("/admin/guestbook/{id}/reply", put(guestbook::reply))
         .route(
             "/admin/guestbook/{id}/unapprove",
             post(guestbook::unapprove),
@@ -432,9 +482,16 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        .route("/admin/site-health", get(site_health::board))
+        .route(
+            "/admin/site-health/settings",
+            put(site_blob::put::<SiteHealthSettings>),
+        )
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))
+        .route("/admin/references/health", post(references::health))
+        .route("/admin/claims/verify", post(claims::verify))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(
@@ -453,6 +510,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/comments/restore", post(admin::restore_comment))
+        .route("/admin/comments/{id}/approve", post(admin::approve_comment))
+        .route("/admin/comments/{id}/reply", post(admin::reply_to_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route(
             "/admin/analytics/posts/{slug}",
@@ -495,5 +554,6 @@ fn api_routes() -> Router<AppState> {
             post(newsletter::set_topics),
         )
         .merge(agent::routes())
+        .merge(agent_workflows::routes())
         .merge(agent_guest::routes())
 }

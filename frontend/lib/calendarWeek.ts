@@ -4,6 +4,7 @@
  */
 import type { PublishingSlot } from "./admin/types";
 import { localSlot, parseDayKey } from "./publishingCalendar";
+import { formatWallTime, weekColumn } from "./dates";
 
 export const FIRST_HOUR = 7;
 /** The last hour that is drawn; the column ends at the end of it. */
@@ -46,22 +47,22 @@ export function timeOnDayAt(key: string, minutes: number): string {
 }
 
 export function clock(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  return formatWallTime(Math.floor(minutes / 60), minutes % 60);
 }
 
 export type SlotBand = { column: number; hour: number; lift: number };
 
-/** The best slots in local time: `column` 0 is Monday. */
+/** The best slots in local time: `column` 0 is the first day of the owner's week. */
 export function slotBands(slots: PublishingSlot[]): SlotBand[] {
   return slots
     .map(localSlot)
-    .map((local, index) => ({ column: local.weekday - 1, hour: local.hour, lift: slots[index].lift_percent }))
+    .map((local, index) => ({ column: weekColumn(local.weekday % 7), hour: local.hour, lift: slots[index].lift_percent }))
     .filter((band) => band.hour >= FIRST_HOUR && band.hour <= LAST_HOUR);
 }
 
 /** How much better than usual a post at this time on this day does, when it lands in a best-slot hour. */
 export function liftAt(key: string, minutes: number, slots: PublishingSlot[]): number | null {
-  const weekday = (parseDayKey(key).getDay() || 7) - 1;
+  const weekday = weekColumn(parseDayKey(key).getDay());
   const hour = Math.floor(minutes / 60);
   return slotBands(slots).find((band) => band.column === weekday && band.hour === hour)?.lift ?? null;
 }

@@ -3,9 +3,10 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { CalendarDay, CalendarWeek, DayEvent } from "../../../../lib/publishingCalendar";
 import { topicColor } from "../../../../lib/topic";
-import { KIND_COLOR, KIND_LABEL, pad, type Dragged } from "./constants";
+import { KIND_COLOR, KIND_LABEL, type Dragged } from "./constants";
+import { formatTime, weekOrder, weekdayName } from "../../../../lib/dates";
 
-const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const weekdayHeads = () => weekOrder().map((weekday) => weekdayName(weekday).toUpperCase());
 
 const KIND_CLASS: Record<DayEvent["kind"], string> = {
   published: " has pub",
@@ -16,13 +17,14 @@ const KIND_CLASS: Record<DayEvent["kind"], string> = {
 };
 
 /**
- * The month grid (docs/redesign Calendar): six Monday-first weeks. It is one roving-focus grid (M332):
+ * The month grid (docs/redesign Calendar): six weeks from the owner's first day of the week. It is one roving-focus grid (M332):
  * Tab enters on the picked day, the arrow keys move between days, and Page Up and Page Down change month.
  */
 export default function MonthGrid({
   label,
   weeks,
   dropHint,
+  digest,
   checks,
   onHover,
   onLeave,
@@ -42,6 +44,8 @@ export default function MonthGrid({
   weeks: CalendarWeek[];
   /** What dropping on the highlighted day would do (its time and lift), shown on that day. */
   dropHint: string | null;
+  /** The days the newsletter digest goes out (M330), by day, with the send time. */
+  digest: Map<string, string>;
   /** What a scheduled post still lacks before it goes out (M334). */
   checks: (slug: string) => unknown[];
   /** The pointer rests on a day's post (M333); `onLeave` when it goes. */
@@ -91,7 +95,7 @@ export default function MonthGrid({
     <div ref={gridRef} className="c-grid" role="grid" aria-label={label} onKeyDown={onKeyDown}>
       <div className="c-row">
         <span />
-        {WEEKDAYS.map((d) => (
+        {weekdayHeads().map((d) => (
           <span key={d} className="c-dh">
             {d}
           </span>
@@ -113,6 +117,7 @@ export default function MonthGrid({
               selected={day.key === selected}
               dropTarget={day.key === dropTarget}
               dropHint={day.key === dropTarget ? dropHint : null}
+              digest={digest.get(day.key) ?? null}
               draggingSlug={draggingSlug}
               draggingIdea={draggingIdea}
               faded={topic !== null && !!day.events[0] && day.events[0].kind !== "slot" && day.events[0].topic !== topic}
@@ -137,6 +142,7 @@ function DayCell({
   selected,
   dropTarget,
   dropHint,
+  digest,
   draggingSlug,
   draggingIdea,
   faded,
@@ -153,6 +159,7 @@ function DayCell({
   selected: boolean;
   dropTarget: boolean;
   dropHint: string | null;
+  digest: string | null;
   draggingSlug: string | undefined;
   draggingIdea: string | null;
   faded: boolean;
@@ -213,7 +220,7 @@ function DayCell({
         <span>{day.date.getDate()}</span>
         {time && (
           <em className="pin">
-            ◷ {pad(time.getHours())}:{pad(time.getMinutes())}
+            ◷ {formatTime(time, { local: true })}{event?.notify ? " ✉" : ""}
           </em>
         )}
       </span>
@@ -229,7 +236,17 @@ function DayCell({
           {event.topic}
         </span>
       )}
+      {digest && <span className="c-mail">✉ Digest {formatTime(digest, { local: true })}</span>}
       {missing > 0 && event?.kind === "scheduled" && <span className="c-chk">⚠ {missing} to fix</span>}
+      <span className="c-dots" aria-hidden="true">
+        {day.events
+          .filter((e) => e.kind !== "slot")
+          .slice(0, 3)
+          .map((e, i) => (
+            <i key={i} className={e.kind} />
+          ))}
+        {digest && <i className="mail" />}
+      </span>
       {dropHint && <span className="c-drophint">{dropHint}</span>}
       {day.events.length > 1 && <span className="flag">+{day.events.length - 1} more</span>}
       {showQuiet && (

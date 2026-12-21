@@ -4,6 +4,347 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Session guard on every admin page, editor selection bar on the shared menu (board 33 M355, M346)
+- M355: the "Signed in for N more minutes · Stay signed in" strip and the "Sign in again" sheet were only in the editor. They now cover every admin page (`components/admin/session/AdminSessionGuard.tsx`, mounted in `app/admin/layout.tsx`, not on the editor routes, which keep theirs): a strip under the header five minutes before the token ends, and a sheet over the page when it has ended or a request came back 401, so a half-filled form or an unsaved Settings change is still there after signing in. `authed` announces a 401 with an `auth-refused` window event; `useSessionGuard` moved to `components/admin/session/` and listens for it. The strip and sheet are one pair of components (`SessionParts.tsx`) used by both guards.
+- M346: the editor's selection bar (visual and Markdown view) is now the shared `SelectionMenu`: Ask ✦ and Link in the bar, in the same order as the reader, and everything only the editor does (the four rewrites, Suggest, Ask about this, Make block, Tools, and for code Explain, Add comments, Add a test, Tighten, Convert, Fix this error) behind "⋯". A choice from "⋯" closes the list. Image, table and directive selections keep their own block actions.
+## 2026-12-21 — Board 42: small parts, options for the left cards, status filter, stats, topic marker, links, search topics and seen marks (owner ask, not built)
+- `docs/redesign/Refresh42-Small-parts.dc.html` draws Today (the real classes) next to up to three options, desktop and phone where the part appears: the left panel card without its 3 px bar (pips, ring or plain; Library status split; Settings values), the Library status filter with counts, a single stat strip, one tinted topic pill, ghost "Open" buttons plus a rule that "Open", "all" and "+N more" only show when there is something behind them, a topic row in the search palette that lists only topics with hits, and one glyph set for new, started, read and updated. Nothing is built until the owner picks one per section (M446–M453, R50).
+
+## 2026-12-21 — Heatmap weeks filter the Articles list, tablet topic chips, code popup closes with a motion, Library filter bar aligned
+- Articles (desktop): each week of the Publishing activity heatmap (the bottom panel, under the Insights panel's old slot) is a button. Picking it sets `?week=<Monday>`, filters the list to that Monday–Sunday, scrolls the list into view and says so in the caption ("1 Dec – 7 Dec · showing 3 of 28 · clear") and in a "Week of …" filter chip. Cells take the colour of their day's topic. `week` is validated as a real day in `parseWritingQuery`; empty weeks are disabled.
+- Articles at 701–900px: the rail's tall topic and series cards are replaced by one row of topic chips with counts under the filter field (board 4, M40); above and below that range the rail is unchanged.
+- Code project popup (reader and editor): closing now shrinks the popup back into the block's place (`lib/codeProject/popup.ts` `moveFrom`, replacing `growFrom`), keeping it above the dim until it lands, while the dim fades out. On a phone the reader popup's header is one row as the board draws it: collapse as an icon, title, Run, find, view, copy, zip.
+- Library filter bar: two aligned rows (search and status chips; Changed since, Refresh, sort, List/Board), every control 34px. The "Changed since" label no longer floats above its field (`.dtf.compact .dtf-label` is centred).
+## 2026-12-21 — Board 41: options for Home's Most read, Series, Topics and the insight card actions (lane A, owner ask, not built)
+- `docs/redesign/Refresh41-Home-lower-redesign.dc.html` draws three directions each, desktop and phone, in the same place Home has the sections today: Most read (lead and two, leaderboard, big numerals), Series (track, cover shelf, continue first), Topics (tabs and panel, proportional tiles, index) and the agent insight card actions (button and icons, footer bar, button and overflow menu). Nothing is built until the owner picks one per row; plan items M437 to M445.
+
+## 2026-12-21 — Smart quotes, spellcheck language and Slow motion ×5 (board 27 M213, board 29 M173/M206)
+- Settings → Writing defaults: **Smart quotes** (straight quotes become curly as you type; `components/editor/extensions/smartQuotes.ts`, code blocks keep straight ones) and **Spellcheck language** (Off, English US/UK/India, Deutsch, Français, Español). Both are fields on the `writing_defaults` blob with serde defaults, so a blob saved before them reads as off. The editor reads them when it opens: the browser spellchecks only in the chosen `lang`, and stays off by default as before.
+- Appearance popover → Comfort: **Slow motion ×5** (per browser, `data-slow-motion` on `<html>`, before first paint) sets `--motion-scale: 5`, so every token-driven motion runs five times as long for review. It beats Calm.
+## 2026-12-21 — One finished medal everywhere, with the count and a tick taking turns
+- New `ui/FinishedMedal` (+ `styles/_medal.scss`): the series completion card's ring, moved out of `_series.scss`, with "n/n" and a drawn tick that morph into each other and back on a 6 s loop (paused off screen by `useLoopPause`, scaled by `--motion-scale`; under Reduce motion the ring stops and the tick stays up).
+- The end-of-post "Finished · n min" moment (M72) now uses the same medal (small, "1/1") instead of its own ring and check, so the two finished states cannot drift; its old `fm-ring`/`fm-check` styles are deleted.
+## 2026-12-21 — Refresh lane F: comment tiles (board 31, M246–M250)
+- Replies one level deep: a reply to a reply lands under the thread's root. Migration `0104_comment_threads.sql` is additive (`parent_id`, `held`, `by_owner`, reply-alert columns).
+- Comments are Markdown with a Write/Preview tab. `render_comment` in the render crate escapes raw HTML, drops images and directives, marks links `nofollow ugc` and highlights fenced code like a post (ADR-194).
+- New comments wait for the owner (Settings → Comments, "New comments wait for my approval", on by default). The reader sees "Thanks. It shows once I've read it."; the owner sees a "waiting" cell in the bell's queue and Approve and Reply on `/admin/comments`.
+- Optional "Email me when someone replies": double opt-in confirm mail, a reply mail per confirmed follower, and `/comments/confirm/{token}` and `/comments/stop/{token}` pages (stop erases the address).
+- Loading skeleton and an empty state with "Write a comment". The block is still behind `NATIVE_COMMENTS_ON` in `PostPage.tsx` (comments are off until Discussions or this returns); flip it to show them.
+
+## 2026-12-21 — Code project popup on a phone: Code | Files | Steps (board CodebaseExpand §4)
+- Under 860px the Expand popup is the whole window and shows one part at a time, picked in a segmented bar under the header: **Code**, **Files** (the explorer with 44px rows) and **Steps** (the walkthrough list in the reader, the steps editor in the editor popup). Opening a file, or tapping a step in the reader's list, goes back to Code. The editor's button reads **Done** there. The renderer emits the bar (`cp-pseg`, only when the project has files and steps to switch between), `RENDERER_VERSION` 16; the pane is reader state (`pane`, `setPane`).
+- Fixed a phone bug in the editor's code area: touch screens force 16px text areas (iOS zoom), but the highlighted layer and gutter behind the text area kept the code size, so every line showed twice. The code area now uses 16px on touch for all three.
+- The editor popup dims the page with its own shadow instead of the page-level scrim, because the editor's panels make stacking contexts that put the scrim over the popup on a phone.
+
+## 2026-12-21 — Code project Expand popup (editing) (board CodebaseExpand §3)
+- The block's form has an Expand button (⌘⇧E in the form, Esc from anywhere collapses): the same block drawn as a popup the page minus 20px, with the explorer, tabs and code as before and a 340px panel on the right that edits the walkthrough: the step list (drag or Alt+arrows to reorder), the picked step's file, lines and narration, ↑ ↓, Remove, a new **Use selected lines** that points the step at the lines selected in the code, **+ Step from lines**, the entry file, how much of the 64 KB / 24 files the project uses, and Checks with their Fix. It is one document and one undo history with the inline form: there is no Save or Cancel.
+- The Block tab for a project no longer repeats those fields; it keeps one **Open project editor** line (`CodebaseInspector`), and the panel moved to `StepsEditor.tsx`. The grow-from-the-block animation is shared with the reader (`lib/codeProject/popup.ts`); the page keeps the block's room behind the popup.
+
+## 2026-12-21 — Code project Expand popup (viewing), replaces Present (board CodebaseExpand §2)
+- New Expand button right after Run on every code project block (⌘⇧E toggles, Esc or a click on the scrim collapses). It opens the block as a popup the page minus 20px: file explorer and code on the left, the whole walkthrough on the right (Back/Next/Play, step ticks, every step's text with the current one open and kept in view; clicking a step goes there). The popup grows out of the block's place with a 300ms time-based animation (fade under reduced motion) and the page keeps the block's room behind it.
+- Deleted the old Present view: `present` state and `setPresent` became `expanded` and `setExpanded`, the browser-fullscreen request, `.cp-present`, `.cp-pwhere` and `.cp.present` styles are gone. Project search now works inside the popup because the explorer stays. Under 860px the popup is the whole window with the walkthrough under the code (the phone sheet is a later step). `RENDERER_VERSION` 15.
+
+## 2026-12-21 — Code project explorer: tree with chevrons, folder and file-type icons (board CodebaseExpand section 5)
+- Reader, editor form and inspector file lists draw the same explorer rows: a rotating chevron on folders, folder icons (open/closed), a file-type icon per extension tinted in the language colour, and 1px indent guides. Rows no longer carry a text label such as `rs`; `codebase.rs` and `lib/codeProject/tree.ts` now emit an icon key (`iconKey`), and `RENDERER_VERSION` is 14 so stored posts re-render.
+- Icons come from Devicon (MIT) through `frontend/scripts/gen-file-icons.mjs`, which writes `styles/_file-icons.scss` as CSS masks (no runtime request, no raw colours); markdown, SQL, config, make and lock icons are drawn by hand. Re-run the script after bumping the package.
+
+## 2026-12-21 — Ask answers with room to open, built (board 39, M417–M436, ADR-193)
+- Every reader and owner Ask card (Ask this post, Ask this series, Make me a path, the reading pill's ask, Ask your analytics, the ✦ corner on an item) now keeps one size: the question, a two-line plain-text preview with a fade, a mono meta line and one Open button (`components/ai/AnswerSlot.tsx`). An answer short enough to fit stays whole with an "Ask a follow-up" link. Open is live from the first token and the panel never opens by itself.
+- Open shows the answer in the assistant dock for the owner (Analytics now answers through an agent thread, so `POST /admin/analytics/ask` returns `{answer, thread}`), and in a new answer panel (`components/ai/AnswerDrawer.tsx`, store `lib/ai/answerPanel.ts`, mounted once in the root layout) for readers and for the owner when the assistant is off: docked from 1400 px, over the page edge with a shadow below that, a bottom sheet on a phone with Back, drag and scrim.
+- One renderer for every AI reply (`components/ai/RichAnswer.tsx`, replaces `AnswerBody` and the reader's plain-text `AnswerView`): Markdown, `:::` directives and highlighted code, also in the editor's AI tab. A reader's reply links only to this post's sections and this site's posts (`answerHtml(…, "site")`); an unclosed `:::` block waits as plain lines while streaming (`lib/ai/answerText.ts`).
+- Previews strip markup: code becomes a chip with its language and length, a callout its kind, a table the word table (`lib/ai/answerPreview.ts`).
+- Both assistants are taught the format: a new `answer-format` system segment in `domains/assistant/domain.json`; a test renders the callout example in the prompt so it cannot drift from the renderer.
+- Deleted `AnswerBody`, `AnswerView` and the `.cmp-answer`, `.cmp-text`, `.cmp-cite`, `.ax-answer` styles.
+
+## 2026-12-21 — Board 39: Ask answers with room to open (M417–M436)
+- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. The owner approved it; the board gains a rich-replies section (Markdown, highlighted code, `:::` directives in every AI reply, light and dark, M432–M436), drops the allowance pill (the API reports no count) and matches the dock's overlay rule below 1400 px.
+
+## 2026-12-21 — Board CodebaseExpand.dc.html: Expand popup, explorer tree with icons (proposal)
+- New board `docs/redesign/CodebaseExpand.dc.html`: an Expand button on every code project block (reader and editor) opening a full-size popup, a project editor with the step text written beside the code (replaces the inspector's Block tab for projects and today's Present view), a tree explorer with indent guides, folder icons and file-type icons, the steady player, and the phone sheet (Code / Files / Steps). Proposal only: nothing is built until the owner keeps or changes it.
+
+## 2026-12-21 — Code project block: edit-mode fixes (owner's screenshots)
+- The block's form keeps the explorer beside the code down to a 480px block (a 176px column from 640px); only a phone-width block stacks it, at most 160px tall. It used to stack at 640px and the code got a few lines. The reader's phone rules (single column, explorer hidden) are overridden in `_editor.scss`, since editing has no files sheet.
+- The pink bands over the code were the browser painting the code area's text as selected when the block is selected as a whole (a node selection puts it inside the page's selection range). An unfocused code area now paints no selection.
+- Step chips: the label and "+ Step" stay put, only the chips scroll, with a fade at the edges and the picked chip scrolled into view; a chip's text is cut by CSS (ellipsis), not at 18 characters. The header's Commands, Replace and Delete sit in one group.
+- Unselected, the block's own buttons (Back, Next, Play, Restart, ticks, files, tabs) work in place in the editor (`Rendered interactive`); a click on anything else still selects the block into the form. Before, every click on the preview only selected it.
+- The narration box keeps one height for the whole walkthrough, in the editor and on published posts: activation lays each step's text and "where" line over the visible one, hidden, in one grid cell (`reserveSpaceFor`, `.cp-say-stack`), so Back, Next and Play no longer move when a step has more text. The Play button keeps its width when it says Pause.
+
+## 2026-12-21 — Time and dates (lane F, board 27 M209)
+- One module writes every date and time (`frontend/lib/dates.ts`): `formatDay`, `formatTime`, `formatDateTime`, `formatWeekday`, `formatMonth`, `formatWallTime`, plus `weekOrder`/`weekColumn` for the first day of the week. About 75 places that each had their own `Intl.DateTimeFormat` or `toLocaleDateString` now ask it; days read "20 Dec 2026" or "2026-12-20", times on the 24-hour or 12-hour clock.
+- Settings → Time and dates: time zone, how a day is written, clock, first day of the week (Monday, Sunday or Saturday), with a preview that runs the real formatter on the unsaved choice, Reset, and an entry in Settings history. Blob `time_settings` (no migration), public `GET /time-settings`, owner `PUT /admin/time-settings`.
+- The root layout reads the blob and hands it to the server's and the browser's copy of the formatter before anything renders a date (`TimeSettingsBoot`), so server and browser write the same text.
+- First day of the week reaches the date picker, the publishing Calendar (month, week, year), the best-slot bands, the phone Library's "This week" card and the Calendar's day names. Statistics heatmaps stay Monday first.
+- Dates that used to read "Oct 29" now read "29 Oct" (the owner's board style); tests that pinned the old text are updated.
+- Known: the Calendar groups days by the browser's zone whatever the zone setting says; the header clock is the visitor's own time.
+
+## 2026-12-21 — Newsletter card only when it fits (board 40, M427–M431)
+- New board `docs/redesign/Refresh40-Newsletter-card.dc.html` (desktop and phone, light and dark): who sees the card, when it appears, and the card with the grey "Each email: …" box folded into its paragraph.
+- The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
+- New `lib/subscribePrompt.ts` (tested): "Not now" hides the card for 30 days instead of for ever; a sign-up, a confirmation link opened in this browser or an "already subscribed" answer hides it for good; the unsubscribe page clears the answer. The old plain `"hidden"` value is ignored, so a reader who tapped Not now before is asked once more after finishing a post.
+- Removed the `.nlp-pv` preview box (M88) and its style; the series line "Next up: …" now sits in the paragraph.
+
+## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
+- New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).
+- A `SourceReader` port (`app/ports.rs`; the model is the shared `TextModel` port, metered by `infra/ai/model.rs`) with `app/claim_check.rs`: rules first, then a separate verifier model call only when the rules cannot decide; its quote must appear on the page or the answer is dropped. Tested with fakes (7 tests); no model key exists in the sandbox, so the live model path is untested.
+- `render::claims` claims carry a stable `id`; `plain_text` added. `linkcheck` gained `fetch_readable`; `infra/page_text.rs` turns HTML into readable text.
+- Editor: a "Check claims" card (AI tab) lists claims worst first, checks the cited pages one by one with Stop, and offers "Add the source as a reference" (the claim sentence becomes the reference's cite quote). Checks shows a note for each contradicted or unsupported claim. Board section 8's action row updated.
+- Not built: the per-post claim index and contradiction judge (P4 W5), and all of W4 (run every block of a draft).
+
+## 2026-12-21 — Title and hook lab, TL;DR and the share preview (lane F, AGENT-PLAN §64.3, W6)
+- Title and hook lab: five titles and five openings from the draft; each length is measured in the browser (`lib/editor/titleLab.ts`), a title over 60 or an opening over 155 characters shows what a result would cut, and the search result for the picked title is drawn. "Use" fills the Title (and the Share title when ticked); the slug follows only while it is empty or still what the old title made, and only on a draft. "Add as the first paragraph" inserts the opening at once (⌘Z undoes it).
+- TL;DR: the post in one line (becomes the summary, held to the 160-character limit) and in three (a callout at the top), written only from the post.
+- The AI tab's chips come from the registry (`chip: true`); the "Suggest 3 titles" and "Write the summary" chips and the `titles` card are deleted, the lab and TL;DR replace them.
+- The Metadata card ends in a share preview (link card from the share title or title, summary and cover, measured and cut as shown) with "Write a share title" and "Open the title lab".
+- Board `EditorAssist.dc.html`: the title lab section gains a TL;DR card; the opening is inserted directly rather than through a block diff.
+
+## 2026-12-21 — Refresh lane F, part 22: the deploy log follows until you scroll up (board 31: M258)
+
+- Settings → Deploy: the log keeps following new lines until you scroll up, then stops and shows "Jump to latest ↓" (it used to snap back to the end on every line). Deploy's confirm dialog, Backup's and Publish's Test action and Security's audit list already used the shared parts; this was the part that did not.
+
+## 2026-12-21 — Select anything, part 6: the phone sheet for every kind (AGENT-PLAN §64.1 S10)
+- The phone's "Ask about this" sheet lists the actions for what is selected (words, code, an image, a table, a directive block) as 48 px rows, with ›-rows for the ones that need a choice (Convert, Sort, Add a column, Fix this error, Change variant, Turn into).
+- Words on a phone now also get Suggest and Ask about this (in the panel), and the sheet's Ask makes the same block diff as the desktop bar instead of the older composer card.
+- `askAboutSelection` (`components/editor/askAbout.ts`) and `runnerErrorAt` (`blockAssist.ts`) are shared by the desktop bar and the sheet.
+
+## 2026-12-21 — References: health, dead links get a Wayback copy, duplicates merge (R4; lane B; ADR-188)
+- References are now link-checked: `infra::health::page_links` adds a page's `metadata.references` addresses to its body links, for the background run and the Tools health report (a dead reference shows under Broken links and raises the existing notification).
+- `infra::wayback`: the Availability API asked through the hardened fetch (`LinkChecker::fetch_json`, new), only a 200 snapshot on `web.archive.org` accepted; answers kept in `reference_archives` (migration 0101, additive), asked again weekly, 25 per run. Parser table-tested with a fake response; DB test for the stored-copy path.
+- `POST /admin/references/health` (listed in `admin_ops`, T0): each address's state and copy.
+- Health card in the References fold ("References · 3 to look at"): "Wayback has a copy from 2023 · use it" (or "no copy · Remove it"), "Listed twice · Merge them", "Correct it to Paper"; all fine / checking / could not check states. Rules in `lib/referenceHealth.ts` with tests. Checked in a browser against a real backend.
+
+## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
+
+- Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0102 adds `notifications.digest_pending`.
+
+## 2026-12-21 — Home's lower half back to its original layout (lane A, owner revert)
+- Latest, Most read this month, Series, Topics and the year strip are the original sections again: the `k-sech` section heads with their right-hand links, three plain Most read tiles, the Series stage cards (numbered part boxes, caption, progress line, segment bar) and the "Show all N posts" button under Latest. The new Most read cover cards with rank numbers, the new Series card and the `SectionHead` part are deleted with their styles, tile specs and the `compactCount`/`monthName` helpers; `seriesCaption` is back with its test.
+- Kept: the Settings → Home order and default view, the status label in place of the "✓ read" pill, the container-driven post card on a phone, and the article descriptions on the Topics cards. Series cards use the one status label. Phone keeps the tight 24 px section spacing.
+- Boards 1, 2, 3 and 18 carry a note; Board 3 still governs the /series page cards.
+
+## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
+- `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.
+- One shared note type for every route that takes one: `api::journal_note::JournalNote` with `Noted<T>` (the plain body is unchanged) and `resolve`; `POST /admin/docs` now uses it too. The tool picks the row id, so a route that answers 204 still lets the tool name its row.
+- Still two steps with the retry (ADR-168): records, series, settings, drafts made, tags, notes, reviews; each needs its own noted save.
+
+## 2026-12-21 — Packs and agents screen (agent runtime, board 22)
+- **Settings → Packs and agents** (`/admin/settings/packs`, `PacksPanel`, `lib/admin/packs.ts`), read only: every accepted contract as a card (tools with tier and effect, what it needs, memory scopes, the limits it sets), the outside servers with how each stands (ready, not used yet, can't be used, schema changed with the tools that stay off), the agents table (for you or visitors, packs, ceiling, steps), and any extra contract that was refused with why.
+- `GET /api/admin/agent/packs` returns it (`infra/agent/catalogue.rs`, `AgentDomains::catalogue`); connector addresses are cut to scheme and host because the rest can carry a key. `agent_connect::Connectors::conditions` reports the state of each connector without waiting on a connection.
+- Not built: the per-pack on/off switches on the board. Agents list packs across contracts, so switching one off would break the agents that name it; it needs its own design (what an agent does when a pack is off) before it is built.
+
+## 2026-12-21 — Select anything, part 5: the tooltip in the Markdown view (AGENT-PLAN §64.1 S8)
+- Selecting text in the Markdown view shows the same bar (Ask, Rewrite, Shorten, Expand, Fix tone, Suggest) above the lines. The selection is mapped through the codec: exact words inside one paragraph or heading, whole blocks for anything that would cut a fence, a `:::` directive or a list in half; no bar when the codec rewrites a block so it cannot be found in the text.
+- The answer is a word-diff card under the lines (Suggest shows A, B and C), passes the directive linter first, and nothing is written until Accept. Accept inserts into the textarea through the browser, so ⌘Z undoes the whole answer; a range edited since the question marks the card stale.
+- `TextProposalCard` is the shared card, moved out of the code project editor, which now uses it too.
+
+## 2026-12-21 — Editor assist lane D, part 2: Make it visual and the visual pass (AGENT-PLAN §65.4 C2, C3; ADR-187)
+- `POST /admin/ai/visual` (`api/ai/visual.rs`) asks the model for two or three layouts of a section as structured candidates. A layout is shown only if the renderer has nothing to say about it, every directive exists for posts, no card colour or callout tone is invented (`catalogue::choice_problems`), it is not the section itself and no page-only directive is in it; one more round is asked, with the reasons, when fewer than two survive. The model is a scripted closure in the tests.
+- `POST /admin/ai/visual/pass` confirms, for the blocks the editor's own rules picked, at most three places (the rule of three) where a richer block would help, each naming a block that was sent. Both routes are listed in `infra/agent/admin_ops.rs` and `infra/audit.rs`.
+- Make it visual: the Tools tab, the selection tooltip's Tools menu and the registry list "Make it visual" (selection or the section around the caret) and "Make the whole post visual". The card draws every layout live through the WASM renderer as a thumbnail with its name and note, "Preview full width" shows the chosen one at reading size, and the line under them says words kept and whether the accessibility and motion audit passed. "Use layout N" is off until both are clean and writes the layout over the section as one undo step; a draft that changed while the layouts were drawn is not overwritten.
+- Visual pass: one quiet card in Checks. The editor's own rules (`lib/editor/visual.ts`: a list of label-and-text pairs, a paragraph of steps, a paragraph comparing figures) pick the blocks locally; the model confirms; each place is a before-and-after to use, skip or "Never suggest this" (remembered in this browser). A missing diagram and a missing cover are one line each. It does not add a check to the readiness bar, so a suggestion never lowers "ready to publish".
+- Registry: a "Visual" group of three tools (`make-visual`, `make-post-visual`, `visual-pass`) with the new handlers `visual` and `visual-pass`; their `output` is `panel` and their instruction is advice, so the assistant's `editor.run_tool` reads them as advice and the `/ai` menu, which can only draw a composer answer, leaves them out.
+- Each layout is checked against the section it replaces with the meaning check (sentences added and dropped, listed on the card) in place of the inline W1 word diff: a layout replaces whole blocks, and `aiSuggestion`'s rewrite machinery works on inline text only. Applying it is one undo step.
+- `sectionAround` moved from the AI tab into `lib/editor/composeTargets.ts` so the AI tab and Make it visual share one definition of a section.
+
+## 2026-12-21 — Select anything, part 4: image, table and directive actions (AGENT-PLAN §64.1 S5 to S7)
+- Selecting an image shows Alt text, Caption and Describe for a screen reader. Alt text and the description open a card under the image with what is there now, what is proposed, Tweak and Use as alt text (⌘↵); it says plainly that the model reads the file name and the text around the image, not the picture. Caption writes an italic line after the image through the composer card.
+- A selected table shows Summarise, Add a column, Sort ▾ and Turn into ▾. Sort is exact: any column, either way, numbers compared as numbers, empty cells last, the header row kept, one undo step, no model (`sortOrder` in `lib/editor/blockActions.ts`). Add a column asks what it should hold and shows the whole table back as a card that lists any cell it dropped.
+- A selected directive block shows Change variant ▾ (a callout's tone), Turn into ▾ and Fix its arguments. Turn into reuses the conversion catalogue's exact conversions with their preview and falls back to the Make-block list for blocks the catalogue does not convert. Fix its arguments applies the renderer linter's rule fixes first (one undo step) and asks the assistant only for what is left (`planDirectiveFix` in `lib/editor/directiveFix.ts`); its answer is linted again before the card.
+- `components/editor/BlockActions.tsx` holds these bars and menus; the tooltip passes the modes through. `session.imageAssist` is the alt-text state machine, `draftAlt` now shares `imageContext` with it.
+
+## 2026-12-21 — Agent insights, part 2: Library card, admin home strip, Settings switches (AGENT-PLAN §38)
+- The Library's suggestion card (board 23) now reads the engine's `library` surface: stale draft, ready to schedule, missing summary or cover, orphan post, publishing gap. It works with the assistant off. "Not now" dismisses a card for as long as it stays true. `api/ai/brief.rs`, `POST /admin/library/brief` and its client are deleted; `AiFeature::Brief` stays (its key was stored first) and now only governs the model's wording, retitled "Insight wording" in Settings → AI.
+- New detector `ready_draft`: a draft edited in the last 14 days, 600+ words, with a summary.
+- Surfaces are per detector: Articles shows all, the Library shows the writing worklist, the admin home strip (new, `InsightStrip`) shows operations and site health (backup age, AI spend, alt text) and is not drawn when there is nothing to point out.
+- Settings → Insights: one switch per check saved at once, the 30-day acted-on count, and an offer to switch a check off when under a tenth of its cards were acted on. The assistant reads the cards and the checks (`insights.list`, `insights.checks`).
+- Fixed: the route had no `seen` state, so the screen's "shown" call failed with 400 and the acted-on rate never had a denominator; the three cards were also not "one per check first" because `top` re-sorted the choice. Action links point at routes that exist (`/admin`, `/admin/tools`, `/admin/new`).
+- Fixed: a clippy error in a test helper in `api/auth.rs` that was red on master.
+- Board 38 now draws the Library card, the strip and the Settings screen (E, F, G).
+
+## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-185)
+- `docs.replace_text` sends its journal row with the save (`note` on `POST /admin/docs`, only with `x-assistant-run`); `ContentRepository::upsert_noted` writes the document and the row in one transaction, so a change never exists without its row, and a row that cannot be written means the draft is left as it was (the tool answers "failed" and nothing changed).
+- Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.
+- Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
+
+
+## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-190)
+- Tags can have a description (migration 0103 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
+- Readers see it as the lede under the Articles list when it is filtered by that tag (`/writing?tag=`); `GET /tags/descriptions` is public, `PUT /admin/tags/description` is the owner's.
+- `EditKind::Tag` now allows `name` and `description` (backend test: the tag fields and limits).
+- The Calendar's ideas lane has an Edit button per idea: an in-place form for title, topic, target date and note with "Edit with AI" on title and note (no backend change; `PUT /admin/ideas/{id}` already existed).
+- Board: new section "5c. Admin · Edit with AI · surfaces that had no screen" in `docs/redesign/EditorAssist.dc.html` (5c-1 tags, 5c-2 ideas; the digest note and the cover brief are drawn when they are built).
+- Checked in a real browser (model route mocked, real backend and DB): described a tag, described two in bulk, read the sentence on `/writing?tag=`, edited an idea's note and date.
+
+## 2026-12-21 — Edit with AI on admin lists, part 3: many at once (lane C, AGENT-PLAN §65.3 E2)
+- Select rows and give one instruction: `BulkEditWithAi` + `useBulkEdit` make one call per item to `POST /admin/ai/edit-fields` (three at a time, at most 20, on the fast model; the card says "3 calls · fast-model"), show a diff per row, and each row is Accepted or Skipped; "Accept N, save" writes only the ticked rows. A failed row offers Try again; a row the model left alone says "unchanged"; a refused field says why and stays as it is.
+- Wired into Tags (a rename: one preview and one confirm, then each change goes through the existing tag change), Glossary, Redirects, the Ideas lane on the calendar, Settings → Topics (accepted rows go into the draft, kept with the Save bar) and the References fold of the editor (accepted rows go into the draft; "Edit all with AI").
+- The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
+- Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
+- New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
+
+## 2026-12-21 — Refresh lane F, part 20: signed-in devices (board 31: M207; ADR-185)
+
+- Settings → Your account lists the devices signed in as you (browser and system, how it signed in, its network, when it was last seen), marks this one, and ends any other with one click; the ended device stops working at its next request.
+- Every sign-in is now a `sessions` row (migration 0100) and the token carries its id; "Sign out everywhere" ends every row too. An older token joins the list the first time it renews.
+
+## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
+- **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
+- The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
+- Not built yet (still unticked in AGENT-PLAN §45): canvas, dry run, runs calendar on the Calendar, starter library.
+
+## 2026-12-21 — Site health board (admin lane, ADR-184, M354)
+- **M354.** `/admin/health` (Library › Site health): one list of what needs care, each row with its fix button: broken links (Fix), missing alt text (✦ Suggest), series gap (Open), untouched for N months (Review), no cover (Add cover) and no backlinks (Link). A row with one page behind it goes straight to that page; otherwise it opens the pages, each with Ignore. Linked from the Library aside's Site health panel and the Author tools content-health card.
+- Rules are `domain/site_health.rs` (pure, 10 unit tests); `GET /api/admin/site-health` gathers the facts and applies the owner's settings. Severities: error (broken links), warning (alt, series gap, untouched, no cover), info (no backlinks, hidden behind "Show suggestions"). The threshold (3 to 36 months, 12 by default) and the per-page ignores are one `site_health` settings blob: no migration; ignores stay until restored ("Ignored (n)" › Restore). Registered for the assistant: `health.site` read, `PUT /admin/site-health/settings` planned T2.
+- Ignoring answers at once on `useOptimisticAction` (M358) and comes back with "Couldn't save. Try again" if the server refuses.
+- ✦ Suggest (per row for alt text, and "Suggest fixes" for everything showing) opens the assistant with the batch as its prompt; the assistant's proposals land in the Inbox deck (M279). The deck can only answer what the assistant proposes, and the assistant has no write tool for body text or alt text yet (T1 writes are planned), so today it proposes in words and for fields it can edit; nothing on the board writes a page itself.
+- Deviations: rows are in severity order (errors first), not the tile's sample order; a series gap is "a part not published while a later one is", since series part numbers are always gap-free in the database; no-cover/untouched/no-backlinks judge posts only.
+- Fixed M351's field-keyboard test on master: the calendar feed address and the editor's sign-in passphrase now use `fieldProps`.
+- Fixed a merge slip in `parity/refresh/specs.mjs` that had folded the M353 tile spec into M347's.
+- Tile spec M354 passes (dark, light).
+
+## 2026-12-21 — Editor tools: Clarity pass, Style pass, Consistency, Define this term, Transition (lane F, AGENT-PLAN §64.3, §65.2 G2)
+- Clarity pass and the whole-post Style pass: local rules flag long sentences, passive chains, undefined acronyms and jargon (`lib/editor/clarity.ts`, `styleChecks.ts`); one structured request carries only the flagged paragraphs; `lib/editor/flaggedPass.ts` rejects an answer that loses a number, a code span or a link target (or grows past 2.5x) and the rest appear as W1 block diffs. The toast says grade before and after, facts kept and how many were rejected.
+- Consistency is deterministic (no model): the same thing written two ways becomes small diffs, the glossary spelling wins.
+- Define this term looks the glossary up first (`lib/editor/glossaryTerms.ts`); an existing entry is shown with "Open the entry" and "Insert it as an aside", a new term gets a model definition with "Add to the glossary". Transition writes the bridge when the caret is in, or a selection reaches, a heading (`lib/editor/sections.ts`).
+- The Harper ignore list moved to `lib/editor/ignoredIssues.ts` so Harper, the style checks and the passes share one list.
+- The assistant's `editor.run_tool` no longer takes a whole-post shortcut for tools that need a quote.
+- Board `EditorAssist.dc.html` gains four sections: "Editor · title and hook lab", "Document · share preview", "Editor · tool results" and "Settings · AI · voice, and Checks · missing arguments". Their code lands in the next lane F changes.
+
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+
+## 2026-12-21 — Select anything, part 3: code actions in fences and code projects (AGENT-PLAN §64.1 S4)
+- Selecting code shows a code bar: Explain, Add comments, Add a test, Tighten, Convert ▾ (eight languages) and Fix this error, plus Suggest and Ask about this. Selection kinds (text, code, image, table, directive) come from one pure function, `lib/editor/selectionActions.ts`, which the next parts extend.
+- Edits in a fence are W1 diffs (text content, not rich text). Add comments is checked: if the code lines changed besides comments the card says so. Explain and the other prose-about-code tools are checked against the selection: a quoted snippet that is not in the code is listed on the card ("Quoted but not in your code", W13).
+- Fix this error is prefilled with the last error the runner reported for that block (`lib/runnerReport.ts`, stored per post and block for 24 hours, written by `lib/runnableBlocks.ts` when a run finishes) or takes a pasted error.
+- A code project's text area has the same bubble: ✦ Explain (asks in the AI tab with the lines quoted verbatim), ✦ Add comments, ✦ Tighten, ✦ Fix this error (a paste box). The answer is a diff card under the file with Accept, Reject and Try again; lines edited since the answer make it stale. The area reaches the assistant through `editor.storage.bridge.codeAssist`, as it has no session of its own.
+- `useComposer.run` takes an optional `verify` that adds notes to the card; `runTool` takes an explicit range.
+
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
+
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-183)
+
+- Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
+- Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0099) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+
+## 2026-12-21 — References: "Suggest more" is verified, explained and budgeted (R2; lane B; ADR-182)
+- `infra::reference_suggest`: arXiv/OpenAlex candidates are fetched through the hardened fetch and kept only when the page's title matches the index's; a 401/402/403 page is kept and marked paywalled ("Add anyway" / "Skip"). A `TextModel` port (real `ConfiguredModel`, scripted fake in tests) writes the relevance line, quote and paragraph for each candidate; it can drop candidates but never adds one, and a quote that is not verbatim in its paragraph is discarded. No key or a failed call: verified results come back bare with a note.
+- Daily search budget: kind `reference-search` rows in `ai_calls`, counted per UTC day and recorded before the search runs; limit `reference_searches_per_day` in `ai_features` (default 20, Settings → AI "Reference searches per day"); refused with the reason (403 `AiPaused`). DB test for the gate.
+- Suggest more card: header line "Searched arXiv, OpenAlex · 10 results kept of 10 · budget 1 of 20 searches today", "Supports “quote” (¶ N): why", Add / Add and tie to ¶ N / Not relevant (remembered per post in the browser, "Show N hidden", "Forget what I hid").
+- Checked in a browser with the real network (no model key: results, header line and the no-model note; Not relevant; Add).
+- Not done: official docs, RFCs and talks as sources (no general web-search backend; the owner picks a search API).
+
+
+## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
+- **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
+- Ask ✦ opens the reading companion with the passage already picked (`OPEN_COMPANION_EVENT`, `ReadingTools`); it is hidden while AI is off and disabled with its reason while answers are paused.
+- Order and overflow are `lib/selectionMenu.ts` (`arrangeActions`, tested): the same order wherever the menu is used, and an action a surface lacks closes the gap. On a touch screen the menu sits under the selection past the system handles (the native callout sits above), and its buttons are 44px tall.
+- Deviation: the editor's selection bar is lane D's AI composing bar (Ask first, rewrites, Make block, Tools) and has no highlight, note, quote or link, so it is unchanged; it already puts Ask first. The component takes any subset in the shared order for when it adopts it.
+- Tile spec M346 passes (Ask lit is the hover state; the accent is the post's topic colour, not the board's orange).
+
+## 2026-12-21 — Agent insights on the Articles page (AGENT-PLAN §38, ADR-178)
+- New crate `agent-insights`: the detector trait, finding lifecycle (new, seen, snoozed, dismissed, done), ranking by value × confidence × freshness, per-detector switches and acted-on rate, and a verifier that refuses wording whose numbers or “quoted titles” are not in the facts. It knows nothing about posts.
+- Migration 0097 adds `insights`, `insight_events` and `insight_prefs` (additive). A finding is one row named by detector + subject, so the same finding updates in place, a dismissal is remembered while it stays true, and a snooze ends at its date.
+- Eight detectors in `infra/insights/pack.rs`, each a pure function over one prepared input with a fixed sentence (works with the assistant off): stale draft, missing summary, missing cover (only when most posts have one), missing alt text, orphan post, publishing gap (needs five posts, lowers confidence on short history), backup age, AI spend against the cap.
+- Owner-only routes: `GET /admin/insights`, `POST /admin/insights/refresh`, `POST /admin/insights/{key}/state` (snoozed, dismissed, acted), `GET /admin/insights/prefs`, `PUT /admin/insights/prefs/{detector}`. An hourly worker keeps the rows current.
+- Optional wording by the model behind `AiFeature::Brief`, after each run, for the three top cards only; kept when the verifier passes, and a 429 on the free key is waited out (20, 45, 70 s) instead of failing.
+- Articles: the Insights panel shows the owner's cards (severity colour, state, Why with each fact and the query behind it, Snooze, Dismiss, Refresh, "Not enough data yet", "Nothing to point out"). Visitors keep the reading insights from their own history. Board `Refresh38-Insights.dc.html` draws it.
+- Home: removed a leftover `max-width: 1100px` rule that restyled the series cards (M350 says cards follow their container); `containerCards.test.ts` passes again.
+
+## 2026-12-21 — The session never eats a draft (board 33 M355; ADR-176)
+- `POST /auth/renew`: a still-valid token for a fresh one (an ended or signed-out-everywhere token is refused as before). The token comment no longer says there is no refresh flow.
+- The editor warns five minutes ahead ("Signed in for 5 more minutes · Stay signed in", which renews), and when the session ends, or a save is answered 401, a "Sign in again" dialog opens over the editor with "Your draft is kept: N words, saved HH:MM". Nothing navigates; autosave pauses; after sign-in the refused save is retried.
+- Deviations: the sheet has a visible "Passphrase" label (the board draws a bare field); amber is the theme's `--warn`; only the editor mounts the guard.
+
+## 2026-12-21 — Saved routines: workflows with schedule, event and manual triggers (plan §45, ADR-182)
+- New crate `agent-workflow` (no IO): the definition (`manual`, `schedule`, `event`; `agent` and `notify` steps), its checks, a hash, five-field cron in an IANA zone with bundled time zone data (spring-forward and fall-back tested), and the missed, overlap and three-failures rules. 22 table tests.
+- Migration 0098: `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots` (a unique key per due time or event, claimed with `for update skip locked`).
+- `infra/agent/workflows.rs` (store, slot making, the claim pass, finishing, the events consumer) and `api/agent_workflows.rs` (list, preview, save, enable, disable, run now, delete under `/admin/agent/workflows`, and the worker that ticks every 15 s). A step runs as an ordinary owner run in its own conversation titled "Workflow: name".
+- `post.published` (by save or by the clock) and `comment.created` events are appended in the same transaction as the change.
+- A routine that fails three times in a row switches itself off with the reason and a tray notice (`workflow_disabled`); a notify step shows as `workflow_notice`.
+- Tests: 9 against real Postgres (versions, schedule slots, missed, overlap, cancel old, auto-disable, events once, restart).
+
+## 2026-12-21 — Admin interaction parts of board 33: instant actions, one date picker, the right keyboard, pull to refresh (lane F, ADR-174, M358, M353, M351, M344)
+- **M358.** `useOptimisticAction` (`lib/optimistic.ts`, tested rollback, per-item queue): like and reactions, unpinning a card, a conversation's pin/rename/archive, Inbox Accept/Discard, series and wiki reorder answer at once; a refusal puts the item back and shows "Couldn't save. Try again" (`RefusedNote`, tile M358). Deleted the Like `busy` flag, the Inbox `busy`/`problem` state and the reorder rollback code. "Save" has no server call to refuse (saved posts are kept in the browser), so it is not on the hook.
+- **M353.** `DateTimeField` is a field you type in ("tomorrow 9:00", `lib/naturalDate.ts` with tests), a chip with the chosen value, the time zone written out, presets (Today, Tomorrow, Next Tue; Today, Yesterday, A week ago for a look-back field) and a month sheet (popover on a desktop, bottom sheet on a phone, Monday first as drawn). New on the Library ("Changed since") and Analytics ("Since" → `range=Nd`, backend `ReaderRange::Days`, 2 to 730, tested). Deleted the native date/time input styles in `_admin.scss` and `formatScheduleDisplay`.
+- **M351.** `lib/fieldKinds.ts`: `fieldProps(kind)`/`areaProps(kind)` on all 152 inputs and textareas (text, name, email, url, slug, number, decimal, search, code, chat, secret, password, honeypot); a test fails for any field that skips it.
+- **M344.** `PullToRefresh` (✦ mark as the spinner, touch only, `overscroll-behavior-y: contain`) on the Analytics live feed, the Library and the Inbox; a "Refresh" button for mouse and keyboard; a test fails if any other screen uses it.
+- Tile specs M353 (presets) and M358 (refused row) pass; M351 and M344 have no static tile to compare.
+
+## 2026-12-21 — Refresh lane F, part 18: welcome email and live health on the status page (board 31: M253, M257; ADR-176)
+
+- Newsletter: a subscriber who confirms gets one welcome email (the site's three best posts, how often mail comes, one-click unsubscribe), queued in the same transaction as the confirmation so it cannot be lost or sent twice. The Settings preview and the assistant's test send know the new "Welcome" template.
+- Status page: a Live health panel shows Site, API and Database answer times, the dot beating once for each fresh reading like Analytics' live dot; it pauses while the tab is hidden and greys out when the API does not answer.
+
+## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
+- ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
+- The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.
+- Not done: nothing here has been run in a browser yet (unit tests and type checks only).
+
+## 2026-12-21 — Reader lane, board 33 part 3: Cite this post and copy it as Markdown (M347, M348; ADR-175)
+- End bar: **Cite ▾**, one button with a small menu: Copy link, Copy as BibTeX, Copy as APA, Copy Markdown link, Copy post as Markdown. The last choice is remembered per browser and marked "last used". Formatters are `lib/citation.ts` (tested): the site is the group author, the address is the canonical one (never the page's `#section`), BibTeX escapes `& % $ # _`, APA uses "n.d." for an undated post.
+- `/writing/<slug>.md` serves the post's own Markdown (its title as `#`, then the body as written): API route `GET /api/posts/{slug}/markdown` (`content::get_post_markdown`) and a Next rewrite, so it works the same behind Caddy (which already sends `/writing/*` to Next). Published posts only: a draft, a page, a wiki page or an unknown slug is a 404; a retired post is 410. It sends `X-Robots-Tag: noindex` and `Link: <post>; rel="canonical"`. "Copy post as Markdown" fetches that URL, so the file and the button never differ.
+- "Copy as Markdown" is also a tool in the reading pill and a row in the phone's contents sheet (the reader has no "⋯" menu; its tools live there).
+- Deviation: master's References has no BibTeX/APA formatters to mirror (references are plain links), so these are new in `lib/citation.ts` and can be reused for references later.
+
+## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-173)
+- The conversion matrix moved from `convert.ts` into the render crate's directive catalogue (`catalogue/conversions.rs`): shapes, which conversions are exact and which need the model, what each gives up, and the colour and tone vocabularies. `frontend/lib/editor/catalogue.generated.json` is generated from it and a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`); `convert.ts` reads it and its own copy is deleted. A code fence and a one-file code project now convert both ways with no model.
+- "Turn into" in the Block tab is the board's menu (Exact · no wait, Asks the assistant, a line on what each conversion gives up) and now also covers paragraphs and code blocks.
+- The composer card checks every replace result against the text it replaces: dropped and added sentences are listed, "Keep it" puts one back, "Try again, keep every sentence" asks again, "Accept anyway" takes it. Accept is off until the renderer reports nothing and `lib/editor/audit.ts` (alt text, motion without `prefers-reduced-motion`, colour literals; only what the answer adds) is clean. The old "Insert anyway" on a renderer problem is gone.
+- `render::catalogue::choice_problems` and `page_only_directives` (used by Make it visual next) reject an invented card colour or callout tone and a page-only directive in a post.
+- Board `EditorAssist.dc.html` section 7: visual pass in Checks, split into a series (proposal, made, too short), and the working, failed and nothing-to-do states with phone frames.
+
+## 2026-12-21 — Assistant inbox: an "out of date" mark (plan §21)
+- The Inbox asks each waiting change's tool whether it can still be made (the tool's own `preflight`, the check run before the Allow card). A change that cannot (the passage was edited since the assistant read it, the post is gone) is greyed, tagged "Out of date" with the reason, and offers only Discard; it is left out of the one-by-one deck. The jobs tray does not run the check (it is read every few seconds). Not built: items from background runs or Claude Desktop, "Stage in editor" for a published post.
+
+## 2026-12-21 — Phone in landscape and the tablet tier (board 33 M342, M343; lane C, ADR-173)
+- Landscape phone (844 × 390, `$landscape-phone`): the header is 36px (35 + its rule) with tier two at 32px; a reading page drops tier two and the header slides away on scroll as on a portrait phone; content, the header and the reading pill keep clear of the left and right safe areas; the Contents sheet and the Graph's selected page are panels on the right edge instead of bottom sheets; the Graph canvas fills the short screen. The reader keeps its 680px measure (it is one column at this width).
+- Tablet tier (761–1100px, `$tablet`, `TABLET_QUERY`): the reading body is 18px (was 19px); Discover's rail is a 70px strip that opens one 300px column and closes again (`OneRailLayout`); Home's Latest and the other card grids were already two a row at these widths (M350's container cards), nothing to change.
+- Deviations: the M343 tile draws a strip of three icons (⌕ ≡ ▤) without saying what they open; the strip is a single "Pages" button that opens the page's rails stacked in one column, on Discover only. Graph, Wiki, Series and Writing keep their present tablet layouts until each is asked to use `OneRailLayout`. Both tiles are layout diagrams, so there is no `parity:tiles` spec; checked at 844 × 390 (touch) and 820/1000 wide in a browser run and with `npm run review` on Discover.
+
+## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
+- The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
+- The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
+
+## 2026-12-21 — Calendar extras, part 4: private calendar feed (board 32, M331; ADR-177)
+- `GET /api/calendar/{token}.ics` serves what is live, scheduled and due as an iCalendar file a phone calendar subscribes to. Only the current token reads it (anything else is a 404); replies are private and noindex.
+- `GET /api/admin/calendar/feed` makes the link on first use; `POST /api/admin/calendar/feed/token` replaces it and the old one stops at once. The token is kept in `site_settings` under `calendar_feed`, so no migration.
+- The Calendar's header has "Subscribe": the `webcal://` address, Copy link, Open in Calendar and New link (asks first, since calendars on the old link stop updating).
+- Both admin routes are excluded from the assistant's tools (`admin_ops::EXCLUDED`): the link is a bearer secret.
+- Checked against the real backend and database: the file lists live posts with their address, a scheduled post, and a due draft as an all-day event; a wrong token and a missing `.ics` suffix are 404; the same link comes back on every read; a new link kills the old one.
+
+## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
+- Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
+- Spread a series (M338): a series with two or more drafts offers "Spread “name”…": one part a week on that week's best slot (off a day with a post), plan shown first, one Undo.
+- Newsletter days (M330): the digest's send days (weekly or monthly, from Settings → Newsletter) show as ✉ Digest on the month and as a block in the week; scheduled posts that email subscribers carry a ✉; the day card says when the digest goes out.
+- Empty month (M337): a future month with nothing in it offers "Plan <month>" (the Plan the month rule) and "New idea".
+- Phone (M336): the month is dots, the day card under it is the agenda; the week is a day strip with the picked day's hours; "Schedule here" on each draft replaces dragging.
+- The editor's Document tab has a Due date for a draft (M321), stored in `metadata.due` and kept or cleared on save.
+- Left for the next PR: the private calendar feed (M331), which needs a backend route and a token setting.
+
+## 2026-12-21 — Assistant: undo keys, remembered notes in the journal, due dates (plan §56; ADR-168)
+- Undo and Redo send an `Idempotency-Key` (new `action_journal.undo_key`, migration 0095): pressing again with the same key after a lost answer returns the first press's row instead of undoing twice or saying "already taken back"; a key is never accepted for another change. The page repeats the same key once on a network failure.
+- A crash between putting the words back and writing the journal is covered by a test: asking again finishes the undo.
+- `memory.remember` now writes a journal row: Undo moves the note to the Memory page's Trash unless the owner edited or pinned it since; Redo brings it back. No assistant tool is left without a journal row.
+- `calendar.set_due` (T2): sets or clears a draft's due date through the Calendar's own route; Undo puts the old date back unless it changed since. (Another thread's due-date route had no decision in the assistant's catalogue and failed the router test; it is now planned and built.)
+- `journal::record` retries a failed write twice with the same row id. Not done: the row inside the save's own transaction; the document save spans several repositories, so it needs the save use case on a unit of work first.
+
+
+## 2026-12-20 — Claim extractor, link syntax and own-site link checks (W3 P2; lane E; ADR-170)
+- `render::claims`: a deterministic extractor finds the sentences that state a figure (percent, multiplier, unit, money), a date, a version, a "studies show" appeal, a quotation of five words or more, or an absolute, with the addresses each one cites. It runs on every render in the editor (WASM `RenderOut.claims`) and will run on the server for the claim index. Table tests per kind; a half-typed-Markdown test proves it never loops or panics.
+- `render::claims::evidence`: compares a claim with the plain text of the page it cites and answers supported / unsupported / contradicted / unverifiable with the page's own sentence; login walls, paywalls and script-only pages are unverifiable. An eval set of known claims (`crates/render/tests/fixtures/claim_eval.json`) runs in CI. Not wired to a route yet.
+- Checks tab: the unsourced-claim note now names the kind (figure, date, version, study, quote) and the old `claimIn` regex is deleted; new warnings for a link that never parsed (`[text] (url)`, a space in the address, a missing `)`), an address with no scheme (`www.example.com`), and a link to your own page that does not exist (error) or is still a draft.
+- Board: `EditorAssist.dc.html` sections 8 and 9 draw the claims card, the code-block results and Test all blocks, the fix card, the report and inbox rows, and the empty, reading, failed, off and phone states for what follows.
+
+## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
+
+## 2026-12-21 — Refresh lane F, part 17: board 31 first batch (M251, M252, M254, M255; ADR-174)
+- 404: the "Search the site" field (Enter opens Discover with the question) sits above the close matches, which are now captioned "Close matches for /path"; the old Search button is gone. The 500 page links to "Site status →".
+- TIL: a search field and a chip per topic that has notes (shown when more than one does); a note that a published post links to with `[[slug]]` shows "Grew into a post →" to that post.
+- Guestbook: you can reply under a shown note from the guestbook screen ("Use as reply" takes the AI draft into the box); visitors see the reply under the note, drawn as on board 31. Migration 0096.
+
 ## 2026-12-21 — Calendar extras, part 2: week with hours, drag feedback, quick add, hover preview, checks, list search (board 32; ADR-167)
 - Week view is a time grid (M329): seven columns from 07:00 to 20:00, the readers' best slots as green bands with their lift, posts as time blocks (overlapping ones side by side), ideas and due drafts in an all-day row, a line for now. A scheduled block drags up, down and across days, snapping to 15 minutes; Up/Down move a focused block by 15 minutes (Shift an hour), Left/Right by a day. The old tall one-row week is removed.
 - Drag feedback (M328): the pointer shows the time and the slot's lift before you let go, in the week ("Thu 10:00 · best slot +18%", amber "Already past" where a drop is refused) and on the target day in the month ("10:00 · +18%"). Undo stays on the toast.
@@ -12,11 +353,27 @@ code changes both go here so the history is complete.
 - Checks before it goes out (M334): a scheduled post that lacks a summary, topic, tags or cover alt text gets an amber "⚠ n to fix" on its day, a "Fix in the editor" note on the day card, and scheduling one says what it still needs on the Undo toast. It uses the editor's own `missingBeforePublish`.
 - List view (M335): grouped by week with the shared search field and chips for Scheduled, Live, Draft due and Ideas.
 
+## 2026-12-21 — Run summaries expire after a year, and a proposing agent must read a scope (plan §49, §66)
+- `retention::trim_summaries` deletes the row of a finished run a year after it ended, once its step log is gone (30 days) and no child run names it; the daily job runs it after the step trim. The Undo journal already shrinks by its own setting (Settings → AI).
+- `agent-domain`: an agent that may propose memories but reads no scope is refused at load, because its proposals had nowhere to go.
+- Tests: run summaries against real Postgres (1), the load check (1).
+
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-166)
 - Aa > Font is four cards (Sans, Serif, Mono, Clear) as the board draws them, with Letters and Words as two small 0 / + / ++ switches under them. Clear is Atkinson Hyperlegible (already self-hosted for Comfort > readable font); Serif is now Source Serif 4 instead of Georgia (self-hosted woff2, `public/fonts`, OFL licence beside it).
 - Letter spacing steps are 0, 0.02em, 0.05em; word spacing 0, 0.08em, 0.16em (under WCAG 1.4.12's 0.12em and 0.16em). They apply to prose (`.px`) and the editor's writing surface; code keeps its own spacing. The choice joins the reading presets; a preset saved before this gets the defaults for the two new settings, so it still matches.
 - Nothing loads for readers who do not pick a face: the `@font-face` rules cost nothing until text uses them, `font-display: swap` never holds the text back, and the Aa cards are drawn in stand-in faces (Georgia, Verdana as the board does), so opening Aa fetches nothing either. Mono stays the site's mono (JetBrains Mono), so no new file.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
+
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-174)
+
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)
+
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-172)
+- A Graph | List switch above the centre column (`?view=list` in the address): the pages the canvas would draw, grouped by topic ("Rust · 6"), each row with its link count, sorted by links, title or newest. The find box, topic and link-kind filters and Hide read apply to both views; an empty result offers "Clear filters".
+- Keyboard and screen readers: rows are buttons with one tab stop and arrow, Home and End movement; each filter or sort change is announced ("30 pages in 4 topics, sorted by links"). A row opens the same inspector as a node does; on a phone that is the bottom sheet and Back closes it.
+- Phone: rows are 44 px tall and titles wrap; the small switch and sort get a 44 px hit area. The topic and link filters (hidden on a phone's legend) are a "filters" disclosure in the list.
+- Deviations: the board draws the sort as one span "sort: links ▾"; the app's is the site's Select (a button and a chevron), so `parity:tiles` reports that one item (all other boxes, styles, copy and pixels match, dark and light). The "filters" control is not on the tile. Rows are 44 px tall on a coarse pointer instead of 28.
+- The list view is covered by the M352 tile in `parity/refresh/specs.mjs` (it is a tile on Refresh33, not a board of its own, so `parity/screens.mjs` has no screen for it).
 
 ## 2026-12-21 — Edit with AI on admin forms, part 1: the endpoint, the shared card, Series and Document (lane C, AGENT-PLAN §65.3 E1)
 - `POST /admin/ai/edit-fields` (`api/ai/edit_fields.rs`): one generic endpoint typed by the closed `EditKind` enum (`domain/field_edit.rs`: document, series, topic, glossary term, idea, reference, redirect, site text, tag), each kind with its own list of editable fields and a shape per field (line, paragraph, lines, tags, one tag, site path) with the length and format limits. Fields outside the kind's list are refused on the way in and ignored on the way out, so a password, key or token cannot be sent or returned; a test serialises the AI and embedding settings with their keys set and asserts every secret field name is outside every kind.
@@ -32,7 +389,7 @@ code changes both go here so the history is complete.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
 - Settings history now names writing defaults, search, media and the notice.
 
-## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-166)
+## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-169)
 - `infra/agent/quota.rs`: counts an audience's runs and spend over the last 24 hours and its tool calls over the last minute, and says which limit is reached. Only the limits a quota sets are counted. Migration 0094 adds two indexes.
 - Both start routes refuse a spent day with a 429 and a plain sentence; `HostAdmission` checks the quota before every model call (a day's limit ends the run, a tool-call rate is waited out for up to 20 s first).
 - `Roster.quota` is the tightest quota across the contracts. The host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute a day (the owner is not limited: the monthly cap is theirs).
@@ -49,6 +406,12 @@ code changes both go here so the history is complete.
 - A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
 - The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
 
+## 2026-12-21 — Same post open somewhere else (board 33 M356; ADR-174)
+- Saving a post carries the version it was made on (`If-Match`); the server refuses a save on top of another device's with a typed 412 `edited_elsewhere`, so the second save no longer silently wins. New `GET /admin/docs/{slug}/version`; `GET`/`POST /admin/docs` return `version`.
+- The editor asks for the version every 30 s and when the tab returns; a newer one shows "Edited on another device 2 min ago." with Compare (their newest version against yours, side by side), Take theirs and Keep mine. Autosave waits for the choice; nothing is overwritten before it.
+- Renaming a document's address no longer touches `updated_at` (the save after it does).
+- Deviation: the strip's amber is the theme's `--warn`, not the board's fixed `#e8a23a`.
+
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
@@ -61,7 +424,7 @@ code changes both go here so the history is complete.
 - Back closes the top layer (M341): one history entry per sheet, dialog, lightbox and ⌘K (`lib/layerHistory.ts`, `hooks/useLayer.ts`). On a phone Back closes the Contents sheet, the reading panels, the Filters sheet, the assistant sheet, the Graph drawer and bottom sheet, the confirm dialog, the `?` sheet, the image viewer, the editor's dialogs, floating panels and phone sheet; the ✕, Esc and the scrim pop the same entry. The palette waits for its entry to pop before it navigates, so Back from the page it opened returns to the page it was on.
 - Deviation: the two tiles are behaviour diagrams (nothing to measure on a page), so they have no `parity:tiles` spec; both are checked in a phone-sized browser run and in Vitest (`browserColor.test.ts`, `layerHistory.test.ts`).
 
-## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-165)
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-171)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
 - Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.
@@ -110,6 +473,16 @@ code changes both go here so the history is complete.
 - Phone dock: Articles, Series and Wiki; Graph is a tab of Wiki and Discover a tab of Articles (option C on board 37, until the owner picks).
 - Removed the dead `.gr-fromto`, `.gr-pick*` styles and the old Discover rail card markup.
 
+## 2026-12-21 — Explore round 2: Graph panel and Path, Discover views that are never empty, resizable ⌘K, smooth nav scroll, three-item dock
+- Board 37 (M409 to M416) added to `docs/redesign` and `REFRESH.md`.
+- Graph's left panel, Discover's rail and a Path's stops share one card (`explore/PageRow`). Path mode is rebuilt: two stops and a swap, a summary, a numbered route with the way each page is reached; a long result wraps inside the left column and no longer runs under the canvas.
+- Discover's Reading path, Map and Surprise me are built from topics and shared tags when nothing is embedded (`lib/discoverFallback.ts`), so none shows an empty state; the map has a legend with counts and a caption that says how it was placed. Phone map shows one label.
+- Graph fit keeps the edge nodes' labels inside the phone canvas.
+- ⌘K can be resized by its edges and bottom corners (Alt+arrows from the keyboard, Alt+0 or a double-click to reset); the size is remembered (`lib/search/paletteSize.ts`, `hooks/usePaletteResize.ts`).
+- The header and the phone dock hide on scroll down and return on scroll up on every page, on `transform` only, ignoring iOS's rubber-band and always shown at the ends of the page; `will-change` only while they move.
+- Phone dock: Articles, Series and Wiki; Graph is a tab of Wiki and Discover a tab of Articles (option C on board 37, until the owner picks).
+- Removed the dead `.gr-fromto`, `.gr-pick*` styles and the old Discover rail card markup.
+
 ## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
 - Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.
 - The ticker had 80px above it and the page padded 64px below it before the footer, about 80px of nothing on each side on a phone; now 28px above and 20px below (Home only).
@@ -138,7 +511,7 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
 - The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
 
-## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-154)
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-169)
 - `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
 - `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
 - `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.

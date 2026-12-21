@@ -13,6 +13,7 @@ import { useFold } from "./Fold";
 import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
 import { useNow } from "./WorkspaceChrome";
+import { formatDay, formatWeekday } from "../../lib/dates";
 
 function since(iso: string | null, now: number): string {
   if (!iso) return "";
@@ -26,7 +27,7 @@ function when(iso: string | null, now: number): string {
   if (!iso) return "";
   const at = new Date(iso);
   const days = (at.getTime() - now) / 86_400_000;
-  return days < 6 ? at.toLocaleDateString(undefined, { weekday: "short" }) : at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return days < 6 ? formatWeekday(at, { local: true }) : formatDay(at, { local: true });
 }
 
 /** A tree group: a header that folds its rows away, open while a filter is searching them. */

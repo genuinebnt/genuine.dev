@@ -17,6 +17,7 @@ import AnalyticsHead from "./AnalyticsHead";
 import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
 import EmptyState from "../../ui/EmptyState";
+import { formatDateTime } from "../../../lib/dates";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -242,12 +243,7 @@ export default function AnalyticsServer() {
                   <div>
                     <span>Started</span>
                     <b>
-                      {new Date(data.host.started_at).toLocaleString("en-GB", {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatDateTime(data.host.started_at, { local: true })}
                     </b>
                   </div>
                 </div>

@@ -7,6 +7,7 @@ import { deriveTopic, topicColor } from "../../lib/topic";
 import { NewsletterForm } from "./NewsletterForm";
 import { OverlayLink, SystemStatus } from "./FooterLive";
 import { postPath } from "../../lib/cmsPages";
+import { formatDay } from "../../lib/dates";
 
 /** The apex site and its sibling projects, all on the owner's domain. */
 const FAMILY = [
@@ -73,7 +74,7 @@ export default async function Footer({
               <span className="rail-tags">
                 {topic && <span className="rail-tp">{topic}</span>}
                 <span className="rail-k">
-                  {[latest.date ? new Date(latest.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null, latest.series ? `part ${latest.series.part}` : null]
+                  {[latest.date ? formatDay(latest.date) : null, latest.series ? `part ${latest.series.part}` : null]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

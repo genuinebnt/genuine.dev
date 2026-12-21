@@ -16,7 +16,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository};
 use crate::domain::{
     AiAvailability, AiFeature, AiFeatures, DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS,
-    DEFAULT_SETTING_CHANGES_PER_DAY,
+    DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
 };
 
 fn default_guest_per_hour() -> u32 {
@@ -29,6 +29,10 @@ fn default_journal_keep_days() -> u32 {
 
 fn default_setting_changes_per_day() -> u32 {
     DEFAULT_SETTING_CHANGES_PER_DAY
+}
+
+fn default_reference_searches_per_day() -> u32 {
+    DEFAULT_REFERENCE_SEARCHES_PER_DAY
 }
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind, UsageSummary};
@@ -57,6 +61,8 @@ pub struct AiFeaturesView {
     setting_changes_per_day: u32,
     #[serde(default)]
     settings_without_card: bool,
+    #[serde(default = "default_reference_searches_per_day")]
+    reference_searches_per_day: u32,
 }
 
 impl From<&AiFeatures> for AiFeaturesView {
@@ -75,6 +81,7 @@ impl From<&AiFeatures> for AiFeaturesView {
             journal_keep_days: settings.journal_keep_days,
             setting_changes_per_day: settings.setting_changes_per_day,
             settings_without_card: settings.settings_without_card,
+            reference_searches_per_day: settings.reference_searches_per_day,
         }
     }
 }
@@ -100,6 +107,7 @@ impl From<AiFeaturesView> for AiFeatures {
             journal_keep_days: view.journal_keep_days,
             setting_changes_per_day: view.setting_changes_per_day,
             settings_without_card: view.settings_without_card,
+            reference_searches_per_day: view.reference_searches_per_day,
         }
     }
 }

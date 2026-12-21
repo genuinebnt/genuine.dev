@@ -1,11 +1,5 @@
 /** Small calendar helpers for the schedule picker (local dates, no TZ math). */
-
-const DISPLAY = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+import { formatMonth, monthName, weekColumn } from "./dates";
 
 export function parseIsoDate(iso: string): { year: number; month: number; day: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -36,11 +30,11 @@ export function addMonths(year: number, month: number, delta: number): { year: n
 }
 
 export function monthLabel(year: number, month: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return formatMonth(year, month, "long");
 }
 
 export function monthShort(month: number): string {
-  return new Date(2000, month - 1, 1).toLocaleDateString("en-GB", { month: "short" });
+  return monthName(month, "short");
 }
 
 export const MONTHS_SHORT = Array.from({ length: 12 }, (_, i) => monthShort(i + 1));
@@ -54,25 +48,15 @@ export function yearGridYears(start: number): number[] {
   return Array.from({ length: 12 }, (_, i) => start + i);
 }
 
-/** 42 cells (6 weeks): `null` = padding, number = day of month. */
+/** 42 cells (6 weeks, starting on the owner's first day of the week): `null` = padding, number = day of month. */
 export function calendarGrid(year: number, month: number): (number | null)[] {
-  const firstDow = weekdaySundayZero(year, month, 1);
+  const firstDow = weekColumn(weekdaySundayZero(year, month, 1));
   const total = daysInMonth(year, month);
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDow; i++) cells.push(null);
   for (let d = 1; d <= total; d++) cells.push(d);
   while (cells.length < 42) cells.push(null);
   return cells;
-}
-
-export function formatScheduleDisplay(value: string): string {
-  const [datePart, timePart = ""] = value.split("T");
-  const parsed = datePart ? parseIsoDate(datePart) : null;
-  if (!parsed) return "";
-  const { year, month, day } = parsed;
-  const dateStr = DISPLAY.format(new Date(year, month - 1, day));
-  const time = timePart.slice(0, 5);
-  return time ? `${dateStr} · ${time}` : dateStr;
 }
 
 export function todayIso(): { year: number; month: number; day: number; iso: string } {

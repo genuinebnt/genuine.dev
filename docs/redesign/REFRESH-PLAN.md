@@ -715,7 +715,7 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 
 **Drawn on board 32 (`Refresh32-Calendar-extras.dc.html`), one tile per item below. Owner answered "All" (2026-12-20): every item is kept and built in three PRs. Also from the owner the same night: the Calendar is full width (no 1360 px cap), now in `folio.css` and the app.**
 
-**Status (2026-12-21):** built in PR 1 (#335): M320–M326, M332, full width. Built in PR 2: M327–M329, M333–M335. Left for PR 3: M330, M331, M336–M339 and the editor's due-date field. Choices made while building: scheduling a post that fails its checks is never blocked, the Undo toast says what it still needs; the week's keys are Up/Down 15 minutes (Shift one hour) and Left/Right one day.
+**Status (2026-12-21):** built in PR 1 (#335): M320–M326, M332, full width. Built in PR 2: M327–M329, M333–M335. Built in PR 3: M321 (editor field), M330, M336–M339. Built in PR 4: M331, the private calendar feed. Every item on board 32 is built. Choices made while building: scheduling a post that fails its checks is never blocked, the Undo toast says what it still needs; the week's keys are Up/Down 15 minutes (Shift one hour) and Left/Right one day.
 
 Read on master 3bbb9f2. The Calendar (`PublishingCalendar.tsx`, board `Calendar`) already has the summary tiles, month grid with best slots, drag to reschedule, the day card, drafts and ideas lanes, and Month, Week and List. Left alone. Two things the Calendar board draws are missing on master and are built first, as plain board parity: the **goal** in the first tile (M320) and **Plan the month** (M322). Everything else is new and not built until you answer.
 
@@ -777,6 +777,17 @@ Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh3
 - **M355 session.** Needs a backend change: the API uses stateless JWTs with no refresh. "Stay signed in" calls one small renew endpoint that issues a new token; there is no session store to add.
 - **M356 same post elsewhere.** The real fix is on the server: save sends the `updated_at` it was based on and a stale save gets a 409. The banner is only how the editor shows that 409 (and a light check every minute), so it never depends on timing.
 
+
+## Small parts (owner R50, 2026-12-21; board 42)
+Owner's list: "All drafts schedules live", "Topic items in lists", "remove the bar in content panel in settings ... replace that space with something else", "Stats", "Open ->", "remove more if nothing present", "all compilers rust systems etc in search component", "bar in left panel in topics subcomponents ... replace space with something else", "Seen etc". Read as one change per shared component; wrong readings are listed on the board (section 10).
+- **M446** `.rail-row` loses its 3 px bar on every page (Writing, Discover, Library, Settings, Topic). Progress moves to pips (A), a ring (B) or nothing (C); Library shows the live, draft and scheduled split; Settings shows current values or a state line. The description no longer reserves two lines and empty footer rows are not rendered.
+- **M447** Library status filter shows a count per status (segmented, tabs on the table edge, or the stat tiles as the filter); the row it sits in is being aligned by another thread.
+- **M448** Topic, Series and Wiki stat row becomes one strip with a line of context per number; page-header tiles share one shape.
+- **M449** One topic marker for lists, cards and results: tinted pill (A), edge stripe (B) or monogram (C).
+- **M450** Card-header links become a ghost "Open" button (A), arrow disc (B) or a whole title bar (C); "Open", "all" and "+N more" show only when there is more behind them, nothing at 0.
+- **M451** Search palette and phone sheet get a topic row; C shows only topics with hits under a typed query.
+- **M452** New, started, read and updated become one 14 px glyph; "✓ read" and "updated" pills and the half-filled square are deleted.
+- **M453** Motion and touch sizes for the above.
 
 ## P2: one system for "phone"
 

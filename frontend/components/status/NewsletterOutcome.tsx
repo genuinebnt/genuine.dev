@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useState } from "react";
@@ -13,6 +14,7 @@ import {
   subscribeToNewsletter,
   unsubscribeFromNewsletter,
 } from "../../lib/newsletter";
+import { forgetPromptAnswer, rememberSubscribed } from "../../lib/subscribePrompt";
 import { topicColor, deriveTopic } from "../../lib/topic";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
 
@@ -35,12 +37,16 @@ export function NewsletterOutcome({ action, token, latest }: Props) {
     const settleUnlessLeft = (next: Outcome) => !cancelled && settle(next);
     if (action === "confirm") {
       confirmSubscription(token).then((result) => {
-        if (result.status === "confirmed") settleUnlessLeft({ kind: "subscribed" });
+        if (result.status === "confirmed") {
+          rememberSubscribed();
+          settleUnlessLeft({ kind: "subscribed" });
+        }
         else if (result.status === "expired") settleUnlessLeft({ kind: "expired", email: result.email });
         else settleUnlessLeft({ kind: result.status === "unknown" ? "unknown-link" : "failed" });
       });
     } else {
       unsubscribeFromNewsletter(token).then((result) => {
+        if (result === "removed") forgetPromptAnswer();
         settleUnlessLeft(result === "removed" ? { kind: "off-the-list" } : { kind: result === "unknown" ? "unknown-link" : "failed" });
       });
     }
@@ -134,7 +140,7 @@ function ExpiredLink({ email }: { email: string }) {
     <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link has expired.">
       <p>Confirmation links last 24 hours. Send a fresh one.</p>
       <form className="st-form" onSubmit={send}>
-        <input type="email" required value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Email" />
+        <input {...fieldProps("email")} type="email" required value={address} onChange={(e) => setAddress(e.target.value)} aria-label="Email" />
         <button className="k-btn go" type="submit" disabled={sending}>Send</button>
       </form>
       {problem && <span className="st-note" role="status">{problem}</span>}

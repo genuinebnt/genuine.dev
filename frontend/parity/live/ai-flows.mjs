@@ -128,7 +128,8 @@ await step("selection tooltip: Shorten", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
-  await owner.locator(".ag-tip").getByRole("button", { name: /Shorten/ }).first().click();
+  await owner.locator(".ag-sel").getByRole("button", { name: "More" }).click();
+  await owner.locator(".ag-sel").getByRole("menuitem", { name: /Shorten/ }).click();
   await owner.waitForSelector(".ed-aicard", { timeout: 90_000 });
   // The change is drawn as words: some struck, some added, and not the whole paragraph struck.
   const struck = await owner.locator(".ProseMirror .ai-del").allTextContents();
@@ -148,7 +149,7 @@ await step("selection tooltip: Ask", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
-  await owner.locator(".ag-tip").getByRole("button", { name: "Ask", exact: true }).click();
+  await owner.locator(".ag-sel").getByRole("button", { name: /Ask/ }).first().click();
   await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Is this accurate? Answer briefly.");
   await owner.keyboard.press("Enter");
   await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
@@ -169,8 +170,9 @@ await step("selection tooltip: Make block", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
-  await owner.locator(".ag-tip").getByRole("button", { name: /Make block/ }).click();
-  await owner.locator('.ag-tip [role="menuitem"]').first().click();
+  await owner.locator(".ag-sel").getByRole("button", { name: "More" }).click();
+  await owner.locator(".ag-sel").getByRole("menuitem", { name: /Make block/ }).click();
+  await owner.locator('.ag-sel .ag-menu [role="menuitem"]').first().click();
   await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
 });
 

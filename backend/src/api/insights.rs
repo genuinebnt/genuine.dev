@@ -1,0 +1,313 @@
+//! The owner's insights (docs/AGENT-PLAN.md §38): the few things the site's detectors think are worth a look.
+//! Owner-only: the numbers come from admin data, which the public companion must never read.
+
+use std::collections::HashMap;
+
+use agent_insights::{Fact, Severity, State, acted_on_rate, rank, snooze_until, top};
+use axum::Json;
+use axum::extract::{Path, Query, State as AxumState};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use time::{Duration, OffsetDateTime};
+
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::infra::cache::SharedContentRepo;
+use crate::infra::insights::pack::{RHYTHM_MIN_POSTS, detectors};
+use crate::infra::insights::run;
+use crate::infra::insights::store::{InsightRow, PgInsightStore};
+
+/// Cards one surface shows at once: quiet by design.
+const SHOWN: usize = 3;
+/// The window the acted-on rate is read over.
+const RATE_WINDOW_DAYS: i64 = 30;
+/// Cards shown before a rate is worth reading.
+const RATE_MIN_SHOWN: u32 = 8;
+/// Below this share of cards acted on, the settings screen offers to switch the detector off.
+const DEMOTE_BELOW: f32 = 0.10;
+const DEFAULT_SNOOZE_DAYS: i64 = 14;
+
+#[derive(Deserialize)]
+pub struct SurfaceQuery {
+    #[serde(default = "default_surface")]
+    surface: String,
+}
+
+fn default_surface() -> String {
+    "articles".to_owned()
+}
+
+#[derive(Serialize)]
+pub struct InsightOut {
+    key: String,
+    detector: String,
+    severity: &'static str,
+    /// `new` until the screen says it showed the card (`state: seen`), `seen` after.
+    state: String,
+    headline: String,
+    body: String,
+    action: Option<ActionOut>,
+    /// Whether a model wrote the wording, which the "Why" side says so.
+    phrased: bool,
+    facts: Vec<Fact>,
+}
+
+#[derive(Serialize)]
+pub struct ActionOut {
+    label: String,
+    href: String,
+}
+
+#[derive(Serialize)]
+pub struct InsightsOut {
+    insights: Vec<InsightOut>,
+    /// Why the list is empty, when it is: `not_enough_data` or `nothing`.
+    quiet: Option<&'static str>,
+}
+
+fn out(row: &InsightRow) -> InsightOut {
+    let (headline, body) = row.wording();
+    InsightOut {
+        key: row.key.clone(),
+        detector: row.detector.clone(),
+        severity: Severity::from_word(&row.severity).as_str(),
+        state: row.state.clone(),
+        headline: headline.to_owned(),
+        body: body.to_owned(),
+        action: row
+            .action_label
+            .clone()
+            .zip(row.action_href.clone())
+            .map(|(label, href)| ActionOut { label, href }),
+        phrased: headline != row.headline,
+        facts: row.facts(),
+    }
+}
+
+/// The best card of each detector first, so one noisy detector cannot fill the slot, then the best of the rest.
+fn pick(rows: Vec<InsightRow>, now: OffsetDateTime) -> Vec<InsightRow> {
+    let mut scored: Vec<(f32, InsightRow)> = rows
+        .into_iter()
+        .map(|row| {
+            (
+                rank(
+                    Severity::from_word(&row.severity),
+                    row.value,
+                    row.confidence,
+                    row.first_seen,
+                    now,
+                ),
+                row,
+            )
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut seen = std::collections::HashSet::new();
+    let (firsts, rest): (Vec<_>, Vec<_>) = scored
+        .into_iter()
+        .partition(|(_, row)| seen.insert(row.detector.clone()));
+    // Choose first, then order what was chosen: `top` sorts by score, which would undo the choice.
+    let chosen: Vec<_> = firsts.into_iter().chain(rest).take(SHOWN).collect();
+    top(chosen, SHOWN)
+}
+
+pub async fn list(
+    _user: AuthUser,
+    AxumState(pool): AxumState<PgPool>,
+    Query(query): Query<SurfaceQuery>,
+) -> Result<Json<InsightsOut>, ApiError> {
+    let store = PgInsightStore::new(pool);
+    let now = OffsetDateTime::now_utc();
+    let shown = pick(store.live(&query.surface, now).await?, now);
+    let quiet = if shown.is_empty() {
+        Some("nothing")
+    } else {
+        None
+    };
+    Ok(Json(InsightsOut {
+        insights: shown.iter().map(out).collect(),
+        quiet,
+    }))
+}
+
+/// Runs the detectors now and returns the fresh list, with "not enough data" when the site is too young to judge.
+pub async fn refresh(
+    _user: AuthUser,
+    AxumState(pool): AxumState<PgPool>,
+    AxumState(content): AxumState<SharedContentRepo>,
+    Query(query): Query<SurfaceQuery>,
+) -> Result<Json<InsightsOut>, ApiError> {
+    let input = run::gather(&pool, &content).await?;
+    let store = PgInsightStore::new(pool.clone());
+    let now = OffsetDateTime::now_utc();
+    run::detect_and_store(&store, &input, now).await?;
+    let shown = pick(store.live(&query.surface, now).await?, now);
+    let published = input
+        .documents
+        .iter()
+        .filter(|doc| doc.is_post && doc.status == crate::domain::Status::Published)
+        .count();
+    let quiet = match (shown.is_empty(), published < RHYTHM_MIN_POSTS) {
+        (false, _) => None,
+        (true, true) => Some("not_enough_data"),
+        (true, false) => Some("nothing"),
+    };
+    tokio::spawn({
+        let pool = pool.clone();
+        async move { crate::infra::insights::phrase::phrase_pending(&pool).await }
+    });
+    Ok(Json(InsightsOut {
+        insights: shown.iter().map(out).collect(),
+        quiet,
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct StateBody {
+    /// `seen` (the card was shown), `snoozed`, `dismissed`, or `acted` (the action was taken; the card stays until
+    /// the condition clears).
+    state: String,
+    snooze_days: Option<i64>,
+}
+
+pub async fn change_state(
+    _user: AuthUser,
+    AxumState(pool): AxumState<PgPool>,
+    Path(key): Path<String>,
+    Json(body): Json<StateBody>,
+) -> Result<(), ApiError> {
+    let store = PgInsightStore::new(pool);
+    let found = match body.state.as_str() {
+        "snoozed" => {
+            let until = snooze_until(
+                OffsetDateTime::now_utc(),
+                body.snooze_days.unwrap_or(DEFAULT_SNOOZE_DAYS),
+            );
+            store.set_state(&key, State::Snoozed, Some(until)).await?
+        }
+        "dismissed" => store.set_state(&key, State::Dismissed, None).await?,
+        "acted" => store.record_acted(&key).await?,
+        "seen" => store.mark_seen(&key).await?,
+        _ => {
+            return Err(ApiError::BadRequest(
+                "state is seen, snoozed, dismissed or acted".to_owned(),
+            ));
+        }
+    };
+    if found {
+        Ok(())
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+#[derive(Serialize)]
+pub struct DetectorOut {
+    id: &'static str,
+    describes: &'static str,
+    enabled: bool,
+    shown: i64,
+    acted: i64,
+    /// The share acted on, once enough cards were shown to say.
+    acted_on_rate: Option<f32>,
+    /// True when the rate is low enough that switching the detector off is worth offering.
+    suggest_off: bool,
+}
+
+pub async fn prefs(
+    _user: AuthUser,
+    AxumState(pool): AxumState<PgPool>,
+) -> Result<Json<Vec<DetectorOut>>, ApiError> {
+    let store = PgInsightStore::new(pool);
+    let off = store.disabled().await?;
+    let usage: HashMap<String, (i64, i64)> = store
+        .usage_since(OffsetDateTime::now_utc() - Duration::days(RATE_WINDOW_DAYS))
+        .await?
+        .into_iter()
+        .map(|row| (row.detector, (row.shown, row.acted)))
+        .collect();
+    let list = detectors()
+        .iter()
+        .map(|detector| {
+            let (shown, acted) = usage.get(detector.id()).copied().unwrap_or((0, 0));
+            let rate = acted_on_rate(
+                u32::try_from(shown).unwrap_or(u32::MAX),
+                u32::try_from(acted).unwrap_or(u32::MAX),
+                RATE_MIN_SHOWN,
+            );
+            DetectorOut {
+                id: detector.id(),
+                describes: detector.describes(),
+                enabled: !off.contains(detector.id()),
+                shown,
+                acted,
+                acted_on_rate: rate,
+                suggest_off: rate.is_some_and(|rate| rate < DEMOTE_BELOW),
+            }
+        })
+        .collect();
+    Ok(Json(list))
+}
+
+#[derive(Deserialize)]
+pub struct PrefBody {
+    enabled: bool,
+}
+
+pub async fn set_pref(
+    _user: AuthUser,
+    AxumState(pool): AxumState<PgPool>,
+    Path(detector): Path<String>,
+    Json(body): Json<PrefBody>,
+) -> Result<(), ApiError> {
+    if !detectors().iter().any(|known| known.id() == detector) {
+        return Err(ApiError::NotFound);
+    }
+    PgInsightStore::new(pool)
+        .set_enabled(&detector, body.enabled)
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use time::macros::datetime;
+
+    use super::*;
+
+    const NOW: OffsetDateTime = datetime!(2026-12-21 10:00 UTC);
+
+    fn row(key: &str, detector: &str, value: f32) -> InsightRow {
+        InsightRow {
+            key: key.to_owned(),
+            detector: detector.to_owned(),
+            severity: "note".to_owned(),
+            state: "new".to_owned(),
+            facts: serde_json::Value::Array(Vec::new()),
+            facts_hash: String::new(),
+            headline: String::new(),
+            body: String::new(),
+            action_label: None,
+            action_href: None,
+            value,
+            confidence: 1.0,
+            first_seen: NOW,
+            phrased_headline: None,
+            phrased_body: None,
+            phrased_for_hash: None,
+        }
+    }
+
+    #[test]
+    fn one_noisy_check_cannot_fill_the_slot() {
+        let rows = vec![
+            row("a1", "stale_draft", 0.9),
+            row("a2", "stale_draft", 0.8),
+            row("a3", "stale_draft", 0.7),
+            row("b1", "backup_age", 0.4),
+            row("c1", "orphan_post", 0.3),
+        ];
+        let keys: Vec<String> = pick(rows, NOW).into_iter().map(|row| row.key).collect();
+        assert_eq!(keys, ["a1", "b1", "c1"]);
+    }
+}

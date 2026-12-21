@@ -68,6 +68,8 @@ export type EditDoc = {
   metadata: DocMetadata;
   /** Whether Home's featured list holds the document. */
   featured: boolean;
+  /** The saved state this copy is; the save sends it back as `If-Match`. Absent on a new document. */
+  version?: string;
 };
 
 export type SaveReq = {
@@ -106,6 +108,8 @@ export type AdminNotificationList = {
   scheduled: number;
   /** Reader comments in the last seven days. */
   comments_this_week: number;
+  /** Comments held for approval. */
+  comments_waiting: number;
 };
 
 export type AdminComment = {
@@ -115,4 +119,11 @@ export type AdminComment = {
   date: string;
   post_slug: string;
   post_title: string;
+  /** The top-level comment this answers. */
+  parent_id: string | null;
+  /** Who it answers, for "replying to". */
+  parent_name: string | null;
+  by_owner: boolean;
+  /** Waiting for the owner's approval. */
+  held: boolean;
 };

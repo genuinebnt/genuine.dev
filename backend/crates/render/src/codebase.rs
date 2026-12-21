@@ -135,6 +135,7 @@ impl MarkdownRenderer {
         let tabs = render_tabs(&files, &uid, &open, current);
         let panels = render_panels(self, &files, &title, &uid, current, first_step.is_some());
         let narration = render_narration(&files, &steps);
+        let pane_bar = pane_bar(files.len() > 1, !steps.is_empty());
 
         let language_label = language_label(&files);
         let solo = if files.len() == 1 { " solo" } else { "" };
@@ -170,8 +171,8 @@ impl MarkdownRenderer {
             concat!(
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"<span class="cp-pwhere" data-cp-pwhere></span>{run_button}{find}{view}{split}{present}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Leave present mode"><kbd>Esc</kbd> close</button></div>"#,
-                r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
+                r#"{run_button}{expand}{find}{view}{split}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
+                r#"{pane_bar}<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
                 r#"{narration}"#,
@@ -192,7 +193,7 @@ impl MarkdownRenderer {
             find = FIND_BUTTON,
             view = VIEW_BUTTON,
             split = SPLIT_BUTTON,
-            present = PRESENT_BUTTON,
+            expand = EXPAND_BUTTON,
             copy_all = COPY_ALL_BUTTON,
             zip = ZIP_BUTTON,
             tree = tree,
@@ -200,6 +201,7 @@ impl MarkdownRenderer {
             tabs = tabs,
             panels = panels,
             narration = narration,
+            pane_bar = pane_bar,
             current_name = current_name,
             current_lines = current_lines,
             entry_label = entry_label,
@@ -212,7 +214,7 @@ const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="
 const FIND_BUTTON: &str = r#"<button class="cp-x cp-find" type="button" data-tip="Find in project (⌘⇧F)" aria-label="Find in project" aria-keyshortcuts="Control+Shift+F Meta+Shift+F"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg></button>"#;
 const VIEW_BUTTON: &str = r#"<button class="cp-x cp-view" type="button" data-tip="View options" aria-label="View options" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h9"/></svg></button>"#;
 const SPLIT_BUTTON: &str = r#"<button class="cp-x cp-split" type="button" data-tip="Side by side" aria-label="Show two files side by side" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>"#;
-const PRESENT_BUTTON: &str = r#"<button class="cp-x cp-present" type="button" data-tip="Present" aria-label="Present" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>"#;
+const EXPAND_BUTTON: &str = r#"<button class="cp-x cp-expand" type="button" data-tip="Expand" aria-label="Expand project" aria-haspopup="dialog" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
@@ -557,9 +559,14 @@ fn base_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-fn extension_label(path: &str) -> String {
-    path.rsplit_once('.')
-        .map_or_else(|| "·".to_owned(), |(_, ext)| ext.to_lowercase())
+/// What the explorer picks a file's icon by: its extension, or its whole name when it has none
+/// (`Makefile`, `Dockerfile`, `.gitignore`), lower-cased. The stylesheet maps keys to icons.
+fn icon_key(path: &str) -> String {
+    let name = base_name(path);
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => name[dot + 1..].to_lowercase(),
+        _ => name.to_lowercase(),
+    }
 }
 
 #[derive(Default)]
@@ -599,7 +606,7 @@ fn render_folder(
     for (name, child) in &folder.folders {
         let path = format!("{prefix}{name}/");
         out.push_str(&format!(
-            r#"<button type="button" class="it" role="treeitem" aria-level="{}" aria-expanded="true" data-dir="{}" style="--lv:{level}"><span class="k">▾</span><span class="t">{}</span></button>"#,
+            r#"<button type="button" class="it" role="treeitem" aria-level="{}" aria-expanded="true" data-dir="{}" style="--lv:{level}"><span class="xc" aria-hidden="true"></span><span class="fi dir" aria-hidden="true"></span><span class="t">{}</span></button>"#,
             level + 1,
             escape_html(&path),
             escape_html(name),
@@ -615,11 +622,11 @@ fn render_folder(
         };
         let entry = if file.entry { "<em>▶ </em>" } else { "" };
         out.push_str(&format!(
-            r#"<button type="button" class="it{on}" role="treeitem" aria-level="{}" aria-selected="{}" data-path="{}" style="--lv:{level}"><span class="k">{}</span><span class="t">{}</span><span class="b">{entry}{badge}</span></button>"#,
+            r#"<button type="button" class="it{on}" role="treeitem" aria-level="{}" aria-selected="{}" data-path="{}" style="--lv:{level}"><span class="xc0" aria-hidden="true"></span><span class="fi" data-ext="{}" aria-hidden="true"></span><span class="t">{}</span><span class="b">{entry}{badge}</span></button>"#,
             level + 1,
             index == current,
             escape_html(&file.path),
-            escape_html(&extension_label(&file.path)),
+            escape_html(&icon_key(&file.path)),
             escape_html(name),
         ));
     }
@@ -717,6 +724,28 @@ fn step_where(files: &[ProjectFile<'_>], step: &ProjectStep) -> String {
 }
 
 /// The walkthrough strip, plus the steps as a list that stays when there is no script.
+/// The expanded popup's one-pane-at-a-time switch for narrow screens; absent when the project has only one thing to show.
+fn pane_bar(has_files: bool, has_steps: bool) -> String {
+    let mut panes = vec![("code", "Code")];
+    if has_files {
+        panes.push(("files", "Files"));
+    }
+    if has_steps {
+        panes.push(("steps", "Steps"));
+    }
+    if panes.len() == 1 {
+        return String::new();
+    }
+    let tabs: String = panes
+        .iter()
+        .map(|(pane, label)| {
+            let selected = *pane == "code";
+            format!(r#"<button type="button" role="tab" data-pane="{pane}" aria-selected="{selected}">{label}</button>"#)
+        })
+        .collect();
+    format!(r#"<div class="cp-pseg" role="tablist" aria-label="Project view">{tabs}</div>"#)
+}
+
 fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String {
     let Some(first) = steps.first() else {
         return String::new();
@@ -839,6 +868,55 @@ mod tests {
             dir < main && main < cargo,
             "folder, its files, then root files"
         );
+    }
+
+    #[test]
+    fn explorer_rows_carry_an_icon_key_not_a_text_label() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains(r#"<span class="fi" data-ext="rs" aria-hidden="true"></span><span class="t">main.rs</span>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<span class="xc" aria-hidden="true"></span><span class="fi dir" aria-hidden="true"></span><span class="t">src</span>"#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn expand_button_follows_run_and_the_step_list_carries_every_narration() {
+        let html = render(PROJECT).html;
+        let run = html.find("cp-run").expect("run button");
+        let expand = html.find("cp-expand").expect("expand button");
+        let find = html.find("cp-find").expect("find button");
+        assert!(run < expand && expand < find, "{html}");
+        assert!(
+            html.contains(r#"<li data-step="0""#) && html.contains(r#"<li data-step="1""#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn pane_bar_lists_only_what_the_project_has() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains(r#"data-pane="code""#)
+                && html.contains(r#"data-pane="files""#)
+                && html.contains(r#"data-pane="steps""#),
+            "{html}"
+        );
+        let solo =
+            render(":::codebase \"one\"\n```rust filename=\"main.rs\"\nfn main() {}\n```\n:::\n")
+                .html;
+        assert!(!solo.contains("cp-pseg"), "{solo}");
+    }
+
+    #[test]
+    fn icon_key_is_the_extension_or_the_whole_name_without_one() {
+        assert_eq!(super::icon_key("src/Main.RS"), "rs");
+        assert_eq!(super::icon_key("Makefile"), "makefile");
+        assert_eq!(super::icon_key("docs/.gitignore"), ".gitignore");
+        assert_eq!(super::icon_key("a.b/Dockerfile"), "dockerfile");
     }
 
     #[test]

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -172,7 +173,7 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
       >
         <div className="k-inpw" style={{ "--pl": "92px" } as CSSProperties}>
           <span className="pre">github.com/</span>
-          <input id="pub-repo-input" className="k-inp mono" value={repo} placeholder="owner/articles" onChange={(e) => setRepo(e.target.value)} />
+          <input {...fieldProps("code")} id="pub-repo-input" className="k-inp mono" value={repo} placeholder="owner/articles" onChange={(e) => setRepo(e.target.value)} />
         </div>
       </SettingField>
       <SecretField

@@ -4,6 +4,7 @@ mod ai_features;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod calendar_feed;
 mod change_note;
 mod color;
 mod connect;
@@ -44,6 +45,7 @@ pub mod search;
 pub mod search_settings;
 mod series;
 mod series_template;
+pub mod site_health;
 pub mod site_layout;
 pub mod site_notice;
 pub mod site_reading;
@@ -52,14 +54,16 @@ mod social;
 mod tag_cleanup;
 mod text_diff;
 mod theme;
+pub mod time_settings;
 mod topic;
 mod wiki;
 pub mod writing_defaults;
 
 pub use ai_features::{
     AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,
-    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_SETTING_CHANGES_PER_DAY, MAX_GUEST_PER_HOUR,
-    MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS, MAX_SETTING_CHANGES_PER_DAY,
+    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
+    MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
+    MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY,
 };
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
@@ -75,8 +79,8 @@ pub use content_planning::{
 };
 pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
-    Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
-    metadata_topic, post_path, public_path, public_path_in_book, topic_path,
+    Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
+    metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,
 };
 pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
@@ -91,7 +95,8 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
-pub use guestbook::GuestbookNote;
+pub(crate) use guestbook::is_plausible_email;
+pub use guestbook::{GuestbookNote, parse_reply as parse_guestbook_reply};
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{
@@ -110,8 +115,9 @@ pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};
 pub use references::{
-    MAX_REFERENCES, Reference, ReferenceKind, markdown_item as reference_markdown_item,
-    normalize_metadata as normalize_references, references_from_metadata,
+    MAX_REFERENCES, Reference, ReferenceKind, TextQuote, canonical_address,
+    markdown_item as reference_markdown_item, normalize_metadata as normalize_references,
+    references_from_metadata,
 };
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
@@ -126,8 +132,8 @@ pub use site_reading::SiteReading;
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
 pub use tag_cleanup::{
-    AliasState, DocumentTags, TagRewrite, TagState, TagUse, near_duplicate_groups, parse_tag,
-    rewrite_tags,
+    AliasState, DocumentTags, MAX_TAG_DESCRIPTION, TagNote, TagRewrite, TagState, TagUse,
+    near_duplicate_groups, parse_tag, parse_tag_description, rewrite_tags,
 };
 pub use text_diff::{TextDiffResult, diff_paragraphs};
 pub use theme::{FAMILY_KEYS, SiteTheme};

@@ -8,6 +8,7 @@ import type { HealthReport } from "../../../lib/admin/authorTools";
 import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
 import EmptyState from "../../ui/EmptyState";
 import PinnedCards from "../assistant/PinnedCards";
+import { formatDay } from "../../../lib/dates";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
@@ -108,7 +109,7 @@ function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
         <div>
           <span>
             Last send
-            {issue && ` · ${new Date(issue.queued_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+            {issue && ` · ${formatDay(issue.queued_at, { local: true })}`}
           </span>
           <b>{issue ? `${formatCount(issue.delivered)} of ${formatCount(issue.recipients)} delivered` : "none yet"}</b>
         </div>
@@ -130,6 +131,7 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Site health</span>
+        <Link href="/admin/health">Open →</Link>
       </h5>
       <ul className="gr-nb">
         <li>

@@ -18,10 +18,10 @@ export type ComposeAction = {
   onBlock: boolean;
 };
 
-/** `/ai` actions for the block the caret is in: the registry's tools for that place, minus those that need selected text. */
+/** `/ai` actions for the block the caret is in: the registry's tools for that place, minus those that need selected text and those whose answer is a card of its own (the composer cannot draw it). */
 export function composeActionsFor(kind: CaretKind): ComposeAction[] {
   return toolsFor(kind, false)
-    .filter((tool) => tool.places !== "document")
+    .filter((tool) => tool.places !== "document" && tool.output !== "panel")
     .map((tool) => ({ id: tool.id, label: tool.label, hint: tool.hint, instruction: tool.instruction, onBlock: tool.scope === "block" }));
 }
 

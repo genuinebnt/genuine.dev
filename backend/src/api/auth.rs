@@ -1,7 +1,8 @@
 //! JWT auth: login issues a token; `AuthUser` extractor guards admin routes.
 
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, RwLock};
 
 use axum::Json;
 use axum::extract::{FromRequestParts, State};
@@ -16,6 +17,7 @@ use crate::api::ApiError;
 use crate::domain::LoginGate;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::ratelimit::client_ip;
+use crate::infra::sessions::{Method, PgSessionRepository};
 
 #[derive(Serialize, Deserialize)]
 struct Claims {
@@ -25,11 +27,33 @@ struct Claims {
     /// (issued by an earlier build) counts as the oldest.
     #[serde(default)]
     iat: i64,
+    /// The sign-in this token belongs to (`sessions`), so Settings can list it and end it. Absent on a token from
+    /// before sessions were recorded and on the short-lived ones the assistant mints for itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sid: Option<Uuid>,
 }
 
 /// Unix second before which no token is accepted (Settings → Your account → Sign out everywhere).
 /// Kept in memory for every request and in `site_settings` so a restart keeps it.
 static SESSIONS_VALID_FROM: AtomicI64 = AtomicI64::new(0);
+
+/// Sessions the owner ended from Settings. In memory for every request, like the cutoff; the `sessions` table is what
+/// survives a restart (`restore_revoked_sessions`).
+static REVOKED_SESSIONS: LazyLock<RwLock<HashSet<Uuid>>> = LazyLock::new(RwLock::default);
+
+pub fn refuse_session(id: Uuid) {
+    REVOKED_SESSIONS
+        .write()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(id);
+}
+
+fn session_is_refused(id: Uuid) -> bool {
+    REVOKED_SESSIONS
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .contains(&id)
+}
 
 /// The settings key the cutoff survives restarts under.
 pub const SESSIONS_VALID_FROM_KEY: &str = "sessions_valid_from";
@@ -42,26 +66,45 @@ fn issued_after_cutoff(issued_at: i64, cutoff: i64) -> bool {
     issued_at >= cutoff
 }
 
-/// One day, not the 7-day window this used to run — there's no logout/revocation
-/// path (no server-side session store, by design: ADR — stateless JWT auth), so
-/// a compromised token stays valid for its full lifetime with the only recourse
-/// being rotating `JWT_SECRET`, which invalidates every session at once. A
-/// shorter window bounds that blast radius without adding a refresh flow.
+/// One day, not the 7-day window this used to run — there's no server-side session
+/// store (ADR — stateless JWT auth), so a compromised token stays valid for its full
+/// lifetime; the recourse is "Sign out everywhere" (a cutoff every older token fails)
+/// or rotating `JWT_SECRET`. A shorter window bounds that blast radius. The editor
+/// renews a still-valid token before it ends (`renew`), so a long writing session is
+/// not cut off; a token that has ended cannot be renewed, only signed in again.
 const TOKEN_LIFETIME: time::Duration = time::Duration::days(1);
 
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
-    encode_jwt_issued_at(user_id, time::OffsetDateTime::now_utc().unix_timestamp())
+    encode_jwt_issued_at(
+        user_id,
+        time::OffsetDateTime::now_utc().unix_timestamp(),
+        None,
+    )
+}
+
+/// A token for a recorded sign-in.
+pub fn encode_session_jwt(
+    user_id: Uuid,
+    session_id: Uuid,
+) -> Result<String, jsonwebtoken::errors::Error> {
+    encode_jwt_issued_at(
+        user_id,
+        time::OffsetDateTime::now_utc().unix_timestamp(),
+        Some(session_id),
+    )
 }
 
 fn encode_jwt_issued_at(
     user_id: Uuid,
     issued_at: i64,
+    session_id: Option<Uuid>,
 ) -> Result<String, jsonwebtoken::errors::Error> {
     let exp = (time::OffsetDateTime::now_utc() + TOKEN_LIFETIME).unix_timestamp() as usize;
     let claims = Claims {
         sub: user_id.to_string(),
         exp,
         iat: issued_at,
+        sid: session_id,
     };
     encode(
         &Header::default(),
@@ -70,7 +113,8 @@ fn encode_jwt_issued_at(
     )
 }
 
-fn decode_jwt(token: &str) -> Option<Uuid> {
+/// Who a valid token is for, and which recorded sign-in it belongs to.
+fn decode_jwt(token: &str) -> Option<(Uuid, Option<Uuid>)> {
     let data = decode::<Claims>(
         token,
         &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
@@ -80,17 +124,27 @@ fn decode_jwt(token: &str) -> Option<Uuid> {
     if !issued_after_cutoff(data.claims.iat, SESSIONS_VALID_FROM.load(Ordering::Acquire)) {
         return None;
     }
-    Uuid::parse_str(&data.claims.sub).ok()
+    if data.claims.sid.is_some_and(session_is_refused) {
+        return None;
+    }
+    Some((Uuid::parse_str(&data.claims.sub).ok()?, data.claims.sid))
+}
+
+/// The recorded sign-in a still-valid token belongs to, for the activity marker.
+pub fn session_id_from_token(token: &str) -> Option<Uuid> {
+    decode_jwt(token)?.1
 }
 
 /// Validates a raw JWT string (query param or Bearer prefix stripped by caller).
 pub fn user_id_from_token(token: &str) -> Option<Uuid> {
-    decode_jwt(token)
+    decode_jwt(token).map(|(user_id, _)| user_id)
 }
 
 /// Extractor that requires a valid `Authorization: Bearer <jwt>`.
 pub struct AuthUser {
     pub user_id: Uuid,
+    /// The sign-in this request came from; `None` for a token from before sessions were recorded.
+    pub session_id: Option<Uuid>,
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
@@ -103,8 +157,11 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
             .and_then(|h| h.to_str().ok())
             .and_then(|h| h.strip_prefix("Bearer "))
             .ok_or(ApiError::Unauthorized)?;
-        let user_id = decode_jwt(token).ok_or(ApiError::Unauthorized)?;
-        Ok(AuthUser { user_id })
+        let (user_id, session_id) = decode_jwt(token).ok_or(ApiError::Unauthorized)?;
+        Ok(AuthUser {
+            user_id,
+            session_id,
+        })
     }
 }
 
@@ -149,7 +206,46 @@ pub async fn login(
         });
     };
     guard.succeed(&client);
-    let token = encode_jwt(id).map_err(|_| ApiError::Internal)?;
+    let token = open_session(&pool, &headers, id, Method::Passphrase).await?;
+    Ok(Json(TokenResp { token }))
+}
+
+fn user_agent_of(headers: &HeaderMap) -> &str {
+    headers
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+}
+
+/// Records a sign-in and returns the token that belongs to it.
+pub(crate) async fn open_session(
+    pool: &PgPool,
+    headers: &HeaderMap,
+    user_id: Uuid,
+    method: Method,
+) -> Result<String, ApiError> {
+    let session_id = PgSessionRepository::new(pool.clone())
+        .open(user_id, method, user_agent_of(headers), &client_ip(headers))
+        .await?;
+    encode_session_jwt(user_id, session_id).map_err(|_| ApiError::Internal)
+}
+
+/// Hands a signed-in owner a fresh token before the current one ends ("Stay signed in" in the editor).
+/// The extractor has already refused an ended token and one from before "Sign out everywhere", so a
+/// stolen token cannot be kept alive past either.
+pub async fn renew(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+) -> Result<Json<TokenResp>, ApiError> {
+    let token = match user.session_id {
+        Some(session_id) => {
+            PgSessionRepository::new(pool).touch(session_id).await?;
+            encode_session_jwt(user.user_id, session_id).map_err(|_| ApiError::Internal)?
+        }
+        // A token from before sessions were recorded joins the list the first time it renews.
+        None => open_session(&pool, &headers, user.user_id, Method::Earlier).await?,
+    };
     Ok(Json(TokenResp { token }))
 }
 
@@ -207,7 +303,18 @@ pub async fn sign_out_everywhere(
         .put(SESSIONS_VALID_FROM_KEY, &serde_json::json!(cutoff))
         .await?;
     set_sessions_valid_from(cutoff);
-    let token = encode_jwt_issued_at(user.user_id, cutoff).map_err(|_| ApiError::Internal)?;
+    let sessions = PgSessionRepository::new(pool.clone());
+    sessions.revoke_all(user.user_id).await?;
+    let session_id = sessions
+        .open(
+            user.user_id,
+            Method::Earlier,
+            user_agent_of(&headers),
+            &client_ip(&headers),
+        )
+        .await?;
+    let token = encode_jwt_issued_at(user.user_id, cutoff, Some(session_id))
+        .map_err(|_| ApiError::Internal)?;
     Ok(Json(TokenResp { token }))
 }
 
@@ -249,7 +356,18 @@ mod tests {
     fn encode_then_decode_round_trips_the_user_id() {
         let user_id = Uuid::now_v7();
         let token = encode_jwt(user_id).expect("encode should succeed");
-        assert_eq!(decode_jwt(&token), Some(user_id));
+        assert_eq!(decode_jwt(&token), Some((user_id, None)));
+    }
+
+    #[test]
+    fn a_session_the_owner_ended_is_refused_while_its_neighbours_still_work() {
+        let user_id = Uuid::now_v7();
+        let (ended, kept) = (Uuid::now_v7(), Uuid::now_v7());
+        let ended_token = encode_session_jwt(user_id, ended).unwrap();
+        let kept_token = encode_session_jwt(user_id, kept).unwrap();
+        refuse_session(ended);
+        assert_eq!(decode_jwt(&ended_token), None);
+        assert_eq!(decode_jwt(&kept_token), Some((user_id, Some(kept))));
     }
 
     /// The actual security property `AuthUser` relies on: a token past its
@@ -262,6 +380,7 @@ mod tests {
             sub: Uuid::now_v7().to_string(),
             exp,
             iat: 0,
+            sid: None,
         };
         let token = encode(
             &Header::default(),
@@ -298,6 +417,54 @@ mod tests {
             issued_after_cutoff(0, 0),
             "with no cutoff every token passes"
         );
+    }
+
+    #[test]
+    fn a_renewed_token_belongs_to_the_same_owner_and_outlives_the_one_it_replaces() {
+        let user_id = Uuid::now_v7();
+        let old = claims_of(&encode_jwt_expiring_in(user_id, time::Duration::minutes(4)));
+        let renewed = claims_of(&encode_jwt(user_id).expect("encode should succeed"));
+        assert_eq!(renewed.sub, user_id.to_string());
+        assert!(renewed.exp > old.exp);
+    }
+
+    #[tokio::test]
+    async fn an_ended_token_cannot_be_renewed() {
+        let ended = encode_jwt_expiring_in(Uuid::now_v7(), time::Duration::hours(-1));
+        assert_eq!(
+            decode_jwt(&ended),
+            None,
+            "the extractor in front of renew refuses it"
+        );
+    }
+
+    fn claims_of(token: &str) -> Claims {
+        let validation = Validation {
+            validate_exp: false,
+            ..Validation::default()
+        };
+        decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+            &validation,
+        )
+        .expect("a token this test made decodes")
+        .claims
+    }
+
+    fn encode_jwt_expiring_in(user_id: Uuid, lifetime: time::Duration) -> String {
+        let claims = Claims {
+            sub: user_id.to_string(),
+            exp: (time::OffsetDateTime::now_utc() + lifetime).unix_timestamp() as usize,
+            iat: time::OffsetDateTime::now_utc().unix_timestamp(),
+            sid: None,
+        };
+        encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+        )
+        .expect("encode should succeed")
     }
 
     #[test]
