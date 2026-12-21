@@ -1122,6 +1122,7 @@ mod tests {
                 "docs.add_change_note",
                 "docs.delete",
                 "docs.duplicate",
+                "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
                 "docs.set_metadata",

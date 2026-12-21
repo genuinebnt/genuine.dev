@@ -938,6 +938,10 @@ async fn waiting_for_owner(
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
     let mut waiting = inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?;
+    // Stored proposals belong on the inbox page; the jobs tray counts the runs that are waiting for an answer.
+    if check_current {
+        inbox::add_proposals(pool, &mut waiting).await?;
+    }
     if check_current {
         inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
     }

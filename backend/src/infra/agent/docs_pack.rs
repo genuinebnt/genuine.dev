@@ -384,9 +384,103 @@ impl Tool for ReplaceText {
     }
 }
 
-/// The pack's tool, ready to register.
+/// The tool that leaves the same change as a stored proposal instead of asking for a card.
+pub const PROPOSE_TOOL_NAME: &str = "docs.propose_replace_text";
+
+struct ProposeText {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+#[derive(Deserialize)]
+struct ProposeArgs {
+    slug: String,
+    quote: String,
+    replacement: String,
+    #[serde(default)]
+    why: Option<String>,
+}
+
+impl Tool for ProposeText {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let args: ProposeArgs =
+                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            if !safe_segment(&args.slug) {
+                return Err(invalid("`slug` is not a document address"));
+            }
+            let (status, answer) = self
+                .dispatch
+                .post(
+                    "/api/admin/agent/proposals".to_owned(),
+                    json!({
+                        "slug": args.slug,
+                        "quote": args.quote,
+                        "replacement": args.replacement,
+                        "why": args.why,
+                    }),
+                    context.run.0.to_string(),
+                )
+                .await
+                .map_err(failed)?;
+            match status {
+                200..=299 => Ok(ToolOutput::content(json!({
+                    "proposed": true,
+                    "id": answer.get("id"),
+                    "note": "kept in the owner's inbox; nothing was changed. Do not wait for an answer."
+                }))),
+                400 | 404 | 409 | 422 => Err(invalid(format!(
+                    "the proposal was refused: {}",
+                    super::admin_pack::fit(answer, 300)
+                ))),
+                _ => Err(failed(format!(
+                    "keeping the proposal failed with status {status}"
+                ))),
+            }
+        })
+    }
+}
+
+/// The pack's tools, ready to register.
 pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
-    Ok(vec![Arc::new(ReplaceText {
+    let propose = ProposeText {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(PROPOSE_TOOL_NAME)?,
+            description: "Leaves a proposal to change one passage in the owner's inbox and goes on: nothing is changed, no \
+                          card is shown and you do not wait. Use it when no one is there to answer (a routine running in the \
+                          background), or when you have several small changes to suggest. The owner reads each in the inbox and \
+                          accepts or discards it. Read the document first (admin.read docs.get) and copy `quote` exactly, with \
+                          enough neighbouring words that it appears once; `why` is one line the owner reads."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "slug": { "type": "string", "description": "The document's slug" },
+                    "quote": { "type": "string", "description": "The exact words to replace, copied character for character" },
+                    "replacement": { "type": "string", "description": "What to put in their place (empty to delete the passage)" },
+                    "why": { "type": "string", "description": "One line on why, for the owner" }
+                },
+                "required": ["slug", "quote", "replacement"]
+            }),
+            effect: EffectClass::Propose,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Keyed,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+        dispatch: dispatch.clone(),
+    };
+    let replace = ReplaceText {
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
             description: "Proposes changing one passage: the exact words to replace and what to put there. The owner sees \
@@ -413,7 +507,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             owner_when_tainted: false,
         },
         dispatch,
-    })])
+    };
+    Ok(vec![Arc::new(replace), Arc::new(propose)])
 }
 
 #[cfg(test)]
