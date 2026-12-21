@@ -2,6 +2,8 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import ItemAssist from "../assistant/ItemAssist";
+import BulkEditWithAi, { BulkBar } from "../editAi/BulkEditWithAi";
+import { Checkbox } from "@/components/ui/Checkbox";
 import GhostCard from "../../ai/GhostCard";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useState, type CSSProperties } from "react";
@@ -11,6 +13,7 @@ import {
   adminCreateIdea,
   adminDeleteIdea,
   adminStartDraftFromIdea,
+  adminUpdateIdea,
   behindRhythm,
   cadenceLabel,
   type IdeasLane as IdeasLaneData,
@@ -50,8 +53,18 @@ export default function IdeasLane({
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [aiOpen, setAiOpen] = useState(false);
   const { suggestions, refresh: refreshSuggestions } = useSuggestions();
   const ghost = suggestions.ideas[0];
+
+  async function saveAccepted(saves: { id: string; changes: Record<string, string> }[]) {
+    for (const { id, changes } of saves) {
+      const idea = lane.ideas.find((candidate) => candidate.id === id);
+      if (idea) await adminUpdateIdea(id, { title: changes.title ?? idea.title, topic: idea.topic, target_date: idea.target_date, note: changes.note ?? idea.note });
+    }
+    onChanged();
+  }
 
   async function attempt(work: () => Promise<void>, failure: string) {
     setBusy(true);
@@ -97,6 +110,21 @@ export default function IdeasLane({
       <div className="k-lab">Ideas</div>
       <span className={`k-pill c ${behindRhythm(lane.cadence) ? "k-st-draft" : "k-st-pub"}`}>{cadenceLabel(lane.cadence)}</span>
       {lane.ideas.length === 0 && <p className="k-help">No ideas waiting. Jot one below.</p>}
+      {picked.length > 0 && (
+        <BulkBar count={picked.length}>
+          <button type="button" className="k-chip sm" style={{ "--c": "var(--vio)" } as CSSProperties} aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+            ✦ Edit with AI
+          </button>
+        </BulkBar>
+      )}
+      {aiOpen && picked.length > 0 && (
+        <BulkEditWithAi
+          kind="idea"
+          items={lane.ideas.filter((idea) => picked.includes(idea.id)).map((idea) => ({ id: idea.id, label: idea.title, values: { title: idea.title, note: idea.note } }))}
+          onSave={saveAccepted}
+          onClose={() => setAiOpen(false)}
+        />
+      )}
       {lane.ideas.map((idea) => (
         <div
           key={idea.id}
@@ -114,6 +142,9 @@ export default function IdeasLane({
             Start draft
           </button>
           <div className="m">
+            <Checkbox checked={picked.includes(idea.id)} onChange={(on) => setPicked((all) => (on ? [...all, idea.id] : all.filter((id) => id !== idea.id)))}>
+              <span className="set-vh">Select the idea {idea.title}</span>
+            </Checkbox>
             {idea.topic && (
               <span className="tp" style={{ "--c": topicColor(idea.topic) } as CSSProperties}>
                 {idea.topic}

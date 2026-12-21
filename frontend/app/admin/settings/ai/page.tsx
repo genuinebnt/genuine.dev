@@ -34,7 +34,7 @@ import {
   type IndexStatus,
 } from "../../../../lib/admin/client";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
-import { FEATURE_COPY, formatCost, monthName, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
@@ -468,6 +468,12 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
     if (capValid && capCents !== features.monthly_cap_cents) void save({ ...features, monthly_cap_cents: capCents });
   }
 
+  const [searches, setSearches] = useState(String(features.reference_searches_per_day));
+  const searchLimit = parseWholeIn(searches, 1, MAX_REFERENCE_SEARCHES_PER_DAY);
+  function commitSearches() {
+    if (searchLimit !== null && searchLimit !== features.reference_searches_per_day) void save({ ...features, reference_searches_per_day: searchLimit });
+  }
+
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
@@ -493,6 +499,23 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
             onKeyDown={(e) => e.key === "Enter" && commitCap()}
           />
         </div>
+      </SettingField>
+      <SettingField
+        id="ai-reference-searches"
+        label="Reference searches per day"
+        labelFor="ai-reference-searches-input"
+        help="Suggest more asks outside indexes and opens each result. It stops here and says so; the line on why a result fits spends from the monthly cap."
+        error={searchLimit === null ? `Enter a whole number from 1 to ${MAX_REFERENCE_SEARCHES_PER_DAY}.` : null}
+      >
+        <input
+          id="ai-reference-searches-input"
+          {...fieldProps("number")}
+          className={`k-inp mono num${searchLimit === null ? " err" : ""}`}
+          value={searches}
+          onChange={(e) => setSearches(e.target.value)}
+          onBlur={commitSearches}
+          onKeyDown={(e) => e.key === "Enter" && commitSearches()}
+        />
       </SettingField>
       <SettingField id="ai-selection-only" label="Drafts" help="Send only the selected block, not the whole draft.">
         <Switch on={features.selection_only} label="Send only the selected block, not the whole draft" onChange={(on) => void save({ ...features, selection_only: on })} />
@@ -554,5 +577,6 @@ function usageLabel(kind: string): string {
   if (kind === "embeddings") return "Embeddings";
   if (kind === "test") return "Connection tests";
   if (kind === "ask") return "Ask (older chat)";
+  if (kind === "reference-search") return "Reference searches";
   return kind;
 }

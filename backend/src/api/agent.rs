@@ -301,6 +301,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             ai_usage::admit(pool, AiFeature::Agent).await?;
             let owner = AuthUser {
                 user_id: run.owner_id,
+                session_id: None,
             };
             let token = super::auth::encode_jwt(owner.user_id).map_err(|_| ApiError::Internal)?;
             let domains = &state.agent_domains;

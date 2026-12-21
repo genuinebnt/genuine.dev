@@ -448,7 +448,12 @@ mod tests {
         assert_eq!(plan_job(&tldr, body, "").expect("job").selection, "");
         let clarity = editor_tool("clarity-pass");
         assert!(plan_job(&clarity, body, "").is_err_and(|e| e.message.contains("give `quote`")));
-        assert_eq!(plan_job(&clarity, body, "Two caches.").expect("job").selection, "Two caches.");
+        assert_eq!(
+            plan_job(&clarity, body, "Two caches.")
+                .expect("job")
+                .selection,
+            "Two caches."
+        );
     }
 
     #[test]

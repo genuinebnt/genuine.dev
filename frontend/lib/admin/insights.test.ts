@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectorLabel, factValue, updatedAgo } from "./insights";
+import { actedText, detectorLabel, factValue, updatedAgo } from "./insights";
 
 describe("insight display helpers", () => {
   it("labels a known detector and spells out an unknown one", () => {
@@ -17,5 +17,10 @@ describe("insight display helpers", () => {
     expect(updatedAgo(1_000, 20_000)).toBe("just now");
     expect(updatedAgo(0, 6 * 60_000 + 5)).toBe("6 min ago");
     expect(updatedAgo(0, 125 * 60_000)).toBe("2 h ago");
+  });
+
+  it("says how often a check's cards were acted on", () => {
+    expect(actedText({ shown: 0, acted: 0 })).toBe("Not shown yet");
+    expect(actedText({ shown: 4, acted: 3 })).toBe("Acted on 3 of 4");
   });
 });

@@ -118,3 +118,53 @@ async fn migrate_template(server_url: &str, template: &str) {
     // A template can't be cloned while anything is connected to it.
     pool.close().await;
 }
+
+/// What the document save route does with a journal note, for tests that stand in for the route with a draft held in
+/// memory: the note is written the way the route's transaction writes it, and a note that cannot be written is the
+/// refusal the route would answer (the caller must then leave its draft as it was).
+#[allow(dead_code)]
+pub async fn save_note(
+    pool: &PgPool,
+    run: &str,
+    request: &serde_json::Value,
+) -> (u16, serde_json::Value) {
+    use genuine_dev::app::ports::{ChangeNote, MadeChange};
+    use serde_json::json;
+    let Some(note) = request.get("note") else {
+        return (200, json!({}));
+    };
+    let text = |value: &serde_json::Value, key: &str| {
+        value
+            .get(key)
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let run = Uuid::parse_str(run).expect("the run header names a run");
+    let (change, id) = if let Some(made) = note.get("made") {
+        let id = Uuid::now_v7();
+        let change = ChangeNote::Made(MadeChange {
+            id,
+            run,
+            tool: text(made, "tool"),
+            target_kind: text(made, "target_kind"),
+            target_id: text(made, "target_id"),
+            before: made.get("before").cloned().unwrap_or_default(),
+            after: made.get("after").cloned().unwrap_or_default(),
+        });
+        (change, Some(id))
+    } else {
+        let undo = note.get("undo").expect("a note is made or undo");
+        let entry = Uuid::parse_str(&text(undo, "entry")).expect("entry id");
+        let key = undo.get("key").and_then(|v| v.as_str()).map(str::to_owned);
+        (ChangeNote::TakenBack { entry, key }, None)
+    };
+    let mut tx = pool.begin().await.expect("begin");
+    match genuine_dev::infra::agent::journal::note_in(&mut tx, &change).await {
+        Ok(()) => {
+            tx.commit().await.expect("commit");
+            (200, json!({ "journal": id }))
+        }
+        Err(error) => (422, json!({ "error": error.to_string() })),
+    }
+}

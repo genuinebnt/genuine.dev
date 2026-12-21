@@ -106,9 +106,9 @@ fn pick(rows: Vec<InsightRow>, now: OffsetDateTime) -> Vec<InsightRow> {
     let (firsts, rest): (Vec<_>, Vec<_>) = scored
         .into_iter()
         .partition(|(_, row)| seen.insert(row.detector.clone()));
-    let mut ordered = firsts;
-    ordered.extend(rest);
-    top(ordered, SHOWN)
+    // Choose first, then order what was chosen: `top` sorts by score, which would undo the choice.
+    let chosen: Vec<_> = firsts.into_iter().chain(rest).take(SHOWN).collect();
+    top(chosen, SHOWN)
 }
 
 pub async fn list(
@@ -187,9 +187,10 @@ pub async fn change_state(
         }
         "dismissed" => store.set_state(&key, State::Dismissed, None).await?,
         "acted" => store.record_acted(&key).await?,
+        "seen" => store.mark_seen(&key).await?,
         _ => {
             return Err(ApiError::BadRequest(
-                "state is snoozed, dismissed or acted".to_owned(),
+                "state is seen, snoozed, dismissed or acted".to_owned(),
             ));
         }
     };
@@ -266,4 +267,47 @@ pub async fn set_pref(
         .set_enabled(&detector, body.enabled)
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use time::macros::datetime;
+
+    use super::*;
+
+    const NOW: OffsetDateTime = datetime!(2026-12-21 10:00 UTC);
+
+    fn row(key: &str, detector: &str, value: f32) -> InsightRow {
+        InsightRow {
+            key: key.to_owned(),
+            detector: detector.to_owned(),
+            severity: "note".to_owned(),
+            state: "new".to_owned(),
+            facts: serde_json::Value::Array(Vec::new()),
+            facts_hash: String::new(),
+            headline: String::new(),
+            body: String::new(),
+            action_label: None,
+            action_href: None,
+            value,
+            confidence: 1.0,
+            first_seen: NOW,
+            phrased_headline: None,
+            phrased_body: None,
+            phrased_for_hash: None,
+        }
+    }
+
+    #[test]
+    fn one_noisy_check_cannot_fill_the_slot() {
+        let rows = vec![
+            row("a1", "stale_draft", 0.9),
+            row("a2", "stale_draft", 0.8),
+            row("a3", "stale_draft", 0.7),
+            row("b1", "backup_age", 0.4),
+            row("c1", "orphan_post", 0.3),
+        ];
+        let keys: Vec<String> = pick(rows, NOW).into_iter().map(|row| row.key).collect();
+        assert_eq!(keys, ["a1", "b1", "c1"]);
+    }
 }

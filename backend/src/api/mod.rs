@@ -49,9 +49,11 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+pub mod sessions;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
+mod site_health;
 pub(crate) mod site_notice;
 mod state;
 mod status;
@@ -74,6 +76,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::writing_defaults::WritingDefaults;
 
@@ -210,6 +213,8 @@ fn api_routes() -> Router<AppState> {
             post(passkeys::registration_options),
         )
         .route("/admin/passkeys/{id}", delete(passkeys::remove))
+        .route("/admin/sessions", get(sessions::list))
+        .route("/admin/sessions/{id}", delete(sessions::end))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
@@ -251,7 +256,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/usage", get(ai::usage))
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
-        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/admin/library/discussions", get(library::discussions))
@@ -460,6 +464,11 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        .route("/admin/site-health", get(site_health::board))
+        .route(
+            "/admin/site-health/settings",
+            put(site_blob::put::<SiteHealthSettings>),
+        )
         .route("/admin/links/check", post(health::check_links))
         .route("/admin/references/lookup", post(references::lookup))
         .route("/admin/references/suggest", post(references::suggest))

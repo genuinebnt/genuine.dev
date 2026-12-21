@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
+import { BlockActions, type BlockMode } from "./BlockActions";
+import { addColumnInstruction } from "../../lib/editor/blockActions";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
 import { blockRangeAt, caretKind } from "../../lib/editor/composeTargets";
@@ -21,9 +23,20 @@ import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
 
-type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert";
+type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert" | BlockMode;
 /** The modes whose bar is one input row. */
-const INPUT_MODES: Mode[] = ["ask", "about", "error"];
+const INPUT_MODES: Mode[] = ["ask", "about", "error", "column"];
+
+const INPUT_PLACEHOLDER: Partial<Record<Mode, string>> = {
+  about: "Ask about this, without changing it…",
+  error: "Paste the compiler or runtime error",
+  column: "What should the new column hold?",
+};
+const INPUT_LABEL: Partial<Record<Mode, string>> = {
+  about: "Ask the assistant about the selection",
+  error: "The error to fix",
+  column: "What the new column should hold",
+};
 
 const Spark = () => (
   <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -89,7 +102,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     };
   }, [editor]);
 
-  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && suggest.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
+  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && suggest.state.phase === "idle" && session.imageAssist.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
 
   // A new selection starts from the bar again.
   const from = selection?.from;
@@ -197,6 +210,10 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     if (mode === "about") askAbout(question);
     else if (mode === "error") {
       if (question.trim()) edit({ kind: "Fix this error", instruction: fixErrorInstruction(question) });
+    } else if (mode === "column") {
+      if (!question.trim()) return;
+      void composer.run(addColumnInstruction(question), target, { keepsWords: true });
+      setMode("bar");
     } else ask();
   };
   // Tab and Shift+Tab go round the actions; Esc gives the focus back to the text with the selection kept.
@@ -265,8 +282,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
             autoFocus
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder={mode === "about" ? "Ask about this, without changing it…" : mode === "error" ? "Paste the compiler or runtime error" : "Tell it what to change…"}
-            aria-label={mode === "about" ? "Ask the assistant about the selection" : mode === "error" ? "The error to fix" : "Tell the assistant what to do with the selection"}
+            placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
+            aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
                 event.preventDefault();
@@ -282,12 +299,18 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         </>
       ) : (
         <>
-          <button type="button" className="ai" onClick={() => setMode("ask")}>
-            <Spark />
-            Ask
-          </button>
-          <i className="vr" />
-          {kind === "code" ? (
+          {kind !== "image" && kind !== "table" && kind !== "directive" && (
+            <>
+              <button type="button" className="ai" onClick={() => setMode("ask")}>
+                <Spark />
+                Ask
+              </button>
+              <i className="vr" />
+            </>
+          )}
+          {kind === "image" || kind === "table" || kind === "directive" ? (
+            <BlockActions session={session} kind={kind} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
+          ) : kind === "code" ? (
             <>
               {registryButton("explain-code", "Explain")}
               {codeEditButton("add-comments")}

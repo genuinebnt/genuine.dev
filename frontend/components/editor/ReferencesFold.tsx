@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Select } from "@/components/ui/Select";
+import BulkEditWithAi from "../admin/editAi/BulkEditWithAi";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { adminMetadata } from "../../lib/metadata";
 import {
@@ -41,6 +42,7 @@ const Arrow = ({ down }: { down?: boolean }) => (
 export function ReferencesFold({ session }: { session: EditorSession }) {
   const { fields, setField, docs } = session;
   const rows = fields.references;
+  const [aiOpen, setAiOpen] = useState(false);
 
   const knownAuthors = useMemo(() => {
     const authors = new Set<string>();
@@ -79,12 +81,16 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
   const change = (key: string, patch: Partial<ReferenceDraft>) =>
     setField("references", rows.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   const saved = referencesFromDrafts(rows).length;
+  const acceptIntoDraft = async (saves: { id: string; changes: Record<string, string> }[]) => {
+    const byKey = new Map(saves.map((save) => [save.id, save.changes]));
+    setField("references", rows.map((row) => ({ ...row, ...byKey.get(row.key) })));
+  };
 
   return (
     <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
       <div className="k-fld">
         <FoundReferences markdown={markdown} rows={rows} paragraphAt={paragraphAt} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
-        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} onAdd={(draft) => setField("references", [...rows, draft])} />
+        <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
         {rows.map((row, index) => {
           const problem = draftProblem(row);
           return (
@@ -131,6 +137,20 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
             </div>
           );
         })}
+        {rows.length > 0 && (
+          <button type="button" className="k-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+            ✦ Edit all with AI
+          </button>
+        )}
+        {aiOpen && rows.length > 0 && (
+          <BulkEditWithAi
+            kind="reference"
+            toDraft
+            items={rows.map((row, index) => ({ id: row.key, label: row.title.trim() || `Reference ${index + 1}`, values: { title: row.title, author: row.author, note: row.note } }))}
+            onSave={acceptIntoDraft}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         {rows.length < REFERENCE_LIMITS.count && (
           <button type="button" className="k-btn" onClick={() => setField("references", [...rows, blankReference()])}>
             Add a reference

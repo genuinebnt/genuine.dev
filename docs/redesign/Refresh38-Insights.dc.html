@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>More components and states</title>
+<title>Agent insights</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="folio.css">
 <link rel="stylesheet" href="refresh.css">
@@ -17,6 +17,29 @@ a{color:#f0a070}a:hover{color:#ffc29a}
 
 
 /* ---- board 38 ---- */
+.mx13-sg{border:1px solid var(--line2);border-radius:16px;background:var(--panel);padding:18px 20px;display:grid;gap:10px}
+.mx13-sg .mx13-hd{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
+.mx13-sg .mx13-hd .mx13-k2{color:var(--c,var(--warn))}.mx13-sg .mx13-hd .mx13-sp{flex:1}.mx13-sg .mx13-hd .mx13-n{letter-spacing:0;text-transform:none;font:500 11.5px var(--mono);color:var(--dim)}
+.mx13-sg h4{margin:0;font:700 18px var(--sans);color:var(--fg)}.mx13-sg p{margin:0;font:400 14px/1.5 var(--sans);color:var(--mut)}
+.mx13-sg .mx13-acts{display:flex;gap:10px;margin-top:4px}
+.mx13-sg .mx13-b{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;display:inline-flex;align-items:center;font:600 13px var(--sans);color:var(--fg)}
+.mx13-sg .mx13-b.go{background:var(--grn);border-color:var(--grn);color:var(--on-acc)}
+.mx13-st{display:flex;align-items:center;gap:14px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:10px 14px}
+.mx13-st .mx13-lab{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.mx13-st .mx13-it{display:flex;align-items:center;gap:8px;white-space:nowrap;flex:none;font:600 13px var(--sans);color:var(--fg);min-width:0}
+.mx13-st .mx13-it i{width:7px;height:7px;align-self:center;border-radius:50%;background:var(--c,var(--acc));flex:none}
+.mx13-st .mx13-it em{font:500 12px var(--mono);font-style:normal;color:var(--acc)}
+.mx13-st .mx13-it.warn{--c:#e8a23a}.mx13-st .mx13-it.mx13-act{--c:#e5604d}
+.mx13-st .mx13-sp{flex:1}.mx13-st .mx13-x{font:500 12px var(--mono);color:var(--dim)}
+.mx13-set{display:grid;grid-template-columns:200px 1fr;gap:16px}
+.mx13-rail{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:8px;display:grid;gap:2px;align-content:start;font:600 13px var(--sans);color:var(--mut)}
+.mx13-rail div{padding:8px 10px;border-radius:9px}.mx13-rail .on{background:var(--raise);color:var(--fg)}
+.mx13-row{display:grid;grid-template-columns:minmax(0,1fr) 150px 56px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line2)}
+.mx13-row:last-child{border-bottom:0}.mx13-row b{display:block;font:700 14px var(--sans);color:var(--fg)}
+.mx13-row span.mx13-d{font:400 12.5px/1.45 var(--sans);color:var(--mut)}.mx13-row .mx13-r{font:500 11.5px var(--mono);color:var(--dim)}
+.mx13-row .mx13-why{grid-column:1/-1;margin-top:-4px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:12px;font:500 12px var(--mono);color:var(--mut)}
+.mx13-row .mx13-why a:first-of-type{margin-left:auto}.mx13-row .mx13-why a+a{margin-left:4px;color:var(--dim)}
+
 .mx13-s{display:grid;gap:10px}
 .mx13-h{display:flex;align-items:baseline;gap:12px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .mx13-h span{margin-left:auto;letter-spacing:.04em;text-transform:none;font-weight:500}
@@ -49,7 +72,7 @@ a{color:#f0a070}a:hover{color:#ffc29a}
 </style>
 </helmet>
 <div class="mx-sheet" style="width:1320px;box-sizing:border-box">
-  <h1>38 · Agent insights (AGENT-PLAN §38), first build: the Articles slot and the engine's quiet rules</h1>
+  <h1>38 · Agent insights (AGENT-PLAN §38): the Articles slot, the Library card, the admin home strip and the Settings switches</h1>
   <p class="mx-note">The owner asked for agent insights in the slot the publishing heat map held on Articles. They are admin data (§38.6), so the owner sees these; a reader without an account keeps the reading insights already there. Facts come from SQL and Rust, words from a template, and the model may only reword them when every number and name it uses is in the facts. At most three show; each has a reason (Why) and a next step; nothing is applied by itself.</p>
   <div class="fx t-dark" style="background:none">
     <div class="mx13-s">
@@ -82,7 +105,7 @@ a{color:#f0a070}a:hover{color:#ffc29a}
       </div></div>
     </div>
     <div class="mx13-s" style="margin-top:22px">
-      <div class="mx13-h">D · Quiet by design<span>Settings → Insights (API first, screen later)</span></div>
+      <div class="mx13-h">D · Quiet by design<span>Settings → Insights, drawn in G</span></div>
       <div class="mx13-pn">
         <table class="mx13-t"><tr><th>Check</th><th>Looks at</th><th>Acts on</th><th>Acted on (30 d)</th><th>On</th></tr>
         <tr><td>Stale draft</td><td>draft not edited for 28 days</td><td>Open the draft</td><td>3 of 4</td><td><span class="mx13-sw"></span></td></tr>
@@ -97,6 +120,37 @@ a{color:#f0a070}a:hover{color:#ffc29a}
           <div><b>At most three</b>Ranked by value × confidence × freshness. Never while typing.</div>
           <div><b>Dismiss remembers</b>The same finding stays hidden while it keeps being true. Once it clears and later returns, it is a new card.</div>
           <div><b>Demotion prompt</b>A check acted on under 10% of the time over 30 days is offered for switching off.</div>
+        </div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">E · Library: "This week" becomes a surface<span>surface "library", the card of board 23 unchanged, now fed by the engine; works with AI off</span></div>
+      <div class="mx13-pn"><div class="mx13-g">
+        <div class="mx13-sg" style="--c:#e8a23a"><div class="mx13-hd"><span>✦ Suggestion</span><span class="mx13-k2">· STALE DRAFT</span><span class="mx13-sp"></span><span class="mx13-n">1 of 3</span><span class="mx13-n">↻</span></div><h4>“Raft leader election” has sat untouched for 41 days</h4><p>It has 1,820 words already; finishing it is cheaper than starting something new.</p><div class="mx13-acts"><span class="mx13-b go">Open</span><span class="mx13-b">Not now</span></div></div>
+        <div class="mx13-sg" style="--c:var(--grn)"><div class="mx13-hd"><span>✦ Suggestion</span><span class="mx13-k2">· READY</span><span class="mx13-sp"></span><span class="mx13-n">2 of 3</span><span class="mx13-n">↻</span></div><h4>“Consistent hashing without the magic” looks ready to schedule</h4><p>1,240 words, a summary and a cover, last edited 2 days ago.</p><div class="mx13-acts"><span class="mx13-b go">Open</span><span class="mx13-b">Not now</span></div></div>
+        <div class="mx13-sg" style="--c:var(--vio)"><div class="mx13-hd"><span>✦ Suggestion</span><span class="mx13-k2">· NOTHING NEW</span></div><h4>That's all for now</h4><p>Not now remembers: the same card stays away while it is still true.</p></div>
+      </div></div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">F · Admin home strip<span>surface "home": operations and site health, never repeats the Library card</span></div>
+      <div class="mx13-st"><span class="mx13-lab">Needs a look</span><span class="mx13-it mx13-act"><i></i>The last good backup is 9 days old <em>Open backups →</em></span><span class="mx13-it"><i></i>$4.20 of the $5 AI cap is spent <em>Open AI settings →</em></span><span class="mx13-sp"></span><span class="mx13-x">✕ dismisses · ⋯ snoozes 14 days</span></div>
+      <div class="mx13-st"><span class="mx13-lab">Needs a look</span><span class="mx13-it" style="color:var(--mut);font-weight:500">Nothing to point out. 3 checks ran 6 min ago.</span></div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">G · Settings → Insights<span>switches save at once; the acted-on rate is 30 days; under 10% earns the prompt</span></div>
+      <div class="mx13-set">
+        <div class="mx13-rail"><div>Search</div><div>Site notice</div><div class="on">Insights</div><div>Media</div><div>Backup</div></div>
+        <div class="mx13-pn">
+          <div class="mx13-h">Checks<span>9 checks · 7 on</span></div>
+          <div>
+            <div class="mx13-row"><div><b>Stale draft</b><span class="mx13-d">A draft with real writing in it that nobody has opened for four weeks.</span></div><span class="mx13-r">Acted on 3 of 4</span><span class="mx13-sw"></span></div>
+            <div class="mx13-row"><div><b>Ready to schedule</b><span class="mx13-d">A recent draft with a summary and a cover, long enough to publish.</span></div><span class="mx13-r">Acted on 1 of 2</span><span class="mx13-sw"></span></div>
+            <div class="mx13-row"><div><b>Missing cover</b><span class="mx13-d">Published posts with no cover, when most posts have one.</span></div><span class="mx13-r">Acted on 0 of 9</span><span class="mx13-sw"></span>
+              <div class="mx13-why">Acted on 0 of 9 in 30 days. Switch it off? <a>Switch off</a><a>Keep</a></div></div>
+            <div class="mx13-row"><div><b>Orphan post</b><span class="mx13-d">Published posts that no other published page links to.</span></div><span class="mx13-r">Not enough shown yet</span><span class="mx13-sw off"></span></div>
+            <div class="mx13-row"><div><b>Backup age</b><span class="mx13-d">The newest good backup is more than two days old, or none exists.</span></div><span class="mx13-r">Acted on 1 of 1</span><span class="mx13-sw"></span></div>
+          </div>
+          <div class="mx13-w">Switching a check off resolves its cards at the next run. Wording by the assistant follows Settings → AI; the sentences below each card never need it.</div>
         </div>
       </div>
     </div>

@@ -5,11 +5,17 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use serde::Deserialize;
+use sqlx::PgPool;
 
 use crate::api::ApiError;
+use crate::api::ai::load;
 use crate::api::auth::AuthUser;
+use crate::domain::AiFeature;
+use crate::infra::ai::{ConfiguredModel, resolve_api_key};
+use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::linkcheck::LinkChecker;
-use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup, Suggestions};
+use crate::infra::reference_lookup::{LookupAnswer, LookupItem, ReferenceLookup, search_phrase};
+use crate::infra::reference_suggest::{SuggestRequest, SuggestionSet, suggest_references};
 
 /// The editor asks about what one pass of "Find in draft" found; more than this is a sign of a bug, not a long post.
 const MAX_ITEMS: usize = 10;
@@ -45,24 +51,53 @@ pub async fn lookup(
     Ok(Json(lookup.lookup_all(request.items).await))
 }
 
-#[derive(Deserialize)]
-pub struct SuggestRequest {
-    query: String,
-}
-
-/// `POST /api/admin/references/suggest`: related papers for a topic from arXiv and OpenAlex.
-/// Read-only; nothing is added to a post until the owner presses Add.
+/// `POST /api/admin/references/suggest`: related papers for the post from arXiv and OpenAlex, each page
+/// opened and its title checked, with the model's line on which passage it supports. Read-only; nothing is
+/// added to a post until the owner presses Add. Each search takes one from the day's budget (Settings → AI).
 pub async fn suggest(
     _user: AuthUser,
     State(checker): State<Arc<LinkChecker>>,
+    State(pool): State<PgPool>,
     Json(request): Json<SuggestRequest>,
-) -> Result<Json<Suggestions>, ApiError> {
+) -> Result<Json<SuggestionSet>, ApiError> {
+    let query = search_phrase(&request.query).ok_or_else(|| {
+        ApiError::BadRequest("describe the topic in 3 to 200 characters".to_owned())
+    })?;
+    let budget = ai_usage::take_reference_search(&pool, &format!("references · {query}")).await?;
     let lookup = lookup_client(checker)?;
-    lookup
-        .suggest(&request.query)
+    let model = writing_model(&pool).await;
+    let (set, usage) = suggest_references(
+        &lookup,
+        model.as_ref().map_err(String::clone),
+        request,
+        budget,
+    )
+    .await
+    .ok_or(ApiError::Internal)?;
+    if set.model_line {
+        ai_usage::record(
+            &pool,
+            CallKind::Feature(AiFeature::Rewrite),
+            "References · why each fits",
+            &usage,
+        )
+        .await;
+    }
+    Ok(Json(set))
+}
+
+/// The configured model for the "why it fits" lines, or what to tell the author when there is none to use.
+async fn writing_model(pool: &PgPool) -> Result<ConfiguredModel, String> {
+    ai_usage::admit(pool, AiFeature::Rewrite)
         .await
-        .map(Json)
-        .ok_or_else(|| ApiError::BadRequest("describe the topic in 3 to 200 characters".to_owned()))
+        .map_err(|error| format!("{error} There is no line on why each result fits."))?;
+    let settings = load(pool)
+        .await
+        .map_err(|_| "The model settings could not be read.".to_owned())?;
+    if resolve_api_key(&settings).is_none() {
+        return Err("No model is set up, so there is no line on why each result fits. Add one in Settings → AI.".to_owned());
+    }
+    Ok(ConfiguredModel(settings))
 }
 
 fn lookup_client(checker: Arc<LinkChecker>) -> Result<ReferenceLookup, ApiError> {

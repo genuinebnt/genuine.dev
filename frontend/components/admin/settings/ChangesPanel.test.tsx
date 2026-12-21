@@ -12,6 +12,7 @@ const features = (over: Partial<AiFeaturesView> = {}): AiFeaturesView => ({
   journal_keep_days: 30,
   setting_changes_per_day: 30,
   settings_without_card: false,
+  reference_searches_per_day: 20,
   ...over,
 });
 

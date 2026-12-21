@@ -372,3 +372,8 @@
 }
 // Meaning check under a result: what it dropped, with one press to put a sentence back.
 .ed-ws .ag-cardx .ed-md .ed-md-drop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-inline-end: 8px; }
+
+/* Suggest more · the line on which passage it supports, and the dimmed paywalled state. */
+.ed-ws .ed-found.ed-sug .ed-sug-why { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); i { font-style: normal; color: var(--fg); } }
+.ed-ws .ed-found.ed-sug.dim { opacity: 0.75; }
+.ed-ws .ed-found.ed-sug small b { display: inline; font: inherit; color: var(--warn); }

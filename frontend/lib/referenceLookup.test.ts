@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DetectedReference } from "./referenceDetect";
-import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFor, newSuggestions, resolvesToListed, statusLabel, suggestionQuery, type LookupAnswer, type Suggested } from "./referenceLookup";
+import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFor, newSuggestions, resolvesToListed, searchSummary, statusLabel, suggestionQuery, type LookupAnswer, type Suggested } from "./referenceLookup";
 
 const base: DetectedReference = { kind: "article", title: "", url: null, origin: "link", verify: "none", quote: "", line: 1 };
 const arxiv: DetectedReference = { ...base, kind: "paper", url: "https://arxiv.org/abs/1706.03762", origin: "arxiv", verify: "paper.lookup" };
@@ -99,5 +99,27 @@ describe("quoted titles and named sources", () => {
     const answer = found({ url: "https://doi.org/10.1109/TPDS.2004.8" });
     expect(resolvesToListed(answer, [{ url: "https://www.doi.org/10.1109/tpds.2004.8/" }])).toBe(true);
     expect(resolvesToListed(found({ status: "not_found" }), [{ url: "https://x.test" }])).toBe(false);
+  });
+});
+
+describe("searchSummary", () => {
+  const base = { results: [], searched: ["arXiv", "OpenAlex"], failed: [], found: 11, kept: 4, budget: { used: 2, limit: 20 }, model_line: true, model_note: null };
+
+  it("says what was searched, how many results survived the checks, and the day's budget", () => {
+    expect(searchSummary(base)).toBe("Searched arXiv, OpenAlex · 4 results kept of 11 · budget 2 of 20 searches today");
+  });
+
+  it("names an index that did not answer and uses the singular", () => {
+    expect(searchSummary({ ...base, failed: ["arXiv"], kept: 1 })).toBe("Searched OpenAlex (arXiv did not answer) · 1 result kept of 11 · budget 2 of 20 searches today");
+  });
+});
+
+describe("a suggestion tied to the passage it supports", () => {
+  const suggestion: Suggested = { title: "Hazard pointers", author: "Michael", url: "https://doi.org/10.1109/TPDS.2004.8", year: 2004, source: "OpenAlex", verification: "checked" };
+
+  it("carries the anchor into the row, and none when it is added plainly", () => {
+    const cite = { quote: "a recycled address looks identical" };
+    expect(draftFromSuggestion(suggestion, cite).cite).toEqual(cite);
+    expect(draftFromSuggestion(suggestion).cite).toBeNull();
   });
 });

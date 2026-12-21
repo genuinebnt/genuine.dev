@@ -18,7 +18,8 @@ use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
 use crate::app::ports::{
-    CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
+    ChangeNote, CommentRepository, ContentRepository, MadeChange, MediaRepository,
+    RevisionRepository, StorageBackend,
 };
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName};
@@ -107,6 +108,65 @@ pub struct SaveReq {
     /// "assistant" when the assistant made this edit; anything else is the author's own.
     #[serde(default)]
     author: Option<String>,
+    /// What the assistant's journal says about this save, written in the same transaction as the document. Only the
+    /// assistant sends it (with the `x-assistant-run` header naming its run); the save is refused when it cannot be written.
+    #[serde(default)]
+    note: Option<SaveNote>,
+}
+
+/// The journal row that goes with a document save.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SaveNote {
+    /// The save is a change the assistant made.
+    Made {
+        tool: String,
+        target_kind: String,
+        target_id: String,
+        before: serde_json::Value,
+        after: serde_json::Value,
+    },
+    /// The save puts back the change journaled as `entry` (Redo is the same again).
+    Undo { entry: Uuid, key: Option<String> },
+}
+
+impl SaveNote {
+    /// The note as the save writes it, with the run it names; a note without a run is not honoured.
+    fn into_change(self, headers: &HeaderMap) -> Result<(ChangeNote, Option<Uuid>), ApiError> {
+        let run = headers
+            .get(crate::infra::agent::ASSISTANT_RUN_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| Uuid::parse_str(value.trim()).ok())
+            .ok_or_else(|| {
+                ApiError::BadRequest(
+                    "a journal note needs the assistant's run in x-assistant-run".to_owned(),
+                )
+            })?;
+        Ok(match self {
+            SaveNote::Made {
+                tool,
+                target_kind,
+                target_id,
+                before,
+                after,
+            } => {
+                let id = Uuid::now_v7();
+                (
+                    ChangeNote::Made(MadeChange {
+                        id,
+                        run,
+                        tool,
+                        target_kind,
+                        target_id,
+                        before,
+                        after,
+                    }),
+                    Some(id),
+                )
+            }
+            SaveNote::Undo { entry, key } => (ChangeNote::TakenBack { entry, key }, None),
+        })
+    }
 }
 
 pub async fn list(
@@ -165,6 +225,9 @@ pub struct SaveOut {
     slug: String,
     /// The saved state now; the next save's `If-Match`.
     version: String,
+    /// The journal row written with this save, when the assistant made a change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    journal: Option<Uuid>,
 }
 
 #[derive(Serialize)]
@@ -216,6 +279,12 @@ pub async fn save(
 ) -> Result<Json<SaveOut>, ApiError> {
     let expected_version = expected_version(&headers)?;
     let featured = req.featured;
+    let note = req
+        .note
+        .map(|note| note.into_change(&headers))
+        .transpose()?;
+    let journal = note.as_ref().and_then(|(_, made)| *made);
+    let note = note.map(|(note, _)| note);
     rename_if_slug_changed(
         &pool,
         &content_repo,
@@ -231,6 +300,7 @@ pub async fn save(
     let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .authored_by(RevisionAuthor::from_request(req.author.as_deref()))
         .expecting_version(expected_version)
+        .noting(note)
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
@@ -264,6 +334,7 @@ pub async fn save(
     Ok(Json(SaveOut {
         version: DocumentVersion::of(saved.doc.updated_at).to_string(),
         slug: saved.doc.slug,
+        journal,
     }))
 }
 
@@ -902,7 +973,10 @@ pub async fn restore_comment(
 
 #[cfg(test)]
 mod tests {
-    use super::sniff_image_extension;
+    use super::{SaveNote, sniff_image_extension};
+    use crate::app::ports::ChangeNote;
+    use axum::http::HeaderMap;
+    use uuid::Uuid;
 
     #[test]
     fn recognizes_supported_image_magic_bytes() {
@@ -924,5 +998,58 @@ mod tests {
         assert_eq!(sniff_image_extension(b"#!/bin/sh\nrm -rf /"), None);
         assert_eq!(sniff_image_extension(b""), None);
         assert_eq!(sniff_image_extension(b"%PDF-1.7"), None);
+    }
+
+    fn run_header(run: &str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            crate::infra::agent::ASSISTANT_RUN_HEADER,
+            run.parse().expect("header value"),
+        );
+        headers
+    }
+
+    #[test]
+    fn a_journal_note_is_honoured_only_with_the_run_it_belongs_to() {
+        let note: SaveNote = serde_json::from_value(serde_json::json!({
+            "made": { "tool": "docs.replace_text", "target_kind": "document", "target_id": "wal",
+                      "before": { "text": "a" }, "after": { "text": "b" } }
+        }))
+        .expect("a made note");
+        assert!(
+            note.into_change(&HeaderMap::new()).is_err(),
+            "no run, no note"
+        );
+
+        let run = Uuid::now_v7();
+        let note: SaveNote = serde_json::from_value(serde_json::json!({
+            "made": { "tool": "docs.replace_text", "target_kind": "document", "target_id": "wal",
+                      "before": {}, "after": {} }
+        }))
+        .expect("a made note");
+        let (change, id) = note
+            .into_change(&run_header(&run.to_string()))
+            .expect("with its run");
+        assert!(matches!(change, ChangeNote::Made(made) if made.run == run && Some(made.id) == id));
+    }
+
+    #[test]
+    fn an_undo_note_names_the_entry_and_the_key() {
+        let entry = Uuid::now_v7();
+        let note: SaveNote = serde_json::from_value(
+            serde_json::json!({ "undo": { "entry": entry, "key": "press-1" } }),
+        )
+        .expect("an undo note");
+        let (change, id) = note
+            .into_change(&run_header(&Uuid::now_v7().to_string()))
+            .expect("with a run");
+        assert_eq!(id, None, "the inverse row's id is made when it is written");
+        assert_eq!(
+            change,
+            ChangeNote::TakenBack {
+                entry,
+                key: Some("press-1".to_owned())
+            }
+        );
     }
 }

@@ -94,6 +94,17 @@ enum Asked {
     Unavailable,
 }
 
+/// How a suggestion's page was found to be what the index said it is.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Verification {
+    /// The page was fetched and its own title matches the record's.
+    Checked,
+    /// The page answered 401, 402 or 403: it needs a subscription (or turns away programs), so its title could
+    /// not be read. Offered, but said so, and only added on purpose.
+    Paywalled,
+}
+
 /// One paper a search returned. Titles and authors are the registry's own words, never a model's.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Suggested {
@@ -103,6 +114,9 @@ pub struct Suggested {
     pub year: Option<i64>,
     /// Which index it came from, so the card can say what was searched.
     pub source: &'static str,
+    /// Set once the page was opened; a suggestion that is not verified is never shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verification: Option<Verification>,
 }
 
 /// What a search found, and which indexes could not be asked.
@@ -114,6 +128,10 @@ pub struct Suggestions {
 }
 
 const SUGGESTIONS_PER_INDEX: usize = 6;
+/// Opening a result's page is slow when the site is; past this the result is left out rather than guessed at.
+const VERIFY_TIMEOUT: Duration = Duration::from_secs(20);
+/// How much of a suggestion's title a page's own title must contain: pages add their site's name and an id.
+const TITLE_COVERAGE: f64 = 0.8;
 const MAX_QUERY_CHARS: usize = 200;
 
 pub struct ReferenceLookup {
@@ -169,10 +187,7 @@ impl ReferenceLookup {
     /// Related papers for a topic, from arXiv and OpenAlex at once. Every result is a record the
     /// index returned, so each title is checked by construction; a query that is too short or long is refused.
     pub async fn suggest(&self, query: &str) -> Option<Suggestions> {
-        let query = tidy(query);
-        if query.chars().count() < 3 || query.chars().count() > MAX_QUERY_CHARS {
-            return None;
-        }
+        let query = search_phrase(query)?;
         let terms = encode_query(&query);
         let arxiv_url = format!(
             "https://export.arxiv.org/api/query?search_query=all:{terms}&max_results={SUGGESTIONS_PER_INDEX}"
@@ -194,6 +209,7 @@ impl ReferenceLookup {
                     .extend(arxiv_entries(&feed).into_iter().filter_map(|details| {
                         Some(Suggested {
                             year: None,
+                            verification: None,
                             url: details.url?,
                             title: details.title,
                             author: details.author,
@@ -231,6 +247,38 @@ impl ReferenceLookup {
             })
         })
         .await
+    }
+
+    /// Opens each candidate's page and keeps only those whose own title matches the record's, or that are
+    /// behind a paywall (marked as such). A page that cannot be opened, has no title or has a different one
+    /// is dropped: a link is suggested only after it was fetched and checked.
+    pub async fn verify(&self, candidates: Vec<Suggested>) -> Vec<Suggested> {
+        let checked = futures_util::future::join_all(
+            candidates
+                .into_iter()
+                .map(|candidate| self.verify_one(candidate)),
+        )
+        .await;
+        checked.into_iter().flatten().collect()
+    }
+
+    async fn verify_one(&self, mut candidate: Suggested) -> Option<Suggested> {
+        let page = tokio::time::timeout(VERIFY_TIMEOUT, self.checker.fetch_page(&candidate.url))
+            .await
+            .ok()?
+            .ok()?;
+        candidate.verification = Some(match page.status {
+            401..=403 => Verification::Paywalled,
+            status if status < 400 => {
+                let title = page_details(&page.body)?.title;
+                if !page_title_matches(&title, &candidate.title) {
+                    return None;
+                }
+                Verification::Checked
+            }
+            _ => return None,
+        });
+        Some(candidate)
     }
 
     async fn page(&self, address: &str) -> Asked {
@@ -318,6 +366,22 @@ fn title_words(title: &str) -> Vec<String> {
         .filter(|word| !word.is_empty())
         .map(str::to_owned)
         .collect()
+}
+
+/// Whether a page's own title is the title the index gave: nearly every word of the record's title is in
+/// the page's, so "[1706.03762] Attention Is All You Need" and "Hazard pointers … | IEEE Xplore" pass and a
+/// different paper at the same address does not.
+fn page_title_matches(page_title: &str, wanted: &str) -> bool {
+    let wanted_words = title_words(wanted);
+    if wanted_words.is_empty() {
+        return false;
+    }
+    let page_words = title_words(page_title);
+    let covered = wanted_words
+        .iter()
+        .filter(|word| page_words.contains(word))
+        .count();
+    covered as f64 / wanted_words.len() as f64 >= TITLE_COVERAGE
 }
 
 /// Whether `found` is the work `wanted` names: the same words, or `wanted` is the part of
@@ -414,6 +478,15 @@ fn encode_query(phrase: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("+")
+}
+
+/// The query as it is searched for, or `None` when it is too short or too long to search; checked before a
+/// search takes anything from the day's budget.
+pub fn search_phrase(query: &str) -> Option<String> {
+    let query = tidy(query);
+    (3..=MAX_QUERY_CHARS)
+        .contains(&query.chars().count())
+        .then_some(query)
 }
 
 fn tidy(text: &str) -> String {
@@ -521,6 +594,7 @@ fn openalex_results(json: &Value) -> Vec<Suggested> {
                 url: format!("https://doi.org/{doi}"),
                 year: work.get("publication_year").and_then(Value::as_i64),
                 source: "OpenAlex",
+                verification: None,
             })
         })
         .collect()
@@ -657,6 +731,36 @@ mod tests {
         ];
         for (found, wanted, expected) in cases {
             assert_eq!(same_title(found, wanted), expected, "{found} / {wanted}");
+        }
+    }
+
+    #[test]
+    fn a_page_title_matches_when_it_holds_the_records_words_plus_its_own_furniture() {
+        let cases = [
+            (
+                "[1706.03762] Attention Is All You Need",
+                "Attention Is All You Need",
+                true,
+            ),
+            (
+                "Hazard pointers: safe memory reclamation for lock-free objects | IEEE Journals",
+                "Hazard Pointers: Safe Memory Reclamation for Lock-Free Objects",
+                true,
+            ),
+            (
+                "Simple, fast, and practical non-blocking queues",
+                "Simple, Fast, and Practical Non-Blocking Concurrent Queue Algorithms",
+                false,
+            ),
+            ("404 Not Found", "Attention Is All You Need", false),
+            ("Anything", "", false),
+        ];
+        for (page, wanted, expected) in cases {
+            assert_eq!(
+                page_title_matches(page, wanted),
+                expected,
+                "{page} / {wanted}"
+            );
         }
     }
 

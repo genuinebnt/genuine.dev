@@ -9,7 +9,9 @@ import IconButton from "../../../../components/ui/IconButton";
 import { useConfirm } from "../../../../components/ui/ConfirmDialog";
 import { showToast } from "../../../../lib/toast";
 import { failureReason, signOutEverywhere } from "../../../../lib/admin/client";
-import { addPasskey, listPasskeys, removePasskey, supportsPasskeys, type Passkey } from "../../../../lib/passkeys";
+import { ago } from "../../../../lib/agent/time";
+import { addPasskey, deviceName, listPasskeys, removePasskey, supportsPasskeys, type Passkey } from "../../../../lib/passkeys";
+import { deviceLine, endDevice, listDevices, type SignedInDevice } from "../../../../lib/sessions";
 import { changePassword } from "../../../../lib/siteProfile";
 
 /** Settings → Your account (docs/redesign board 27, M207). */
@@ -27,6 +29,29 @@ export default function AccountSettingsPage() {
 function SessionsPanel() {
   const confirm = useConfirm();
   const [done, setDone] = useState(false);
+  const [devices, setDevices] = useState<SignedInDevice[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    listDevices().then(setDevices, () => setFailed(true));
+  }, [done]);
+
+  async function end(device: SignedInDevice) {
+    const ok = await confirm({
+      title: `Sign out ${deviceName(device.user_agent)}?`,
+      body: "That device stops working at its next request. Signing in again there takes the passphrase or a passkey.",
+      confirmLabel: "Sign out",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await endDevice(device.id);
+      setDevices((current) => (current ?? []).filter((other) => other.id !== device.id));
+      showToast({ text: "Signed that device out" });
+    } catch (err) {
+      showToast({ text: failureReason(err, "Couldn't sign that device out."), tone: "error" });
+    }
+  }
 
   function ask() {
     void confirm({
@@ -57,6 +82,26 @@ function SessionsPanel() {
           Sign out everywhere
         </button>
       </SettingField>
+      {failed && <p className="k-help err">Couldn&rsquo;t load the signed-in devices.</p>}
+      {devices?.map((device) => (
+        <SettingsRow
+          key={device.id}
+          meta={
+            device.current ? (
+              <span className="k-pill c k-st-pub">This device</span>
+            ) : (
+              <>
+                <span className="k-cap">seen {ago(device.last_seen_at)}</span>
+                <button className="set-btn" type="button" onClick={() => void end(device)}>
+                  Sign out
+                </button>
+              </>
+            )
+          }
+        >
+          <span className="set-name">{deviceLine(device)}</span>
+        </SettingsRow>
+      ))}
     </section>
   );
 }

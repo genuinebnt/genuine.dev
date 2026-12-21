@@ -27,7 +27,8 @@ pub enum AiFeature {
     Passages,
     /// Plain-language questions over the Analytics readers data.
     Analytics,
-    /// The Library's "This week" card: what to schedule, revisit or write next.
+    /// The assistant's wording of the insight cards (Articles, the Library, the admin home). The key stays `brief`
+    /// because it was stored first for the Library's "This week" card.
     Brief,
     /// The reading companion on a post: answers, summaries and explanations for any
     /// reader. Opt-in, because unlike every other feature it spends the owner's money
@@ -97,6 +98,15 @@ pub const MAX_JOURNAL_KEEP_DAYS: u32 = 365;
 pub const DEFAULT_SETTING_CHANGES_PER_DAY: u32 = 30;
 pub const MAX_SETTING_CHANGES_PER_DAY: u32 = 500;
 
+/// How many searches of outside indexes "Suggest more" may run in a day (references assistant, plan §65.1 R2).
+/// Each one opens a page per result, so it is a budget of its own beside the monthly cap on model spend.
+pub const DEFAULT_REFERENCE_SEARCHES_PER_DAY: u32 = 20;
+pub const MAX_REFERENCE_SEARCHES_PER_DAY: u32 = 200;
+
+fn default_reference_searches_per_day() -> u32 {
+    DEFAULT_REFERENCE_SEARCHES_PER_DAY
+}
+
 fn default_journal_keep_days() -> u32 {
     DEFAULT_JOURNAL_KEEP_DAYS
 }
@@ -137,6 +147,9 @@ pub struct AiFeatures {
     /// list with Undo. Off by default. A run that has read what visitors wrote still asks first.
     #[serde(default)]
     pub settings_without_card: bool,
+    /// The most "Suggest more" searches of outside indexes in a UTC day.
+    #[serde(default = "default_reference_searches_per_day")]
+    pub reference_searches_per_day: u32,
 }
 
 impl Default for AiFeatures {
@@ -150,6 +163,7 @@ impl Default for AiFeatures {
             journal_keep_days: DEFAULT_JOURNAL_KEEP_DAYS,
             setting_changes_per_day: DEFAULT_SETTING_CHANGES_PER_DAY,
             settings_without_card: false,
+            reference_searches_per_day: DEFAULT_REFERENCE_SEARCHES_PER_DAY,
         }
     }
 }
@@ -196,7 +210,17 @@ impl AiFeatures {
                 "the assistant may make between 1 and {MAX_SETTING_CHANGES_PER_DAY} setting changes a day"
             )));
         }
+        if !(1..=MAX_REFERENCE_SEARCHES_PER_DAY).contains(&self.reference_searches_per_day) {
+            return Err(DomainError::Validation(format!(
+                "reference searches can be limited to between 1 and {MAX_REFERENCE_SEARCHES_PER_DAY} a day"
+            )));
+        }
         Ok(())
+    }
+
+    /// Whether another reference search may run today, given how many already have.
+    pub fn within_search_budget(&self, searches_today: u32) -> bool {
+        searches_today < self.reference_searches_per_day
     }
 
     pub fn is_on(&self, feature: AiFeature) -> bool {
@@ -283,6 +307,30 @@ mod tests {
                 .validate()
                 .is_err()
             );
+        }
+    }
+
+    #[test]
+    fn the_daily_search_budget_defaults_to_twenty_and_stops_at_the_limit() {
+        let features = AiFeatures::default();
+        assert_eq!(features.reference_searches_per_day, 20);
+        assert!(features.within_search_budget(0));
+        assert!(features.within_search_budget(19));
+        assert!(!features.within_search_budget(20));
+        let stored: AiFeatures =
+            serde_json::from_value(serde_json::json!({ "monthly_cap_cents": 500 }))
+                .expect("old shape");
+        assert_eq!(stored.reference_searches_per_day, 20);
+    }
+
+    #[test]
+    fn the_daily_search_limit_must_be_a_real_number() {
+        for per_day in [0, MAX_REFERENCE_SEARCHES_PER_DAY + 1] {
+            let features = AiFeatures {
+                reference_searches_per_day: per_day,
+                ..AiFeatures::default()
+            };
+            assert!(features.validate().is_err(), "{per_day}");
         }
     }
 

@@ -34,11 +34,11 @@ export const FEATURE_COPY: Record<
     usageLabel: "Ask your analytics",
   },
   brief: {
-    title: "This week on the Library",
-    detail: "Three cards on what to schedule, revisit or write next, from your documents and views.",
-    where: "library",
+    title: "Insight wording",
+    detail: "Rewords the insight cards on Articles, the Library and the admin home. The sentences work without it; every number is checked against the facts.",
+    where: "articles · library · home",
     readersSee: false,
-    usageLabel: "Library brief",
+    usageLabel: "Insight wording",
   },
   companion: {
     title: "Reading companion",
@@ -108,3 +108,6 @@ export function parseWholeIn(text: string, min: number, max: number): number | n
   const value = Number(trimmed);
   return value >= min && value <= max ? value : null;
 }
+
+/** The most reference searches a day the server accepts. */
+export const MAX_REFERENCE_SEARCHES_PER_DAY = 200;

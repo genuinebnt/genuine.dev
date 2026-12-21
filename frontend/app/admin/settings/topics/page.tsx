@@ -27,6 +27,7 @@ import {
 } from "../../../../lib/topic";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { Select } from "@/components/ui/Select";
+import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
@@ -81,6 +82,8 @@ export default function TopicSettingsPage() {
   const [addError, setAddError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [aiOpen, setAiOpen] = useState(false);
 
   useEffect(() => {
     void Promise.all([fetchSiteTheme(), fetchTopics(), getPosts()]).then(([theme, topics, published]) => {
@@ -102,6 +105,11 @@ export default function TopicSettingsPage() {
 
   function change(key: string, patch: Partial<Topic>) {
     setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
+  }
+
+  /** What was accepted goes into the draft like a typed edit; the Save bar keeps it. */
+  async function acceptIntoDraft(saves: { id: string; changes: Record<string, string> }[]) {
+    for (const { id, changes } of saves) change(id, { ...(changes.label !== undefined && { label: changes.label }), ...(changes.description !== undefined && { description: changes.description }) });
   }
 
   function remove(key: string) {
@@ -139,6 +147,15 @@ export default function TopicSettingsPage() {
           <span>Topic colours</span>
           <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>checked against every theme</span>
         </h5>
+        {aiOpen && picked.length > 0 && (
+          <BulkEditWithAi
+            kind="topic"
+            toDraft
+            items={draft.filter((topic) => picked.includes(topic.key)).map((topic) => ({ id: topic.key, label: topic.label, values: { label: topic.label, description: topic.description } }))}
+            onSave={acceptIntoDraft}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         <SettingsList
           items={draft}
           rowKey={(topic) => topic.key}
@@ -146,6 +163,13 @@ export default function TopicSettingsPage() {
           noun="topics"
           sorts={TOPIC_SORTS}
           empty={{ title: "No topics yet", text: "A topic gives its posts a colour, a cover and a Start here path." }}
+          actions={
+            picked.length > 0 && (
+              <button type="button" className="set-btn" aria-expanded={aiOpen} onClick={() => setAiOpen(!aiOpen)}>
+                ✦ Edit {picked.length} with AI
+              </button>
+            )
+          }
         >
           {(topic) => {
             const custom = topic.color;
@@ -159,6 +183,9 @@ export default function TopicSettingsPage() {
             return (
               <div key={topic.key} className="set-topic">
                 <div className="set-colour" style={{ "--c": topicInk(topic) } as CSSProperties}>
+                  <Checkbox checked={picked.includes(topic.key)} onChange={(on) => setPicked((all) => (on ? [...all, topic.key] : all.filter((key) => key !== topic.key)))}>
+                    <span className="set-vh">Select {topic.label}</span>
+                  </Checkbox>
                   <i aria-hidden />
                   <button
                     type="button"

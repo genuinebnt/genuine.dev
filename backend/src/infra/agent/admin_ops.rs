@@ -285,6 +285,12 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "health.site",
+        path: "/admin/site-health",
+        summary: "The site health board: posts untouched for a year, pages with dead links, images without alt text, posts with no cover, series with a missing part and posts nothing links to, minus what the owner ignored.",
+        query: &[],
+    },
+    ReadOp {
         name: "grammar.settings",
         path: "/admin/grammar/settings",
         summary: "The grammar checker's settings, custom words and rule switches.",
@@ -419,7 +425,6 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/ai/reindex", "T2"),
     ("POST", "/admin/ai/reindex/pause", "T2"),
     ("POST", "/admin/ai/reply-draft", "T1"),
-    ("POST", "/admin/library/brief", "T1"),
     ("POST", "/admin/insights/refresh", "T0"),
     ("POST", "/admin/insights/{key}/state", "T1"),
     ("PUT", "/admin/insights/prefs/{detector}", "T2"),
@@ -453,6 +458,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/feed-settings", "T2"),
     ("PUT", "/admin/writing-defaults", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
+    ("PUT", "/admin/site-health/settings", "T2"),
     ("PUT", "/admin/media-settings", "T2"),
     ("PUT", "/admin/site-notice", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
@@ -559,6 +565,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "adds a way to sign in; only the owner's own device can make one",
     ),
     ("DELETE", "/admin/passkeys/{id}", "removes a way to sign in"),
+    (
+        "GET",
+        "/admin/sessions",
+        "lists the owner's signed-in devices with where they connect from",
+    ),
+    (
+        "DELETE",
+        "/admin/sessions/{id}",
+        "ends a sign-in; an assistant that could end sessions could lock the owner out",
+    ),
     (
         "POST",
         "/admin/auth/sign-out-everywhere",

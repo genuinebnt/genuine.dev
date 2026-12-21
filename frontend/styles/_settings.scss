@@ -405,3 +405,39 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   }
 }
 .set-hp-none { font: 500 12px var(--sans); color: var(--dim); padding: 8px; }
+
+// Settings → Workflows (board 28): routines the assistant runs on a schedule or when something happens.
+.wf-why { font: 500 12px var(--sans); color: var(--dim); }
+.wf-error { font: 600 12px var(--sans); color: var(--bad); }
+.wf-empty { font: 500 12px var(--sans); color: var(--dim); padding: 14px; border: 1px dashed var(--line2); border-radius: 10px; }
+.wf-card { display: grid; gap: 10px; }
+.wf-head { display: inline-flex; align-items: center; gap: 10px; }
+.wf-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11px var(--mono); color: var(--dim); }
+.wf-banner {
+  padding: 8px 10px; border-radius: 8px; font: 600 12px var(--sans); color: var(--bad);
+  border: 1px solid color-mix(in oklab, var(--bad) 45%, transparent); background: color-mix(in oklab, var(--bad) 10%, transparent);
+}
+.wf-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wf-runs {
+  width: 100%; border-collapse: collapse; font: 500 11px var(--mono); color: var(--dim);
+  th { text-align: left; font-weight: 600; padding: 4px 8px 4px 0; }
+  td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line2); vertical-align: top; }
+  small { display: block; color: var(--dim); overflow-wrap: anywhere; }
+}
+.wf-editor { display: grid; gap: 12px; padding: 14px; border: 1px solid color-mix(in oklab, var(--vio) 45%, transparent); border-radius: 12px; background: var(--bg); }
+.wf-steps-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 12px var(--sans); color: var(--fg); }
+.wf-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
+.wf-step-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--mono); color: var(--dim); }
+.wf-rule { display: grid; gap: 8px; }
+.wf-money { display: flex; flex-wrap: wrap; gap: 12px; }
+.wf-next {
+  display: grid; gap: 2px; margin: 0; padding: 8px 10px; list-style: none; border-radius: 8px; background: var(--panel);
+  font: 500 11px var(--mono); color: var(--dim);
+}
+.wf-events { display: grid; gap: 6px; }
+.wf-problems { margin: 0; padding-left: 18px; font: 600 12px var(--sans); color: var(--bad); }
+
+// Refresh38 G: Settings → Insights.
+.set-rate { font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap; }
+.set-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-block-start: 8px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; font: 500 12px var(--mono); color: var(--mut); }
+.set-note { margin: 14px 0 0; font: 500 11.5px/1.6 var(--mono); color: var(--dim); }

@@ -38,13 +38,22 @@ pub struct InsightInput {
 /// Published posts needed before a publishing rhythm means anything.
 pub const RHYTHM_MIN_POSTS: usize = 5;
 
-const SURFACES: [&str; 1] = ["articles"];
+/// Which screens may show a detector's findings. Articles shows everything; the Library card is the writing
+/// worklist; the admin home strip is operations and site health, so the two never repeat each other.
+fn on(screens: &[&str]) -> Vec<String> {
+    screens.iter().map(|screen| (*screen).to_owned()).collect()
+}
 
-fn surfaces() -> Vec<String> {
-    SURFACES
-        .iter()
-        .map(|surface| (*surface).to_owned())
-        .collect()
+const WRITING: [&str; 2] = ["articles", "library"];
+const HEALTH: [&str; 2] = ["articles", "home"];
+
+/// "today", "yesterday" or "3 days ago": the digit appears only when it is one of the facts.
+fn edited_ago(days: i64) -> String {
+    match days {
+        0 => "today".to_owned(),
+        1 => "yesterday".to_owned(),
+        days => format!("{days} days ago"),
+    }
 }
 
 fn days_between(earlier: OffsetDateTime, later: OffsetDateTime) -> i64 {
@@ -69,6 +78,7 @@ fn open_post(slug: &str) -> Action {
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     vec![
         Box::new(StaleDraft),
+        Box::new(ReadyToSchedule),
         Box::new(MissingSummary),
         Box::new(MissingCover),
         Box::new(MissingAltText),
@@ -113,9 +123,59 @@ impl Detector<InsightInput> for StaleDraft {
                     headline: format!("“{}” has sat untouched for {days} days", doc.title),
                     body: format!("It has {} words already; finishing it is cheaper than starting something new.", doc.words),
                     action: Some(open_post(&doc.slug)),
-                    surfaces: surfaces(),
+                    surfaces: on(&WRITING),
                     value: (days as f32 / 90.0).clamp(0.3, 0.9),
                     confidence: 0.9,
+                    valid_until: None,
+                })
+            })
+            .collect()
+    }
+}
+
+/// A recent draft long enough and finished enough (it has a summary) that scheduling it is the next step.
+pub struct ReadyToSchedule;
+
+const READY_WITHIN_DAYS: i64 = 14;
+const READY_MIN_WORDS: usize = 600;
+
+impl Detector<InsightInput> for ReadyToSchedule {
+    fn id(&self) -> &'static str {
+        "ready_draft"
+    }
+
+    fn describes(&self) -> &'static str {
+        "A recent draft with a summary, long enough to publish."
+    }
+
+    fn detect(&self, input: &InsightInput, now: OffsetDateTime) -> Vec<Finding> {
+        posts(input, Status::Draft)
+            .filter(|doc| doc.has_summary && doc.words >= READY_MIN_WORDS)
+            .filter_map(|doc| {
+                let days = days_between(doc.updated_at, now);
+                (days <= READY_WITHIN_DAYS).then(|| Finding {
+                    detector: self.id().to_owned(),
+                    subject: Subject::new("post", &doc.slug),
+                    severity: Severity::Note,
+                    facts: vec![
+                        Fact::new("title", doc.title.clone(), "documents.title"),
+                        Fact::new(
+                            "words written",
+                            doc.words as u64,
+                            "words in documents.body_markdown",
+                        ),
+                        Fact::new("days since last edit", days, "now() - documents.updated_at"),
+                    ],
+                    headline: format!("“{}” looks ready to schedule", doc.title),
+                    body: format!(
+                        "{} words and a summary, last edited {}.",
+                        doc.words,
+                        edited_ago(days)
+                    ),
+                    action: Some(open_post(&doc.slug)),
+                    surfaces: on(&WRITING),
+                    value: 0.7,
+                    confidence: 0.8,
                     valid_until: None,
                 })
             })
@@ -160,10 +220,10 @@ impl Detector<InsightInput> for MissingSummary {
             body: "Cards, search results and link previews show a cut of the body instead."
                 .to_owned(),
             action: Some(Action {
-                label: "See them".to_owned(),
-                href: "/admin/library?missing=summary".to_owned(),
+                label: "Open the Library".to_owned(),
+                href: "/admin".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&WRITING),
             value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
             confidence: 1.0,
             valid_until: None,
@@ -208,10 +268,10 @@ impl Detector<InsightInput> for MissingCover {
             ),
             body: "They show a plain card in lists and a generic image when shared.".to_owned(),
             action: Some(Action {
-                label: "See them".to_owned(),
-                href: "/admin/library?missing=cover".to_owned(),
+                label: "Open the Library".to_owned(),
+                href: "/admin".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&WRITING),
             value: (missing as f32 / published.len() as f32).clamp(0.2, 0.7),
             confidence: 1.0,
             valid_until: None,
@@ -262,10 +322,10 @@ impl Detector<InsightInput> for MissingAltText {
             body: "Screen readers skip them, and search engines cannot tell what they show."
                 .to_owned(),
             action: Some(Action {
-                label: "See them".to_owned(),
-                href: "/admin/health".to_owned(),
+                label: "Open content health".to_owned(),
+                href: "/admin/tools".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&HEALTH),
             value: 0.6,
             confidence: 1.0,
             valid_until: None,
@@ -317,10 +377,10 @@ impl Detector<InsightInput> for OrphanPost {
                 "The newest is “{first_title}”; a link from a related post puts it back in the reading paths."
             ),
             action: Some(Action {
-                label: "See them".to_owned(),
-                href: "/admin/health".to_owned(),
+                label: "Open content health".to_owned(),
+                href: "/admin/tools".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&WRITING),
             value: (count as f32 / published as f32).clamp(0.2, 0.6),
             confidence: 0.9,
             valid_until: None,
@@ -394,9 +454,9 @@ impl Detector<InsightInput> for PublishingGap {
             ),
             action: Some(Action {
                 label: "Start a draft".to_owned(),
-                href: "/admin/edit".to_owned(),
+                href: "/admin/new".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&WRITING),
             value: 0.55,
             // A rhythm drawn from four gaps is a guess; ten is a habit.
             confidence: (recent.len() as f32 / RHYTHM_WINDOW as f32).clamp(0.4, 1.0),
@@ -448,7 +508,7 @@ impl Detector<InsightInput> for BackupAge {
                 headline: "No good backup has been recorded".to_owned(),
                 body: "A backup that has never run cannot be restored.".to_owned(),
                 action,
-                surfaces: surfaces(),
+                surfaces: on(&HEALTH),
                 value: 0.9,
                 confidence: 1.0,
                 valid_until: None,
@@ -475,7 +535,7 @@ impl Detector<InsightInput> for BackupAge {
             body: "Everything written since then would be lost if the server failed today."
                 .to_owned(),
             action,
-            surfaces: surfaces(),
+            surfaces: on(&HEALTH),
             value: 0.9,
             confidence: 1.0,
             valid_until: None,
@@ -568,7 +628,7 @@ impl Detector<InsightInput> for AiSpend {
                 label: "Open AI settings".to_owned(),
                 href: "/admin/settings/ai".to_owned(),
             }),
-            surfaces: surfaces(),
+            surfaces: on(&HEALTH),
             value: 0.8,
             confidence: if now.day() < 5 { 0.6 } else { 0.9 },
             valid_until: None,
@@ -619,6 +679,20 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].severity, Severity::Note);
         assert!(found[0].headline.contains("41 days"));
+    }
+
+    #[test]
+    fn a_recent_long_draft_with_a_summary_is_ready_and_an_old_one_is_not() {
+        let mut ready = doc("ready", Status::Draft);
+        ready.updated_at = NOW - Duration::days(2);
+        let mut old = doc("old", Status::Draft);
+        old.updated_at = NOW - Duration::days(30);
+        let mut bare = doc("bare", Status::Draft);
+        bare.has_summary = false;
+        let found = ReadyToSchedule.detect(&input(vec![ready, old, bare]), NOW);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].subject.id, "ready");
+        assert!(found[0].surfaces.contains(&"library".to_owned()));
     }
 
     #[test]
