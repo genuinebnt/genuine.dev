@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — The session never eats a draft (board 33 M355; ADR-176)
+- `POST /auth/renew`: a still-valid token for a fresh one (an ended or signed-out-everywhere token is refused as before). The token comment no longer says there is no refresh flow.
+- The editor warns five minutes ahead ("Signed in for 5 more minutes · Stay signed in", which renews), and when the session ends, or a save is answered 401, a "Sign in again" dialog opens over the editor with "Your draft is kept: N words, saved HH:MM". Nothing navigates; autosave pauses; after sign-in the refused save is retried.
+- Deviations: the sheet has a visible "Passphrase" label (the board draws a bare field); amber is the theme's `--warn`; only the editor mounts the guard.
+
 ## 2026-12-21 — Admin interaction parts of board 33: instant actions, one date picker, the right keyboard, pull to refresh (lane F, ADR-174, M358, M353, M351, M344)
 - **M358.** `useOptimisticAction` (`lib/optimistic.ts`, tested rollback, per-item queue): like and reactions, unpinning a card, a conversation's pin/rename/archive, Inbox Accept/Discard, series and wiki reorder answer at once; a refusal puts the item back and shows "Couldn't save. Try again" (`RefusedNote`, tile M358). Deleted the Like `busy` flag, the Inbox `busy`/`problem` state and the reorder rollback code. "Save" has no server call to refuse (saved posts are kept in the browser), so it is not on the hook.
 - **M353.** `DateTimeField` is a field you type in ("tomorrow 9:00", `lib/naturalDate.ts` with tests), a chip with the chosen value, the time zone written out, presets (Today, Tomorrow, Next Tue; Today, Yesterday, A week ago for a look-back field) and a month sheet (popover on a desktop, bottom sheet on a phone, Monday first as drawn). New on the Library ("Changed since") and Analytics ("Since" → `range=Nd`, backend `ReaderRange::Days`, 2 to 730, tested). Deleted the native date/time input styles in `_admin.scss` and `formatScheduleDisplay`.
