@@ -27,6 +27,7 @@ use sqlx::PgPool;
 use super::admin_ops;
 use super::admin_pack;
 use super::assistant::Audience;
+use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
 use super::lookup_pack::{self, Lookups};
@@ -44,7 +45,7 @@ use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 28] = [
+const BUILT_IN: [&str; 29] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -70,6 +71,7 @@ const BUILT_IN: [&str; 28] = [
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
     include_str!("domains/lookup/domain.json"),
+    include_str!("domains/code/domain.json"),
     include_str!("domains/models/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
@@ -822,6 +824,7 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
+    let code = code_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
@@ -833,6 +836,7 @@ fn host_bindings(
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
         coded(lookup, Tier::T0, &["admin"]),
+        coded(code, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
@@ -973,6 +977,8 @@ mod tests {
                 "backup.run",
                 "calendar.move_post",
                 "calendar.set_due",
+                "code.rust_bench",
+                "code.rust_check",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -1053,7 +1059,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 70);
+        assert_eq!(registered(&admin).len(), 72);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

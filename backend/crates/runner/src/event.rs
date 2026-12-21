@@ -13,6 +13,33 @@ pub struct RunRequest {
     pub code: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<Project>,
+    /// What the container does with the source; running it unless the API asks for a check or a timing.
+    #[serde(default, skip_serializing_if = "Task::is_run")]
+    pub task: Task,
+}
+
+/// What a container does with the source it is given. Everything but `Run` is for a single Rust block: the
+/// assistant checks a snippet for the owner before a post shows it, and times one to give a performance
+/// claim some evidence (docs/AGENT-PLAN.md §61 `rust.check`, `bench.run`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Task {
+    #[default]
+    Run,
+    /// `rustc` up to type checking: errors and warnings as JSON on stderr, nothing is linked or run.
+    Check,
+    /// The same through `clippy-driver`.
+    Clippy,
+    /// `rustfmt --check`: prints the differences, exit 1 when the code is not formatted.
+    Format,
+    /// An optimised build run several times with the clock around each run.
+    Bench,
+}
+
+impl Task {
+    pub fn is_run(&self) -> bool {
+        *self == Task::Run
+    }
 }
 
 /// One line of the NDJSON response. `Finished` or `Failed` always comes last.

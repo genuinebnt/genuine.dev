@@ -4,6 +4,7 @@
 //! appears in the arguments: it goes in on stdin and is written to the container's tmpfs, so
 //! there is nothing to quote or inject.
 
+use crate::event::Task;
 use crate::language::Language;
 use crate::project::Project;
 
@@ -41,6 +42,7 @@ pub fn docker_run_args(
     name: &str,
     limits: &Limits,
     project: Option<&Project>,
+    task: Task,
 ) -> Vec<String> {
     let spec = language.spec();
     let mut args: Vec<String> = [
@@ -107,7 +109,13 @@ pub fn docker_run_args(
             "mkdir /tmp/p && tar -x -f - -C /tmp/p && cd /tmp/p && {}",
             language.project_command(&project.entry, project.entry_dir())
         ),
-        None => format!("cat > /tmp/{} && {}", spec.source_file, spec.command),
+        None => format!(
+            "cat > /tmp/{} && {}",
+            spec.source_file,
+            language
+                .task_command(task)
+                .unwrap_or_else(|| spec.command.to_owned())
+        ),
     });
     args
 }
@@ -117,7 +125,14 @@ mod tests {
     use super::*;
 
     fn args_for(language: Language) -> Vec<String> {
-        docker_run_args(language, "img:1", "sandbox-1", &Limits::default(), None)
+        docker_run_args(
+            language,
+            "img:1",
+            "sandbox-1",
+            &Limits::default(),
+            None,
+            Task::Run,
+        )
     }
 
     fn has_pair(args: &[String], flag: &str, value: &str) -> bool {
@@ -189,6 +204,7 @@ mod tests {
             "sandbox-1",
             &Limits::default(),
             Some(&project),
+            Task::Run,
         );
         let script = args.last().expect("script");
         assert_eq!(
@@ -204,5 +220,42 @@ mod tests {
         let args = args_for(Language::Shell);
         let script = args.last().expect("script");
         assert_eq!(script, "cat > /tmp/main.sh && exec bash /tmp/main.sh");
+    }
+    #[test]
+    fn a_check_runs_the_compiler_on_the_source_without_running_it() {
+        let args = docker_run_args(
+            Language::Rust,
+            "img:1",
+            "sandbox-1",
+            &Limits::default(),
+            None,
+            Task::Check,
+        );
+        let script = args.last().expect("script");
+        assert!(script.starts_with("cat > /tmp/main.rs && "));
+        assert!(script.contains("--emit=metadata"));
+        assert!(!script.contains("exec /tmp/main"));
+        assert!(has_pair(&args, "--network", "none"));
+    }
+
+    #[test]
+    fn only_rust_has_checks_and_a_run_stays_the_default() {
+        for task in [Task::Check, Task::Clippy, Task::Format, Task::Bench] {
+            assert!(Language::Rust.task_command(task).is_some());
+            assert!(Language::Python.task_command(task).is_none());
+        }
+        assert!(Language::Rust.task_command(Task::Run).is_none());
+        let run: crate::event::RunRequest =
+            serde_json::from_str(r#"{"language":"rust","code":"fn main(){}"}"#).expect("request");
+        assert_eq!(run.task, Task::Run);
+    }
+
+    #[test]
+    fn a_timing_discards_the_programs_output_and_stops_in_time() {
+        let command = Language::Rust.task_command(Task::Bench).expect("bench");
+        assert!(command.contains("opt-level=3"));
+        assert!(command.contains(">/dev/null 2>&1"));
+        assert!(command.contains("timeout 8"));
+        assert!(command.contains("-lt 15"));
     }
 }

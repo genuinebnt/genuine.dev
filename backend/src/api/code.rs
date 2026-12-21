@@ -20,6 +20,8 @@ use crate::api::auth::AuthUser;
 use crate::app::code_check::{
     Attempt, BUSY_STEP, BlockOutcome, FixError, FixRound, fix_round, test_block,
 };
+use crate::app::code_tools::{BenchReport, CheckKind, CheckReport, ToolError, bench, check};
+use crate::app::ports::CodeRunError;
 use crate::domain::AiFeature;
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ratelimit::RateLimiter;
@@ -31,6 +33,11 @@ const MAX_DRAFT_CHARS: usize = 200_000;
 const TESTS_PER_MINUTE: usize = 40;
 /// Each round is a model call and up to two runs.
 const FIX_ROUNDS_PER_MINUTE: usize = 12;
+/// The most one snippet may be: the same as the runner accepts.
+const MAX_SNIPPET_CHARS: usize = 16 * 1024;
+/// A check is one quick run; a timing is two long ones, so it gets a smaller share of the runner's day.
+const CHECKS_PER_MINUTE: usize = 20;
+const BENCHES_PER_MINUTE: usize = 4;
 /// Older attempts are not replayed; the loop is three rounds, so a longer list is a client bug.
 const MAX_ATTEMPTS: usize = 8;
 
@@ -142,6 +149,78 @@ pub async fn fix(
             FixError::ModelFailed(why) => ApiError::AiProvider(why),
             FixError::Sandbox(why) => ApiError::Unavailable(why.to_string()),
         })
+}
+
+#[derive(Deserialize)]
+pub struct CheckRequest {
+    /// One Rust snippet. A snippet without `fn main` is checked as a library.
+    code: String,
+    kind: CheckKind,
+}
+
+/// Asks the sandbox whether a Rust snippet compiles, what clippy says, or whether rustfmt would change it.
+pub async fn check_snippet(
+    _user: AuthUser,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<CheckRequest>,
+) -> Result<Json<CheckReport>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-check",
+        CHECKS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_max_len("code", &request.code, MAX_SNIPPET_CHARS)?;
+    let runner = runner_or_unavailable(runner)?;
+    check(&runner, request.kind, &request.code, BUSY_STEP)
+        .await
+        .map(Json)
+        .map_err(tool_error)
+}
+
+#[derive(Deserialize)]
+pub struct BenchRequest {
+    /// A whole program with `fn main`, doing the work to be timed and printing nothing it needs.
+    code: String,
+}
+
+/// Times a Rust program in two containers and answers with a range, never one number.
+pub async fn bench_snippet(
+    _user: AuthUser,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<BenchRequest>,
+) -> Result<Json<BenchReport>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-bench",
+        BENCHES_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_max_len("code", &request.code, MAX_SNIPPET_CHARS)?;
+    let runner = runner_or_unavailable(runner)?;
+    bench(&runner, &request.code, BUSY_STEP)
+        .await
+        .map(Json)
+        .map_err(tool_error)
+}
+
+fn tool_error(error: ToolError) -> ApiError {
+    match error {
+        ToolError::Sandbox(CodeRunError::Busy) => {
+            ApiError::Unavailable("The sandbox is busy; try again in a moment.".to_owned())
+        }
+        ToolError::Sandbox(why) => ApiError::Unavailable(why.to_string()),
+        ToolError::ToolMissing(_) => ApiError::Unavailable(error.to_string()),
+        ToolError::DoesNotCompile(_) | ToolError::ProgramFails(_) | ToolError::Unreadable(_) => {
+            ApiError::BadRequest(error.to_string())
+        }
+    }
 }
 
 fn runner_or_unavailable(runner: Option<RunnerClient>) -> Result<RunnerClient, ApiError> {

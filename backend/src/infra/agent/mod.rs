@@ -8,6 +8,7 @@ pub mod browser_support;
 pub mod calendar_pack;
 pub mod capacity;
 pub mod catalogue;
+pub mod code_pack;
 pub mod dir_files;
 pub mod docs_lookup;
 pub mod docs_pack;

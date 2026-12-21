@@ -3,7 +3,7 @@
 
 use runner::execute::{DockerSandbox, Executor};
 use runner::sandbox::Limits;
-use runner::{Language, Project, ProjectFile, RunEvent, RunRequest};
+use runner::{Language, Project, ProjectFile, RunEvent, RunRequest, Task};
 use tokio::sync::mpsc;
 
 struct Outcome {
@@ -20,6 +20,7 @@ async fn run(language: Language, code: &str) -> Outcome {
         language,
         code: code.to_owned(),
         project: None,
+        task: Task::Run,
     })
     .await
 }
@@ -38,6 +39,7 @@ async fn run_project(language: Language, entry: &str, files: &[(&str, &str)]) ->
                 })
                 .collect(),
         }),
+        task: Task::Run,
     })
     .await
 }

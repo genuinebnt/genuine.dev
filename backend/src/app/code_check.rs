@@ -8,7 +8,7 @@
 use std::time::Duration;
 
 use render::{CodeBlock, RunnableEntry, RunnableSource};
-use runner::{Language, Project, ProjectFile, RunRequest};
+use runner::{Language, Project, ProjectFile, RunRequest, Task};
 use serde::{Deserialize, Serialize};
 
 use crate::app::ports::{
@@ -48,6 +48,7 @@ pub fn run_request(source: RunnableSource) -> Result<RunRequest, RequestProblem>
                 language,
                 code: block.code,
                 project: None,
+                task: Task::Run,
             })
         }
         RunnableSource::Project(project) => {
@@ -68,6 +69,7 @@ pub fn run_request(source: RunnableSource) -> Result<RunRequest, RequestProblem>
                 language,
                 code: String::new(),
                 project: Some(project),
+                task: Task::Run,
             })
         }
     }
@@ -212,7 +214,7 @@ impl Tested {
 }
 
 /// Runs, waiting a little and asking again while the sandbox is busy.
-async fn run_patiently<R: CodeRunner>(
+pub(crate) async fn run_patiently<R: CodeRunner>(
     runner: &R,
     request: &RunRequest,
     retry_step: Duration,
