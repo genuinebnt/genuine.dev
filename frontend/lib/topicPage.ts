@@ -290,3 +290,48 @@ export function agoLabel(date: string, today: Date): string {
   if (days < 70) return `${Math.floor(days / 7)} weeks ago`;
   return `${Math.floor(days / 30)} months ago`;
 }
+
+export const TOPIC_SORTS = ["posts", "newest", "az"] as const;
+export type TopicSort = (typeof TOPIC_SORTS)[number];
+
+export function parseTopicSort(value: string | string[] | undefined): TopicSort {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return TOPIC_SORTS.find((sort) => sort === raw) ?? "posts";
+}
+
+/** What one card on the Topics index says about a topic (board 44, M465). */
+export type TopicCard = {
+  key: string;
+  label: string;
+  color: string;
+  description: string;
+  count: number;
+  seriesCount: number;
+  totalMinutes: number;
+  /** The three most-used tags, the topic's own key left out. */
+  tags: string[];
+  latest: { slug: string; title: string; date: string | null } | null;
+  slugs: string[];
+};
+
+/** The cards for every topic in `rail`, in the order `sort` asks for (ties keep the rail's biggest-first order). */
+export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: TopicRailEntry[], sort: TopicSort): TopicCard[] {
+  const cards = rail.map((entry): TopicCard => {
+    const own = postsInTopic(posts, entry.key);
+    return {
+      key: entry.key,
+      label: entry.label,
+      color: entry.color,
+      description: entry.description,
+      count: entry.count,
+      seriesCount: seriesInTopic(series, entry.key).length,
+      totalMinutes: topicFacts(own).totalMinutes,
+      tags: tagCounts(own).slice(0, 3).map((item) => item.tag),
+      latest: own[0] ? { slug: own[0].slug, title: own[0].title, date: own[0].date } : null,
+      slugs: entry.slugs,
+    };
+  });
+  if (sort === "newest") return cards.sort((a, b) => (b.latest?.date ?? "").localeCompare(a.latest?.date ?? ""));
+  if (sort === "az") return cards.sort((a, b) => a.label.localeCompare(b.label));
+  return cards;
+}

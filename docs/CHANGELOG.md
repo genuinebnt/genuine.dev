@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A real Topics index, and the topic chip row first on a phone (board 44, M464–M469; L-18, L-8)
+- `/topics` is now a page of cards, one per topic: colour, description, posts, series and reading time, three top tags, "n of m read", the newest post and a read bar. Sort by Most posts, Newest or A–Z, kept in `?sort=`. It used to redirect to the biggest topic; old `/tags/…` links still land on their topic.
+- On a topic page the chip row of all topics now lists every topic with the current one selected, and on a phone it is the first thing under the header, one line that scrolls sideways (dot and count, as board 42 draws the chips).
+- Dates on topic pages already stay on one line and series parts already read "Part n · Title" (M35).
+
 ## 2026-12-21 — List density and the admin home per device: Settings → On this device (board 29 M291, M295)
 - Comfortable or Compact rows, one choice for readers (in Aa, and on the Articles page, which no longer keeps its own copy in the address) and one for the admin pages. Both are kept in this browser (`comfortPrefs`) and written as `data-density` and `data-admin-density` on `<html>` before first paint; `styles/_density.scss` names the lists each audience sees.
 - The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.

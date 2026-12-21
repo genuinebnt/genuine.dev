@@ -15,6 +15,8 @@ import {
   startHere,
   tagCounts,
   tagQuery,
+  topicCards,
+  parseTopicSort,
   topicForTag,
 } from "./topicPage";
 
@@ -179,5 +181,27 @@ describe("agoLabel", () => {
     expect(agoLabel("2026-12-18", today)).toBe("3 days ago");
     expect(agoLabel("2026-11-02", today)).toBe("7 weeks ago");
     expect(agoLabel("2026-05-01", today)).toBe("7 months ago");
+  });
+});
+
+describe("topicCards", () => {
+  const rail = buildTopicRail(posts, topics);
+
+  it("says what each topic holds: three top tags, total minutes and the newest post", () => {
+    const [rust] = topicCards(posts, [], rail, "posts");
+    expect(rust).toMatchObject({ key: "rust", count: 4, totalMinutes: 20, latest: { slug: "queue" } });
+    expect(rust.tags).toEqual(["async", "unsafe", "atomics"]);
+  });
+
+  it("sorts by newest post or by name, and keeps the biggest-first order otherwise", () => {
+    expect(topicCards(posts, [], rail, "posts").map((c) => c.key)).toEqual(["rust", "distributed", "infosec"]);
+    expect(topicCards(posts, [], rail, "newest").map((c) => c.key)).toEqual(["rust", "distributed", "infosec"]);
+    expect(topicCards(posts, [], rail, "az").map((c) => c.label)).toEqual(["Distributed systems", "infosec", "Rust"]);
+  });
+
+  it("falls back to Most posts for a sort it does not know", () => {
+    expect(parseTopicSort("az")).toBe("az");
+    expect(parseTopicSort("random")).toBe("posts");
+    expect(parseTopicSort(undefined)).toBe("posts");
   });
 });

@@ -84,4 +84,40 @@
   .topic-no { width: 36px; height: 36px; font-size: 14px; }
   .topic-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topic-strip > div { padding: 16px 18px; }
+  // Chip row first (board 44, M467): one line that scrolls sideways, the way the Library's chips do.
+  .topic-page { display: flex; flex-direction: column; }
+  .topic-switch {
+    order: -1; padding: 2px 0; border: 0; background: none;
+    .lab { display: none; }
+    .k-chips {
+      flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding-block: 2px;
+      -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent);
+      &::-webkit-scrollbar { display: none; }
+      > * { flex: none; }
+    }
+  }
+}
+
+// The Topics index (board 44, M464 to M466): a card per topic, the topic's colour along the top edge.
+.topic-index-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.topic-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.topic-card {
+  position: relative; display: grid; gap: 9px; align-content: start; min-width: 0; padding: 18px 20px; overflow: hidden;
+  border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+  &::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); }
+  &:hover { border-color: color-mix(in oklab, var(--c) 55%, var(--line2)); background: color-mix(in oklab, var(--c) 5%, var(--panel)); }
+  p { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--mut); }
+  .k-rdbar .t { display: none; }
+}
+.topic-card-hd {
+  display: flex; align-items: center; gap: 9px;
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+  b { font: 800 20px var(--sans); letter-spacing: -0.02em; color: var(--fg); }
+  .topic-cap { margin-inline-start: auto; white-space: nowrap; }
+}
+.topic-card-tags { display: flex; flex-wrap: wrap; gap: 6px; > span { padding: 2px 8px; border: 1px solid var(--line2); border-radius: 999px; font: 500 11px var(--mono); color: var(--mut); } }
+.topic-card-latest { display: flex; align-items: baseline; gap: 6px; min-width: 0; font: 400 12.5px var(--sans); color: var(--mut); white-space: nowrap; b { color: var(--fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; } .topic-date { min-width: 0; } }
+@media (max-width: 700px) {
+  .topic-cards { grid-template-columns: minmax(0, 1fr); }
 }

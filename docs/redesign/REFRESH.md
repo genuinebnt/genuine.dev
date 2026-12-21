@@ -3,7 +3,7 @@
 **Status:** boards approved by the owner on 2026-12-20 ("lets build and ensure 1-1 parity with mockup and no deviation"). The plan,
 with every idea, the owner's review log (R1 to R39) and the reasons, is [REFRESH-PLAN.md](REFRESH-PLAN.md). This file is the build map.
 
-Open `Refresh01-...` to `Refresh43-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
+Open `Refresh01-...` to `Refresh44-...` in a browser (they use `folio.css` and `refresh.css`, no server). The canvas copy is
 <https://claude.ai/artifact/92VM7ao1FfRQuxPaijFcEH>.
 
 ## Rules for building from these boards
@@ -64,6 +64,7 @@ Open `Refresh01-...` to `Refresh43-...` in a browser (they use `folio.css` and `
 | 40 | Newsletter card only when it fits: shown only after a post is finished, never to a subscriber, hidden 30 days after Not now; the grey "Each email" box folded into the paragraph. **Built** (owner asked 2026-12-21) | M427 to M431 | Reader (`PostSubscribe`, `lib/subscribePrompt.ts`) |
 | 42 | Small parts: left panel cards without the bar, Library status filter with counts, one stat strip, one topic pill, links shown only when they lead somewhere, topic row in search, one seen glyph, topic chip bar, small action button, status label, progress bar. Options drawn, owner picks per section | M446 to M457 | A (left cards, stats, topic pill, seen), F (Library filter, Settings cards, links), C (search); after the owner's keep, change or drop |
 | 43 | Assistant in the public navbar: the existing ✦ button and docked panel for the signed-in owner when the assistant is on; phone options A (header, recommended) and B (bottom dock) | M458 to M463 | E (assistant), C (header); waits for the owner's keep or change on the phone option |
+| 44 | A real Topics index (cards with colour, description, counts, top tags, read progress, latest post; sort in the address) and topics on a phone (chip row first, dates on one line). Built with the board (owner: finish the UI leftovers, 2026-12-21) | M464 to M469 | Lists (A), Reader |
 
 Board 31 (2026-12-20) draws M246 to M258; lane F builds each tile after the owner answers keep, change or drop. Comments are switched off on master (native comments wait for Discussions), so M246 to M250 are built when they return.
 

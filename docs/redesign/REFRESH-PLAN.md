@@ -802,6 +802,14 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M462** Not shown on the sign-in page or the Assistant page; on a phone reading page ✦ sits in the reader bar before Share.
 - **M463** Phone: A ✦ in the header (recommended) or B ✦ in the bottom dock.
 
+### Board 44: Topics index (owner: finish the remaining UI leftovers; covers L-18, L-8, M35, M43, M44)
+- **M464** `/topics` is a page listing every topic with a published post; the Articles bar's Topics tab opens it. Old `/tags/…` links still land on their topic.
+- **M465** A card shows colour, name, description, posts, series and reading time, three top tags, "n of m read", the newest post and a read bar; the whole card opens the topic.
+- **M466** Sort: Most posts (default), Newest, A–Z, in the address (`?sort=`). No filter box.
+- **M467** Phone: the chip row of all topics with counts is first under the header on a topic page, current topic filled in its colour.
+- **M468** Dates on topic pages never wrap; series parts read "Part 1 · Title" (M35).
+- **M469** One topic still shows its card; none goes to Articles.
+
 ## P2: one system for "phone"
 
 - **M18. Three named sizes.**
