@@ -1857,14 +1857,14 @@ genuine.dev supplies the recipes and triggers (§33). Diagram: AGENT-ARCHITECTUR
 possible; the design is at-least-once starts with idempotent slots and a ledger, which is the safe failure. A workflow cannot be smarter than its
 steps: an agent step can still be wrong, which is why its output is a proposal.
 
-- [ ] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today
+- [ ] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today (done 2026-12-21: the slot claim follows the outbox's `for update skip locked`)
 - [ ] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
-- [ ] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests
-- [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock
-- [ ] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests
-- [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing
+- [ ] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests (partial 2026-12-21: the crate has the definition types, validation, placeholder checks, hash and policies with table tests; the DAG, predicate language and next-step reducer wait for the `branch` and `map` steps)
+- [ ] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock (partial 2026-12-21: five-field cron in an IANA zone, spring-forward and fall-back tested, missed and overlap policies tested; jitter and property tests not built)
+- [ ] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests (partial 2026-12-21: migration 0098 has `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots`, claimed with `for update skip locked` and a unique key, and 9 database tests; durable timers wait for the `wait` step)
+- [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing (partial 2026-12-21: manual, schedule and event triggers, `agent` and `notify` steps, results in the conversation list and the tray; `tool`, `check` and `wait` steps, pause all and background class are not built)
 - [ ] P2 Dry run on recorded responses with a cost estimate; version history, diff and rollback
-- [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps
+- [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps (partial 2026-12-21: event trigger from `domain_events` for post published and comment created, failure policy with auto-disable after three, per-run and per-month cost caps; state and idle triggers, `branch`, `map` and `retry` not built)
 - [ ] P3 Workflows page and canvas, runs calendar on the Calendar, Settings → AI → Workflows, `/run` and ⌘K
 - [ ] P3 `prepare` step for the schedule and publish dialogs (T3, prepare only); test that no workflow can hold an apply, publish, delete or send tool
 - [ ] P3 Starter library: weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest
