@@ -4,6 +4,7 @@ import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
+import type { HealthAnswer } from "../referenceHealth";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -710,6 +711,13 @@ export const adminLookupReferences = async (items: LookupItem[]): Promise<Lookup
  */
 export const adminSuggestReferences = async (query: string, paragraphs: DraftParagraph[], skip: string[]): Promise<Suggestions> =>
   (await authed("/api/admin/references/suggest", { method: "POST", body: JSON.stringify({ query, paragraphs, skip }) })).json();
+
+/**
+ * Whether each reference address still answers (the shared daily link cache) and, for a page that is gone, the
+ * Wayback Machine's copy. Changes no post.
+ */
+export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer[]> =>
+  (await authed("/api/admin/references/health", { method: "POST", body: JSON.stringify({ urls }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 
