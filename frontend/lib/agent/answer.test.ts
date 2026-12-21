@@ -54,4 +54,23 @@ describe("answerHtml", () => {
     const root = parse(answerHtml(`<aside class="callout note"><svg viewBox="0 0 16 16"><path d="M1 1"></path></svg><p>Note</p></aside>`));
     expect(root.querySelector("aside.callout svg path")).not.toBeNull();
   });
+
+  it("gives a reader's answer only links to this post's sections and this site's posts", () => {
+    const html = answerHtml(
+      `<a href="#why">§ Why</a> <a href="/writing/aba-problem">ABA</a> <a href="https://evil.example/?q=x">outside</a> <a href="/admin/settings">inside but private</a>`,
+      "site",
+    );
+    const root = parse(html);
+    const anchors = Array.from(root.querySelectorAll("a"));
+    expect(anchors.map((a) => a.getAttribute("href"))).toEqual(["#why", "/writing/aba-problem"]);
+    expect(anchors[0].classList.contains("cite")).toBe(true);
+    expect(anchors[1].hasAttribute("target")).toBe(false);
+    expect(root.textContent).toContain("outside");
+    expect(root.textContent).toContain("inside but private");
+  });
+
+  it("marks a section reference as a cite for the owner's answers too", () => {
+    const root = parse(answerHtml(`<a href="#why">§ Why</a>`));
+    expect(root.querySelector("a.cite")).not.toBeNull();
+  });
 });

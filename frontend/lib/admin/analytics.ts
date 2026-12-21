@@ -307,11 +307,14 @@ export function heatLevel(views: number, busiest: number): number {
   return busiest > 0 ? Math.round(Math.min(95, (views / busiest) * 95)) : 0;
 }
 
+/** The answer, and the assistant conversation it was written into, so the dock can open it with follow-ups. */
+export type AnalyticsAnswer = { answer: string; thread: string };
+
 /** Asks the AI about the Readers view's current range and topic. */
-export async function askAnalytics(question: string, query: ReadersQuery): Promise<string> {
+export async function askAnalytics(question: string, query: ReadersQuery): Promise<AnalyticsAnswer> {
   const res = await authed("/api/admin/analytics/ask", {
     method: "POST",
     body: JSON.stringify({ question, range: query.range, topic: query.topic, tz: query.tz }),
   });
-  return ((await res.json()) as { answer: string }).answer;
+  return (await res.json()) as AnalyticsAnswer;
 }

@@ -4,7 +4,10 @@ import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import AnswerSlot from "../../ai/AnswerSlot";
+import { useAssistantOn } from "../../../lib/agent/available";
+import { openAssistant } from "../../../lib/agent/dock";
 import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
 import { DateTimeField } from "../../ui/DateTimeField";
@@ -510,15 +513,20 @@ const SAMPLE_QUESTION = "Which posts do readers finish but never share?";
 function AskAnalytics({ query }: { query: ReadersQuery }) {
   const gate = useAiGate("analytics");
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<{ text: string; thread: string } | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState("");
+  const assistantOn = useAssistantOn();
+  const slotId = useId();
 
   async function ask(text = question.trim() || SAMPLE_QUESTION) {
+    setAsked(text);
     setAsking(true);
     setError(null);
     try {
-      setAnswer(await askAnalytics(text, query));
+      const reply = await askAnalytics(text, query);
+      setAnswer({ text: reply.answer, thread: reply.thread });
     } catch {
       setError("The AI couldn't answer. Check the provider in Settings → AI.");
     } finally {
@@ -548,14 +556,18 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
           }
         }}
       />
-      {asking && (
-        <span className="k-typing" aria-label="Thinking">
-          <i />
-          <i />
-          <i />
-        </span>
-      )}
-      {answer && !asking && <p className="ax-answer">{answer}</p>}
+      <AnswerSlot
+        id={slotId}
+        about="Ask your analytics"
+        question={asked}
+        answer={asking ? { phase: "waiting", label: "Answer" } : answer ? { phase: "done", label: "Answer", text: answer.text } : { phase: "idle" }}
+        links="anywhere"
+        tone="vio"
+        follow={ask}
+        stop={() => undefined}
+        clear={() => setAnswer(null)}
+        openWith={assistantOn && answer ? () => openAssistant({ thread: answer.thread }) : undefined}
+      />
       {error && <EmptyState title="Something went wrong" text={error} />}
       <div className="k-ai-acts">
         <button className="go" type="button" onClick={() => void ask()} disabled={asking || !gate.ready} data-tip={gate.reason ?? gate.budget ?? undefined}>

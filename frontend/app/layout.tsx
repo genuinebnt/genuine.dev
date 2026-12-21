@@ -24,6 +24,7 @@ import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
+import AnswerDrawer from "../components/ai/AnswerDrawer";
 import RouteFocus from "../components/ui/RouteFocus";
 import SiteNoticeBar from "../components/SiteNoticeBar";
 import Analytics from "../components/Analytics";
@@ -136,6 +137,7 @@ export default async function RootLayout({
           </AppChrome>
         </ConfirmProvider>
         <ToastHost />
+        <AnswerDrawer />
         <RouteFocus />
         <PaletteLauncher />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />

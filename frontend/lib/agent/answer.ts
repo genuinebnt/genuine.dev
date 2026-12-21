@@ -6,6 +6,9 @@
  * a page or a post the model read can carry instructions, so the answer is sanitized as if a stranger wrote it. Images,
  * media, frames, forms, styles and SVG references are dropped, because each can load a URL that carries what the model
  * read out of the site. Links stay, opening in a new tab so a click never leaves the chat.
+ *
+ * A reader's answer (board 39, M435) is stricter: its links reach only a section of this post (`#id`) and a post of this site
+ * (`/writing/slug`); every other address shows as its words, so a reply can never send a reader off the site.
  */
 
 import DOMPurify from "dompurify";
@@ -33,8 +36,13 @@ function answerPurifier(): ReturnType<typeof DOMPurify> {
   return purifier;
 }
 
+/** Where an answer's links may lead: anywhere (the owner's assistant) or only this post's sections and this site's posts. */
+export type LinkPolicy = "anywhere" | "site";
+
+const SITE_POST = /^\/writing\/[a-z0-9-]+\/?$/;
+
 /** Make rendered answer HTML safe to insert, with its code blocks highlighted. Returns `null` without a DOM. */
-export function answerHtml(rendered: string): string | null {
+export function answerHtml(rendered: string, links: LinkPolicy = "anywhere"): string | null {
   if (typeof window === "undefined" || !DOMPurify.isSupported) return null;
   const body = answerPurifier().sanitize(rendered, {
     USE_PROFILES: { html: true, svg: true },
@@ -45,6 +53,17 @@ export function answerHtml(rendered: string): string | null {
   if (!body) return null;
   // A chat has no page to run code on, and a heading anchor would point at nothing.
   body.querySelectorAll("button[data-run], a.anchor").forEach((element) => element.remove());
+  body.querySelectorAll("a").forEach((anchor) => {
+    const href = anchor.getAttribute("href") ?? "";
+    if (href.startsWith("#") && anchor.textContent?.trim().startsWith("§")) anchor.classList.add("cite");
+    if (links === "anywhere") return;
+    if (SITE_POST.test(href)) {
+      anchor.removeAttribute("target");
+      anchor.removeAttribute("rel");
+    } else if (!href.startsWith("#")) {
+      anchor.replaceWith(...Array.from(anchor.childNodes));
+    }
+  });
   body.querySelectorAll("figure.cb").forEach((figure) => {
     figure.classList.remove("runnable");
     figure.classList.add("nolines");

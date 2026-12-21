@@ -1,5 +1,6 @@
 "use client";
 
+import RichAnswer from "../ai/RichAnswer";
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
@@ -123,7 +124,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       <div className="chat" ref={thread}>
         {chat.map((turn, index) => (
           <div key={index} className={`k-msg ${turn.role}`}>
-            {turn.text}
+            {turn.role === "ai" ? <RichAnswer text={turn.text} streaming={false} /> : turn.text}
             {turn.sources && turn.sources.length > 0 && (
               <div className="k-src">
                 {turn.sources.map((source) => (
