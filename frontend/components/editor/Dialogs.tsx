@@ -67,11 +67,12 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
   const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 
   const restore = () => {
-    const { editor, renderer, setFields, layout, editMarkdown, dispatchSave } = session;
+    const { editor, renderer, setFields, layout, editMarkdown, dispatchSave, noteRestore } = session;
     setFields((fields) => ({ ...fields, title: revision.title, summary: revision.summary ?? "", coverImage: revision.cover_image }));
     if (layout.view === "markdown") editMarkdown(revision.body_markdown);
     else editor?.commands.setContent(renderer.parse(revision.body_markdown));
     dispatchSave({ type: "edited" });
+    noteRestore();
     session.notify({ icon: "↺", tone: "var(--warn)", text: `Restored ${label}`, detail: "save to keep it" });
     onClose();
   };

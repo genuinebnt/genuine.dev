@@ -1,0 +1,4 @@
+## Inbox settings, restore source and the waiting badge
+- Settings → AI → "Suggestions in the inbox": a switch for suggestions from the owner's routines, a switch for outside clients (the MCP server), and how many may wait at once (1 to 200, default 50). Kept as the `agent_inbox` site setting; `proposals::submit_replace_text` refuses a switched-off source with the reason, and a conversation is never held back. Board A12.
+- Stored proposals now count in the ✦ button's "waiting for you" badge and the jobs tray (before, only the inbox page listed them); Review on one opens the inbox, since it has no conversation to open.
+- History: the first save after Restore (in the Compare dialog) is recorded with source `restore` and reads "↺ Restored" in History. The draft's own timer sends `autosave`. The editor half of the revision-source work (#580) had not been merged with it: `SaveReq.source`, `RevisionItem.source` and `run_id` are now in the frontend types.

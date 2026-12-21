@@ -13,6 +13,9 @@ export type RevisionItem = {
   name: string | null;
   /** "assistant" for an edit the assistant made. */
   author: "you" | "assistant";
+  source: RevisionSource;
+  /** The assistant's run that made it, when one did. */
+  run_id: string | null;
   /** Words in the version's text, for the change from the version before. */
   words: number;
 };
@@ -29,6 +32,8 @@ export type RevisionDetail = {
   created_at: number;
   name: string | null;
   author: "you" | "assistant";
+  source: RevisionSource;
+  run_id: string | null;
 };
 
 /** One Library row; times are RFC 3339. */
@@ -74,6 +79,9 @@ export type EditDoc = {
   updated_at?: string;
 };
 
+/** How a version came to be: the owner pressed Save, the editor saved a draft by itself, the owner restored an earlier version, or the assistant made it. */
+export type RevisionSource = "owner" | "autosave" | "restore" | "agent";
+
 export type SaveReq = {
   slug: string;
   /** The address the editor opened the document at; a different `slug` renames it in place. */
@@ -90,6 +98,8 @@ export type SaveReq = {
   metadata: DocMetadata;
   /** The "Feature on home" switch; leave out to keep the featured list as it is. */
   featured?: boolean;
+  /** How this save should read in History; the server decides `agent` itself and ignores a claim of it. */
+  source?: Exclude<RevisionSource, "agent">;
 };
 
 export type AdminNotification = {

@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::infra::agent::ASSISTANT_RUN_HEADER;
+use crate::infra::agent::inbox_settings::{self, InboxSettings};
 use crate::infra::agent::proposals::{
     self, AcceptError, LeaveError, Proposal, ReplaceText, Source,
 };
@@ -20,6 +21,7 @@ use crate::infra::agent::proposals::{
 const PROPOSALS: &str = "/admin/agent/proposals";
 const ACCEPT: &str = "/admin/agent/proposals/{id}/accept";
 const REJECT: &str = "/admin/agent/proposals/{id}/reject";
+const SETTINGS: &str = "/admin/agent/inbox/settings";
 
 /// The proposal routes.
 pub fn routes() -> Router<AppState> {
@@ -27,6 +29,7 @@ pub fn routes() -> Router<AppState> {
         .route(PROPOSALS, get(waiting).post(submit))
         .route(ACCEPT, post(accept))
         .route(REJECT, post(reject))
+        .route(SETTINGS, get(get_settings).put(put_settings))
 }
 
 /// Everything waiting for the owner's answer, newest first.
@@ -139,4 +142,25 @@ fn owner_port(
 ) -> Result<std::sync::Arc<crate::infra::agent::router_port::RouterPort>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     Ok(state.agent_domains.owner_port(token))
+}
+
+async fn get_settings(_user: AuthUser, State(pool): State<PgPool>) -> Json<InboxSettings> {
+    Json(inbox_settings::load(&pool).await)
+}
+
+async fn put_settings(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(settings): Json<InboxSettings>,
+) -> Result<Json<InboxSettings>, ApiError> {
+    if let Some(problem) = settings.problem() {
+        return Err(ApiError::BadRequest(problem));
+    }
+    inbox_settings::save(&pool, &settings)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "the inbox settings could not be saved");
+            ApiError::Internal
+        })?;
+    Ok(Json(settings))
 }

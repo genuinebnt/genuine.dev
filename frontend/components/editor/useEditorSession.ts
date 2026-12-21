@@ -22,7 +22,7 @@ import {
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
-import type { AdminItem, EditDoc } from "../../lib/admin/types";
+import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
@@ -365,6 +365,15 @@ export function useEditorSession(initial: EditDoc) {
   const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
+  /**
+   * How the next save should be recorded in History. A restore wins over everything until it is saved, so the version it makes
+   * says so even when the draft's own autosave is the one that writes it; otherwise a save the owner did not press is an autosave.
+   */
+  const restorePending = useRef(false);
+  const savingByItself = useRef(false);
+  const noteRestore = useCallback(() => {
+    restorePending.current = true;
+  }, []);
   const persist = useCallback(
     async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
       if (saving.current) return false;
@@ -381,6 +390,8 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
+      savingByItself.current = false;
       try {
         const { slug, version } = await adminSave({
           slug: current.slug,
@@ -394,7 +405,9 @@ export function useEditorSession(initial: EditDoc) {
           series: seriesFromFields(current),
           metadata: buildDocMetadata(metadataBase.current, current),
           featured: current.featured,
+          source,
         }, heldVersion.current);
+        restorePending.current = false;
         adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
@@ -489,7 +502,10 @@ export function useEditorSession(initial: EditDoc) {
     // A save on top of another device's would be refused; the banner's choice comes first.
     // Nor while signed out: the request would only be refused.
     if (!autosaves || save.kind !== "dirty" || elsewhere || signedOut) return;
-    const timer = window.setTimeout(() => void persist(), autosaveDelay);
+    const timer = window.setTimeout(() => {
+      savingByItself.current = true;
+      void persist();
+    }, autosaveDelay);
     return () => window.clearTimeout(timer);
   }, [autosaves, save, persist, autosaveDelay, elsewhere, signedOut]);
 
@@ -771,6 +787,7 @@ export function useEditorSession(initial: EditDoc) {
     save,
     lastSavedAt,
     persist,
+    noteRestore,
     autosaves,
     layout,
     dispatchLayout,
