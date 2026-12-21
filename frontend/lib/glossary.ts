@@ -74,7 +74,11 @@ export function splitByTerms(text: string, matcher: RegExp, seen: Set<string>): 
 
 // One copy per visit: the glossary only changes when the owner edits it.
 let glossaryOnce: Promise<GlossaryTerm[]> | null = null;
-export const loadGlossary = () => (glossaryOnce ??= fetchGlossary());
+export const loadGlossary = () => {
+  // Switched off in Settings → Features and words: no dotted terms, no "define" in the selection bar.
+  if (typeof document !== "undefined" && document.documentElement.dataset.featuresOff?.split(" ").includes("glossary")) return Promise.resolve([]);
+  return (glossaryOnce ??= fetchGlossary());
+};
 
 /** The glossary entry a selected stretch of text names exactly, ignoring case and surrounding space. */
 export function termForSelection(terms: GlossaryTerm[], selection: string): GlossaryTerm | null {

@@ -16,6 +16,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_features::{SiteFeatures, SiteWords};
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::time_settings::TimeSettings;
 use crate::domain::writing_defaults::WritingDefaults;
@@ -31,6 +32,8 @@ pub enum ResettableSection {
     Writing,
     Search,
     Media,
+    /// The features and the section names share one settings page, so they reset together.
+    Features,
     Time,
     Notice,
 }
@@ -51,6 +54,10 @@ pub async fn reset(
         ResettableSection::Feeds => site_blob::reset::<FeedSettings>(&settings).await?,
         ResettableSection::Notifications => site_blob::reset::<OwnerAlerts>(&settings).await?,
         ResettableSection::Media => site_blob::reset::<MediaSettings>(&settings).await?,
+        ResettableSection::Features => {
+            site_blob::reset::<SiteFeatures>(&settings).await?;
+            site_blob::reset::<SiteWords>(&settings).await?;
+        }
         ResettableSection::Time => site_blob::reset::<TimeSettings>(&settings).await?,
         ResettableSection::Notice => site_blob::reset::<SiteNotice>(&settings).await?,
         ResettableSection::Search => site_blob::reset::<SearchSettings>(&settings).await?,

@@ -12,7 +12,9 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::site_blob;
 use crate::domain::GuestbookNote;
+use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::guestbook::{PgGuestbook, StoredNote};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -103,12 +105,14 @@ pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<PublicNoteOut>>
 /// A reader leaves a note; it waits for the owner. A filled honeypot is answered like a success
 /// so the bot does not learn it was caught.
 pub async fn leave(
+    State(settings): State<SharedSiteSettingsRepo>,
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     State(hub): State<NotificationHub>,
     headers: HeaderMap,
     Json(req): Json<NoteIn>,
 ) -> Result<StatusCode, ApiError> {
+    site_blob::require_feature(&settings, |features| features.guestbook).await?;
     if !req.website.trim().is_empty() {
         return Ok(StatusCode::ACCEPTED);
     }

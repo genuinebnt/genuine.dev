@@ -5,13 +5,13 @@ import { TilBrowser } from "./TilBrowser";
 import EmptyState from "../ui/EmptyState";
 
 /** "Short notes, between posts" (Extras board): a dated feed of notes that don't need a full post. */
-export function TilPage({ notes, topics }: { notes: TilNote[]; topics: Record<string, TopicLabel> }) {
+export function TilPage({ notes, topics, name }: { notes: TilNote[]; topics: Record<string, TopicLabel>; name: string }) {
   return (
     <div className="ly-page">
       <section className="fd">
         <div className="k-eyebrow" style={{ "--c": "var(--acc)" } as CSSProperties}>
           <span className="dot" />
-          TIL
+          {name}
         </div>
         <h1>Short notes, between posts</h1>
         {notes.length === 0 ? (
