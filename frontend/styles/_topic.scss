@@ -7,7 +7,6 @@
 .topic-hero-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .topic-strip { margin-top: 22px; background: var(--bg); grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .topic-strip .topic-read { color: var(--grn); }
-.topic-strip .topic-latest { font-size: 16px; }
 .topic-cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
 
 .topic-switch { padding: 8px 10px; margin-bottom: 14px; }

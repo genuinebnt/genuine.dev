@@ -153,7 +153,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
 // Pulled free (board 16, "Pulled free"): the panel is a layer placed with `transform` alone, so moving it never touches layout and
 // the compositor does the work on the GPU. Its size and place come from the component's inline style.
-.ag-dk.is-float { top: 0; left: 0; inset-inline-end: auto; bottom: auto; z-index: 40; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 22px 50px -18px var(--shadow); overflow: hidden; will-change: transform; contain: layout paint; }
+.ag-dk.is-float { top: 0; left: 0; inset-inline-end: auto; bottom: auto; z-index: 40; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 22px 50px -18px var(--shadow); overflow: hidden; will-change: transform; contain: layout paint; /* physical: the stored x is pixels from the window's left edge and the transform is physical too */ }
 .ag-dk.is-float .ph { cursor: grab; touch-action: none; user-select: none; }
 .ag-dk.is-float .ph.lifted { cursor: grabbing; }
 .ag-dk.is-float:has(.ph.lifted) { box-shadow: 0 26px 60px -16px var(--shadow); border-color: var(--vio); }

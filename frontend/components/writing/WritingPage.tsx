@@ -31,6 +31,7 @@ import {
   writingHref,
   weekEnd,
   writingTiles,
+  lastTwelveMonths,
   type Density,
   type HeatCell,
   type Kind,
@@ -46,6 +47,7 @@ import { PostCover } from "../cover/PostCover";
 import EmptyState from "../ui/EmptyState";
 import ReadPips from "../ui/ReadPips";
 import SeenGlyph from "../ui/SeenGlyph";
+import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
@@ -282,7 +284,6 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
   const tiles = writingTiles(posts, reader, today ?? new Date(0));
-  const readPercentShown = Math.round(tiles.readShare * 100);
   return (
     <div className="ly-head">
       <div className="ly-ttl">
@@ -301,28 +302,23 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
           <strong>{tiles.posts}</strong>
           {tiles.since && <small>since {day(tiles.since, monthYear)}</small>}
         </div>
-        <div className="ly-tl ring">
-          <span className="ly-bigring" style={{ "--p": readPercentShown, "--c": "var(--grn)" } as CSSProperties}>
-            <b>{tiles.read}</b>
-          </span>
-          <span>
-            <em>Read</em>
-            <strong>{readPercentShown}%</strong>
-            <small>{tiles.started} in progress</small>
-          </span>
+        <div className="ly-tl">
+          <em>Read</em>
+          <strong>
+            {tiles.read} <span>of {tiles.posts}</span>
+          </strong>
+          <small>{tiles.started} in progress</small>
         </div>
-        <div className="ly-tl hot" style={{ "--c": "var(--acc)" } as CSSProperties}>
+        <div className="ly-tl">
           <em>Saved</em>
           <strong>{tiles.saved}</strong>
-          <small>
-            <span className="ly-dotp" style={{ "--c": "var(--acc)" } as CSSProperties} />
-            for later
-          </small>
+          <small>for later</small>
         </div>
         <div className="ly-tl">
           <em>This year</em>
           <strong>{today ? tiles.thisYear : "–"}</strong>
           <small>{today ? `about ${Math.round(tiles.perMonth)} a month` : "\u00a0"}</small>
+          {today && <TileBars counts={lastTwelveMonths(posts, today)} />}
         </div>
       </div>
     </div>

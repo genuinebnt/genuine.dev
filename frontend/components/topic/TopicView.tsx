@@ -1,14 +1,16 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import {
+  agoLabel,
   formatMinutes,
   listedTitle,
   shortDate,
+  stripContext,
   type RelatedTopic,
   type TagCount,
   type TopicFacts,
@@ -54,6 +56,16 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
   const history = useReadHistory();
   const readCount = posts.filter((post) => readState(history, post.slug) === "read").length;
   const next = path.find((post) => readState(history, post.slug) !== "read");
+  const strip = stripContext(
+    posts,
+    series,
+    new Set(posts.filter((post) => readState(history, post.slug) === "read").map((post) => post.slug)),
+    new Set(posts.filter((post) => readState(history, post.slug) === "started").map((post) => post.slug)),
+  );
+  // "7 weeks ago" depends on today, so it is worked out after mount and the server markup stays the same.
+  const [today, setToday] = useState<Date | null>(null);
+  useEffect(() => setToday(new Date()), []);
+  const latestAgo = today && posts[0]?.date ? agoLabel(posts[0].date, today) : null;
   const others = rail.filter((entry) => entry.key !== topic.key);
   const writingHref = `/writing?topic=${encodeURIComponent(topic.key)}`;
 
@@ -86,11 +98,11 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           </Link>
         </div>
         <div className="k-strip topic-strip">
-          <div><span className="k">Posts</span><span className="v">{posts.length}</span></div>
-          <div><span className="k">Series</span><span className="v">{series.length}</span></div>
-          <div><span className="k">Reading time</span><span className="v topic-latest">{formatMinutes(facts.totalMinutes)}</span></div>
-          <div><span className="k">You&apos;ve read</span><span className="v topic-read">{readCount}</span></div>
-          <div><span className="k">Latest</span><span className="v topic-latest">{shortDate(posts[0]?.date ?? null)}</span></div>
+          <div><span className="k">Posts</span><span className="v">{posts.length}</span><span className="s">{strip.inSeries} in series</span></div>
+          <div><span className="k">Series</span><span className="v">{series.length}</span><span className="s">{strip.seriesStarted} in progress</span></div>
+          <div><span className="k">Reading time</span><span className="v">{formatMinutes(facts.totalMinutes)}</span><span className="s">about {strip.averageMinutes} min each</span></div>
+          <div><span className="k">You&apos;ve read</span><span className={readCount > 0 ? "v topic-read" : "v"}>{readCount}</span><span className="s">of {posts.length}</span></div>
+          <div><span className="k">Latest</span><span className="v">{shortDate(posts[0]?.date ?? null)}</span><span className="s">{latestAgo ?? "\u00a0"}</span></div>
         </div>
       </section>
 
@@ -170,7 +182,10 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
               )}
             </section>
             <section className="ly-pn">
-              <h5 className="ly-pnh"><span>Latest</span><Link href={writingHref}>all →</Link></h5>
+              <h5 className="ly-pnh">
+                <span>Latest</span>
+                {posts.length > LATEST_SHOWN && <Link href={writingHref}>All {posts.length}</Link>}
+              </h5>
               <div className="topic-rows">
                 {posts.slice(0, LATEST_SHOWN).map((post) => (
                   <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>

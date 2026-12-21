@@ -243,12 +243,23 @@ export function monthCounts(posts: PostItem[]): number[] {
   return counts;
 }
 
+/** Posts in each of the 12 months up to and including `today`'s, oldest first. */
+export function lastTwelveMonths(posts: PostItem[], today: Date): number[] {
+  const counts = new Array<number>(12).fill(0);
+  const todayIndex = today.getUTCFullYear() * 12 + today.getUTCMonth();
+  for (const post of posts) {
+    if (!post.date) continue;
+    const behind = todayIndex - (Number(post.date.slice(0, 4)) * 12 + Number(post.date.slice(5, 7)) - 1);
+    if (behind >= 0 && behind < 12) counts[11 - behind] += 1;
+  }
+  return counts;
+}
+
 export type WritingTiles = {
   posts: number;
   /** `YYYY-MM-DD` of the oldest post, or null with none. */
   since: string | null;
   read: number;
-  readShare: number;
   started: number;
   saved: number;
   thisYear: number;
@@ -267,7 +278,6 @@ export function writingTiles(posts: PostItem[], reader: ReaderState, today: Date
     posts: posts.length,
     since: dates[0] ?? null,
     read,
-    readShare: posts.length ? read / posts.length : 0,
     started: percents.filter((percent) => percent > 0 && percent < READ_PERCENT).length,
     saved: posts.filter((post) => reader.saved.has(post.slug)).length,
     thisYear,
