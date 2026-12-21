@@ -1551,6 +1551,15 @@ impl PgMediaRepository {
 }
 
 impl MediaRepository for PgMediaRepository {
+    async fn mark_generated(&self, url: &str, prompt: &str) -> Result<(), AppError> {
+        sqlx::query("update media set generated_prompt = $2 where url = $1")
+            .bind(url)
+            .bind(prompt)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     async fn insert(
         &self,
         url: &str,
@@ -1575,6 +1584,7 @@ impl MediaRepository for PgMediaRepository {
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError> {
         let rows = sqlx::query_as::<_, MediaAsset>(
             "select m.url, m.original_name, m.mime, m.byte_size, m.created_at, \
+                    m.generated_prompt is not null as generated, \
                     not (exists (select 1 from documents d \
                                  where d.cover_image = m.url \
                                     or position(m.url in d.body_markdown) > 0 \

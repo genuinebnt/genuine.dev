@@ -13,6 +13,7 @@ import { ProactivePanel } from "../../../../components/admin/settings/ProactiveP
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { VoicePanel } from "../../../../components/admin/settings/VoicePanel";
 import { QualityPanel } from "../../../../components/admin/settings/QualityPanel";
+import { ImagesPanel } from "../../../../components/admin/settings/ImagesPanel";
 import { spendBars } from "../../../../lib/admin/aiSpend";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
@@ -124,6 +125,7 @@ export default function AiSettingsPage() {
       <StylePanel key={voiceVersion} />
       <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} />
       <ProactivePanel />
+      <ImagesPanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
       <CapacityPanel />

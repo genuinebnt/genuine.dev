@@ -291,6 +291,12 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/ai/usage", get(ai::usage))
         .route(
+            "/admin/ai/images/settings",
+            get(ai::get_image_settings).put(ai::put_image_settings),
+        )
+        .route("/admin/ai/images/generate", post(ai::generate_images))
+        .route("/admin/ai/images/accept", post(ai::accept_image))
+        .route(
             "/admin/ai/outcomes",
             get(ai::outcomes).post(ai::record_outcome),
         )

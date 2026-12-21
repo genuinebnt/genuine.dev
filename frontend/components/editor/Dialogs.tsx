@@ -357,6 +357,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={asset.url} alt="" loading="lazy" />
+                  {asset.generated && <span className="ab-chip v gen">generated</span>}
                   <em>{asset.original_name}</em>
                 </button>
               ))}

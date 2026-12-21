@@ -596,10 +596,14 @@ pub struct MediaAsset {
     pub created_at: OffsetDateTime,
     /// No document, revision or cover refers to it, so deleting it breaks nothing.
     pub unused: bool,
+    /// Made by an image generator rather than uploaded; the prompt is stored with it.
+    pub generated: bool,
 }
 
 #[allow(async_fn_in_trait)]
 pub trait MediaRepository {
+    /// Labels an uploaded picture as generated and stores the prompt it came from.
+    async fn mark_generated(&self, url: &str, prompt: &str) -> Result<(), AppError>;
     async fn insert(
         &self,
         url: &str,

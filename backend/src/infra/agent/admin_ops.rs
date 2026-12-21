@@ -620,6 +620,26 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/ai/images/settings",
+        "the picture-generation switch, cap and provider key; the sealed key and the spend limit are the owner's to set",
+    ),
+    (
+        "PUT",
+        "/admin/ai/images/settings",
+        "turns picture generation on and holds the provider key; the assistant never changes the switch that lets it spend money",
+    ),
+    (
+        "POST",
+        "/admin/ai/images/generate",
+        "the owner presses Generate on the picture card; every picture costs money, so it is a button, not a tool the assistant can call by itself",
+    ),
+    (
+        "POST",
+        "/admin/ai/images/accept",
+        "stores the picture the owner chose in the media library with its prompt; follows the owner's pick",
+    ),
+    (
+        "GET",
         "/admin/ai/outcomes",
         "the Quality table of accepted rates per proposal kind; it judges the assistant's own work, so the owner reads it, not the assistant",
     ),

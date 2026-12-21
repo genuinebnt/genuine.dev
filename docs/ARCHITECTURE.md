@@ -551,6 +551,7 @@ erDiagram
         text mime
         bigint byte_size
         timestamptz created_at
+        text generated_prompt "set when the image generator made it (ADR 2026-12-21-image-generation)"
     }
     site_settings {
         text key PK
