@@ -15,6 +15,8 @@ pub const KEEP_DAYS: i32 = 30;
 /// Days a finished run's summary row is kept (plan §49: full detail 30 days, summaries 12 months).
 pub const KEEP_SUMMARY_DAYS: i32 = 365;
 
+/// Days a record of which memory a run was shown is kept.
+const RECALL_KEEP_DAYS: i32 = 90;
 const TRIM_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Deletes the step log of every run that is over and older than `keep_days`, and returns how many steps went.
@@ -91,6 +93,9 @@ pub fn spawn_trimming(pool: PgPool) {
                 Err(error) => {
                     tracing::warn!(%error, "old memories in the Trash could not be deleted")
                 }
+            }
+            if let Err(error) = super::memory::trim_recalls(&pool, RECALL_KEEP_DAYS).await {
+                tracing::warn!(%error, "old memory recall rows could not be deleted");
             }
             tokio::time::sleep(TRIM_EVERY).await;
         }

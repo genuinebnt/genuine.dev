@@ -357,6 +357,61 @@ pub async fn recall_by_meaning(
     Ok(shown)
 }
 
+/// Notes that a run was shown, kept so the Memory page can say what each was recalled for.
+pub async fn record_recall(pool: &PgPool, run: Uuid, shown: &[Memory]) -> Result<(), AppError> {
+    if shown.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<Uuid> = shown.iter().map(|m| m.id).collect();
+    sqlx::query(
+        "insert into agent_memory_recalls (run_id, memory_id)
+         select $1, unnest($2::uuid[]) on conflict do nothing",
+    )
+    .bind(run)
+    .bind(&ids)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// A question a memory was shown for.
+#[derive(Debug, Serialize, FromRow)]
+pub struct Recalled {
+    pub run_id: Uuid,
+    /// What the owner asked in that run; none when the conversation was cleared.
+    pub question: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub recalled_at: OffsetDateTime,
+}
+
+/// The latest runs `memory` was shown to, newest first.
+pub async fn recalled_for(
+    pool: &PgPool,
+    memory: Uuid,
+    limit: i64,
+) -> Result<Vec<Recalled>, AppError> {
+    Ok(sqlx::query_as(
+        "select r.run_id, t.prompt as question, r.recalled_at
+         from agent_memory_recalls r left join agent_thread_turns t on t.run_id = r.run_id
+         where r.memory_id = $1 order by r.recalled_at desc limit $2",
+    )
+    .bind(memory)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Deletes recall rows older than `days`; the counts on the memories themselves stay.
+pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, AppError> {
+    Ok(sqlx::query(
+        "delete from agent_memory_recalls where recalled_at < now() - make_interval(days => $1)",
+    )
+    .bind(days)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
 /// The visible memories closest in meaning to the question, nearest first: only those embedded with the question's model,
 /// and only the ones that are alike enough.
 async fn nearest(

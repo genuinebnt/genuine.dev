@@ -1020,3 +1020,40 @@ async fn an_export_holds_every_note_except_rejected_proposals() {
     expected.sort();
     assert_eq!(ids, expected);
 }
+
+#[tokio::test]
+async fn a_memory_remembers_the_questions_it_was_shown_for_and_old_records_are_trimmed() {
+    let pool = fresh_database().await;
+    let id = keep(&pool, "Prefers short posts").await;
+    let other = keep(&pool, "Newsletter goes out on Mondays").await;
+    let thread = threads::create(&pool, "Chat").await.expect("thread");
+    let asked = said(&pool, thread, "How long should this intro be?").await;
+    let shown = memory::get(&pool, id).await.expect("db").expect("memory");
+
+    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
+        .await
+        .expect("record");
+    memory::record_recall(&pool, asked, std::slice::from_ref(&shown))
+        .await
+        .expect("a second record of the same pair is harmless");
+
+    let why = memory::recalled_for(&pool, id, 5).await.expect("why");
+    assert_eq!(why.len(), 1);
+    assert_eq!(why[0].run_id, asked);
+    assert_eq!(
+        why[0].question.as_deref(),
+        Some("How long should this intro be?")
+    );
+    assert!(
+        memory::recalled_for(&pool, other, 5)
+            .await
+            .expect("why")
+            .is_empty()
+    );
+
+    sqlx::query("update agent_memory_recalls set recalled_at = now() - interval '100 days'")
+        .execute(&pool)
+        .await
+        .expect("backdate");
+    assert_eq!(memory::trim_recalls(&pool, 90).await.expect("trim"), 1);
+}
