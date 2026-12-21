@@ -35,6 +35,7 @@ use super::assistant::Audience;
 use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
+use super::imported_skills::ImportedSkills;
 use super::journal_pack;
 use super::kill_switches::KillSwitches;
 use super::lookup_pack::{self, Lookups};
@@ -215,6 +216,8 @@ pub struct AgentDomains {
     switched_on: RwLock<BTreeSet<String>>,
     /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
     governor: Arc<Governor>,
+    /// Skills the owner imported; the ones turned on are on the shelf of the owner's runs only.
+    imported: Arc<ImportedSkills>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
@@ -371,6 +374,7 @@ impl AgentDomains {
             off: RwLock::new(BTreeSet::new()),
             switched_on: RwLock::new(BTreeSet::new()),
             governor,
+            imported: Arc::default(),
         })
     }
 
@@ -533,6 +537,11 @@ impl AgentDomains {
         })
     }
 
+    /// The skills the owner imported.
+    pub fn imported_skills(&self) -> &Arc<ImportedSkills> {
+        &self.imported
+    }
+
     /// The tool and model switches the owner set.
     pub fn kill_switches(&self) -> &Arc<KillSwitches> {
         &self.shared.switches
@@ -541,6 +550,7 @@ impl AgentDomains {
     /// Reads the saved switches, at boot. A name that is no longer a pack, or now holds an agent, is dropped.
     pub async fn restore_switches(&self, pool: &PgPool) {
         self.shared.switches.restore(pool).await;
+        self.imported.restore(pool).await;
         let saved: Option<serde_json::Value> =
             sqlx::query_scalar("select value from site_settings where key = $1")
                 .bind(SWITCHES_KEY)
@@ -696,6 +706,7 @@ impl AgentDomains {
                 agent,
                 settings_without_card,
                 off: self.off_for_owner(),
+                extra_skills: self.imported.turned_on(),
                 ..Whose::new(Audience::Admin)
             },
         )
@@ -769,6 +780,8 @@ struct Whose<'a> {
     settings_without_card: bool,
     /// The packs switched off for this run; always empty for visitors.
     off: BTreeSet<String>,
+    /// Skills the owner imported and turned on; always empty for visitors.
+    extra_skills: Vec<agent_spec::skill::Skill>,
 }
 
 impl Whose<'_> {
@@ -778,6 +791,7 @@ impl Whose<'_> {
             agent: None,
             settings_without_card: false,
             off: BTreeSet::new(),
+            extra_skills: Vec::new(),
         }
     }
 }
@@ -811,6 +825,7 @@ fn build(
         agent,
         settings_without_card,
         off,
+        extra_skills,
     } = whose;
     let off = &off;
     let shelf = SkillShelf::default();
@@ -830,6 +845,7 @@ fn build(
             .enumerate()
             .filter(|(index, _)| live(*index))
             .flat_map(|(_, domain)| domain.skills_for(name).cloned())
+            .chain(extra_skills)
             .collect(),
     );
     let tools = switchable(

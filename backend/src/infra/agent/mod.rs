@@ -26,6 +26,7 @@ pub mod glossary_pack;
 pub mod governor;
 pub mod grammar_pack;
 pub mod ideas_pack;
+pub mod imported_skills;
 pub mod inbox;
 pub mod jobs;
 pub mod journal;

@@ -86,6 +86,10 @@ const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SKILL_EXPORT: &str = "/admin/agent/skills/{name}/export";
 const SKILLS_EXPORT: &str = "/admin/agent/skills.zip";
 const SKILLS_CHECK: &str = "/admin/agent/skills/check";
+const SKILLS: &str = "/admin/agent/skills";
+const SKILLS_IMPORT: &str = "/admin/agent/skills/import";
+const SKILL_ITEM: &str = "/admin/agent/skills/{name}";
+const SKILL_SWITCH: &str = "/admin/agent/skills/{name}/switch";
 const TOOL_SWITCH: &str = "/admin/agent/tools/{name}/switch";
 const ROUTE_SWITCH: &str = "/admin/agent/routes/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
@@ -131,6 +135,10 @@ pub fn routes() -> Router<AppState> {
         .route(SKILL_EXPORT, get(export_skill))
         .route(SKILLS_EXPORT, get(export_skills))
         .route(SKILLS_CHECK, post(check_skills))
+        .route(SKILLS, get(list_skills))
+        .route(SKILLS_IMPORT, post(import_skills))
+        .route(SKILL_ITEM, axum::routing::delete(remove_skill))
+        .route(SKILL_SWITCH, post(switch_skill))
         .route(TOOL_SWITCH, post(switch_tool))
         .route(ROUTE_SWITCH, post(switch_route))
         .route(SWARM, get(get_swarm).put(put_swarm))
@@ -1340,6 +1348,14 @@ pub async fn export_skill(
         .agent_domains
         .owner_skills()
         .into_iter()
+        .chain(
+            state
+                .agent_domains
+                .imported_skills()
+                .all()
+                .into_iter()
+                .map(|imported| imported.skill),
+        )
         .find(|skill| skill.name == name)
         .ok_or(ApiError::NotFound)?;
     Ok((
@@ -1396,18 +1412,158 @@ pub async fn check_skills(
         }]
     };
     let known = state.agent_domains.known_tool_names();
+    let built_in = built_in_skill_names(&state);
     Ok(Json(
         found
             .into_iter()
-            .map(|file| checked(file.folder, &file.text, &known))
+            .map(|file| checked(file.folder, &file.text, &known, &built_in))
             .collect(),
     ))
+}
+
+fn built_in_skill_names(state: &AppState) -> std::collections::BTreeSet<String> {
+    state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .map(|skill| skill.name)
+        .collect()
+}
+
+/// What the owner sees for each skill: built in or imported, and whether the assistant has it.
+#[derive(serde::Serialize)]
+pub struct SkillRow {
+    name: String,
+    description: String,
+    /// `built_in` or `imported`.
+    source: &'static str,
+    on: bool,
+}
+
+/// The skills the owner's assistant may load, and the imported ones waiting to be turned on.
+pub async fn list_skills(_user: AuthUser, State(state): State<AppState>) -> Json<Vec<SkillRow>> {
+    let built_in = state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .map(|skill| SkillRow {
+            name: skill.name,
+            description: skill.description,
+            source: "built_in",
+            on: true,
+        });
+    let imported = state
+        .agent_domains
+        .imported_skills()
+        .all()
+        .into_iter()
+        .map(|imported| SkillRow {
+            name: imported.skill.name,
+            description: imported.skill.description,
+            source: "imported",
+            on: imported.on,
+        });
+    Json(built_in.chain(imported).collect())
+}
+
+/// What importing one skill came to: the checks, and whether it was kept (switched off).
+#[derive(serde::Serialize)]
+pub struct ImportedSkillResult {
+    #[serde(flatten)]
+    checked: CheckedSkill,
+    kept: bool,
+}
+
+/// Checks an upload like `check_skills` and keeps every skill that passes, switched off. Nothing reaches the assistant
+/// until the owner turns the skill on.
+pub async fn import_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    body: Bytes,
+) -> Result<Json<Vec<ImportedSkillResult>>, ApiError> {
+    use crate::infra::agent::skill_archive::{Found, looks_like_zip, skills_from_zip};
+    let found = if looks_like_zip(&body) {
+        skills_from_zip(&body).map_err(|error| ApiError::BadRequest(error.to_string()))?
+    } else {
+        let text = String::from_utf8(body.to_vec())
+            .map_err(|_| ApiError::BadRequest("the upload is not text".to_owned()))?;
+        vec![Found {
+            folder: String::new(),
+            text,
+        }]
+    };
+    let known = state.agent_domains.known_tool_names();
+    let built_in = built_in_skill_names(&state);
+    let mut results = Vec::new();
+    for file in found {
+        let result = checked(file.folder, &file.text, &known, &built_in);
+        let kept = match (
+            result.problems.is_empty(),
+            agent_spec::skill::Skill::parse(&file.text),
+        ) {
+            (true, Ok(skill)) => {
+                state
+                    .agent_domains
+                    .imported_skills()
+                    .keep(&state.pool, &file.text, skill)
+                    .await
+                    .map_err(crate::error::AppError::from)?;
+                true
+            }
+            _ => false,
+        };
+        results.push(ImportedSkillResult {
+            checked: result,
+            kept,
+        });
+    }
+    Ok(Json(results))
+}
+
+/// Turns an imported skill on or off for the owner's assistant. It applies from the next run.
+pub async fn switch_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<SwitchReq>,
+) -> Result<StatusCode, ApiError> {
+    let found = state
+        .agent_domains
+        .imported_skills()
+        .set_on(&state.pool, &name, req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+/// Forgets an imported skill. A built-in skill cannot be removed.
+pub async fn remove_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let found = state
+        .agent_domains
+        .imported_skills()
+        .remove(&state.pool, &name)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 fn checked(
     folder: String,
     text: &str,
     known_tools: &std::collections::BTreeSet<String>,
+    built_in: &std::collections::BTreeSet<String>,
 ) -> CheckedSkill {
     match agent_spec::skill::Skill::parse(text) {
         Ok(skill) => {
@@ -1416,6 +1572,12 @@ fn checked(
                 .iter()
                 .map(ToString::to_string)
                 .collect();
+            if built_in.contains(&skill.name) {
+                problems.push(format!(
+                    "a built-in skill is already called `{}`",
+                    skill.name
+                ));
+            }
             if !folder.is_empty() && folder != skill.name {
                 problems.push(format!(
                     "the folder is called `{folder}` but the skill is called `{}`",
@@ -1634,17 +1796,30 @@ mod tests {
     fn an_uploaded_skill_is_checked_for_its_tools_and_for_the_folder_it_sits_in() {
         let known = std::collections::BTreeSet::from(["site.search".to_owned()]);
         let text = "---\nname: voice\ndescription: d\nallowed-tools: site.search shell.run\n---\n## Verification\nok\n";
-        let result = checked("other".to_owned(), text, &known);
+        let none = std::collections::BTreeSet::new();
+        let result = checked("other".to_owned(), text, &known, &none);
         assert_eq!(result.name.as_deref(), Some("voice"));
         assert_eq!(result.problems.len(), 2, "{:?}", result.problems);
         assert!(result.problems.iter().any(|p| p.contains("shell.run")));
         assert!(result.problems.iter().any(|p| p.contains("`other`")));
+        let fixed = text.replace(" shell.run", "");
         assert!(
-            checked("voice".to_owned(), &text.replace(" shell.run", ""), &known)
+            checked("voice".to_owned(), &fixed, &known, &none)
                 .problems
                 .is_empty()
         );
-        assert!(checked(String::new(), "not a skill", &known).name.is_none());
+        assert!(
+            checked(String::new(), "not a skill", &known, &none)
+                .name
+                .is_none()
+        );
+        let taken = std::collections::BTreeSet::from(["voice".to_owned()]);
+        assert!(
+            checked(String::new(), &fixed, &known, &taken)
+                .problems
+                .iter()
+                .any(|problem| problem.contains("already called"))
+        );
     }
 
     #[test]
@@ -1676,6 +1851,7 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, SKILLS),
             (Method::GET, SKILL_EXPORT),
             (Method::GET, SKILLS_EXPORT),
             (Method::GET, SWARM),

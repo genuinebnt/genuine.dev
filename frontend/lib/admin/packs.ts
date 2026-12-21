@@ -183,3 +183,55 @@ export async function adminApproveTool(connector: PackConnector, tool: string, s
 
 /** The first eight characters of a schema hash: enough to tell two apart on a screen. */
 export const shortHash = (hash: string): string => hash.slice(0, 8);
+
+/** One row of `GET /api/admin/agent/skills`. */
+export interface SkillRow {
+  name: string;
+  description: string;
+  source: "built_in" | "imported";
+  /** The assistant has it: always for a built-in one, once turned on for an imported one. */
+  on: boolean;
+}
+
+/** What importing one skill came to (`POST /api/admin/agent/skills/import`). */
+export interface ImportedSkill {
+  folder: string;
+  name: string | null;
+  problems: string[];
+  /** Kept, switched off. */
+  kept: boolean;
+}
+
+export const adminSkills = async (): Promise<SkillRow[]> => (await authed("/api/admin/agent/skills")).json();
+
+/** Sends a `SKILL.md` or a zip of skill folders; each skill that passes the checks is kept, switched off. */
+export const adminImportSkills = async (file: File): Promise<ImportedSkill[]> =>
+  (await authed("/api/admin/agent/skills/import", { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } })).json();
+
+export const adminSwitchSkill = async (name: string, on: boolean): Promise<void> => {
+  await authed(`/api/admin/agent/skills/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
+
+export const adminRemoveSkill = async (name: string): Promise<void> => {
+  await authed(`/api/admin/agent/skills/${encodeURIComponent(name)}`, { method: "DELETE" });
+};
+
+/** Hands the browser one skill as a `SKILL.md`, or every skill as a zip; the routes need the sign-in header, so a plain link cannot fetch them. */
+export async function downloadSkills(name: string | null): Promise<void> {
+  const path = name === null ? "/api/admin/agent/skills.zip" : `/api/admin/agent/skills/${encodeURIComponent(name)}/export`;
+  const blob = await (await authed(path)).blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name === null ? "skills.zip" : `${name}-SKILL.md`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/** One line per skill of an import: kept, or why not. */
+export function importLines(results: ImportedSkill[]): { label: string; ok: boolean; why: string }[] {
+  return results.map((result) => ({
+    label: result.name ?? (result.folder || "this file"),
+    ok: result.kept,
+    why: result.kept ? "passes every check; kept switched off" : result.problems.join("; ") || "was not kept",
+  }));
+}
