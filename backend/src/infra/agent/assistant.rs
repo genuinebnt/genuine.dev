@@ -10,6 +10,7 @@ use agent_ports::{
     ModelResponse,
 };
 use agent_runtime::activity::OwnerActivity;
+use agent_runtime::card_scrub::CardScrubber;
 use agent_runtime::capacity::Class;
 use agent_runtime::hooks::{Hooks, Scrubber};
 use agent_runtime::limit::Limited;
@@ -234,13 +235,16 @@ pub async fn assemble(
         .with_ledger(Arc::new(super::ledger(pool.clone())))
         // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
         .with_hooks(
-            Hooks::new().with(Arc::new(Scrubber::new(
-                resolve_api_key(settings).into_iter().chain(
-                    extras
-                        .iter()
-                        .filter_map(crate::infra::ai::resolve_extra_key),
-                ),
-            ))),
+            Hooks::new()
+                .with(Arc::new(Scrubber::new(
+                    resolve_api_key(settings).into_iter().chain(
+                        extras
+                            .iter()
+                            .filter_map(crate::infra::ai::resolve_extra_key),
+                    ),
+                )))
+                // A card number in a note, a comment or the owner's own message has no business reaching a provider.
+                .with(Arc::new(CardScrubber)),
         );
     roster
         .packs

@@ -27,6 +27,9 @@ pub enum Delivery {
     Deliver,
     /// Pass this in its place (a redacted or shortened copy).
     Revise(Value),
+    /// Pass it on as it is, and note the reason in the server log: a low-severity finding that is not worth hiding
+    /// the result for.
+    Warn(String),
     /// Do not pass it on; the model is told only the reason.
     Withhold(String),
 }
@@ -171,6 +174,9 @@ impl Hooks {
         for hook in &self.hooks {
             match hook.after_tool(call, &current.content) {
                 Delivery::Deliver => {}
+                Delivery::Warn(reason) => {
+                    tracing::warn!(hook = hook.name(), tool = %call.tool, %reason, "a hook warned about a tool result");
+                }
                 Delivery::Revise(content) => current.content = content,
                 Delivery::Withhold(reason) => withheld.push(format!("{}: {reason}", hook.name())),
             }
@@ -471,6 +477,23 @@ mod tests {
             json!({"text": "key is [secret] ok", "list": ["a", "[secret]"], "n": 3, "t": "tiny"}),
             "a secret shorter than eight characters is not masked"
         );
+    }
+
+    #[test]
+    fn a_warning_delivers_the_result_unchanged() {
+        struct Warner;
+        impl Hook for Warner {
+            fn name(&self) -> &str {
+                "warner"
+            }
+            fn after_tool(&self, _call: &ToolCall, _result: &Value) -> Delivery {
+                Delivery::Warn("looks odd".to_owned())
+            }
+        }
+        let hooks = Hooks::new().with(Arc::new(Warner));
+        let output = ToolOutput::content(json!({"a": 1}));
+        let delivered = hooks.after_tool(&call(), output).expect("delivered");
+        assert_eq!(delivered.content, json!({"a": 1}));
     }
 
     #[test]
