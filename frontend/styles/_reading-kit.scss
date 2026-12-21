@@ -576,6 +576,13 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 // parts (.tree .it, .statusb, .sheet/.scrim) and the walkthrough is the Post board's player
 // (.pl-say, .pl-ctl, .pl-ticks in _post.scss); only the frame is new. Every file is in the markup
 // (hidden="until-found" off screen); without script they stack as ordinary code and the steps read as a list.
+// The explorer's own icons (chevron, folders, the plain file); the per-language ones are generated into _file-icons.scss.
+:root {
+  --ico-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  --ico-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z'/%3E%3C/svg%3E");
+  --ico-folder-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M1.8 12.3V4.2c0-.7.5-1.2 1.2-1.2h3l1.4 1.6H13c.7 0 1.2.5 1.2 1.2v1.2'/%3E%3Cpath d='M1.8 12.3 3.4 7h11.2l-1.6 5.3a1 1 0 0 1-1 .7H2.8a1 1 0 0 1-1-.7z'/%3E%3C/svg%3E");
+  --ico-file: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M3.5 1.8h5.3L12.5 5.5v8a.7.7 0 0 1-.7.7H3.5a.7.7 0 0 1-.7-.7V2.5a.7.7 0 0 1 .7-.7z'/%3E%3Cpath d='M8.6 1.9v3.7h3.7'/%3E%3C/svg%3E");
+}
 .cp {
   --c: var(--vio); position: relative; container: cp / inline-size; margin: 28px 0; max-width: 1040px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden;
@@ -637,12 +644,23 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp .tree {
   font: 400 12.5px/1 var(--sans);
   .it {
-    display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
+    position: relative; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 calc(8px + 14px * var(--lv, 0)); border-radius: 6px; color: var(--mut);
     white-space: nowrap; width: 100%; text-align: left; transition: background 0.15s; overflow: hidden;
     &:hover { background: var(--raise); }
     &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
     &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
-    .k { width: 26px; flex: none; font: 600 9.5px var(--mono); color: var(--dim); letter-spacing: 0.04em; }
+    // Chevron, then the icon (a folder, or the file's type), then the name: board "CodebaseExpand", Explorer. The icons are masks, so one hue tints each.
+    .xc, .xc0 { width: 12px; height: 12px; flex: none; }
+    .xc { background: var(--dim); mask: var(--ico-chev) center / contain no-repeat; transition: transform 0.15s var(--ease); }
+    &[aria-expanded="false"] .xc { transform: rotate(-90deg); }
+    .fi { width: 16px; height: 16px; flex: none; background: var(--fc, var(--dim)); mask: var(--ico, var(--ico-file)) center / contain no-repeat; }
+    .fi.dir { --fc: var(--mut); --ico: var(--ico-folder); }
+    &[aria-expanded="true"] .fi.dir { --ico: var(--ico-folder-open); }
+    // One guide per level above the row; the rows touch, so the lines run unbroken down an open folder.
+    &::before {
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 14px; width: calc(14px * var(--lv, 0)); pointer-events: none;
+      background: repeating-linear-gradient(to right, var(--line2) 0 1px, transparent 1px 14px);
+    }
     .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .b { margin-left: auto; flex: none; font: 500 10.5px var(--mono); color: var(--dim); em { font-style: normal; color: var(--grn); } }
   }
