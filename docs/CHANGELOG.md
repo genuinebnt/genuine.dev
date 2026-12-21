@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Stage in editor: edits to a live post wait in the editor instead of being saved (plan §21; ADR-199)
+- `docs.replace_text` on a published or scheduled post saves nothing: it stages the edit (`agent_staged_edits`, migration 0105; `GET/POST /admin/docs/{slug}/staged`, `DELETE .../staged/{id}`). The editor shows each as a rewrite card when it opens the post (`useStagedEdits`); applying it and pressing Save is what puts it live. An undo never stages.
+- The inbox button on such a row reads "Stage in editor" (`Waiting.stages`), answers the call and opens the editor once the edit is there.
+- Not done: staged text is shown as inline Markdown only; starting another rewrite on the same block replaces the staged card.
+
 ## 2026-12-21 — A forged token on the visitors' route is just a visitor (§42)
 - Test: `/api/agent/guest/ask` answers a forged or unsigned token exactly as it answers no token (the token is never read), closing the last open part of the edge-mapping item in AGENT-PLAN §42.
 

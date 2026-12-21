@@ -414,6 +414,7 @@ pub const READS: &[ReadOp] = &[
 /// Writes that get tools in later batches of plan §60, with the tier each will have. Not callable yet.
 pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/docs", "T1"),
+    ("POST", "/admin/docs/{slug}/staged", "T1"),
     ("POST", "/admin/preview", "T0"),
     ("POST", "/admin/grammar-check", "T0"),
     ("POST", "/admin/grammar/words", "T2"),
@@ -508,6 +509,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 
 /// Operations the assistant never gets, with the reason.
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
+    (
+        "GET",
+        "/admin/docs/{slug}/staged",
+        "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/staged/{id}",
+        "the editor drops a staged edit when the owner applies or dismisses its card; the owner's press, not the assistant's",
+    ),
     (
         "GET",
         "/admin/docs/{slug}/version",
