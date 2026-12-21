@@ -5,6 +5,7 @@ mod agent;
 mod agent_proposals;
 mod agent_workflows;
 pub mod journal_note;
+mod mcp;
 pub mod revision_origin;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
@@ -615,6 +616,7 @@ fn api_routes() -> Router<AppState> {
         )
         .merge(agent::routes())
         .merge(agent_proposals::routes())
+        .merge(mcp::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
