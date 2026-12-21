@@ -2,8 +2,19 @@
   "format": "agent-domain/1.2",
   "domain": "memory",
   "version": 1,
-  "description": "Keep a note the owner asked for",
+  "description": "Keep a note the owner asked for, and look back at past conversations",
   "tools": [
+    {
+      "name": "memory.search_conversations",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "memory.remember",
       "tier": "T1",

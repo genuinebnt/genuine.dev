@@ -417,3 +417,46 @@ async fn an_edited_memory_loses_its_vector_and_only_the_missing_ones_are_embedde
         0
     );
 }
+
+#[tokio::test]
+async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
+    let pool = fresh_database().await;
+    let thread = genuine_dev::infra::agent::threads::create(&pool, "Digest")
+        .await
+        .expect("thread");
+    let run = Uuid::now_v7();
+    genuine_dev::infra::agent::threads::begin_turn(
+        &pool,
+        thread,
+        run,
+        "When does the digest go out?",
+    )
+    .await
+    .expect("begin");
+    genuine_dev::infra::agent::threads::end_turn(
+        &pool,
+        run,
+        "Mondays at nine.",
+        genuine_dev::infra::agent::threads::Ending::Finished,
+        &[],
+    )
+    .await
+    .expect("end");
+    let tool = memory_pack::read_tools(&pool).expect("tools").remove(0);
+
+    let answer = tool
+        .call(
+            ToolContext::detached(
+                RunId(Uuid::now_v7()),
+                CallId::new("c1").expect("id"),
+                "k".into(),
+            ),
+            json!({ "query": "digest" }),
+        )
+        .await
+        .expect("search");
+
+    assert!(!tool.descriptor().requires_owner);
+    assert_eq!(answer.content["matches"].as_array().map(Vec::len), Some(1));
+    assert_eq!(answer.content["matches"][0]["title"], "Digest");
+}
