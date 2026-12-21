@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDiscoverMap, getDiscovery, getGraph, getReadingPath, getSurprise } from "../../lib/api";
 import { DISCOVER_MODES, K_CHOICES, discoverHref, parseDiscoverParams } from "../../lib/discover";
 import DiscoverRail from "../../components/discover/DiscoverRail";
+import OneRailLayout from "@/components/ui/OneRailLayout";
 import { CountQuestion } from "../../components/discover/CountQuestion";
 import { DiscoverFacts } from "../../components/discover/DiscoverFacts";
 import { MeaningMap } from "../../components/discover/MeaningMap";
@@ -140,7 +141,7 @@ export default async function DiscoverPage({
         {!discovery ? (
           <EmptyState className="dsc-none" title="Nothing published yet" text="Discover searches the published articles, and there isn't any." />
         ) : (
-          <div className="ly-lay dsc-lay">
+          <OneRailLayout className="dsc-lay" label="Pages">
             <DiscoverRail pages={graph?.nodes ?? null} current={discovery.source?.slug} state={state} />
             <div className="ly-cp">
               {state.mode === "passages" && (
@@ -166,7 +167,7 @@ export default async function DiscoverPage({
             {discovery.question && discovery.results[0] && (
               <CountQuestion question={discovery.question} nearest={discovery.results[0].slug} />
             )}
-          </div>
+          </OneRailLayout>
         )}
       </div>
     </ReadFilterProvider>

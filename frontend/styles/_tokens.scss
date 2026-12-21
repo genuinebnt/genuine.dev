@@ -6,6 +6,10 @@
 $phone-max: 760px;
 // A phone turned sideways (844 x 390): wide enough for the desktop layouts, too short for their chrome. `pointer: coarse` keeps a
 // short desktop window out. TypeScript reads it from lib/phone.ts.
+// The tablet tier, from just over a phone to just under a laptop: two cards a row, one rail that opens and closes, an 18px reading body.
+// Hover and touch are told apart by `(hover: hover)` and `(pointer: coarse)`, not by this width. TypeScript reads it from lib/phone.ts.
+$tablet-max: 1100px;
+$tablet: "(min-width: #{$phone-max + 1px}) and (max-width: #{$tablet-max})";
 $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer: coarse)";
 
 @function a($c, $alpha) {
