@@ -4,6 +4,8 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Library: a failed load shows its reason and a Try again button instead of sending the owner to sign in
+- `LibraryBoard` treated any failure of the document list as "signed out" and pushed to `/admin/login`, so a server error (a refused request, a migration not run, a down API) looked like a Library that would not load. Only a 401 goes to sign-in now; anything else shows "The library could not be loaded", the server's own reason and a Try again button. Checked on a production build against the dev data: the Library loads at 1440, 820 and 390 on every collection, with and without the assistant on.
 ## 2026-12-21 — The assistant button in the public navbar for the signed-in owner (board 43, M458–M463; owner ask)
 - `docs/redesign/Refresh43-Assistant-in-navbar.dc.html` draws who sees it, the desktop header, the docked panel beside a post, and two phone options; `REFRESH.md` and `REFRESH-PLAN.md` list M458–M463. Built: option A (✦ in the phone header, and in the reader bar before Share on a reading page).
 - The public header shows the admin header's ✦ (`AssistantButtons tray={false}`, no jobs tray) when the owner is signed in and Settings → AI has the assistant on; a visitor's header is unchanged.
