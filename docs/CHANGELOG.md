@@ -10,13 +10,6 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — The assistant can check packages, advisories and prose (plan §61; ADR-213)
-- New `lookup` contract with two T0 read tools. `lookup.package` (crates.io and the npm registry): newest stable or asked-for release, yanked, oldest Rust needed, deprecated, engines, licence, docs link. `lookup.advisories` (OSV.dev): known advisories for one release with id, fixing releases and link; an empty answer says "no advisory listed", never "safe".
-- Fixed hosts through the references' hardened client (no redirects, size cap, timeout); names and versions validated; answers kept 24 h and 1 h; the result is marked outside text.
-- New `grammar.check` T0 read in the `grammar` contract: Harper with the owner's dictionary and rules on a passage (at most 20 000 characters), each issue with its exact quote and fix, so a wording fix can be proposed with `docs.replace_text`.
-- The assistant's prompt names the three tools; the admin roster has 66 tools.
-- Not done: `paper.lookup`, `browser.support`, `docs.lookup`, `asm.view`, `rust.check`, `bench.run`, `search.queries`. Ticked nothing: no live run yet (plan §0).
-
 ## 2026-12-21 — Ideas, glossary terms and redirects are journaled in their own transaction (AGENT-PLAN §56, §60; ADR-211)
 - `ideas.add/update/delete`, `glossary.add/update/delete` and `redirects.set/delete` (and their Undo and Redo) now write the assistant's journal row in the same transaction as the change: the routes take the shared `JournalNote` (`Noted<T>`), the repositories (`PgIdeaRepository`, `PgGlossary`, `PgRedirectRepository`) end their transaction with `journal::commit_noted`. A change whose row cannot be written is not made, and a second Undo press finds the row claimed and writes nothing.
 - The note travels under `journal`, not `note` (an idea has a `note` of its own); a `DELETE` carries it in a body. A new idea or term takes the id the tool chose (`id` on the create body) so the row can name it; a removed one is put back under the id it had, so Redo no longer moves a chain to a new id. `ChangeNote::TakenBack` also carries the thing's new address (`target`) for the series rename coming next.
@@ -111,7 +104,7 @@ code changes both go here so the history is complete.
 - Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
 - Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
 - Assistant (when switched on): Open the assistant, Show background jobs, Assistant inbox and Assistant memory.
-## 2026-12-21 — The assistant's memory is emptied and reviewed (plan §54; ADR-212)
+## 2026-12-21 — The assistant's memory is emptied and reviewed (plan §54; ADR-207)
 - The daily job in `retention.rs` now also deletes memories that have been in the Trash for 30 days (`memory_cleanup::purge_trashed`); the migration 0083 note "a purge job is not built yet" is no longer true. The embedding is a column of the row, so it goes with it.
 - `memory_cleanup::review` (deterministic, nothing removed): groups memories of one scope and one embedding model that are alike (cosine at least 0.92, the pinned one or else the newest is the one to keep) and lists approved, unpinned memories not recalled for 90 days. Read through `GET /admin/agent/memories/review` and the new T0 read tool `memory.review`, so the assistant can report what it found when asked to tidy; accepting a suggestion is still the owner trashing the note. The admin roster has 62 tools.
 - Not done: the Clean up wizard screen (needs a board), contradictions with a newer memory and "superseded by the style sheet" (need a model to judge), Forget by scope.
