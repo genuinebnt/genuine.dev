@@ -323,6 +323,30 @@ pub unsafe extern "C" fn compile_diagram(pointer: *mut u8, len: usize, capacity:
     }
 }
 
+/// A choreography compiled against a drawing (`render::svg::choreo`). The request is `{"svg": "...", "spec": {"steps": [...]}}`; the
+/// answer is `{"ok": {block, frames, timeline, total_ms, css, warnings}}` or `{"error": ["what is wrong", ...]}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn compile_choreography(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        svg: String,
+        spec: render::svg::choreo::Spec,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => match render::svg::choreo::compile(&request.svg, &request.spec) {
+            Ok(compiled) => write_json(&serde_json::json!({ "ok": compiled })),
+            Err(error) => write_json(&serde_json::json!({ "error": error.problems })),
+        },
+        Err(error) => write_json(
+            &serde_json::json!({ "error": [format!("the steps are not the expected JSON: {error}")] }),
+        ),
+    }
+}
+
 /// Markdown with every `:::` block turned into the plain Markdown a feed, a print or a cross-post can show
 /// (`render::fallback`).
 ///

@@ -919,6 +919,28 @@
   {
     "output": "panel",
     "skill": {
+      "name": "animate-diagram",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "animate-diagram",
+    "label": "Animate this diagram",
+    "hint": "steps a reader controls, with a timeline to scrub",
+    "group": "Visual",
+    "places": [
+      "directive",
+      "other"
+    ],
+    "instruction": "Order what happens, one step at a time, to the parts of this diagram to explain the paragraph above it. Name the parts by their ids (node-…, edge-…); each step shows, hides, dims or moves them. Answer with the steps as JSON only.",
+    "scope": "block",
+    "handler": "animate-diagram"
+  },
+  {
+    "output": "panel",
+    "skill": {
       "name": "visual-pass",
       "version": 1
     },

@@ -1073,7 +1073,7 @@ Cite sections as [§ Heading].</textarea>
     <div class="ag-trk"><span>ABA marker · pulse</span><div class="ln"><i class="a" style="left:78%;width:18%"></i></div></div>
     <div class="ag-trk"><span>2.4 s total</span><div class="ag-ph"><i style="width:46%"></i><b style="left:calc(46% - 7px)"></b></div></div>
     <div class="ag-tw"><button class="btn xs" type="button">▶ Play</button><button class="btn xs" type="button">Step</button><span class="ag-cnt">reduced-motion version: final frame, 120 ms fade</span><span style="flex:1"></span><button class="btn sm go" type="button">Insert</button></div>
-    <ul class="nt"><li>Rules checked before the card: no autoplay loop without a pause control, nothing flashes more than three times a second, a total time cap.</li></ul>
+    <ul class="nt"><li><b>Built:</b> a step is <i>show</i>, <i>hide</i>, <i>dim</i> or <i>move</i> on parts named by id, at the fast, base or slow duration and the standard or spring curve. The model orders them; the renderer refuses an id the drawing lacks and lists every problem at once.</li><li>Placed as a <code>:::diagram-sequence</code>: the drawing as it starts, then after each step, so a reader steps through it and nothing plays by itself. That form needs no reduced-motion path; the CSS form, copied from the card, has its own reduced-motion block that jumps to where each part ends.</li><li>Rules checked before the card: at most 12 steps, 8 s in all, no part fading more than three times in a second, a move not longer than the drawing. The Play button shows the end state when the reader asked for less motion.</li></ul>
   </section>
 
   <!-- 20. svg cleaner + a11y -->

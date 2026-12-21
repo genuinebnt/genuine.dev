@@ -53,7 +53,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "animate-diagram" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -248,6 +248,19 @@ export const TOOLS: Tool[] = [
     cost: "local",
     handler: "clean-svg",
     modelFree: true,
+  }),
+  tool({
+    id: "animate-diagram",
+    label: "Animate this diagram",
+    hint: "steps a reader controls, with a timeline to scrub",
+    group: "Visual",
+    places: ["directive", "other"],
+    instruction:
+      "Order what happens, one step at a time, to the parts of this diagram to explain the paragraph above it. Name the parts by their ids (node-…, edge-…); each step shows, hides, dims or moves them. Answer with the steps as JSON only.",
+    scope: "block",
+    output: "panel",
+    cost: "model",
+    handler: "animate-diagram",
   }),
   tool({
     id: "visual-pass",

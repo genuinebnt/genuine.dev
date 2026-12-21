@@ -92,6 +92,7 @@ export type ToolCardState = { run: number } & (
   | { kind: "tldr" }
   | { kind: "repurpose" }
   | { kind: "diagram-spec"; source: string; after: number }
+  | { kind: "animate-diagram"; svg: string; block: { from: number; to: number }; source: string }
   | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
   | { kind: "clean-svg"; doc: Node; block: { from: number; to: number }; markdown: string }
 );
