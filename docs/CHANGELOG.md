@@ -4,6 +4,8 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Fix: the due-date route is classified for the assistant
+- `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
 ## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
 - Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
 - Home, Continue reading: up to three cards (two on a phone) with the post's title, "40% read · 15 min left" or "Part 2 of 5", a bar and Resume/Start, instead of two bare strips.
