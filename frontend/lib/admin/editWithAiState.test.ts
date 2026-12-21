@@ -11,6 +11,7 @@ const answer: EditAnswer = {
   unchanged: ["completion"],
   rejected: [],
   attempts: 1,
+  model: "mock",
 };
 
 const run = (events: EditEvent[], start: EditState = IDLE) => events.reduce((state, event) => editReducer(state, event), start);

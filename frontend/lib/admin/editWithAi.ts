@@ -48,6 +48,8 @@ export interface EditAnswer {
   /** Fields whose answer broke the field's rules even after the server's repair rounds. */
   rejected: { field: string; reason: string }[];
   attempts: number;
+  /** The model that answered: the fast model when one is set in Settings → AI. */
+  model: string;
 }
 
 /** The form's values by field name; every value is text, a list field one entry per line and tags comma-separated. */
