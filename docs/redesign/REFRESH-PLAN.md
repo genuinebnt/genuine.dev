@@ -780,7 +780,7 @@ Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh3
 
 ## Small parts (owner R50, 2026-12-21; board 42)
 Owner's list: "All drafts schedules live", "Topic items in lists", "remove the bar in content panel in settings ... replace that space with something else", "Stats", "Open ->", "remove more if nothing present", "all compilers rust systems etc in search component", "bar in left panel in topics subcomponents ... replace space with something else", "Seen etc". Read as one change per shared component; wrong readings are listed on the board (section 10).
-- **M446** `.rail-row` loses its 3 px bar on every page (Writing, Discover, Library, Settings, Topic). Progress moves to pips (A), a ring (B) or nothing (C); Library shows the live, draft and scheduled split; Settings shows current values or a state line. The description no longer reserves two lines and empty footer rows are not rendered.
+- **M446** (built 2026-12-21) `.rail-row` loses its 3 px bar on every page (Writing, Discover, Library, Settings, Topic). Progress moves to pips (A), a ring (B) or nothing (C); Library shows the live, draft and scheduled split; Settings shows current values or a state line. The description no longer reserves two lines and empty footer rows are not rendered.
 - **M447** Library status filter shows a count per status (segmented, tabs on the table edge, or the stat tiles as the filter); the row it sits in is being aligned by another thread.
 - **M448** Topic, Series and Wiki stat row becomes one strip with a line of context per number; page-header tiles share one shape.
 - **M449** One topic marker for lists, cards and results: tinted pill (A), edge stripe (B) or monogram (C).

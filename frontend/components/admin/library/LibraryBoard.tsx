@@ -370,7 +370,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
       <InsightStrip />
       <div className="ly-lay">
-        <LibraryRail rows={rows} series={series} collection={collection} now={now} />
+        <LibraryRail rows={rows} series={series} collection={collection} />
 
         <div className="ly-cp">
           <LibrarySuggestion />

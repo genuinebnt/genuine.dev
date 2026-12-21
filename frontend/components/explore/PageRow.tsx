@@ -7,12 +7,11 @@ const KIND_WORD: Record<string, string> = { post: "article", wiki: "wiki", til: 
 
 /**
  * One page as Explore shows it everywhere (Discover's left rail, Graph's panel, a Path's stops, the reading
- * path): title with reading time, a weight bar, the page's own description, its topic and kind.
+ * path): title with reading time, the page's own description, its topic and kind.
  * A link when it has an `href`, a button when it has an `onClick`.
  */
 export function PageRow({
   node,
-  weight = 1,
   href,
   onClick,
   on,
@@ -22,8 +21,6 @@ export function PageRow({
   scroll,
 }: {
   node: GraphNode;
-  /** 0 to 1: how much of the bar is filled. */
-  weight?: number;
   href?: string;
   onClick?: () => void;
   on?: boolean;
@@ -34,15 +31,12 @@ export function PageRow({
   index?: number;
   scroll?: boolean;
 }) {
-  const style = { "--c": topicColor(node.topic || undefined), "--i": Math.min(index, 12), "--w": `${Math.round(Math.max(0, Math.min(1, weight)) * 100)}%` } as CSSProperties;
+  const style = { "--c": topicColor(node.topic || undefined), "--i": Math.min(index, 12) } as CSSProperties;
   const body = (
     <>
       <span className="rail-top">
         <span className="rail-t">{node.title}</span>
         <span className="rail-m">{node.reading_min} min</span>
-      </span>
-      <span className="rail-bar">
-        <u />
       </span>
       {(note ?? node.summary) && <span className="rail-why">{note ?? node.summary}</span>}
       <span className="rail-tags">

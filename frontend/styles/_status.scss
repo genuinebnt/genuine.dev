@@ -67,7 +67,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   input { flex: 1; min-width: 0; height: 44px; padding: 0 10px; border: 0; outline: 0; background: none; font: 400 14px var(--sans); color: var(--fg); }
   .k-btn { height: 44px; }
 }
-.st-stack a.disc-rail-row { text-decoration: none; }
+.st-stack a.rail-row { text-decoration: none; }
 .st-note { font: 400 11px var(--mono); color: var(--dim); }
 
 // A link card with an optional progress rule: the 404's near matches and the offline list.
