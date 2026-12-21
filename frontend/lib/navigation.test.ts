@@ -8,6 +8,7 @@ import {
   isSeriesPrintPath,
   parseNavigation,
   readableSlug,
+  seriesNeighbours,
   tabsFor,
   type NavSummary,
 } from "./navigation";
@@ -121,5 +122,16 @@ describe("isSeriesPrintPath", () => {
     expect(isSeriesPrintPath("/series/lock-free/print")).toBe(true);
     expect(isSeriesPrintPath("/series/lock-free")).toBe(false);
     expect(isSeriesPrintPath("/series/print")).toBe(false);
+  });
+});
+
+describe("seriesNeighbours", () => {
+  it("names the parts either side, with none past the ends", () => {
+    expect(seriesNeighbours(summary, "a")).toEqual({ name: "db", previous: null, next: "b" });
+    expect(seriesNeighbours(summary, "b")).toEqual({ name: "db", previous: "a", next: null });
+  });
+
+  it("is null for a post in no series", () => {
+    expect(seriesNeighbours(summary, "d")).toBeNull();
   });
 });

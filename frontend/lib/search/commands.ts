@@ -11,7 +11,10 @@ import { setTrayOpen } from "../agent/jobsStore";
 import { INSERT_ITEMS } from "../editor/blocks";
 import { COLLECTION_ORDER, COLLECTIONS } from "../library";
 import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
-import { editHref, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug } from "../navigation";
+import { toggleTimer, resetTimer } from "../focusTimer";
+import { areaLabel, defaultNavigation, editHref, OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug, seriesNeighbours, type NavSummary, type NavigationSettings, type PublicArea } from "../navigation";
+import { postPath } from "../cmsPages";
+import { toggleSaved } from "../savedPosts";
 import type { ShortcutAction } from "../shortcuts";
 import { featureIsOn } from "../siteFeatures";
 import { FONT_FAMILIES, FONT_SCALES, readReadingPrefs, writeReadingPrefs } from "../siteExtras";
@@ -26,6 +29,12 @@ export type CommandContext = {
   topics: string[];
   run: (action: ShortcutAction) => void;
   navigate: (href: string) => void;
+  /** The owner's areas and header widgets: which pages are on, what they are called, whether the timer is shown. */
+  navigation?: NavigationSettings;
+  /** The series order, for next and previous part. */
+  summary?: NavSummary | null;
+  /** Slugs of the posts this reader saved. */
+  saved?: ReadonlySet<string>;
   /** What the assistant can be asked to do here, when it is switched on for the owner; `open` hands it to the assistant panel. */
   agent?: { actions: AgentAction[]; open: (action: AgentAction) => void } | null;
 };
@@ -88,7 +97,33 @@ function copy(text: string) {
   void navigator.clipboard.writeText(text);
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent }: CommandContext): Command[] {
+/** Save or unsave the post being read, and step through its series. */
+function postCommands(slug: string, saved: ReadonlySet<string>, summary: NavSummary | null, navigate: (href: string) => void): Command[] {
+  const commands: Command[] = [
+    {
+      id: "toggle-saved",
+      section: "page",
+      label: saved.has(slug) ? "Remove from saved" : "Save this post",
+      keywords: ["bookmark", "read later", "favourite"],
+      run: () => toggleSaved(slug),
+    },
+  ];
+  const neighbours = summary ? seriesNeighbours(summary, slug) : null;
+  if (neighbours?.next) commands.push({ id: "series-next", section: "page", label: "Next part", sub: neighbours.name, keywords: ["series", "continue", "following"], run: () => navigate(postPath(neighbours.next as string)) });
+  if (neighbours?.previous) commands.push({ id: "series-previous", section: "page", label: "Previous part", sub: neighbours.name, keywords: ["series", "back", "earlier"], run: () => navigate(postPath(neighbours.previous as string)) });
+  return commands;
+}
+
+/** The header's focus timer, offered only while the owner shows it. */
+function timerCommands(navigation: NavigationSettings): Command[] {
+  if (!navigation.widgets.pomodoro) return [];
+  return [
+    { id: "timer-toggle", section: "read", label: "Start or pause the timer", sub: "the header's focus timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown"], run: toggleTimer },
+    { id: "timer-reset", section: "read", label: "Reset the timer", keywords: ["pomodoro", "focus", "stopwatch", "countdown", "clear"], typedOnly: true, run: resetTimer },
+  ];
+}
+
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set() }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -132,7 +167,9 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
       },
       { id: "contents", section: "page", label: "Show contents", sub: "headings of this page", keywords: ["outline", "toc", "sections"], run: () => window.dispatchEvent(new Event(OPEN_CONTENTS_EVENT)) },
       { id: "reading-settings", section: "page", label: "Reading settings", sub: "size · width · spacing", keywords: ["typography", "font", "width"], run: () => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT)) },
+      { id: "companion", section: "page", label: "Open the reading companion", sub: "ask about this page", keywords: ["ai", "assistant", "explain", "summarise", "ask"], run: () => window.dispatchEvent(new Event(OPEN_COMPANION_EVENT)) },
     );
+    if (pathname.startsWith("/writing/")) commands.push(...postCommands(readableSlug(pathname) ?? "", saved, summary, navigate));
   } else if (!editing) {
     commands.push({ id: "copy-link", section: "page", label: "Copy link to this page", keywords: ["share", "url"], run: () => copy(window.location.href) });
   }
@@ -159,14 +196,21 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     }
   }
 
+  const areaOn = (area: PublicArea) => navigation.areas.find((setting) => setting.area === area)?.enabled ?? true;
+  commands.push(go("go-home", "Home", "/", "G H"));
+  // An area the owner switched off in Settings → Navigation has no tab, so the palette does not send readers there either.
+  if (areaOn("writing")) commands.push(go("go-writing", areaLabel("writing", navigation), "/writing", "G W", ["posts", "blog", "articles"]));
+  if (areaOn("series")) commands.push(go("go-series", areaLabel("series", navigation), "/series", "G S", ["collections", "courses"]));
+  if (areaOn("wiki")) commands.push(go("go-wiki", areaLabel("wiki", navigation), "/wiki", "G K", ["notes", "reference", "books"]));
+  if (areaOn("explore")) {
+    commands.push(
+      go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),
+      go("go-discover", "Explore", "/discover", "G D", ["discover", "explore", "find new", "similar"]),
+    );
+  }
   commands.push(
-    go("go-home", "Home", "/", "G H"),
-    go("go-writing", word("writing"), "/writing", "G W", ["posts", "blog", "articles"]),
-    go("go-series", "Series", "/series", "G S", ["collections", "courses"]),
-    go("go-wiki", "Wiki", "/wiki", "G K", ["notes", "reference", "books"]),
-    go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),
-    go("go-discover", "Explore", "/discover", "G D", ["discover", "explore", "find new", "similar"]),
     go("go-topics", "Topics", "/topics", undefined, ["tags", "subjects"]),
+    { id: "go-saved", section: "go", label: "Go to saved posts", keywords: ["bookmarks", "read later", "favourites"], run: () => run({ kind: "go", href: "/writing?state=saved" }) },
     go("go-changelog", "Changelog", "/changelog", undefined, ["what's new", "updates", "releases"]),
     go("go-feeds", "Feeds", "/feeds", undefined, ["rss", "atom", "subscribe"]),
     go("go-status", "Status", "/status", undefined, ["uptime", "health", "down"]),
@@ -216,6 +260,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     { id: "zen", section: "read", label: "Zen mode", sub: "hide everything but the words", keys: "Z", keywords: ["focus", "distraction free", "reader"], run: () => run({ kind: "toggle-zen" }) },
     { id: "font-larger", section: "read", label: "Larger text", keywords: ["font size", "bigger", "zoom in"], run: () => stepFontScale(1) },
     { id: "font-smaller", section: "read", label: "Smaller text", keywords: ["font size", "zoom out"], run: () => stepFontScale(-1) },
+    ...timerCommands(navigation),
     { id: "subscribe", section: "site", label: "Subscribe to the newsletter", sub: "new posts by email", keywords: ["email", "follow", "updates"], run: () => subscribe(navigate) },
     { id: "rss", section: "site", label: "Open the RSS feed", keywords: ["atom", "feed", "follow", "reader"], run: () => window.open("/feed.xml", "_blank", "noopener") },
     { id: "shortcuts", section: "site", label: "Keyboard shortcuts", keys: "?", keywords: ["keys", "help", "hotkeys"], run: () => run({ kind: "help" }) },

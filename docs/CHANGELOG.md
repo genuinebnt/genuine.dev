@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K: reader actions, focus timer, and it follows Settings → Navigation
+- Reading a post: Save this post / Remove from saved, Next part and Previous part (series order from `/api/nav`), Open the reading companion. Go to: saved posts (`/writing?state=saved`).
+- Start or pause the timer, Reset the timer (only while the header shows the timer).
+- Areas the owner renamed (Articles, Series, Wiki) use their name, and areas switched off in Settings → Navigation are no longer offered. The palette asks `/api/navigation` and `/api/nav` once, on first open (`useSiteShape`).
+
 ## 2026-12-21 — ⌘K catches up with the app
 - Settings: the palette now lists all 31 sections (it had 7). The rail's list moved to `lib/admin/settingsSections.ts` and feeds both, and a test fails when a `settings/*` page is missing from it. Only the header's six tabs show before typing.
 - Go to: Library tabs (Posts, Series, Wiki, Pages, short notes), Server analytics, Comments queue, Site health, Changelog, Feeds, Status, short notes, Glossary, Guestbook and Newsletter archive. The ones the owner can switch off (Settings → Features and words) disappear with their switch (`featureIsOn`, now also used by the glossary), and renamed sections use the owner's word (Articles, TIL, Guestbook).
