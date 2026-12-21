@@ -46,6 +46,12 @@ export type CheckId =
   /** The code runner re-runs the block when one is set up. */
   | "runner";
 
+/**
+ * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
+ * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
+ */
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition";
+
 /** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
 
@@ -68,6 +74,7 @@ export type Tool = {
   skill: Skill;
   checks: CheckId[];
   cost: Cost;
+  handler?: ToolHandler;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
   strip?: boolean;
 };
@@ -114,16 +121,19 @@ export const TOOLS: Tool[] = [
   tool({ id: "continue", label: "Continue from the last paragraph", hint: "", group: "Write", places: ["empty"], instruction: "Continue the draft from the paragraph above with the next paragraph or two.", scope: "after" }),
   tool({ id: "add-example", label: "Add an example", hint: "code or a small scenario", group: "Write", places: ["empty"], instruction: "Add a short, concrete example that illustrates the point just made above.", scope: "after" }),
 
+  tool({ id: "clarity-pass", label: "Clarity pass", hint: "jargon, undefined acronyms, long and passive sentences", group: "Clarity", places: "document", instruction: "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.", scope: "selection", handler: "clarity", cost: "local", checks: ["readability", "facts-kept", "word-diff"] }),
+  tool({ id: "style-pass", label: "Style pass", hint: "every flagged sentence at once, only those go to the model", group: "Clarity", places: "document", instruction: "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.", scope: "selection", handler: "style-pass", cost: "local", checks: ["facts-kept", "word-diff"] }),
+  tool({ id: "consistency", label: "Consistency", hint: "the same thing written two ways, in this post", group: "Clarity", places: "document", instruction: "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.", scope: "selection", handler: "consistency", cost: "local", checks: ["glossary", "word-diff"] }),
   tool({ id: "tighten", label: "Tighten", hint: "same meaning, fewer words", group: "Clarity", places: ["paragraph"], instruction: "Tighten this paragraph. Keep every fact, its voice and its Markdown.", scope: "block" }),
   tool({ id: "expand-paragraph", label: "Expand the paragraph", hint: "a sentence or two more", group: "Clarity", places: ["paragraph"], instruction: "Expand this paragraph with a sentence or two more detail, in the same voice.", scope: "block" }),
   tool({ id: "explain-simply", label: "Explain it more simply", hint: "for a newcomer", group: "Clarity", places: ["paragraph"], instruction: "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.", scope: "block" }),
   tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", scope: "block" }),
   tool({ id: "diagram-for", label: "Add a diagram for it", hint: "mermaid or SVG", group: "Structure", places: ["paragraph"], instruction: "Write a diagram that illustrates this paragraph: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Answer with the diagram only.", scope: "after" }),
-  tool({ id: "define-term", label: "Define this term", hint: "an aside after the paragraph", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after" }),
+  tool({ id: "define-term", label: "Define this term", hint: "your glossary first, else an aside", group: "Clarity", places: ["paragraph"], needsSelection: true, instruction: "Write a one or two sentence definition of the selected term as an :::aside placed after this paragraph. Define only what the draft and the site already say it means.", scope: "after", handler: "define", checks: ["glossary", "renderer"] }),
 
   tool({ id: "outline-under", label: "Outline under it", hint: "bullets", group: "Write", places: ["heading"], instruction: "Write a short bullet outline of what the section under this heading should cover, given the rest of the draft.", scope: "after" }),
   tool({ id: "draft-under", label: "Draft the section", hint: "", group: "Write", places: ["heading"], instruction: "Draft the section under this heading, matching the draft's voice and depth.", scope: "after" }),
-  tool({ id: "transition", label: "Write the bridge into it", hint: "from the section before", group: "Clarity", places: ["heading"], instruction: "Write one or two sentences that bridge from the end of the previous section into this heading's section. Insert nothing else.", scope: "after" }),
+  tool({ id: "transition", label: "Transition", hint: "the bridge between two selected sections", group: "Clarity", places: ["heading", "paragraph"], instruction: "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.", scope: "after", handler: "transition" }),
 
   tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after" }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
