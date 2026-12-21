@@ -79,5 +79,6 @@ pub mod storage;
 pub mod subscribers;
 pub mod system_metrics;
 pub mod topics;
+pub mod wayback;
 pub mod webauthn;
 pub mod writing;
