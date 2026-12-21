@@ -253,7 +253,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/usage", get(ai::usage))
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
-        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/admin/library/discussions", get(library::discussions))
