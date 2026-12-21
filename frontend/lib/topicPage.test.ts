@@ -18,6 +18,10 @@ import {
   topicCards,
   parseTopicSort,
   topicForTag,
+  topicRowSize,
+  type TopicCard,
+  splitForIndex,
+  searchTopics,
 } from "./topicPage";
 
 function post(slug: string, date: string, topic: string, tags: string[]): PostItem {
@@ -204,5 +208,41 @@ describe("topicCards", () => {
     expect(parseTopicSort("az")).toBe("az");
     expect(parseTopicSort("random")).toBe("posts");
     expect(parseTopicSort(undefined)).toBe("posts");
+  });
+});
+
+describe("topicRowSize", () => {
+  it("balances rows so the last one is never a lone card", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(topicRowSize)).toEqual([1, 2, 3, 4, 3, 3, 4, 4, 3]);
+    for (let count = 2; count <= 8; count++) {
+      const size = topicRowSize(count);
+      expect(count % size === 1 && count > size, `${count} topics leave a lone card at ${size} per row`).toBe(false);
+    }
+  });
+});
+
+describe("splitForIndex", () => {
+  const cardsOf = (count: number) => Array.from({ length: count }, (_, i) => ({ key: `t${i}` }) as TopicCard);
+
+  it("keeps every topic a card up to eight, then only the four biggest", () => {
+    expect(splitForIndex(cardsOf(8))).toMatchObject({ rows: [] });
+    const split = splitForIndex(cardsOf(12));
+    expect(split.cards.map((c) => c.key)).toEqual(["t0", "t1", "t2", "t3"]);
+    expect(split.rows).toHaveLength(8);
+  });
+});
+
+describe("searchTopics", () => {
+  const cards = topicCards(posts, [], buildTopicRail(posts, topics), "posts");
+
+  it("finds a topic by its name or description and a tag by part of its name", () => {
+    expect(searchTopics(cards, "consensus").topics.map((c) => c.key)).toEqual(["distributed"]);
+    const found = searchTopics(cards, "#sync");
+    expect(found.tags).toEqual([{ tag: "async", topicKey: "rust", topicLabel: "Rust", color: expect.any(String), count: 2 }]);
+  });
+
+  it("returns every topic and no tags for an empty search", () => {
+    expect(searchTopics(cards, "  ").topics).toHaveLength(3);
+    expect(searchTopics(cards, "").tags).toEqual([]);
   });
 });

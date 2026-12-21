@@ -4,12 +4,15 @@ import { plural } from "../../lib/home";
 import type { SeriesRecord } from "../../lib/series";
 import type { Topic } from "../../lib/topic";
 import { buildTopicRail, topicCards } from "../../lib/topicPage";
-import TopicCardView from "../topic/TopicCardView";
+import TopicGrid from "../topic/TopicGrid";
 
-/** One card per topic, the same card as the Topics page (docs/redesign board 47). */
+/** The most topic cards Home shows; the heading links to the Topics page for the rest. */
+const CARDS = 5;
+
+/** The biggest topics as cards, the same cards as the Topics page (docs/redesign boards 47 and 48). */
 export function TopicCards({ posts, topics, series, tagCount }: { posts: PostItem[]; topics: Topic[]; series: SeriesRecord[]; tagCount: number }) {
   const rail = buildTopicRail(posts, topics);
-  const cards = topicCards(posts, series, rail, "posts");
+  const cards = topicCards(posts, series, rail.slice(0, CARDS), "posts");
   return (
     <section className="k-sec wide">
       <div className="k-sech">
@@ -19,11 +22,7 @@ export function TopicCards({ posts, topics, series, tagCount }: { posts: PostIte
           {plural(rail.length, "topic")} · {plural(tagCount, "tag")}
         </Link>
       </div>
-      <div className="tc-flow hm-topics k-stag">
-        {cards.map((card, index) => (
-          <TopicCardView key={card.key} card={card} variant="home" defaultOpen={index === 0} />
-        ))}
-      </div>
+      <TopicGrid cards={cards} variant="home" />
     </section>
   );
 }
