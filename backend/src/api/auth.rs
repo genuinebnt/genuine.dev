@@ -42,11 +42,12 @@ fn issued_after_cutoff(issued_at: i64, cutoff: i64) -> bool {
     issued_at >= cutoff
 }
 
-/// One day, not the 7-day window this used to run — there's no logout/revocation
-/// path (no server-side session store, by design: ADR — stateless JWT auth), so
-/// a compromised token stays valid for its full lifetime with the only recourse
-/// being rotating `JWT_SECRET`, which invalidates every session at once. A
-/// shorter window bounds that blast radius without adding a refresh flow.
+/// One day, not the 7-day window this used to run — there's no server-side session
+/// store (ADR — stateless JWT auth), so a compromised token stays valid for its full
+/// lifetime; the recourse is "Sign out everywhere" (a cutoff every older token fails)
+/// or rotating `JWT_SECRET`. A shorter window bounds that blast radius. The editor
+/// renews a still-valid token before it ends (`renew`), so a long writing session is
+/// not cut off; a token that has ended cannot be renewed, only signed in again.
 const TOKEN_LIFETIME: time::Duration = time::Duration::days(1);
 
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
@@ -150,6 +151,14 @@ pub async fn login(
     };
     guard.succeed(&client);
     let token = encode_jwt(id).map_err(|_| ApiError::Internal)?;
+    Ok(Json(TokenResp { token }))
+}
+
+/// Hands a signed-in owner a fresh token before the current one ends ("Stay signed in" in the editor).
+/// The extractor has already refused an ended token and one from before "Sign out everywhere", so a
+/// stolen token cannot be kept alive past either.
+pub async fn renew(user: AuthUser) -> Result<Json<TokenResp>, ApiError> {
+    let token = encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     Ok(Json(TokenResp { token }))
 }
 
@@ -298,6 +307,51 @@ mod tests {
             issued_after_cutoff(0, 0),
             "with no cutoff every token passes"
         );
+    }
+
+    #[test]
+    fn a_renewed_token_belongs_to_the_same_owner_and_outlives_the_one_it_replaces() {
+        let user_id = Uuid::now_v7();
+        let old = claims_of(&encode_jwt_expiring_in(user_id, time::Duration::minutes(4)));
+        let renewed = claims_of(&encode_jwt(user_id).expect("encode should succeed"));
+        assert_eq!(renewed.sub, user_id.to_string());
+        assert!(renewed.exp > old.exp);
+    }
+
+    #[tokio::test]
+    async fn an_ended_token_cannot_be_renewed() {
+        let ended = encode_jwt_expiring_in(Uuid::now_v7(), time::Duration::hours(-1));
+        assert_eq!(
+            decode_jwt(&ended),
+            None,
+            "the extractor in front of renew refuses it"
+        );
+    }
+
+    fn claims_of(token: &str) -> Claims {
+        let mut validation = Validation::default();
+        validation.validate_exp = false;
+        decode::<Claims>(
+            token,
+            &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+            &validation,
+        )
+        .expect("a token this test made decodes")
+        .claims
+    }
+
+    fn encode_jwt_expiring_in(user_id: Uuid, lifetime: time::Duration) -> String {
+        let claims = Claims {
+            sub: user_id.to_string(),
+            exp: (time::OffsetDateTime::now_utc() + lifetime).unix_timestamp() as usize,
+            iat: time::OffsetDateTime::now_utc().unix_timestamp(),
+        };
+        encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+        )
+        .expect("encode should succeed")
     }
 
     #[test]

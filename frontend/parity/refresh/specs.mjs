@@ -177,6 +177,18 @@ async function uploadCover(page) {
   await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
+/** Gives the open editor a token that ends `inMs` from now (the page only reads its `exp`), so the session strip or sheet shows. */
+function endSessionIn(inMs) {
+  return async (page) => {
+    await editorReady(page);
+    await page.evaluate((ms) => {
+      const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+      localStorage.setItem("folio_token", `${encode({ alg: "HS256" })}.${encode({ sub: "parity", exp: Math.floor((Date.now() + ms) / 1000) })}.x`);
+      window.dispatchEvent(new Event("auth-change"));
+    }, inMs);
+  };
+}
+
 const REFRESH30 = "Refresh30-Editor-panels";
 const EDITOR_DESKTOP = { width: 1440, height: 900 };
 const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
@@ -998,5 +1010,37 @@ export const TILES = [
     text: "exact",
     ignoreExtra: true,
     maxPixelRatio: 0.2,
+  },
+  {
+    id: "M355-strip",
+    name: "Editor: Signed in for 5 more minutes, with Stay signed in",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx12-strip",
+    viewport: EDITOR_DESKTOP,
+    // The board's link is an anchor; the app's is a button that renews the token.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx12-strip a").forEach((link) => {
+        const button = document.createElement("button");
+        button.innerHTML = link.innerHTML;
+        link.replaceWith(button);
+      }));
+    },
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-strip] .ed-strip", setup: endSessionIn(5 * 60_000 - 1_000) },
+    // The strip spans the canvas; the tile is a 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "M355-sheet",
+    name: "Editor: Sign in again over the draft",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx8-card",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-sheet]", setup: endSessionIn(-1_000) },
+    // The sheet is a dialog with its own header and the draft's real word count and save time.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
   },
 ];

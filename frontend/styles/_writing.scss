@@ -197,7 +197,30 @@
   .kind { display: flex; align-items: center; gap: 7px; font: 600 10.5px/14px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); } }
   b { font: 700 15px/1.35 var(--sans); letter-spacing: -0.01em; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .why { font: 500 11.5px/16px var(--mono); color: var(--dim); }
-  .go { font: 700 12px/16px var(--mono); color: var(--acc); }
+  .go { font: 700 12px/16px var(--mono); color: var(--acc); text-decoration: none; }
+  // The owner's agent insights (board 34): a severity colour, a state word, the facts behind the headline, and the
+  // four things to do with a card.
+  &.warn { --c: var(--warn); }
+  &.act { --c: var(--bad); }
+  &.note { --c: var(--acc); }
+  .kind em { margin-inline-start: auto; font: 600 10.5px/14px var(--mono); font-style: normal; letter-spacing: 0.04em; text-transform: none; }
+  .acts { display: flex; align-items: center; gap: 12px; min-height: 20px; }
+  .mini {
+    appearance: none; background: none; border: 0; padding: 0; cursor: pointer; font: 500 12px/16px var(--mono); color: var(--dim);
+    &:hover { color: var(--fg); }
+    &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 3px; }
+    &.first { margin-inline-start: auto; }
+  }
+  .why-facts {
+    margin: 0; display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; font: 500 11px/16px var(--mono); color: var(--mut);
+    dt { font-weight: 600; color: var(--fg); }
+    dd { margin: 0; color: var(--dim); font-size: 10.5px; }
+  }
+}
+.wri-refresh {
+  appearance: none; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--acc);
+  &:disabled { color: var(--dim); cursor: default; }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); border-radius: 3px; }
 }
 .ly-cp .k-g3 { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); .ft { flex-wrap: wrap; row-gap: 4px; > span:first-child { white-space: nowrap; } } }
 .wri-ins-none { margin: 10px 0 0; font: 400 13.5px/20px var(--sans); color: var(--mut); }

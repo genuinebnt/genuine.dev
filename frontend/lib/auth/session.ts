@@ -55,3 +55,26 @@ export async function login(passphrase: string): Promise<LoginResult> {
   if (res.status === 401) return { kind: "wrong", attemptsLeft: body.attempts_left ?? 0 };
   return { kind: "unreachable" };
 }
+
+/** What asking for a fresh token came to. */
+export type RenewResult = "renewed" | "refused" | "unreachable";
+
+/**
+ * Swaps the token for a new one while it is still valid ("Stay signed in"). `refused` means the
+ * server no longer accepts this token (it ended, or the owner signed out everywhere): only the
+ * passphrase gets a session back.
+ */
+export async function renewToken(): Promise<RenewResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/auth/renew`, { method: "POST", headers: { authorization: `Bearer ${getToken() ?? ""}` } });
+  } catch {
+    return "unreachable";
+  }
+  const body = (await res.json().catch(() => ({}))) as { token?: string };
+  if (res.ok && body.token) {
+    setToken(body.token);
+    return "renewed";
+  }
+  return res.status === 401 ? "refused" : "unreachable";
+}

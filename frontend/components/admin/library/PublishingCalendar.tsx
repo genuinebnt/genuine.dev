@@ -50,6 +50,7 @@ import DayCard from "./calendar/DayCard";
 import MonthGrid from "./calendar/MonthGrid";
 import MonthList from "./calendar/MonthList";
 import SummaryTiles from "./calendar/SummaryTiles";
+import FeedPanel from "./calendar/FeedPanel";
 import HoverPreview, { PREVIEW_DELAY_MS, type PreviewTarget } from "./calendar/HoverPreview";
 import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
@@ -388,9 +389,12 @@ export default function PublishingCalendar() {
               Publishing <em className="rgb">calendar.</em>
             </h1>
           </div>
-          <Link className="c-link" href="/admin">
-            Library →
-          </Link>
+          <div className="c-title-links">
+            <FeedPanel />
+            <Link className="c-link" href="/admin">
+              Library →
+            </Link>
+          </div>
         </div>
 
         <SummaryTiles items={items} month={month} goal={goal} streak={streak} queue={queue} slots={slots} today={today} />
