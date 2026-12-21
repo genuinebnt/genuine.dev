@@ -51,6 +51,18 @@ impl Files for DirFiles {
         std::fs::read_to_string(self.inside(path)?).map_err(|error| format!("{path}: {error}"))
     }
 
+    fn read_bytes(&self, path: &str) -> Result<Vec<u8>, String> {
+        let real = self.inside(path)?;
+        // A module is read whole to be hashed; a file past the largest module the format accepts is not read at all.
+        let size = std::fs::metadata(&real)
+            .map_err(|error| format!("{path}: {error}"))?
+            .len();
+        if size > agent_domain::MAX_MODULE_BYTES as u64 {
+            return Err(format!("{path} is {size} bytes, more than a module may be"));
+        }
+        std::fs::read(real).map_err(|error| format!("{path}: {error}"))
+    }
+
     fn list(&self, folder: &str) -> Result<Vec<String>, String> {
         let base = self.inside(folder.trim_end_matches('/'))?;
         let mut names = Vec::new();

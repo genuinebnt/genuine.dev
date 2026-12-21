@@ -43,6 +43,7 @@ pub mod research_pack;
 pub mod resolve_pack;
 pub mod retention;
 pub mod reviews_pack;
+pub mod route_choice;
 pub mod router_port;
 pub mod run_index;
 pub mod run_notices;

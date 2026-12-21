@@ -1,0 +1,32 @@
+[package]
+name = "agent-wasm"
+version = "0.1.0"
+edition = "2024"
+description = "Runs the WebAssembly tools an agent contract declares: fuel, time and memory limits, and no host access beyond the imports the contract names."
+publish = false
+
+# Sandbox adapter (docs/AGENT-PLAN.md §58 rung 9, ADR 2026-12-21-wasm-tools): answers the `WasmRuntime` port of `agent-domain`.
+[dependencies]
+agent-domain = { path = "../agent-domain" }
+agent-ports = { path = "../agent-ports" }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+
+[dev-dependencies]
+agent-core = { path = "../agent-core" }
+agent-spec = { path = "../agent-spec" }
+uuid = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+wat = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"

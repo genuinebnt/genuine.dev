@@ -3,6 +3,7 @@ import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/co
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
+import { runCite } from "./citeTool";
 import { runClarityPass, runConsistency, runStylePass } from "./passTools";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 import type { ComposeTarget, Verify } from "./useComposer";
@@ -96,6 +97,9 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       session.showToolCard({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
       return true;
     }
+    case "cite":
+      void runCite(session, { from, to });
+      return true;
     case "title-lab":
     case "tldr":
       session.showToolCard({ kind: tool.handler });

@@ -16,6 +16,7 @@ mod cache;
 mod connect;
 mod files;
 mod reload;
+pub mod wasm;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -34,17 +35,23 @@ pub use bind::{Binding, Dispatch, Request, Response, Target, Verb};
 pub use cache::{CacheStats, MonotonicClock};
 pub use files::{FileText, Files, Grant, InMemoryFiles, Include, Loaded};
 pub use reload::{Changes, DomainDiff, DomainHandle};
+pub use wasm::{
+    DEFAULT_FUEL, DEFAULT_HOST_CALLS, DEFAULT_MEMORY_PAGES, HOST_IMPORT_MODULE, HostFunctions,
+    MAX_FUEL, MAX_HOST_CALLS, MAX_IMPORTS, MAX_INPUT_BYTES, MAX_MEMORY_PAGES, MAX_MODULE_BYTES,
+    ResolvedLimits, WasmAnswer, WasmCall, WasmFailure, WasmHost, WasmImport, WasmLimits,
+    WasmProgram, WasmRuntime, host_status, module_sha256,
+};
 
 /// The contract format this crate writes and reads: `agent-domain/<major>.<minor>`. A contract that leaves the minor out
 /// is `<major>.0`.
-pub const FORMAT: &str = "agent-domain/1.2";
+pub const FORMAT: &str = "agent-domain/1.3";
 
 /// The newest format version this reader understands, as `(major, minor)`.
 ///
 /// A minor version only adds optional parts, so a reader accepts every minor of its major up to its own and an older
 /// contract needs no change. A new major breaks the shape; the change that makes it adds a migration from the major
 /// before, in `from_json`, so contracts written for that one keep loading. There is none yet: major 1 is the first.
-pub const FORMAT_VERSION: (u32, u32) = (1, 2);
+pub const FORMAT_VERSION: (u32, u32) = (1, 3);
 
 /// Splits `agent-domain/1.1` (or `agent-domain/1`) into its major and minor.
 fn parse_format(format: &str) -> Result<(u32, u32), String> {
@@ -635,6 +642,9 @@ pub struct HostBindings {
     /// The model routes the host defines, each with the audiences whose agents may use it, so a visitor's agent is never
     /// put on the owner's most expensive model by naming it.
     pub routes: BTreeMap<String, BTreeSet<String>>,
+    /// The engine that runs sandboxed `wasm` tools and the audiences that may have one. A host that leaves it out refuses
+    /// every `wasm` tool, so a contract can never bring its own code to a host that did not agree to run it.
+    pub wasm: Option<WasmHost>,
 }
 
 impl HostBindings {
@@ -655,6 +665,7 @@ impl HostBindings {
             secrets: BTreeMap::new(),
             memory_scopes: BTreeMap::new(),
             routes: BTreeMap::new(),
+            wasm: None,
             clock: Arc::new(MonotonicClock::new()),
         }
     }

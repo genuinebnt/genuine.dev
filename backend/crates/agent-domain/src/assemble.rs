@@ -17,6 +17,7 @@ use crate::cache::{CachedTool, ToolCache};
 use crate::connect;
 use crate::files::{self, FileText};
 use crate::reload;
+use crate::wasm::{self, WasmTool};
 use crate::{
     AgentDecl, Binding, ConnectorKind, DEFAULT_OUTPUT_CAP, DEFAULT_TIMEOUT_MS, Domain,
     DomainContract, DomainError, HostBindings, HostTool, Loaded, ToolDecl,
@@ -30,6 +31,8 @@ enum Built {
     Shared(Arc<dyn Tool>),
     /// A data-driven tool, built again for each audience so its requests carry that audience.
     PerAudience(Box<EndpointTool>),
+    /// A sandboxed module, built again for each audience for the same reason.
+    Sandboxed(Box<WasmTool>),
 }
 
 impl Built {
@@ -37,6 +40,10 @@ impl Built {
         match self {
             Self::Shared(tool) => tool.clone(),
             Self::PerAudience(tool) => Arc::new(EndpointTool {
+                audience: audience.to_owned(),
+                ..(**tool).clone()
+            }),
+            Self::Sandboxed(tool) => Arc::new(WasmTool {
                 audience: audience.to_owned(),
                 ..(**tool).clone()
             }),
@@ -81,7 +88,7 @@ struct Piece {
 impl DomainContract {
     /// Checks the contract against what `host` allows and builds the domain, or lists every problem.
     pub fn assemble(&self, host: &HostBindings) -> Result<Domain, DomainError> {
-        self.assemble_with(host, &[], &[])
+        self.assemble_with(host, &[], &[], &BTreeMap::new())
     }
 
     pub(crate) fn assemble_with(
@@ -89,6 +96,7 @@ impl DomainContract {
         host: &HostBindings,
         skill_files: &[FileText],
         prompt_files: &[FileText],
+        wasm_modules: &BTreeMap<String, Arc<[u8]>>,
     ) -> Result<Domain, DomainError> {
         let i = &self.include;
         if !(i.tools.is_empty()
@@ -325,6 +333,26 @@ impl DomainContract {
                         },
                     ))))
                 }
+                Binding::Wasm {
+                    module,
+                    sha256,
+                    imports,
+                    limits,
+                } => wasm::build(
+                    decl,
+                    &wasm::Declared {
+                        module,
+                        sha256,
+                        imports,
+                        limits: *limits,
+                    },
+                    wasm_modules,
+                    &open,
+                    host,
+                    descriptor(Site::Server),
+                    &mut problems,
+                )
+                .map(|tool| Built::Sandboxed(Box::new(tool))),
                 Binding::Client { action } => {
                     if action.is_empty()
                         || action
@@ -937,7 +965,11 @@ impl Domain {
 impl Loaded {
     /// Checks everything against what `host` allows and builds the domain, as [`DomainContract::assemble`] does.
     pub fn assemble(&self, host: &HostBindings) -> Result<Domain, DomainError> {
-        self.contract
-            .assemble_with(host, &self.skill_files, &self.prompt_files)
+        self.contract.assemble_with(
+            host,
+            &self.skill_files,
+            &self.prompt_files,
+            &self.wasm_modules,
+        )
     }
 }
