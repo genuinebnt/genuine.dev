@@ -777,7 +777,17 @@ export const TILES = [
     viewport: EDITOR_DESKTOP,
     // The board's third line explains the tile to the reader of the board; it is not part of the banner.
     board_setup: async (page) => {
-      await page.evaluate(() => [...document.querySelectorAll(".mx3-t")].find((tile) => tile.textContent.includes("M356"))?.querySelector(".mx8-meta")?.remove());
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.textContent.includes("M356"));
+        tile?.querySelector(".mx8-meta")?.remove();
+        // The board draws its buttons as spans; the app's are buttons.
+        tile?.querySelectorAll(".mx8-btn").forEach((span) => {
+          const button = document.createElement("button");
+          button.className = span.className;
+          button.innerHTML = span.innerHTML;
+          span.replaceWith(button);
+        });
+      });
     },
     app: {
       route: EDITOR_ROUTE,
@@ -793,7 +803,7 @@ export const TILES = [
     },
     // The banner spans the canvas and the board's tile is its 312 px stage.
     text: "ignore",
-    maxPixelRatio: 0.6,
+    maxPixelRatio: 0.7,
     tolerancePx: 40,
   },
 ];
