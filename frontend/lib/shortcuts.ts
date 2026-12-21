@@ -157,6 +157,7 @@ function signedInGroup(pathname: string): ShortcutGroup {
   const rows: ShortcutRow[] = [];
   if (editHref(pathname)) rows.push({ label: "Edit this page", keys: ["E"] });
   rows.push({ label: "New post", keys: ["N"] });
+  if (pathname.startsWith("/admin")) rows.push({ label: "Capture an idea", keys: ["⌘", "⇧", "N", "or", "⌥", "⇧", "N"] });
   return { title: "Signed in", rows };
 }
 
