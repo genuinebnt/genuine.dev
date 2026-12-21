@@ -1607,6 +1607,7 @@ async fn a_review_link_counts_only_reviewer_comments_and_their_unresolved_ones()
             ReviewAccess::Comment,
             ReviewExpiry::SevenDays,
             now,
+            None,
         )
         .await
         .unwrap();
@@ -1614,10 +1615,19 @@ async fn a_review_link_counts_only_reviewer_comments_and_their_unresolved_ones()
     let first = ReviewComment::new("Maya", "the queue", "Why not wait-free?").unwrap();
     let second = ReviewComment::new("Ravi", "", "Reads well.").unwrap();
     let reply = ReviewComment::new("Owner", "the queue", "Good point.").unwrap();
-    let first = links.add_comment(link.id, &first, false).await.unwrap();
-    links.add_comment(link.id, &second, false).await.unwrap();
-    links.add_comment(link.id, &reply, true).await.unwrap();
-    assert!(links.set_resolved(first.id, true).await.unwrap());
+    let first = links
+        .add_comment(link.id, &first, false, None, None)
+        .await
+        .unwrap();
+    links
+        .add_comment(link.id, &second, false, None, None)
+        .await
+        .unwrap();
+    links
+        .add_comment(link.id, &reply, true, None, None)
+        .await
+        .unwrap();
+    assert!(links.set_resolved(first.id, true, None).await.unwrap());
 
     let listed = links.list_for_document(draft.id).await.unwrap();
     assert_eq!(listed.len(), 1);
@@ -1648,14 +1658,20 @@ async fn revoking_a_review_link_closes_it_and_an_unknown_token_is_not_found() {
     let links = PgReviewLinks::new(pool);
     let now = time::OffsetDateTime::now_utc();
     let link = links
-        .create(draft.id, ReviewAccess::Read, ReviewExpiry::OneDay, now)
+        .create(
+            draft.id,
+            ReviewAccess::Read,
+            ReviewExpiry::OneDay,
+            now,
+            None,
+        )
         .await
         .unwrap();
 
-    assert!(links.revoke(&link.token).await.unwrap());
+    assert!(links.revoke(&link.token, None).await.unwrap());
     let found = links.find(&link.token).await.unwrap().unwrap();
     assert_eq!(found.link.state(now), ReviewLinkState::Revoked);
-    assert!(!links.revoke("not-a-token").await.unwrap());
+    assert!(!links.revoke("not-a-token", None).await.unwrap());
     assert!(links.find("not-a-token").await.unwrap().is_none());
 }
 

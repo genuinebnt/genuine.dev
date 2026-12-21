@@ -831,8 +831,8 @@ fn host_bindings(
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
-    let reviews = reviews_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let reviews =
+        reviews_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let ideas = ideas_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let glossary =
         glossary_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -867,10 +867,7 @@ fn host_bindings(
         moderation_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
-    hard.extend(
-        reply_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
-    );
+    hard.extend(reply_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     hard.extend(
         media_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,

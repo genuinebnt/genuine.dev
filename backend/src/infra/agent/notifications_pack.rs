@@ -18,7 +18,8 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send, within_daily_limit};
+use super::writes::{made_note, send, take_back, with_note, within_daily_limit};
+use uuid::Uuid;
 
 pub const MARK_READ: &str = "notifications.mark_read";
 
@@ -90,9 +91,11 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<(Vec<String>
 }
 
 /// Puts the notifications back to unread (undo), or marks them read again (redo); each only touches what is not already so.
+/// The route writes the inverse journal row in the same transaction.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let Some(now) = entry.after.get(SIDE) else {
         return Ok(Reversal::Refused(
@@ -110,19 +113,15 @@ pub async fn reverse(
     } else {
         "read"
     };
-    let request = request(path, &ids);
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, _) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the notifications could not be set back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        request(path, &ids),
+        "the notifications could not be set back",
+    )
+    .await
 }
 
 struct MarkRead {
@@ -151,23 +150,22 @@ impl Tool for MarkRead {
         Box::pin(async move {
             within_daily_limit(&self.pool).await?;
             let (ids, unread_in_all) = plan(&*self.dispatch, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                request("read", &ids),
-                "marking the notifications",
-                "there is nowhere to mark them",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 MARK_READ,
                 (SIDE, "inbox"),
                 &json!({ SIDE: { "ids": ids, "read": false } }),
                 &json!({ SIDE: { "ids": ids, "read": true } }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(request("read", &ids), note),
+                "marking the notifications",
+                "there is nowhere to mark them",
             )
-            .await;
+            .await?;
             let still_unread = (unread_in_all - i64::try_from(ids.len()).unwrap_or(0)).max(0);
             Ok(ToolOutput::content(
                 json!({ "marked": ids.len(), "still_unread": still_unread, "journal": entry }),
