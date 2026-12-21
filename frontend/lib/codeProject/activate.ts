@@ -1,6 +1,7 @@
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { clearMatch, markMatch } from "./highlights";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
+import { growFrom } from "./popup";
 import { parseRanges, rangesLabel, type LineRange } from "./ranges";
 import {
   cursorLine,
@@ -330,14 +331,7 @@ function activateOne(figure: HTMLElement): () => void {
     spacer.className = "cp-spacer";
     spacer.style.blockSize = `${from.height}px`;
     figure.before(spacer);
-    requestAnimationFrame(() => {
-      const to = figure.getBoundingClientRect();
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
-      const frames: Keyframe[] = reduced
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : [{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transformOrigin: "0 0", transform: "none" }];
-      figure.animate(frames, { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-    });
+    requestAnimationFrame(() => growFrom(figure, from));
   }
   function closePopup() {
     spacer?.remove();

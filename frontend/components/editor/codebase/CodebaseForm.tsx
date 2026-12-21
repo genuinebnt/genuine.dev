@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
@@ -16,11 +16,13 @@ import type { PaletteAction } from "../../../lib/codeProject/palette";
 import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
+import { growFrom } from "../../../lib/codeProject/popup";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
 import { ImportDialog } from "./ImportDialog";
 import { CommandPalette } from "./CommandPalette";
 import { ReplacePanel } from "./ReplacePanel";
+import { StepsEditor } from "./StepsEditor";
 import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 import EmptyState from "../../ui/EmptyState";
@@ -57,6 +59,39 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
   const step = project.steps.find((s) => s.id === ui.stepId);
 
   useEffect(() => () => setCodebaseUi(CLOSED_UI), []);
+
+  // The popup is the same block drawn over the page, so the page keeps the block's room: `slot` is held at the block's height while it is inline.
+  const expanded = ui.expanded;
+  const slotRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const slot = slotRef.current;
+    const frame = frameRef.current;
+    if (!slot || !frame || expanded) return;
+    const keepHeight = new ResizeObserver(() => { slot.style.minBlockSize = `${frame.offsetHeight}px`; });
+    keepHeight.observe(frame);
+    return () => keepHeight.disconnect();
+  }, [expanded]);
+  useLayoutEffect(() => {
+    if (expanded && slotRef.current && frameRef.current) growFrom(frameRef.current, slotRef.current.getBoundingClientRect());
+  }, [expanded]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("cp-expanded", expanded);
+    return () => document.documentElement.classList.remove("cp-expanded");
+  }, [expanded]);
+  const setExpanded = (on: boolean) => setCodebaseUi({ expanded: on });
+  // Escape collapses the popup from wherever the keyboard is (the editor beneath keeps focus), after the layers inside it: a menu, the palette, Replace, the import dialog.
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || palette || replacing || ui.importing || document.querySelector(".k-menu, .ed-dialog")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setExpanded(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [expanded, palette, replacing, ui.importing]);
 
 
   const stepCounts = useMemo(() => {
@@ -233,6 +268,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     if (key === "h") setReplacing(true);
     else if (key === "p") setPalette(true);
     else if (key === "s" && file) addStep();
+    else if (key === "e") setExpanded(!expanded);
     else return false;
     return true;
   };
@@ -251,186 +287,198 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
 
   return (
     <NodeViewWrapper className="nv-dir nv-codebase" data-drag-handle="">
-      <div
-        className={`cpe cp${replacing ? " finding" : ""}`}
-        contentEditable={false}
-        onKeyDown={(event) => {
-          // The import dialog is a portal: React bubbles its keys here, and stopping them would keep Escape from reaching the dialog's own listener.
-          if (!event.currentTarget.contains(event.target as Node)) return;
-          // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
-          event.stopPropagation();
-          const mod = event.metaKey || event.ctrlKey;
-          const key = event.key.toLowerCase();
-          if (mod && event.shiftKey && chord(key)) {
+      <div className="cpe-slot" ref={slotRef}>
+        <div
+          ref={frameRef}
+          className={`cpe cp${replacing ? " finding" : ""}${expanded ? " expanded" : ""}`}
+          contentEditable={false}
+          role={expanded ? "dialog" : undefined}
+          aria-modal={expanded || undefined}
+          aria-label={expanded ? `${project.title || "Code project"}, project editor` : undefined}
+          onKeyDown={(event) => {
+            // The import dialog is a portal: React bubbles its keys here, and stopping them would keep Escape from reaching the dialog's own listener.
+            if (!event.currentTarget.contains(event.target as Node)) return;
+            // The editor beneath must not act on keys typed here; undo and redo, which it would, are still its own.
+            event.stopPropagation();
+            const mod = event.metaKey || event.ctrlKey;
+            const key = event.key.toLowerCase();
+            if (mod && event.shiftKey && chord(key)) {
+              event.preventDefault();
+              return;
+            }
+            if (!mod || (key !== "z" && key !== "y")) return;
+            if (event.target instanceof HTMLInputElement && event.target.classList.contains("cpe-path-in")) return;
             event.preventDefault();
-            return;
-          }
-          if (!mod || (key !== "z" && key !== "y")) return;
-          if (event.target instanceof HTMLInputElement && event.target.classList.contains("cpe-path-in")) return;
-          event.preventDefault();
-          if (key === "y" || event.shiftKey) redo();
-          else undo();
-        }}
-      >
-        <div className="cp-h">
-          <TitleField
-            className="k-inp cpe-title"
-            value={project.title}
-            aria-label="Project title"
-            placeholder="Project name"
-            spellCheck={false}
-            onChange={(title) => dispatch({ type: "setTitle", title })}
-          />
-          <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
-          {entry && <span className="cpe-pill run">▶ {entry}</span>}
-          <span className="sp" />
-          <button
-            type="button"
-            role="switch"
-            aria-checked={entry !== null}
-            className="k-switch"
-            disabled={runBlocker(project) !== null}
-            data-tip={runBlocker(project) ?? undefined}
-            onClick={() => dispatch({ type: "setEntry", path: entry === null ? suggestedEntry(project, activePath) : null })}
-          >
-            <span className="k-track" />
-            Readers can run it
-          </button>
-          <span className="cpe-acts">
-            <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
-            <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
-            <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
-              const pos = getPos();
-              if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
-            }}>⌫</button>
-          </span>
-        </div>
-        <div className="cp-body">
-          {replacing && (
-            <ReplacePanel
+            if (key === "y" || event.shiftKey) redo();
+            else undo();
+          }}
+        >
+          <div className="cp-h">
+            <TitleField
+              className="k-inp cpe-title"
+              value={project.title}
+              aria-label="Project title"
+              placeholder="Project name"
+              spellCheck={false}
+              onChange={(title) => dispatch({ type: "setTitle", title })}
+            />
+            <span className="cpe-pill">{project.files.length} {project.files.length === 1 ? "file" : "files"}</span>
+            {entry && <span className="cpe-pill run">▶ {entry}</span>}
+            <span className="sp" />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={entry !== null}
+              className="k-switch"
+              disabled={runBlocker(project) !== null}
+              data-tip={runBlocker(project) ?? undefined}
+              onClick={() => dispatch({ type: "setEntry", path: entry === null ? suggestedEntry(project, activePath) : null })}
+            >
+              <span className="k-track" />
+              Readers can run it
+            </button>
+            <span className="cpe-acts">
+              <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
+              <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
+              <button type="button" className="k-btn xs ghost" aria-label={expanded ? "Collapse project editor" : "Expand project editor"} aria-pressed={expanded} data-tip={`${expanded ? "Collapse" : "Expand"} (${/Mac/.test(navigator.platform) ? "⌘⇧E" : "Ctrl+Shift+E"})`} onClick={() => setExpanded(!expanded)}>{expanded ? "Collapse" : "Expand"}</button>
+              <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
+                const pos = getPos();
+                if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
+              }}>⌫</button>
+            </span>
+          </div>
+          <div className="cp-body">
+            {replacing && (
+              <ReplacePanel
+                project={project}
+                onClose={() => setReplacing(false)}
+                onOpenFile={open}
+                onApply={(commands, count, files) => {
+                  if (!dispatch(commands)) return false;
+                  showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
+                  return true;
+                }}
+              />
+            )}
+            <div className="cp-tree">
+              <FileTree
+                project={project}
+                activePath={activePath}
+                collapsed={collapsed}
+                folders={folders}
+                stepCounts={stepCounts}
+                onOpen={open}
+                onToggle={(path) => setCollapsed((was) => { const next = new Set(was); if (!next.delete(path)) next.add(path); return next; })}
+                onRename={rename}
+                onDelete={deleteRow}
+                onSetEntry={(path) => dispatch({ type: "setEntry", path })}
+                onMove={moveInto}
+                onImport={() => startImport(null)}
+                onDropFiles={dropOnTree}
+                onAdd={addFile}
+              />
+            </div>
+            <div className="cp-main">
+              <div className="cp-tabs" role="tablist" aria-label="Open files">
+                {openTabs.map((path) => (
+                  <div key={path} className={`cp-tab${path === activePath ? " on" : ""}`}>
+                    <button type="button" role="tab" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)}>{baseName(path)}</button>
+                    <button type="button" className="x" aria-label={`Close ${path}`} data-tip="Close" onClick={() => close(path)}>×</button>
+                  </div>
+                ))}
+              </div>
+              {file ? (
+                <>
+                  <div className="cp-path"><span>{file.path.split("/").join(" › ")}</span></div>
+                  <CodeArea
+                    key={file.path}
+                    code={file.code}
+                    label={label}
+                    focusLine={step?.file === file.path ? step.ranges[0]?.[0] : undefined}
+                    onChange={(text) => dispatch({ type: "setFileText", path: file.path, text })}
+                    onCursor={(cursor) => setCodebaseUi({ cursor })}
+                    onUndo={undo}
+                    onRedo={redo}
+                    onChord={chord}
+                    onStepFromLines={addStep}
+                    assist={() => editor.storage.bridge.codeAssist}
+                    onExplain={(code, language) => editor.storage.bridge.explainCode(code, language)}
+                    onHighlight={(from, to) => dispatch({ type: "setFileMarkers", path: file.path, markers: { highlight: toggleLines(file.highlight, from, to) } })}
+                    language={languageFor(file.path, file.language)}
+                    marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
+                  />
+                </>
+              ) : (
+                <EmptyState className="cp-empty" title="No files yet" text="Add a file in the list to start." />
+              )}
+              <div className="cpe-steps" role="group" aria-label="Walkthrough steps">
+                <span className="lab">Steps</span>
+                <div className="cpe-chips" ref={chipsRef}>
+                  {project.steps.map((s, i) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`cpe-chip${s.id === ui.stepId ? " on" : ""}`}
+                      aria-pressed={s.id === ui.stepId}
+                      aria-label={`Step ${i + 1}: ${s.text}`}
+                      data-tip={`${s.file} ${rangesLabel(s.ranges)}`}
+                      onClick={() => {
+                        setCodebaseUi({ stepId: s.id, activePath: s.file });
+                        open(s.file);
+                      }}
+                    >
+                      <i>{i + 1}</i>
+                      <span>{s.text}</span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="cpe-chip add" disabled={!file} onClick={addStep}>+ Step</button>
+              </div>
+            </div>
+          </div>
+          {expanded && (
+            <aside className="cpe-side" aria-label="Walkthrough steps and checks">
+              <StepsEditor project={project} dispatch={dispatch} />
+            </aside>
+          )}
+          {ui.importing && (
+            <ImportDialog
               project={project}
-              onClose={() => setReplacing(false)}
-              onOpenFile={open}
-              onApply={(commands, count, files) => {
+              initial={dropped}
+              onClose={() => { setDropped(null); setCodebaseUi({ importing: false }); }}
+              onImport={(commands, notes) => {
                 if (!dispatch(commands)) return false;
-                showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
+                const added = commands[0].type === "importFiles" ? commands[0].files.length : 0;
+                showUndoToast(`Imported ${added} file${added === 1 ? "" : "s"}${notes.length > 0 ? `. ${notes.join(". ")}` : ""}`, undo);
+                const first = commands[0].type === "importFiles" ? commands[0].files[0]?.path : undefined;
+                if (first) open(first);
                 return true;
               }}
             />
           )}
-          <div className="cp-tree">
-            <FileTree
+          {palette && (
+            <CommandPalette
               project={project}
               activePath={activePath}
-              collapsed={collapsed}
-              folders={folders}
-              stepCounts={stepCounts}
-              onOpen={open}
-              onToggle={(path) => setCollapsed((was) => { const next = new Set(was); if (!next.delete(path)) next.add(path); return next; })}
-              onRename={rename}
-              onDelete={deleteRow}
-              onSetEntry={(path) => dispatch({ type: "setEntry", path })}
-              onMove={moveInto}
-              onImport={() => startImport(null)}
-              onDropFiles={dropOnTree}
-              onAdd={addFile}
+              onClose={() => setPalette(false)}
+              onAction={runPalette}
+              onCommand={(command) => {
+                if (command.type === "renameEntry") return rename(command.path, command.to);
+                if (command.type === "moveEntries") return moveInto(command.paths[0], command.toFolder);
+                if (!dispatch(command)) return false;
+                if (command.type === "createFile") open(command.path);
+                return true;
+              }}
             />
+          )}
+          <div className="cpe-status" role="status">
+            <span>{file ? (file.language || baseName(file.path).split(".").pop()) : "—"}</span>
+            {file && <span>{fileLineCount(file)} lines</span>}
+            <span className={bytes > MAX_BYTES * 0.9 ? "warn" : undefined}>{(bytes / 1024).toFixed(1)} of {MAX_BYTES / 1024} KB · {project.files.length} of {MAX_FILES} files</span>
+            <span className="sp" />
+            {problem && <span className="err">{problem}</span>}
+            <span>Ln {ui.cursor.line}, Col {ui.cursor.col}</span>
           </div>
-          <div className="cp-main">
-            <div className="cp-tabs" role="tablist" aria-label="Open files">
-              {openTabs.map((path) => (
-                <div key={path} className={`cp-tab${path === activePath ? " on" : ""}`}>
-                  <button type="button" role="tab" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)}>{baseName(path)}</button>
-                  <button type="button" className="x" aria-label={`Close ${path}`} data-tip="Close" onClick={() => close(path)}>×</button>
-                </div>
-              ))}
-            </div>
-            {file ? (
-              <>
-                <div className="cp-path"><span>{file.path.split("/").join(" › ")}</span></div>
-                <CodeArea
-                  key={file.path}
-                  code={file.code}
-                  label={label}
-                  focusLine={step?.file === file.path ? step.ranges[0]?.[0] : undefined}
-                  onChange={(text) => dispatch({ type: "setFileText", path: file.path, text })}
-                  onCursor={(cursor) => setCodebaseUi({ cursor })}
-                  onUndo={undo}
-                  onRedo={redo}
-                  onChord={chord}
-                  onStepFromLines={addStep}
-                  assist={() => editor.storage.bridge.codeAssist}
-                  onExplain={(code, language) => editor.storage.bridge.explainCode(code, language)}
-                  onHighlight={(from, to) => dispatch({ type: "setFileMarkers", path: file.path, markers: { highlight: toggleLines(file.highlight, from, to) } })}
-                  language={languageFor(file.path, file.language)}
-                  marks={{ highlight: file.highlight, ins: file.ins, del: file.del, lit: step?.file === file.path ? step.ranges : [] }}
-                />
-              </>
-            ) : (
-              <EmptyState className="cp-empty" title="No files yet" text="Add a file in the list to start." />
-            )}
-            <div className="cpe-steps" role="group" aria-label="Walkthrough steps">
-              <span className="lab">Steps</span>
-              <div className="cpe-chips" ref={chipsRef}>
-                {project.steps.map((s, i) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`cpe-chip${s.id === ui.stepId ? " on" : ""}`}
-                    aria-pressed={s.id === ui.stepId}
-                    aria-label={`Step ${i + 1}: ${s.text}`}
-                    data-tip={`${s.file} ${rangesLabel(s.ranges)}`}
-                    onClick={() => {
-                      setCodebaseUi({ stepId: s.id, activePath: s.file });
-                      open(s.file);
-                    }}
-                  >
-                    <i>{i + 1}</i>
-                    <span>{s.text}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="cpe-chip add" disabled={!file} onClick={addStep}>+ Step</button>
-            </div>
-          </div>
-        </div>
-        {ui.importing && (
-          <ImportDialog
-            project={project}
-            initial={dropped}
-            onClose={() => { setDropped(null); setCodebaseUi({ importing: false }); }}
-            onImport={(commands, notes) => {
-              if (!dispatch(commands)) return false;
-              const added = commands[0].type === "importFiles" ? commands[0].files.length : 0;
-              showUndoToast(`Imported ${added} file${added === 1 ? "" : "s"}${notes.length > 0 ? `. ${notes.join(". ")}` : ""}`, undo);
-              const first = commands[0].type === "importFiles" ? commands[0].files[0]?.path : undefined;
-              if (first) open(first);
-              return true;
-            }}
-          />
-        )}
-        {palette && (
-          <CommandPalette
-            project={project}
-            activePath={activePath}
-            onClose={() => setPalette(false)}
-            onAction={runPalette}
-            onCommand={(command) => {
-              if (command.type === "renameEntry") return rename(command.path, command.to);
-              if (command.type === "moveEntries") return moveInto(command.paths[0], command.toFolder);
-              if (!dispatch(command)) return false;
-              if (command.type === "createFile") open(command.path);
-              return true;
-            }}
-          />
-        )}
-        <div className="cpe-status" role="status">
-          <span>{file ? (file.language || baseName(file.path).split(".").pop()) : "—"}</span>
-          {file && <span>{fileLineCount(file)} lines</span>}
-          <span className={bytes > MAX_BYTES * 0.9 ? "warn" : undefined}>{(bytes / 1024).toFixed(1)} of {MAX_BYTES / 1024} KB · {project.files.length} of {MAX_FILES} files</span>
-          <span className="sp" />
-          {problem && <span className="err">{problem}</span>}
-          <span>Ln {ui.cursor.line}, Col {ui.cursor.col}</span>
         </div>
       </div>
     </NodeViewWrapper>
