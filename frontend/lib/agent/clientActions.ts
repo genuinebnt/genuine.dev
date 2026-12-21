@@ -13,7 +13,7 @@ export type ActionResult = { ok: true; content: unknown } | { ok: false; message
 export type ActionContext = {
   navigate: (path: string) => void;
   /** The page as it is now. */
-  read: () => { pathname: string; title: string; selection: string };
+  read: () => { pathname: string; title: string; selection: string; content: string };
 };
 
 export type ClientAction = {
@@ -26,6 +26,8 @@ export type ClientAction = {
 export const HIGHEST_TIER: Tier = "T2";
 
 const SELECTION_LIMIT = 2000;
+/** About 3,000 words: a long draft's start and most of an ordinary page, without filling the model's window. */
+const CONTENT_LIMIT = 20000;
 
 /** An address the assistant may take the owner to: inside the admin, no scheme, no host, no climbing out. */
 export function isAdminPath(path: unknown): path is string {
@@ -46,6 +48,8 @@ const snapshot: ClientAction = {
         title: page.title,
         selection: selection.slice(0, SELECTION_LIMIT),
         selection_cut: selection.length > SELECTION_LIMIT,
+        content: page.content.slice(0, CONTENT_LIMIT),
+        content_cut: page.content.length > CONTENT_LIMIT,
       },
     };
   },

@@ -10,7 +10,7 @@ import { ACTIONS, HIGHEST_TIER, answerCall, forgetClientTools, isAdminPath, runC
 
 function context(over: Partial<ReturnType<ActionContext["read"]>> = {}) {
   const navigate = vi.fn();
-  const ctx: ActionContext = { navigate, read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", ...over }) };
+  const ctx: ActionContext = { navigate, read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", content: "", ...over }) };
   return { ctx, navigate };
 }
 
@@ -46,6 +46,14 @@ describe("running an action", () => {
     const result = runClientAction("ui.snapshot", {}, ctx);
     expect(result.ok && (result.content as { kind: string; selection: string; selection_cut: boolean })).toMatchObject({ kind: "editor", selection_cut: true });
     expect(result.ok && (result.content as { selection: string }).selection).toHaveLength(2000);
+  });
+
+  it("hands over the page's own text, cut when it is long", () => {
+    const short = runClientAction("ui.snapshot", {}, context({ content: "A draft about queues." }).ctx);
+    expect(short.ok && short.content).toMatchObject({ content: "A draft about queues.", content_cut: false });
+    const long = runClientAction("ui.snapshot", {}, context({ content: "w".repeat(25000) }).ctx);
+    expect(long.ok && (long.content as { content: string; content_cut: boolean })).toMatchObject({ content_cut: true });
+    expect(long.ok && (long.content as { content: string }).content).toHaveLength(20000);
   });
 
   it("says so when the action is not one it has", () => {

@@ -7,7 +7,7 @@
     {
       "name": "ui.snapshot",
       "title": "Look at the open page",
-      "description": "What the owner has open right now: the page's address and kind, its title and the words they have selected. Read only.",
+      "description": "What the owner has open right now: the page's address and kind, its title, the words they have selected and the page's own text (the whole Markdown of a draft in the editor; what is on screen on other pages, cut when long). Read only.",
       "tier": "T0",
       "effect": "read",
       "audiences": [
