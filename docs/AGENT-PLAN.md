@@ -2633,7 +2633,7 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 ### 63.4 Checklist
 
 - [x] H1 request key on run start; test that a repeated start returns the same run (2026-12-21: `Idempotency-Key` on the owner's start, claimed in `agent_run_requests`; the claim race is tested against a real database, the client retry in Vitest; the route glue and the guest start have no key test yet)
-- [ ] H2 run notes tools in the step log; test they survive resume
+- [x] H2 run notes tools in the step log; test they survive resume (2026-12-21: `run.notes.set` / `run.notes.get`, notes folded from the run's own log; tested against a real log read by a fresh tool set; not shown in the run panel yet, and the H7 export that strips them does not exist yet)
 - [ ] H3 failure clusters as an insight, each proposing an eval case
 - [ ] H4 offline prompt and skill drafts scored in shadow mode, owner turns them on
 - [ ] H5 typed block operations returning W1 proposals, with codec round-trip tests
