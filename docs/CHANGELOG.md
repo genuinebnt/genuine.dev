@@ -4,11 +4,30 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Reader lane, board 33 part 3: Cite this post and copy it as Markdown (M347, M348; ADR-172)
+## 2026-12-21 — Reader lane, board 33 part 3: Cite this post and copy it as Markdown (M347, M348; ADR-175)
 - End bar: **Cite ▾**, one button with a small menu: Copy link, Copy as BibTeX, Copy as APA, Copy Markdown link, Copy post as Markdown. The last choice is remembered per browser and marked "last used". Formatters are `lib/citation.ts` (tested): the site is the group author, the address is the canonical one (never the page's `#section`), BibTeX escapes `& % $ # _`, APA uses "n.d." for an undated post.
 - `/writing/<slug>.md` serves the post's own Markdown (its title as `#`, then the body as written): API route `GET /api/posts/{slug}/markdown` (`content::get_post_markdown`) and a Next rewrite, so it works the same behind Caddy (which already sends `/writing/*` to Next). Published posts only: a draft, a page, a wiki page or an unknown slug is a 404; a retired post is 410. It sends `X-Robots-Tag: noindex` and `Link: <post>; rel="canonical"`. "Copy post as Markdown" fetches that URL, so the file and the button never differ.
 - "Copy as Markdown" is also a tool in the reading pill and a row in the phone's contents sheet (the reader has no "⋯" menu; its tools live there).
 - Deviation: master's References has no BibTeX/APA formatters to mirror (references are plain links), so these are new in `lib/citation.ts` and can be reused for references later.
+
+## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-173)
+- The conversion matrix moved from `convert.ts` into the render crate's directive catalogue (`catalogue/conversions.rs`): shapes, which conversions are exact and which need the model, what each gives up, and the colour and tone vocabularies. `frontend/lib/editor/catalogue.generated.json` is generated from it and a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`); `convert.ts` reads it and its own copy is deleted. A code fence and a one-file code project now convert both ways with no model.
+- "Turn into" in the Block tab is the board's menu (Exact · no wait, Asks the assistant, a line on what each conversion gives up) and now also covers paragraphs and code blocks.
+- The composer card checks every replace result against the text it replaces: dropped and added sentences are listed, "Keep it" puts one back, "Try again, keep every sentence" asks again, "Accept anyway" takes it. Accept is off until the renderer reports nothing and `lib/editor/audit.ts` (alt text, motion without `prefers-reduced-motion`, colour literals; only what the answer adds) is clean. The old "Insert anyway" on a renderer problem is gone.
+- `render::catalogue::choice_problems` and `page_only_directives` (used by Make it visual next) reject an invented card colour or callout tone and a page-only directive in a post.
+- Board `EditorAssist.dc.html` section 7: visual pass in Checks, split into a series (proposal, made, too short), and the working, failed and nothing-to-do states with phone frames.
+
+## 2026-12-21 — Assistant inbox: an "out of date" mark (plan §21)
+- The Inbox asks each waiting change's tool whether it can still be made (the tool's own `preflight`, the check run before the Allow card). A change that cannot (the passage was edited since the assistant read it, the post is gone) is greyed, tagged "Out of date" with the reason, and offers only Discard; it is left out of the one-by-one deck. The jobs tray does not run the check (it is read every few seconds). Not built: items from background runs or Claude Desktop, "Stage in editor" for a published post.
+
+## 2026-12-21 — Phone in landscape and the tablet tier (board 33 M342, M343; lane C, ADR-173)
+- Landscape phone (844 × 390, `$landscape-phone`): the header is 36px (35 + its rule) with tier two at 32px; a reading page drops tier two and the header slides away on scroll as on a portrait phone; content, the header and the reading pill keep clear of the left and right safe areas; the Contents sheet and the Graph's selected page are panels on the right edge instead of bottom sheets; the Graph canvas fills the short screen. The reader keeps its 680px measure (it is one column at this width).
+- Tablet tier (761–1100px, `$tablet`, `TABLET_QUERY`): the reading body is 18px (was 19px); Discover's rail is a 70px strip that opens one 300px column and closes again (`OneRailLayout`); Home's Latest and the other card grids were already two a row at these widths (M350's container cards), nothing to change.
+- Deviations: the M343 tile draws a strip of three icons (⌕ ≡ ▤) without saying what they open; the strip is a single "Pages" button that opens the page's rails stacked in one column, on Discover only. Graph, Wiki, Series and Writing keep their present tablet layouts until each is asked to use `OneRailLayout`. Both tiles are layout diagrams, so there is no `parity:tiles` spec; checked at 844 × 390 (touch) and 820/1000 wide in a browser run and with `npm run review` on Discover.
+
+## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
+- The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
+- The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
 
 ## 2026-12-21 — Calendar extras, part 3: push back, spread a series, newsletter days, empty month, phone, editor due date (board 32; ADR-171)
 - Push later ones back (M339): on the day card, "Push this and later posts back…" by 1 day, 1 week or 2 weeks, lists exactly what moves (old time → new time) first; one Undo reverts all, and a failure part-way puts the moved ones back.
@@ -35,6 +54,11 @@ code changes both go here so the history is complete.
 
 ## 2026-12-21 — Reader lane, board 33 part 2: reading fonts in Aa (M345; ADR-170)
 
+## 2026-12-21 — Refresh lane F, part 17: board 31 first batch (M251, M252, M254, M255; ADR-172)
+- 404: the "Search the site" field (Enter opens Discover with the question) sits above the close matches, which are now captioned "Close matches for /path"; the old Search button is gone. The 500 page links to "Site status →".
+- TIL: a search field and a chip per topic that has notes (shown when more than one does); a note that a published post links to with `[[slug]]` shows "Grew into a post →" to that post.
+- Guestbook: you can reply under a shown note from the guestbook screen ("Use as reply" takes the AI draft into the box); visitors see the reply under the note, drawn as on board 31. Migration 0096.
+
 ## 2026-12-21 — Calendar extras, part 2: week with hours, drag feedback, quick add, hover preview, checks, list search (board 32; ADR-167)
 - Week view is a time grid (M329): seven columns from 07:00 to 20:00, the readers' best slots as green bands with their lift, posts as time blocks (overlapping ones side by side), ideas and due drafts in an all-day row, a line for now. A scheduled block drags up, down and across days, snapping to 15 minutes; Up/Down move a focused block by 15 minutes (Shift an hour), Left/Right by a day. The old tall one-row week is removed.
 - Drag feedback (M328): the pointer shows the time and the slot's lift before you let go, in the week ("Thu 10:00 · best slot +18%", amber "Already past" where a drop is refused) and on the target day in the month ("10:00 · +18%"). Undo stays on the toast.
@@ -55,6 +79,8 @@ code changes both go here so the history is complete.
 - Tile spec M345 (`frontend/parity/refresh/specs.mjs`) with a wide tolerance: the board's stage lets a long caption widen a card, the app's panel column wraps it.
 
 ## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-166)
+
+## 2026-12-21 — Graph as a list (board 33 M352; lane C, ADR-172)
 - A Graph | List switch above the centre column (`?view=list` in the address): the pages the canvas would draw, grouped by topic ("Rust · 6"), each row with its link count, sorted by links, title or newest. The find box, topic and link-kind filters and Hide read apply to both views; an empty result offers "Clear filters".
 - Keyboard and screen readers: rows are buttons with one tab stop and arrow, Home and End movement; each filter or sort change is announced ("30 pages in 4 topics, sorted by links"). A row opens the same inspector as a node does; on a phone that is the bottom sheet and Back closes it.
 - Phone: rows are 44 px tall and titles wrap; the small switch and sort get a 44 px hit area. The topic and link filters (hidden on a phone's legend) are a "filters" disclosure in the list.
@@ -92,6 +118,12 @@ code changes both go here so the history is complete.
 - A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
 - The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
 
+## 2026-12-21 — Same post open somewhere else (board 33 M356; ADR-172)
+- Saving a post carries the version it was made on (`If-Match`); the server refuses a save on top of another device's with a typed 412 `edited_elsewhere`, so the second save no longer silently wins. New `GET /admin/docs/{slug}/version`; `GET`/`POST /admin/docs` return `version`.
+- The editor asks for the version every 30 s and when the tab returns; a newer one shows "Edited on another device 2 min ago." with Compare (their newest version against yours, side by side), Take theirs and Keep mine. Autosave waits for the choice; nothing is overwritten before it.
+- Renaming a document's address no longer touches `updated_at` (the save after it does).
+- Deviation: the strip's amber is the theme's `--warn`, not the board's fixed `#e8a23a`.
+
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
@@ -104,7 +136,7 @@ code changes both go here so the history is complete.
 - Back closes the top layer (M341): one history entry per sheet, dialog, lightbox and ⌘K (`lib/layerHistory.ts`, `hooks/useLayer.ts`). On a phone Back closes the Contents sheet, the reading panels, the Filters sheet, the assistant sheet, the Graph drawer and bottom sheet, the confirm dialog, the `?` sheet, the image viewer, the editor's dialogs, floating panels and phone sheet; the ✕, Esc and the scrim pop the same entry. The palette waits for its entry to pop before it navigates, so Back from the page it opened returns to the page it was on.
 - Deviation: the two tiles are behaviour diagrams (nothing to measure on a page), so they have no `parity:tiles` spec; both are checked in a phone-sized browser run and in Vitest (`browserColor.test.ts`, `layerHistory.test.ts`).
 
-## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-165)
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-171)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
 - Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.

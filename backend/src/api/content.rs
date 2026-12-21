@@ -240,15 +240,40 @@ pub async fn list_posts(
     ))
 }
 
-/// Every published TIL, newest first.
+/// A TIL with the post it grew into, when one links to it.
+#[derive(Serialize)]
+pub struct TilItem {
+    #[serde(flatten)]
+    note: PostItem,
+    grew_into: Option<PostNavItem>,
+}
+
+/// Every published TIL, newest first. A note that a published post links to with `[[slug]]`
+/// carries that post, so the list can say "Grew into a post".
 pub async fn list_til(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<TilItem>>, ApiError> {
     let mut notes = content_repo
         .list_published_by_kind(Kind::Til.as_str())
         .await?;
     notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
-    Ok(Json(notes.into_iter().map(item).collect()))
+    let slugs: Vec<String> = notes.iter().map(|note| note.slug.to_string()).collect();
+    let mut grown = crate::infra::repo::first_post_linking_to(&pool, &slugs).await?;
+    Ok(Json(
+        notes
+            .into_iter()
+            .map(|note| {
+                let grew_into = grown
+                    .remove(&note.slug.to_string())
+                    .map(|(slug, title)| PostNavItem { slug, title });
+                TilItem {
+                    note: item(note),
+                    grew_into,
+                }
+            })
+            .collect(),
+    ))
 }
 
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.

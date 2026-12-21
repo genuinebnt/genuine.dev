@@ -245,6 +245,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
+        .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route(
             "/admin/docs/{slug}/related",
@@ -404,6 +405,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}/changes/restore", post(changes::restore))
         .route("/admin/guestbook", get(guestbook::list_for_owner))
         .route("/admin/guestbook/{id}/approve", post(guestbook::approve))
+        .route("/admin/guestbook/{id}/reply", put(guestbook::reply))
         .route(
             "/admin/guestbook/{id}/unapprove",
             post(guestbook::unapprove),

@@ -8,6 +8,7 @@ import { adminAddTerm, adminRemoveTerm, adminUpdateTerm, failureReason } from ".
 import { getToken } from "../../../lib/auth";
 import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
 import EmptyState from "../../../components/ui/EmptyState";
+import EditWithAi from "../../../components/admin/editAi/EditWithAi";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
@@ -83,6 +84,7 @@ export default function AdminGlossaryPage() {
           void save();
         }}
       >
+        <EditWithAi kind="glossary_term" values={{ term: draft.term, definition: draft.definition }} onChange={(changes) => setDraft((current) => ({ ...current, ...changes }))} />
         <input className="k-inp" value={draft.term} maxLength={60} placeholder="Term, as it appears in a post" aria-label="Term" onChange={(e) => setDraft({ ...draft, term: e.target.value })} />
         <textarea className="k-inp" value={draft.definition} maxLength={400} rows={2} placeholder="Its definition, in a sentence or two" aria-label="Definition" onChange={(e) => setDraft({ ...draft, definition: e.target.value })} />
         <div className="gl-form-acts">

@@ -1,11 +1,12 @@
 "use client";
 
 import ReplyDraft from "../../../components/ai/ReplyDraft";
+import { MAX_REPLY } from "../../../lib/guestbook";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
-import { adminApproveGuestbookNote, adminGuestbook, adminRemoveGuestbookNote, failureReason } from "../../../lib/admin/client";
+import { adminApproveGuestbookNote, adminGuestbook, adminRemoveGuestbookNote, adminReplyGuestbookNote, failureReason } from "../../../lib/admin/client";
 import { getToken } from "../../../lib/auth";
 import type { OwnerGuestbookNote } from "../../../lib/guestbook";
 import EmptyState from "../../../components/ui/EmptyState";
@@ -60,7 +61,7 @@ export default function AdminGuestbookPage() {
               {note.email && <span>{note.email}</span>}
             </div>
             <p>{note.body}</p>
-            <ReplyDraft source="guestbook" message={note.body} />
+            <PublicReply note={note} onSaved={load} onProblem={setProblem} />
           </div>
           <div className="mod-acts">
             {canApprove && (
@@ -118,6 +119,65 @@ export default function AdminGuestbookPage() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** The owner's public answer under a note (board 31, M252): shown on the guestbook beneath it, written here. */
+function PublicReply({ note, onSaved, onProblem }: { note: OwnerGuestbookNote; onSaved: () => Promise<unknown>; onProblem: (text: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (reply: string) => {
+    setBusy(true);
+    onProblem("");
+    try {
+      await adminReplyGuestbookNote(note.id, reply);
+      await onSaved();
+      setText(null);
+    } catch (error) {
+      onProblem(failureReason(error, "Couldn't save the reply."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (text === null) {
+    return (
+      <div className="gb-owner-reply">
+        {note.reply && (
+          <p className="gb-reply-now">
+            <b>Your reply · {note.reply.date}</b> {note.reply.body}
+          </p>
+        )}
+        <div className="k-acts">
+          {note.approved && (
+            <button type="button" className="k-btn xs" onClick={() => setText(note.reply?.body ?? "")}>
+              {note.reply ? "Edit reply" : "Reply under the note"}
+            </button>
+          )}
+          {note.reply && (
+            <button type="button" className="k-btn xs ghost" disabled={busy} onClick={() => void save("")}>
+              Take reply back
+            </button>
+          )}
+        </div>
+        <ReplyDraft source="guestbook" message={note.body} onUse={note.approved ? setText : undefined} />
+      </div>
+    );
+  }
+  return (
+    <div className="gb-owner-reply">
+      <textarea className="k-inp set-area" rows={3} maxLength={MAX_REPLY} aria-label={`Reply to ${note.name}`} value={text} onChange={(event) => setText(event.target.value)} />
+      <div className="k-acts">
+        <button type="button" className="k-btn xs go" disabled={busy || !text.trim()} onClick={() => void save(text)}>
+          {busy ? "Saving…" : "Show reply"}
+        </button>
+        <button type="button" className="k-btn xs ghost" onClick={() => setText(null)}>
+          Cancel
+        </button>
+        <small className="k-help">{text.length} of {MAX_REPLY} · visitors see it under the note</small>
+      </div>
     </div>
   );
 }
