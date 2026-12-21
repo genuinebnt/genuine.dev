@@ -24,6 +24,12 @@ code changes both go here so the history is complete.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
 - Settings history now names writing defaults, search, media and the notice.
 
+## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-166)
+- `infra/agent/quota.rs`: counts an audience's runs and spend over the last 24 hours and its tool calls over the last minute, and says which limit is reached. Only the limits a quota sets are counted. Migration 0094 adds two indexes.
+- Both start routes refuse a spent day with a 429 and a plain sentence; `HostAdmission` checks the quota before every model call (a day's limit ends the run, a tool-call rate is waited out for up to 20 s first).
+- `Roster.quota` is the tightest quota across the contracts. The host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute a day (the owner is not limited: the monthly cap is theirs).
+- Tests: the pure rule (4), the counts against real Postgres (3), and the roster quotas (1).
+
 ## 2026-12-21 — Home and Articles go back to their original layouts (owner), with Insights on Articles
 - Home: the third column at 1512 (`HomeRail`) is deleted. The featured row is two columns at every width, and Continue reading, Most read and Series show as the full-width sections they are on a narrower screen. Board 18 carries a note.
 - Home, Continue reading: up to three cards (two on a phone) with the post's title, "40% read · 15 min left" or "Part 2 of 5", a bar and Resume/Start, instead of two bare strips.

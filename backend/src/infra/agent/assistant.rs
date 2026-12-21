@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use agent_core::{Config, DetectorConfig, Message, Policy, Role};
+use agent_domain::Quota;
 use agent_ports::{
     Admission, Admit, BoxFuture, ChunkSink, Clock, ModelError, ModelPort, ModelRequest,
     ModelResponse,
@@ -15,6 +16,7 @@ use agent_store_postgres::PgRunStore;
 use sqlx::PgPool;
 
 use super::domains::Roster;
+use super::quota;
 use crate::app::ports::AiUsage;
 use crate::domain::{AiFeature, AiSettings};
 use crate::error::AppError;
@@ -75,17 +77,24 @@ impl Clock for MonotonicClock {
     }
 }
 
-/// Asks the same switch and monthly cap every other AI feature answers to, before each model call.
+/// Asks the same switch and monthly cap every other AI feature answers to, then the audience's own daily quota, before
+/// each model call.
 pub struct HostAdmission {
     pool: PgPool,
     feature: AiFeature,
+    audience: Audience,
+    quota: Quota,
 }
 
 impl Admission for HostAdmission {
     async fn admit(&self, _run: agent_core::RunId, _step: u32) -> Admit {
-        match ai_usage::admit(&self.pool, self.feature).await {
-            Ok(_) => Admit::Allowed,
-            Err(_) => Admit::Denied,
+        if ai_usage::admit(&self.pool, self.feature).await.is_err() {
+            return Admit::Denied;
+        }
+        if quota::admit_step(&self.pool, self.audience, &self.quota).await {
+            Admit::Allowed
+        } else {
+            Admit::Denied
         }
     }
 }
@@ -200,6 +209,7 @@ pub async fn assemble(
         .packs
         .check_against(tools.registry())
         .map_err(|error| config_error("packs", error))?;
+    let quota = roster.quota;
     let compiled = roster.agent;
 
     let config = Config {
@@ -220,6 +230,8 @@ pub async fn assemble(
         admission: HostAdmission {
             pool: pool.clone(),
             feature: audience.feature(),
+            audience,
+            quota,
         },
         clock: MonotonicClock::new(),
         tools,
