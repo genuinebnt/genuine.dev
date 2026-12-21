@@ -109,7 +109,7 @@ export function HomePage({
           <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts, looks)} />
         </section>
       ) : null,
-    topics: counts.length > 0 ? <TopicCards posts={posts} topics={counts} looks={looks} descriptions={Object.fromEntries(topics.map((t) => [t.key, t.description]))} tagCount={tagCount} /> : null,
+    topics: counts.length > 0 ? <TopicCards posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
     month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
   };
 
