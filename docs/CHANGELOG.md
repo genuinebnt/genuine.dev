@@ -14,9 +14,11 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 ## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
 
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-183)
+
 - Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
 - Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
-- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0099) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
 
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
