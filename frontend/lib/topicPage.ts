@@ -299,7 +299,7 @@ export function parseTopicSort(value: string | string[] | undefined): TopicSort 
   return TOPIC_SORTS.find((sort) => sort === raw) ?? "posts";
 }
 
-/** What one card on the Topics index says about a topic (board 44, M465). */
+/** What one topic card says about a topic, on Home and on the Topics index (board 47). */
 export type TopicCard = {
   key: string;
   label: string;
@@ -310,9 +310,15 @@ export type TopicCard = {
   totalMinutes: number;
   /** The three most-used tags, the topic's own key left out. */
   tags: string[];
-  latest: { slug: string; title: string; date: string | null } | null;
+  /** The newest posts, newest first, at most `CARD_POSTS`. */
+  recent: TopicCardPost[];
   slugs: string[];
 };
+
+/** How many of a topic's newest posts a card carries (the lead, and the two rows under it on a feature card). */
+export const CARD_POSTS = 3;
+
+export type TopicCardPost = Pick<TopicPost, "slug" | "title" | "summary" | "date" | "readingMin">;
 
 /** The cards for every topic in `rail`, in the order `sort` asks for (ties keep the rail's biggest-first order). */
 export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: TopicRailEntry[], sort: TopicSort): TopicCard[] {
@@ -327,11 +333,11 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
       seriesCount: seriesInTopic(series, entry.key).length,
       totalMinutes: topicFacts(own).totalMinutes,
       tags: tagCounts(own).slice(0, 3).map((item) => item.tag),
-      latest: own[0] ? { slug: own[0].slug, title: own[0].title, date: own[0].date } : null,
+      recent: own.slice(0, CARD_POSTS).map(({ slug, title, summary, date, readingMin }) => ({ slug, title, summary, date, readingMin })),
       slugs: entry.slugs,
     };
   });
-  if (sort === "newest") return cards.sort((a, b) => (b.latest?.date ?? "").localeCompare(a.latest?.date ?? ""));
+  if (sort === "newest") return cards.sort((a, b) => (b.recent[0]?.date ?? "").localeCompare(a.recent[0]?.date ?? ""));
   if (sort === "az") return cards.sort((a, b) => a.label.localeCompare(b.label));
   return cards;
 }
