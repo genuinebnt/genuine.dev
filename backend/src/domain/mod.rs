@@ -14,6 +14,7 @@ mod embedding_settings;
 mod error;
 mod featured;
 pub mod feed_settings;
+pub mod field_edit;
 mod fonts;
 mod glossary;
 mod goals;
