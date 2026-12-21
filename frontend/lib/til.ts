@@ -1,5 +1,6 @@
 import { API, type PostItem, type PostNavItem } from "./api";
 import { deriveTopic } from "./topic";
+import { formatDay } from "./dates";
 
 /** A note, and the post that links to it with `[[slug]]` when it grew into one. */
 export type TilNote = PostItem & { grew_into: PostNavItem | null };
@@ -15,10 +16,10 @@ export async function fetchTils(): Promise<TilNote[]> {
   }
 }
 
-/** "Oct 30", the day a note shows under. */
+/** "30 Oct", the day a note shows under. */
 export function tilDay(date: string | null): string {
   if (!date) return "";
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return formatDay(date);
 }
 
 /** The small line under a note's title: what it says in a few words, then its topic. */

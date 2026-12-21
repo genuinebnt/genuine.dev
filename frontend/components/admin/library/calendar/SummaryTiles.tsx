@@ -1,12 +1,10 @@
 import { goalMeter, goalPhrase, recentMonths } from "../../../../lib/calendarPlan";
 import type { AdminItem, PublishingSlot } from "../../../../lib/admin/types";
-import { dueDateOf, localSlot, parseDayKey } from "../../../../lib/publishingCalendar";
+import { dayKey, dueDateOf, localSlot, parseDayKey } from "../../../../lib/publishingCalendar";
 import { slotLabel } from "../../../../lib/library";
+import { formatDay, formatWallTime, monthName, weekdayName } from "../../../../lib/dates";
 
-const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long" });
-const SHORT_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric" });
-const pad = (n: number) => String(n).padStart(2, "0");
+const SHORT_DATE = { format: (date: Date): string => formatDay(dayKey(date), { weekday: "short" }) };
 
 /**
  * The four tiles above the grid (docs/redesign Calendar, M320): the month against the goal, what is
@@ -45,7 +43,7 @@ export default function SummaryTiles({
   return (
     <div className="c-sum">
       <div className="c-tile big">
-        <small>{MONTH.format(monthStart).toUpperCase()}</small>
+        <small>{monthName(monthStart.getMonth() + 1).toUpperCase()}</small>
         <b>
           {live + scheduled} <i>{goal === null ? `post${live + scheduled === 1 ? "" : "s"} out or scheduled` : `of ${goal} posts planned`}</i>
         </b>
@@ -88,7 +86,7 @@ export default function SummaryTiles({
               return (
                 <span key={`${slot.weekday}-${slot.hour}`} className="c-tc">
                   <i />
-                  {WEEKDAY_NAMES[local.weekday - 1]} {pad(local.hour)}:00 <b>+{slot.lift_percent}%</b>
+                  {weekdayName(local.weekday % 7)} {formatWallTime(local.hour, 0)} <b>+{slot.lift_percent}%</b>
                 </span>
               );
             })}

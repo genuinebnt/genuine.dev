@@ -23,7 +23,7 @@ describe("groupDetail", () => {
 
   it("leaves out a kind for server errors and dates an older group", () => {
     const detail = groupDetail(group({ source: "server", place: "GET /api/posts/{slug}", first_seen: "2026-10-29T10:00:00Z" }), now);
-    expect(detail).toBe("GET /api/posts/{slug} · first seen Oct 29");
+    expect(detail).toBe("GET /api/posts/{slug} · first seen 29 Oct");
   });
 });
 

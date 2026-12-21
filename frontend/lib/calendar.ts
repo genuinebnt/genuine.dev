@@ -1,4 +1,5 @@
 /** Small calendar helpers for the schedule picker (local dates, no TZ math). */
+import { formatMonth, monthName, weekColumn } from "./dates";
 
 export function parseIsoDate(iso: string): { year: number; month: number; day: number } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
@@ -29,11 +30,11 @@ export function addMonths(year: number, month: number, delta: number): { year: n
 }
 
 export function monthLabel(year: number, month: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return formatMonth(year, month, "long");
 }
 
 export function monthShort(month: number): string {
-  return new Date(2000, month - 1, 1).toLocaleDateString("en-GB", { month: "short" });
+  return monthName(month, "short");
 }
 
 export const MONTHS_SHORT = Array.from({ length: 12 }, (_, i) => monthShort(i + 1));
@@ -47,9 +48,9 @@ export function yearGridYears(start: number): number[] {
   return Array.from({ length: 12 }, (_, i) => start + i);
 }
 
-/** 42 cells (6 weeks, Monday first): `null` = padding, number = day of month. */
+/** 42 cells (6 weeks, starting on the owner's first day of the week): `null` = padding, number = day of month. */
 export function calendarGrid(year: number, month: number): (number | null)[] {
-  const firstDow = (weekdaySundayZero(year, month, 1) + 6) % 7;
+  const firstDow = weekColumn(weekdaySundayZero(year, month, 1));
   const total = daysInMonth(year, month);
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstDow; i++) cells.push(null);

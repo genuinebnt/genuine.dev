@@ -35,6 +35,7 @@ import {
 } from "../../../lib/admin/workflows";
 import { Segmented, Switch } from "./controls";
 import SettingField from "./SettingField";
+import { formatDateTime, getTimeSettings } from "../../../lib/dates";
 
 const TRIGGER_KINDS: { value: WorkflowTrigger["kind"]; label: string }[] = [
   { value: "manual", label: "Manual" },
@@ -64,12 +65,9 @@ function zoneOptions(current: string): { value: string; label: string }[] {
 function when(text: string, zone?: string): string {
   const date = new Date(text);
   if (Number.isNaN(date.getTime())) return text;
-  const options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" };
-  try {
-    return new Intl.DateTimeFormat(undefined, zone ? { ...options, timeZone: zone } : options).format(date);
-  } catch {
-    return new Intl.DateTimeFormat(undefined, options).format(date);
-  }
+  // A routine's own zone is the one its rule means, so it overrides the site's choice here.
+  const settings = zone ? { ...getTimeSettings(), time_zone: zone } : undefined;
+  return formatDateTime(date, { weekday: "short", local: true, settings });
 }
 
 /** Settings → Workflows (docs/redesign Agent board, "Workflows · scheduling"): saved routines and when they run. */

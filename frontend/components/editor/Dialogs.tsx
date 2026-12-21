@@ -15,6 +15,7 @@ import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
+import { formatDay } from "../../lib/dates";
 
 /** A centred dialog over a scrim; Escape and a click on the scrim close it. */
 export function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
@@ -92,7 +93,7 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
     >
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span className="k-selbtn" style={{ minWidth: 0 }}>
-          {label} · {new Date(revision.created_at * 1000).toLocaleDateString()}
+          {label} · {formatDay(revision.created_at * 1000, { local: true, year: "always" })}
         </span>
         <span>→</span>
         <span className="k-selbtn" style={{ minWidth: 0 }}>

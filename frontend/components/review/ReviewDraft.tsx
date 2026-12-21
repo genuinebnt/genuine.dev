@@ -9,6 +9,7 @@ import { fetchReview, leaveReviewComment, selectedPassage, type ReviewPage } fro
 import { topicColor } from "../../lib/topic";
 import { PostBody } from "../post/PostBody";
 import { StatusCentre, StatusIcon } from "../status/StatusCentre";
+import { formatDay } from "../../lib/dates";
 
 const NAME_KEY = "folio_reviewer_name";
 
@@ -71,7 +72,7 @@ function OpenDraft({ token, page }: { token: string; page: ReviewPage }) {
     return () => document.removeEventListener("selectionchange", onSelect);
   }, [canComment]);
 
-  const closes = new Date(page.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const closes = formatDay(page.expires_at, { month: "long" });
 
   return (
     <div className={`rv-page${canComment ? "" : " solo"}`}>

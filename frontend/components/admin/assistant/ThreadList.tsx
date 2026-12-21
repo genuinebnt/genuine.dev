@@ -7,11 +7,12 @@ import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
 import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
+import { formatDay, formatTime } from "../../../lib/dates";
 
 function when(iso: string, now: Date): string {
   const at = new Date(iso);
   const sameDay = at.toDateString() === now.toDateString();
-  return sameDay ? at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : at.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return sameDay ? formatTime(at, { local: true }) : formatDay(at, { local: true });
 }
 
 /**

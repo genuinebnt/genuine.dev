@@ -100,7 +100,7 @@ it("formats relative times the way the board does", () => {
   expect(relativeTime(new Date(NOW.getTime() - 2 * 3_600_000).toISOString(), NOW)).toBe("2 h ago");
   expect(relativeTime(daysAgo(1), NOW)).toBe("yesterday");
   expect(relativeTime(daysAgo(16), NOW)).toBe("16 d ago");
-  expect(relativeTime(new Date(2026, 9, 1).toISOString(), NOW)).toBe("Oct 1");
+  expect(relativeTime(new Date(2026, 9, 1).toISOString(), NOW)).toBe("1 Oct");
 });
 
 it("formats counts and trends", () => {

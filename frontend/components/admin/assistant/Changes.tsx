@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
+import { formatTime } from "../../../lib/dates";
 
 function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return formatTime(iso, { local: true });
 }
 
 /**

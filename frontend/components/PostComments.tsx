@@ -6,6 +6,7 @@ import { CommentsProvider, useComments } from "../hooks/useComments";
 import { avatarColor, initials } from "../lib/avatar";
 import EmptyState from "./ui/EmptyState";
 import { Bar } from "./ui/Skeleton";
+import { formatDay } from "../lib/dates";
 
 export function PostCommentsProvider({
   slug,
@@ -32,8 +33,6 @@ export function CommentMeta() {
     </span>
   );
 }
-
-const commentDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 
 /** The comments under a post (the Post board's comment list), with the form to add one. */
 export function Comments() {
@@ -67,7 +66,7 @@ export function Comments() {
               <div>
                 <div className="cm-h">
                   <b>{c.name}</b>
-                  <time dateTime={c.date}>{commentDate.format(new Date(c.date))}</time>
+                  <time dateTime={c.date}>{formatDay(c.date)}</time>
                 </div>
                 <p className="cm-b">{c.body}</p>
               </div>

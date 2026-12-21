@@ -36,6 +36,7 @@ import {
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { formatTime } from "../../../../lib/dates";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -561,7 +562,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         <div className="set-log">
           {(usage?.recent ?? []).map((call) => (
             <div key={`${call.at}-${call.label}`}>
-              <span>{new Date(call.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+              <span>{formatTime(call.at, { local: true })}</span>
               <span data-tip={call.label}>{call.label}</span>
               <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
             </div>

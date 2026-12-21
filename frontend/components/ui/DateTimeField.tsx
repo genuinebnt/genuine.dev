@@ -8,10 +8,11 @@ import { DEFAULT_TIME, chipLabel, joinLocalInput, parseTime, shiftDate, shiftMon
 import { parseWhen, presetDates, type Looking } from "@/lib/naturalDate";
 import { usePhone } from "@/lib/phone";
 import { useFloatingMenu } from "./useFloatingMenu";
+import { formatDay, weekColumn, weekOrder, weekdayName } from "@/lib/dates";
 
-// The week starts on Monday, as the board draws it.
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const mondayFirst = (iso: string) => (new Date(`${iso}T00:00`).getDay() + 6) % 7;
+// The week starts on the owner's chosen day (Monday by default, as the board draws it).
+const weekdayLetters = () => weekOrder().map((weekday) => weekdayName(weekday)[0]);
+const weekColumnOf = (iso: string) => weekColumn(new Date(`${iso}T00:00`).getDay());
 
 interface DateTimeFieldProps {
   /** Local `YYYY-MM-DDTHH:mm` (or `YYYY-MM-DD` with `dateOnly`), or "" for none. */
@@ -119,8 +120,8 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
       ArrowDown: () => shiftDate(cursor, 7),
       PageUp: () => shiftMonth(cursor, -1),
       PageDown: () => shiftMonth(cursor, 1),
-      Home: () => shiftDate(cursor, -mondayFirst(cursor)),
-      End: () => shiftDate(cursor, 6 - mondayFirst(cursor)),
+      Home: () => shiftDate(cursor, -weekColumnOf(cursor)),
+      End: () => shiftDate(cursor, 6 - weekColumnOf(cursor)),
     };
     const move = moves[event.key];
     if (!move) return;
@@ -175,7 +176,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
         </button>
       </div>
       <div className="k-cal-dow" aria-hidden="true">
-        {WEEKDAYS.map((day, index) => (
+        {weekdayLetters().map((day, index) => (
           <span key={index}>{day}</span>
         ))}
       </div>
@@ -190,7 +191,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
               data-day={iso}
               tabIndex={iso === cursor ? 0 : -1}
               aria-pressed={iso === date}
-              aria-label={new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              aria-label={formatDay(iso, { weekday: "long", month: "long", year: "always" })}
               className={`${iso === date ? "on" : ""}${iso === today ? " today" : ""}`}
               onClick={() => {
                 setCursor(iso);

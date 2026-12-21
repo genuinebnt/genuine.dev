@@ -1,4 +1,5 @@
 import { ApiRequestError, type AiFeature } from "./client";
+import { monthName as monthNameOf } from "../dates";
 
 /** How each AI feature is described in Settings → AI (copy from the `Settings` board). */
 export const FEATURE_COPY: Record<
@@ -71,7 +72,7 @@ export function formatCost(usd: number): string {
 }
 
 export function monthName(date: Date): string {
-  return date.toLocaleString("en", { month: "long", timeZone: "UTC" });
+  return monthNameOf(date.getUTCMonth() + 1);
 }
 
 /** What the connection test tells the owner when it fails: the server's own sentence when it sent one, else the likely cause by status. */

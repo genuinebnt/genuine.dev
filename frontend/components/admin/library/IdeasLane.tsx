@@ -22,13 +22,11 @@ import {
 import { topicColor } from "../../../lib/topic";
 import { ideaSource } from "../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../lib/admin/useSuggestions";
+import { formatDay } from "../../../lib/dates";
 
-const DATE_LABEL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-
-/** "Nov 20" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
+/** "20 Nov" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
 function dateLabel(isoDate: string): string {
-  const [year, month, day] = isoDate.split("-").map(Number);
-  return DATE_LABEL.format(new Date(year, month - 1, day));
+  return formatDay(isoDate);
 }
 
 /**

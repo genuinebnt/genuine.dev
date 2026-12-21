@@ -12,6 +12,7 @@ import {
 import { topicColor } from "../../../lib/topic";
 import { VisitorsChart } from "./charts";
 import EmptyState from "../../ui/EmptyState";
+import { formatDay, formatTime } from "../../../lib/dates";
 
 const DEPTH_LABELS: Record<number, string> = {
   0: "Left at the top",
@@ -38,10 +39,7 @@ function usePostPerformance(slug: string, range: ReaderRange, includeDemo: boole
 }
 
 function pointLabel(iso: string, bucket: PostPerformance["bucket"]): string {
-  const at = new Date(iso);
-  return bucket === "hour"
-    ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
-    : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return bucket === "hour" ? formatTime(iso, { local: true }) : formatDay(iso, { local: true });
 }
 
 /** One post's drilldown: opens from a row of the Readers view's top content. */
