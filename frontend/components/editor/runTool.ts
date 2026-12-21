@@ -37,5 +37,5 @@ export function runTool(session: EditorSession, tool: Tool): void {
   const { from, to, empty } = editor.state.selection;
   const selected = empty ? "" : editor.state.doc.textBetween(from, to, "\n");
   const aboutSelection = selected && target.mode === "insert" ? `The selected text is: “${selected}”. ` : "";
-  void composer.run(`${aboutSelection}${tool.instruction}`, target);
+  void composer.run(`${aboutSelection}${tool.instruction}`, target, { keepsWords: tool.keepsWords });
 }

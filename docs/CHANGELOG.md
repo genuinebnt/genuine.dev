@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Editor assist lane D, part 1: conversion matrix in the catalogue, meaning check on the composer card (AGENT-PLAN §65.4 C1, C4; ADR-173)
+- The conversion matrix moved from `convert.ts` into the render crate's directive catalogue (`catalogue/conversions.rs`): shapes, which conversions are exact and which need the model, what each gives up, and the colour and tone vocabularies. `frontend/lib/editor/catalogue.generated.json` is generated from it and a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`); `convert.ts` reads it and its own copy is deleted. A code fence and a one-file code project now convert both ways with no model.
+- "Turn into" in the Block tab is the board's menu (Exact · no wait, Asks the assistant, a line on what each conversion gives up) and now also covers paragraphs and code blocks.
+- The composer card checks every replace result against the text it replaces: dropped and added sentences are listed, "Keep it" puts one back, "Try again, keep every sentence" asks again, "Accept anyway" takes it. Accept is off until the renderer reports nothing and `lib/editor/audit.ts` (alt text, motion without `prefers-reduced-motion`, colour literals; only what the answer adds) is clean. The old "Insert anyway" on a renderer problem is gone.
+- `render::catalogue::choice_problems` and `page_only_directives` (used by Make it visual next) reject an invented card colour or callout tone and a page-only directive in a post.
+- Board `EditorAssist.dc.html` section 7: visual pass in Checks, split into a series (proposal, made, too short), and the working, failed and nothing-to-do states with phone frames.
 ## 2026-12-21 — Assistant inbox: an "out of date" mark (plan §21)
 - The Inbox asks each waiting change's tool whether it can still be made (the tool's own `preflight`, the check run before the Allow card). A change that cannot (the passage was edited since the assistant read it, the post is gone) is greyed, tagged "Out of date" with the reason, and offers only Discard; it is left out of the one-by-one deck. The jobs tray does not run the check (it is read every few seconds). Not built: items from background runs or Claude Desktop, "Stage in editor" for a published post.
 ## 2026-12-21 — Phone in landscape and the tablet tier (board 33 M342, M343; lane C, ADR-173)
