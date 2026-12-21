@@ -6,11 +6,11 @@ import { adminSuggestReferences, failureReason } from "../../lib/admin/client";
 import { draftBlockTexts, draftParagraphs, tieFromQuote } from "../../lib/editor/referenceTies";
 import { draftFromSuggestion, newSuggestions, searchSummary, suggestionQuery, type Suggested, type Suggestions } from "../../lib/referenceLookup";
 import { canonicalAddress } from "../../lib/referenceDetect";
-import { KIND_COLOR, REFERENCE_LIMITS, referenceHost, type ReferenceDraft } from "../../lib/references";
+import { KIND_COLOR, KIND_LABEL, REFERENCE_LIMITS, referenceHost, type ReferenceDraft } from "../../lib/references";
 import { useStoredList } from "./useStoredList";
 
 /**
- * "Suggest more" (board "references" and "references · states"): related papers searched in arXiv and OpenAlex,
+ * "Suggest more" (board "references" and "references · states"): related papers, RFCs, documentation and talks searched in public indexes (and in the owner's web-search provider when one is set up),
  * each page opened and its title checked, with the model's line on the passage of the post it supports. A search
  * takes one from the day's budget. Nothing is added until Add; "Not relevant" is remembered for this post.
  */
@@ -61,7 +61,7 @@ export function SuggestedReferences({
       <button type="button" className="k-chip sm ed-refs-find" disabled={query.length < 3 || state.phase === "asking"} data-tip={query.length < 3 ? "Give the post a title first" : `Search for: ${query}`} onClick={() => void search()}>
         {state.phase === "asking" ? "Searching…" : "✦ Suggest more"}
       </button>
-      {state.phase === "asking" && <span className="k-help">Searching arXiv and OpenAlex, then opening each page to check its title…</span>}
+      {state.phase === "asking" && <span className="k-help">Searching papers, RFCs, documentation and talks, then opening each page to check its title…</span>}
       {state.phase === "error" && <span className="k-help err">{state.message}</span>}
       {state.phase === "done" && (
         <div className="ed-found-list" role="group" aria-label="Related references">
@@ -74,8 +74,8 @@ export function SuggestedReferences({
             const cite = tieFor(suggestion);
             return (
               <div key={suggestion.url} className={`ed-found ed-sug${paywalled ? " dim" : ""}`}>
-                <span className="k-pill c" style={{ "--c": KIND_COLOR.paper } as CSSProperties}>
-                  Paper
+                <span className="k-pill c" style={{ "--c": KIND_COLOR[suggestion.kind] } as CSSProperties}>
+                  {KIND_LABEL[suggestion.kind]}
                 </span>
                 <span>
                   <b>{suggestion.title}</b>
@@ -90,6 +90,7 @@ export function SuggestedReferences({
                   </small>
                 </span>
                 {paywalled && <p className="ed-sug-why">The page needs a subscription, so its title could not be checked.</p>}
+                {suggestion.summary && !suggestion.why && <p className="ed-sug-why">{suggestion.summary}</p>}
                 {suggestion.why && (
                   <p className="ed-sug-why">
                     {suggestion.quote && suggestion.paragraph ? (

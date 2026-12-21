@@ -158,7 +158,7 @@ impl From<&AiSettings> for AiSettingsView {
 
 /// Keeps only the last 4 characters — enough for the owner to recognize *which*
 /// key is stored without the response ever carrying anything usable.
-fn mask_key(key: &str) -> String {
+pub(crate) fn mask_key(key: &str) -> String {
     let tail: String = key
         .chars()
         .rev()

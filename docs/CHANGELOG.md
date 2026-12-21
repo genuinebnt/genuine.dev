@@ -81,6 +81,13 @@ code changes both go here so the history is complete.
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
 
+## 2026-12-21 — Suggest more: RFCs, MDN, docs.rs, conference talks and an optional web-search provider (§65.1 R2, ADR-204)
+- New port `ReferenceSource` (`app::ports`) and `infra::reference_sources`: the IETF datatracker (RFCs), MDN, crates.io → docs.rs, media.ccc.de join arXiv and OpenAlex, all keyless; results are interleaved and the documentation and talk indexes only offer records that share two of the topic's words. Every candidate is still fetched through `LinkChecker::fetch_page` and kept only when the page title matches; the model can drop but never add; quotes must appear verbatim; one search is one unit of the daily budget.
+- `Suggested` carries `kind` (paper, article, video) and `summary`; the card's pill follows the kind, Add files the reference under it and uses the summary as the note.
+- Settings → AI → "Web search for references": Off / Brave Search / Tavily and a secret field; stored in `site_settings.reference_search`, GET returns only the last four characters, PUT with no key keeps it, an empty key clears it; both routes are in `admin_ops` EXCLUDED. Off unless a provider and key are saved.
+- Said plainly: YouTube and Vimeo cannot be searched without a key (oEmbed only describes a URL already known), so talks there are found only through a configured provider or by pasting the link.
+- Tests: parsers per source with fake answers, interleaving, the topic-word gate, the provider and key rules, the key never in the view. Checked against the real indexes with the hardened fetch (`cargo test -p genuine-dev --lib live_suggest -- --ignored`).
+
 ## 2026-12-21 — Code project workbench lane 5: steps (scrubber, flag, glide, Changes, step colours, popup split; board CodebaseWorkbench §8, renderer v19)
 - Scrubber: the step ticks are a 22px track with a thumb. Dragging shows the step under the pointer in a tip and moves the code on release; a tap on a segment, ←/→, Home and End step; the thumb is placed by a CSS fraction, so a resize needs no re-measure (`lib/codeProject/scrub.ts`).
 - A flag on the first lit line names the step (`▸ step 2 · Push has two cases`); hidden on a phone, where the step line says it.

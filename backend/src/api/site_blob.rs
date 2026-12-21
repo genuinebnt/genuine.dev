@@ -22,7 +22,7 @@ use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::time_settings::TimeSettings;
 use crate::domain::writing_defaults::WritingDefaults;
-use crate::domain::{DomainError, SiteReading};
+use crate::domain::{DomainError, ReferenceSearchSettings, SiteReading};
 use crate::infra::cache::SharedSiteSettingsRepo;
 
 /// A settings blob: its key, its default and the rules a saved value must keep.
@@ -116,6 +116,16 @@ impl SiteBlob for OwnerAlerts {
 
     fn validate(&self) -> Result<(), DomainError> {
         OwnerAlerts::validate(self)
+    }
+}
+
+/// Stored here so it is loaded like the rest, but never served through the generic `get`: the key is masked by
+/// its own handlers in `api::references`.
+impl SiteBlob for ReferenceSearchSettings {
+    const KEY: &'static str = ReferenceSearchSettings::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        ReferenceSearchSettings::validate(self)
     }
 }
 
