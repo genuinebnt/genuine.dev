@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
+import { FinishedMedal } from "../ui/FinishedMedal";
 import { completionSummary, seriesAfter, seriesReading, seriesTags } from "../../lib/seriesView";
 
 /**
@@ -35,11 +36,7 @@ export function SeriesDone({ series, list }: { series: SeriesRecord; list: Serie
 
   return (
     <section className="done" aria-label="Series finished">
-      <span className="medal">
-        <b>
-          {count}/{count}
-        </b>
-      </span>
+      <FinishedMedal count={count} />
       <h3>
         You finished <em className="rgb">{name}</em>
       </h3>

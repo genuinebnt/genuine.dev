@@ -102,15 +102,6 @@ section.done {
   > p { margin: 0; max-width: 420px; font-size: 14px; color: var(--mut); }
   .k-chips { justify-content: center; }
 }
-// The board spins the whole medal; only the ring turns here, so the count stays upright.
-section.done .medal {
-  position: relative; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%;
-  &::before {
-    content: ""; position: absolute; inset: 0; border-radius: 50%;
-    background: conic-gradient(var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)); animation: sr-spin 8s linear infinite;
-  }
-  b { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); font: 800 22px var(--sans); }
-}
 // "Take it with you" (Extras board): the book on the left, its three downloads on the right.
 .sr-take { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .sr-take-book { display: flex; gap: 12px; align-items: center; min-width: 0; b { overflow-wrap: anywhere; } }
@@ -131,8 +122,6 @@ section.done .medal {
   .bk .px { --px-w: none; button { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
 }
 
-@keyframes sr-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { section.done .medal::before { animation: none; } }
 
 @media (max-width: 900px) {
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
