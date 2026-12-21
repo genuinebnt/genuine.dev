@@ -501,3 +501,72 @@ async fn a_series_and_its_parts_are_saved_with_rows_that_say_what_the_write_move
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn a_setting_and_a_checker_entry_are_saved_with_their_rows_or_not_at_all() {
+    use genuine_dev::app::ports::SiteSettingsRepository;
+    use genuine_dev::infra::grammar_settings::PgGrammarSettings;
+    use genuine_dev::infra::repo::PgSiteSettingsRepository;
+    let pool = fresh_database().await;
+    let run = Uuid::now_v7();
+    let settings = PgSiteSettingsRepository::new(pool.clone());
+    let grammar = PgGrammarSettings::new(pool.clone());
+    let (setting_row, note) = made_for(run, "settings.set_theme", "setting", "theme");
+
+    settings
+        .put_noted("site_theme", &json!({ "theme": "nord" }), Some(&note))
+        .await
+        .expect("setting with its row");
+    grammar
+        .add_word(
+            "zorbleflux",
+            Some(&made_for(run, "grammar.add_word", "grammar", "x").1),
+        )
+        .await
+        .expect("word with its row");
+    assert_eq!(
+        journal::for_run(&pool, run).await.expect("journal").len(),
+        2
+    );
+    assert_eq!(
+        journal::get(&pool, setting_row)
+            .await
+            .expect("journal")
+            .map(|row| row.tool),
+        Some("settings.set_theme".to_owned())
+    );
+
+    // Undo claims the row with the old value, and a second press changes nothing.
+    let back = || ChangeNote::TakenBack {
+        entry: setting_row,
+        key: None,
+        target: None,
+    };
+    settings
+        .put_noted("site_theme", &json!({ "theme": "genuine" }), Some(&back()))
+        .await
+        .expect("put back");
+    let again = settings
+        .put_noted("site_theme", &json!({ "theme": "other" }), Some(&back()))
+        .await;
+    assert!(matches!(again, Err(AppError::Validation(_))));
+    assert_eq!(
+        settings.get("site_theme").await.expect("value"),
+        Some(json!({ "theme": "genuine" })),
+        "the second press saved nothing"
+    );
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(Uuid::now_v7(), "settings.set_theme", "setting", "theme");
+    assert!(
+        settings
+            .put_noted("site_theme", &json!({ "theme": "late" }), Some(&unwritable))
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        settings.get("site_theme").await.expect("value"),
+        Some(json!({ "theme": "genuine" })),
+        "a setting whose row cannot be written is not saved"
+    );
+}

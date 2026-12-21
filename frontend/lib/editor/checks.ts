@@ -14,6 +14,7 @@ import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
 import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
 import { needsNote, verdictLine, type ClaimVerdict } from "./claimVerdicts";
+import { comparisonNote, type Comparison } from "./contradictions";
 import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeResults";
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
@@ -88,6 +89,8 @@ export type CheckInput = {
   origin?: string;
   /** What checking each claim against its cited page found, by claim id; only the ones that were checked. */
   claimVerdicts?: Record<string, ClaimVerdict>;
+  /** What "check against my other posts" found: draft sentences another published post may disagree with. */
+  comparisons?: Comparison[];
   /** What the writing-style layer found (AGENT-PLAN §65.2 G5): counts per rule, and the paragraphs that drift from the author's voice. */
   style?: { counts: Partial<Record<StyleKind, number>> | null; drift: DocDrift[] };
   /** What testing each runnable code block found, with where the block is; only blocks tested with the code they hold now. */
@@ -286,6 +289,12 @@ export function runChecks(input: CheckInput): Check[] {
             detail: `Block ${block}: “${claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text}” · ${verdictLine(verdict)}`,
             action: null,
           });
+        }
+        for (const found of input.comparisons ?? []) {
+          if (found.claim !== claim.id || claims >= MAX_CLAIM_NOTES) continue;
+          claims += 1;
+          const note = comparisonNote(found);
+          add({ id: `claim-${pos}-${claim.id}-vs-${found.post_slug}`, severity: note.severity, title: note.title, detail: `Block ${block}: ${note.detail}`, action: null });
         }
       }
       const syntax = brokenSyntaxIn(text);

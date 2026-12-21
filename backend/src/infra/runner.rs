@@ -240,6 +240,7 @@ mod tests {
             language: runner::Language::Python,
             code: "hi".to_owned(),
             project: None,
+            task: runner::Task::Run,
         };
         let (first, second) = tokio::join!(runner.run(&request), runner.run(&request));
         let results = [first, second];

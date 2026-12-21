@@ -60,7 +60,11 @@ impl PgTopicRepository {
     /// Makes `topics` the whole list in one transaction. Posts keep their
     /// `metadata.topic` key when its topic is removed; they fall back to the
     /// dim default until it is added again.
-    pub async fn replace_all(&self, topics: &[Topic]) -> Result<(), AppError> {
+    pub async fn replace_all(
+        &self,
+        topics: &[Topic],
+        note: Option<&crate::app::ports::ChangeNote>,
+    ) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
         let keys: Vec<&str> = topics.iter().map(|topic| topic.key.as_str()).collect();
         sqlx::query("delete from topics where key <> all($1)")
@@ -86,8 +90,7 @@ impl PgTopicRepository {
             .execute(&mut *tx)
             .await?;
         }
-        tx.commit().await?;
-        Ok(())
+        crate::infra::agent::journal::commit_noted(tx, note).await
     }
 }
 

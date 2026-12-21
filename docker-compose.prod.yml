@@ -129,6 +129,7 @@ services:
       RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-2}
       # Pin a sandbox image by digest here without a release; blank uses the tag in the code.
       RUNNER_IMAGE_RUST: ${RUNNER_IMAGE_RUST:-}
+      RUNNER_IMAGE_RUST_TOOLS: ${RUNNER_IMAGE_RUST_TOOLS:-}
       RUNNER_IMAGE_PYTHON: ${RUNNER_IMAGE_PYTHON:-}
       RUNNER_IMAGE_JAVASCRIPT: ${RUNNER_IMAGE_JAVASCRIPT:-}
       RUNNER_IMAGE_GO: ${RUNNER_IMAGE_GO:-}

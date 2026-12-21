@@ -14,8 +14,9 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::ReceiverStream;
 
 use crate::budget::DailyBudget;
-use crate::event::RunRequest;
+use crate::event::{RunRequest, Task};
 use crate::execute::Executor;
+use crate::language::Language;
 
 pub struct RunnerState<E> {
     pub executor: E,
@@ -76,6 +77,14 @@ async fn run<E: Executor>(
 /// Why a request cannot run: a block needs some source within the limit; a project needs files that
 /// pass `Project::problem` and no loose `code` beside them.
 fn request_problem(request: &RunRequest, max_code_bytes: usize) -> Option<&'static str> {
+    if request.task != Task::Run {
+        if request.language != Language::Rust {
+            return Some("only Rust has checks and timings");
+        }
+        if request.project.is_some() {
+            return Some("a check or a timing takes one block, not a project");
+        }
+    }
     match &request.project {
         Some(_) if !request.code.is_empty() => Some("send either code or a project, not both"),
         Some(project) => project.problem(),
@@ -258,6 +267,7 @@ mod tests {
             language: crate::language::Language::Python,
             code: code.to_owned(),
             project,
+            task: Task::Run,
         };
         assert_eq!(request_problem(&request("print(1)", None), 100), None);
         assert!(request_problem(&request("", None), 100).is_some());
@@ -267,5 +277,33 @@ mod tests {
         );
         assert!(request_problem(&request("print(1)", Some(project("main.py"))), 100).is_some());
         assert!(request_problem(&request("", Some(project("../main.py"))), 100).is_some());
+    }
+    #[test]
+    fn a_check_or_timing_is_only_for_one_rust_block() {
+        let rust = |task, project| RunRequest {
+            language: Language::Rust,
+            code: if project {
+                String::new()
+            } else {
+                "fn main() {}".to_owned()
+            },
+            project: project.then(|| crate::project::Project {
+                entry: "main.rs".to_owned(),
+                files: vec![crate::project::ProjectFile {
+                    path: "main.rs".to_owned(),
+                    content: "fn main() {}".to_owned(),
+                }],
+            }),
+            task,
+        };
+        assert_eq!(request_problem(&rust(Task::Bench, false), 100), None);
+        assert!(request_problem(&rust(Task::Clippy, true), 100).is_some());
+        let python = RunRequest {
+            language: Language::Python,
+            code: "print(1)".to_owned(),
+            project: None,
+            task: Task::Check,
+        };
+        assert!(request_problem(&python, 100).is_some());
     }
 }

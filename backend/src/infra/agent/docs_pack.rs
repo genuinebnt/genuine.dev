@@ -91,7 +91,7 @@ pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String
 
 /// The document as the save route takes it, with `body` as the new text. Everything else is carried over as it was, so a
 /// replacement can never change the title, the series place, the cover or the metadata.
-fn save_request(doc: &Value, body: String) -> Value {
+pub(super) fn save_request(doc: &Value, body: String) -> Value {
     let series = doc
         .get("series")
         .filter(|series| !series.is_null())
@@ -541,7 +541,7 @@ mod tests {
         assert_eq!(saved[0].2, uuid::Uuid::nil().to_string());
         // The journal row travels with the save, so the route writes both in one transaction.
         assert_eq!(
-            saved[0].1["note"],
+            saved[0].1["journal"],
             json!({ "made": {
                 "tool": "docs.replace_text",
                 "target_kind": "document",

@@ -27,9 +27,9 @@ async fn main() -> std::process::ExitCode {
         Some("healthcheck") => return healthcheck(&address).await,
         // One image per line, so deploy/deploy.sh pulls exactly what the runner will ask for.
         Some("images") => {
-            Language::ALL
+            Language::images()
                 .iter()
-                .for_each(|language| println!("{}", language.image()));
+                .for_each(|image| println!("{image}"));
             return std::process::ExitCode::SUCCESS;
         }
         _ => {}

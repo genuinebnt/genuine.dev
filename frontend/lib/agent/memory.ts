@@ -231,6 +231,14 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "docs.set_metadata") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const tags = Array.isArray(args.tags) ? (args.tags as unknown[]).filter((tag): tag is string => typeof tag === "string").join(", ") : "";
+    const alts = Array.isArray(args.alt_text) ? args.alt_text.length : 0;
+    const parts = [text("slug") && `Draft: ${text("slug")}`, text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, tags && `Tags: ${tags}`, alts > 0 && `Alt text for ${alts} ${alts === 1 ? "image" : "images"}`];
+    return { title: "Change the title, summary, tags or alt text", detail: parts.filter(Boolean).join("\n") || undefined, allow: "Save the change", refuse: "Leave it" };
+  }
   if (call.tool === "docs.add_change_note" || call.tool === "docs.set_social" || call.tool === "reviews.create_link") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

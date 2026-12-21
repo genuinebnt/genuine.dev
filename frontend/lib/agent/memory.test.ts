@@ -55,6 +55,7 @@ describe("describeCall", () => {
   it("words a change note, a social card and a review link for the Allow card", () => {
     expect(describeCall({ id: "c11", tool: "docs.add_change_note", args: { slug: "wal", note: "Added checkpoints" } })).toMatchObject({ allow: "Add the note", detail: "Post: wal\nReaders will see: Added checkpoints" });
     expect(describeCall({ id: "c12", tool: "docs.set_social", args: { slug: "wal", layout: "quote", quote: "Log first" } })).toMatchObject({ allow: "Set the card", detail: "Post: wal\nLayout: quote\nQuote: Log first" });
+    expect(describeCall({ id: "c14", tool: "docs.set_metadata", args: { slug: "wal", title: "Write-ahead logging", tags: ["db", "logs"], alt_text: [{ src: "/u/a.png", alt: "A queue" }] } })).toMatchObject({ allow: "Save the change", detail: "Draft: wal\nTitle: Write-ahead logging\nTags: db, logs\nAlt text for 1 image" });
     expect(describeCall({ id: "c13", tool: "reviews.create_link", args: { slug: "wal", access: "read", expires: "1d" } })).toMatchObject({ allow: "Open the link", detail: "Draft: wal\nReviewers can: read\nOpen for: 1d" });
   });
 

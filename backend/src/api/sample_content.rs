@@ -52,7 +52,7 @@ async fn hide(state: &AppState) -> Result<(), ApiError> {
         .into_iter()
         .partition(|slug| removed.removed_slugs.contains(slug));
     featured_list.slugs = kept;
-    featured::store(&state.site_settings, &featured_list).await?;
+    featured::store(&state.site_settings, &featured_list, None).await?;
     let mut choice = seed_control::choice(&state.pool).await?;
     choice.featured_removed = gone;
     seed_control::record_choice(&state.pool, &choice).await?;
@@ -75,7 +75,7 @@ async fn show(state: &AppState) -> Result<(), ApiError> {
             featured_list = candidate;
         }
     }
-    featured::store(&state.site_settings, &featured_list).await?;
+    featured::store(&state.site_settings, &featured_list, None).await?;
     seed_control::record_choice(&state.pool, &choice).await?;
     Ok(())
 }

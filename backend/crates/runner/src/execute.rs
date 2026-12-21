@@ -79,7 +79,7 @@ struct Shared {
 impl Executor for DockerSandbox {
     async fn run(&self, request: RunRequest, events: mpsc::Sender<RunEvent>) {
         let language = request.language;
-        let image = language.image();
+        let image = language.image_for(request.task);
         if !Self::image_is_present(&image).await {
             tracing::error!(%image, "sandbox image is not on this host");
             let _ = events
@@ -97,6 +97,7 @@ impl Executor for DockerSandbox {
             &name,
             &self.limits,
             request.project.as_ref(),
+            request.task,
         );
         let mut child = match Command::new("docker")
             .args(&args)

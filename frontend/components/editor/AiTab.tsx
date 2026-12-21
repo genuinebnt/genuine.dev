@@ -1,16 +1,16 @@
 "use client";
 
-import RichAnswer from "../ai/RichAnswer";
+import Transcript from "../admin/assistant/Transcript";
 import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
-import { tabHref } from "../../lib/editor/openTabs";
 import { sectionAround } from "../../lib/editor/composeTargets";
 import { CHAT_PROMPTS, TOOLS } from "../../lib/editor/tools";
 import { continueWriting } from "./aiTasks";
 import { DefineCard } from "./DefineCard";
 import { ClaimsCard } from "./ClaimsCard";
+import { ContradictionsCard } from "./ContradictionsCard";
 import { LinksCard } from "./LinksCard";
 import { MetadataCard } from "./MetadataCard";
 import { PendingProposals } from "./PendingProposals";
@@ -27,6 +27,7 @@ type Card =
   | { kind: "review"; run: number }
   | { kind: "links"; run: number }
   | { kind: "claims"; run: number }
+  | { kind: "contradictions"; run: number }
   | { kind: "reader"; run: number; reader: ReviewReader }
   | { kind: "metadata"; run: number }
   | { kind: "report"; run: number }
@@ -46,7 +47,8 @@ function sectionAt(session: EditorSession): { from: number; to: number; heading:
  * board "✦ AI").
  */
 export function AiTab({ session, onAction, onPublish }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void }) {
-  const { editor, renderer, chat, chatBusy, sendChat, stats, aiModel } = session;
+  const { editor, renderer, assistant, sendChat, stats, aiModel } = session;
+  const { turns, busy: chatBusy, stop, decide } = assistant;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState("");
@@ -54,7 +56,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
 
   useEffect(() => {
     thread.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-  }, [chat.length, chatBusy, card]);
+  }, [turns.length, card]);
 
   const run = (task: () => Promise<void>) => {
     setBusy(true);
@@ -107,6 +109,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
     ...(Object.keys(READERS) as ReviewReader[]).map((reader) => ({ label: READERS[reader].chip, go: () => setCard({ kind: "reader", run: Date.now(), reader }), tone: "var(--vio)" })),
     { label: "Check claims", go: () => setCard({ kind: "claims", run: Date.now() }), tone: "var(--vio)", local: true },
+    { label: "Check against my other posts", go: () => setCard({ kind: "contradictions", run: Date.now() }), tone: "var(--vio)", local: true },
     { label: "Review before publish", go: () => setCard({ kind: "report", run: Date.now() }), tone: "var(--vio)", local: true },
   ];
 
@@ -123,20 +126,16 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
 
       <div className="chat" ref={thread}>
-        {chat.map((turn, index) => (
-          <div key={index} className={`k-msg ${turn.role}`}>
-            {turn.role === "ai" ? <RichAnswer text={turn.text} streaming={false} /> : turn.text}
-            {turn.sources && turn.sources.length > 0 && (
-              <div className="k-src">
-                {turn.sources.map((source) => (
-                  <a key={source.slug} href={tabHref(source.slug)}>
-                    {source.title}
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+        <Transcript
+          turns={turns}
+          onStop={stop}
+          onRetry={(prompt) => void sendChat(prompt)}
+          onDecide={decide}
+          onTryAgain={(turn, call) => {
+            decide(turn, call, false);
+            void sendChat("That is not quite right. Try again, differently.");
+          }}
+        />
 
         {card?.kind === "section" && (
           <div className="k-ai-card">
@@ -163,6 +162,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
         {card?.kind === "review" && <ReviewCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "claims" && <ClaimsCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "contradictions" && <ContradictionsCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "links" && <LinksCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "reader" && <ReviewCard key={card.run} session={session} reader={card.reader} onClose={() => setCard(null)} />}
 
@@ -171,7 +171,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {session.toolCard?.kind === "code-tool" && <CodeToolCard key={session.toolCard.run} session={session} tool={session.toolCard.tool} code={session.toolCard.code} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
 
-        {(chatBusy || busy) && (
+        {busy && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>
             <span className="k-typing">
               <i />
@@ -203,7 +203,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         </button>
       </div>
       <span className="cap">
-        Context: this draft · {stats.links} linked page{stats.links === 1 ? "" : "s"}
+        Context: this draft · {stats.links} linked page{stats.links === 1 ? "" : "s"} · shared with the Assistant
         {aiModel ? ` · ${aiModel}` : ""}
       </span>
     </div>

@@ -47,7 +47,7 @@
 .ag-cb .acts{display:flex;align-items:center;gap:4px;margin-top:-2px}
 .ag-cb .acts .k-btn{color:var(--dim)}
 .ag-cb .acts .ag-cnt{margin-inline-start:6px}
-.ag-cb .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite}
+.ag-cb .caret,.ag-tr .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite} /* motion: caret blink is a texture, not a response to input */
 .ag-cb .err{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--bad) 40%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--bad) 6%,var(--bg));font-size:13px;color:var(--mut)}
 .ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
 .ag-cb .cmp{padding:6px 0 14px}
@@ -169,13 +169,14 @@ main.page:has(.ag-page) { padding-block: 0; }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
 .ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
-.ag-dk-main .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
-.ag-dk-main .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
-.ag-dk-main .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
-.ag-dk-main .msg.ai .ag-ans { color: var(--fg); }
+:is(.ag-dk-main, .ag-tr) .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
+:is(.ag-dk-main, .ag-tr) .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
+:is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
+:is(.ag-dk-main, .ag-tr) .msg.ai .ag-ans { color: var(--fg); }
+.ag-tr { display: grid; gap: 12px; }
 .ag-dk-main .none { margin: 0; font: 400 13px/1.55 var(--sans); color: var(--mut); }
-.ag-dk-main .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
-.ag-dk-main .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
+:is(.ag-dk-main, .ag-tr) .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
+:is(.ag-dk-main, .ag-tr) .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
 .ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }
 .ag-dk-main .ag-cp .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ag-dk-main .ag-cp .chips .k-chip { cursor: pointer; background: none; }
@@ -347,7 +348,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .meta .tp{padding:1px 7px;border:1px solid var(--line2);border-radius:999px;font:600 10.5px var(--mono);color:var(--c)}
 .ag-prop .quote{margin:0;white-space:pre-line;padding:8px 10px;border-inline-start:2px solid var(--vio);background:var(--raise);border-start-end-radius:8px;border-end-end-radius:8px;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 
-@media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-tr .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
 
 /* What a run changed, with Undo and Redo (board 34). */
 .ag-hs{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}

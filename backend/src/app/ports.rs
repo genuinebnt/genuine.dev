@@ -4,6 +4,7 @@ use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use render::claims::Claim;
 use render::{CodeBlock, WikiLinkRef};
 
 use crate::domain::owner_alerts::OwnerAlerts;
@@ -235,6 +236,14 @@ pub struct Backlink {
 
 // ── What a render found: links and code ────────────────────────────────────────
 
+/// A claim stored in the index together with the published document it was made in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IndexedClaim {
+    pub slug: String,
+    pub title: String,
+    pub claim: Claim,
+}
+
 /// Persistence for what a render extracted to be queried later: the
 /// `[[wikilink]]` edges (backlinks, the graph) and the code blocks (code
 /// search), plus the reverse lookup a save needs to repair stale HTML.
@@ -257,6 +266,13 @@ pub trait DocumentIndexRepository {
         document_id: Uuid,
         blocks: &[CodeBlock],
     ) -> Result<(), AppError>;
+
+    /// Replaces every stored claim of `document_id` with `claims`.
+    async fn replace_claims(&self, document_id: Uuid, claims: &[Claim]) -> Result<(), AppError>;
+
+    /// The claims of every published document except `own_slug`, with the post each one is in: the corpus a draft
+    /// is compared with. Claims of drafts and scheduled documents are never returned.
+    async fn published_claims_except(&self, own_slug: &str) -> Result<Vec<IndexedClaim>, AppError>;
 
     /// Slugs of the documents that link to `to_slug`, published or not — the
     /// set whose cached `body_html` still renders that link as unresolved.
@@ -613,7 +629,17 @@ pub trait ReactionRepository {
 pub trait SiteSettingsRepository {
     /// Reads a settings blob, or `None` when the owner has never saved one.
     async fn get(&self, key: &str) -> Result<Option<JsonValue>, AppError>;
-    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError>;
+    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+        self.put_noted(key, value, None).await
+    }
+    /// `put` that also writes `note` (the assistant's journal row) in the same transaction, so the setting and the record of
+    /// it stand or fall together.
+    async fn put_noted(
+        &self,
+        key: &str,
+        value: &JsonValue,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError>;
     /// Removes a saved value, so the next read is the default again.
     async fn delete(&self, key: &str) -> Result<(), AppError>;
 }

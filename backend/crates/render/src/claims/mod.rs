@@ -5,6 +5,7 @@
 //! is published (the claim index), so both read the same claims. Whether a claim is *true* is never decided here:
 //! [`evidence`] only compares it with text it is given and shows the matching excerpt.
 
+pub mod compare;
 mod detect;
 pub mod evidence;
 mod prose;
@@ -27,6 +28,34 @@ pub enum ClaimKind {
     Quote,
     /// "Always", "never", "the fastest": a claim with no figure.
     Absolute,
+}
+
+impl ClaimKind {
+    /// The name stored in the claim index and sent over the API.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ClaimKind::Number => "number",
+            ClaimKind::Date => "date",
+            ClaimKind::Version => "version",
+            ClaimKind::Study => "study",
+            ClaimKind::Quote => "quote",
+            ClaimKind::Absolute => "absolute",
+        }
+    }
+
+    /// The inverse of [`ClaimKind::as_str`]; `None` for a name this build does not know.
+    pub fn from_name(name: &str) -> Option<Self> {
+        [
+            ClaimKind::Number,
+            ClaimKind::Date,
+            ClaimKind::Version,
+            ClaimKind::Study,
+            ClaimKind::Quote,
+            ClaimKind::Absolute,
+        ]
+        .into_iter()
+        .find(|kind| kind.as_str() == name)
+    }
 }
 
 /// One sentence that makes a claim.
@@ -140,6 +169,17 @@ pub fn extract(markdown: &str) -> Vec<Claim> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_kind_round_trips_through_its_stored_name() {
+        for name in ["number", "date", "version", "study", "quote", "absolute"] {
+            assert_eq!(
+                ClaimKind::from_name(name).map(ClaimKind::as_str),
+                Some(name)
+            );
+        }
+        assert_eq!(ClaimKind::from_name("rumour"), None);
+    }
 
     #[test]
     fn finds_claims_with_their_citations_and_skips_code() {

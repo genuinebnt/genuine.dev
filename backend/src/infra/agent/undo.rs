@@ -11,9 +11,9 @@ use super::admin_pack::AdminDispatch;
 use super::journal::{self, Entry};
 use super::{
     calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
-    media_pack, memory_pack, moderation_pack, notes_pack, notifications_pack, operations_pack,
-    redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack,
-    series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    media_pack, memory_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
+    operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
+    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 
 /// How taking a change back ended.
@@ -141,6 +141,7 @@ pub async fn undo(
         | drafts_pack::SPLIT => drafts_pack::reverse(dispatch, entry).await?,
         notes_pack::ADD => notes_pack::reverse(dispatch, entry).await?,
         social_pack::SET => social_pack::reverse(dispatch, entry, key).await?,
+        metadata_pack::SET => metadata_pack::reverse(dispatch, entry, key).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
         tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry).await?,
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
@@ -161,8 +162,8 @@ pub async fn undo(
         media_pack::DELETE => media_pack::reverse(dispatch, entry).await?,
         tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
         tool if operations_pack::owns(tool) => operations_pack::reverse(tool),
-        tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry).await?,
-        tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry).await?,
+        tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry, key).await?,
+        tool if settings_pack::owns(tool) => settings_pack::reverse(dispatch, entry, key).await?,
         other => Reversal::Refused(format!("`{other}` changes cannot be taken back yet")),
     };
     let target = match reversal {

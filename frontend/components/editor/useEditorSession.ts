@@ -20,6 +20,7 @@ import {
 } from "../../lib/admin/client";
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
+import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
@@ -32,7 +33,7 @@ import { useSavedElsewhere } from "./useSavedElsewhere";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
-import { askAssistant } from "../../lib/agent/ask";
+import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
@@ -97,9 +98,6 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
-/** One message in the AI tab's conversation. */
-export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
-
 /** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** The server ignores the document metadata for a plain-text task; the field is still required. */
 const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
@@ -146,9 +144,8 @@ export function useEditorSession(initial: EditDoc) {
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
-  const [chat, setChat] = useState<ChatTurn[]>([]);
-  const [chatBusy, setChatBusy] = useState(false);
-  const conversation = useRef<string | null>(null);
+  const [comparisons, setComparisons] = useState<Comparison[]>([]);
+  const assistant = useAssistantThread();
   const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const tab = initial.slug || NEW_DOCUMENT_TAB;
@@ -644,22 +641,14 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
-  /** Asks the AI tab's conversation; `shown` is what the thread shows for a long prompt. */
+  /**
+   * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
+   * the thread shows for a long prompt. The draft goes with the message and is never stored in the conversation.
+   */
+  const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    async (message: string, shown: string = message) => {
-      setChat((turns) => [...turns, { role: "me", text: shown }]);
-      setChatBusy(true);
-      try {
-        const answer = await askAssistant(message, { thread: conversation.current, context: draftAsContext(docContext()) });
-        conversation.current = answer.thread;
-        setChat((turns) => [...turns, { role: "ai", text: answer.text }]);
-      } catch (error) {
-        aiFailed(error);
-      } finally {
-        setChatBusy(false);
-      }
-    },
-    [docContext, aiFailed],
+    (message: string, shown: string = message) => sendAssistant(message, draftAsContext(docContext()), shown),
+    [docContext, sendAssistant],
   );
 
   // ── derived ──
@@ -702,11 +691,12 @@ export function useEditorSession(initial: EditDoc) {
             }),
             origin: window.location.origin,
             claimVerdicts,
+            comparisons,
             codeResults,
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, codeResults],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -756,6 +746,8 @@ export function useEditorSession(initial: EditDoc) {
     refreshDocs,
     claimVerdicts,
     setClaimVerdicts,
+    comparisons,
+    setComparisons,
     codeBlocks,
     series,
     topics,
@@ -794,8 +786,7 @@ export function useEditorSession(initial: EditDoc) {
     suggest,
     imageAssist,
     aiFailed,
-    chat,
-    chatBusy,
+    assistant,
     sendChat,
     dispatchSave,
     guard,

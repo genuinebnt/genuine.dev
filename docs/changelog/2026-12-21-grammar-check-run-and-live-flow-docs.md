@@ -1,0 +1,4 @@
+## grammar.check has a run through the real contracts; mock-vs-live is documented
+- `tests/assistant_grammar_check.rs` now drives a whole assistant run: the owner's real roster (`AgentDomains::owner_roster`), the real runtime and Postgres, with a scripted model that calls `grammar.check`. The issue reaches the model's next request and the run ends Done. It is a mocked model (no provider key here), so the §61 box is ticked with that said; `agent-testkit` becomes a dev-dependency of the app crate for it.
+- `docs/AI-LIVE-FLOWS.md` explains the two stand-ins used without a key (browser with the model route mocked, backend with a scripted model), what each proves and cannot, and lists the flows never run live.
+- `docs/INDEX.md` row for it updated; `docs/redesign/STATUS.md` gets a section for the editor assistant's tool results, voice and directive checks.

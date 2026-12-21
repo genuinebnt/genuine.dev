@@ -4,12 +4,13 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::SiteSettingsRepository;
+use crate::api::journal_note::{JournalNote, Noted};
+use crate::app::ports::{ChangeNote, SiteSettingsRepository};
 use crate::domain::FeaturedPosts;
 use crate::infra::cache::SharedSiteSettingsRepo;
 
@@ -34,11 +35,12 @@ pub(crate) async fn load(settings: &SharedSiteSettingsRepo) -> Result<FeaturedPo
 pub(crate) async fn store(
     settings: &SharedSiteSettingsRepo,
     posts: &FeaturedPosts,
+    note: Option<&ChangeNote>,
 ) -> Result<(), ApiError> {
     posts.validate()?;
     let value = serde_json::to_value(posts)
         .map_err(|_| ApiError::BadRequest("could not encode featured articles".to_owned()))?;
-    settings.put(KEY, &value).await?;
+    settings.put_noted(KEY, &value, note).await?;
     Ok(())
 }
 
@@ -50,7 +52,7 @@ pub(crate) async fn set_featured(
 ) -> Result<FeaturedPosts, ApiError> {
     let mut posts = load(settings).await?;
     posts.set_featured(slug, featured);
-    store(settings, &posts).await?;
+    store(settings, &posts, None).await?;
     Ok(posts)
 }
 
@@ -58,9 +60,14 @@ pub(crate) async fn set_featured(
 pub async fn put(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(posts): Json<FeaturedPosts>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: posts,
+        journal,
+    }): Json<Noted<FeaturedPosts>>,
 ) -> Result<StatusCode, ApiError> {
-    store(&settings, &posts).await?;
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
+    store(&settings, &posts, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

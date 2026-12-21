@@ -85,6 +85,18 @@ Total: 2231 deviations in dark across 38 boards (closest-element matching, 2026-
 - Feature work from the Extras line (what-changed, feeds, glossary, TIL, newsletter archive, EPUB/PDF,
   runnable code) is tracked in PROGRESS.md.
 
+## Editor assistant tools (2026-12-21)
+
+Built from `EditorAssist.dc.html` and checked by hand in a browser, not in the deviation numbers above (the cards
+only exist after a tool runs a model, which the harness does not do).
+
+| Part of the board | State |
+|---|---|
+| Tool results as cards in the AI tab (title lab, TL;DR, define, transition) | built |
+| Code tools: error decoder, complexity note, command and regex explainers, types to diagram, version stamp | built, mocked model only |
+| Checks: voice drift, whole-post style pass, "Fix N directives" with missing arguments | built; Checks layout matches the board's rows |
+| Settings > AI "Drift from my voice" switch and the voice sample | built; the sample is stored in the browser |
+
 ## Coverage
 
 See [COVERAGE.md](COVERAGE.md) for app surfaces without a board and board elements not built.

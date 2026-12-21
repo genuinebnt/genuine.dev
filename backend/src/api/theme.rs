@@ -3,10 +3,11 @@
 
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::SiteSettingsRepository;
 use crate::domain::{FontSettings, SiteLayout, SiteTheme};
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -44,12 +45,17 @@ pub async fn load(settings: &SharedSiteSettingsRepo) -> Result<SiteTheme, ApiErr
 pub async fn put(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(theme): Json<SiteTheme>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: theme,
+        journal,
+    }): Json<Noted<SiteTheme>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     theme.validate()?;
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
-    settings.put(KEY, &value).await?;
+    settings.put_noted(KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -74,12 +80,17 @@ pub async fn load_fonts(settings: &SharedSiteSettingsRepo) -> Result<FontSetting
 pub async fn put_fonts(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(fonts): Json<FontSettings>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: fonts,
+        journal,
+    }): Json<Noted<FontSettings>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     fonts.validate()?;
     let value = serde_json::to_value(&fonts)
         .map_err(|_| ApiError::BadRequest("could not encode font settings".to_owned()))?;
-    settings.put(FONTS_KEY, &value).await?;
+    settings.put_noted(FONTS_KEY, &value, note.as_ref()).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -104,11 +115,18 @@ pub async fn load_layout(settings: &SharedSiteSettingsRepo) -> Result<SiteLayout
 pub async fn put_layout(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
-    Json(layout): Json<SiteLayout>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: layout,
+        journal,
+    }): Json<Noted<SiteLayout>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     layout.validate()?;
     let value = serde_json::to_value(&layout)
         .map_err(|_| ApiError::BadRequest("could not encode layout".to_owned()))?;
-    settings.put(LAYOUT_KEY, &value).await?;
+    settings
+        .put_noted(LAYOUT_KEY, &value, note.as_ref())
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
