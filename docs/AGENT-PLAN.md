@@ -927,7 +927,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 
 - [ ] P1 **Directive registry** in `backend/crates/render` as data; renderer dispatch reads it; the existing `match` is deleted, not kept beside it
 - [ ] P1 Codec and diagnostics read the same registry (required args, allowed children, nesting depth)
-- [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-208: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
+- [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-210: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
 - [ ] P3 Slash menu generated from the registry (no hand-written list)
   - *2026-12-21 partial, not ticked (lane H):* the Insert and slash menus write the registry's examples and list any content directive without a drawn entry; icons and groups are still a hand list.
 - [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry
@@ -1047,7 +1047,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W16 Cleaner (quick-xml style parse, token mapping, semantic ids, targets list), sanitizer shared with W14
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
-- [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-208: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
+- [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
   - *2026-12-21 partial, not ticked (lane H, ADR-199):* `render::access` runs the SVG and motion rules (figure text, reduced-motion path, autoplay over 5 s, flashing over 3/s, colour literals, token contrast across all 14 themes) with every render; the Checks tab, composer card and layout cards read it. Alt text and heading order were already in the Checks. Left: the rules are not yet generated from the registry entries (`a11y` field), no axe pass (W20), no one-press fixes.
