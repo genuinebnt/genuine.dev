@@ -26,7 +26,7 @@ pub enum BriefKind {
 }
 
 impl BriefKind {
-    fn slug(self) -> &'static str {
+    fn label(self) -> &'static str {
         match self {
             Self::Tool => "tool",
             Self::WireField => "wire-field",
@@ -240,7 +240,7 @@ fn check_effect(effect: &str) -> BriefCheck {
 
 /// Renders a brief for hand-over. Only a ready brief should be prepared; the caller checks first.
 pub fn prepare(brief: &ChangeBrief) -> Prepared {
-    let kind = brief.kind.map_or("change", BriefKind::slug);
+    let kind = brief.kind.map_or("change", BriefKind::label);
     let name = brief.name.trim();
     let mut markdown = format!(
         "# Change brief: {kind} `{name}`\n\n**Purpose.** {}\n\n",
@@ -277,15 +277,15 @@ pub fn prepare(brief: &ChangeBrief) -> Prepared {
 }
 
 fn slugify(text: &str) -> String {
-    let mut slug = String::new();
+    let mut joined = String::new();
     for c in text.to_lowercase().chars() {
         if c.is_ascii_alphanumeric() {
-            slug.push(c);
-        } else if !slug.is_empty() && !slug.ends_with('-') {
-            slug.push('-');
+            joined.push(c);
+        } else if !joined.is_empty() && !joined.ends_with('-') {
+            joined.push('-');
         }
     }
-    slug.trim_end_matches('-').to_owned()
+    joined.trim_end_matches('-').to_owned()
 }
 
 #[cfg(test)]
