@@ -467,6 +467,27 @@
   {
     "output": "insert",
     "skill": {
+      "name": "state-matrix",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "state-matrix",
+    "label": "Missing states and edge cases",
+    "hint": "empty, loading, error, boundary, concurrent, offline, as a table",
+    "group": "Structure",
+    "places": [
+      "code",
+      "paragraph"
+    ],
+    "instruction": "List the states and edge cases this code or description does not yet handle or mention (empty, loading, error, boundary values, concurrent use, offline) as a :::matrix table with the columns State, What happens and What to show or do. Use only what the code or text makes possible; mark anything you are unsure of as a question. Answer with the matrix only.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
       "name": "complexity-note",
       "version": 1
     },

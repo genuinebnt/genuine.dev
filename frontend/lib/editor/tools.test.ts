@@ -94,7 +94,7 @@ describe("the /ai menu", () => {
   });
 
   it("lists a code block's tools in registry order, with the ones that need a selection left out", () => {
-    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "complexity-note", "types-diagram", "version-stamp", "write-before"]);
+    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "state-matrix", "complexity-note", "types-diagram", "version-stamp", "write-before"]);
   });
 });
 
