@@ -245,5 +245,32 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     const spread = Math.max(...lefts) - Math.min(...lefts);
     if (spread >= 1 && spread <= 3) add("misaligned", "warn", parent, `${children.length} stacked blocks start between ${Math.round(Math.min(...lefts))} and ${Math.round(Math.max(...lefts))}px: almost aligned`, { spread: Math.round(spread * 10) / 10 });
   }
+  // Rhythm: in a stack of rows, one gap far bigger than the others reads as a hole, and a box with a lot of empty floor
+  // below its content reads as unfinished. Both are warnings: a hero or a dialog can be airy on purpose.
+  const LOOSE_MIN_PX = 40;
+  const EMPTY_MIN_PX = 48;
+  for (const parent of parents) {
+    const rows = [...parent.children].filter((child) => visible(child) && !child.matches("script, style") && getComputedStyle(child).position === "static" && child.getBoundingClientRect().height > 8);
+    if (rows.length < 3) continue;
+    const boxes = rows.map((child) => child.getBoundingClientRect());
+    if (!boxes.every((box, index) => index === 0 || box.top >= boxes[index - 1].bottom - 1)) continue;
+    const gaps = boxes.slice(1).map((box, index) => Math.round(box.top - boxes[index].bottom));
+    const median = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+    gaps.forEach((gap, index) => {
+      if (gap > Math.max(LOOSE_MIN_PX, median * 4)) add("loose-gap", "warn", rows[index + 1], `${gap}px of empty space above this row; the other rows are ${median}px apart`, { gap, median });
+    });
+  }
+  for (const element of all) {
+    if (element.matches("html, body, main, script, style") || !visible(element) || element.closest("[aria-hidden=true], svg")) continue;
+    const style = getComputedStyle(element);
+    if (!hasSurface(style) || /(auto|scroll)/.test(style.overflowY) || style.position === "fixed") continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.height < 120 || rect.width > viewportWidth * 0.95) continue;
+    const kids = [...element.children].filter((child) => visible(child) && getComputedStyle(child).position === "static");
+    if (kids.length === 0) continue;
+    const contentBottom = Math.max(...kids.map((child) => child.getBoundingClientRect().bottom));
+    const empty = Math.round(rect.bottom - contentBottom - parseFloat(style.paddingBottom));
+    if (empty > Math.max(EMPTY_MIN_PX, rect.height * 0.4)) add("empty-band", "warn", element, `${empty}px of empty space at the bottom of a ${Math.round(rect.height)}px box`, { empty, height: Math.round(rect.height) });
+  }
   return findings;
 }
