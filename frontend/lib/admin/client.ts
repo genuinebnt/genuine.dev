@@ -774,6 +774,19 @@ export const adminDigestSettings = async (): Promise<DigestSettings> =>
 export const adminPutDigestSettings = async (settings: Pick<DigestSettings, "enabled" | "cadence">): Promise<DigestSettings> =>
   (await authed("/api/admin/newsletter/digest", { method: "PUT", body: JSON.stringify(settings) })).json();
 
+/** The note on the next digest: a subject that replaces the usual one and a few lines above the posts. Both may be empty. */
+export type DigestNote = {
+  subject: string;
+  intro: string;
+  /** ISO 8601, UTC: when the digest that carried this text went out; null while it is still waiting. */
+  sent_at: string | null;
+};
+
+export const adminDigestNote = async (): Promise<DigestNote> => (await authed("/api/admin/newsletter/digest/note")).json();
+
+export const adminPutDigestNote = async (note: Pick<DigestNote, "subject" | "intro">): Promise<DigestNote> =>
+  (await authed("/api/admin/newsletter/digest/note", { method: "PUT", body: JSON.stringify(note) })).json();
+
 /** The list at a glance: confirmed and unconfirmed addresses, and the last new-post email. */
 export type NewsletterStats = {
   confirmed: number;

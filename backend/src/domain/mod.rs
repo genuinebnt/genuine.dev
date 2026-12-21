@@ -87,7 +87,7 @@ pub use connect::{
 pub use content_planning::{
     Cadence, IdeaDraft, IdeaSuggestion, ReaderQuestion, cadence, idea_suggestions,
 };
-pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
+pub use digest::{DigestCadence, DigestNote, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
     Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
     metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,

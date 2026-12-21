@@ -7,7 +7,9 @@ use time::{Duration, Month, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::app::ports::SiteSettingsRepository;
-use crate::domain::{DigestCadence, DigestPost, DigestPreferences, DigestSettings, post_path};
+use crate::domain::{
+    DigestCadence, DigestNote, DigestPost, DigestPreferences, DigestSettings, post_path,
+};
 use crate::error::AppError;
 use crate::infra::email_templates::{AlsoNew, DigestItem, DigestMail};
 use crate::infra::outbox;
@@ -169,6 +171,7 @@ pub fn digests_for(
     posts: &[WindowPost],
     most_read: &[AlsoNew],
     subscribers: Vec<DigestSubscriber>,
+    note: Option<&DigestNote>,
 ) -> Vec<(DigestSubscriber, DigestMail)> {
     subscribers
         .into_iter()
@@ -196,6 +199,7 @@ pub fn digests_for(
                 items,
                 most_read: most_read.to_vec(),
                 topic: narrowed_to,
+                note: note.cloned(),
             };
             Some((subscriber, mail))
         })
@@ -225,6 +229,67 @@ fn month_abbreviation(month: Month) -> &'static str {
     }
 }
 
+/// The note on file and when it went out (`None` while it is still waiting for a digest).
+pub struct StoredNote {
+    pub note: DigestNote,
+    pub sent_at: Option<OffsetDateTime>,
+}
+
+pub async fn load_note(pool: &PgPool) -> Result<StoredNote, AppError> {
+    let row: Option<(String, String, Option<OffsetDateTime>)> =
+        sqlx::query_as("select subject, intro, sent_at from digest_note where only_row")
+            .fetch_optional(pool)
+            .await?;
+    Ok(match row {
+        Some((subject, intro, sent_at)) => StoredNote {
+            note: DigestNote { subject, intro },
+            sent_at,
+        },
+        None => StoredNote {
+            note: DigestNote::default(),
+            sent_at: None,
+        },
+    })
+}
+
+/// The note the next digest carries: written, not empty and not yet sent.
+pub async fn pending_note(pool: &PgPool) -> Result<Option<DigestNote>, AppError> {
+    let stored = load_note(pool).await?;
+    Ok((stored.sent_at.is_none() && !stored.note.is_empty()).then_some(stored.note))
+}
+
+/// Saves the note as the one for the next digest; new text is unsent even when the old text had gone out.
+pub async fn save_note(pool: &PgPool, note: &DigestNote) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into digest_note (only_row, subject, intro, sent_at, updated_at) \
+         values (true, $1, $2, null, now()) \
+         on conflict (only_row) do update \
+         set subject = excluded.subject, intro = excluded.intro, sent_at = null, updated_at = now()",
+    )
+    .bind(&note.subject)
+    .bind(&note.intro)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Marks the note that was queued as sent, in the transaction that queued it. Matching the text keeps a note the owner
+/// rewrote a moment ago from being marked sent when it did not go out.
+async fn mark_note_sent(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    note: &DigestNote,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update digest_note set sent_at = now() \
+         where only_row and sent_at is null and subject = $1 and intro = $2",
+    )
+    .bind(&note.subject)
+    .bind(&note.intro)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
 /// Queues the digest for the latest slot if it is due and hasn't gone out. Called on every worker
 /// tick; the slot's row in `digest_issues` is what makes that safe to repeat.
 pub async fn send_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError> {
@@ -247,6 +312,7 @@ pub async fn send_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError
 
     let window_start = settings.cadence.previous_slot(slot);
     let posts = posts_between(pool, window_start, slot).await?;
+    let note = pending_note(pool).await?;
     let queued = if posts.is_empty() {
         Vec::new()
     } else {
@@ -256,6 +322,7 @@ pub async fn send_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError
             &posts,
             &most_read(pool).await?,
             digest_subscribers(pool).await?,
+            note.as_ref(),
         )
     };
 
@@ -284,6 +351,9 @@ pub async fn send_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError
             json!({ "to": subscriber.email, "token": subscriber.token, "digest": mail }),
         )
         .await?;
+    }
+    if let Some(note) = note.as_ref().filter(|_| !queued.is_empty()) {
+        mark_note_sent(&mut tx, note).await?;
     }
     tx.commit().await?;
     tracing::info!(%slot, recipients = queued.len(), "queued the newsletter digest");
@@ -314,6 +384,7 @@ pub async fn preview_mail(
         items: posts.into_iter().map(|post| post.item).collect(),
         most_read: most_read(pool).await?,
         topic: None,
+        note: pending_note(pool).await?,
     }))
 }
 
@@ -381,6 +452,7 @@ mod tests {
             &posts,
             &[],
             vec![subscriber(Some(&["security"]))],
+            None,
         );
         assert!(sent.is_empty());
     }
@@ -394,11 +466,16 @@ mod tests {
             &posts,
             &[],
             vec![subscriber(Some(&["rust"]))],
+            Some(&DigestNote::parse("Subject", "").unwrap()),
         );
         let (_, mail) = &sent[0];
         assert_eq!(mail.items.len(), 1);
         assert_eq!(mail.items[0].title, "a");
         assert_eq!(mail.topic.as_deref(), Some("rust"));
+        assert_eq!(
+            mail.note.as_ref().map(|note| note.subject.as_str()),
+            Some("Subject")
+        );
     }
 
     #[test]
