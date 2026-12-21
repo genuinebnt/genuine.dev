@@ -140,13 +140,13 @@ main.page:has(.ag-page) { padding-block: 0; }
 .hd-ib.ag-ask.is-open { background: color-mix(in oklab, var(--vio) 14%, transparent); }
 .hd-ib.ag-jobs.is-open { box-shadow: 0 0 0 2px var(--fnc); }
 
-// The page makes room for the panel instead of sitting under it, where what is left (1020px) still holds the pages' wide layouts.
-// Their breakpoints follow the window, not the room left, so on a narrower window the panel lies over the page's edge with a shadow.
-// The header is fixed and stays the full width.
-@media (min-width: 1400px) {
+// The page makes room for the panel instead of sitting under it. Page layouts follow the room left (`@container room`, `.ly-page`'s
+// `page` container), so from 1200px what is left still lays itself out; on a narrower window the panel lies over the page's edge
+// with a shadow. The header is fixed and stays the full width.
+@media (min-width: 1200px) {
   html[data-ag-dock="open"] body { padding-inline-end: var(--ag-dock-w, 340px); }
 }
-@media (max-width: 1399px) {
+@media (max-width: 1199px) {
   .ag-dk { box-shadow: -18px 0 40px -24px var(--shadow); }
 }
 
