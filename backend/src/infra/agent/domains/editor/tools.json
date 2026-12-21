@@ -672,12 +672,33 @@
     "scope": "after"
   },
   {
+    "output": "panel",
+    "skill": {
+      "name": "title-lab",
+      "version": 1
+    },
+    "checks": [
+      "length"
+    ],
+    "cost": "cheap",
+    "id": "title-lab",
+    "label": "Title and hook lab",
+    "hint": "five titles and openings, lengths measured",
+    "group": "Structure",
+    "places": "document",
+    "instruction": "Suggest 5 titles and 5 opening sentences for this technical blog post. Each title is at most 60 characters, names what the reader gets, and is not clickbait. Each opening is one or two sentences, at most 155 characters, starts with the problem or the surprise, and does not repeat the title. Answer with exactly 5 lines that start \"TITLE: \" and then 5 lines that start \"OPENING: \", nothing else.",
+    "scope": "start",
+    "handler": "title-lab",
+    "chip": true
+  },
+  {
     "output": "insert",
     "skill": {
       "name": "tldr",
       "version": 1
     },
     "checks": [
+      "length",
       "renderer"
     ],
     "cost": "cheap",
@@ -687,6 +708,8 @@
     "group": "Structure",
     "places": "document",
     "instruction": "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.",
-    "scope": "start"
+    "scope": "start",
+    "handler": "tldr",
+    "chip": true
   }
 ]

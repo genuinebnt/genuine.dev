@@ -6,6 +6,7 @@
  * where its answer goes, the checks it passes first and what it costs. No React and no editor here, so the
  * choices are testable.
  */
+import { LAB_INSTRUCTION } from "./titleLab";
 
 /** The kind of place the caret or selection is in, which decides what the assistant offers. */
 export type CaretKind = "empty" | "paragraph" | "heading" | "code" | "list" | "table" | "directive" | "other";
@@ -50,7 +51,7 @@ export type CheckId =
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition";
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr";
 
 /** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
@@ -75,6 +76,8 @@ export type Tool = {
   checks: CheckId[];
   cost: Cost;
   handler?: ToolHandler;
+  /** Also a chip at the top of the AI tab, which reads its chips from here and keeps no list of its own. */
+  chip?: boolean;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
   strip?: boolean;
   /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
@@ -154,7 +157,8 @@ export const TOOLS: Tool[] = [
 
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 
-  tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start" }),
+  tool({ id: "title-lab", label: "Title and hook lab", hint: "five titles and openings, lengths measured", group: "Structure", places: "document", instruction: LAB_INSTRUCTION, scope: "start", output: "panel", checks: ["length"], handler: "title-lab", chip: true }),
+  tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start", checks: ["length", "renderer"], handler: "tldr", chip: true }),
 ];
 
 /** The tools that are the selection strip's and the tooltip's buttons, in order. */

@@ -73,7 +73,7 @@ export type Toast = {
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
-export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number });
+export type ToolCardState = { run: number } & ({ kind: "define"; term: string; after: number } | { kind: "title-lab" } | { kind: "tldr" });
 
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
