@@ -15,6 +15,7 @@ import { caretKind } from "../../lib/editor/composeTargets";
 import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
 import { toolById, toolsFor } from "../../lib/editor/tools";
 import { runTool } from "./runTool";
+import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
@@ -71,7 +72,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     selector: ({ editor: e }) => {
       if (!e) return null;
       const info = selectionInfo(e.state.doc, e.state.selection);
-      return info && { ...info, focused: e.isFocused, place: caretKind(e.state.doc, info.from) };
+      return info && { ...info, focused: e.isFocused, place: caretKind(e.state.doc, info.from), text: info.kind === "text" ? e.state.doc.textBetween(info.from, info.to, " ") : "" };
     },
   });
 
@@ -302,51 +303,59 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     </>
   );
 
+  // The chip waits while the bar is in use: a menu open, the focus inside it, or the author already past it.
+  const chip = <ProactiveChip session={session} column={column} selection={{ kind, from: range.from, to: range.to, text: selection.text }} ready={mode === "bar" && !pinned} />;
   const barStyle = { position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties;
   if (!INPUT_MODES.includes(mode) && kind !== "image" && kind !== "table" && kind !== "directive") {
     return (
-      <div ref={barRef} className="ag-sel" style={barStyle} onMouseDown={keepSelection} onKeyDown={onBarKey}>
-        <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" />
-        {subMenus}
-      </div>
+      <>
+        <div ref={barRef} className="ag-sel" style={barStyle} onMouseDown={keepSelection} onKeyDown={onBarKey}>
+          <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" />
+          {subMenus}
+        </div>
+        {chip}
+      </>
     );
   }
 
   return (
-    <div
-      ref={barRef}
-      className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
-      style={barStyle}
-      role="toolbar"
-      aria-label="Assistant actions for the selection"
-      onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
-      onKeyDown={onBarKey}
-    >
-      {INPUT_MODES.includes(mode) ? (
-        <>
-          <Spark />
-          <input {...fieldProps("chat")}
-            autoFocus
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
-            aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
-                event.preventDefault();
-                submit();
-              } else if (event.key === "Escape") {
-                event.preventDefault();
-                closeBar();
-              }
-            }}
-          />
-          <kbd>↵</kbd>
-          <kbd>esc</kbd>
-        </>
-      ) : (
-        <BlockActions session={session} kind={kind as "image" | "table" | "directive"} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
-      )}
-    </div>
+    <>
+      <div
+        ref={barRef}
+        className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
+        style={barStyle}
+        role="toolbar"
+        aria-label="Assistant actions for the selection"
+        onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
+        onKeyDown={onBarKey}
+      >
+        {INPUT_MODES.includes(mode) ? (
+          <>
+            <Spark />
+            <input {...fieldProps("chat")}
+              autoFocus
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
+              aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
+                  event.preventDefault();
+                  submit();
+                } else if (event.key === "Escape") {
+                  event.preventDefault();
+                  closeBar();
+                }
+              }}
+            />
+            <kbd>↵</kbd>
+            <kbd>esc</kbd>
+          </>
+        ) : (
+          <BlockActions session={session} kind={kind as "image" | "table" | "directive"} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
+        )}
+      </div>
+      {chip}
+    </>
   );
 }
