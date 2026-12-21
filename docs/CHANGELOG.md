@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Assistant inbox: an "out of date" mark (plan §21)
+- The Inbox asks each waiting change's tool whether it can still be made (the tool's own `preflight`, the check run before the Allow card). A change that cannot (the passage was edited since the assistant read it, the post is gone) is greyed, tagged "Out of date" with the reason, and offers only Discard; it is left out of the one-by-one deck. The jobs tray does not run the check (it is read every few seconds). Not built: items from background runs or Claude Desktop, "Stage in editor" for a published post.
+
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.

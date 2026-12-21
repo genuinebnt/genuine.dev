@@ -10,6 +10,8 @@ export type Waiting = {
   tool: string;
   args: Record<string, unknown>;
   asked_at: string;
+  /** Why the change can no longer be made (its passage was edited since, its post is gone); only Discard is left. */
+  out_of_date?: string;
 };
 
 export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {

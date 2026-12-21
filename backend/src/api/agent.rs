@@ -512,13 +512,16 @@ pub async fn inbox(
     State(pool): State<PgPool>,
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Waiting>>, ApiError> {
-    Ok(Json(waiting_for_owner(&pool, &state, &user).await?))
+    Ok(Json(waiting_for_owner(&pool, &state, &user, true).await?))
 }
 
+/// `check_current` asks each tool whether its change can still be made and marks the ones that cannot as out of date.
+/// The inbox page wants that; the jobs tray, which is read every few seconds, does not.
 async fn waiting_for_owner(
     pool: &PgPool,
     state: &AppState,
     user: &AuthUser,
+    check_current: bool,
 ) -> Result<Vec<Waiting>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     let cardless = ai_usage::load_features(pool).await.settings_without_card;
@@ -534,7 +537,11 @@ async fn waiting_for_owner(
         .filter(|tool| tool.descriptor().requires_owner || tool.descriptor().owner_when_tainted)
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
-    Ok(inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?)
+    let mut waiting = inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?;
+    if check_current {
+        inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
+    }
+    Ok(waiting)
 }
 
 /// One change waiting for the owner, with the conversation it came from so the tray can open it.
@@ -562,7 +569,7 @@ pub async fn jobs(
     State(state): State<AppState>,
 ) -> Result<Json<Jobs>, ApiError> {
     let running = jobs::running(&pool, hub.live()).await?;
-    let waiting = waiting_for_owner(&pool, &state, &user).await?;
+    let waiting = waiting_for_owner(&pool, &state, &user, false).await?;
     let runs: Vec<Uuid> = waiting.iter().map(|item| item.run).collect();
     let names = jobs::names(&pool, &runs).await?;
     let needs_you = waiting
