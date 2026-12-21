@@ -200,7 +200,7 @@ export default function Login() {
           </div>
           <div key={shakeKey} className={state.kind === "wrong" ? "lg-shake" : ""}>
             {/* Lets a password manager file the passphrase under this site: the account has no username to type. */}
-            <input type="text" name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" className="lg-user" />
+            <input {...fieldProps("name", { autoComplete: "username" })} type="text" name="username" tabIndex={-1} aria-hidden="true" className="lg-user" />
             <div className="k-fld">
               <label htmlFor="passphrase">Passphrase</label>
               <div className="lg-pw">

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>More components and states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#07080b}
+a{color:#f0a070}a:hover{color:#ffc29a}
+
+
+/* ---- board 38 ---- */
+.mx13-s{display:grid;gap:10px}
+.mx13-h{display:flex;align-items:baseline;gap:12px;font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.mx13-h span{margin-left:auto;letter-spacing:.04em;text-transform:none;font-weight:500}
+.mx13-pn{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:14px 16px;display:grid;gap:10px}
+.mx13-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mx13-c{border:1px solid var(--line2);border-radius:14px;background:var(--bg);padding:13px 15px 12px;display:grid;gap:6px;align-content:start}
+.mx13-k{display:flex;align-items:center;gap:7px;font:600 10.5px/14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.mx13-k i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc))}
+.mx13-k em{margin-left:auto;font-style:normal;letter-spacing:.04em;text-transform:none;font-weight:600}
+.mx13-c.warn{--c:#e8a23a}.mx13-c.act{--c:#e5604d}.mx13-c.note{--c:var(--acc)}
+.mx13-c b{font:700 15px/1.35 var(--sans);color:var(--fg)}
+.mx13-w{font:500 11.5px/16px var(--mono);color:var(--dim)}
+.mx13-a{display:flex;align-items:center;gap:12px;font:700 12px/16px var(--mono);color:var(--acc)}
+.mx13-a span{font-weight:500;color:var(--dim)}
+.mx13-a span:first-of-type{margin-left:auto}
+.mx13-f{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;font:500 11px/16px var(--mono);color:var(--mut)}
+.mx13-f b{font:600 11px var(--mono);color:var(--fg)}
+.mx13-f code{font:500 10.5px var(--mono-code,var(--mono));color:var(--dim)}
+.mx13-t{width:100%;border-collapse:collapse;font:500 12px var(--sans);color:var(--mut)}
+.mx13-t th{text-align:left;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 8px;border-bottom:1px solid var(--line2)}
+.mx13-t td{padding:7px 8px;border-bottom:1px solid var(--line2)}
+.mx13-t td:first-child{color:var(--fg);font-weight:600}
+.mx13-sw{display:inline-block;width:26px;height:15px;border-radius:8px;background:var(--acc);position:relative;vertical-align:middle}
+.mx13-sw:after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:var(--on-acc)}
+.mx13-sw.off{background:var(--line)}.mx13-sw.off:after{right:auto;left:2px;background:var(--bg)}
+.mx13-none{font:400 13.5px/20px var(--sans);color:var(--mut)}
+.mx13-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mx13-rules div{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font:400 12.5px/1.5 var(--sans);color:var(--mut)}
+.mx13-rules b{display:block;font:700 12px var(--mono);color:var(--fg);margin-bottom:3px}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1320px;box-sizing:border-box">
+  <h1>38 · Agent insights (AGENT-PLAN §38), first build: the Articles slot and the engine's quiet rules</h1>
+  <p class="mx-note">The owner asked for agent insights in the slot the publishing heat map held on Articles. They are admin data (§38.6), so the owner sees these; a reader without an account keeps the reading insights already there. Facts come from SQL and Rust, words from a template, and the model may only reword them when every number and name it uses is in the facts. At most three show; each has a reason (Why) and a next step; nothing is applied by itself.</p>
+  <div class="fx t-dark" style="background:none">
+    <div class="mx13-s">
+      <div class="mx13-h">A · The Articles slot, owner view<span>surface "articles", top three by value × confidence × freshness</span></div>
+      <div class="mx13-pn">
+        <div class="mx13-h">Insights<span>updated 6 min ago · Refresh</span></div>
+        <div class="mx13-g">
+          <div class="mx13-c warn"><span class="mx13-k"><i></i>Stale draft<em>new</em></span><b>“Raft leader election” has sat 41 days</b><span class="mx13-w">Last edited 41 days ago · 1,820 words · 3 readers asked about Raft</span><span class="mx13-a">Open the draft →<span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+          <div class="mx13-c note"><span class="mx13-k"><i></i>Missing cover<em>new</em></span><b>4 published posts have no cover</b><span class="mx13-w">Newest: “Consistent hashing without the magic” · 4 of 25 posts</span><span class="mx13-a">Propose covers →<span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+          <div class="mx13-c act"><span class="mx13-k"><i></i>Backup<em>new</em></span><b>No backup for 9 days</b><span class="mx13-w">Last run 12 Dec 03:10 · policy is daily</span><span class="mx13-a">Open Backup →<span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">B · Why (flip, M280)<span>the numbers behind the headline and the query that produced each</span></div>
+      <div class="mx13-pn"><div class="mx13-g">
+        <div class="mx13-c warn"><span class="mx13-k"><i></i>Stale draft<em>Why</em></span><b>“Raft leader election” has sat 41 days</b>
+          <div class="mx13-f"><b>days since update = 41</b><code>now() − documents.updated_at</code><b>words = 1,820</b><code>documents.body word count</code><b>status = draft</b><code>documents.status</code></div>
+          <span class="mx13-a">Open the draft →<span>Back</span></span></div>
+        <div class="mx13-c note"><span class="mx13-k"><i></i>Publishing gap<em>new</em></span><b>No post for 17 days</b><span class="mx13-w">Median gap 6 days over the last 10 posts · last post 4 Dec</span><span class="mx13-a">Plan a post →<span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+        <div class="mx13-c note"><span class="mx13-k"><i></i>AI spend<em>seen</em></span><b>$3.10 of the $5 cap, on track for $4.60</b><span class="mx13-w">12 days in · forecast is spend ÷ days × 30</span><span class="mx13-a">Open AI settings →<span>Why</span><span>Snooze</span><span>Dismiss</span></span></div>
+      </div></div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">C · States<span>AI off, not enough data, nothing to say</span></div>
+      <div class="mx13-pn"><div class="mx13-g">
+        <div class="mx13-c note"><span class="mx13-k"><i></i>Templates<em>AI off</em></span><b>Every detector has a fixed sentence</b><span class="mx13-w">With no model key the cards read exactly as drawn above and cost nothing.</span></div>
+        <div class="mx13-c"><span class="mx13-k"><i></i>Publishing gap<em>needs data</em></span><b>Not enough data yet</b><span class="mx13-w">Needs at least 5 published posts for a baseline; you have 3.</span></div>
+        <div class="mx13-c"><span class="mx13-none">Nothing to point out. Everything checked looks fine.</span><span class="mx13-w">8 checks ran 6 min ago</span></div>
+      </div></div>
+    </div>
+    <div class="mx13-s" style="margin-top:22px">
+      <div class="mx13-h">D · Quiet by design<span>Settings → Insights (API first, screen later)</span></div>
+      <div class="mx13-pn">
+        <table class="mx13-t"><tr><th>Check</th><th>Looks at</th><th>Acts on</th><th>Acted on (30 d)</th><th>On</th></tr>
+        <tr><td>Stale draft</td><td>draft not edited for 28 days</td><td>Open the draft</td><td>3 of 4</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>Missing summary</td><td>published, no summary</td><td>Open the post</td><td>1 of 6</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>Missing cover</td><td>published, no chosen cover</td><td>Open the post</td><td>0 of 3</td><td><span class="mx13-sw off"></span></td></tr>
+        <tr><td>Missing alt text</td><td>images without alt in published posts</td><td>Open the post</td><td>2 of 2</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>Orphan post</td><td>no other post links to it</td><td>Open the post</td><td>—</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>Publishing gap</td><td>days since the last post vs the usual gap</td><td>Calendar</td><td>—</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>Backup age</td><td>days since the last good backup</td><td>Backup</td><td>1 of 1</td><td><span class="mx13-sw"></span></td></tr>
+        <tr><td>AI spend</td><td>month to date against the cap</td><td>AI settings</td><td>—</td><td><span class="mx13-sw"></span></td></tr></table>
+        <div class="mx13-rules">
+          <div><b>At most three</b>Ranked by value × confidence × freshness. Never while typing.</div>
+          <div><b>Dismiss remembers</b>The same finding stays hidden while it keeps being true. Once it clears and later returns, it is a new card.</div>
+          <div><b>Demotion prompt</b>A check acted on under 10% of the time over 30 days is offered for switching off.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1822}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

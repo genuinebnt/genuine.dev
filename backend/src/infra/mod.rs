@@ -39,6 +39,7 @@ pub mod health;
 mod host_proc;
 pub mod ideas;
 pub mod images;
+pub mod insights;
 pub mod linkcheck;
 pub mod links;
 pub mod login_guard;

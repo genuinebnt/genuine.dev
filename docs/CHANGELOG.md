@@ -4,6 +4,27 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh lane F, part 19: passkeys (board 31: M256 with M207; ADR-182)
+
+- Settings → Your account: "Add a passkey" (asks for the passphrase, then the device's own prompt), the list of passkeys with when each was added and last used, and Remove.
+- Sign-in: "Use a passkey" under the passphrase button on browsers that support it; failures count against the same lock-out. The form also carries a hidden username field so a password manager files the passphrase under this site.
+- Backend: a pure WebAuthn verifier (ES256, one relying party, attestation none) with nine tests, a `passkeys` table (migration 0098) and `/auth/passkey*` and `/admin/passkeys*` routes, all classified for the assistant as not its to call.
+
+## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
+- **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
+- Ask ✦ opens the reading companion with the passage already picked (`OPEN_COMPANION_EVENT`, `ReadingTools`); it is hidden while AI is off and disabled with its reason while answers are paused.
+- Order and overflow are `lib/selectionMenu.ts` (`arrangeActions`, tested): the same order wherever the menu is used, and an action a surface lacks closes the gap. On a touch screen the menu sits under the selection past the system handles (the native callout sits above), and its buttons are 44px tall.
+- Deviation: the editor's selection bar is lane D's AI composing bar (Ask first, rewrites, Make block, Tools) and has no highlight, note, quote or link, so it is unchanged; it already puts Ask first. The component takes any subset in the shared order for when it adopts it.
+- Tile spec M346 passes (Ask lit is the hover state; the accent is the post's topic colour, not the board's orange).
+
+## 2026-12-21 — Agent insights on the Articles page (AGENT-PLAN §38, ADR-178)
+- New crate `agent-insights`: the detector trait, finding lifecycle (new, seen, snoozed, dismissed, done), ranking by value × confidence × freshness, per-detector switches and acted-on rate, and a verifier that refuses wording whose numbers or “quoted titles” are not in the facts. It knows nothing about posts.
+- Migration 0097 adds `insights`, `insight_events` and `insight_prefs` (additive). A finding is one row named by detector + subject, so the same finding updates in place, a dismissal is remembered while it stays true, and a snooze ends at its date.
+- Eight detectors in `infra/insights/pack.rs`, each a pure function over one prepared input with a fixed sentence (works with the assistant off): stale draft, missing summary, missing cover (only when most posts have one), missing alt text, orphan post, publishing gap (needs five posts, lowers confidence on short history), backup age, AI spend against the cap.
+- Owner-only routes: `GET /admin/insights`, `POST /admin/insights/refresh`, `POST /admin/insights/{key}/state` (snoozed, dismissed, acted), `GET /admin/insights/prefs`, `PUT /admin/insights/prefs/{detector}`. An hourly worker keeps the rows current.
+- Optional wording by the model behind `AiFeature::Brief`, after each run, for the three top cards only; kept when the verifier passes, and a 429 on the free key is waited out (20, 45, 70 s) instead of failing.
+- Articles: the Insights panel shows the owner's cards (severity colour, state, Why with each fact and the query behind it, Snooze, Dismiss, Refresh, "Not enough data yet", "Nothing to point out"). Visitors keep the reading insights from their own history. Board `Refresh38-Insights.dc.html` draws it.
+- Home: removed a leftover `max-width: 1100px` rule that restyled the series cards (M350 says cards follow their container); `containerCards.test.ts` passes again.
 ## 2026-12-21 — The session never eats a draft (board 33 M355; ADR-176)
 - `POST /auth/renew`: a still-valid token for a fresh one (an ended or signed-out-everywhere token is refused as before). The token comment no longer says there is no refresh flow.
 - The editor warns five minutes ahead ("Signed in for 5 more minutes · Stay signed in", which renews), and when the session ends, or a save is answered 401, a "Sign in again" dialog opens over the editor with "Your draft is kept: N words, saved HH:MM". Nothing navigates; autosave pauses; after sign-in the refused save is retried.

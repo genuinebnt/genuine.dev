@@ -898,6 +898,45 @@ export const TILES = [
     maxPixelRatio: 0.15, // the same accent tints the marked row
   },
   {
+    id: "M346",
+    name: "One selection menu: Highlight, Note, Ask, Quote and the overflow",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M346')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".sel-menu",
+      setup: async (page) => {
+        // Ask shows only when the companion is on; the board draws it, so the app is asked with it on.
+        await page.route("**/api/agent/guest/status", (route) => route.fulfill({ json: { state: "ready" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".px-body p", { timeout: 60_000 });
+        await page.waitForTimeout(900);
+        await page.evaluate(() => {
+          const paragraph = [...document.querySelectorAll(".px-body p")].find((candidate) => (candidate.textContent ?? "").length > 120);
+          if (!paragraph) return;
+          paragraph.scrollIntoView({ block: "center" });
+          const text = paragraph.firstChild?.nodeType === 3 ? paragraph.firstChild : paragraph.querySelector("*")?.firstChild;
+          if (!text) return;
+          const range = document.createRange();
+          range.setStart(text, 2);
+          range.setEnd(text, Math.min(40, (text.textContent ?? "").length));
+          const selection = getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          document.querySelector(".px-body")?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        });
+        await page.waitForSelector(".sel-menu", { timeout: 10_000 });
+        // The board draws Ask lit, which is the app's hover state.
+        await page.locator(".sel-menu button", { hasText: "Ask" }).hover();
+        await page.waitForTimeout(500);
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with toolbar roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the lit row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.2,
+  },
+  {
     id: "M356",
     name: "Editor: edited on another device, with Compare, Take theirs and Keep mine",
     board: REFRESH33,

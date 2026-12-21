@@ -25,6 +25,7 @@ mod guestbook;
 mod health;
 mod ideas;
 mod import;
+mod insights;
 mod library;
 mod navigation;
 mod newsletter;
@@ -321,6 +322,11 @@ fn api_routes() -> Router<AppState> {
             get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/library/views/remove", post(saved_views::remove))
+        .route("/admin/insights", get(insights::list))
+        .route("/admin/insights/refresh", post(insights::refresh))
+        .route("/admin/insights/prefs", get(insights::prefs))
+        .route("/admin/insights/prefs/{detector}", put(insights::set_pref))
+        .route("/admin/insights/{key}/state", post(insights::change_state))
         .route("/admin/suggestions", get(suggestions::list))
         .route("/admin/pins", get(pins::list).post(pins::create))
         .route("/admin/pins/{id}", delete(pins::remove))
