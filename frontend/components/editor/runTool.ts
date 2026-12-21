@@ -4,7 +4,7 @@ import { transitionInstruction, transitionPlan } from "../../lib/editor/sections
 import type { Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
 import { runClarityPass, runConsistency, runStylePass } from "./passTools";
-import type { EditorSession } from "./useEditorSession";
+import type { CodeContext, EditorSession } from "./useEditorSession";
 import type { ComposeTarget, Verify } from "./useComposer";
 
 /** Where `tool`'s answer goes for the editor's current selection, by the scope the tool declares. */
@@ -47,6 +47,19 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
 
 type Range = { from: number; to: number };
 
+/** The code block holding `range`, with the selected text when something inside it is selected and the whole block otherwise. */
+function codeContextAt(session: EditorSession, { from, to }: Range): CodeContext | null {
+  const { editor } = session;
+  if (!editor) return null;
+  const { doc } = editor.state;
+  const block = blockRangeAt(doc, from);
+  const node = block && doc.nodeAt(block.from);
+  if (!block || node?.type.name !== "codeBlock") return null;
+  const selected = to > from ? doc.textBetween(from, Math.min(to, block.to - 1), "\n") : "";
+  const language = typeof node.attrs.language === "string" && node.attrs.language ? node.attrs.language : null;
+  return { source: selected.trim() ? selected : node.textContent, language, block, after: block.to };
+}
+
 /**
  * Prose about code claims things about the code; every quote in it must be in the code block it is about (W13). Other
  * tools have no such promise to keep.
@@ -87,6 +100,21 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
     case "tldr":
       session.showToolCard({ kind: tool.handler });
       return true;
+    case "types-diagram":
+    case "version-stamp":
+    case "command":
+    case "regex":
+    case "complexity":
+    case "error-decoder": {
+      // The error decoder reads the whole block: a selection there is the code, never the error.
+      const code = codeContextAt(session, { from, to: tool.handler === "error-decoder" ? from : to });
+      if (!code) {
+        session.notify({ icon: "</>", tone: "var(--warn)", text: "Put the caret in a code block", detail: `${tool.label} reads the code under it` });
+        return true;
+      }
+      session.showToolCard({ kind: "code-tool", tool: tool.handler, code });
+      return true;
+    }
     case "visual":
       session.visual.open({ whole: tool.places === "document" });
       return true;

@@ -64,6 +64,8 @@ pub struct LookupAnswer {
     pub url: Option<String>,
     /// A package's one-line description.
     pub note: String,
+    /// The newest stable release of a crate or npm package; `None` for anything else.
+    pub version: Option<String>,
 }
 
 impl LookupAnswer {
@@ -75,6 +77,7 @@ impl LookupAnswer {
             author: String::new(),
             url: None,
             note: String::new(),
+            version: None,
         }
     }
 }
@@ -86,6 +89,7 @@ struct Details {
     author: String,
     url: Option<String>,
     note: String,
+    version: Option<String>,
 }
 
 enum Asked {
@@ -177,6 +181,7 @@ impl ReferenceLookup {
                 author: details.author,
                 url: details.url,
                 note: details.note,
+                version: details.version,
             },
             Asked::Details(None) => LookupAnswer::without_details(key, LookupStatus::NotFound),
             Asked::Blocked => LookupAnswer::without_details(key, LookupStatus::Blocked),
@@ -244,6 +249,7 @@ impl ReferenceLookup {
                 author: candidate.author,
                 url: Some(candidate.url),
                 note: String::new(),
+                version: None,
             })
         })
         .await
@@ -542,6 +548,7 @@ fn arxiv_entries(feed: &str) -> Vec<Details> {
                 author,
                 url: arxiv_abstract_url(address.trim()),
                 note: String::new(),
+                version: None,
             })
         })
         .collect()
@@ -622,6 +629,7 @@ fn crossref_details(json: &Value, doi: &str) -> Option<Details> {
         author: authors_line(surnames),
         url: Some(format!("https://doi.org/{doi}")),
         note: String::new(),
+        version: None,
     })
 }
 
@@ -640,6 +648,12 @@ fn crate_details(json: &Value, name: &str) -> Option<Details> {
                 .and_then(Value::as_str)
                 .unwrap_or(""),
         ),
+        // A crate with only pre-releases has no stable version; its newest one is the honest answer then.
+        version: ["max_stable_version", "max_version"]
+            .iter()
+            .filter_map(|key| info.get(*key).and_then(Value::as_str))
+            .find(|version| !version.is_empty())
+            .map(str::to_owned),
     })
 }
 
@@ -654,6 +668,10 @@ fn npm_details(json: &Value, name: &str) -> Option<Details> {
                 .and_then(Value::as_str)
                 .unwrap_or(""),
         ),
+        version: json
+            .get("version")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     })
 }
 
@@ -684,6 +702,7 @@ fn page_details(html: &str) -> Option<Details> {
             .unwrap_or_default(),
         url: None,
         note: String::new(),
+        version: None,
     })
 }
 
@@ -843,6 +862,29 @@ mod tests {
         assert_eq!(
             details.url.as_deref(),
             Some("https://crates.io/crates/crossbeam-epoch")
+        );
+    }
+
+    #[test]
+    fn a_crate_reports_its_newest_stable_release_and_falls_back_to_the_newest() {
+        let stable = json!({"crate": {"name": "tokio", "max_stable_version": "1.44.2", "max_version": "1.45.0-rc.1"}});
+        assert_eq!(
+            crate_details(&stable, "tokio").unwrap().version.as_deref(),
+            Some("1.44.2")
+        );
+        let prerelease = json!({"crate": {"name": "x", "max_stable_version": null, "max_version": "0.1.0-alpha"}});
+        assert_eq!(
+            crate_details(&prerelease, "x").unwrap().version.as_deref(),
+            Some("0.1.0-alpha")
+        );
+    }
+
+    #[test]
+    fn an_npm_package_reports_the_version_of_its_latest_release() {
+        let json = json!({"name": "left-pad", "version": "1.3.0", "description": "pads"});
+        assert_eq!(
+            npm_details(&json, "left-pad").unwrap().version.as_deref(),
+            Some("1.3.0")
         );
     }
 

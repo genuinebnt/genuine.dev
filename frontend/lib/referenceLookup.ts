@@ -25,6 +25,8 @@ export interface LookupAnswer {
   author: string;
   url: string | null;
   note: string;
+  /** The newest stable release of a crate or npm package; `null` for anything else. */
+  version: string | null;
 }
 
 /** Most items one request may carry (the server refuses more). */

@@ -56,7 +56,7 @@ export function FoundReferences({
         const answers = await adminLookupReferences(batch);
         patch(keys, (key) => answers.find((answer) => answer.key === key));
       } catch {
-        patch(keys, (key) => ({ key, status: "unavailable", title: "", author: "", url: null, note: "" }));
+        patch(keys, (key) => ({ key, status: "unavailable", title: "", author: "", url: null, note: "", version: null }));
       }
     }
   }

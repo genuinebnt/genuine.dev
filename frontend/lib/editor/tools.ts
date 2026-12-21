@@ -45,13 +45,18 @@ export type CheckId =
   /** Names and versions come from the package lookup. */
   | "package-info"
   /** The code runner re-runs the block when one is set up. */
-  | "runner";
+  | "runner"
+  /** Code the answer quotes is copied from the selection; a quote that is not there is flagged (W13). */
+  | "quoted";
 
 /**
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass";
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "visual" | "visual-pass" | CodeHandler;
+
+/** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
+export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
 
 /** `local` runs in the browser and never waits; `cheap` is one small model call; `model` is a larger or repeated one. */
 export type Cost = "local" | "cheap" | "model";
@@ -140,12 +145,15 @@ export const TOOLS: Tool[] = [
   tool({ id: "draft-under", label: "Draft the section", hint: "", group: "Write", places: ["heading"], instruction: "Draft the section under this heading, matching the draft's voice and depth.", scope: "after" }),
   tool({ id: "transition", label: "Transition", hint: "the bridge between two selected sections", group: "Clarity", places: ["heading", "paragraph"], instruction: "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.", scope: "after", handler: "transition" }),
 
-  tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after" }),
+  tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after", checks: ["renderer", "quoted"] }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
   tool({ id: "code-variants", label: "Show two variants in tabs", hint: "block", group: "Code", places: ["code"], instruction: "Show this code as two variants (for example two approaches or two languages) in a :::tabs block, with a one-line explanation in each tab.", scope: "block" }),
-  tool({ id: "complexity-note", label: "Add a complexity note", hint: "time and space, marked as an estimate", group: "Code", places: ["code"], instruction: "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.", scope: "after" }),
-  tool({ id: "command-explainer", label: "Explain the command", hint: "flag by flag", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.", scope: "after" }),
-  tool({ id: "regex-explainer", label: "Explain the regular expression", hint: "part by part", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.", scope: "after" }),
+  tool({ id: "complexity-note", label: "Add a complexity note", hint: "time and space, marked as an estimate", group: "Code", places: ["code"], instruction: "Write a short note after this code block with its time and space complexity, and say plainly that it is an estimate, not a measurement.", scope: "after", handler: "complexity", checks: ["quoted"] }),
+  tool({ id: "command-explainer", label: "Explain the command", hint: "flag by flag", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected shell command flag by flag in a short list after the block, using only flags that appear in the selection. If the selection is not a shell command, say so in one sentence.", scope: "after", handler: "command", checks: ["quoted"] }),
+  tool({ id: "regex-explainer", label: "Explain the regular expression", hint: "part by part", group: "Code", places: ["code"], needsSelection: true, instruction: "Explain the selected regular expression part by part in a short list after the block, with two example strings it matches and one it does not. If the selection is not a regular expression, say so in one sentence.", scope: "after", handler: "regex", checks: ["regex-run", "quoted"] }),
+  tool({ id: "types-diagram", label: "Types to diagram", hint: "Rust structs and enums as a class diagram, parsed", group: "Code", places: ["code"], instruction: "Draw the Rust structs and enums in this code block as a :::mermaid class diagram: one class per type with its fields, an enumeration for each enum, and an arrow wherever a field names another type in the block. Use only types the block declares. Answer with the diagram only.", scope: "after", handler: "types-diagram", cost: "local", checks: ["parse", "mermaid-lint"] }),
+  tool({ id: "version-stamp", label: "Version stamp", hint: "Tested with the packages this code imports", group: "Code", places: ["code"], instruction: "Write one line after this code block, \"Tested with\" followed by each package the code imports and the version only where the code or the draft states it. Name no version you cannot see.", scope: "after", handler: "version-stamp", cost: "local", checks: ["package-info"] }),
+  tool({ id: "error-decoder", label: "Error decoder", hint: "what an error means and the fix as a diff", group: "Code", places: ["code"], instruction: "The selection is a compiler or runtime error message. Explain it in two to four plain sentences: what it says, what usually causes it and what to change. If the selection is code and not an error, say that an error message is needed.", scope: "after", output: "panel", handler: "error-decoder", checks: ["quoted"] }),
   WRITE_BEFORE,
 
   tool({ id: "list-steps", label: "Turn it into numbered steps", hint: "", group: "Structure", places: ["list"], instruction: "Turn this list into a numbered procedure, one clear step each, keeping every item.", keepsWords: true, scope: "block" }),
