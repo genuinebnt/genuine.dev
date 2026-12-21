@@ -9,6 +9,7 @@
  */
 
 import type { Node } from "@tiptap/pm/model";
+import registry from "./directives.generated.json";
 
 export type BlockDescription = {
   /** The short code the outline and find results lead with, e.g. `H2`, `CO`, `</>`. */
@@ -128,6 +129,13 @@ export function parseLineRanges(spec: string): Set<number> {
   return lines;
 }
 
+/** The registry's example for a directive: the text the Insert and slash menus write, so no menu keeps a copy of its own. */
+export function directiveExample(name: string): string {
+  const entry = registry.directives.find((directive) => directive.name === name);
+  if (!entry) throw new Error(`directive "${name}" is not in the registry`);
+  return entry.example;
+}
+
 export type InsertGroup = "Text" | "Blocks" | "Diagrams" | "Structure" | "Data" | "Media";
 
 export type InsertItem = {
@@ -150,32 +158,32 @@ export type InsertItem = {
 };
 
 /** The board's Insert menu: every genuine.dev template, grouped. */
-export const INSERT_ITEMS: InsertItem[] = [
+const MENU_ITEMS: InsertItem[] = [
   // Text
   {
     id: "callout", label: "Callout", hint: "warning, info, tip, success, danger, note", keywords: "warn note tip alert",
     icon: "!", tone: "var(--warn)", group: "Text",
-    insert: { kind: "markdown", source: ':::callout warn "Heads up"\nSomething worth flagging.\n:::' },
+    insert: { kind: "markdown", source: directiveExample("callout") },
   },
   {
     id: "aside", label: "Character aside", hint: "avatar, name, a line in your voice", keywords: "voice character",
     icon: "gb", tone: "var(--vio)", group: "Text",
-    insert: { kind: "markdown", source: ':::aside 🦀 "Ferris"\nA personal note, in a character\'s voice.\n:::' },
+    insert: { kind: "markdown", source: directiveExample("aside") },
   },
   {
     id: "quote", label: "Pull quote", hint: "a quote with its source", keywords: "citation",
     icon: '"', group: "Text",
-    insert: { kind: "markdown", source: ':::quote "Ada Lovelace — Notes, 1843"\nThe Analytical Engine weaves algebraic patterns.\n:::' },
+    insert: { kind: "markdown", source: directiveExample("quote") },
   },
   {
     id: "details", label: "Details / spoiler", hint: "collapsed until the reader opens it", keywords: "toggle spoiler collapse",
     icon: "▸", group: "Text",
-    insert: { kind: "markdown", source: ':::details "Show the solution"\nThe hidden content goes here.\n:::' },
+    insert: { kind: "markdown", source: directiveExample("details") },
   },
   {
     id: "section", label: "Section label", hint: "a small label over a section", keywords: "eyebrow",
     icon: "§", group: "Text",
-    insert: { kind: "markdown", source: ":::section system architecture\n:::" },
+    insert: { kind: "markdown", source: directiveExample("section") },
   },
   // Diagrams
   {
@@ -183,8 +191,7 @@ export const INSERT_ITEMS: InsertItem[] = [
     icon: "◇", tone: "var(--fnc)", group: "Diagrams",
     insert: {
       kind: "markdown",
-      source:
-        ':::diagram\n<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg">\n  <rect x="20" y="40" width="120" height="40" rx="6" fill="var(--acc-bg)" stroke="var(--acc)"/>\n  <text x="80" y="65" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">source</text>\n  <line x1="140" y1="60" x2="178" y2="60" stroke="var(--dim)" stroke-width="1.5"/>\n  <rect x="180" y="40" width="120" height="40" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)"/>\n  <text x="240" y="65" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12">output</text>\n</svg>\n:::',
+      source: directiveExample("diagram"),
     },
   },
   {
@@ -192,63 +199,62 @@ export const INSERT_ITEMS: InsertItem[] = [
     icon: "▶", tone: "var(--vio)", group: "Diagrams",
     insert: {
       kind: "markdown",
-      source:
-        ':::diagram-sequence\n:::step "Step 1"\n<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg">\n  <rect x="20" y="40" width="120" height="40" rx="6" fill="var(--acc-bg)" stroke="var(--acc)"/>\n</svg>\n:::\n:::step "Step 2"\n<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg">\n  <rect x="20" y="40" width="120" height="40" rx="6" fill="var(--acc-bg)" stroke="var(--acc)"/>\n  <rect x="180" y="40" width="120" height="40" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)"/>\n</svg>\n:::\n:::',
+      source: directiveExample("diagram-sequence"),
     },
   },
   {
     id: "mermaid", label: "Mermaid diagram", hint: "graphs and flows from text", keywords: "graph flowchart",
     icon: "⟶", tone: "var(--grn)", group: "Diagrams",
-    insert: { kind: "markdown", source: ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::" },
+    insert: { kind: "markdown", source: directiveExample("mermaid") },
   },
   // Structure
   {
     id: "timeline", label: "Timeline", hint: "dated entries", keywords: "calendar dates history years",
     icon: "◷", tone: "var(--acc)", group: "Structure",
-    insert: { kind: "markdown", source: ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::" },
+    insert: { kind: "markdown", source: directiveExample("timeline") },
   },
   {
     id: "tabs", label: "Concept tabs", hint: "one concept per tab", keywords: "tabs",
     icon: "⊟", group: "Structure",
-    insert: { kind: "markdown", source: ':::tabs\n:::tab "Tab label"\n:::concept micro "Concept name"\nThe explanation.\n:::\n:::\n:::' },
+    insert: { kind: "markdown", source: directiveExample("tabs") },
   },
   {
     id: "accordion", label: "Build accordion", hint: "phases with their decisions", keywords: "phases decisions",
     icon: "≡", group: "Structure",
-    insert: { kind: "markdown", source: ':::accordion 1 "Phase title" "subtitle"\n:::decision "Decision"\nThe reasoning.\n:::\n:::' },
+    insert: { kind: "markdown", source: directiveExample("accordion") },
   },
   {
     id: "signals", label: "Design signals", hint: "decisions and why", keywords: "decisions",
     icon: "◈", group: "Structure",
-    insert: { kind: "markdown", source: ':::signals\n:::signal "Decision"\nWhy it was made.\n:::\n:::' },
+    insert: { kind: "markdown", source: directiveExample("signals") },
   },
   {
     id: "meta-pills", label: "Meta pills", hint: "label and value pills", keywords: "facts",
     icon: "◦", group: "Structure",
-    insert: { kind: "markdown", source: ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::" },
+    insert: { kind: "markdown", source: directiveExample("meta-pills") },
   },
   // Data
   {
     id: "matrix", label: "Communication matrix", hint: "who talks to whom", keywords: "table protocol",
     icon: "▦", group: "Data",
-    insert: { kind: "markdown", source: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::" },
+    insert: { kind: "markdown", source: directiveExample("matrix") },
   },
   {
     id: "grid", label: "Coverage grid", hint: "components and what they do", keywords: "grid",
     icon: "▣", group: "Data",
-    insert: { kind: "markdown", source: ':::grid\n:::gitem "Component"\nWhat it does.\n:::\n:::' },
+    insert: { kind: "markdown", source: directiveExample("grid") },
   },
   {
     id: "stack", label: "Tech stack grid", hint: "tools and their jobs", keywords: "stack tools",
     icon: "⚙", group: "Data",
-    insert: { kind: "markdown", source: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::" },
+    insert: { kind: "markdown", source: directiveExample("stack") },
   },
   {
     id: "cards", label: "Service cards", hint: "one card per service", keywords: "services",
     icon: "▤", group: "Data",
     insert: {
       kind: "markdown",
-      source: ':::cards\n:::card gateway "service-name" "owns: responsibility"\n- pattern\nA sentence describing the service.\n:::\n:::',
+      source: directiveExample("cards"),
     },
   },
   // Media
@@ -256,7 +262,7 @@ export const INSERT_ITEMS: InsertItem[] = [
   {
     id: "equation", label: "Equation", hint: "display maths", keywords: "math latex katex",
     icon: "∑", group: "Media",
-    insert: { kind: "markdown", source: ":::math\ne^{i\\pi} + 1 = 0\n:::" },
+    insert: { kind: "markdown", source: directiveExample("math") },
   },
   {
     id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
@@ -268,6 +274,32 @@ export const INSERT_ITEMS: InsertItem[] = [
     icon: "{ }", tone: "var(--vio)", group: "Media",
     insert: { kind: "codebase" },
   },
+];
+
+/** The menu's name for a registry directive that has no hand-drawn entry above: "icon-cards" reads "Icon cards". */
+function titleOf(name: string): string {
+  const words = name.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * Every item the Insert and slash menus offer. The entries above give the directives we drew an icon and a group; a content
+ * directive added to the registry with no entry there still appears, from its own summary and example, so the menu can never
+ * miss a block the site has.
+ */
+export const INSERT_ITEMS: InsertItem[] = [
+  ...MENU_ITEMS,
+  ...registry.directives
+    .filter((entry) => entry.content && !MENU_ITEMS.some((item) => item.insert.kind === "markdown" && item.insert.source === entry.example))
+    .map((entry): InsertItem => ({
+      id: entry.name,
+      label: titleOf(entry.name),
+      hint: entry.summary,
+      keywords: entry.whenToUse,
+      icon: "▤",
+      group: "Structure",
+      insert: { kind: "markdown", source: entry.example },
+    })),
 ];
 
 /** Plain Markdown blocks the slash menu also offers. */

@@ -1,0 +1,500 @@
+{
+  "directives": [
+    {
+      "a11y": "The title says what the box is for.",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": {
+            "choice": [
+              "note",
+              "info",
+              "tip",
+              "warn",
+              "danger",
+              "success"
+            ]
+          },
+          "name": "tone",
+          "required": false
+        },
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
+      "fallback": "callout",
+      "name": "callout",
+      "since": 1,
+      "summary": "A highlighted box with a title, tinted by a tone.",
+      "syntax": "`:::callout [tone] \"Title\"`, tone is one of note, info, tip, warn, danger, success (default warn). Body is Markdown.",
+      "whenToUse": "A warning, tip or aside the reader must not miss. Not for ordinary emphasis."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "word",
+          "name": "emoji",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "name",
+          "required": true
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
+      "fallback": "aside",
+      "name": "aside",
+      "since": 1,
+      "summary": "A short note in a character's voice, with an emoji avatar.",
+      "syntax": "`:::aside <emoji> \"Name\"`. Body is Markdown.",
+      "whenToUse": "A personal aside or joke that would break the flow of the paragraph."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "attribution",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
+      "fallback": "quote",
+      "name": "quote",
+      "since": 1,
+      "summary": "A pull quote with an attribution.",
+      "syntax": "`:::quote \"Author — Source, year\"`. Body is the quoted text (Markdown).",
+      "whenToUse": "A real quotation worth setting apart, with its source."
+    },
+    {
+      "a11y": "The summary line is the control's name.",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "summary",
+          "required": true
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
+      "fallback": "details",
+      "name": "details",
+      "since": 1,
+      "summary": "A section collapsed until the reader opens it.",
+      "syntax": "`:::details \"Summary line\"`. Body is Markdown.",
+      "whenToUse": "A solution, spoiler or long aside the reader can skip."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::section system architecture\n:::",
+      "fallback": "label",
+      "name": "section",
+      "since": 1,
+      "summary": "A small label above a group of blocks.",
+      "syntax": "`:::section label text` (no quotes), then a closing `:::` on the next line. No body.",
+      "whenToUse": "Naming a run of blocks without making it a heading."
+    },
+    {
+      "a11y": "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
+      "aliases": [
+        "svg"
+      ],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "caption",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+      "fallback": "figure",
+      "name": "diagram",
+      "since": 1,
+      "summary": "A hand-drawn inline SVG in the site's colours.",
+      "syntax": "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
+      "whenToUse": "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid."
+    },
+    {
+      "a11y": "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
+      "aliases": [],
+      "animates": true,
+      "args": [
+        {
+          "kind": {
+            "flag": "wide"
+          },
+          "name": "wide",
+          "required": false
+        }
+      ],
+      "children": [
+        "step"
+      ],
+      "content": true,
+      "example": ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
+      "fallback": "steps",
+      "name": "diagram-sequence",
+      "since": 1,
+      "summary": "A diagram the reader steps through (Back, Next, Play).",
+      "syntax": "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step.",
+      "whenToUse": "A process that is clearer one stage at a time: an algorithm, a request path, a state change."
+    },
+    {
+      "a11y": "Add a sentence before it that says what the diagram shows.",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
+      "fallback": {
+        "fence": "mermaid"
+      },
+      "name": "mermaid",
+      "since": 1,
+      "summary": "A graph, flowchart or sequence diagram written as Mermaid text.",
+      "syntax": "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
+      "whenToUse": "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::math\ne^{i\\pi} + 1 = 0\n:::",
+      "fallback": {
+        "fence": "latex"
+      },
+      "name": "math",
+      "since": 1,
+      "summary": "A display equation in LaTeX.",
+      "syntax": "`:::math`, body is LaTeX without `$` delimiters.",
+      "whenToUse": "A formula that deserves its own line."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
+      "fallback": "list",
+      "name": "timeline",
+      "since": 1,
+      "summary": "Dated entries down a vertical line, newest first.",
+      "syntax": "`:::timeline`, one entry per line: `YEAR Title — description` (an em dash). Richer form with pipes: `YEAR | Title | Description | icon | current`. The first entry is marked current unless another line says `current`. Icons: see icon-cards.",
+      "whenToUse": "A history, release notes or a project's milestones."
+    },
+    {
+      "a11y": "Every tab needs a label.",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "tab",
+        "concept"
+      ],
+      "content": true,
+      "example": ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
+      "fallback": "headings",
+      "name": "tabs",
+      "since": 1,
+      "summary": "Tabs, each holding concept cards.",
+      "syntax": "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
+      "whenToUse": "Alternatives of the same thing (per language, per approach) or a concept split into facets."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "number",
+          "name": "phase",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "subtitle",
+          "required": false
+        },
+        {
+          "kind": {
+            "choice": [
+              "blue",
+              "teal",
+              "green",
+              "purple",
+              "amber",
+              "pink"
+            ]
+          },
+          "name": "colour",
+          "required": false
+        },
+        {
+          "kind": {
+            "flag": "open"
+          },
+          "name": "open",
+          "required": false
+        }
+      ],
+      "children": [
+        "decision"
+      ],
+      "content": true,
+      "example": ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
+      "fallback": "headings",
+      "name": "accordion",
+      "since": 1,
+      "summary": "A numbered phase that opens to its decisions.",
+      "syntax": "`:::accordion N \"Phase title\" \"subtitle\" [color] [open]` (N is a number; `open` starts it expanded) containing `:::decision Title` children (title is bare text, no quotes). Decision body is plain text.",
+      "whenToUse": "A build or migration in phases, each with the decisions and reasons behind it."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "signal"
+      ],
+      "content": true,
+      "example": ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
+      "fallback": "headings",
+      "name": "signals",
+      "since": 1,
+      "summary": "A grid of design decisions with the reason for each.",
+      "syntax": "`:::signals` containing `:::signal Title` children (title is bare text, no quotes). Signal body is plain text.",
+      "whenToUse": "Several decisions that each deserve a title and one or two sentences of why."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "gitem"
+      ],
+      "content": true,
+      "example": ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
+      "fallback": "headings",
+      "name": "grid",
+      "since": 1,
+      "summary": "A coverage grid of short item and description pairs.",
+      "syntax": "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
+      "whenToUse": "Components or services and what each does, in a line or two each."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "card"
+      ],
+      "content": true,
+      "example": ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
+      "fallback": "headings",
+      "name": "cards",
+      "since": 1,
+      "summary": "A grid of cards, one per service or bounded context.",
+      "syntax": "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
+      "whenToUse": "Parts of a system with an owner, a responsibility and a few tags."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
+      "fallback": "table",
+      "name": "matrix",
+      "since": 1,
+      "summary": "A comparison or communication table.",
+      "syntax": "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
+      "whenToUse": "Options against criteria, or who talks to whom, as a table with a framed look."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
+      "fallback": "list",
+      "name": "stack",
+      "since": 1,
+      "summary": "A grid of tools and the job each does.",
+      "syntax": "`:::stack`, one `name | role` per line.",
+      "whenToUse": "The crates, libraries or services a project uses."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
+      "fallback": "list",
+      "name": "meta-pills",
+      "since": 1,
+      "summary": "Small label and value pills.",
+      "syntax": "`:::meta-pills`, one `Label | Value` per line.",
+      "whenToUse": "A few facts at a glance (language, status, version)."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": {
+            "flag": "accent"
+          },
+          "name": "accent",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
+      "fallback": "list",
+      "name": "icon-cards",
+      "since": 1,
+      "summary": "A stack of cards, each with an icon, a title and a description.",
+      "syntax": "`:::icon-cards [accent]`, one `icon | Title | Description` per line. Icon is one of home, work, layers, book, shield, terminal, flag, star, chip, network, clock. `accent` tints the icons.",
+      "whenToUse": "A short list of equal-weight items that each deserve an icon (principles, areas, links)."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::eyebrow currently\n:::",
+      "fallback": "drop",
+      "name": "eyebrow",
+      "since": 1,
+      "summary": "A small uppercase line above a heading.",
+      "syntax": "`:::eyebrow text`, then a closing `:::`. No body.",
+      "whenToUse": "Page-level framing on built pages."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::uses-section Languages\nRust | Systems and services | daily\n:::",
+      "fallback": "headings",
+      "name": "uses-section",
+      "since": 1,
+      "summary": "A gear list group for the /uses page.",
+      "syntax": "`:::uses-section [colour] Title`, one `Name | Description | tag` per line.",
+      "whenToUse": "Only on the /uses page."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
+      "fallback": "body",
+      "name": "now-status",
+      "since": 1,
+      "summary": "Two-up status cards for /now.",
+      "syntax": "`:::now-status`, one `label | value | sub | purple|warn|acc` per line.",
+      "whenToUse": "Only on the /now page."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::now-progress\nAssistant | 40 | acc\n:::",
+      "fallback": "body",
+      "name": "now-progress",
+      "since": 1,
+      "summary": "Roadmap progress bars for /now.",
+      "syntax": "`:::now-progress`, an optional first line `# title`, then `label | percent | acc|blue|purple|warn` per line.",
+      "whenToUse": "Only on the /now page."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::now-chips\n*Rust\nWASM\n:::",
+      "fallback": "list",
+      "name": "now-chips",
+      "since": 1,
+      "summary": "A row of pills for /now.",
+      "syntax": "`:::now-chips`, one pill per line; a leading `*` styles it with the accent.",
+      "whenToUse": "Only on the /now page."
+    },
+    {
+      "a11y": "",
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": false,
+      "example": ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
+      "fallback": "list",
+      "name": "now-reading",
+      "since": 1,
+      "summary": "Book rows for /now.",
+      "syntax": "`:::now-reading`, one `color | title | author | progress` per line.",
+      "whenToUse": "Only on the /now page."
+    }
+  ]
+}

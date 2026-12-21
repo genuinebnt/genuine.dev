@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Directive registry: fallbacks, typed arguments, manifest, block schema, describe_directive (AGENT-PLAN §34.0, W19, W9 part, lane H)
+- Each `render::catalogue` entry now carries `since`, `fallback`, typed `args` (word, number, quoted, choice, flag; required or not), an `a11y` note and `animates`. New `catalogue::manifest` writes them all to `frontend/lib/editor/directives.generated.json`; a test fails when it is stale (`UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`).
+- `render::fallback::plain_markdown` writes every directive as plain Markdown with no `:::` left: a callout as a labelled quote, tabs as sequential headings, a figure as one italic line from its caption, `<title>` and `<desc>`, mermaid and math as fences, line lists as bullets, a matrix as its table. Exposed to the editor as the WASM `plain_markdown`. Feeds and the `.md` export now use it (the owner's rule: sane defaults, so no site markup or raw `:::` reaches a reader): RSS, Atom and JSON Feed carry the plain fallback rendered to HTML for a post that uses blocks (a post with none keeps its stored HTML), and `/writing/<slug>.md` and "Copy post as Markdown" give the plain text. Before, feeds embedded the site's block markup without its CSS and the `.md` kept the `:::` source.
+- `catalogue::block_schema` is a JSON Schema `oneOf` with one case per content directive and exactly its arguments; `block_markdown` turns a schema-valid `{directive, args, body}` into the block and refuses an invented argument, a value outside a choice or a block that does not close. Not yet wired to a model route.
+- Assistant tool `editor.describe_directive` (read): the registry's entry for one block, or the list of names for an unknown one.
+- The Insert and slash menus take their text from the registry's examples (the hand-copied sources are gone; the cards example had drifted) and list any content directive with no drawn entry (Icon cards was missing).
+## 2026-12-21 — Workflows: steps, triggers, dry run and starters (plan §45; ADR-206, migration 0108)
 ## 2026-12-21 — Extra models: other providers and tiers beside the main one (plan §69, ADR-209)
 - `GET`/`PUT /admin/ai/models` keep a list of extra models (provider, tier, key, optional name; Anthropic needs no name). They become routes next to `balanced` and `fast`, plus a `deep` route; each tier route has the main model behind it, a model named directly has none. Their keys are scrubbed from tool results. With none set nothing changes. New plan section §69 for the panel and swarm size.
 

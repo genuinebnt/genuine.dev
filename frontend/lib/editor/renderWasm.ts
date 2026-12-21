@@ -102,6 +102,8 @@ export type Renderer = {
   mendDirectives(markdown: string, line?: number): MendedDirectives;
   /** The accessibility and motion problems in `markdown`; with `before`, only the ones it adds to that text. */
   accessIssues(markdown: string, before?: string): AccessIssue[];
+  /** The text with every `:::` block written as plain Markdown (a callout as a labelled quote, tabs as headings), for feeds, print and cross-posts. */
+  plainMarkdown(markdown: string): string;
   /** The pages `[[wikilinks]]` resolve to, until set again. */
   setLinkTargets(targets: LinkTarget[]): void;
   /** A `:::codebase` block's Markdown → its project, or `null` when the text holds none. `problems`
@@ -124,9 +126,10 @@ type Exports = {
   codebase_write(ptr: number, len: number, capacity: number): void;
   mend_directives(ptr: number, len: number, capacity: number): void;
   access_issues(ptr: number, len: number, capacity: number): void;
+  plain_markdown(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -166,6 +169,7 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       if (reply === "") throw new Error("The renderer couldn't read the text to audit it.");
       return JSON.parse(reply) as AccessIssue[];
     },
+    plainMarkdown: (markdown) => call("plain_markdown", markdown),
     setLinkTargets: (targets) => void call("set_link_targets", JSON.stringify(targets)),
     parseCodebase: (source) => JSON.parse(call("codebase_parse", source)) as ParsedCodebaseWire | null,
     writeCodebase: (project) => {
