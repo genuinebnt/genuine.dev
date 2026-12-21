@@ -67,7 +67,6 @@ pub struct SiteReading {
     pub line_spacing: LineSpacing,
     pub footnotes: FootnotePlacement,
     pub code_lines: CodeChoice,
-    pub code_wrap: CodeChoice,
     pub motion: MotionLevel,
     pub moments: Moments,
     /// Single-key shortcuts (`/`, `g h` and the like) for readers who are not signed in. Some people type into the page.
@@ -86,7 +85,6 @@ impl Default for SiteReading {
             line_spacing: LineSpacing::Default,
             footnotes: FootnotePlacement::Side,
             code_lines: CodeChoice::Auto,
-            code_wrap: CodeChoice::Auto,
             motion: MotionLevel::Full,
             moments: Moments {
                 finish: true,

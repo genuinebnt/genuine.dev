@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Reader: code never wraps, and the next-part bar steps aside while reading
+- Code lines no longer wrap anywhere: a long line scrolls sideways inside its block (the owner: no fitting, no option to fit). The "Wrap" button in every code block's header, the reader's `codeWrap` preference, the Settings → Reading "Wrap code lines" row and the site default `code_wrap` (a field of the `site_reading` settings blob, so no migration; an old blob's extra key is ignored) are removed, with the phone's wrapped-by-default rule. The block's rows are one grid column as wide as the longest line, so a highlighted or added line's band reaches the end when scrolled. An author's own per-block "Wrap long lines" in the editor stays.
+- The phone's "Next · Part n of N" bar (`.pbar`) floated over the text and sat on callouts and headings. It now leaves the way the header does once you scroll down (`html[data-chrome="away"]`) and returns on the way up.
+
 ## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
