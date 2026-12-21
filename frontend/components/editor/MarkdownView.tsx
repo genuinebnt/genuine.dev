@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { highlightMarkdown, lineAndColumn, offsetOfLine } from "../../lib/editor/markdownLines";
 import type { EditorSession } from "./useEditorSession";
@@ -75,10 +76,9 @@ export function MarkdownView({
             </span>
           </div>
         ))}
-        <textarea
+        <textarea {...areaProps("code")}
           ref={area}
           aria-label="Markdown"
-          spellCheck={false}
           value={text}
           onChange={(event) => {
             editMarkdown(event.target.value);

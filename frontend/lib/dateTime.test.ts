@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinLocalInput, parseTime, shiftDate, shiftMonth, splitLocalInput, stepTime } from "./dateTime";
+import { chipLabel, joinLocalInput, parseTime, shiftDate, shiftMonth, splitLocalInput, stepTime } from "./dateTime";
 
 describe("parseTime", () => {
   it("pads and accepts a colon-less form", () => {
@@ -38,5 +38,22 @@ describe("local value", () => {
   it("splits a value and ignores a malformed one", () => {
     expect(splitLocalInput("2026-11-02T14:30")).toEqual({ date: "2026-11-02", time: "14:30" });
     expect(splitLocalInput("nonsense")).toEqual({ date: "", time: "" });
+  });
+});
+
+describe("chipLabel", () => {
+  const now = new Date(2026, 11, 21);
+
+  it("writes the weekday, day, month and time as the chip shows them", () => {
+    expect(chipLabel("2026-12-22T09:00", now)).toBe("Tue 22 Dec · 09:00");
+  });
+
+  it("adds the year only when it is not this one, and drops the time for a date alone", () => {
+    expect(chipLabel("2027-01-05T18:30", now)).toBe("Tue 5 Jan 2027 · 18:30");
+    expect(chipLabel("2026-12-22", now)).toBe("Tue 22 Dec");
+  });
+
+  it("is empty when there is no date", () => {
+    expect(chipLabel("", now)).toBe("");
   });
 });

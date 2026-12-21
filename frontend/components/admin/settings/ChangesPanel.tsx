@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type CSSProperties } from "react";
 import { adminPutAiFeatures, type AiFeaturesView } from "../../../lib/admin/client";
 import {
@@ -58,10 +59,9 @@ export function ChangesPanel({
         help={keep === null ? undefined : "Older changes can no longer be taken back; the line stays as a summary."}
         error={keep === null ? `Enter a whole number from ${MIN_JOURNAL_KEEP_DAYS} to ${MAX_JOURNAL_KEEP_DAYS}.` : null}
       >
-        <input
+        <input {...fieldProps("number")}
           id="journal-days-input"
           className={`k-inp mono num${keep === null ? " err" : ""}`}
-          inputMode="numeric"
           value={days}
           onChange={(e) => setDays(e.target.value)}
           onBlur={commitDays}
@@ -75,10 +75,9 @@ export function ChangesPanel({
         help={perDay === null ? undefined : "Settings, dictionary words, saved views, scheduled times and notification states. The assistant stops here and says so. Taking a change back never counts."}
         error={perDay === null ? `Enter a whole number from 1 to ${MAX_SETTING_CHANGES_PER_DAY}.` : null}
       >
-        <input
+        <input {...fieldProps("number")}
           id="setting-daily-input"
           className={`k-inp mono num${perDay === null ? " err" : ""}`}
-          inputMode="numeric"
           value={daily}
           onChange={(e) => setDaily(e.target.value)}
           onBlur={commitDaily}

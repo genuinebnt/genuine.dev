@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
 import { adminAddChange, adminChanges, adminRemoveChange } from "../../lib/admin/client";
 import type { ChangeEntry } from "../../lib/changes";
@@ -51,7 +52,7 @@ export function ReaderNotes({ slug }: { slug: string }) {
           void add();
         }}
       >
-        <input className="k-inp" value={draft} maxLength={280} placeholder="What changed, in a line" aria-label="What changed" onChange={(e) => setDraft(e.target.value)} />
+        <input {...fieldProps("text")} className="k-inp" value={draft} maxLength={280} placeholder="What changed, in a line" aria-label="What changed" onChange={(e) => setDraft(e.target.value)} />
         <button className="k-btn xs" type="submit" disabled={!draft.trim()}>
           Add
         </button>

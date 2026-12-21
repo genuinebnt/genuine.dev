@@ -177,6 +177,18 @@ async function uploadCover(page) {
   await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
+/** Gives the open editor a token that ends `inMs` from now (the page only reads its `exp`), so the session strip or sheet shows. */
+function endSessionIn(inMs) {
+  return async (page) => {
+    await editorReady(page);
+    await page.evaluate((ms) => {
+      const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
+      localStorage.setItem("folio_token", `${encode({ alg: "HS256" })}.${encode({ sub: "parity", exp: Math.floor((Date.now() + ms) / 1000) })}.x`);
+      window.dispatchEvent(new Event("auth-change"));
+    }, inMs);
+  };
+}
+
 const REFRESH30 = "Refresh30-Editor-panels";
 const EDITOR_DESKTOP = { width: 1440, height: 900 };
 const editorReady = async (page) => page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
@@ -757,6 +769,39 @@ export const TILES = [
     text: "ignore",
   },
   {
+    id: "M358-refused",
+    name: "Optimistic actions: the row an item gets when the server refuses",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M358')) .mx8-row:nth-of-type(2)",
+    viewport: DESKTOP,
+    // The board draws "Try again" as a span; the app's is a button.
+    board_setup: async (page) => {
+      await page.evaluate(() => {
+        const tile = [...document.querySelectorAll(".mx3-t")].find((candidate) => candidate.offsetParent !== null && candidate.querySelector(".tag")?.textContent?.includes("M358"));
+        const row = tile.querySelectorAll(".mx8-row")[1];
+        const retry = row.querySelectorAll(":scope > span")[1];
+        const button = document.createElement("button"); button.setAttribute("style", retry.getAttribute("style") ?? ""); button.textContent = retry.textContent; retry.replaceWith(button);
+      });
+    },
+    app: {
+      route: "/admin/assistant/inbox",
+      auth: true,
+      root: "[data-tile=refused-note]",
+      setup: async (page) => {
+        await page.route("**/api/admin/agent/inbox", (route) =>
+          route.fulfill({ json: [{ run: "r1", call: "c1", tool: "library.set_status", args: { slug: "x", status: "published" }, asked_at: new Date().toISOString() }] }));
+        await page.route("**/api/admin/agent/runs/r1/decision", (route) => route.fulfill({ status: 500, json: { error: "kept its place" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click(".ag-inbox .k-btn.go");
+        await page.waitForSelector("[data-tile=refused-note]");
+        // The board draws the row in a 284 px stage; in the app it fills the page.
+        await page.addStyleTag({ content: "[data-tile=refused-note]{width:284px;box-sizing:border-box}" });
+      },
+    },
+    // The reason is the server's own words when it gave one; the board's is the sample's.
+    text: "ignore",
+  },
+  {
     id: "M345",
     name: "Reading fonts in Aa",
     board: "Refresh33-More-components",
@@ -804,6 +849,32 @@ export const TILES = [
     tolerancePx: 40,
   },
   {
+    id: "M353",
+    name: "One date and time picker: the presets under the field",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M353')) .mx8-in > div:first-child > div:last-child",
+    viewport: DESKTOP,
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx3-t .mx8-in > div:first-child > div:last-child .mx12-chip").forEach((chip) => {
+        const button = document.createElement("button"); button.className = chip.className; button.textContent = chip.textContent; chip.replaceWith(button);
+      }));
+    },
+    app: {
+      route: "/admin/analytics",
+      auth: true,
+      root: "[data-tile=datetime-field] .dtf-presets",
+      setup: async (page) => {
+        await page.getByRole("button", { name: "Since", exact: true }).click();
+        await page.waitForSelector("[data-tile=datetime-field]");
+        await page.addStyleTag({ content: "[data-tile=datetime-field] .dtf-presets{width:150px}" });
+        // The board's second chip is the chosen day.
+        await page.locator("[data-tile=datetime-field] .dtf-presets button").nth(1).click();
+      },
+    },
+    // A Since field looks back, so its presets are Today, Yesterday and A week ago; the board's are the publish field's. Chip size, border and selected state are what is compared.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
     id: "M347",
     name: "Cite this post: the menu in the end bar",
     board: "Refresh33-More-components",
@@ -900,5 +971,37 @@ export const TILES = [
     text: "exact",
     ignoreExtra: true,
     maxPixelRatio: 0.2,
+  },
+  {
+    id: "M355-strip",
+    name: "Editor: Signed in for 5 more minutes, with Stay signed in",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx12-strip",
+    viewport: EDITOR_DESKTOP,
+    // The board's link is an anchor; the app's is a button that renews the token.
+    board_setup: async (page) => {
+      await page.evaluate(() => document.querySelectorAll(".mx12-strip a").forEach((link) => {
+        const button = document.createElement("button");
+        button.innerHTML = link.innerHTML;
+        link.replaceWith(button);
+      }));
+    },
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-strip] .ed-strip", setup: endSessionIn(5 * 60_000 - 1_000) },
+    // The strip spans the canvas; the tile is a 312 px stage.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "M355-sheet",
+    name: "Editor: Sign in again over the draft",
+    board: REFRESH33,
+    boardStage: ".mx3-t:has(.tag:text('M355')) .mx8-card",
+    viewport: EDITOR_DESKTOP,
+    app: { route: EDITOR_ROUTE, auth: true, root: "[data-tile=editor-session-sheet]", setup: endSessionIn(-1_000) },
+    // The sheet is a dialog with its own header and the draft's real word count and save time.
+    text: "ignore",
+    maxPixelRatio: 0.7,
+    tolerancePx: 40,
   },
 ];

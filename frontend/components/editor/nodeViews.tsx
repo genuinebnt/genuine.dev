@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
@@ -91,7 +92,7 @@ export function CalloutView(props: NodeViewProps) {
       )}
       <div className="ctitle" contentEditable={false}>
         <CalloutIcon variant={variant} />
-        <input
+        <input {...fieldProps("text")}
           value={String(node.attrs.title ?? "")}
           placeholder="Title"
           aria-label="Callout title"
@@ -108,7 +109,7 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
   return (
     <NodeViewWrapper className="nv-aside aside">
       <div className="avatar" contentEditable={false}>
-        <input
+        <input {...fieldProps("text")}
           value={String(node.attrs.avatar ?? "")}
           placeholder="🙂"
           aria-label="Avatar"
@@ -117,7 +118,7 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="who" contentEditable={false}>
-          <input
+          <input {...fieldProps("text")}
             value={String(node.attrs.title ?? "")}
             placeholder="Who"
             aria-label="Who says it"
@@ -142,7 +143,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
   return (
     <NodeViewWrapper as="figure" className={`cb${lineNumbers ? "" : " nolines"}${node.attrs.wrap ? " wrap" : ""}`}>
       <div className="cb-h" contentEditable={false}>
-        <input
+        <input {...fieldProps("code")}
           className="fn"
           value={String(node.attrs.filename ?? "")}
           placeholder="file name"
@@ -156,7 +157,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
           </svg>
         </button>
         <span className="sp" />
-        <input
+        <input {...fieldProps("code")}
           className="k-inp"
           value={highlight}
           placeholder="3-6"
@@ -260,9 +261,8 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
         {selected && notice}
         <Rendered markdown={source} />
         {open && (
-          <textarea
+          <textarea {...areaProps("code")}
             value={source}
-            spellCheck={false}
             aria-label={`${name} source`}
             autoFocus
             onChange={(event) => updateAttributes({ source: event.target.value })}
@@ -285,9 +285,8 @@ export function RawBlockView({ node, selected, updateAttributes }: NodeViewProps
     <NodeViewWrapper className="nv-raw nv-dir">
       <div contentEditable={false}>
         {selected ? (
-          <textarea
+          <textarea {...areaProps("code")}
             value={source}
-            spellCheck={false}
             aria-label="Raw Markdown"
             onChange={(event) => updateAttributes({ source: event.target.value })}
             onKeyDown={(event) => event.stopPropagation()}

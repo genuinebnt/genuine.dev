@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -105,12 +106,10 @@ export default function NotificationsSettingsPage() {
           changed={isChanged(saved, alerts, "email")}
           onReset={() => setAlerts((current) => ({ ...current, email: saved.email }))}
         >
-          <input
+          <input {...fieldProps("email")}
             id="alert-email-input"
             className="k-inp"
             type="email"
-            autoComplete="email"
-            inputMode="email"
             value={alerts.email ?? ""}
             onChange={(e) => setAlerts((current) => ({ ...current, email: e.target.value }))}
           />

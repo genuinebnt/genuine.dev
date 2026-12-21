@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import type { Check } from "../../lib/editor/checks";
@@ -267,7 +268,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
       </div>
 
       <div className="ask">
-        <textarea
+        <textarea {...areaProps("chat")}
           className="k-inp"
           placeholder="Ask about this draft…"
           aria-label="Ask AI"

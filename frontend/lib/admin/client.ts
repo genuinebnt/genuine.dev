@@ -464,6 +464,13 @@ export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledA
 export const adminSetDueDate = (slug: string, due: string | null) =>
   authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
 
+/** The private calendar feed's address (made on first use). Anyone holding it can read the feed. */
+export const adminCalendarFeed = async (): Promise<{ url: string }> => (await authed("/api/admin/calendar/feed")).json();
+
+/** A new feed address; the old one stops working at once. */
+export const adminNewCalendarFeed = async (): Promise<{ url: string }> =>
+  (await authed("/api/admin/calendar/feed/token", { method: "POST" })).json();
+
 /** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
 export const adminDocumentViews = async (): Promise<DocumentViews> =>
   (await authed("/api/admin/docs/views")).json();

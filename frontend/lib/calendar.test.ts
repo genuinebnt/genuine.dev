@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   addMonths,
   calendarGrid,
-  formatScheduleDisplay,
   parseIsoDate,
   toIsoDate,
   yearGridStart,
@@ -27,8 +26,10 @@ describe("calendar", () => {
     expect(calendarGrid(2026, 6)).toHaveLength(42);
   });
 
-  it("formatScheduleDisplay includes time", () => {
-    expect(formatScheduleDisplay("2026-07-01T14:30")).toContain("14:30");
+  it("calendarGrid starts the week on Monday", () => {
+    // 1 December 2026 is a Tuesday: one blank before it.
+    const cells = calendarGrid(2026, 12);
+    expect(cells.slice(0, 3)).toEqual([null, 1, 2]);
   });
 
   it("yearGridStart aligns to 12-year pages", () => {

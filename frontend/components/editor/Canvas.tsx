@@ -1,5 +1,6 @@
 "use client";
 
+import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
@@ -103,7 +104,7 @@ function MetaChips({ session }: { session: EditorSession }) {
         </span>
       ))}
       {adding ? (
-        <input
+        <input {...fieldProps("slug")}
           className="ed-tag"
           autoFocus
           aria-label="New tag"
@@ -256,7 +257,7 @@ export function Canvas({ session }: { session: EditorSession }) {
             </button>
           </div>
         )}
-        <textarea
+        <textarea {...areaProps("text")}
           id={fieldId("title")}
           ref={titleRef}
           className="ed-title"
@@ -275,7 +276,7 @@ export function Canvas({ session }: { session: EditorSession }) {
             }
           }}
         />
-        <textarea
+        <textarea {...areaProps("text")}
           ref={dek}
           className="ed-dek"
           rows={1}

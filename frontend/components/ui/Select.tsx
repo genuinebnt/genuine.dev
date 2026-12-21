@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { filterOptions, SEARCHABLE_FROM, stepIndex, typeaheadIndex, type SelectOption } from "@/lib/select";
@@ -150,7 +151,7 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
             }}
           >
             {filterable && (
-              <input
+              <input {...fieldProps("search")}
                 ref={searchRef}
                 className="k-menu-q"
                 role="combobox"

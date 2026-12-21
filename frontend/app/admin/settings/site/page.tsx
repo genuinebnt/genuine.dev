@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
@@ -82,10 +83,10 @@ export default function SiteSettingsPage() {
           <span>Site</span>
         </h5>
         <SettingField id="site-name" label="Name" labelFor="site-name-input" wide {...field("brand")}>
-          <input id="site-name-input" className="k-inp" maxLength={64} value={profile.brand} onChange={(e) => set("brand", e.target.value)} />
+          <input {...fieldProps("text")} id="site-name-input" className="k-inp" maxLength={64} value={profile.brand} onChange={(e) => set("brand", e.target.value)} />
         </SettingField>
         <SettingField id="site-tagline" label="Tagline" labelFor="site-tagline-input" wide {...field("tagline")}>
-          <input id="site-tagline-input" className="k-inp" maxLength={140} value={profile.tagline} onChange={(e) => set("tagline", e.target.value)} />
+          <input {...fieldProps("text")} id="site-tagline-input" className="k-inp" maxLength={140} value={profile.tagline} onChange={(e) => set("tagline", e.target.value)} />
         </SettingField>
         <EditWithAi kind="site_text" values={{ tagline: profile.tagline }} onChange={(changes) => changes.tagline !== undefined && set("tagline", changes.tagline)} />
         <SettingField
@@ -97,7 +98,7 @@ export default function SiteSettingsPage() {
         >
           <div className="k-inpw">
             <span className="pre">https://</span>
-            <input id="site-domain-input" className="k-inp mono" style={{ "--pl": "70px" } as CSSProperties} value={SITE_URL.replace(/^https?:\/\//, "")} readOnly />
+            <input {...fieldProps("url")} id="site-domain-input" className="k-inp mono" style={{ "--pl": "70px" } as CSSProperties} value={SITE_URL.replace(/^https?:\/\//, "")} readOnly />
           </div>
         </SettingField>
         <SettingField id="site-card" label="Social card" help="Generated per post from the title and topic colour." wide>
@@ -125,7 +126,7 @@ export default function SiteSettingsPage() {
               wide
             >
               <Switch on={profile[enabledKey]} label={`Show ${label} in the footer`} onChange={(on) => set(enabledKey, on)} />
-              <input
+              <input {...fieldProps("url")}
                 id={`social-${key}-input`}
                 className="k-inp mono"
                 placeholder={placeholder}
@@ -143,7 +144,7 @@ export default function SiteSettingsPage() {
           wide
           {...field("discussions_repo")}
         >
-          <input
+          <input {...fieldProps("code")}
             id="discussions-repo-input"
             className="k-inp mono"
             placeholder="owner/repository"

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { keepEverySentenceInstruction } from "../../lib/editor/convert";
 import type { EditorSession } from "./useEditorSession";
@@ -165,7 +166,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
               if (tweak.trim()) composer.retry(tweak);
             }}
           >
-            <input value={tweak} onChange={(event) => setTweak(event.target.value)} placeholder="Tweak it: shorter, less formal, add an example…" aria-label="Tweak the answer" />
+            <input {...fieldProps("chat")} value={tweak} onChange={(event) => setTweak(event.target.value)} placeholder="Tweak it: shorter, less formal, add an example…" aria-label="Tweak the answer" />
             <button type="submit" disabled={!tweak.trim()}>
               Apply
             </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { readRecentSearches, rememberSearch } from "@/lib/search/recent";
@@ -119,7 +120,7 @@ export function Typeahead({
   const listboxId = `${listId}-list`;
   return (
     <>
-      <input
+      <input {...fieldProps("search")}
         {...inputProps}
         ref={inputRef}
         type={type}
@@ -129,8 +130,6 @@ export function Typeahead({
         aria-expanded={visible}
         aria-controls={visible ? listboxId : undefined}
         aria-activedescendant={visible && active >= 0 ? `${listId}-${active}` : undefined}
-        autoComplete="off"
-        spellCheck={false}
         onChange={(event) => {
           onChange(event.target.value);
           setActive(-1);

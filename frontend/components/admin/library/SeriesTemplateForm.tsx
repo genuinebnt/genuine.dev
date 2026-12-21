@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateSeriesFromTemplate, adminSeriesTemplates, type SeriesTemplate } from "../../../lib/contentTools";
@@ -67,7 +68,7 @@ export default function SeriesTemplateForm({ onCreated, onCancel }: { onCreated:
       </div>
       <div className="k-fld">
         <label htmlFor="tpl-name">Series name</label>
-        <input id="tpl-name" className="k-inp" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
+        <input {...fieldProps("text")} id="tpl-name" className="k-inp" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
       </div>
       {error && <p className="lb-err" role="alert">{error}</p>}
       <div className="lb-sform-foot">
