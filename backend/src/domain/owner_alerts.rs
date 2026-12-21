@@ -8,12 +8,14 @@ use serde::{Deserialize, Serialize};
 use super::DomainError;
 use super::guestbook::is_plausible_email;
 
-/// Where one event goes. `Email` also keeps the tray item, so a mail that never arrives loses nothing.
+/// Where one event goes. `Email` and `Digest` also keep the tray item, so a mail that never arrives loses nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Channel {
     Tray,
     Email,
+    /// Collected into one email on Monday morning instead of one for each event.
+    Digest,
     Off,
 }
 
@@ -44,9 +46,14 @@ impl OwnerAlerts {
                 "that does not look like an email address".to_owned(),
             ));
         }
-        if self.email.is_none() && self.channels().contains(&Channel::Email) {
+        if self.email.is_none()
+            && self
+                .channels()
+                .iter()
+                .any(|c| matches!(c, Channel::Email | Channel::Digest))
+        {
             return Err(DomainError::Validation(
-                "add the address that email notifications go to".to_owned(),
+                "add the address that email and digest notifications go to".to_owned(),
             ));
         }
         Ok(())
@@ -110,6 +117,20 @@ mod tests {
         };
         assert_eq!(silent.channel_for("site_down"), Channel::Tray);
         assert_eq!(silent.channel_for("restore_drill_failed"), Channel::Tray);
+    }
+
+    #[test]
+    fn the_digest_needs_an_address_like_email_does() {
+        let digest = OwnerAlerts {
+            errors: Channel::Digest,
+            ..OwnerAlerts::default()
+        };
+        assert!(digest.validate().is_err());
+        let with_address = OwnerAlerts {
+            email: Some("me@example.com".to_owned()),
+            ..digest
+        };
+        assert!(with_address.validate().is_ok());
     }
 
     #[test]

@@ -13,6 +13,11 @@ code changes both go here so the history is complete.
 - `infra::wayback`: the Availability API asked through the hardened fetch (`LinkChecker::fetch_json`, new), only a 200 snapshot on `web.archive.org` accepted; answers kept in `reference_archives` (migration 0101, additive), asked again weekly, 25 per run. Parser table-tested with a fake response; DB test for the stored-copy path.
 - `POST /admin/references/health` (listed in `admin_ops`, T0): each address's state and copy.
 - Health card in the References fold ("References · 3 to look at"): "Wayback has a copy from 2023 · use it" (or "no copy · Remove it"), "Listed twice · Merge them", "Correct it to Paper"; all fine / checking / could not check states. Rules in `lib/referenceHealth.ts` with tests. Checked in a browser against a real backend.
+
+## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
+
+- Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0101 adds `notifications.digest_pending`.
+
 ## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
 - `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.
 - One shared note type for every route that takes one: `api::journal_note::JournalNote` with `Noted<T>` (the plain body is unchanged) and `resolve`; `POST /admin/docs` now uses it too. The tool picks the row id, so a route that answers 204 still lets the tool name its row.
