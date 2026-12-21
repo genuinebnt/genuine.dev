@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Header links, one progress bar, stat strip, search topic row (board 42, M448, M450, M451, M453, M457; owner "use suggested except the Library table")
+- Card-header links (`.ly-pnh a`) are 34 px ghost buttons with a chevron, quiet until hover; header buttons (reset, clear) are borderless 34 px buttons; 40 px on touch. They show only when something is behind them: "All 12" on the Topic page's Latest only above five posts, Library aside's Up next link only with something queued, Site health "Open" only with something to fix, Discussions "GitHub" only with threads; an empty Discussions card says what will appear. The "→" is gone from the words.
+- `.k-rdbar` is the one progress bar: 8 px track with an end knob that follows `SmoothFill`'s eased value (`--p`); Settings usage and reindex, Ready to publish, Library first run and Discover's "How these were found" all use it, and so does Discover's per-result distance bar. The duplicate 4 px `.k-rdbar` rule is deleted.
+- The Topic page stat strip is one row with 14 px padding and a line under each number (series parts, in progress, average reading time, "of N", "7 weeks ago"); `stripContext` and `agoLabel` in `lib/topicPage.ts`. Articles header tiles share one shape (Read is "5 of 14", the ring and the accent-bordered Saved tile are gone) and This year gets a 12-month mini bar (`lastTwelveMonths`, `TileBars`); Discover and Wiki lose their accent-bordered tile too.
+- The ⌘K palette shows a Topic row under a typed query with only the topics that have hits and their counts; choosing one narrows the results to its documents (`topicHits`, `onlyTopic`).
+- Not built: M455 small action buttons (board 41's insight actions already draw them), series part segments and Most read bars (board 41, Home), Library.
+
 ## 2026-12-21 — The assistant panel can float (board 16, "Pulled free"; owner ask)
 - On a desktop the panel can be pulled free by its header and left floating over the page, or snapped back with the ⇥ button or by dropping it on the right edge (a dashed "Drop to dock" zone shows). The page stops making room while it floats. Mode and place are remembered (`genuine:assistant.dock.mode`, `.box`); a phone keeps its sheet.
 - Smooth on the GPU: the panel is a `will-change: transform` layer placed with `translate3d`, and a drag writes only the transform in `requestAnimationFrame`, never `left`/`top`, so no layout runs per frame. Pure geometry (clamping so the header stays reachable, the drop zone, stored-box parsing) is in `lib/agent/dockFloat.ts` with tests.

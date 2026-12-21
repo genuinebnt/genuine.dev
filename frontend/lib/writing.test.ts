@@ -17,6 +17,7 @@ import {
   weeklyActivity,
   writingHref,
   writingTiles,
+  lastTwelveMonths,
 } from "./writing";
 
 function post(slug: string, date: string, min: number, metadata: Record<string, unknown> = {}): PostItem {
@@ -188,5 +189,15 @@ describe("weeklyActivity", () => {
 describe("heatLevel", () => {
   it("steps from none to three and stops", () => {
     expect([0, 1, 2, 3, 9].map(heatLevel)).toEqual([0, 1, 2, 3, 3]);
+  });
+});
+
+describe("lastTwelveMonths", () => {
+  it("counts posts per month up to today, oldest first, and ignores older or future ones", () => {
+    const dated = (date: string) => post(date, date, 5, {});
+    const counts = lastTwelveMonths([dated("2026-11-02"), dated("2026-11-20"), dated("2025-12-01"), dated("2025-11-30"), dated("2027-01-01")], new Date("2026-11-15T00:00:00Z"));
+    expect(counts[11]).toBe(2);
+    expect(counts[0]).toBe(1);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(3);
   });
 });

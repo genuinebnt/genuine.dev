@@ -215,11 +215,17 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 }
 
 // A labelled progress bar.
+// The one progress bar (board 42, M457): an 8 px track with a knob at the end of the fill. The fill is `--p` (0 to 1) of the track;
+// `SmoothFill` sets `--p` as it eases, a static bar sets it inline. The label above names the unit ("41 of 57 pages").
 .k-rdbar {
-  display: grid; gap: 6px;
+  display: grid; gap: 8px;
   .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
-  i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
-  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
+  i { --p: 0; position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
+  u { display: block; block-size: 100%; inline-size: calc(var(--p) * 100%); border-radius: 999px 0 0 999px; background: var(--c, var(--acc)); }
+  i::after {
+    content: ""; position: absolute; inset-inline-start: calc(var(--p) * 100%); inset-block-start: 50%; translate: -50% -50%;
+    inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--c, var(--acc)); box-shadow: 0 0 0 3px var(--panel);
+  }
 }
 
 // A range slider drawn as the board's track, fill and thumb (components/ui/Slider.tsx).
@@ -460,11 +466,6 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   height: 40px; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13.5px; color: var(--fg); min-width: 160px;
   svg { width: 12px; height: 12px; color: var(--dim); }
-}
-.k-rdbar {
-  display: grid; gap: 6px;
-  i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
-  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 
 // ── table (folio .tblw/.tr) ─────────────────────────────────────────────────

@@ -25,9 +25,7 @@ export function SeriesPanel({ series, currentSlug }: { series: SeriesRecord; cur
         <span>
           Series · {position} of {series.parts.length}
         </span>
-        <Link href={`/series/${series.slug}`} style={{ color: "var(--vio)" }}>
-          overview
-        </Link>
+        <Link href={`/series/${series.slug}`}>Overview</Link>
       </h5>
       <ol className="ly-path">
         {series.parts.map((part) => {

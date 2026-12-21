@@ -37,6 +37,12 @@
 }
 .sp-ct { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
 .sp-scope { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line2); flex: none; overflow-x: auto; overscroll-behavior-x: contain; }
+// The topic row under a typed query (board 42, M451): only topics with hits, scrolling sideways on a narrow palette.
+.sp-topics {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line2); background: var(--bg); flex: none;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  .sp-tl { flex: none; inline-size: 48px; font: 600 9.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+}
 .sp-reading { margin: 0; padding: 7px 18px; border-bottom: 1px solid var(--line2); font: 500 11.5px var(--mono); color: var(--dim); b { color: var(--acc); font-weight: 600; } }
 .sp-main {
   display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 38%, 640px); min-height: 0; flex: 1;

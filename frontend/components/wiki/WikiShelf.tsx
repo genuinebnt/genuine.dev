@@ -70,7 +70,7 @@ export default function WikiShelf({
             <em>Pages</em>
             <strong>{pageCount}</strong>
           </div>
-          <div className="ly-tl hot" style={{ "--c": "var(--grn)" } as CSSProperties}>
+          <div className="ly-tl">
             <em>You&apos;ve read</em>
             <strong>{readTotal}</strong>
           </div>

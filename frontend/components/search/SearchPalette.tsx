@@ -18,8 +18,10 @@ import { parseIntent } from "../../lib/search/intent";
 import {
   buildGroups,
   CLOSED,
+  onlyTopic,
   paletteReducer,
   tagCounts,
+  topicHits,
   type Command,
   type PaletteItem,
   type Scope,
@@ -45,6 +47,7 @@ import { KeyHint } from "../KeyHint";
 import { useVisualViewport } from "../../lib/useVisualViewport";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
+import TopicChip from "../ui/TopicChip";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
@@ -238,6 +241,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [server, setServer] = useState<{ query: string; response: SearchResponse } | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  const [topicChoice, setTopicChoice] = useState<string | null>(null);
   // Read when the palette opens, with that moment, so ranking does not shift while it is open.
   const [usage, setUsage] = useState<{ entries: UsageEntry[]; now: number }>({ entries: [], now: 0 });
   // Read from the page when the palette opens, so the list matches what is on screen.
@@ -383,7 +387,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     return [{ id: "ask-off", section: "ask", label: `Ask: ${query}`, sub: `${askGate.reason ?? "The assistant can't answer right now."} Press to open Settings → AI.`, run: () => undefined }];
   }, [query, scope, signedIn, askGate.ready, askGate.state, askGate.reason]);
 
-  const groups = useMemo(() => {
+  const allGroups = useMemo(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
     const { entries, now } = usage;
     const result = buildGroups({
@@ -403,6 +407,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     return result;
   }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, toolAnswer]);
 
+  // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
+  const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);
+  const activeTopic = topicChoice && topicHitList.some((hit) => hit.topic === topicChoice) ? topicChoice : null;
+  const groups = useMemo(() => (activeTopic ? onlyTopic(allGroups, activeTopic, topicOf) : allGroups), [allGroups, activeTopic]);
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedIndex = Math.min(state.selected, items.length - 1);
   const selected = items[selectedIndex];
@@ -422,6 +430,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   function close() {
     inlineRun.current?.abort();
     setInline(null);
+    setTopicChoice(null);
     dispatch({ type: "close" });
   }
 
@@ -606,6 +615,22 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             </button>
           ))}
         </div>
+        {!asking && (scope === "all" || scope === "post" || scope === "wiki") && topicHitList.length > 0 && (
+          <div className="sp-topics" role="group" aria-label="Topic">
+            <span className="sp-tl">Topic</span>
+            <TopicChip label="All" color="var(--fg)" selected={activeTopic === null} onClick={() => setTopicChoice(null)} />
+            {topicHitList.map(({ topic, count }) => (
+              <TopicChip
+                key={topic}
+                label={topic.charAt(0).toUpperCase() + topic.slice(1)}
+                color={topicColor(topic)}
+                count={count}
+                selected={activeTopic === topic}
+                onClick={() => setTopicChoice(activeTopic === topic ? null : topic)}
+              />
+            ))}
+          </div>
+        )}
         {intent.reading.length > 0 && !(intent.tag && toolAnswer) && (
           <p className="sp-reading">
             Read as <b>{intent.reading.join(" · ")}</b>
