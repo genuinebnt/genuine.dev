@@ -4,6 +4,8 @@ import type { Backlink, PostDetail, PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { postCtf, postTags } from "../../lib/metadata";
 import { postReferences } from "../../lib/references";
+import { SITE_URL } from "../../lib/site";
+import { DEFAULT_BRAND } from "../../lib/pageTitle";
 import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
@@ -199,6 +201,7 @@ export function PostPage({
   series,
   seriesList,
   commentsEnabled,
+  brand = DEFAULT_BRAND,
   preview = false,
 }: {
   doc: PostDetail;
@@ -209,6 +212,8 @@ export function PostPage({
   /** Every series, for what to read after finishing this one. */
   seriesList: SeriesRecord[];
   commentsEnabled: boolean;
+  /** The site's name; the citations name it as the author. */
+  brand?: string;
   /**
    * The editor's preview of a draft: nothing is on GitHub yet, and `GithubLinks` fetches on the
    * server, which a page rendered in the browser cannot do.
@@ -309,7 +314,7 @@ export function PostPage({
           />
           <div className="post-end">
             <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
-            <PostEndbar title={doc.title} related={related} />
+            <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe nextPart={doc.series_next} />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}

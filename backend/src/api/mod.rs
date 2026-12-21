@@ -143,6 +143,7 @@ fn api_routes() -> Router<AppState> {
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route("/posts/{slug}/github", get(publish::post_links))
+        .route("/posts/{slug}/markdown", get(content::get_post_markdown))
         .route("/til", get(content::list_til))
         .route("/til/{slug}", get(content::get_doc))
         .route(

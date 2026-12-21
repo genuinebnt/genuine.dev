@@ -803,4 +803,27 @@ export const TILES = [
     maxPixelRatio: 0.6,
     tolerancePx: 40,
   },
+  {
+    id: "M347",
+    name: "Cite this post: the menu in the end bar",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M347')) .mx12-menu",
+    viewport: DESKTOP,
+    app: {
+      route: READER_POST,
+      root: ".cite-menu",
+      setup: async (page) => {
+        await page.evaluate(() => localStorage.setItem("citeChoice", "bibtex"));
+        await page.reload({ waitUntil: "load" });
+        await page.waitForSelector(".cite-btn", { timeout: 60_000 });
+        await page.locator(".cite-btn").scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        await page.locator(".cite-btn").click();
+        await page.waitForSelector(".cite-menu");
+      },
+    },
+    ignoreExtra: true, // the app's items are buttons with menu roles; the board draws divs
+    ignoreStyle: ["backgroundColor"], // the marked row is the page's accent (the post's topic violet); the board's accent is orange
+    maxPixelRatio: 0.15, // the same accent tints the marked row
+  },
 ];
