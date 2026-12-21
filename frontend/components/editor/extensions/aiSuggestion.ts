@@ -32,6 +32,8 @@ export type Rewrite = {
   original: string;
   /** What produced it: "Shorten", "Rewrite", "Review" ... */
   kind: string;
+  /** What the model was told, so Tweak asks again from the text now there. Proposals that were not asked for in words (a review finding) have none and cannot be tweaked. */
+  instruction?: string;
   /** The author's tweaks so far ("shorter", "plainer"), so a tweak asks again from the current text. */
   tweaks: string[];
   /** The words that change between the text now in the range and `text`. */
@@ -84,7 +86,7 @@ let nextId = 0;
 /** A rewrite of `from`–`to` to `content`, with its diff against the text there now. */
 export function createRewrite(
   doc: ProseNode,
-  part: { from: number; to: number; content: JSONContent[]; kind: string; tweaks?: string[] },
+  part: { from: number; to: number; content: JSONContent[]; kind: string; instruction?: string; tweaks?: string[] },
 ): Rewrite {
   const original = doc.textBetween(part.from, part.to);
   const text = part.content.map((node) => node.text ?? "").join("");
