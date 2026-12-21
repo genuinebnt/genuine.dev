@@ -13,6 +13,7 @@ mod budget;
 mod compose;
 mod edit_fields;
 mod extra_models;
+mod outcomes;
 mod reply;
 mod review;
 mod settings;
@@ -25,6 +26,7 @@ pub use budget::{availability, get_features, put_features, test_connection, usag
 pub use compose::compose;
 pub use edit_fields::edit_fields;
 pub use extra_models::{get_extra_models, put_extra_models};
+pub use outcomes::{record as record_outcome, summary as outcomes};
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{
