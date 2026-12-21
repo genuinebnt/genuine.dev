@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — A forged token on the visitors' route is just a visitor (§42)
+- Test: `/api/agent/guest/ask` answers a forged or unsigned token exactly as it answers no token (the token is never read), closing the last open part of the edge-mapping item in AGENT-PLAN §42.
+
 ## 2026-12-21 — Library topic markers match Articles
 - The Library list, board and calendar list now draw a post's topic with `TopicPill` (the one topic marker, board 42 M449) and the topic's name from its record, the same as the Articles list; they used the old bare `k-tp` dot and key. `useTopicLooks` (`lib/useTopicLooks.ts`) holds the one cached topics fetch, now shared with the calendar hover preview.
 - Library table Topic column 112 → 132 px so the pill fits.
