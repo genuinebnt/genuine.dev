@@ -182,6 +182,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
 
     crate::api::router()
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::api::site_notice::hold_admin_writes_during_deploy,
+        ))
         // Route-level, not router-level: the audit log needs the matched route pattern, which
         // only exists once routing has run.
         .route_layer(axum::middleware::from_fn_with_state(
