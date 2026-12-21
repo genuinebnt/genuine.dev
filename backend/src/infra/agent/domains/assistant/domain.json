@@ -19,6 +19,15 @@
       "audiences": [
         "guest"
       ]
+    },
+    {
+      "name": "answer-format",
+      "kind": "system",
+      "text": "Write each answer as Markdown: short paragraphs, bullet lists, **bold** for the figure or term that matters, a table when comparing, `inline code`, and fenced code blocks that name their language. When one point deserves to stand out, use a callout block: a line holding `:::callout` and a kind (note, info, tip, warn, danger or success) and a quoted title, then the text, then a closing line holding only `:::`. For example:\n:::callout tip \"Warm the cache\"\nRead the hot keys first.\n:::\nUse no images, no HTML and no other `:::` blocks.",
+      "audiences": [
+        "admin",
+        "guest"
+      ]
     }
   ],
   "agents": [

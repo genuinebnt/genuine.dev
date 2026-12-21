@@ -86,6 +86,10 @@ main.page:has(.ag-page) { padding-block: 0; }
 // code frame `.cb` is drawn as the board's `.code` (radius 10, a 30px header, no line numbers).
 .ag-ans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .ag-ans > * { margin: 0; }
+.ag-rich { display: grid; gap: 10px; min-width: 0; }
+// A `:::` block still being written waits as the plain lines the model sent, until its closing line arrives (board 39, M434).
+.ag-held { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 500 12.5px/1.6 var(--code); color: var(--mut); }
+.ag-held.streaming::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
 .ag-ans :is(h1, h2, h3, h4) { margin: 6px 0 0; font: 600 15px/1.4 var(--sans); color: var(--fg); }
 .ag-ans :is(b, strong) { color: var(--fg); font-weight: 600; }
 .ag-ans :is(ol, ul) { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
@@ -319,7 +323,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .meta button:hover{color:var(--fg)}
 .ag-prop .quote{margin:0;white-space:pre-line;padding:8px 10px;border-inline-start:2px solid var(--vio);background:var(--raise);border-start-end-radius:8px;border-end-end-radius:8px;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 
-@media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-ans.streaming > :last-child::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
 
 /* What a run changed, with Undo and Redo (board 34). */
 .ag-hs{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
@@ -434,9 +438,6 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
 .ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}
 .ag-ia-q button:disabled{opacity:.45;cursor:default}
-.ag-ia-w{font:500 11px var(--mono);color:var(--dim)}
-.ag-ia-a{display:grid;gap:4px;font:400 12px/1.45 var(--sans);color:var(--mut)}
-.ag-ia-a .link{justify-self:start;padding:0;border:0;background:none;font:600 11px var(--sans);color:var(--acc);cursor:pointer}
 .ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ag-ia-strip .track i,.ag-ia-corner{transition:none}}
 

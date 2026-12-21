@@ -9,6 +9,7 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::{check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
@@ -16,6 +17,7 @@ use crate::api::analytics::{ReadersQuery, load_readers};
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
+use crate::infra::agent::threads::{self, Ending};
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::cache::SharedContentRepo;
@@ -35,6 +37,8 @@ pub struct AskReq {
 #[derive(Serialize)]
 pub struct AskOut {
     answer: String,
+    /// The assistant conversation holding this exchange, so the owner can open it in the dock and carry on.
+    thread: Uuid,
 }
 
 const SYSTEM_PROMPT: &str = "You answer the owner of genuine.dev, a technical blog, about their \
@@ -42,7 +46,7 @@ const SYSTEM_PROMPT: &str = "You answer the owner of genuine.dev, a technical bl
     (read_to_end and the depth funnel are shares of measured views), where readers come from, when \
     they read, the newsletter and likes. If the data can't answer the question, say what is \
     missing (for example, shares are not tracked) and answer the nearest question it can. Name \
-    posts by title. Be brief: a few sentences or a short list, plain text.";
+    posts by title. Be brief: a few sentences or a short list, and a small Markdown table when comparing posts.";
 
 /// Answers a question about the Readers view's current range and topic.
 pub async fn ask(
@@ -58,6 +62,7 @@ pub async fn ask(
     if req.question.trim().is_empty() {
         return Err(ApiError::BadRequest("ask a question".to_owned()));
     }
+    let question = req.question.trim();
     ai_usage::admit(&pool, AiFeature::Analytics).await?;
     let settings = load(&pool).await?;
     let readers = load_readers(
@@ -82,7 +87,7 @@ pub async fn ask(
                 },
                 AiMessage {
                     role: Role::User,
-                    content: req.question.trim().to_owned(),
+                    content: question.to_owned(),
                 },
             ],
             max_tokens: ANSWER_MAX_TOKENS,
@@ -92,11 +97,16 @@ pub async fn ask(
     ai_usage::record(
         &pool,
         CallKind::Feature(AiFeature::Analytics),
-        req.question.trim(),
+        question,
         &completed.usage,
     )
     .await;
+    let thread = threads::create(&pool, &threads::title_from(question)).await?;
+    let turn = Uuid::now_v7();
+    threads::begin_turn(&pool, thread, turn, question).await?;
+    threads::end_turn(&pool, turn, &completed.text, Ending::Finished, &[]).await?;
     Ok(Json(AskOut {
         answer: completed.text,
+        thread,
     }))
 }

@@ -2,7 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import type { Heading, PostNavItem } from "../../lib/api";
 import type { AnswerState } from "../../lib/companion/answer";
 import { fetchCompanionState, type CompanionState } from "../../lib/companion/client";
@@ -16,7 +16,7 @@ import { minutesLeft, sectionStates } from "../../lib/postOutline";
 import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
 import { articleBlocks } from "../post/highlightDom";
 import type { PickedPassage } from "./useArticleSelection";
-import AnswerView from "./AnswerView";
+import AnswerSlot from "../ai/AnswerSlot";
 import { useCompanion } from "./useCompanion";
 
 const MAX_SELECTION = 2000;
@@ -77,6 +77,8 @@ export function CompanionPanel({
   const states = sectionStates(headings.length, current);
   const timer = useFocusTimer();
   const { answer, ask, stop, clear } = useCompanion();
+  const [asked, setAsked] = useState("");
+  const answerId = useId();
   const [ai, setAi] = useState<CompanionState>("off");
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [listing, setListing] = useState(false);
@@ -111,9 +113,17 @@ export function CompanionPanel({
     e.preventDefault();
     const text = question.trim();
     if (!text || !aiReady) return;
+    setAsked(text);
     void ask({ slug, task: "ask", question: text }, "Answer");
     setQuestion("");
   }
+  const followUp = useCallback(
+    (text: string) => {
+      setAsked(text);
+      void ask({ slug, task: "ask", question: text }, "Answer");
+    },
+    [ask, slug],
+  );
 
   function toggleListening() {
     if (listening) {
@@ -205,7 +215,11 @@ export function CompanionPanel({
               type="button"
               className="cmp-chip"
               disabled={askDisabled}
-              onClick={() => void ask({ slug, task: "tldr", through }, current >= 0 ? "TL;DR so far" : "TL;DR")}
+              onClick={() => {
+                const label = current >= 0 ? "TL;DR so far" : "TL;DR";
+                setAsked(label);
+                void ask({ slug, task: "tldr", through }, label);
+              }}
             >
               {current >= 0 ? "TL;DR so far" : "TL;DR"}
             </button>
@@ -214,14 +228,18 @@ export function CompanionPanel({
               className="cmp-chip"
               disabled={askDisabled || !selection}
               data-tip={selection ? undefined : "Select a passage first"}
-              onClick={() => selection && void ask({ slug, task: "explain", selection }, "Explained")}
+              onClick={() => {
+                if (!selection) return;
+                setAsked(`Explain: ${selection.slice(0, 80)}`);
+                void ask({ slug, task: "explain", selection }, "Explained");
+              }}
             >
               Explain selection
             </button>
           </div>
         </>
       )}
-      <AnswerView answer={answer} headings={headings} onStop={stop} onClear={clear} />
+      <AnswerSlot id={answerId} about="Ask this post" question={asked} answer={answer} headings={headings} links="site" tone="acc" follow={followUp} stop={stop} clear={clear} />
 
       {selection && (
         <div className="cmp-pick">
