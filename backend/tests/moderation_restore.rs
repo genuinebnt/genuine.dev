@@ -158,7 +158,7 @@ async fn a_removed_change_note_comes_back_on_its_day_and_a_revoked_link_opens_ag
     .await
     .expect("link");
     let links = PgReviewLinks::new(pool.clone());
-    assert!(links.revoke(token).await.expect("revoked"));
+    assert!(links.revoke(token, None).await.expect("revoked"));
     let revoked: Option<OffsetDateTime> =
         sqlx::query_scalar("select revoked_at from review_links where token = $1")
             .bind(token)

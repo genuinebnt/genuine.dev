@@ -484,10 +484,12 @@ pub trait NotificationRepository {
     async fn get(&self, id: Uuid) -> Result<NotificationRow, AppError>;
     async fn list(&self, limit: i64) -> Result<Vec<NotificationRow>, AppError>;
     async fn count_unread(&self) -> Result<i64, AppError>;
-    async fn mark_read(&self, ids: &[Uuid]) -> Result<(), AppError>;
+    /// Marks `ids` read. `note` is the assistant's journal row, written in the same transaction.
+    async fn mark_read(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError>;
     async fn mark_all_read(&self) -> Result<(), AppError>;
-    /// Puts notifications back to unread; the assistant's Undo of "mark as read".
-    async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError>;
+    /// Puts notifications back to unread; the assistant's Undo of "mark as read". `note` is its journal row, written in the
+    /// same transaction.
+    async fn mark_unread(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError>;
     /// How the owner routed each event (Settings → Notifications).
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError>;
     /// Holds a stored notification for the next weekly digest.

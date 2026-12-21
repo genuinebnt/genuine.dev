@@ -10,7 +10,7 @@ use time::OffsetDateTime;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::app::ports::{NotificationRepository, NotificationRow, OwnerQueue};
+use crate::app::ports::{ChangeNote, NotificationRepository, NotificationRow, OwnerQueue};
 use crate::domain::DigestCadence;
 use crate::domain::owner_alerts::{Channel, OwnerAlerts};
 use crate::error::AppError;
@@ -166,17 +166,15 @@ impl NotificationRepository for PgNotificationRepository {
         Ok(row.0)
     }
 
-    async fn mark_read(&self, ids: &[Uuid]) -> Result<(), AppError> {
-        if ids.is_empty() {
-            return Ok(());
-        }
+    async fn mark_read(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "update notifications set read_at = now() where id = any($1) and read_at is null",
         )
         .bind(ids)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(())
+        crate::infra::agent::journal::commit_noted(tx, note).await
     }
 
     async fn mark_all_read(&self) -> Result<(), AppError> {
@@ -186,15 +184,13 @@ impl NotificationRepository for PgNotificationRepository {
         Ok(())
     }
 
-    async fn mark_unread(&self, ids: &[Uuid]) -> Result<(), AppError> {
-        if ids.is_empty() {
-            return Ok(());
-        }
+    async fn mark_unread(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query("update notifications set read_at = null where id = any($1)")
             .bind(ids)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(())
+        crate::infra::agent::journal::commit_noted(tx, note).await
     }
 
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError> {

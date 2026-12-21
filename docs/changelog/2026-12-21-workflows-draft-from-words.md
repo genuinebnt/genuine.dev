@@ -1,0 +1,4 @@
+## Draft a routine from words
+- Settings → Workflows has a "Describe it" box: write what the routine should do, press Draft it, and the assistant answers with a definition (told the shapes, the limits and which events, checks and assistants this site has). The page opens it in the editor as a new routine, unsaved and off; the usual server checks list anything it would refuse before Save, and the dry run works on it.
+- Nothing is saved, switched on or run by the draft, and limits the model chose are discarded (spend caps stay the owner's). An answer with no readable routine says so and leaves the page as it was; no AI provider says that, with the usual pointer to Settings → AI.
+- It is a box on the page rather than a chat tool: a chat tool would write through the assistant's journal and Allow card, which belong to the proposals work.
