@@ -450,6 +450,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .pk-card { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); }
 .pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; b { font: 700 13px var(--sans); color: var(--fg); overflow-wrap: anywhere; } }
+.pk-head-r { display: inline-flex; align-items: center; gap: 8px; }
 .pk-facts {
   display: grid; gap: 3px; margin: 0; font: 500 11px var(--mono); color: var(--dim);
   div { display: flex; gap: 8px; }
