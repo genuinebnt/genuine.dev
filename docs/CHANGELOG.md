@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Fix: the due-date route is classified for the assistant
+- `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
+
 ## 2026-12-21 — Refresh lane F, part 16: Site notice (board 27, M214; ADR-164)
 - Board 27 gains the M214 tile; Settings → Site notice builds it: a slim bar under the header of every public page with a message (200 characters), a tone (info or warning) and an end date after which it leaves by itself. A reader can close it and it returns only when the wording changes. `GET /api/site-notice` (public, only what is showing), `GET/PUT /api/admin/site-notice`, tracked in Settings history, Reset panel.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
