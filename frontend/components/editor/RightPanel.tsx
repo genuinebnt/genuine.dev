@@ -24,6 +24,7 @@ import { ToolsTab } from "./ToolsTab";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { SplitCard } from "./SplitCard";
 import { StartPanel } from "./startPost/StartPost";
+import { PassesStrip } from "./PassesStrip";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { EditorSession } from "./useEditorSession";
@@ -94,6 +95,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <SmoothFill percent={checks.length ? ready : 100} />
         </i>
       </div>
+      <PassesStrip session={session} onAction={onAction} />
       {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
       {mendable > 0 && (
         <div className="k-ai-acts">
