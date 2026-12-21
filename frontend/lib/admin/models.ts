@@ -73,3 +73,23 @@ export const adminSwarm = async (): Promise<Swarm> => (await authed("/api/admin/
 
 export const adminPutSwarm = async (size: number): Promise<Swarm> =>
   (await authed("/api/admin/agent/swarm", { method: "PUT", body: JSON.stringify({ size }) })).json();
+
+export interface AgentRoutes {
+  /** The owner's choices: agent name to route name. */
+  choices: Record<string, string>;
+  agents: string[];
+  routes: string[];
+}
+
+export const adminAgentRoutes = async (): Promise<AgentRoutes> => (await authed("/api/admin/agent/routes")).json();
+
+export const adminPutAgentRoutes = async (choices: Record<string, string>): Promise<AgentRoutes> =>
+  (await authed("/api/admin/agent/routes", { method: "PUT", body: JSON.stringify({ choices }) })).json();
+
+/** The choices after `agent` is given `route`; null puts it back on its contract's own model. */
+export function withChoice(choices: Record<string, string>, agent: string, route: string | null): Record<string, string> {
+  const next = { ...choices };
+  if (route === null) delete next[agent];
+  else next[agent] = route;
+  return next;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModel, keepAll, routeProblem, sizeNeedsMoreModels, type ExtraModelView } from "./models";
+import { defaultModel, keepAll, routeProblem, sizeNeedsMoreModels, withChoice, type ExtraModelView } from "./models";
 
 describe("extra models", () => {
   it("knows a default name for Anthropic tiers and asks for one elsewhere", () => {
@@ -25,5 +25,11 @@ describe("extra models", () => {
     expect(sizeNeedsMoreModels(1, 1)).toBe(false);
     expect(sizeNeedsMoreModels(3, 2)).toBe(true);
     expect(sizeNeedsMoreModels(2, 2)).toBe(false);
+  });
+
+  it("sets and clears an agent's model without touching the others", () => {
+    const set = withChoice({ writer: "opus" }, "assistant", "gpt");
+    expect(set).toEqual({ writer: "opus", assistant: "gpt" });
+    expect(withChoice(set, "writer", null)).toEqual({ assistant: "gpt" });
   });
 });

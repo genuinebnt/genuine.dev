@@ -212,9 +212,22 @@ pub async fn assemble(
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
-    let model = super::models_from_settings(settings, &extras)
-        .await?
-        .chain(&route.primary, &route.fallback)
+    let models = super::models_from_settings(settings, &extras).await?;
+    // The owner may have chosen another model for their own agents; visitors' agents keep what their contract says.
+    let chosen = match audience {
+        Audience::Admin => super::route_choice::load(pool).await,
+        Audience::Guest => Default::default(),
+    };
+    let offered: Vec<&str> = models.names().collect();
+    let (primary, fallback) = super::route_choice::effective(
+        &roster.agent.name,
+        &route.primary,
+        &route.fallback,
+        &chosen,
+        &offered,
+    );
+    let model = models
+        .chain(&primary, &fallback)
         .map_err(|error| config_error("model route", error))?;
     let tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?

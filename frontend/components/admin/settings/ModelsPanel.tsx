@@ -5,7 +5,9 @@ import { fieldProps } from "@/lib/fieldKinds";
 import SettingField from "./SettingField";
 import { Segmented } from "./controls";
 import {
+  adminAgentRoutes,
   adminExtraModels,
+  adminPutAgentRoutes,
   adminPutExtraModels,
   adminPutSwarm,
   adminSwarm,
@@ -13,6 +15,8 @@ import {
   keepAll,
   routeProblem,
   sizeNeedsMoreModels,
+  withChoice,
+  type AgentRoutes,
   type ExtraModelView,
   type ModelTier,
   type Swarm,
@@ -42,14 +46,16 @@ const SIZES = [1, 2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n
 export function ModelsPanel() {
   const [models, setModels] = useState<ExtraModelView[] | null>(null);
   const [swarm, setSwarm] = useState<Swarm | null>(null);
+  const [agentRoutes, setAgentRoutes] = useState<AgentRoutes | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [list, size] = await Promise.all([adminExtraModels(), adminSwarm()]);
+      const [list, size, routes] = await Promise.all([adminExtraModels(), adminSwarm(), adminAgentRoutes()]);
       setModels(list);
       setSwarm(size);
+      setAgentRoutes(routes);
     } catch {
       setError("The models couldn't be loaded.");
     }
@@ -74,6 +80,9 @@ export function ModelsPanel() {
 
   const remove = (route: string) =>
     run(() => adminPutExtraModels(keepAll((models ?? []).filter((m) => m.route !== route))), "That model couldn't be removed.");
+
+  const chooseRoute = (agent: string, route: string | null) =>
+    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route))), "That choice couldn't be saved.");
 
   const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
 
@@ -107,6 +116,22 @@ export function ModelsPanel() {
         </ul>
       )}
       {models && <AddModel taken={models.map((m) => m.route)} existing={models} busy={busy} onAdd={(save) => run(save, "That model couldn't be saved. Check its name and key.")} />}
+      {agentRoutes && models && models.length > 0 && (
+        <>
+          <h6 className="set-sub-h">Model for each agent</h6>
+          {agentRoutes.agents.map((agent) => (
+            <SettingField key={agent} id={`agent-model-${agent}`} label={agent} help="Default uses the model its contract names; a choice here goes first and the default stays behind it if that model is down.">
+              <Segmented
+                label={`Model for ${agent}`}
+                value={agentRoutes.choices[agent] ?? ""}
+                options={[{ value: "", label: "Default" }, ...agentRoutes.routes.map((route) => ({ value: route, label: route }))]}
+                onChange={(route) => void chooseRoute(agent, route === "" ? null : route)}
+                color="var(--vio)"
+              />
+            </SettingField>
+          ))}
+        </>
+      )}
       {swarm && (
         <SettingField
           id="swarm-size"

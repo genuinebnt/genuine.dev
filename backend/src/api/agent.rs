@@ -66,6 +66,7 @@ const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
+const AGENT_ROUTES: &str = "/admin/agent/routes";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -93,6 +94,7 @@ pub fn routes() -> Router<AppState> {
         .route(PACKS, get(packs))
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
+        .route(AGENT_ROUTES, get(get_routes).put(put_routes))
 }
 
 #[derive(Deserialize)]
@@ -990,6 +992,68 @@ pub async fn put_swarm(
     Ok(Json(swarm_view(&state).await?))
 }
 
+#[derive(serde::Serialize)]
+pub struct RoutesView {
+    /// The owner's choices: agent name to route name.
+    choices: std::collections::BTreeMap<String, String>,
+    /// The owner's agents, by name.
+    agents: Vec<String>,
+    /// The routes that can be chosen: the built-in ones and each extra model.
+    routes: Vec<String>,
+}
+
+async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+    let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
+    let routes = crate::domain::RESERVED_ROUTES
+        .iter()
+        .map(|route| (*route).to_owned())
+        .chain(extras.into_iter().map(|extra| extra.route))
+        .collect();
+    Ok(RoutesView {
+        choices: crate::infra::agent::route_choice::load(&state.pool).await,
+        agents: state.agent_domains.agent_names(Audience::Admin),
+        routes,
+    })
+}
+
+/// Which model each of the owner's agents uses, and what can be chosen.
+pub async fn get_routes(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<RoutesView>, ApiError> {
+    Ok(Json(routes_view(&state).await?))
+}
+
+#[derive(Deserialize)]
+pub struct RoutesReq {
+    choices: std::collections::BTreeMap<String, String>,
+}
+
+/// Replaces the owner's choices. An agent or route that does not exist is refused. Applies from the next run.
+pub async fn put_routes(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<RoutesReq>,
+) -> Result<Json<RoutesView>, ApiError> {
+    let view = routes_view(&state).await?;
+    for (agent, route) in &req.choices {
+        if !view.agents.contains(agent) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no agent called `{agent}`"
+            )));
+        }
+        if !view.routes.contains(route) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no model called `{route}`"
+            )));
+        }
+    }
+    crate::infra::agent::route_choice::save(&state.pool, &req.choices)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(routes_view(&state).await?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MAX_PROMPT_CHARS, checked_prompt};
@@ -1025,6 +1089,8 @@ mod tests {
             (Method::GET, EVENTS),
             (Method::GET, SWARM),
             (Method::PUT, SWARM),
+            (Method::GET, AGENT_ROUTES),
+            (Method::PUT, AGENT_ROUTES),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
