@@ -35,21 +35,22 @@ describe("invalidReason", () => {
 
 describe("layoutReport", () => {
   it("says every word is kept when the layout only rearranges them", () => {
-    const report = layoutReport(SECTION, { markdown: "- Mutex guards one value.\n- RwLock allows many readers." });
+    const report = layoutReport(SECTION, { markdown: "- Mutex guards one value.\n- RwLock allows many readers." }, []);
     expect(report.kept).toBe(1);
     expect(report.ok).toBe(true);
     expect(reportLine(report)).toBe("Words kept: 100% · accessibility and motion audit passed");
   });
 
   it("counts a dropped sentence against the words kept and still lists it", () => {
-    const report = layoutReport(SECTION, { markdown: "- Mutex guards one value." });
+    const report = layoutReport(SECTION, { markdown: "- Mutex guards one value." }, []);
     expect(report.meaning.dropped).toEqual(["RwLock allows many readers."]);
     expect(report.kept).toBe(0.5);
   });
 
   it("holds a layout back for an image without alt text it added, and for an invented directive", () => {
-    expect(layoutReport(SECTION, { markdown: `${SECTION}\n\n![](/u/a.png)` }).ok).toBe(false);
-    expect(layoutReport(SECTION, { markdown: ":::nope\nx\n:::" }).invalid).toContain("not a block");
+    const added = { line: 3, rule: "image-alt" as const, severity: "warn" as const, title: "An image has no alt text", detail: "", nested: false };
+    expect(layoutReport(SECTION, { markdown: `${SECTION}\n\n![](/u/a.png)` }, [added]).ok).toBe(false);
+    expect(layoutReport(SECTION, { markdown: ":::nope\nx\n:::" }, []).invalid).toContain("not a block");
   });
 });
 

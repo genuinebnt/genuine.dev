@@ -903,3 +903,42 @@ pub struct SourceUnreadable(pub String);
 pub trait SourceReader: Send + Sync {
     async fn read(&self, address: &str) -> Result<String, SourceUnreadable>;
 }
+
+/// What a finished sandbox run left behind.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct RunReport {
+    pub stdout: String,
+    pub stderr: String,
+    /// `None` when the process was killed (timeout, output cap) instead of exiting.
+    pub exit_code: Option<i32>,
+    pub timed_out: bool,
+    pub output_truncated: bool,
+    pub duration_ms: u64,
+}
+
+impl RunReport {
+    /// Exited 0 on its own: not killed, not cut off.
+    pub fn succeeded(&self) -> bool {
+        self.exit_code == Some(0) && !self.timed_out && !self.output_truncated
+    }
+}
+
+/// Why a run produced no report.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum CodeRunError {
+    /// Every sandbox slot is taken right now; trying again in a moment can work.
+    #[error("the sandbox is busy")]
+    Busy,
+    /// The runner is not reachable or turned the request away.
+    #[error("the sandbox is unavailable: {0}")]
+    Unavailable(String),
+    /// The runner took the request but could not run the code (image missing, Docker down).
+    #[error("the sandbox could not run the code: {0}")]
+    SandboxFailed(String),
+}
+
+/// Runs code in the sandbox and waits for the whole run: the draft checks want a finished report, not a stream.
+#[allow(async_fn_in_trait)]
+pub trait CodeRunner: Send + Sync {
+    async fn run(&self, request: &runner::RunRequest) -> Result<RunReport, CodeRunError>;
+}

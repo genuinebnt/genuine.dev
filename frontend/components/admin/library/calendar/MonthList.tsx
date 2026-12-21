@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import EmptyState from "../../../ui/EmptyState";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { clock, minutesOf } from "../../../../lib/calendarWeek";
 import type { CalendarWeek, DayEvent, DayKind } from "../../../../lib/publishingCalendar";
 import { topicColor } from "../../../../lib/topic";
+import { useTopicLooks } from "../../../../lib/useTopicLooks";
+import TopicPill from "../../../ui/TopicPill";
 import { KIND_COLOR, KIND_LABEL, LONG_DATE, SHORT_DATE } from "./constants";
 
 type Chip = { value: "all" | DayKind; label: string };
@@ -23,6 +25,7 @@ const CHIPS: Chip[] = [
  * (typeahead over titles and topics) and a chip per kind.
  */
 export default function MonthList({ weeks, onPick }: { weeks: CalendarWeek[]; onPick: (key: string) => void }) {
+  const topicLooks = useTopicLooks();
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Chip["value"]>("all");
 
@@ -92,9 +95,7 @@ export default function MonthList({ weeks, onPick }: { weeks: CalendarWeek[]; on
                   ) : (
                     <span className="k-pt">{event.title}</span>
                   )}
-                  <span className="k-tp" style={{ "--c": event.topic ? topicColor(event.topic) : "var(--dim)" } as CSSProperties}>
-                    {event.topic || "—"}
-                  </span>
+                  {event.topic ? <TopicPill label={topicLooks[event.topic]?.label ?? event.topic} color={topicColor(event.topic)} /> : <span className="k-cap">—</span>}
                 </div>
               ))}
             </div>

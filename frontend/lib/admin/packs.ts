@@ -11,6 +11,8 @@ export interface PackTool {
   effect: Effect;
   audiences: string[];
   requires_owner: boolean;
+  /** For a tool the browser runs: its action in the browser's registry. */
+  client_action: string | null;
 }
 
 export interface Quota {
@@ -29,6 +31,10 @@ export interface Pack {
   tools: PackTool[];
   memory_scopes: string[];
   quota: Record<string, Quota>;
+  /** The owner can switch it off: not a pack that holds an agent. */
+  switchable: boolean;
+  /** The owner's assistant is given its tools. */
+  on: boolean;
 }
 
 export interface PackAgent {
@@ -60,6 +66,11 @@ export interface Catalogue {
   connectors: PackConnector[];
   refused: { name: string; why: string }[];
 }
+
+/** Switches a pack on or off for the owner's assistant; the next run is built without its tools. */
+export const adminSwitchPack = async (name: string, on: boolean): Promise<void> => {
+  await authed(`/api/admin/agent/packs/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
 
 export const adminPacks = async (): Promise<Catalogue> => (await authed("/api/admin/agent/packs")).json();
 

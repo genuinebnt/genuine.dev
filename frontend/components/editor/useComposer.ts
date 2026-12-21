@@ -4,11 +4,10 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { adminAiCompose, type AiComposeOut } from "../../lib/admin/client";
-import { newFindings, type AuditFinding } from "../../lib/editor/audit";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
-import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
@@ -27,7 +26,7 @@ export type Checked = {
   /** The renderer's verdict (the linter, W11). */
   verdict: Verdict;
   /** What the answer adds to the draft's accessibility and motion problems (W21). */
-  audit: AuditFinding[];
+  audit: AccessIssue[];
   /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing. */
   meaning: MeaningDelta | null;
   /** What the run's own `verify` found in the answer (for example a quote that is not in the code); shown, not blocking. */
@@ -41,11 +40,11 @@ export type ComposeState =
   | { phase: "failed"; asked: Asked; message: string };
 
 /** The three checks on `markdown` as an answer to `asked`. */
-function checkAnswer(asked: Asked, markdown: string, diagnostics: { line: number; message: string }[]): Checked {
+function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string, diagnostics: { line: number; message: string }[]): Checked {
   const replaces = asked.target.mode === "replace" && asked.selection.trim() !== "";
   return {
     verdict: verdictOf(diagnostics),
-    audit: newFindings(asked.selection, markdown),
+    audit: renderer.accessIssues(markdown, asked.selection),
     meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
     notes: asked.verify?.(markdown) ?? [],
   };
@@ -134,7 +133,7 @@ export function useComposer(deps: {
           phase: "ready",
           asked,
           result,
-          ...checkAnswer(asked, result.markdown, result.diagnostics),
+          ...checkAnswer(renderer, asked, result.markdown, result.diagnostics),
           summary: describeAttempt(result.directives, result.attempts),
           stale: false,
           basis: basisOf(editor.state.doc, target),
@@ -169,7 +168,7 @@ export function useComposer(deps: {
       if (state.phase !== "ready") return;
       const markdownAnswer = keepSentence(state.result.markdown, sentence);
       const diagnostics = renderer.render(markdownAnswer).diagnostics;
-      setState({ ...state, result: { ...state.result, markdown: markdownAnswer, diagnostics }, ...checkAnswer(state.asked, markdownAnswer, diagnostics) });
+      setState({ ...state, result: { ...state.result, markdown: markdownAnswer, diagnostics }, ...checkAnswer(renderer, state.asked, markdownAnswer, diagnostics) });
     },
     [state, renderer],
   );

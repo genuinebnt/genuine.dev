@@ -128,7 +128,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
           {state.audit.length > 0 && (
             <div className="issue" role="alert">
               {state.audit.map((finding) => (
-                <span key={`${finding.rule}${finding.line}${finding.message}`}>{finding.message}</span>
+                <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
               ))}
               <span>Accept is off until this is fixed. Try again, or tweak it.</span>
             </div>

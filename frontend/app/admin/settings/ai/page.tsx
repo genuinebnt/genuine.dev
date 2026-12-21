@@ -9,6 +9,7 @@ import TestAction, { useTestAction } from "../../../../components/admin/settings
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import EmptyState from "../../../../components/ui/EmptyState";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
+import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
@@ -103,6 +104,7 @@ export default function AiSettingsPage() {
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}
       {features && <AudiencesPanel features={features} onChange={setFeatures} />}
       <StylePanel />
+      <ProactivePanel />
       {features && <ChangesPanel features={features} onChange={setFeatures} />}
       {features && <BudgetPanel features={features} onChange={setFeatures} />}
     </SettingsFrame>

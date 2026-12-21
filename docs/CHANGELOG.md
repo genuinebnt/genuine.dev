@@ -11,6 +11,54 @@ code changes both go here so the history is complete.
 - Version stamp: imports found by rule, newest release read through the reference lookup, which gained `version` (crates.io `max_stable_version`, npm `version`; Rust tests in `reference_lookup.rs`).
 - Error decoder: pasted or last-run error explained from the code with quotes checked; "Fix the code" reuses the W1 diff card.
 - New registry check `quoted`; `tools.json` regenerated; "One registry" ticked in AGENT-PLAN §64.3.
+## 2026-12-21 — Test a draft's code blocks in the sandbox: backend (AGENT-PLAN P4 W4, ADR-200)
+- `CodeRunner` port (`app::ports`) with `RunnerClient` as its adapter; it folds the runner's NDJSON into one `RunReport` and maps the runner's 503 to `Busy`.
+- `app::code_check`: expected output from a following `output`/`expected` fence or trailing `// Output:` / `# Output:` lines, the compare, run-twice flake detection, bounded retry on a busy sandbox, skipped blocks, and the three-round fix loop (the model's corrected block is run by the same rules before it is offered; a fourth round and a repeat of an earlier version are refused).
+- Admin routes `POST /admin/code/test`, `POST /admin/code/fix`, `GET /admin/code/status` (listed in `admin_ops`, the first two not audited as changes). They run the draft's own text, so they are admin-only; the reader's `/api/run` still takes only a slug and number.
+- `render::runnable_entries` (the runnable blocks of `runnable_sources` plus the fence after each); `request_for_block` in `api/run.rs` now uses the shared `run_request`.
+- Tests: the rules and the loop with a scripted fake runner and model; the runner's real service router over a socket with a stand-in sandbox (busy 503, wrong secret, a panic). No real Docker sandbox ran: the runner environment is still an owner TODO. The editor side (Test all blocks, results, Checks group, report line) follows.
+## 2026-12-21 — A log with a result for a call never made is refused on resume (§59 R3)
+- Test: resuming a run whose log holds a tool result for a call the run never made ends in `DriverError::Replay` at that record instead of carrying on; the reducer already rejected it, nothing covered the driver's side. AGENT-PLAN §59 R3 ticked.
+
+## 2026-12-21 — Accessibility and motion audit in the renderer (AGENT-PLAN §34 W21, lane H)
+- New `render::access` (`audit`, `new_issues`): flags an image with no alt text, a figure (`:::diagram`, `:::svg`, `:::diagram-sequence`) with no caption or `<title>`, motion with no `prefers-reduced-motion` path, a loop that never ends or an animation over 5 s with no pause control (a stepper has its own), an animation that repeats faster than three a second (an error), a colour literal, and a `<text>` fill in a theme token that reads under 4.5:1 on the page in some theme (warning in the default family, a note elsewhere). The theme table is copied from `_tokens.scss` and a test reads the stylesheet and fails on drift.
+- It runs with every render (`RenderOut.access`) and through a new WASM export `access_issues`, so the Checks tab (media group, "go to" opens the line in the Markdown view), the composer card and Make it visual are held to one rule set. The TypeScript `lib/editor/audit.ts` and its tests are deleted; the Rust tests replace them. Heading order and vague link text stay with the Checks, which read the document.
+- Rebuild the editor WASM. Not built: axe in a browser pass (W20), fixes that add the media query by themselves.
+## 2026-12-21 — A forged token on the visitors' route is just a visitor (§42)
+- Test: `/api/agent/guest/ask` answers a forged or unsigned token exactly as it answers no token (the token is never read), closing the last open part of the edge-mapping item in AGENT-PLAN §42.
+
+## 2026-12-21 — Library topic markers match Articles
+- The Library list, board and calendar list now draw a post's topic with `TopicPill` (the one topic marker, board 42 M449) and the topic's name from its record, the same as the Articles list; they used the old bare `k-tp` dot and key. `useTopicLooks` (`lib/useTopicLooks.ts`) holds the one cached topics fetch, now shared with the calendar hover preview.
+- Library table Topic column 112 → 132 px so the pill fits.
+
+## 2026-12-21 — The audit log names the assistant's run in its detail (§39)
+- A change the assistant makes for the owner now carries `detail.run` (its run id) as well as "via assistant run" in the actor, so the log entry can be followed to the run's own log (`infra/audit.rs`). Documents saved by the assistant were already logged; nothing new is audited.
+
+## 2026-12-21 — Fix the "Needs a look" strip layout (board 38 F)
+
+- The admin home strip is one row again: label, then each item as dot, headline, action button and its icon buttons together. The old grid capped items at 420 px and parked the controls under the headline, which left the snooze and dismiss buttons floating mid-strip. The superseded grid rules are deleted.
+## 2026-12-21 — Pack switches on the Packs and agents screen (agent runtime, ADR-198)
+- Each pack that holds no agent has a switch (Settings → Packs and agents). Off takes its tools away from the owner's assistant from the next run and tells the model which packs are off; visitors' assistant is not affected. `POST /api/admin/agent/packs/{name}/switch`, kept in `site_settings.agent_packs_off` and read back at boot. The assistant and reader packs (they hold the agents) cannot be switched.
+- Tests: `tests/agent_pack_switches.rs` (off removes the tools, the choice survives a restart, an agent-holding or unknown pack is refused).
+
+## 2026-12-21 — Client action registry and the `ui` tools (agent runtime, §31)
+- The browser now answers the assistant's client tools from one registry (`lib/agent/clientActions.ts`): `ui.snapshot` (page address and kind, title, selection) and `ui.open_page` (only addresses under /admin). Nothing above T2 can be registered; a test enumerates the registry. `useAssistant` calls it instead of answering "no such tool".
+- New built-in contract `domains/ui/domain.json` with those two tools (T0, read, owner only), added to the assistant's packs and system prompt. `GET /api/admin/agent/packs` gives each tool's `client_action`, which is how the browser maps the tool a frame names to its action.
+- Fix: an agent could not use a tool declared by another contract (`HostBindings.other_tools` was never filled). The host now fills it from every contract, so extra contracts' tools can be listed by the assistant's packs.
+
+## 2026-12-21 — Select anything: the diff state machine under test, "Fix this error" keeps the error's headline
+- `aiSuggestion.test.tsx`: a table-driven test of the multi-block state machine (show, put, remove, dismiss, typing in one block, deleting one, a paragraph above, layout kept, ghost text, accepting from the last block backwards), run against the plugin's state without a view.
+- "Fix this error" (desktop bar and phone sheet) started with only the last four lines of the runner's report, which drops a compiler's headline (`error[E0308]: mismatched types`). `errorDigest` (lib/runnerReport.ts, tested) keeps a short report whole and a long one as its first line plus the last four; one function replaces two copies.
+- Browser-checked what lane A had left unverified: runner-report prefill, Fix its arguments (rule mend, assistant repair, both), Convert in the tooltip's Turn into for a directive, and on the phone the directive rows, Convert ›, Fix this error and Add a column views. On the phone a directive's Turn into is still the Make-block list with no exact preview (open owner decision).
+
+## 2026-12-21 — Select anything S11: the proactive chip (AGENT-PLAN §64.2)
+- `ProactiveChip` (class `ed-pchip`, board `ea-pchip`) under a text selection that has paused for 2 s: the likeliest action (Shorten? or Expand?) as a button, "Never suggest this", and a close. At most one chip per selection, desktop only, waits while a bar menu is open; clicking runs the strip's own rewrite as a W1 diff, so nothing is applied without Accept.
+- `useProactiveChip` reads the setting and the never list when the pause ends, so Settings changes need no reload. The pure policy (`lib/editor/proactiveChip.ts`) was already on master.
+- Settings > AI > "While you select" (`ProactivePanel`): the switch (off by default) and a Reset for the never list, kept in this browser like the style rules.
+
+## 2026-12-21 — The inbox says which saved routine asked (plan §21, board Agent "Inbox")
+- A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
+- Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
 
 ## 2026-12-21 — Code project workbench lane 5: steps (scrubber, flag, glide, Changes, step colours, popup split; board CodebaseWorkbench §8, renderer v19)
 - Scrubber: the step ticks are a 22px track with a thumb. Dragging shows the step under the pointer in a tip and moves the code on release; a tap on a segment, ←/→, Home and End step; the thumb is placed by a CSS fraction, so a resize needs no re-measure (`lib/codeProject/scrub.ts`).

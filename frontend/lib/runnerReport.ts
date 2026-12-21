@@ -43,3 +43,14 @@ export function lastFailure(slug: string, block: number, code: string, now = Dat
     return null;
   }
 }
+
+const DIGEST_TAIL_LINES = 4;
+
+/**
+ * What "Fix this error" starts with: a short report whole, a long one as its first line (compilers lead with the
+ * headline, `error[E0308]: mismatched types`) and the last lines, where the location and the hint are.
+ */
+export function errorDigest(error: string): string {
+  const lines = error.trim().split("\n");
+  return (lines.length <= DIGEST_TAIL_LINES + 2 ? lines : [lines[0], ...lines.slice(-DIGEST_TAIL_LINES)]).join("\n");
+}

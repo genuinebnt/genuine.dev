@@ -36,6 +36,8 @@ const NOT_A_CHANGE: &[&str] = &[
     "/api/admin/references/suggest",
     "/api/admin/references/health",
     "/api/admin/claims/verify",
+    "/api/admin/code/test",
+    "/api/admin/code/fix",
     "/api/admin/docs",
 ];
 const NOT_A_CHANGE_PREFIXES: &[&str] = &["/api/admin/notifications"];
@@ -100,9 +102,8 @@ pub async fn capture(State(pool): State<PgPool>, request: Request, next: Next) -
         .extensions()
         .get::<MatchedPath>()
         .map(|matched| matched.as_str().to_owned());
-    let by_assistant = request
-        .headers()
-        .contains_key(crate::infra::agent::ASSISTANT_RUN_HEADER);
+    let run = assistant_run(&request);
+    let by_assistant = run.is_some();
     let kind = pattern
         .as_deref()
         .and_then(|p| classify_for(&method, p, by_assistant));
@@ -119,7 +120,7 @@ pub async fn capture(State(pool): State<PgPool>, request: Request, next: Next) -
 
     let response = next.run(request).await;
     let status = response.status();
-    let event = match kind {
+    let mut event = match kind {
         Audited::SignIn if status.is_success() => {
             event("login", &pattern, &path, "owner", status, ip_hash)
         }
@@ -130,6 +131,9 @@ pub async fn capture(State(pool): State<PgPool>, request: Request, next: Next) -
         }
         _ => return response,
     };
+    if let Some(run) = run {
+        event.detail["run"] = serde_json::Value::String(run);
+    }
     // Off the response path: a slow insert must not slow the admin, and a failed one is logged.
     tokio::spawn(async move {
         if let Err(error) = insert(&pool, &event).await {
@@ -206,6 +210,15 @@ fn signed_in_actor(request: &Request) -> String {
         Some(run) => format!("{owner} via assistant run {}", leading(run, 40)),
         None => owner,
     }
+}
+
+/// The assistant's run that sent the request, when one did, so the detail of what it changed can be followed back to its log.
+fn assistant_run(request: &Request) -> Option<String> {
+    request
+        .headers()
+        .get(crate::infra::agent::ASSISTANT_RUN_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .map(|run| leading(run, 40))
 }
 
 fn leading(text: &str, chars: usize) -> String {
@@ -320,6 +333,19 @@ mod tests {
             Some(Audited::HostReport)
         );
         assert_eq!(classify(&Method::POST, "/api/ops/probes"), None);
+    }
+
+    #[test]
+    fn a_request_from_an_assistant_run_names_the_run() {
+        let request = Request::builder()
+            .header(crate::infra::agent::ASSISTANT_RUN_HEADER, "run-123")
+            .body(axum::body::Body::empty())
+            .expect("a request");
+        assert_eq!(assistant_run(&request).as_deref(), Some("run-123"));
+        let typed = Request::builder()
+            .body(axum::body::Body::empty())
+            .expect("a request");
+        assert_eq!(assistant_run(&typed), None);
     }
 
     #[test]

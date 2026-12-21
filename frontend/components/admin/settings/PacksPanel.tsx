@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { failureReason } from "../../../lib/admin/client";
+import { Switch } from "./controls";
 import {
   adminPacks,
+  adminSwitchPack,
   agentsFor,
   connectorWords,
   effectWords,
@@ -25,10 +28,25 @@ const STATE_COLOUR: Record<ConnectorState, string> = {
 export default function PacksPanel() {
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
+  const load = () => adminPacks().then(setCatalogue, () => setError("Couldn't load the packs."));
   useEffect(() => {
-    adminPacks().then(setCatalogue, () => setError("Couldn't load the packs."));
+    load();
   }, []);
+
+  async function switchPack(name: string, on: boolean) {
+    setBusy(name);
+    setError(null);
+    try {
+      await adminSwitchPack(name, on);
+      await load();
+    } catch (err) {
+      setError(failureReason(err, "The switch was not saved."));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <>
@@ -38,7 +56,7 @@ export default function PacksPanel() {
         </h5>
         <p className="pk-why">
           <b>An agent may use only what its definition lists.</b> A pack names the capabilities it needs; if one is missing the app says so at start, not
-          in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started.
+          in the middle of a run. Tier ceilings come from your policy, and an agent definition cannot raise its own. This page shows what was loaded when the app started. A switch takes a pack's tools away from your own assistant from its next run; the visitors' assistant is not affected.
         </p>
         {error && (
           <p className="pk-error" role="alert">
@@ -71,7 +89,7 @@ export default function PacksPanel() {
           </h5>
           <div className="pk-grid">
             {catalogue.packs.map((pack) => (
-              <PackCard key={pack.name} pack={pack} />
+              <PackCard key={pack.name} pack={pack} busy={busy === pack.name} onSwitch={(on) => switchPack(pack.name, on)} />
             ))}
           </div>
         </section>
@@ -140,7 +158,7 @@ export default function PacksPanel() {
   );
 }
 
-function PackCard({ pack }: { pack: Pack }) {
+function PackCard({ pack, busy, onSwitch }: { pack: Pack; busy: boolean; onSwitch: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const limits = quotaWords(pack.quota);
   const effect = effectWords(pack.tools);
@@ -148,8 +166,11 @@ function PackCard({ pack }: { pack: Pack }) {
     <article className="pk-card" aria-label={pack.name}>
       <header className="pk-head">
         <b>{pack.name}</b>
-        <span className="k-tp" style={{ "--c": "var(--acc)" } as React.CSSProperties}>
-          {toolCount(pack)}
+        <span className="pk-head-r">
+          <span className="k-tp" style={{ "--c": pack.on ? "var(--acc)" : "var(--dim)" } as React.CSSProperties}>
+            {pack.on ? toolCount(pack) : "off"}
+          </span>
+          {pack.switchable && <Switch on={pack.on} label={`Give your assistant the ${pack.name} tools`} disabled={busy} onChange={onSwitch} />}
         </span>
       </header>
       <p className="pk-why">{pack.description}</p>

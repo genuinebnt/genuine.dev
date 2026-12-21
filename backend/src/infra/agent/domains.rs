@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
 use agent_core::{EffectClass, Limits};
@@ -38,7 +38,7 @@ use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 25] = [
+const BUILT_IN: [&str; 26] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -63,6 +63,7 @@ const BUILT_IN: [&str; 25] = [
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
+    include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -140,6 +141,23 @@ pub struct AgentDomains {
     refused: Vec<(String, String)>,
     /// How many of `contracts` ship with the app; the rest came from the owner's folder.
     built_in: usize,
+    /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
+    /// not affected, and a pack that holds an agent cannot be switched off.
+    off: RwLock<BTreeSet<String>>,
+}
+
+/// The `site_settings` key the switched-off packs are kept under.
+const SWITCHES_KEY: &str = "agent_packs_off";
+
+/// Why a pack could not be switched.
+#[derive(Debug, thiserror::Error)]
+pub enum SwitchError {
+    #[error("there is no pack called `{0}`")]
+    Unknown(String),
+    #[error("`{0}` holds an agent, so it cannot be switched off")]
+    HoldsAnAgent(String),
+    #[error("the switch could not be saved: {0}")]
+    Store(#[from] sqlx::Error),
 }
 
 /// What one run of one audience is built from.
@@ -195,9 +213,7 @@ impl AgentDomains {
             pool,
             guest_port.clone(),
             &shared,
-            Audience::Guest,
-            None,
-            false,
+            Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
         let mut refused = Vec::new();
@@ -219,9 +235,7 @@ impl AgentDomains {
                                 pool,
                                 guest_port.clone(),
                                 &shared,
-                                audience,
-                                None,
-                                false,
+                                Whose::new(audience),
                             )
                             .map(|_| ())
                         });
@@ -239,9 +253,7 @@ impl AgentDomains {
             pool,
             guest_port,
             &shared,
-            Audience::Guest,
-            None,
-            false,
+            Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
         shared
@@ -268,6 +280,7 @@ impl AgentDomains {
             guest,
             refused,
             built_in: BUILT_IN.len(),
+            off: RwLock::new(BTreeSet::new()),
         })
     }
 
@@ -319,7 +332,76 @@ impl AgentDomains {
             self.built_in,
             &self.refused,
             &self.shared.outside.conditions(),
+            &self.switched_off(),
         )
+    }
+
+    /// The packs the owner switched off.
+    pub fn switched_off(&self) -> BTreeSet<String> {
+        self.off
+            .read()
+            .map(|off| off.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
+    }
+
+    /// Reads the saved switches, at boot. A name that is no longer a pack, or now holds an agent, is dropped.
+    pub async fn restore_switches(&self, pool: &PgPool) {
+        let saved: Option<serde_json::Value> =
+            sqlx::query_scalar("select value from site_settings where key = $1")
+                .bind(SWITCHES_KEY)
+                .fetch_optional(pool)
+                .await
+                .unwrap_or_else(|error| {
+                    tracing::warn!(%error, "the saved pack switches could not be read");
+                    None
+                });
+        let names: Vec<String> = saved
+            .and_then(|value| serde_json::from_value(value).ok())
+            .unwrap_or_default();
+        let valid = names
+            .into_iter()
+            .filter(|name| self.can_switch(name).is_ok())
+            .collect();
+        if let Ok(mut off) = self.off.write() {
+            *off = valid;
+        }
+    }
+
+    fn can_switch(&self, name: &str) -> Result<(), SwitchError> {
+        let loaded = self
+            .contracts
+            .iter()
+            .find(|loaded| loaded.contract.domain == name)
+            .ok_or_else(|| SwitchError::Unknown(name.to_owned()))?;
+        if loaded.contract.agents.is_empty() {
+            Ok(())
+        } else {
+            Err(SwitchError::HoldsAnAgent(name.to_owned()))
+        }
+    }
+
+    /// Switches a pack on or off for the owner's assistant and keeps the choice. It applies to the next run.
+    pub async fn set_pack(&self, pool: &PgPool, name: &str, on: bool) -> Result<(), SwitchError> {
+        self.can_switch(name)?;
+        let mut off = self.switched_off();
+        if on {
+            off.remove(name);
+        } else {
+            off.insert(name.to_owned());
+        }
+        let names: Vec<&String> = off.iter().collect();
+        sqlx::query(
+            "insert into site_settings (key, value) values ($1, $2) \
+             on conflict (key) do update set value = excluded.value, updated_at = now()",
+        )
+        .bind(SWITCHES_KEY)
+        .bind(serde_json::json!(names))
+        .execute(pool)
+        .await?;
+        if let Ok(mut live) = self.off.write() {
+            *live = off;
+        }
+        Ok(())
     }
 
     /// The contracts that were found but not accepted, with why.
@@ -346,9 +428,12 @@ impl AgentDomains {
             pool,
             port,
             &self.shared,
-            Audience::Admin,
-            agent,
-            settings_without_card,
+            Whose {
+                agent,
+                settings_without_card,
+                off: self.switched_off(),
+                ..Whose::new(Audience::Admin)
+            },
         )
         .map_err(|error| config_error("contracts", error))
     }
@@ -412,6 +497,42 @@ fn read_folder(dir: &Path, refused: &mut Vec<(String, String)>) -> Vec<(String, 
     found
 }
 
+/// Whose run a roster is built for, and what the owner set for it.
+struct Whose<'a> {
+    audience: Audience,
+    /// The agent by name; the audience's default when `None`.
+    agent: Option<&'a str>,
+    settings_without_card: bool,
+    /// The packs switched off for this run; always empty for visitors.
+    off: BTreeSet<String>,
+}
+
+impl Whose<'_> {
+    fn new(audience: Audience) -> Self {
+        Self {
+            audience,
+            agent: None,
+            settings_without_card: false,
+            off: BTreeSet::new(),
+        }
+    }
+}
+
+/// Every tool the contracts declare and the audiences it names, so an agent in one contract can list a pack another contract
+/// declares. Without this the host would hand an agent only the tools its own contract holds and the tools coded in Rust.
+fn declared_tools(contracts: &[Loaded]) -> BTreeMap<String, BTreeSet<String>> {
+    contracts
+        .iter()
+        .flat_map(|loaded| &loaded.contract.tools)
+        .map(|tool| {
+            (
+                tool.name.to_string(),
+                tool.audiences.iter().cloned().collect(),
+            )
+        })
+        .collect()
+}
+
 /// Checks the contracts against what this app allows and builds what `audience`'s assistant runs with. A problem comes back
 /// as the text of what is wrong.
 fn build(
@@ -419,26 +540,43 @@ fn build(
     pool: &PgPool,
     port: Arc<RouterPort>,
     shared: &Shared,
-    audience: Audience,
-    agent: Option<&str>,
-    settings_without_card: bool,
+    whose: Whose<'_>,
 ) -> Result<Roster, String> {
-    let host = host_bindings(pool, port, shared, settings_without_card)
+    let Whose {
+        audience,
+        agent,
+        settings_without_card,
+        off,
+    } = whose;
+    let off = &off;
+    let mut host = host_bindings(pool, port, shared, settings_without_card)
         .map_err(|error| error.to_string())?;
+    host.other_tools = declared_tools(contracts);
     let domains: Vec<Domain> = contracts
         .iter()
         .map(|loaded| loaded.assemble(&host))
         .collect::<Result<_, _>>()
         .map_err(|error| error.to_string())?;
     let name = audience.name();
+    let live = |index: usize| !off.contains(&contracts[index].contract.domain);
     let tools = domains
         .iter()
-        .flat_map(|domain| domain.tools_for(name).iter().cloned())
+        .enumerate()
+        .filter(|(index, _)| live(*index))
+        .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
         .collect();
+    // A switched-off pack stays in the set with no tools, so an agent that names it still compiles and simply has none of them.
     let packs = PackSet::compose(
         domains
             .iter()
-            .map(|domain| domain.manifest_for(name))
+            .enumerate()
+            .map(|(index, domain)| {
+                let mut manifest = domain.manifest_for(name);
+                if !live(index) {
+                    manifest.tools.clear();
+                }
+                manifest
+            })
             .collect(),
         &host.provided,
     )
@@ -467,6 +605,15 @@ fn build(
                 .render(&BTreeMap::new())
                 .map_err(|error| error.to_string())?,
         );
+    }
+    if !off.is_empty() {
+        segments.push(format!(
+            "The owner has switched these packs off, so their tools are not available: {}.",
+            off.iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
     }
     Ok(Roster {
         tools,
@@ -802,7 +949,9 @@ mod tests {
                 "site.list_recent",
                 "site.search",
                 "tags.merge",
-                "tags.remove"
+                "tags.remove",
+                "ui.open_page",
+                "ui.snapshot"
             ]
         );
         let mut guest_tools = allowed(&guest);
@@ -818,7 +967,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 58);
+        assert_eq!(registered(&admin).len(), 60);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

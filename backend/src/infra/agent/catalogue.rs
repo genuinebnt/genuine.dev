@@ -2,10 +2,10 @@
 //! accepted, the tools and agents each brings, the outside servers they reach and how those stand, and the contracts that
 //! were refused. It only reads what boot already loaded, so it needs no database and cannot change anything.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use agent_connect::Condition;
-use agent_domain::{ConnectorKind, Loaded, Quota};
+use agent_domain::{Binding, ConnectorKind, Loaded, Quota};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -30,6 +30,10 @@ pub struct Pack {
     pub memory_scopes: Vec<String>,
     /// What each audience may use in a day, where this contract sets a limit.
     pub quota: BTreeMap<String, Quota>,
+    /// Whether the owner can switch it off: not a pack that holds an agent.
+    pub switchable: bool,
+    /// Whether the owner's assistant is given its tools.
+    pub on: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -40,6 +44,9 @@ pub struct ToolRow {
     pub effect: agent_core::EffectClass,
     pub audiences: Vec<String>,
     pub requires_owner: bool,
+    /// For a tool the browser runs: the action in the browser's registry. The run's frame names only the tool, so the browser
+    /// finds the action here.
+    pub client_action: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -97,6 +104,7 @@ pub fn build(
     built_in: usize,
     refused: &[(String, String)],
     conditions: &[(String, String, Condition)],
+    off: &BTreeSet<String>,
 ) -> Catalogue {
     let mut packs = Vec::new();
     let mut agents = Vec::new();
@@ -119,6 +127,10 @@ pub fn build(
                     effect: tool.effect,
                     audiences: tool.audiences.clone(),
                     requires_owner: tool.requires_owner,
+                    client_action: match &tool.bind {
+                        Binding::Client { action } => Some(action.clone()),
+                        _ => None,
+                    },
                 })
                 .collect(),
             memory_scopes: contract
@@ -128,6 +140,8 @@ pub fn build(
                 .map(|scope| scope.name.clone())
                 .collect(),
             quota: contract.runs.quota.clone(),
+            switchable: contract.agents.is_empty(),
+            on: !off.contains(&contract.domain),
         });
         for decl in &contract.agents {
             agents.push(AgentRow {
