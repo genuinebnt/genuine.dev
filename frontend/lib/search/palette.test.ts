@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { IndexDocument, SearchResponse } from "../api";
-import { buildGroups, CLOSED, fuse, paletteReducer, type Command, type GroupInput } from "./palette";
+import { buildGroups, CLOSED, fuse, onlyTopic, paletteReducer, topicHits, type Command, type GroupInput } from "./palette";
 
 const doc = (slug: string, kind: string, tags: string[] = []): IndexDocument => ({
   slug,
@@ -192,5 +192,36 @@ describe("the assistant's rows", () => {
   it("lets the documents a query finds come before the assistant's actions", () => {
     const keys = buildGroups(input({ commands: [theme, summarise] })).map((group) => group.key);
     expect(keys.indexOf("posts")).toBeLessThan(keys.indexOf("cmd-agent"));
+  });
+});
+
+describe("topic row", () => {
+  const withTopic = (slug: string, topic: string | null): IndexDocument => ({ ...doc(slug, "post"), topic });
+  const groups = [
+    {
+      key: "post",
+      label: "Posts",
+      items: [
+        { type: "doc" as const, doc: withTopic("a", "rust"), match: "title" as const, snippet: null },
+        { type: "doc" as const, doc: withTopic("b", "rust"), match: "title" as const, snippet: null },
+        { type: "doc" as const, doc: withTopic("c", "security"), match: "text" as const, snippet: null },
+        { type: "doc" as const, doc: withTopic("d", null), match: "text" as const, snippet: null },
+      ],
+    },
+    { key: "cmd", label: "Commands", items: [{ type: "command" as const, command: theme }] },
+  ];
+  const topicOf = (d: IndexDocument) => d.topic ?? "";
+
+  it("lists only topics that have hits, most hits first", () => {
+    expect(topicHits(groups, topicOf)).toEqual([
+      { topic: "rust", count: 2 },
+      { topic: "security", count: 1 },
+    ]);
+  });
+
+  it("narrows to one topic's documents and drops groups left empty", () => {
+    const narrowed = onlyTopic(groups, "security", topicOf);
+    expect(narrowed).toHaveLength(1);
+    expect(narrowed[0].items.map((item) => (item.type === "doc" ? item.doc.slug : ""))).toEqual(["c"]);
   });
 });

@@ -15,7 +15,10 @@ export function SmoothFill({ percent }: { percent: number }) {
 
   useEffect(() => {
     smoother.current = createSmoother((value) => {
-      if (element.current) element.current.style.transform = `scaleX(${value})`;
+      if (!element.current) return;
+      element.current.style.transform = `scaleX(${value})`;
+      // The bar's end knob follows the same eased value.
+      element.current.parentElement?.style.setProperty("--p", String(value));
     });
     return () => smoother.current?.stop();
   }, []);

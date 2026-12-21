@@ -260,3 +260,23 @@ export function tagCounts(documents: IndexDocument[]): { tag: string; count: num
   for (const doc of documents) for (const tag of doc.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
 }
+
+/** The topics the matched documents belong to, with how many of the results each has (board 42, M451); only topics with a hit appear. */
+export function topicHits(groups: PaletteGroup[], topicOf: (doc: IndexDocument) => string): { topic: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (item.type !== "doc") continue;
+      const topic = topicOf(item.doc);
+      if (topic) counts.set(topic, (counts.get(topic) ?? 0) + 1);
+    }
+  }
+  return [...counts].map(([topic, count]) => ({ topic, count })).sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic));
+}
+
+/** The groups narrowed to the documents of one topic; commands, tools and tags go, as they have no topic. */
+export function onlyTopic(groups: PaletteGroup[], topic: string, topicOf: (doc: IndexDocument) => string): PaletteGroup[] {
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.type === "doc" && topicOf(item.doc) === topic) }))
+    .filter((group) => group.items.length > 0);
+}

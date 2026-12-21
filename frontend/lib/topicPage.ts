@@ -260,3 +260,33 @@ export function popularIn<Post extends { slug: string }>(posts: Post[], rankedSl
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   return rankedSlugs.flatMap((slug) => bySlug.get(slug) ?? []);
 }
+
+/** The line of context under each number of the Topic page's stat strip (board 42, M448). */
+export type StripContext = { inSeries: number; seriesStarted: number; averageMinutes: number };
+
+/**
+ * `readSlugs` and `startedSlugs` are the visitor's: a series is "in progress" once one of its parts is read or
+ * started and not every part is read.
+ */
+export function stripContext(posts: TopicPost[], series: TopicSeries[], readSlugs: Set<string>, startedSlugs: Set<string>): StripContext {
+  const seriesSlugs = new Set(series.flatMap((entry) => entry.slugs));
+  const seriesStarted = series.filter((entry) => {
+    const touched = entry.slugs.some((slug) => readSlugs.has(slug) || startedSlugs.has(slug));
+    return touched && !entry.slugs.every((slug) => readSlugs.has(slug));
+  }).length;
+  const minutes = posts.reduce((sum, post) => sum + post.readingMin, 0);
+  return {
+    inSeries: posts.filter((post) => seriesSlugs.has(post.slug)).length,
+    seriesStarted,
+    averageMinutes: posts.length ? Math.round(minutes / posts.length) : 0,
+  };
+}
+
+/** "today", "3 days ago", "7 weeks ago", "5 months ago": how long since `date` (`YYYY-MM-DD`). */
+export function agoLabel(date: string, today: Date): string {
+  const days = Math.max(0, Math.floor((today.getTime() - new Date(`${date}T00:00:00Z`).getTime()) / 86_400_000));
+  if (days === 0) return "today";
+  if (days < 14) return days === 1 ? "yesterday" : `${days} days ago`;
+  if (days < 70) return `${Math.floor(days / 7)} weeks ago`;
+  return `${Math.floor(days / 30)} months ago`;
+}

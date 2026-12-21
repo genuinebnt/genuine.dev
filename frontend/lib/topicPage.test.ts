@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
 import type { Topic } from "./topic";
 import {
+  agoLabel,
+  stripContext,
   buildTopicRail,
   filterRail,
   listedTitle,
@@ -150,5 +152,32 @@ describe("listedTitle", () => {
   it("leaves a title that doesn't carry a part marker, and a post outside any series, as written", () => {
     expect(listedTitle("Writing a lock-free queue from scratch", "p1", series)).toBe("Writing a lock-free queue from scratch");
     expect(listedTitle("Crafting a parser, part 2: x", "elsewhere", series)).toBe("Crafting a parser, part 2: x");
+  });
+});
+
+describe("stripContext", () => {
+  const post = (slug: string, readingMin: number) => ({ slug, title: slug, summary: null, date: null, readingMin, tags: [] });
+  const posts = [post("a", 10), post("b", 20), post("c", 15)];
+  const series = [{ slug: "s", name: "S", slugs: ["a", "b"] }];
+
+  it("counts a series as in progress once a part is touched and not all are read", () => {
+    const context = stripContext(posts, series, new Set(["a"]), new Set());
+    expect(context).toEqual({ inSeries: 2, seriesStarted: 1, averageMinutes: 15 });
+  });
+
+  it("does not count a finished or untouched series", () => {
+    expect(stripContext(posts, series, new Set(["a", "b"]), new Set()).seriesStarted).toBe(0);
+    expect(stripContext(posts, series, new Set(), new Set()).seriesStarted).toBe(0);
+  });
+});
+
+describe("agoLabel", () => {
+  const today = new Date("2026-12-21T10:00:00Z");
+
+  it("names days, weeks and months", () => {
+    expect(agoLabel("2026-12-21", today)).toBe("today");
+    expect(agoLabel("2026-12-18", today)).toBe("3 days ago");
+    expect(agoLabel("2026-11-02", today)).toBe("7 weeks ago");
+    expect(agoLabel("2026-05-01", today)).toBe("7 months ago");
   });
 });
