@@ -311,6 +311,11 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           <button id={fieldId("cover")} type="button" className="k-btn xs" disabled={coverBusy} onClick={() => coverInput.current?.click()}>
             {coverBusy ? "Uploading…" : fields.coverImage ? "Replace" : "Upload"}
           </button>
+          {fields.coverImage && fields.coverFocus && (
+            <button type="button" className="k-btn xs ghost" onClick={() => setField("coverFocus", null)}>
+              Centre the crop
+            </button>
+          )}
           {fields.coverImage && (
             <button type="button" className="k-btn xs ghost" onClick={() => { setField("coverImage", null); setField("coverFocus", null); }}>
               Remove

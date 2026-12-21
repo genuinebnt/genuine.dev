@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Cover focal point (board 33 M357; ADR-159)
+- Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.
+- The share image's Diagram layout and the editor's cover crop around the point (`object-position`); the share image's `?v=` hash includes it.
+- Deviation from the tile: the preview shows the real cover at the panel's width (the board draws gradients), so the left image is the cover's own height and not 168 px; the hint is always "tap to set the point".
+
 ## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.

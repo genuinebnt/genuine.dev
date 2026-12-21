@@ -19,6 +19,7 @@ const ARROWS: Record<string, [number, number]> = {
 export function CoverFocusPicker({ src, alt, focus, onChange }: { src: string; alt: string; focus: CoverFocus | null; onChange: (next: CoverFocus | null) => void }) {
   const surface = useRef<HTMLButtonElement>(null);
   const point = focus ?? CENTER_FOCUS;
+  const position = objectPosition(focus);
 
   const setFromTap = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -33,7 +34,7 @@ export function CoverFocusPicker({ src, alt, focus, onChange }: { src: string; a
   };
 
   return (
-    <div className="ed-focus">
+    <div className="ed-focus" data-tile="editor-cover-focus">
       <button
         ref={surface}
         type="button"
@@ -46,21 +47,23 @@ export function CoverFocusPicker({ src, alt, focus, onChange }: { src: string; a
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} />
         <i className="ed-focus-dot" style={{ insetInlineStart: `${point.x}%`, insetBlockStart: `${point.y}%` }} aria-hidden="true" />
-        <span className="ed-focus-hint">{focus ? `${point.x}% · ${point.y}%` : "tap to set the point"}</span>
+        <span className="ed-focus-hint">tap to set the point</span>
       </button>
       <div className="ed-focus-crops">
+        <div className="ed-focus-crop" data-crop="card">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" style={{ objectPosition: position }} />
+          <span>{COVER_CROPS[0].label}</span>
+        </div>
         <div className="ed-focus-row">
-          {COVER_CROPS.map((crop) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={crop.id} className={`ed-focus-crop ${crop.id}`} src={src} alt="" style={{ objectPosition: objectPosition(focus) }} />
+          {COVER_CROPS.slice(1).map((crop) => (
+            <div key={crop.id} className="ed-focus-crop" data-crop={crop.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" style={{ objectPosition: position }} />
+            </div>
           ))}
         </div>
-        <span className="ed-focus-cap">{COVER_CROPS.map((crop) => crop.label).join(" · ")}</span>
-        {focus && (
-          <button type="button" className="k-btn xs ghost" onClick={() => onChange(null)}>
-            Reset to centre
-          </button>
-        )}
+        <span className="ed-focus-cap">{COVER_CROPS.slice(1).map((crop) => crop.label).join(" · ")}</span>
       </div>
     </div>
   );

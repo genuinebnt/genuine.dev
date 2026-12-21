@@ -9,12 +9,12 @@ export type CoverFocus = { x: number; y: number };
 /** The middle of the image: what a cover shows when no point was set. */
 export const CENTER_FOCUS: CoverFocus = { x: 50, y: 50 };
 
-/** The crops the editor previews, as the board draws them (M357). `ratio` is width over height. */
+/** The crops the editor previews, in the order the board (M357) draws them. */
 export const COVER_CROPS = [
-  { id: "card", label: "16:9", ratio: 16 / 9 },
-  { id: "tile", label: "1:1", ratio: 1 },
-  { id: "tall", label: "tall", ratio: 3 / 5 },
-  { id: "share", label: "share image", ratio: 1200 / 630 },
+  { id: "card", label: "16:9" },
+  { id: "tile", label: "1:1" },
+  { id: "tall", label: "tall" },
+  { id: "share", label: "share image" },
 ] as const;
 
 const clampPercent = (value: number): number => Math.min(100, Math.max(0, Math.round(value)));
