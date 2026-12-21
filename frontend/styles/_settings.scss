@@ -470,6 +470,17 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 
 // Settings → Packs and agents (board "Settings · AI · Packs and agents"): what the assistant is built from, read only.
 .pk-why { font: 500 12px var(--sans); color: var(--dim); margin: 0; }
+.rc { .pk-why b { color: var(--fg); } }
+.rc-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; div { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); } b { font: 800 22px var(--sans); letter-spacing: -.02em; color: var(--fg); } span { font: 500 11.5px var(--mono); color: var(--dim); } }
+.rc-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line2); i { display: block; height: 100%; } }
+.rc-tb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rc-tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 600 11.5px var(--mono); color: var(--dim); cursor: pointer; &.on { background: color-mix(in oklab, var(--vio) 12%, transparent); color: var(--vio); } } }
+.rc-in { flex: 1; min-width: 180px; }
+.rc-ls { display: grid; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.rc-r { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: center; min-height: 38px; padding: 6px 12px; border-top: 1px solid var(--line2); font: 400 12.5px var(--sans); color: var(--mut); &:first-child { border-top: 0; } b { font: 600 12px var(--mono); color: var(--fg); overflow-wrap: anywhere; } .tp { justify-self: end; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line2); font: 600 10.5px var(--mono); color: var(--c); white-space: nowrap; } &.th { position: sticky; top: 0; min-height: 30px; background: var(--inset); font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); } }
+.rc-none { margin: 0; padding: 12px; font: 400 13px var(--sans); color: var(--dim); }
+.rc-retry { border: 0; background: transparent; font: 600 12px var(--sans); color: var(--fg); text-decoration: underline; cursor: pointer; }
+@media (max-width: 640px) { .rc-st { grid-template-columns: 1fr; } .rc-r { grid-template-columns: minmax(0, 1fr) auto; span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } } }
 .pk-error { font: 600 12px var(--sans); color: var(--bad); }
 .pk-count { font: 600 11px var(--mono); color: var(--dim); }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }

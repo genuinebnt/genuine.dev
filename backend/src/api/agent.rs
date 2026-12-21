@@ -64,6 +64,7 @@ const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
+const REACH: &str = "/admin/agent/reach";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
@@ -92,6 +93,7 @@ pub fn routes() -> Router<AppState> {
         .route(INBOX, get(inbox))
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
+        .route(REACH, get(reach))
         .route(PACK_SWITCH, post(switch_pack))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
@@ -921,6 +923,11 @@ pub async fn packs(
     Json(state.agent_domains.catalogue())
 }
 
+/// How far the assistant's tools reach over the admin endpoints: what it can read, what is planned, what is left out and why.
+pub async fn reach(_user: AuthUser) -> Json<crate::infra::agent::admin_ops::Reach> {
+    Json(crate::infra::agent::admin_ops::reach())
+}
+
 #[derive(Deserialize)]
 pub struct SwitchReq {
     on: bool,
@@ -1099,6 +1106,7 @@ mod tests {
             (Method::GET, JOBS),
             (Method::GET, EDITED),
             (Method::GET, MEMORY_REVIEW),
+            (Method::GET, REACH),
             (Method::GET, MEMORY_SCOPES),
             (Method::POST, MEMORY_FORGET),
         ];

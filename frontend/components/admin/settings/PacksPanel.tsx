@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
+import ReachPanel from "./ReachPanel";
 import { Switch } from "./controls";
 import {
   adminPacks,
@@ -94,6 +95,8 @@ export default function PacksPanel() {
           </div>
         </section>
       )}
+
+      {catalogue && <ReachPanel />}
 
       {catalogue && catalogue.connectors.length > 0 && (
         <section className="ly-pn set-pn">
