@@ -50,6 +50,7 @@ import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
+import InsightStrip from "./InsightStrip";
 import LibrarySuggestion from "./LibrarySuggestion";
 import { LibraryChips, LibrarySearch, PhoneRows, WeekCard } from "./LibraryPhone";
 import { useMediaQuery } from "../../../lib/phone";
@@ -247,6 +248,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     return (
       <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
+        <InsightStrip />
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
         <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
@@ -336,6 +338,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         </div>
       </div>
 
+      <InsightStrip />
       <div className="ly-lay">
         <LibraryRail rows={rows} series={series} collection={collection} now={now} />
 

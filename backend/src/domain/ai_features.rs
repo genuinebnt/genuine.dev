@@ -27,7 +27,8 @@ pub enum AiFeature {
     Passages,
     /// Plain-language questions over the Analytics readers data.
     Analytics,
-    /// The Library's "This week" card: what to schedule, revisit or write next.
+    /// The assistant's wording of the insight cards (Articles, the Library, the admin home). The key stays `brief`
+    /// because it was stored first for the Library's "This week" card.
     Brief,
     /// The reading companion on a post: answers, summaries and explanations for any
     /// reader. Opt-in, because unlike every other feature it spends the owner's money

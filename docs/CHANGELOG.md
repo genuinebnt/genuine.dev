@@ -4,6 +4,14 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Agent insights, part 2: Library card, admin home strip, Settings switches (AGENT-PLAN §38)
+- The Library's suggestion card (board 23) now reads the engine's `library` surface: stale draft, ready to schedule, missing summary or cover, orphan post, publishing gap. It works with the assistant off. "Not now" dismisses a card for as long as it stays true. `api/ai/brief.rs`, `POST /admin/library/brief` and its client are deleted; `AiFeature::Brief` stays (its key was stored first) and now only governs the model's wording, retitled "Insight wording" in Settings → AI.
+- New detector `ready_draft`: a draft edited in the last 14 days, 600+ words, with a summary.
+- Surfaces are per detector: Articles shows all, the Library shows the writing worklist, the admin home strip (new, `InsightStrip`) shows operations and site health (backup age, AI spend, alt text) and is not drawn when there is nothing to point out.
+- Settings → Insights: one switch per check saved at once, the 30-day acted-on count, and an offer to switch a check off when under a tenth of its cards were acted on. The assistant reads the cards and the checks (`insights.list`, `insights.checks`).
+- Fixed: the route had no `seen` state, so the screen's "shown" call failed with 400 and the acted-on rate never had a denominator; the three cards were also not "one per check first" because `top` re-sorted the choice. Action links point at routes that exist (`/admin`, `/admin/tools`, `/admin/new`).
+- Fixed: a clippy error in a test helper in `api/auth.rs` that was red on master.
+- Board 38 now draws the Library card, the strip and the Settings screen (E, F, G).
 ## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-185)
 - `docs.replace_text` sends its journal row with the save (`note` on `POST /admin/docs`, only with `x-assistant-run`); `ContentRepository::upsert_noted` writes the document and the row in one transaction, so a change never exists without its row, and a row that cannot be written means the draft is left as it was (the tool answers "failed" and nothing changed).
 - Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.

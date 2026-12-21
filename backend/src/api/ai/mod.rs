@@ -9,7 +9,6 @@
 //! the model. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
 
 mod analytics;
-mod brief;
 mod budget;
 mod compose;
 mod edit_fields;
@@ -18,7 +17,6 @@ mod review;
 mod settings;
 
 pub use analytics::ask as ask_analytics;
-pub use brief::brief;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use compose::compose;
 pub use edit_fields::edit_fields;
