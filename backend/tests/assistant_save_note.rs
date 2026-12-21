@@ -570,3 +570,86 @@ async fn a_setting_and_a_checker_entry_are_saved_with_their_rows_or_not_at_all()
         "a setting whose row cannot be written is not saved"
     );
 }
+
+#[tokio::test]
+async fn a_tag_cleanup_is_saved_with_a_row_that_says_what_it_changed_or_not_at_all() {
+    use genuine_dev::infra::restored::Restored;
+    use genuine_dev::infra::topics::PgTagRepository;
+    let pool = fresh_database().await;
+    for (slug, tags) in [("a", json!(["Rustlang", "async"])), ("b", json!(["other"]))] {
+        sqlx::query(
+            "insert into documents (id, slug, kind, title, body_markdown, body_html, status, metadata) \
+             values ($1, $2, 'post', $2, '', '', 'draft', $3)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(slug)
+        .bind(json!({ "tags": tags }))
+        .execute(&pool)
+        .await
+        .expect("document");
+    }
+    let tags_of = |slug: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let metadata: serde_json::Value =
+                sqlx::query_scalar("select metadata from documents where slug = $1")
+                    .bind(slug)
+                    .fetch_one(&pool)
+                    .await
+                    .expect("document");
+            metadata["tags"].clone()
+        }
+    };
+    let repo = PgTagRepository::new(pool.clone());
+    let run = Uuid::now_v7();
+    let (row, note) = made_for(run, "tags.merge", "tags", "rust");
+
+    let rewrite = repo
+        .rewrite(&["rustlang".to_owned()], Some("rust"), Some(&note))
+        .await
+        .expect("cleanup with its row");
+    assert_eq!(tags_of("a").await, json!(["rust", "async"]));
+    // The row holds what the write really did, not what the caller guessed.
+    let saved = journal::get(&pool, row)
+        .await
+        .expect("journal")
+        .expect("the row");
+    assert_eq!(
+        saved.after["tags"],
+        serde_json::to_value(&rewrite.after).expect("after")
+    );
+    assert_eq!(
+        saved.before["tags"],
+        serde_json::to_value(&rewrite.before).expect("before")
+    );
+
+    // Taking it back claims the row, and a second press changes nothing.
+    let back = || ChangeNote::TakenBack {
+        entry: row,
+        key: None,
+        target: None,
+    };
+    repo.restore(&rewrite.after, &rewrite.before, Some(&back()))
+        .await
+        .expect("put back");
+    assert_eq!(tags_of("a").await, json!(["Rustlang", "async"]));
+    // The tags are no longer as the cleanup left them, so the second press is refused before it writes anything.
+    let again = repo
+        .restore(&rewrite.after, &rewrite.before, Some(&back()))
+        .await
+        .expect("answers");
+    assert!(matches!(again, Restored::Changed(_)));
+
+    make_journal_unwritable(&pool).await;
+    let (_, unwritable) = made_for(Uuid::now_v7(), "tags.merge", "tags", "rust");
+    assert!(
+        repo.rewrite(&["rustlang".to_owned()], Some("rust"), Some(&unwritable))
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        tags_of("a").await,
+        json!(["Rustlang", "async"]),
+        "a cleanup whose row cannot be written changes no document"
+    );
+}

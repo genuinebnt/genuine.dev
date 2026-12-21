@@ -143,7 +143,7 @@ pub async fn undo(
         social_pack::SET => social_pack::reverse(dispatch, entry, key).await?,
         metadata_pack::SET => metadata_pack::reverse(dispatch, entry, key).await?,
         reviews_pack::CREATE_LINK => reviews_pack::reverse(dispatch, entry).await?,
-        tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry).await?,
+        tags_pack::MERGE | tags_pack::REMOVE => tags_pack::reverse(dispatch, entry, key).await?,
         lifecycle_pack::SET_STATUS | calendar_pack::MOVE => {
             lifecycle_pack::reverse_status(dispatch, entry, key).await?
         }
