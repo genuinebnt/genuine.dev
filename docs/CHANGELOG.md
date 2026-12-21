@@ -81,7 +81,7 @@ code changes both go here so the history is complete.
 - A change that a saved routine's run left waiting for your yes already showed in the inbox (a routine's run is an ordinary admin run); each row now says "from the routine “name”" beside when it was asked (`Waiting.routine`, read from the routine's slot, `inbox::name_routines`). Conversations show nothing extra.
 - Still not built: items from Claude Desktop (no MCP server yet) and "Stage in editor" for a published post.
 
-## 2026-12-21 — Suggest more: RFCs, MDN, docs.rs, conference talks and an optional web-search provider (§65.1 R2, ADR-200)
+## 2026-12-21 — Suggest more: RFCs, MDN, docs.rs, conference talks and an optional web-search provider (§65.1 R2, ADR-204)
 - New port `ReferenceSource` (`app::ports`) and `infra::reference_sources`: the IETF datatracker (RFCs), MDN, crates.io → docs.rs, media.ccc.de join arXiv and OpenAlex, all keyless; results are interleaved and the documentation and talk indexes only offer records that share two of the topic's words. Every candidate is still fetched through `LinkChecker::fetch_page` and kept only when the page title matches; the model can drop but never add; quotes must appear verbatim; one search is one unit of the daily budget.
 - `Suggested` carries `kind` (paper, article, video) and `summary`; the card's pill follows the kind, Add files the reference under it and uses the summary as the note.
 - Settings → AI → "Web search for references": Off / Brave Search / Tavily and a secret field; stored in `site_settings.reference_search`, GET returns only the last four characters, PUT with no key keeps it, an empty key clears it; both routes are in `admin_ops` EXCLUDED. Off unless a provider and key are saved.
