@@ -3364,6 +3364,7 @@ dependencies = [
  "agent-runtime",
  "agent-spec",
  "agent-store-postgres",
+ "agent-testkit",
  "agent-wasm",
  "agent-workflow",
  "argon2",

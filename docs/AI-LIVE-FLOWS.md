@@ -59,6 +59,33 @@ Not driven yet, run by hand when touched: the `/ai` slash actions and `/ai <sent
 the Settings > AI page itself, the restart-resume path (`kill -9` the backend mid-run, restart, the run finishes and its
 turn is recorded: done 2026-12-19, resumes = 1).
 
+## Mocked runs and live runs
+
+A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,
+and each says what it proves and what it cannot.
+
+| Stand-in | How | Proves | Cannot show |
+|---|---|---|---|
+| Browser, mocked model | Playwright routes `**/api/admin/ai/availability` (every feature `ready`) and `**/api/admin/ai/compose` (answers `{markdown, diagnostics, repaired}` in the shape the card asks for, after a short delay); the lookup route is mocked the same way when a tool reads it | The card opens, the model's answer is parsed and checked, a bad part is dropped, the document changes once and Undo puts it back, and the layout | Whether a real model answers in the asked shape, how long it takes, what it costs |
+| Backend, scripted model | `agent_testkit::ScriptedModel` driven by the real `Runtime` over the real contracts (`AgentDomains::owner_roster`), against Postgres: `tests/assistant_grammar_check.rs` | The tool is reachable from the owner's roster, its result reaches the model's next request, the run ends Done | What a real model decides to call, or says about the result |
+
+The switch is the provider in Settings > AI: with a key and a feature on, the editor and the assistant call the model;
+with none (or a feature off, or over its cap) the model is not available and callers fall back to rules or say so. A mock never replaces a live run in a tick: say "mocked model"
+in the note, as the plan's ticks do.
+
+### Flows never run live (mock only, 2026-12-21)
+
+Each needs a pass with a real key before its box is called done in the live column above.
+
+- Title lab, TL;DR, "Clarity" and style pass, Define, Transition (editor assistant tools).
+- Code tools: Error decoder, Complexity note, Command explainer, Regex explainer (the model's answer is checked: a
+  command part the shell does not have, or a regex example the real `RegExp` disproves, is dropped), Types to diagram
+  (no model: parsed by hand), Version stamp (no model: package lookup).
+- "Rewrite to my voice" from the voice-drift check (Checks tab).
+- `grammar.check` called by the assistant (scripted model only).
+- Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
+  the voice measurement.
+
 ## Rules that came out of it
 
 - The instruction carries the task only. Anything that grows with the site or the draft (option lists, the draft, a
