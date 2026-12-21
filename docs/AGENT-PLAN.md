@@ -514,10 +514,12 @@ are not ledgered.
 - The monthly cap is the last backstop (§13).
 
 - [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
+  - *2026-12-21 partial, not ticked:* the hub admits by class with per-class caps and a slot kept for the owner, and refuses with a reason and `Retry-After` (429); B12 shows 20 of 20 interactive launches admitted while 32 background launches take one slot (before: 20 of 20 refused with four background runs holding the four slots). The stream is not a bounded channel (a run keeps its frames in a list that each watcher reads at its own place, so a slow client costs no extra memory) and there is no per-run frame cap yet.
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
 - [ ] P2 Public helper global cap and queue depth — partial, not ticked (2026-12-21: at most 6 visitor runs are live at once (the guest hub's cap, a 429 over it), plus a burst guard per address, the hourly allowance and the monthly cap; there is no queue, an over-cap request is refused (`a_full_hub_refuses_a_launch_until_a_run_ends`, `agent_guest.rs`))
 - [ ] P5 Outbound per-domain buckets
 - [ ] P1 Memory check: run a long session under the container limit and record the peak
+  - *2026-12-21 partial, not ticked:* B15 records resident memory for 8, 16 and 32 concurrent streaming runs (+4.7, +9.5, +18.8 MB, about 0.59 MB a run with 2,000 frames each) and the hub now holds the frames of live and just-ended runs under a byte budget; no run was held for a long session inside a 256 MB container ([perf/agent-capacity.md](perf/agent-capacity.md)).
 
 ## 24. Credential brokering and secret scrubbing
 
@@ -1265,20 +1267,25 @@ process: one author, one VM, one binary (§0).
 
 - [x] P0 VM is **2 vCPU, 4 GB shared** (DEPLOY.md); pool sizes lowered (tokio workers 2, CPU pool 1). CPU architecture still unverified: run `uname -m` on the VM once (AGENT-SPIKE.md)
 - [ ] P0 Spike: tokio multi-thread plus a bounded `rayon` pool; measure event-loop stall with a CPU-heavy job (B14 seed)
+  - *2026-12-21 partial, not ticked:* the stall measurement exists (`agent_runtime::stall::StallMonitor`, B14 in `benches/capacity.rs`: a test shows 60 ms of work on a worker reads as a stall and the same work on the blocking pool does not). There is no `rayon` pool: nothing in the agent path is CPU-heavy enough to need one (B1 puts the reducer at about 0.55 µs an event), so a pool would have no consumer.
 - [ ] P1 Run-as-actor model in `agent-runtime`: one task per run, bounded mailbox, registry of senders
 - [ ] P1 `CpuPool` with bounded queue and cancel-aware jobs; chunking, diff and lint run on it
 - [ ] P1 Cancellation token tree and per-effect deadlines; test: a dropped client cancels model stream, tools, children and queued CPU jobs
 - [ ] P1 Priority classes, weighted fair queue, per-class caps, cooperative preemption of background runs
+  - *2026-12-21 partial, not ticked:* classes (interactive, edit, check, background), per-class caps and the slot kept for interactive are built (`agent_runtime::capacity`, the hub's `launch(class, ...)`), and a background run holds still at its next model call while the owner types (`OwnerActivity`, the editor reports typing every 2 s while a run is going; waits at most 120 s, then goes on, which is the aging rule). Not built: a weighted fair queue (a full class refuses and the routine retries, which is the shed-load order of §37.2), and cancelling a running background run to make room (the reserved slot makes that unnecessary today).
 - [ ] P1 Memory governor: accounted budgets, admit or refuse with `retry-after`, bounded channels everywhere
+  - *2026-12-21 partial, not ticked:* the frames of every live and just-ended run are counted in bytes (counted 18.0 MB against 18.8 MB resident growth at 32 runs) and a launch is refused with `retry-after` when the live runs, each counted at no less than 512 KB, would pass the hub's budget (owner 64 MB, guests 32 MB). Caches and channels are not accounted yet.
 - [ ] P1 Partial tool-argument parser; start a read tool when its arguments are complete; parallel read tools per spec
 - [ ] P1 Group-commit log writer with per-run ordering; crash-between-batches test with the fault injector
 - [ ] P1 `loom` tests for the queue, permits and cancellation; `shuttle` runs of whole runs in the testkit
 - [ ] P1 B12, B14, B15, B16 with baselines; allocator comparison recorded
+  - *2026-12-21 partial, not ticked:* B12, B14 and B15 exist in `backend/crates/agent-runtime/benches/capacity.rs` and exit 1 past their gates; numbers in [perf/agent-capacity.md](perf/agent-capacity.md). Not done: committed baseline files and the compare script (§57.2), B16 (tracing and group-commit overhead: there is no group commit), the allocator comparison (needs `mimalloc` and `jemalloc` builds of the whole binary under load; the sandbox shares 4 cores with other work, so the resident figures would not separate).
 - [ ] P2 Single-flight for embeddings, retrieval and fetches; cache hierarchy with hit-rate metrics
 - [ ] P2 `blake3` for handles, cache keys and the hash chain; `aho-corasick` and `memchr` in the scrubber and fence scanner
 - [ ] P2 Exact re-rank and MMR vectorised, **B13 gates it** (scalar fallback kept only if it wins)
 - [ ] P2 Prompt segments with shared prefix hashes
 - [ ] P4 Adaptive concurrency limits per provider; load shedding order; hedged reads for embeddings and fetches only
+  - *2026-12-21 partial, not ticked:* an adaptive limit on model calls in flight (`agent_runtime::limit`: additive increase, halve on a provider slow-down, once per cooldown; owner classes use every slot, the rest leave one) wraps the model of every run, one limit shared by all runs because the app talks to one configured provider. Shed order today: background is refused first (it may not take the reserved slot), then edit and check, then interactive. Hedged reads are not built (no embedding or fetch call is slow enough to be worth a second request yet).
 - [ ] P4 Map-reduce for long documents; candidate race with cancel-losers
 - [ ] P4 `simd-json` only if a benchmark of large payloads justifies it
 - [ ] P4 Chaos in CI (slow Postgres, slow provider, full queue) and the recovery assertions
@@ -1559,7 +1566,7 @@ a new key in `site_settings`, recorded in `audit_events` by the existing middlew
 | 11 | **Chat** | Default mode and quality tier, history retention, send on Enter or ⌘Enter, store tool outputs, export all | new |
 | 12 | **Data and privacy** | Exactly what is sent to the provider (document text, selection, retrieved posts, never subscribers, emails or keys), the secret scrubber (always on, shown), retention for runs and traces, delete all runs, export | new |
 | 13 | **Quality** | Run the evals now, last results, golden traces, regressions after a prompt or spec change | new (P4) |
-| 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | new (§37) |
+| 14 | **Capacity** | Live load, queue depth, memory budget, pool sizes (the Capacity board) | built 2026-12-21 (§37): everything but pool sizes and cache hits, which have nothing to show yet |
 | 15 | **Audiences** | Who the assistant is on for: **Admin** (on) and **Guests** (the public reader helper; on or off, its own caps); one line per audience on what it can do | new (§42.1) |
 
 ### 42.1 Audiences: admin and guests (owner, 2026-12-18)
@@ -1607,7 +1614,7 @@ no other new tables for settings. Existing `ai_features` stays as is.
 - [ ] P1 Board approved for the sections above (Settings map and the new pages)
 - [ ] P2 Models and routing with the role table, fallbacks, price table and "test this model"; Memory section; Chat section
 - [ ] P3 Agents and skills (specs, versions, eval status, custom instructions); Presence and motion; Insights section
-- [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page
+- [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page (Capacity built 2026-12-21: `CapacityPanel` in Settings, AI; board 23 minus the CPU-pool row and the cache-hit line, which have no source yet)
 - [ ] P5 Tools and MCP with token creation, scopes and schema approvals; GitHub allowlist and token; fetch domain allowlist
 
 ## 43. Can the agent add new functionality, such as a new `:::` directive?
@@ -2327,6 +2334,7 @@ Ordered by how often they pay in a program that waits on a network model, and by
 - [ ] P1 Allocation-count tests for the reducer step, a tool dispatch and a streamed chunk, with exact numbers
 - [ ] P1 Per-stage timings as spans and histograms on the Prometheus endpoint; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [ ] P1 Admin-only memory summary endpoint from the governor's counters (no on-demand profiler endpoint)
+  - *2026-12-21 partial, not ticked:* `GET /api/admin/agent/capacity` gives the totals (runs by class, run memory against its budget, model-call limit, stall, start delay); there is no per-run or per-cache breakdown yet.
 - [ ] P1 Query-plan test: no sequential scan above a size on the `agent_` tables
 - [ ] P2 Borrowed and raw-value deserialisation on the stream path, with a benchmark against `serde_json::Value`
 - [ ] P2 Release-profile experiments (`opt-level = 3` per agent crate, `codegen-units`, PGO) run once and the verdict recorded in `docs/perf/compiler-settings.md`
