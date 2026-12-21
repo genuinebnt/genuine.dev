@@ -788,6 +788,10 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M451** Search palette and phone sheet get a topic row; C shows only topics with hits under a typed query.
 - **M452** New, started, read and updated become one 14 px glyph; "✓ read" and "updated" pills and the half-filled square are deleted.
 - **M453** Motion and touch sizes for the above.
+- **M454** One topic chip bar with counts (Topic page, Home, Articles): 34 px tinted chip, count badge, solid selected state; compact dot-and-count on a phone.
+- **M455** One small action button (Open, Why, Snooze, Dismiss, Test, Replace): 34 px, icon, filled primary and borderless rest. Where the insight card places them is board 41's pick.
+- **M456** One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
+- **M457** One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
 
 ## P2: one system for "phone"
 
