@@ -211,7 +211,8 @@ pub async fn assemble(
     governor: &Governor,
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
-    let model = super::models_from_settings(settings)
+    let extras = crate::infra::ai::load_extra_models(pool).await?;
+    let model = super::models_from_settings(settings, &extras)
         .await?
         .chain(&route.primary, &route.fallback)
         .map_err(|error| config_error("model route", error))?;
@@ -219,7 +220,15 @@ pub async fn assemble(
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))
         // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
-        .with_hooks(Hooks::new().with(Arc::new(Scrubber::new(resolve_api_key(settings)))));
+        .with_hooks(
+            Hooks::new().with(Arc::new(Scrubber::new(
+                resolve_api_key(settings).into_iter().chain(
+                    extras
+                        .iter()
+                        .filter_map(crate::infra::ai::resolve_extra_key),
+                ),
+            ))),
+        );
     roster
         .packs
         .check_against(tools.registry())

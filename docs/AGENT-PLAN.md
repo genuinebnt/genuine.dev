@@ -2921,3 +2921,18 @@ Nothing is built. Tick only after a live run (§0).
 - [ ] N13 reader questions per section, answer becomes an insert proposal with the quote, dismissal remembered
 - [ ] N14 `ai_actions` on each registry entry, shown on the block in the Block tab and `/ai`, built on H5 part operations and W2 items; a test that every registered directive has at least explain, convert and fix arguments
 - [ ] N15 image generation card with prompt, style rules, cost and cap; second provider behind a switch; stored prompt and generated label on the upload; ADR first
+
+## 69. Several models at once, a cross-checking panel, and a swarm size from 1 (2026-12-21, ADR-209)
+
+Asked by the owner on 2026-12-21: several workers, different models by task difficulty, models from different providers at the same time, models that evaluate each other, a swarm across providers with settings, no need to type model names, and "swarm count configurable from 1; the default single-model workflow stays fine".
+
+**Decisions.** (1) Default is today's workflow: one main model, swarm size 1; nothing in this section changes a run until the owner adds a model or raises the size. (2) A model is a *route* (§18); an extra model is one more route with its own provider, key and tier (`fast`, `balanced`, `deep`). A tier route falls back to the main model; a model used by its own name does not, so a panel never gets one model twice. (3) A name is optional where this host knows the provider's default for the tier (Anthropic); other providers ask for a name. (4) Cross-checking is a tool, `models.panel`: the same question goes to up to *swarm size* models in parallel, answers are shown to a judge anonymised (A, B, C) so it cannot favour its own, and the result is where they agree, where they differ, and which answer holds up. It reads and proposes nothing; its spend counts against the asking run and the monthly cap. (5) Deep is only used when the owner's press or a failed check asks for it (§18 routing rule).
+
+- [x] P1 Extra models: stored list with provider, key (masked on read), tier and optional name; routes `deep` and the extras beside `balanced` and `fast`; keys of extras scrubbed from tool results (ADR-209)
+- [x] P1 Anthropic tier defaults so a model name is not needed
+- [ ] P1 Swarm size setting (1 to 6, default 1) and `models.panel` tool with parallel members, anonymised judge, per-member failure kept, budget check before it starts
+- [ ] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size, drawn on a board first
+- [ ] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18)
+- [ ] P2 Pick a model from the provider's own list instead of typing (list endpoints per provider, typeahead)
+- [ ] P2 Verifier uses a different model from the writer by default (§16)
+- [ ] P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict
