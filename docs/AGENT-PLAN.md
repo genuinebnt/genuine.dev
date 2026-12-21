@@ -515,7 +515,7 @@ are not ledgered.
 
 - [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
-- [ ] P2 Public helper global cap and queue depth
+- [ ] P2 Public helper global cap and queue depth — partial, not ticked (2026-12-21: at most 6 visitor runs are live at once (the guest hub's cap, a 429 over it), plus a burst guard per address, the hourly allowance and the monthly cap; there is no queue, an over-cap request is refused (`a_full_hub_refuses_a_launch_until_a_run_ends`, `agent_guest.rs`))
 - [ ] P5 Outbound per-domain buckets
 - [ ] P1 Memory check: run a long session under the container limit and record the peak
 
@@ -631,7 +631,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-21:** 9 of 107 lines on this list are ticked, 98 open; the whole plan has 135 ticked and 485 open checkboxes. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-21:** 9 of 110 lines on this list are ticked, 101 open; the whole plan has 135 ticked and 502 open checkboxes. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -1146,7 +1146,7 @@ screen is on the Agent board.
 - [ ] P1 `agent-spec`: types, loader, validation, compiled form; `agent-pack`: manifest, capability graph, conflict check; both with table tests (2026-12-18, partly: `agent-spec` types, TOML loader, validation, 5 tests; `agent-pack` manifest, composition with capability and conflict checks, registry cross-check, and `compile` against host caps, 10 tests. Two deviations from the text above, made on purpose: the compiled form lives in `agent-pack` because resolving a spec needs the packs, and `agent-spec` may not depend on `agent-pack`; and it is a plain immutable value, without pre-parsed schemas or prompt segments yet, so the item stays open)
 - [ ] P1 Specs for `writer`, `reader`, `reviewer`; pack `editor` and pack `corpus` (the P1 tools of §2) moved onto the pack format
 - [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability (2026-12-18: `PackSet::compose` refuses a missing capability or a clash and `compile` enforces the ceiling and caps, both tested; the CI job that loads the host's real specs and the golden traces are open)
-- [x] P1 `arc-swap` for specs, policy table and kill switches (2026-12-21: `DomainHandle` in `agent-domain/src/reload.rs` holds the live domain (specs, policy table, tools) in an `ArcSwap` and swaps a checked, diffed contract in atomically (ADR-117); the owner's per-pack switches are kept beside it (`tests/agent_pack_switches.rs`, ADR-198); there are no per-tool switches)
+- [ ] P1 `arc-swap` for specs, policy table and kill switches — partial, not ticked (2026-12-21: `DomainHandle` in `agent-domain/src/reload.rs` holds a domain in an `ArcSwap` and swaps a checked, diffed contract in atomically, with tests (ADR-117), and the owner's per-pack switches take hold at once (`tests/agent_pack_switches.rs`, ADR-198); but genuine.dev does not use `DomainHandle`: its contracts are embedded and read at boot, and nothing reloads them while running)
 - [ ] P2 Pack `memory`; spec `curator` (proposes memories, never writes)
 - [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
 - [ ] P4 Specs for `verifier`, `researcher`, `coder` (code packs), per-spec eval gates, spec version recorded on every run, A/B between two versions on the eval set
@@ -2822,7 +2822,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 - [ ] Host wiring, still to do: the write verb storing a proposal (§60 T1), the `agent-domain` check in CI (`scripts/check-agent-crates.py` knows the crate) — partial, not ticked (2026-12-21: the CI half is done: `scripts/check-agent-crates.py` lists `agent-domain` and runs in CI (step "Agent crate boundaries"); the write verb that stores a proposal is not)
 - [x] Built-in `site`, `memory` and `admin` packs described by contracts (ADR-118); their code stays behind `host` bindings, since they read the database and the admin table directly
 - [x] Connector clients (ADR-121): the `agent-connect` crate (web API and MCP over streamable HTTP; https only, no redirects, allow_paths, secret in one header, size and time caps, calls at once and a minute, pinned MCP schemas) wired in genuine.dev through `AGENT_ALLOWED_ORIGINS` and `AGENT_SECRET_<NAME>`
-- [x] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198) (2026-12-21: `DomainHandle` swaps a checked, diffed contract in atomically (`agent-domain/src/reload.rs`, ADR-117) and the Packs and Agents screen exists (ADR-198))
+- [x] Hot reload of a contract with `arc-swap` (§36 rule 6); Packs and Agents screen (board first) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198) (2026-12-21: at crate level: `DomainHandle` swaps a checked, diffed contract in atomically and a running reader keeps the domain it began with (`agent-domain/src/reload.rs`, tests in `domain_tests.rs`, ADR-117), and the Packs and Agents screen exists (ADR-198); genuine.dev does not call the reload yet, its contracts are read at boot)
 - [ ] `wasm` binding for sandboxed functions (§58 rung 9); `trigger` and `workflow` parts of the contract (§45)
 - [ ] CI gate for B17 against a committed baseline
 - [x] Opus review of the schema for gaps, expandability and pluggability (2026-12-19, "Review" above; holes fixed, ADR-114)
