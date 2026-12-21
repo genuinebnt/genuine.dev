@@ -4,7 +4,7 @@
 //! facts a host prepared and return [`Finding`]s with a fixed sentence, so everything works with no model.
 //! The engine decides what is new, what has resolved, what stays dismissed, what is snoozed and which three to
 //! show. A model may only reword a finding, and [`verify`] refuses wording that uses a number or a name the
-//! facts do not contain. Nothing here knows what a post is.
+//! facts do not contain. Nothing here knows what the host's content is.
 
 mod finding;
 mod lifecycle;
