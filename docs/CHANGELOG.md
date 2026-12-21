@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Agent plan §68: start a post, and the checks a careful technical reader makes
+- AGENT-PLAN gains §68 (ten features N1 to N10 with a checklist, nothing built): interview mode, raw material to first draft, reading a source into research notes, post-kind recipes with a done meter, a promise check, prose-versus-code consistency, cut to N words, series continuity, a pick-up brief and an assumed-knowledge list. Why: the owner asked what is missing for writing high-quality articles faster; the plan covered rewrite, review and publish well but not the blank-page start. N1, N2, N4 and N5 are the "Start a post" flow, to build first (board first). §29 gets matching lines under P2, P3 and P5.
+
 ## 2026-12-21 — ⌘K: typed modes, settings by value, publishing by typing, pins, phone sheet (board 45)
 - `@` lists series, `/` lists Settings (owner), `!` sends the rest as a question to the assistant (owner); each shows what it read under the box. `parseIntent` takes `owner` so readers type `/` and `!` as plain text.
 - Settings rows show what the section holds now (`lib/admin/settingsFacts.ts`, moved out of the Settings rail and shared) and match it: "comments off" finds Analytics and comments. Asked when the owner opens the palette, again once a minute old.

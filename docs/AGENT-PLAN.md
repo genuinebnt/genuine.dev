@@ -692,6 +692,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Insights in context: analytics, editor list, graph, calendar, settings banners, ⌘K; analytics, graph, overlap and gap detectors; `list_insights` tool (§38)
 - [ ] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
 - [ ] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42) (2026-12-18: first slice at `/admin/assistant`: centred column, run line, streaming caret, Stop and esc, retry on error, "needs your yes" card, ↓ Latest, empty state with two starters, phone layout; checked in a browser against a mock API, 1280 and 390 px. Not built: history, modes, attachments, mentions, queue, proposals, markdown rendering of answers, light/dark and reduced-motion checks. 2026-12-19: answers render through the site renderer in safe mode (`lib/agent/answer.ts`: DOMPurify drops images, media, frames, forms, styles and SVG references; code highlighted with lowlight, Copy kept, Run removed; tests in `answer.test.ts`), transcript is `role="log"` with `aria-live="polite"` and `aria-busy` while streaming, caret stops under reduced motion; checked live against Gemini at 1440 dark and light and 390. History shipped earlier (board 38). Still not built: modes, attachments, mentions, queue, branches, context drawer, ⌘K promotion)
+- [ ] Start a post flow (interview, raw material to draft, post-kind recipes, promise check), prose-versus-code check, cut to N, pick-up brief, assumed knowledge, research notes from pasted text (§68 N2 to N7, N9, N10; N1 interview mode is P1)
 
 **P3 Design language and assets**
 - [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
@@ -705,6 +706,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
 - [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0)
 - [ ] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21)
+- [ ] Series continuity check and recap lines (§68 N8)
 
 **P4 Many agents**
 - [ ] Roles, routing table, fallback models (§10, §18, §26)
@@ -743,6 +745,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Tools and MCP settings with access tokens; GitHub and fetch allowlists (§42)
 - [ ] Inbound workflow trigger and MCP workflow tools (§45)
 - [ ] Red-team pass and T3, T4, T9 tests before MCP and web ship; anneal reuse decision; version watch; `AGENT-CRATES.md` (§46, §50, §51)
+- [ ] Research notes from a fetched URL (§68 N3)
 - [ ] Prepare directive pull request (brief, copy, prefilled dialog) (§43)
 
 **P6 Optional, each with an ADR**
@@ -2850,3 +2853,53 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [ ] Pin an answer from Ask or ⌘K (the board's wording): a card is a count the site takes, not a saved question
 - [ ] Board 28, M278 proposal card (Apply / Edit / Dismiss), M285 cost and time chip, M286 autonomy dial
 
+
+## 68. Start a post, and the checks a careful technical reader makes (2026-12-21)
+
+Asked on 2026-12-21 (owner): "Any agentic usecase we didn't cover in plan? Specific to enabling me write high quality articles faster." The plan was searched for each idea below (AGENT-USE-CASES, §34, §44, §51, §61, §63 to §65, IMPROVEMENT-PLAN §10d to §10g) and none was there. What the plan covers well is the middle and end of writing: rewrite, review, claims, runnable code, references, metadata, repurposing. What it lacks is the **front** (raw material to a first good draft, without a blank page) and a few checks that only a reader who compares the text with the code would make.
+
+**One rule for all of it: a draft sentence must trace to something you said or pasted.** Where the assistant has no material for a step, it leaves a `TODO: you` note (IMPROVEMENT-PLAN §10d "notes to self") instead of writing something plausible. Nothing here publishes, schedules or posts anywhere. Everything arrives as the cards you already have: W1 block diffs with Accept, Reject and Tweak, insert proposals, and anchored notes.
+
+### 68.1 The "Start a post" flow (build first: N1, N2, N4, N5)
+
+New post offers **Start a post** beside the empty editor. Four steps, each skippable: pick a post kind (N4), write the one-sentence promise (N5), bring material (N2) or be interviewed (N1), then accept an outline and get the draft one section at a time, with a check after each section. N3 feeds the material step. Needs a board section on Editor (kind picker, promise field, interview thread, outline card, done meter) approved before building.
+
+| # | Feature | What it does | Rules and builds on | Tier | Phase |
+|---|---|---|---|---|---|
+| N1 | **Interview me** | A chat mode that asks one question at a time: what broke, what you tried, what surprised you, what a reader should do differently. Your answers are kept as quotes; after about ten questions (or when you say "enough") it proposes an outline, then each section written from your answers in your words (voice sheet, §44) | Chat modes (§41), skill `interview`, answers held in run notes (§63 H2). Never adds a fact you did not say; "skip" and "come back later" are always offered. This is different from coaching mode (§44), which critiques a draft that already exists | T1 | P1 |
+| N2 | **Raw material to first draft** | Paste or attach rough bullets, terminal scrollback, an error log, benchmark output or a chat thread. It sorts the material (log, list, numbers, conversation), extracts a facts list with the source span of each fact, proposes an outline, then drafts section by section | Secret scrubber runs on the material first (§24). **Every command, number and code snippet must appear verbatim in the material** (the W13 rule, deterministic check). Uses chat attachments (§52) and proposals. The facts list is shown to you before drafting so you can strike a wrong one | T1 | P2 |
+| N3 | **Read this source** | Give it a paper, RFC, docs page or transcript. It returns research notes: the claims with where they sit, the definitions, quotes checked for an exact match, and open questions. Notes attach to the draft; accepting one can create a reference (R1) or a claim to verify (W3) | Child run `research.ask` (§62 C1). Pasted text and arXiv or DOI abstracts (`paper.lookup`, §61) first; fetching a URL waits for the hardened fetch (P5). PDF text extraction needs a crate and an owner decision. Paywalled pages say "unverifiable", never guess. Notes are private to you, never published | T1 | P2 text; P5 URLs |
+| N4 | **Post-kind recipes** | A closed set of kinds: tutorial, deep dive, post-mortem, benchmark, comparison, explainer. Each is a recipe (data, §43, §54): a skeleton of headings and registry blocks, a list of what that kind needs (repro steps and versions for a tutorial; timeline, cause and "what I would do differently" for a post-mortem; raw numbers, machine and method for a benchmark), and a **done meter** beside the outline showing what is present and what is missing | Deterministic checks where possible (a heading, a block kind, a runnable fence, a reference count); a model only judges the rest, and says so. You can edit a recipe. The kind is one additive field on the draft's metadata. Reuses W7's check list for the missing items | T1 | P2 |
+| N5 | **Promise check** | You write one sentence: "after this you can X". The assistant marks each section as serving it, neutral, or drifting; lists steps the reader needs but never got; and checks the ending delivers it. The result is anchored notes, never edits. The same sentence seeds the TL;DR (§64.3) and the meta description (W6) | A reviewer in a fresh context (§16) so it is not anchored on your intent. Local term overlap pre-filters sections before any model call. Notes carry the section anchor and a quote | T1 | P2 |
+
+### 68.2 More checks and passes
+
+| # | Feature | What it does | Rules and builds on | Tier | Phase |
+|---|---|---|---|---|---|
+| N6 | **Prose against code** | Finds where the text and the code disagree: a backticked identifier that appears in no code block of the post, or a near-miss spelling (`parse_doc` in prose, `parse_docs` in the code); the same quantity with two values (intro says 40 ms, the table says 46 ms); "three steps" over a steps block of four; "see Figure 2" with no figure 2 | Deterministic extraction and edit distance, a model only to explain a hit. Lives in the editor's Checks (the `area` and `pos` fields of `checks.ts`) beside Consistency (§64.3), and feeds the review before publish (W7). Code-aware like G4 | T1 | P2 |
+| N7 | **Cut to N** | One whole-post pass: "cut 20%" or "1,800 words". It plans a budget per section first, then proposes a W1 diff per block. Claims, numbers, links, identifiers and code are on a keep list | A deterministic check lists every number, identifier and link that the cut would drop; the card shows them, and nothing leaves unless you accept. Stops when the target is met. Builds on W1 multi-block and the meaning check (C4) | T1 | P2 |
+| N8 | **Series continuity** | For a post that belongs to a series: finds a passage that repeats an earlier part, keeps terms and the running example spelled one way across parts, flags a concept used before the part that introduces it, and drafts the "previously" and "next" lines as diffs | Series records and retrieval (§9, pgvector) for repeated passages; deterministic term comparison. Pairs with C5 (split into a series). Never edits a published part: proposals go on its working copy (§39) | T1 | P3 |
+| N9 | **Pick up where I left off** | Opening a draft after a day or more shows a short brief: the section you last edited, open notes and TODOs, sections the kind's recipe still needs, proposals waiting for you. Built from revisions and stored proposals with a fixed template, so it works with AI off and costs nothing (the §38 rule) | Revisions, proposals, notes (§10d), recipe done meter (N4) | read | P2 |
+| N10 | **Assumed knowledge** | Lists the terms the post uses before it defines them, or never defines. Each can become a link to your own post that defines it (W5), a Define this term aside (§64.3) or a glossary entry; or a short prerequisites line at the top | Glossary lookup first; deterministic term scan; reuses the Clarity pass engine (`passTools.ts`) | T1 | P2 |
+
+### 68.3 What this plan does not do
+
+- Write a whole post from a title alone: the output would be fluent and generic, and it breaks the trace rule above.
+- Imitate another author's style: the voice work (§44) measures yours only.
+- Anything spoken or listened to (ruled out), or publishing for you.
+
+### 68.4 Checklist
+
+Nothing is built. Tick only after a live run (§0).
+
+- [ ] Board: "Start a post" on Editor (kind picker, promise field, interview thread, outline card, facts list, done meter) approved by the owner, before any screen
+- [ ] N1 `interview` skill and chat mode; answers kept as quotes in run notes; outline then sections from answers; eval: a draft sentence with no source in the answers is a failure
+- [ ] N2 material classifier, facts list with source spans, scrubber first, verbatim check for commands, numbers and snippets; test with a log that holds a token
+- [ ] N3 research-notes card from pasted text and arXiv or DOI; exact-match quote check; notes private to the draft (P5: URLs through the hardened fetch)
+- [ ] N4 six kind recipes as data, deterministic missing-element checks, done meter, kind on the draft's metadata
+- [ ] N5 promise field, fresh-context drift review with anchored notes, seeds TL;DR and meta description
+- [ ] N6 prose-versus-code check in Checks, table tests for each mismatch kind
+- [ ] N7 cut-to-N plan and W1 diffs, keep list, dropped-items check
+- [ ] N8 series continuity: repeated passages, term and example consistency, order of concepts, recap and next lines
+- [ ] N9 pick-up brief from revisions and proposals, template with AI off
+- [ ] N10 assumed-knowledge list with link, aside or glossary actions
