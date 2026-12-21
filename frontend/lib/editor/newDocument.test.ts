@@ -32,6 +32,11 @@ describe("newDocument", () => {
     expect(doc.metadata.tags).toEqual(["bug-bounty"]);
   });
 
+  it("keeps a due date from the Calendar and ignores one that is not a date", () => {
+    expect(newDocument({ series: null, template: null, body: null, due: "2026-12-29" }, []).metadata.due).toBe("2026-12-29");
+    expect(newDocument({ series: null, template: null, body: null, due: "soon" }, []).metadata.due).toBeUndefined();
+  });
+
   it("uses a drafted body as the document's text", () => {
     expect(newDocument({ series: null, template: null, body: "## Draft" }, []).body_markdown).toBe("## Draft");
   });
