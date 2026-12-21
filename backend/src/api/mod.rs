@@ -193,6 +193,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/security/csp", get(security::csp_violations))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
+        .route("/auth/renew", post(auth::renew))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
