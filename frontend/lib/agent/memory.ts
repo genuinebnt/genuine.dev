@@ -41,8 +41,38 @@ export async function addMemory(body: string, always: boolean): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/memories`, { method: "POST", headers: headers(), body: JSON.stringify({ body, always }) }));
 }
 
-export async function patchMemory(id: string, patch: { body?: string; always?: boolean; trashed?: boolean }): Promise<void> {
+export async function patchMemory(
+  id: string,
+  patch: { body?: string; always?: boolean; trashed?: boolean; decision?: "approved" | "rejected" },
+): Promise<void> {
   await check(await fetch(`${API}/api/admin/agent/memories/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
+}
+
+/** The segments above the Memory list (board Agent.dc.html, "Settings · AI · Memory"). */
+export type MemoryFilter = "all" | "proposed" | "always";
+export type ScopeFilter = "any" | MemoryItem["scope"];
+
+/** How many notes each segment holds, counted over the whole list. */
+export function memoryCounts(items: MemoryItem[]): Record<MemoryFilter, number> {
+  return {
+    all: items.length,
+    proposed: items.filter((item) => item.state === "proposed").length,
+    always: items.filter((item) => item.always).length,
+  };
+}
+
+/** The notes of one segment and, when set, one scope. */
+export function filterMemories(items: MemoryItem[], filter: MemoryFilter, scope: ScopeFilter): MemoryItem[] {
+  return items.filter(
+    (item) =>
+      (filter === "all" || (filter === "proposed" ? item.state === "proposed" : item.always)) && (scope === "any" || item.scope === scope),
+  );
+}
+
+/** Where a note applies, in the words of the board's meta line. */
+export function scopeWords(item: Pick<MemoryItem, "scope" | "scope_ref">): string {
+  if (item.scope === "global") return "everywhere";
+  return `${item.scope === "series" ? "series" : "post"} “${item.scope_ref ?? ""}”`;
 }
 
 /** What the owner is being asked to allow, in words, for the tools that have a sentence of their own. */

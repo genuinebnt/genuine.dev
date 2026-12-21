@@ -768,19 +768,32 @@ pub struct MemoryPatchReq {
     body: Option<String>,
     always: Option<bool>,
     trashed: Option<bool>,
+    /// `approved` or `rejected`, for a memory the assistant proposed.
+    decision: Option<String>,
 }
 
-/// Edits, pins or trashes (and restores) a memory.
+/// Edits, pins or trashes (and restores) a memory, or decides a proposed one.
 pub async fn update_memory(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
     Json(req): Json<MemoryPatchReq>,
 ) -> Result<StatusCode, ApiError> {
+    let decision = match req.decision.as_deref() {
+        None => None,
+        Some("approved") => Some(memory::Decision::Approved),
+        Some("rejected") => Some(memory::Decision::Rejected),
+        Some(_) => {
+            return Err(ApiError::BadRequest(
+                "`decision` is `approved` or `rejected`".to_owned(),
+            ));
+        }
+    };
     let patch = memory::Patch {
         body: req.body,
         always: req.always,
         trashed: req.trashed,
+        decision,
     };
     match memory::update(&pool, id, patch).await? {
         Ok(true) => Ok(StatusCode::NO_CONTENT),
