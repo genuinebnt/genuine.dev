@@ -65,6 +65,7 @@ const INBOX: &str = "/admin/agent/inbox";
 const JOBS: &str = "/admin/agent/jobs";
 const PACKS: &str = "/admin/agent/packs";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const SWARM: &str = "/admin/agent/swarm";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -91,6 +92,7 @@ pub fn routes() -> Router<AppState> {
         .route(JOBS, get(jobs))
         .route(PACKS, get(packs))
         .route(PACK_SWITCH, post(switch_pack))
+        .route(SWARM, get(get_swarm).put(put_swarm))
 }
 
 #[derive(Deserialize)]
@@ -942,6 +944,52 @@ pub async fn switch_pack(
     }
 }
 
+#[derive(serde::Serialize)]
+pub struct SwarmView {
+    /// How many models may sit on a panel; 1 means none.
+    size: usize,
+    /// The most the owner may set.
+    max: usize,
+    /// How many models are set up: the main one and the extras.
+    models: usize,
+}
+
+async fn swarm_view(state: &AppState) -> Result<SwarmView, ApiError> {
+    let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
+    Ok(SwarmView {
+        size: state.agent_domains.swarm_size(),
+        max: crate::infra::agent::panel_pack::MAX_SWARM_SIZE,
+        models: 1 + extras.len(),
+    })
+}
+
+/// The swarm size and what it can draw on.
+pub async fn get_swarm(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<SwarmView>, ApiError> {
+    Ok(Json(swarm_view(&state).await?))
+}
+
+#[derive(Deserialize)]
+pub struct SwarmReq {
+    size: usize,
+}
+
+/// Sets how many models may sit on a panel, from 1 (no panel) up. Applies from the next run.
+pub async fn put_swarm(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<SwarmReq>,
+) -> Result<Json<SwarmView>, ApiError> {
+    state
+        .agent_domains
+        .set_swarm_size(&state.pool, req.size)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(swarm_view(&state).await?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MAX_PROMPT_CHARS, checked_prompt};
@@ -975,6 +1023,8 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, SWARM),
+            (Method::PUT, SWARM),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),

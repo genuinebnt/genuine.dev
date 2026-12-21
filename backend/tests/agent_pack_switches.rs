@@ -77,3 +77,37 @@ async fn a_pack_that_holds_an_agent_or_does_not_exist_is_refused() {
     ));
     assert!(domains.switched_off().is_empty());
 }
+
+#[tokio::test]
+async fn the_panel_tool_is_offered_only_when_the_swarm_size_is_above_one_and_the_size_is_kept() {
+    let pool = fresh_database().await;
+    let domains = AgentDomains::load(&pool, &DomainSettings::default()).expect("contracts");
+    assert_eq!(
+        domains.swarm_size(),
+        1,
+        "the default is the single-model workflow"
+    );
+    assert!(
+        !owner_tools(&domains, &pool)
+            .await
+            .contains(&"models.panel".to_owned())
+    );
+
+    assert_eq!(domains.set_swarm_size(&pool, 3).await.expect("set"), 3);
+    assert!(
+        owner_tools(&domains, &pool)
+            .await
+            .contains(&"models.panel".to_owned())
+    );
+    assert_eq!(
+        domains.set_swarm_size(&pool, 99).await.expect("set"),
+        6,
+        "the size is held to the most a panel may have"
+    );
+
+    let restarted = AgentDomains::load(&pool, &DomainSettings::default()).expect("contracts");
+    restarted.restore_swarm(&pool).await;
+    assert_eq!(restarted.swarm_size(), 6);
+    domains.set_swarm_size(&pool, 0).await.expect("set");
+    assert_eq!(domains.swarm_size(), 1, "zero is held at one");
+}

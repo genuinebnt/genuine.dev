@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
@@ -28,6 +29,7 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
 use super::lookup_pack::{self, Lookups};
+use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::{
@@ -41,7 +43,7 @@ use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 27] = [
+const BUILT_IN: [&str; 28] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -67,6 +69,7 @@ const BUILT_IN: [&str; 27] = [
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
     include_str!("domains/lookup/domain.json"),
+    include_str!("domains/models/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
@@ -118,6 +121,8 @@ struct Shared {
     researcher: Arc<LateResearcher>,
     /// The registry lookups, with their answers remembered between runs.
     lookups: Arc<Lookups<RegistryClient>>,
+    /// How many models the owner lets sit on a panel (1 means no panel); read by `models.panel` at each call.
+    swarm: Arc<AtomicUsize>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -156,6 +161,9 @@ pub struct AgentDomains {
 
 /// The `site_settings` key the switched-off packs are kept under.
 const SWITCHES_KEY: &str = "agent_packs_off";
+
+/// The pack `models.panel` lives in.
+const PANEL_PACK: &str = "models";
 
 /// Why a pack could not be switched.
 #[derive(Debug, thiserror::Error)]
@@ -218,6 +226,7 @@ impl AgentDomains {
                 RegistryClient::new(&crate::config::site_url())
                     .map_err(|error| config_error("lookups", error))?,
             )),
+            swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -424,6 +433,35 @@ impl AgentDomains {
         Ok(())
     }
 
+    /// The packs not given to the owner's runs: the ones they switched off, and the panel while the swarm size is 1.
+    fn off_for_owner(&self) -> BTreeSet<String> {
+        let mut off = self.switched_off();
+        if self.swarm_size() < 2 {
+            off.insert(PANEL_PACK.to_owned());
+        }
+        off
+    }
+
+    /// How many models may sit on a panel; 1 means none.
+    pub fn swarm_size(&self) -> usize {
+        self.shared.swarm.load(Ordering::Relaxed)
+    }
+
+    /// Reads the saved swarm size, at boot.
+    pub async fn restore_swarm(&self, pool: &PgPool) {
+        self.shared
+            .swarm
+            .store(panel_pack::load_size(pool).await, Ordering::Relaxed);
+    }
+
+    /// Sets and keeps the swarm size (held between 1 and the most a panel may have). It applies from the next run.
+    pub async fn set_swarm_size(&self, pool: &PgPool, size: usize) -> Result<usize, sqlx::Error> {
+        let size = panel_pack::clamp_size(size);
+        panel_pack::save_size(pool, size).await?;
+        self.shared.swarm.store(size, Ordering::Relaxed);
+        Ok(size)
+    }
+
     /// The contracts that were found but not accepted, with why.
     pub fn refused(&self) -> &[(String, String)] {
         &self.refused
@@ -451,7 +489,7 @@ impl AgentDomains {
             Whose {
                 agent,
                 settings_without_card,
-                off: self.switched_off(),
+                off: self.off_for_owner(),
                 ..Whose::new(Audience::Admin)
             },
         )
@@ -776,6 +814,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
+    let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
+        .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     host.host_tools = [
         coded(site, Tier::T0, &["admin", "guest"]),
@@ -785,6 +825,7 @@ fn host_bindings(
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
         coded(lookup, Tier::T0, &["admin"]),
+        coded(panel, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -1132,6 +1173,7 @@ mod tests {
             lookups: Arc::new(Lookups::new(
                 RegistryClient::new("https://example.org").expect("client"),
             )),
+            swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
         };
         host_bindings(
             &lazy_pool(),
