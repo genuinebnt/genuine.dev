@@ -13,6 +13,7 @@ import MakePathCard from "../../components/companion/MakePathCard";
 import { HideReadToggle, ReadFilterProvider } from "../../components/discover/ReadFilter";
 import { ReadingPathView } from "../../components/discover/ReadingPathView";
 import { SurpriseView } from "../../components/discover/SurpriseView";
+import EmptyState from "../../components/ui/EmptyState";
 
 export const dynamic = "force-dynamic";
 
@@ -137,10 +138,7 @@ export default async function DiscoverPage({
         </div>
 
         {!discovery ? (
-          <div className="k-empty dsc-none">
-            <h4>Nothing published yet</h4>
-            <p>Discover searches the published articles, and there isn&apos;t any.</p>
-          </div>
+          <EmptyState className="dsc-none" title="Nothing published yet" text="Discover searches the published articles, and there isn't any." />
         ) : (
           <div className="ly-lay dsc-lay">
             <DiscoverRail pages={graph?.nodes ?? null} current={discovery.source?.slug} state={state} />

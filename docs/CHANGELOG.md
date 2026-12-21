@@ -4,11 +4,68 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-158)
+- The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
+- Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
+- Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.
+- Ideas with a target date show on their day (dashed), can be dragged to another day and started as a draft from the card (M325); stretches without a post longer than the usual gap carry a quiet marker (M326).
+- Topic chips and a mix bar fade other topics (M324); a year strip by the title and a Year view of twelve mini months (M323).
+- The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
+- The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
+
+## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
+- Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
+- The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
+- `backend/src/infra/agent/domains/editor/tools.json` is the registry as data and a Vitest test fails when it differs (`UPDATE_TOOLS_JSON=1 npx vitest run lib/editor/tools.test.ts` writes it). New assistant tool `editor.run_tool` (pack `editor_pack.rs`, contract `domains/editor`, tier T1, a read): it runs a tool on a passage through the compose route (same budget gate and renderer check) and answers with the exact `quote` and `replacement`, which the assistant then proposes with `docs.replace_text`. Why: the assistant could reach none of the editor's tools, and a second list would drift.
+## 2026-12-20 — Fix Home on a phone: small cover captions and the holes around the ticker
+- Ranked rows 02 and 03 print their cover's code caption ("in<&mut self>", "SELECT … FOR UPDATE") over a 56px drawing; board 1 draws none, so the caption is hidden on the small cover.
+- The ticker had 80px above it and the page padded 64px below it before the footer, about 80px of nothing on each side on a phone; now 28px above and 20px below (Home only).
+
+## 2026-12-20 — Review detectors for loose gaps and empty bands
+- `frontend/parity/review` gains `loose-gap` (a row far further from its neighbour than the rest are from each other) and `empty-band` (a box with a lot of empty floor under its content), with fixtures and two self-test cases (26 pass). Both are warnings, since a hero or a dialog can be airy on purpose. The owner pointed out components with big gaps between rows; this finds them in the built app and on the boards. Run on boards 12, 30 and 33 it raises a handful of findings, all of them real empty areas.
+
+## 2026-12-20 — Refresh board 33: more components and states (M340–M358)
+- New board `Refresh33-More-components.dc.html` draws nineteen ideas the owner approved ("Ya"): browser colour that follows the page, Back closing the top sheet, phone landscape and the tablet tier, pull to refresh on live lists, reading fonts, one selection menu, Cite and copy as Markdown, balanced titles, container-query cards, the right keyboard per field, a Graph list view, a finished date picker, a site health board, a session that never eats a draft, a banner when a post is open elsewhere, a cover focal point and instant actions with a soft undo. Added to `REFRESH-PLAN.md` (R41) and the build map in `REFRESH.md`; no product code changes. Checked against master first: read aloud, saved posts, Surprise me, the pinch lightbox and read ahead already exist and are left out.
+
+## 2026-12-20 — Model router and a fast model (plan §62 A5; ADR-157)
+- An agent's `route` now chooses its model. `agent_runtime::router` holds the host's models by route name and a `Chain` that asks the next model when one is unavailable (before anything was streamed; never for a refusal or a request that is too long).
+- Settings > AI: **Fast model**, a smaller model of the same provider for visitors' questions, with the main model behind it. Empty means the main model does everything.
+
+## 2026-12-20 — Refresh lane F, part 15: what counts as a read, and live view on or off (board 27, M215; ADR-156)
+- Settings → Analytics: a read is a view that got halfway, three quarters or to the end, and stayed any time, 10, 30 or 60 seconds. The "Read to end" figures (the Readers tile and its sparkline, Top content, the Library column, the post panel, the AI brief) count with this rule, and are titled "Finished reading" whenever it is not the whole page. The rule is read inside the SQL (`site_settings.analytics_rules`), so no screen can disagree. The depth funnel keeps its fixed quarters.
+- Live view switch: off, the Readers view opens no socket and the panel says so.
+
+## 2026-12-20 — Run events and the owner's tray (plan §62 C4; ADR-153)
+- Migration 0092: `domain_events` (an append-only outbox of facts) and `event_cursors` (where each reader stopped). `infra/events.rs` appends in the caller's transaction and hands events to each `Consumer` in order, at least once; a daily job trims events every consumer has read after 30 days.
+- The run index now appends `agent.run_started`, `agent.run_needs_owner`, `agent.run_finished` and `agent.run_failed`. `RunNotices`, the first consumer, puts "The assistant is waiting for your yes" and "The assistant couldn't finish a run" in the notification tray (owner runs only, one unread waiting item at a time), routed by Settings > Notifications > jobs.
+## 2026-12-20 — References: Find in draft also finds quoted paper titles and "according to X" (R1, lane B)
+- "Find in draft" now proposes a quoted title that reads like a paper ("the paper “Hazard Pointers: Safe Memory Reclamation” (Michael, 2004)": capitalised words, no sentence inside, and a cue before or after it) and a source named with "according to Michael and Scott". Both are looked up by title (`source: "title"` on `POST /admin/references/lookup`, an exact title match in OpenAlex, never a near miss) and dropped when the post already lists that work under another spelling or address. A name nothing matches is offered as a row that still needs its address. Each found item now says which ¶ of the draft it is in. Table tests per pattern in `lib/referenceDetect.test.ts`.
+
+## 2026-12-21 — The working strip on an item's card: one bar, no ring (lane E)
+- The strip drew a progress ring with "2/5" inside and a line along the bottom, and said "2 of 5" a third time. It is now two rows: the assistant's mark, what it is doing (two lines) and Stop, then one rounded bar with the count on its right. A job that counts nothing shows its step count and no bar, so no progress is made up. Paused shows the still mark.
+
+## 2026-12-20 — Assistant tools: reply to a reviewer, mark notifications read, move a scheduled post (plan §60; ADR-154)
+- `reviews.reply` (T3): the assistant proposes a reply under a reviewer's comment; the Allow card shows the words, the reviewer reads it on their link. The link's secret and the reviewer's words never reach the model. Undo withdraws the reply (new owner-only `DELETE /admin/review-comments/{id}`, which refuses a reviewer's comment); Redo posts it again, and is refused with a reason once the link is closed.
+- `notifications.mark_read` (T2): marks the newest 50 unread notifications (or named ids) read and journals exactly which; Undo puts those back to unread (new owner-only `POST /admin/notifications/unread`), so a notification the owner had already read stays read.
+- `calendar.move_post` (T2): moves an already scheduled post to another slot; scheduling, publishing and unscheduling stay `docs.set_status` (T3). Undo puts the old time back unless the post was changed since.
+- The per-day limit in Settings → AI (now "Preference changes per day") counts every T2 tool, not only settings and dictionary words: saved views, comment resolving, calendar moves and notification changes too. A test fails when a T2 tool is not counted.
+
+## 2026-12-20 — Refresh lane F, part 14: Media settings (board 27, M212; ADR-154)
+- Settings → Media: widest original kept (1600 / 2400 / 3200 / as uploaded), quality of the WebP and AVIF copies, remove location data from JPEGs, and require alt text (the editor's missing-alt check becomes an error). Applies to new uploads. `GET/PUT /api/admin/media-settings`, tracked in Settings history, Reset panel. The media library records the stored size.
+
 ## 2026-12-20 — Refresh lane F, part 13: Search settings (board 27, M210; ADR-151)
 - Settings → Search: switch Posts, Wiki or TIL out of reader search and ⌘K, add synonyms ("pg" also finds "postgres"), and pin a published page to the top for an exact query. `GET/PUT /api/admin/search-settings`, tracked in Settings history, Reset panel. Pages are always searched.
 
 ## 2026-12-20 — Calendar extras board 32 (M320–M339)
 - New board `Refresh32-Calendar-extras.dc.html` draws twenty Calendar ideas on top of the existing Calendar board: goal meter, week with hours, year view, ideas on the grid, quiet gaps, quick add, drag feedback with Undo, topic filter, newsletter days, a private calendar feed, keyboard navigation, hover preview, checks, list search, phone agenda, empty month, spread a series and push later posts back. Listed in `REFRESH-PLAN.md` (owner R40), `REFRESH.md` and `README.md`; `dc-files.js` rebuilt. No app code yet: each tile waits for keep, change or drop, except M320 and M322 which the Calendar board already draws.
+
+## 2026-12-20 — Leftover screens onto the shared parts, motion test and duration ratchet (M225, M226, M173, M174; ADR-152)
+- Thirteen places (Guestbook, Glossary, TIL, Newsletter archive, Changelog, Status, Discover and its four views, Graph, ⌘K), the Highlights panel and the code project's file area now render `EmptyState`; Comments shows skeleton bars while loading and an `EmptyState` when there are none (M249). Deleted `cp-empty`, `hl-empty` and `cm-empty` styling.
+- Header, reader bar, theme picker and the bell render `IconButton`; each gets the site tooltip and name from one `label`.
+- Home series cards use `StatusLabel` (Ongoing, Complete) in the board 3 size. Deleted the retired `.rd` pill on covers and the dead `.ct-row`/`.ct-red` (`npm run parity:legacy` is clean again).
+- Fixed: a second, older `.k-stag` rule won over the tokenised one, so staggered lists took 450 ms, had no eight-item limit and ignored Slow motion. `--stagger` is now a token and `.rail-row` uses it.
+- New `npm run motion` (M173): 60 and 120 Hz on a virtual clock, Slow motion ×5 and Reduce motion, in CI's parity job.
+- New `scripts/check-motion-durations.py`: CI fails an added raw duration in SCSS (M174).
 
 ## 2026-12-20 — Refresh lane F, part 12: Writing defaults (board 27, M213; ADR-150)
 - Settings → Writing defaults: the topic a new post starts in, a Markdown template for its body, and how long after the last keystroke an existing draft saves (2.5 / 5 / 10 s). Smart quotes and spellcheck language are listed as planned. `GET/PUT /api/admin/writing-defaults`, tracked in Settings history, with a Reset panel.

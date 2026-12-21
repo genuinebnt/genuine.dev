@@ -70,9 +70,9 @@ export function ChangesPanel({
       </SettingField>
       <SettingField
         id="setting-daily"
-        label="Setting changes per day"
+        label="Preference changes per day"
         labelFor="setting-daily-input"
-        help={perDay === null ? undefined : "The assistant stops here and says so. Taking a change back never counts."}
+        help={perDay === null ? undefined : "Settings, dictionary words, saved views, scheduled times and notification states. The assistant stops here and says so. Taking a change back never counts."}
         error={perDay === null ? `Enter a whole number from 1 to ${MAX_SETTING_CHANGES_PER_DAY}.` : null}
       >
         <input

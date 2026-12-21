@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { issueDay, type NewsletterIssue } from "../../lib/newsletter";
+import EmptyState from "../ui/EmptyState";
 
 /** "Every issue, on the web" (Extras board): lets a new reader see what they would get before subscribing. */
 export function NewsletterArchive({ issues }: { issues: NewsletterIssue[] }) {
@@ -13,10 +14,7 @@ export function NewsletterArchive({ issues }: { issues: NewsletterIssue[] }) {
         </div>
         <h1>Every issue, on the web</h1>
         {issues.length === 0 ? (
-          <div className="k-empty">
-            <h4>No issues yet</h4>
-            <p>Each new post is emailed to subscribers; the emails collect here.</p>
-          </div>
+          <EmptyState title="No issues yet" text="Each new post is emailed to subscribers; the emails collect here." />
         ) : (
           <div className="ly-cards">
             {issues.map((issue) => (

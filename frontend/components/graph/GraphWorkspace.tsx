@@ -363,9 +363,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
             <path d="M6 2.5v11" />
           </svg>
-          Panel
+          Modes
         </button>
-        <span>Graph modes</span>
       </div>
       <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}${sheet ? " sheet" : ""}`}>
         <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>

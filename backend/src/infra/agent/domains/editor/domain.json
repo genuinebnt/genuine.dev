@@ -1,0 +1,19 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "editor",
+  "version": 1,
+  "description": "Run the editor's own built-in writing tools on a passage of a draft",
+  "tools": [
+    {
+      "name": "editor.run_tool",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

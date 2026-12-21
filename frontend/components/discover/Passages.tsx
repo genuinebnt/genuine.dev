@@ -3,6 +3,7 @@ import type { DiscoverPassage, DiscoverResult } from "../../lib/api";
 import { parseSnippet } from "../../lib/searchSnippet";
 import { topicColor } from "../../lib/topic";
 import { UnlessRead } from "./ReadFilter";
+import EmptyState from "../ui/EmptyState";
 
 /** Words a text fragment link quotes to find the passage on its page. */
 const FRAGMENT_WORDS = 8;
@@ -60,10 +61,7 @@ export function Passages({
 }) {
   if (results.length === 0) {
     return (
-      <div className="k-empty">
-        <h4>Nothing close enough</h4>
-        <p>No published page is near this yet. Try another page, or ask in other words.</p>
-      </div>
+      <EmptyState title="Nothing close enough" text="No published page is near this yet. Try another page, or ask in other words." />
     );
   }
   return (

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DetectedReference } from "./referenceDetect";
-import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFor, newSuggestions, statusLabel, suggestionQuery, type LookupAnswer, type Suggested } from "./referenceLookup";
+import { draftFromFound, draftFromSuggestion, foundName, inBatches, lookupItemFor, newSuggestions, resolvesToListed, statusLabel, suggestionQuery, type LookupAnswer, type Suggested } from "./referenceLookup";
 
-const base: DetectedReference = { kind: "article", title: "", url: null, origin: "link", verify: "none", quote: "" };
+const base: DetectedReference = { kind: "article", title: "", url: null, origin: "link", verify: "none", quote: "", line: 1 };
 const arxiv: DetectedReference = { ...base, kind: "paper", url: "https://arxiv.org/abs/1706.03762", origin: "arxiv", verify: "paper.lookup" };
 const found = (patch: Partial<LookupAnswer>): LookupAnswer => ({ key: "k", status: "found", title: "", author: "", url: null, note: "", ...patch });
 
@@ -73,5 +73,31 @@ describe("suggestions", () => {
 
   it("adds a suggestion as a paper with its authors", () => {
     expect(draftFromSuggestion(paper("https://doi.org/10.1/x", "Hazard pointers"))).toMatchObject({ kind: "paper", title: "Hazard pointers", author: "A" });
+  });
+});
+
+describe("quoted titles and named sources", () => {
+  const quoted: DetectedReference = { ...base, kind: "paper", title: "Hazard Pointers: Safe Memory Reclamation", origin: "title", verify: "title.lookup" };
+  const mention: DetectedReference = { ...base, title: "Michael and Scott", origin: "mention", verify: "title.lookup" };
+
+  it("asks the server to find the work by its title", () => {
+    expect(lookupItemFor(quoted, "k")).toEqual({ key: "k", source: "title", value: "Hazard Pointers: Safe Memory Reclamation" });
+  });
+
+  it("says a title nobody has is not a source yet, and never invents an address for it", () => {
+    expect(statusLabel(mention, found({ status: "not_found" })).tone).toBe("warn");
+    const draft = draftFromFound(mention, found({ status: "not_found" }));
+    expect(draft).toMatchObject({ title: "Michael and Scott", url: "" });
+  });
+
+  it("takes the address and the kind from what a named source resolved to", () => {
+    const draft = draftFromFound(mention, found({ title: "Simple, Fast, and Practical Non-Blocking Queues", url: "https://arxiv.org/abs/1234.56789", author: "Michael, Scott" }));
+    expect(draft).toMatchObject({ kind: "paper", url: "https://arxiv.org/abs/1234.56789", title: "Simple, Fast, and Practical Non-Blocking Queues" });
+  });
+
+  it("recognises an answer that is already on the list under another spelling of the address", () => {
+    const answer = found({ url: "https://doi.org/10.1109/TPDS.2004.8" });
+    expect(resolvesToListed(answer, [{ url: "https://www.doi.org/10.1109/tpds.2004.8/" }])).toBe(true);
+    expect(resolvesToListed(found({ status: "not_found" }), [{ url: "https://x.test" }])).toBe(false);
   });
 });

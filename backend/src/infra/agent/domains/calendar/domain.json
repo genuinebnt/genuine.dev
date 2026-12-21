@@ -1,0 +1,20 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "calendar",
+  "version": 1,
+  "description": "Move a scheduled post to another slot on the Calendar, when the owner allows it",
+  "tools": [
+    {
+      "name": "calendar.move_post",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

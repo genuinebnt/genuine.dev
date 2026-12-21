@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { glossaryLetters, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
+import EmptyState from "../ui/EmptyState";
 
 /** "Terms, defined once" (Extras board): the A–Z page behind every glossary hovercard. */
 export function GlossaryPage({ terms }: { terms: GlossaryTerm[] }) {
@@ -13,10 +14,7 @@ export function GlossaryPage({ terms }: { terms: GlossaryTerm[] }) {
         </div>
         <h1>Terms, defined once</h1>
         {letters.length === 0 ? (
-          <div className="k-empty">
-            <h4>No terms yet</h4>
-            <p>Words a post leans on get one definition here, shown on hover wherever they appear.</p>
-          </div>
+          <EmptyState title="No terms yet" text="Words a post leans on get one definition here, shown on hover wherever they appear." />
         ) : (
           <>
             <nav className="gl-jump" aria-label="Jump to a letter">

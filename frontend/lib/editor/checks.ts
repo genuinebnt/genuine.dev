@@ -70,6 +70,8 @@ export type CheckInput = {
   linkable?: Linkable[];
   /** This document's own slug, so it never suggests linking to itself. */
   ownSlug?: string;
+  /** The owner's Media setting: an image without alt text is an error, not a warning. */
+  altRequired?: boolean;
 };
 
 export type DocumentStats = {
@@ -214,7 +216,7 @@ export function runChecks(input: CheckInput): Check[] {
     const image = soleImage(node);
     if (image && !String(image.attrs.alt ?? "").trim()) {
       const name = String(image.attrs.src ?? "").split("/").pop() ?? "image";
-      add({ id: `alt-${pos}`, severity: "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
+      add({ id: `alt-${pos}`, severity: input.altRequired ? "error" : "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
     if (node.type.name === "paragraph") {
       const text = node.textContent;

@@ -168,6 +168,8 @@ export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openai-compati
 export interface AiSettingsView {
   provider: AiProviderKind;
   model: string;
+  /** A smaller model for visitors' questions; null when the main model does everything. */
+  fast_model: string | null;
   api_key_masked: string | null;
   base_url: string | null;
 }
@@ -178,6 +180,7 @@ export interface AiSettingsView {
 export interface AiSettingsUpdate {
   provider: AiProviderKind;
   model: string;
+  fast_model?: string | null;
   api_key?: string;
   base_url?: string | null;
 }

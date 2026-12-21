@@ -6,10 +6,11 @@ import { formatMinutes } from "../../lib/topicPage";
 import { seriesStage, type PartState, type SeriesStage } from "../../lib/homeProgress";
 import { useReadHistory } from "../../lib/readHistory";
 import { totalReadingMin, type SeriesRecord } from "../../lib/series";
+import StatusLabel from "../ui/StatusLabel";
 
 const STATUS = {
-  in_progress: { label: "Ongoing", color: "var(--vio)" },
-  complete: { label: "Complete", color: "var(--grn)" },
+  in_progress: { kind: "ongoing", color: "var(--vio)" },
+  complete: { kind: "complete", color: "var(--grn)" },
 } as const;
 
 const BOX: Record<PartState, string> = { read: "bx g", current: "bx c", unread: "bx", planned: "bx d" };
@@ -38,7 +39,7 @@ export function SeriesCards({ series }: { series: SeriesRecord[] }) {
           <Link key={s.slug} className="hm-sc" href={`/series/${s.slug}`} style={{ "--c": status.color, "--i": i } as CSSProperties}>
             <span className="top">
               <b>{s.name}</b>
-              <span className="st">{status.label}</span>
+              <StatusLabel kind={status.kind} />
             </span>
             <span className="steps">
               {stage.parts.map((state, n) => (

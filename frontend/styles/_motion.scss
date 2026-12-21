@@ -41,7 +41,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 .k-route { animation: k-fade var(--dur-slow) var(--ease) both; }
 @keyframes k-fade { from { opacity: 0; } to { opacity: 1; } }
 // A staggered group: set `--i` on each child. The delay stops growing after the eighth item so a long list does not crawl in (M171; `staggerDelayMs` in lib/motionTokens.ts).
-.k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 45ms); }
+.k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
 @keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
 
 // ── Loops pause when nobody can see them (M172) ─────────────────────────────

@@ -2,12 +2,33 @@
 //! A restart reads it to carry on the owner's unfinished runs; guests' runs are not carried on, because nobody would be
 //! watching them.
 
-use agent_core::{Frame, RunState};
+use agent_core::{Effect, Frame, RunState};
 use agent_runtime::hub::Watch;
+use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::error::AppError;
+use crate::infra::events;
+
+/// Events the index appends to `domain_events` (plan §62 C4). The payload always carries `audience` so a consumer that
+/// only concerns the owner can skip guests' runs without reading the run.
+pub const RUN_STARTED: &str = "agent.run_started";
+/// A run asked for the owner's yes before a change. Payload: `audience`, `tool`.
+pub const RUN_NEEDS_OWNER: &str = "agent.run_needs_owner";
+/// A run ended in any way but a failure. Payload: `audience`, `ending` (`finished`, `stopped` or `interrupted`).
+pub const RUN_FINISHED: &str = "agent.run_finished";
+/// A run could not be driven to an end. Payload: `audience`, `ending` (`failed`).
+pub const RUN_FAILED: &str = "agent.run_failed";
+
+/// The event kind that records a run's `ending`.
+fn ending_event(ending: &str) -> &'static str {
+    if ending == "failed" {
+        RUN_FAILED
+    } else {
+        RUN_FINISHED
+    }
+}
 
 /// Who a run is for, as the index records it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +68,7 @@ pub async fn register(
     owner: Option<Uuid>,
     agent: Option<&str>,
 ) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
     // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
     sqlx::query(
         "insert into agent_runs (id, audience, owner_id, agent) values ($1, $2, $3, $4)
@@ -57,30 +79,61 @@ pub async fn register(
     .bind(audience.as_str())
     .bind(owner)
     .bind(agent)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    events::append(
+        &mut *tx,
+        RUN_STARTED,
+        Some(run),
+        json!({ "audience": audience.as_str(), "agent": agent }),
+    )
+    .await?;
+    tx.commit().await?;
     Ok(())
 }
 
 /// Records how a run ended. A run that already ended keeps its first ending.
 pub async fn finish(pool: &PgPool, run: Uuid, ending: &str) -> Result<(), AppError> {
-    sqlx::query(
-        "update agent_runs set state = $2, ended_at = now() where id = $1 and state = 'running'",
+    let mut tx = pool.begin().await?;
+    let audience: Option<Option<String>> = sqlx::query_scalar(
+        "update agent_runs set state = $2, ended_at = now() where id = $1 and state = 'running'
+         returning audience",
     )
     .bind(run)
     .bind(ending)
-    .execute(pool)
+    .fetch_optional(&mut *tx)
     .await?;
+    // Only the call that ended the run tells the world, so a second `finish` leaves one event, not two.
+    if let Some(audience) = audience {
+        events::append(
+            &mut *tx,
+            ending_event(ending),
+            Some(run),
+            json!({ "audience": audience, "ending": ending }),
+        )
+        .await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 
-/// Follows a run to its end and records the ending. Returns quietly if the process stops first: the run stays `running`
-/// in the index, which is what lets the next start carry it on.
-pub async fn follow(pool: PgPool, mut watch: Watch, run: Uuid) {
+/// Follows a run to its end, tells the events outbox each time it asks the owner, and records the ending. Returns quietly
+/// if the process stops first: the run stays `running` in the index, which is what lets the next start carry it on.
+pub async fn follow(pool: PgPool, audience: Audience, mut watch: Watch, run: Uuid) {
     while let Some(frame) = watch.next().await {
         let ending = match &frame {
             Frame::Finished { run } => ending_of(&run.state),
             Frame::Failed { .. } => "failed",
+            Frame::Effect {
+                effect: Effect::RequestOwner { call },
+            } => {
+                let payload = json!({ "audience": audience.as_str(), "tool": call.tool.as_str() });
+                if let Err(error) = events::append(&pool, RUN_NEEDS_OWNER, Some(run), payload).await
+                {
+                    tracing::error!(%error, "a run's request for the owner could not be announced");
+                }
+                continue;
+            }
             _ => continue,
         };
         if let Err(error) = finish(&pool, run, ending).await {
@@ -104,12 +157,18 @@ pub struct Unfinished {
 /// is empty (lost before their first step) are marked `interrupted` first, so they are never picked up again.
 pub async fn unfinished(pool: &PgPool) -> Result<Vec<Unfinished>, AppError> {
     sqlx::query(
-        "update agent_runs r set state = 'interrupted', ended_at = now()
-         where r.state = 'running' and r.audience is not null
-           and (r.audience <> 'admin' or r.owner_id is null or r.resumes >= $1
-                or not exists (select 1 from agent_run_steps s where s.run_id = r.id))",
+        "with ended as (
+             update agent_runs r set state = 'interrupted', ended_at = now()
+             where r.state = 'running' and r.audience is not null
+               and (r.audience <> 'admin' or r.owner_id is null or r.resumes >= $1
+                    or not exists (select 1 from agent_run_steps s where s.run_id = r.id))
+             returning r.id, r.audience
+         )
+         insert into domain_events (kind, aggregate_id, payload)
+         select $2, id, jsonb_build_object('audience', audience, 'ending', 'interrupted') from ended",
     )
     .bind(MAX_RESUMES)
+    .bind(RUN_FINISHED)
     .execute(pool)
     .await?;
     Ok(sqlx::query_as::<_, Unfinished>(

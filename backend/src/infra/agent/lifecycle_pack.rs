@@ -27,13 +27,16 @@ use super::writes::{journal_change, send};
 pub const SET_STATUS: &str = "docs.set_status";
 pub const DELETE: &str = "docs.delete";
 
-const STATUS_SIDE: &str = "lifecycle";
+pub(super) const STATUS_SIDE: &str = "lifecycle";
 const DOCUMENT_SIDE: &str = "document";
 const TIMEOUT_MS: u32 = 30_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
 /// The document as the admin routes serve it, or `None` when there is none at that address.
-async fn fetch(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Option<Value>, ToolError> {
+pub(super) async fn fetch(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+) -> Result<Option<Value>, ToolError> {
     let (status, doc) = dispatch
         .get(format!("/api/admin/docs/{slug}"))
         .await
@@ -47,12 +50,12 @@ async fn fetch(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Option<Value>
     }
 }
 
-fn text<'a>(doc: &'a Value, key: &str) -> &'a str {
+pub(super) fn text<'a>(doc: &'a Value, key: &str) -> &'a str {
     doc.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
 /// A document's lifecycle as the journal keeps it.
-fn lifecycle_of(doc: &Value) -> Value {
+pub(super) fn lifecycle_of(doc: &Value) -> Value {
     json!({ "status": text(doc, "status"), "scheduled_at": doc.get("scheduled_at").cloned().unwrap_or(Value::Null) })
 }
 
@@ -61,12 +64,12 @@ fn instant(value: &Value) -> Option<OffsetDateTime> {
     OffsetDateTime::parse(value.as_str()?, &Rfc3339).ok()
 }
 
-fn same_lifecycle(left: &Value, right: &Value) -> bool {
+pub(super) fn same_lifecycle(left: &Value, right: &Value) -> bool {
     text(left, "status") == text(right, "status")
         && instant(&left["scheduled_at"]) == instant(&right["scheduled_at"])
 }
 
-fn put_status(slug: &str, lifecycle: &Value) -> Request {
+pub(super) fn put_status(slug: &str, lifecycle: &Value) -> Request {
     let mut body = json!({ "status": text(lifecycle, "status") });
     if !lifecycle["scheduled_at"].is_null() {
         body["scheduled_at"] = lifecycle["scheduled_at"].clone();

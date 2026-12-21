@@ -276,6 +276,7 @@ mod tests {
         AiSettings {
             provider,
             model: "test-model".to_owned(),
+            fast_model: None,
             api_key: api_key.map(str::to_owned),
             base_url: None,
         }

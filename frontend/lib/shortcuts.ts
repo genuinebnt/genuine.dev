@@ -178,6 +178,7 @@ export const SHORTCUT_HINTS = {
   search: "⌘K",
   help: "?",
   theme: "T",
+  appearance: "⌘⇧L",
   zen: "Z",
   edit: "E",
   newPost: "N",

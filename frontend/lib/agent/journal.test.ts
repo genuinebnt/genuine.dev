@@ -274,3 +274,17 @@ describe("media", () => {
     expect(removed).toMatchObject({ canUndo: true, label: "Removed the file “diagram.png”" });
   });
 });
+
+describe("replies, notifications and the Calendar", () => {
+  it("names each change without a reviewer's words", () => {
+    const base = row("a", null, "", "");
+    const reply = { ...base, tool: "reviews.reply", target_id: "r", before: { reply: null }, after: { reply: { slug: "wal", parent: "c", anchor: "", body: "Fixed." } } };
+    const read = { ...base, id: "b", tool: "notifications.mark_read", target_id: "inbox", before: { notifications: { ids: ["x"], read: false } }, after: { notifications: { ids: ["x"], read: true } } };
+    const moved = { ...base, id: "c", tool: "calendar.move_post", target_id: "wal", before: { lifecycle: { status: "scheduled", scheduled_at: "2026-12-24T09:00:00Z" } }, after: { lifecycle: { status: "scheduled", scheduled_at: "2026-12-25T09:00:00Z" } } };
+    expect(changesOf([reply, read, moved]).map((change) => change.label)).toEqual([
+      "Replied to a reviewer on wal: “Fixed.”",
+      "Marked 1 notification read",
+      "Moved wal to Dec 25, 2026, 9:00 AM UTC",
+    ]);
+  });
+});

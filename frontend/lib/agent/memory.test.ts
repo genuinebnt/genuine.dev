@@ -169,3 +169,24 @@ describe("describeCall for review comments and sample content", () => {
     expect(call("sample.set_shown", { shown: true }).allow).toBe("Show the samples");
   });
 });
+
+describe("describeCall for replies, notifications and the Calendar", () => {
+  const call = (tool: string, args: Record<string, unknown>) => describeCall({ id: "c1", tool, args } as Parameters<typeof describeCall>[0]);
+
+  it("shows the owner the reply the reviewer will read", () => {
+    const card = call("reviews.reply", { slug: "wal", id: "c", body: "Fixed in the next draft." });
+    expect(card).toMatchObject({ title: "Reply to a reviewer", allow: "Post the reply" });
+    expect(card.detail).toBe("Draft: wal\nReply: Fixed in the next draft.");
+  });
+
+  it("counts the notifications, or says every unread one", () => {
+    expect(call("notifications.mark_read", { ids: ["a", "b"] }).detail).toBe("2 notifications");
+    expect(call("notifications.mark_read", {}).detail).toBe("Every unread one among the newest 50");
+  });
+
+  it("names the post and its new time", () => {
+    const card = call("calendar.move_post", { slug: "wal", scheduled_at: "2026-12-24T09:00:00Z" });
+    expect(card).toMatchObject({ title: "Move a scheduled post", allow: "Move it" });
+    expect(card.detail).toBe("Post: wal\nNew time: 2026-12-24T09:00:00Z");
+  });
+});

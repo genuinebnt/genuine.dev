@@ -14,7 +14,8 @@ export type LiveEntry = { id: number; at: number; kind: "view" | "read" | "subsc
 /** `connecting` before the first frame, `live` while frames flow, `offline` while retrying. */
 export type Connection = "connecting" | "live" | "offline";
 /** What the panel shows: a connected socket with nobody around is `idle`, not broken. */
-export type LiveState = Connection | "idle";
+/** `off` is the owner's Settings choice: no socket is opened. */
+export type LiveState = Connection | "idle" | "off";
 
 export const MIN_RECONNECT_MS = 1_000;
 export const MAX_RECONNECT_MS = 30_000;
