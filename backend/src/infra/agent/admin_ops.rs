@@ -438,6 +438,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/feed-settings", "T2"),
     ("PUT", "/admin/writing-defaults", "T2"),
     ("PUT", "/admin/search-settings", "T2"),
+    ("PUT", "/admin/media-settings", "T2"),
     ("POST", "/admin/newsletter/test", "T3"),
     ("PUT", "/admin/newsletter/digest", "T2"),
     ("PUT", "/admin/navigation", "T2"),
@@ -503,6 +504,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/media/unshelve",
         "puts a shelved upload back after Undo; Undo calls it, a model never does",
+    ),
+    (
+        "DELETE",
+        "/admin/review-comments/{id}",
+        "withdraws the owner's own reply after Undo; a reviewer's comment is refused, and a model never calls it",
+    ),
+    (
+        "POST",
+        "/admin/notifications/unread",
+        "puts notifications back to unread after Undo; a model never calls it",
     ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
@@ -622,6 +633,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/settings/history/{id}/undo",
         "puts an older setting value back over the current one",
+    ),
+    (
+        "GET",
+        "/admin/media-settings",
+        "the owner's own image rules, read by Settings and the editor",
     ),
     (
         "GET",

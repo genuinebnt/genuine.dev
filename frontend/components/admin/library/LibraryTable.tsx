@@ -3,6 +3,8 @@
 import { SmoothFill } from "../../SmoothFill";
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { readShareLabel } from "../../../lib/analyticsRules";
+import { useAnalyticsRules } from "../../../lib/useAnalyticsRules";
 import type { DocStatus } from "../../../lib/lifecycle";
 import {
   formatCount,
@@ -37,6 +39,7 @@ export default function LibraryTable({
   onDelete: (slug: string) => void;
   onDuplicate: (slug: string) => void;
 }) {
+  const rules = useAnalyticsRules();
   return (
     <div className="k-tbl lb-tbl">
       <div className="k-tr th lb-tr">
@@ -46,7 +49,7 @@ export default function LibraryTable({
         <span className="lb-topic">Topic</span>
         <span className="lb-upd">Updated</span>
         <span style={{ textAlign: "right" }}>Views</span>
-        <span className="lb-rd">Read to end</span>
+        <span className="lb-rd">{readShareLabel(rules)}</span>
         <span />
       </div>
       {rows.length === 0 && (

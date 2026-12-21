@@ -652,7 +652,7 @@ fn reader_kpis(
             previous: previous.map(|p| p.depth.read_to_end()),
             spark: spark(|s| {
                 if s.measured > 0 {
-                    s.reached_end as f64 / s.measured as f64 * 100.0
+                    s.finished as f64 / s.measured as f64 * 100.0
                 } else {
                     0.0
                 }

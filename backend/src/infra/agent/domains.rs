@@ -27,16 +27,27 @@ use super::assistant::Audience;
 use super::dir_files::DirFiles;
 use super::router_port::{LateRouter, RouterPort};
 use super::{
+<<<<<<< HEAD
     docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
     media_pack, moderation_pack, notes_pack, operations_pack, redirects_pack, removals_pack,
     resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
     views_pack,
+=======
+    calendar_pack, docs_pack, drafts_pack, glossary_pack, grammar_pack, ideas_pack, lifecycle_pack,
+    media_pack, moderation_pack, notes_pack, notifications_pack, operations_pack, redirects_pack,
+    removals_pack, reply_pack, resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack,
+    social_pack, tags_pack, views_pack,
+>>>>>>> origin/master
 };
 use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
+<<<<<<< HEAD
 const BUILT_IN: [&str; 22] = [
+=======
+const BUILT_IN: [&str; 23] = [
+>>>>>>> origin/master
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -52,6 +63,8 @@ const BUILT_IN: [&str; 22] = [
     include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
     include_str!("domains/library/domain.json"),
+    include_str!("domains/calendar/domain.json"),
+    include_str!("domains/notifications/domain.json"),
     include_str!("domains/sample/domain.json"),
     include_str!("domains/newsletter/domain.json"),
     include_str!("domains/backup/domain.json"),
@@ -519,6 +532,14 @@ fn host_bindings(
         resolve_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
+    views.extend(
+        calendar_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    views.extend(
+        notifications_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
     let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
         .map_err(|error| config_error("tools", error))?;
     hard.extend(
@@ -527,6 +548,10 @@ fn host_bindings(
     );
     hard.extend(
         moderation_pack::tools(port.clone(), pool.clone())
+            .map_err(|error| config_error("tools", error))?,
+    );
+    hard.extend(
+        reply_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
     hard.extend(
@@ -652,6 +677,7 @@ mod tests {
                 "admin.find",
                 "admin.read",
                 "backup.run",
+                "calendar.move_post",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -678,9 +704,11 @@ mod tests {
                 "media.delete",
                 "memory.remember",
                 "newsletter.send_test",
+                "notifications.mark_read",
                 "redirects.delete",
                 "redirects.set",
                 "reviews.create_link",
+                "reviews.reply",
                 "reviews.resolve_comment",
                 "reviews.revoke_link",
                 "sample.set_shown",
@@ -717,8 +745,32 @@ mod tests {
             names.sort();
             names
         };
+<<<<<<< HEAD
         assert_eq!(registered(&admin).len(), 53);
+=======
+        assert_eq!(registered(&admin).len(), 55);
+>>>>>>> origin/master
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
+    }
+
+    #[test]
+    fn every_preference_tool_counts_toward_the_daily_limit() {
+        let mut uncounted = Vec::new();
+        for contract in BUILT_IN {
+            let contract: Value = serde_json::from_str(contract).expect("a contract is JSON");
+            for tool in contract["tools"].as_array().into_iter().flatten() {
+                let name = tool["name"].as_str().expect("a tool has a name");
+                if tool["tier"] == "T2"
+                    && !crate::infra::agent::journal::counts_toward_daily_limit(name)
+                {
+                    uncounted.push(name.to_owned());
+                }
+            }
+        }
+        assert!(
+            uncounted.is_empty(),
+            "T2 tools the daily limit would not count (add them to journal::DAILY_LIMITED): {uncounted:?}"
+        );
     }
 
     #[tokio::test]

@@ -1,0 +1,298 @@
+//! Which model answers: a host names its models by route, an agent names the route it wants, and a model that is
+//! unavailable hands over to the next one in the agent's list (plan §62 A5).
+//!
+//! The agent's spec says `route: {primary, fallback}` and the host says what each name means. A run's runtime is given
+//! one [`Chain`], built from the agent's route, so the driver still sees a single [`ModelPort`].
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use agent_core::{Effect, ErrorClass};
+use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
+use serde_json::Value;
+
+use agent_core::CallId;
+
+/// The models a host offers, by the route name contracts use.
+#[derive(Default, Clone)]
+pub struct Models {
+    by_route: BTreeMap<String, Arc<dyn ModelPort>>,
+}
+
+impl Models {
+    /// No models yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Adds the model a route name stands for.
+    #[must_use]
+    pub fn with(mut self, route: impl Into<String>, model: Arc<dyn ModelPort>) -> Self {
+        self.by_route.insert(route.into(), model);
+        self
+    }
+
+    /// The route names this host offers.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.by_route.keys().map(String::as_str)
+    }
+
+    /// The models an agent's route lists, first choice first, as one model that moves on to the next when one is
+    /// unavailable. Names the host does not offer are an error, so a typo in a contract stops the load instead of
+    /// showing up as a run that cannot start.
+    pub fn chain(&self, primary: &str, fallback: &[String]) -> Result<Chain, UnknownRoute> {
+        let links = std::iter::once(primary)
+            .chain(fallback.iter().map(String::as_str))
+            .map(|name| {
+                self.by_route
+                    .get(name)
+                    .cloned()
+                    .ok_or_else(|| UnknownRoute(name.to_owned()))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Chain { links })
+    }
+}
+
+/// A route the host has no model for.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("this host has no model for the route `{0}`")]
+pub struct UnknownRoute(pub String);
+
+/// An ordered list of models that act as one: the first answers, and when it is unavailable the next is asked instead.
+pub struct Chain {
+    links: Vec<Arc<dyn ModelPort>>,
+}
+
+impl Chain {
+    /// A chain from models in order of preference. An empty list is a chain that always fails.
+    pub fn of(links: Vec<Arc<dyn ModelPort>>) -> Self {
+        Self { links }
+    }
+}
+
+/// Whether another model could do better after this failure. A provider that is down, slow to answer, refusing the key or
+/// failing for no known reason may not be the next one's problem; a request too long for one model, or refused as a
+/// request, would fail the same way anywhere, and trying again elsewhere would only repeat the cost.
+fn another_model_may_answer(class: ErrorClass) -> bool {
+    matches!(
+        class,
+        ErrorClass::Transient | ErrorClass::RateLimited | ErrorClass::Auth | ErrorClass::Unknown
+    )
+}
+
+/// Passes everything on and notes whether any text went out: a model that failed after speaking cannot be replaced
+/// without the client reading the answer twice.
+struct Spoken<'a> {
+    inner: &'a mut dyn ChunkSink,
+    spoke: bool,
+}
+
+impl ChunkSink for Spoken<'_> {
+    fn text(&mut self, chunk: &str) {
+        self.spoke = true;
+        self.inner.text(chunk);
+    }
+
+    fn effect(&mut self, effect: &Effect) {
+        self.inner.effect(effect);
+    }
+
+    fn progress(&mut self, call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {
+        self.inner.progress(call, note, done, total);
+    }
+
+    fn partial(&mut self, call: &CallId, content: &Value) {
+        self.inner.partial(call, content);
+    }
+
+    fn tool_done(&mut self, call: &CallId, ok: bool, ms: u64) {
+        self.inner.tool_done(call, ok, ms);
+    }
+
+    fn heartbeat(
+        &mut self,
+        call: &CallId,
+        note: Option<&str>,
+        done: Option<u32>,
+        total: Option<u32>,
+    ) {
+        self.inner.heartbeat(call, note, done, total);
+    }
+}
+
+impl ModelPort for Chain {
+    fn complete<'a>(
+        &'a self,
+        request: ModelRequest,
+        sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async move {
+            let mut last = ModelError {
+                class: ErrorClass::Unknown,
+                retry_after_ms: None,
+                message: "no model is configured for this route".to_owned(),
+            };
+            let mut spoken = Spoken {
+                inner: sink,
+                spoke: false,
+            };
+            for (position, model) in self.links.iter().enumerate() {
+                match model.complete(request.clone(), &mut spoken).await {
+                    Ok(response) => return Ok(response),
+                    Err(error) => {
+                        let can_move_on = another_model_may_answer(error.class) && !spoken.spoke;
+                        if can_move_on && position + 1 < self.links.len() {
+                            tracing::warn!(class = ?error.class, position, "a model was unavailable; asking the next one on the route");
+                            last = error;
+                            continue;
+                        }
+                        return Err(error);
+                    }
+                }
+            }
+            Err(last)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use agent_core::{Message, Role, Usage};
+    use agent_ports::NullSink;
+    use agent_testkit::ScriptedModel;
+
+    fn request() -> ModelRequest {
+        ModelRequest {
+            step: 0,
+            messages: vec![Message::text(Role::User, "hi")],
+            tools: vec![],
+        }
+    }
+
+    fn answer(text: &str) -> Result<ModelResponse, ModelError> {
+        Ok(ModelResponse {
+            text: text.to_owned(),
+            calls: vec![],
+            usage: Usage::default(),
+        })
+    }
+
+    fn fault(class: ErrorClass) -> Result<ModelResponse, ModelError> {
+        Err(ModelError {
+            class,
+            retry_after_ms: None,
+            message: "down".to_owned(),
+        })
+    }
+
+    fn model(script: Vec<Result<ModelResponse, ModelError>>) -> Arc<ScriptedModel> {
+        Arc::new(ScriptedModel::new(script))
+    }
+
+    /// A model that says something and then fails, as a provider that drops the connection mid-answer does.
+    struct SpeaksThenFails;
+
+    impl ModelPort for SpeaksThenFails {
+        fn complete<'a>(
+            &'a self,
+            _request: ModelRequest,
+            sink: &'a mut dyn ChunkSink,
+        ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+            Box::pin(async move {
+                sink.text("Half an ans");
+                fault(ErrorClass::Transient)
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn the_next_model_answers_when_the_first_is_unavailable() {
+        let fast = model(vec![fault(ErrorClass::Transient)]);
+        let main = model(vec![answer("from main")]);
+        let models = Models::new()
+            .with("fast", fast.clone())
+            .with("balanced", main.clone());
+
+        let chain = models
+            .chain("fast", &["balanced".to_owned()])
+            .expect("chain");
+        let reply = chain
+            .complete(request(), &mut NullSink)
+            .await
+            .expect("answered");
+
+        assert_eq!(reply.text, "from main");
+        assert_eq!((fast.requests().len(), main.requests().len()), (1, 1));
+    }
+
+    #[tokio::test]
+    async fn a_model_that_already_spoke_is_not_replaced_so_the_reader_never_sees_two_answers() {
+        let main = model(vec![answer("from main")]);
+        let models = Models::new()
+            .with("fast", Arc::new(SpeaksThenFails))
+            .with("balanced", main.clone());
+
+        let chain = models
+            .chain("fast", &["balanced".to_owned()])
+            .expect("chain");
+        let outcome = chain.complete(request(), &mut NullSink).await;
+
+        assert_eq!(outcome.expect_err("failed").class, ErrorClass::Transient);
+        assert!(
+            main.requests().is_empty(),
+            "the second model must not be asked"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_request_one_model_refuses_or_cannot_fit_is_not_sent_to_the_next() {
+        for class in [ErrorClass::Refused, ErrorClass::ContextTooLong] {
+            let main = model(vec![answer("from main")]);
+            let models = Models::new()
+                .with("fast", model(vec![fault(class)]))
+                .with("balanced", main.clone());
+
+            let chain = models
+                .chain("fast", &["balanced".to_owned()])
+                .expect("chain");
+            let outcome = chain.complete(request(), &mut NullSink).await;
+
+            assert_eq!(outcome.expect_err("failed").class, class);
+            assert!(main.requests().is_empty());
+        }
+    }
+
+    #[tokio::test]
+    async fn when_every_model_is_unavailable_the_last_failure_is_what_the_run_sees() {
+        let models = Models::new()
+            .with("fast", model(vec![fault(ErrorClass::Transient)]))
+            .with("balanced", model(vec![fault(ErrorClass::RateLimited)]));
+
+        let chain = models
+            .chain("fast", &["balanced".to_owned()])
+            .expect("chain");
+
+        assert_eq!(
+            chain
+                .complete(request(), &mut NullSink)
+                .await
+                .expect_err("failed")
+                .class,
+            ErrorClass::RateLimited
+        );
+    }
+
+    #[test]
+    fn a_route_the_host_has_no_model_for_is_named_in_the_error() {
+        let models = Models::new().with("fast", model(vec![]));
+
+        let error = models
+            .chain("fast", &["balnced".to_owned()])
+            .err()
+            .expect("unknown route");
+
+        assert_eq!(error, UnknownRoute("balnced".to_owned()));
+    }
+}

@@ -143,6 +143,23 @@ export function describeCall(call: ToolCall): CallDescription {
     const slug = typeof args.slug === "string" ? args.slug : "";
     return { title: resolving ? "Resolve a review comment" : "Reopen a review comment", detail: slug ? `Draft: ${slug}` : undefined, allow: resolving ? "Resolve it" : "Reopen it", refuse: "Leave it" };
   }
+  if (call.tool === "reviews.reply") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const body = typeof args.body === "string" ? args.body.trim() : "";
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return { title: "Reply to a reviewer", detail: [slug && `Draft: ${slug}`, body && `Reply: ${body}`].filter(Boolean).join("\n") || undefined, allow: "Post the reply", refuse: "Leave it" };
+  }
+  if (call.tool === "notifications.mark_read") {
+    const ids = (call.args as { ids?: unknown } | undefined)?.ids;
+    const count = Array.isArray(ids) ? ids.length : 0;
+    return { title: "Mark notifications read", detail: count ? `${count} ${count === 1 ? "notification" : "notifications"}` : "Every unread one among the newest 50", allow: "Mark them read", refuse: "Leave them" };
+  }
+  if (call.tool === "calendar.move_post") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    const at = typeof args.scheduled_at === "string" ? args.scheduled_at : "";
+    return { title: "Move a scheduled post", detail: [slug && `Post: ${slug}`, at && `New time: ${at}`].filter(Boolean).join("\n") || undefined, allow: "Move it", refuse: "Leave it" };
+  }
   if (call.tool === "sample.set_shown") {
     const hiding = (call.args as { shown?: unknown } | undefined)?.shown === false;
     return hiding

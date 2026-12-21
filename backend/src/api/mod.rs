@@ -65,6 +65,7 @@ use crate::domain::SiteReading;
 use crate::domain::analytics_rules::AnalyticsRules;
 use crate::domain::feed_settings::FeedSettings;
 use crate::domain::home_layout::HomeLayout;
+use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::writing_defaults::WritingDefaults;
@@ -330,6 +331,10 @@ fn api_routes() -> Router<AppState> {
             get(site_blob::get_for_owner::<WritingDefaults>).put(site_blob::put::<WritingDefaults>),
         )
         .route(
+            "/admin/media-settings",
+            get(site_blob::get_for_owner::<MediaSettings>).put(site_blob::put::<MediaSettings>),
+        )
+        .route(
             "/admin/search-settings",
             get(site_blob::get_for_owner::<SearchSettings>).put(site_blob::put::<SearchSettings>),
         )
@@ -406,6 +411,10 @@ fn api_routes() -> Router<AppState> {
             get(reviews::link_comments).post(reviews::reply),
         )
         .route(
+            "/admin/review-comments/{id}",
+            delete(reviews::withdraw_reply),
+        )
+        .route(
             "/admin/review-comments/{id}/resolved",
             put(reviews::set_resolved),
         )
@@ -451,6 +460,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/notifications/read-all",
             post(notifications::mark_all_read_handler),
+        )
+        .route(
+            "/admin/notifications/unread",
+            post(notifications::mark_unread_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
