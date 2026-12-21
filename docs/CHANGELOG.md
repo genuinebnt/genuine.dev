@@ -4,7 +4,7 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — Site health board (admin lane, ADR-183, M354)
+## 2026-12-21 — Site health board (admin lane, ADR-184, M354)
 - **M354.** `/admin/health` (Library › Site health): one list of what needs care, each row with its fix button: broken links (Fix), missing alt text (✦ Suggest), series gap (Open), untouched for N months (Review), no cover (Add cover) and no backlinks (Link). A row with one page behind it goes straight to that page; otherwise it opens the pages, each with Ignore. Linked from the Library aside's Site health panel and the Author tools content-health card.
 - Rules are `domain/site_health.rs` (pure, 10 unit tests); `GET /api/admin/site-health` gathers the facts and applies the owner's settings. Severities: error (broken links), warning (alt, series gap, untouched, no cover), info (no backlinks, hidden behind "Show suggestions"). The threshold (3 to 36 months, 12 by default) and the per-page ignores are one `site_health` settings blob: no migration; ignores stay until restored ("Ignored (n)" › Restore). Registered for the assistant: `health.site` read, `PUT /admin/site-health/settings` planned T2.
 - Ignoring answers at once on `useOptimisticAction` (M358) and comes back with "Couldn't save. Try again" if the server refuses.
