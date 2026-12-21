@@ -8,13 +8,14 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use axum::response::Response;
-use render::{RunnableSource, runnable_sources};
-use runner::{Language, Project, ProjectFile, RunRequest};
+use render::runnable_sources;
+use runner::RunRequest;
 use serde::Deserialize;
 
 use crate::api::ApiError;
 use crate::api::content::readable_doc;
 use crate::api::site_blob;
+use crate::app::code_check::run_request;
 use crate::domain::site_features::SiteFeatures;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -95,45 +96,13 @@ fn request_for_block(markdown: &str, block: usize) -> Result<RunRequest, ApiErro
         .into_iter()
         .nth(block)
         .ok_or(ApiError::NotFound)?;
-    match source {
-        RunnableSource::Block(block) => {
-            let language = Language::from_fence_token(&block.language).ok_or_else(|| {
-                ApiError::BadRequest(format!("{} blocks can't be run", block.language))
-            })?;
-            Ok(RunRequest {
-                language,
-                code: block.code,
-                project: None,
-            })
-        }
-        RunnableSource::Project(project) => {
-            let language = Language::from_fence_token(&project.language).ok_or_else(|| {
-                ApiError::BadRequest(format!("{} projects can't be run", project.language))
-            })?;
-            let project = Project {
-                entry: project.entry,
-                files: project
-                    .files
-                    .into_iter()
-                    .map(|(path, content)| ProjectFile { path, content })
-                    .collect(),
-            };
-            if let Some(problem) = project.problem() {
-                return Err(ApiError::BadRequest(format!(
-                    "This project can't be run: {problem}."
-                )));
-            }
-            Ok(RunRequest {
-                language,
-                code: String::new(),
-                project: Some(project),
-            })
-        }
-    }
+    run_request(source).map_err(|problem| ApiError::BadRequest(problem.to_string()))
 }
 
 #[cfg(test)]
 mod tests {
+    use runner::Language;
+
     use super::*;
 
     const PAGE: &str = "```rust\nskipped()\n```\n\n```py run=\"true\"\nprint('first')\n```\n\n```sql run=\"true\"\nselect 1\n```";
