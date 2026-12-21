@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 import { PHONE_QUERY } from "../phone";
+import { parseFloatBox, type FloatBox } from "./dockFloat";
 
-/** The docked panel's width on a desktop, from the board ("Assistant without a floating window", docs/redesign/Refresh16). */
-export const DOCK_WIDTH_PX = 380;
+export { DOCK_WIDTH_PX } from "./dockFloat";
 
 const STORAGE_KEY = "genuine:assistant.dock";
+const MODE_KEY = "genuine:assistant.dock.mode";
+const BOX_KEY = "genuine:assistant.dock.box";
 
 /** The Assistant page is the chat itself and the sign-in page has no assistant, so neither offers the panel. */
 export function dockAvailable(pathname: string): boolean {
@@ -17,6 +19,8 @@ export function dockAvailable(pathname: string): boolean {
  * visits; a phone starts with the sheet closed every time, because a sheet left open would cover the page it was opened from.
  */
 let open = false;
+let mode: DockMode = "docked";
+let floatBox: FloatBox | null = null;
 let request: DockRequest | null = null;
 const listeners = new Set<() => void>();
 
@@ -46,6 +50,32 @@ export function setDockOpen(value: boolean) {
 
 export const toggleDock = () => setDockOpen(!open);
 
+/** Attached to the right edge with the page making room, or pulled free to float over the page where the owner left it. */
+export type DockMode = "docked" | "float";
+
+export function setDockMode(next: DockMode) {
+  if (mode === next) return;
+  mode = next;
+  try {
+    if (next === "float") localStorage.setItem(MODE_KEY, "float");
+    else localStorage.removeItem(MODE_KEY);
+  } catch {
+    // Private mode: the mode is not remembered.
+  }
+  emit();
+}
+
+/** Where the floating panel was left; kept so it opens in the same place next time. */
+export function setFloatBox(next: FloatBox) {
+  floatBox = next;
+  try {
+    localStorage.setItem(BOX_KEY, JSON.stringify(next));
+  } catch {
+    // Private mode: the place is not remembered.
+  }
+  emit();
+}
+
 /** What the owner asked the panel to show when it opened: a conversation, a prompt to send, or a sentence to finish in the box. */
 export type DockRequest = { thread?: string; prompt?: string; draft?: string };
 
@@ -70,10 +100,10 @@ export function takeDockRequest(): DockRequest | null {
 export function restoreDock() {
   if (onPhone()) return;
   try {
-    if (localStorage.getItem(STORAGE_KEY) === "open") {
-      open = true;
-      emit();
-    }
+    if (localStorage.getItem(MODE_KEY) === "float") mode = "float";
+    floatBox = parseFloatBox(localStorage.getItem(BOX_KEY));
+    if (localStorage.getItem(STORAGE_KEY) === "open") open = true;
+    emit();
   } catch {
     // Nothing remembered.
   }
@@ -94,4 +124,14 @@ export function useDockRequest(): DockRequest | null {
 /** Re-renders when the panel opens or closes. */
 export function useDockOpen(): boolean {
   return useSyncExternalStore(subscribe, () => open, () => false);
+}
+
+/** Re-renders when the panel changes between docked and floating. */
+export function useDockMode(): DockMode {
+  return useSyncExternalStore(subscribe, () => mode, () => "docked");
+}
+
+/** Where the panel floats, once the owner has moved it; null until then. */
+export function useFloatBox(): FloatBox | null {
+  return useSyncExternalStore(subscribe, () => floatBox, () => null);
 }

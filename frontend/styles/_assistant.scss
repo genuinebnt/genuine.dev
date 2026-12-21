@@ -151,7 +151,15 @@ main.page:has(.ag-page) { padding-block: 0; }
 }
 
 .ag-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: flex; flex-direction: column; min-height: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); }
-.ag-dk .ph { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
+// Pulled free (board 16, "Pulled free"): the panel is a layer placed with `transform` alone, so moving it never touches layout and
+// the compositor does the work on the GPU. Its size and place come from the component's inline style.
+.ag-dk.is-float { top: 0; left: 0; inset-inline-end: auto; bottom: auto; z-index: 40; border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 22px 50px -18px var(--shadow); overflow: hidden; will-change: transform; contain: layout paint; }
+.ag-dk.is-float .ph { cursor: grab; touch-action: none; user-select: none; }
+.ag-dk.is-float .ph.lifted { cursor: grabbing; }
+.ag-dk.is-float:has(.ph.lifted) { box-shadow: 0 26px 60px -16px var(--shadow); border-color: var(--vio); }
+.ag-snap { position: fixed; z-index: 39; top: var(--nav-h); bottom: 0; inset-inline-end: 0; width: 380px; display: grid; place-items: center; border-inline-start: 2px dashed var(--vio); background: color-mix(in oklab, var(--vio) 10%, transparent); font: 600 12.5px var(--mono); color: var(--vio); pointer-events: none; }
+// The Float button joined the header, so the gap is 6px to keep all four buttons inside 380px.
+.ag-dk .ph { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
 .ag-dk .ph .k-chip { cursor: pointer; background: none; text-decoration: none; }
 .ag-dk .ph .k-chip[aria-expanded="true"] { border-color: var(--vio); color: var(--vio); }
