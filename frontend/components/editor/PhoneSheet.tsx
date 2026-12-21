@@ -6,6 +6,7 @@ import { listReviewLinks, type ReviewLink } from "../../lib/admin/authorTools";
 import type { Check } from "../../lib/editor/checks";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiTab } from "./AiTab";
+import { openFold } from "./Fold";
 import { DocumentTab } from "./DocumentTab";
 import type { EditorSession } from "./useEditorSession";
 
@@ -158,6 +159,14 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
  * Details: the facts about the document as 44px rows, and how readers get on with it once it is live. A row opens the
  * field it names in the full form; there is one sheet for this, not two (M11's separate Details sheet is gone).
  */
+/** Opens the full form at the References fold, which holds the list and its health card. */
+function showReferences(onForm: (form: boolean) => void) {
+  openFold("references");
+  onForm(true);
+  // The desktop inspector keeps a hidden copy of the same fold, so pick the one that is on screen.
+  window.setTimeout(() => [...document.querySelectorAll('[data-fold="references"]')].find((fold) => fold.getClientRects().length > 0)?.scrollIntoView({ block: "start" }), 150);
+}
+
 function PhoneDetails({ session, form, onForm }: { session: EditorSession; form: boolean; onForm: (form: boolean) => void }) {
   const { fields, topics, initial } = session;
   const [performance, setPerformance] = useState<PostPerformance | null>(null);
@@ -211,12 +220,14 @@ function PhoneDetails({ session, form, onForm }: { session: EditorSession; form:
     ["Series", fields.seriesName ? `${fields.seriesName}${fields.seriesPart ? ` · part ${fields.seriesPart}` : ""}` : "None"],
     ["Cover", fields.coverImage ? "image" : fields.cover ? "chosen" : "auto"],
     ["Summary", summaryWords ? `${summaryWords} words` : "empty"],
+    // The References fold, with its health card, lives in the full form; without this row nothing on the phone points to it.
+    ...(fields.kind === "post" ? [["References", fields.references.length ? String(fields.references.length) : "none"] as [string, string]] : []),
   ];
   return (
     <>
       <div className="ed-mmeta">
         {rows.map(([name, value]) => (
-          <button key={name} type="button" onClick={() => onForm(true)}>
+          <button key={name} type="button" onClick={() => (name === "References" ? showReferences(onForm) : onForm(true))}>
             {name}
             <small>{value}</small>
           </button>
