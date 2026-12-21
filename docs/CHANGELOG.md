@@ -14,7 +14,7 @@ code changes both go here so the history is complete.
 - `POST /admin/references/health` (listed in `admin_ops`, T0): each address's state and copy.
 - Health card in the References fold ("References · 3 to look at"): "Wayback has a copy from 2023 · use it" (or "no copy · Remove it"), "Listed twice · Merge them", "Correct it to Paper"; all fine / checking / could not check states. Rules in `lib/referenceHealth.ts` with tests. Checked in a browser against a real backend.
 
-## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-190)
+## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
 
 - Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0101 adds `notifications.digest_pending`.
 
