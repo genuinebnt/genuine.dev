@@ -23,13 +23,15 @@
     input { flex: 1; min-width: 0; height: 28px; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0; }
     kbd { font: 500 10.5px var(--mono); color: var(--dim); }
   }
-  // The menu opens under the tooltip, over the selection it was made from.
-  .ag-menu.mk {
-    position: absolute; inset-inline-start: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
-    overscroll-behavior: contain; scrollbar-width: none; z-index: 2;
-    .mi { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
-  }
 }
+// The menus the editor's actions open (Make block, Tools, Convert) sit under the bar, over the selection it was made from.
+.ed-ws :is(.ag-tip, .ag-sel) .ag-menu.mk {
+  position: absolute; inset-inline-start: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: none; z-index: 2;
+  .mi { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
+}
+// The selection bar is the shared one (components/ui/SelectionMenu.tsx); this only places it over the selection.
+.ed-ws .ag-sel { width: max-content; max-width: 100%; }
 
 .ag-menu {
   display: grid; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 24px 60px -26px var(--shadow); overflow: hidden;

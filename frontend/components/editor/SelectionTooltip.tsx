@@ -16,6 +16,7 @@ import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionAct
 import { toolById, toolsFor } from "../../lib/editor/tools";
 import { runTool } from "./runTool";
 import { TouchAsk } from "./TouchAsk";
+import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
@@ -196,7 +197,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       if (mode === "bar") closeBar();
       else setMode("bar");
     } else if (event.key === "Tab") {
-      const buttons = Array.from(barRef.current?.querySelectorAll<HTMLElement>(":scope > button:not(:disabled), :scope > .ag-menu button") ?? []);
+      const buttons = Array.from(barRef.current?.querySelectorAll<HTMLElement>(":scope > button:not(:disabled), .sel-menu > button:not(:disabled), .sel-menu > .sel-more-wrap > button, .sel-more button, :scope > .ag-menu button") ?? []);
       const at = buttons.indexOf(document.activeElement as HTMLElement);
       if (at < 0 || buttons.length === 0) return;
       event.preventDefault();
@@ -204,112 +205,44 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     }
   };
   const toggle = (next: Mode) => setMode(mode === next ? "bar" : next);
-  const menuButton = (id: Mode, label: string) => (
-    <button type="button" className={mode === id ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === id} onClick={() => toggle(id)}>
-      {label} ▾
-    </button>
-  );
-  const commonButtons = (
-    <>
-      <button type="button" onClick={() => void suggest.run(range)}>
-        Suggest
-      </button>
-      <button type="button" onClick={() => setMode("about")}>
-        Ask about this
-      </button>
-    </>
-  );
-  const codeEditButton = (id: string) => {
+  const submenuExtra = (id: Mode, label: string): SelectionMenuExtra => ({ id, label: `${label} ▸`, expanded: mode === id, onSelect: () => toggle(id) });
+  const codeEditExtra = (id: string): SelectionMenuExtra[] => {
     const codeEdit = CODE_EDITS.find((entry) => entry.id === id);
-    return codeEdit ? (
-      <button key={id} type="button" onClick={() => edit({ kind: codeEdit.label, instruction: codeEdit.instruction })}>
-        {codeEdit.label}
-      </button>
-    ) : null;
+    return codeEdit ? [{ id, label: codeEdit.label, onSelect: () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction }) }] : [];
   };
-  const registryButton = (id: string, label: string) => {
+  const registryExtra = (id: string, label: string): SelectionMenuExtra[] => {
     const tool = toolById(id);
-    return tool ? (
-      <button key={id} type="button" onClick={() => runTool(session, tool, range)}>
-        {label}
-      </button>
-    ) : null;
+    return tool ? [{ id, label, onSelect: () => runTool(session, tool, range) }] : [];
   };
+  const commonExtras: SelectionMenuExtra[] = [
+    { id: "suggest", label: "Suggest", onSelect: () => void suggest.run(range) },
+    { id: "about", label: "Ask about this", onSelect: () => setMode("about") },
+  ];
+  // The shared menu's order (M346): Ask ✦ and Link in the bar; what only the editor does is behind "⋯".
+  const actions: SelectionMenuAction[] = [
+    { id: "ask", label: "Ask", glyph: "✦", on: mode === "ask", onSelect: () => setMode("ask") },
+    { id: "link", label: "Link", glyph: "#", onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+  ];
+  const extras: SelectionMenuExtra[] =
+    kind === "code"
+      ? [
+          ...registryExtra("explain-code", "Explain"),
+          ...codeEditExtra("add-comments"),
+          ...registryExtra("add-test", "Add a test"),
+          ...codeEditExtra("tighten-code"),
+          submenuExtra("convert", "Convert"),
+          { id: "fix-error", label: "Fix this error", onSelect: () => setMode("error") },
+          ...commonExtras,
+        ]
+      : [
+          ...AI_ACTIONS.map((action) => ({ id: action, label: action, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
+          ...commonExtras,
+          submenuExtra("make", "Make block"),
+          submenuExtra("tools", "Tools"),
+        ];
 
-  return (
-    <div
-      ref={barRef}
-      className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
-      style={{ position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties}
-      role="toolbar"
-      aria-label="Assistant actions for the selection"
-      onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
-      onKeyDown={onBarKey}
-    >
-      {INPUT_MODES.includes(mode) ? (
-        <>
-          <Spark />
-          <input {...fieldProps("chat")}
-            autoFocus
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
-            aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
-                event.preventDefault();
-                submit();
-              } else if (event.key === "Escape") {
-                event.preventDefault();
-                closeBar();
-              }
-            }}
-          />
-          <kbd>↵</kbd>
-          <kbd>esc</kbd>
-        </>
-      ) : (
-        <>
-          {kind !== "image" && kind !== "table" && kind !== "directive" && (
-            <>
-              <button type="button" className="ai" onClick={() => setMode("ask")}>
-                <Spark />
-                Ask
-              </button>
-              <i className="vr" />
-            </>
-          )}
-          {kind === "image" || kind === "table" || kind === "directive" ? (
-            <BlockActions session={session} kind={kind} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
-          ) : kind === "code" ? (
-            <>
-              {registryButton("explain-code", "Explain")}
-              {codeEditButton("add-comments")}
-              {registryButton("add-test", "Add a test")}
-              {codeEditButton("tighten-code")}
-              {menuButton("convert", "Convert")}
-              <button type="button" className={report ? "on" : undefined} onClick={() => setMode("error")}>
-                Fix this error
-              </button>
-              <i className="vr" />
-              {commonButtons}
-            </>
-          ) : (
-            <>
-              {AI_ACTIONS.map((action) => (
-                <button key={action} type="button" onClick={() => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed)}>
-                  {action}
-                </button>
-              ))}
-              <i className="vr" />
-              {commonButtons}
-              <i className="vr" />
-              {menuButton("make", "Make block")}
-              {menuButton("tools", "Tools")}
-            </>
-          )}
-        </>
-      )}
+  const subMenus = (
+    <>
       {mode === "tools" && (
         <div className="ag-menu mk" role="menu" aria-label="Tools for this selection">
           {toolsFor(selection.place, true).map((tool, index, list) => (
@@ -365,6 +298,54 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
             </div>
           ))}
         </div>
+      )}
+    </>
+  );
+
+  const barStyle = { position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties;
+  if (!INPUT_MODES.includes(mode) && kind !== "image" && kind !== "table" && kind !== "directive") {
+    return (
+      <div ref={barRef} className="ag-sel" style={barStyle} onMouseDown={keepSelection} onKeyDown={onBarKey}>
+        <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" />
+        {subMenus}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={barRef}
+      className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
+      style={barStyle}
+      role="toolbar"
+      aria-label="Assistant actions for the selection"
+      onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
+      onKeyDown={onBarKey}
+    >
+      {INPUT_MODES.includes(mode) ? (
+        <>
+          <Spark />
+          <input {...fieldProps("chat")}
+            autoFocus
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
+            aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
+                event.preventDefault();
+                submit();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                closeBar();
+              }
+            }}
+          />
+          <kbd>↵</kbd>
+          <kbd>esc</kbd>
+        </>
+      ) : (
+        <BlockActions session={session} kind={kind as "image" | "table" | "directive"} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
       )}
     </div>
   );

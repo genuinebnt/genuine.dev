@@ -1,5 +1,5 @@
 import { API } from "../api";
-import { getToken, setToken } from "../auth/session";
+import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
@@ -100,6 +100,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
     cache: "no-store",
   });
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event(AUTH_REFUSED_EVENT));
     const detail = await res.text().catch(() => "");
     throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail), jsonBody(detail));
   }
