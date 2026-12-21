@@ -7,6 +7,7 @@
 
 import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
 import { shelfViewHref } from "./wiki";
+import { word } from "./words";
 
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
 export type AdminArea = "library" | "analytics" | "settings";
@@ -207,7 +208,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
         { label: "Calendar", href: CALENDAR_HREF, tool: "calendar" },
         { label: "Glossary", href: "/admin/glossary", tool: "glossary" },
-        { label: "Guestbook", href: "/admin/guestbook", tool: "guestbook", waiting: guestbookWaiting || undefined },
+        { label: word("guestbook"), href: "/admin/guestbook", tool: "guestbook", waiting: guestbookWaiting || undefined },
         // Comments queue hidden while native comments are off (see PostPage).
         { label: "Author tools", href: AUTHOR_TOOLS_HREF, tool: "authoring" },
       ];
@@ -246,7 +247,8 @@ export function areaLabel(area: HeaderArea, settings: NavigationSettings): strin
   if (area === "home") return "Home";
   if (area in ADMIN_AREAS) return ADMIN_AREAS[area as AdminArea].label;
   const custom = settings.areas.find((a) => a.area === area)?.label.trim();
-  return custom || PUBLIC_AREAS[area as PublicArea].label;
+  if (custom) return custom;
+  return area === "writing" ? word("writing") : PUBLIC_AREAS[area as PublicArea].label;
 }
 
 export function areaColor(area: HeaderArea): string {

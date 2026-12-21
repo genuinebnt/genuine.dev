@@ -17,6 +17,7 @@ use crate::domain::home_layout::HomeLayout;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_features::{SiteFeatures, SiteWords};
 use crate::domain::site_health::SiteHealthSettings;
 use crate::domain::site_notice::SiteNotice;
 use crate::domain::time_settings::TimeSettings;
@@ -56,6 +57,18 @@ impl SiteBlob for FeedSettings {
 
 impl SiteBlob for MediaSettings {
     const KEY: &'static str = MediaSettings::SETTINGS_KEY;
+}
+
+impl SiteBlob for SiteFeatures {
+    const KEY: &'static str = SiteFeatures::SETTINGS_KEY;
+}
+
+impl SiteBlob for SiteWords {
+    const KEY: &'static str = SiteWords::SETTINGS_KEY;
+
+    fn validate(&self) -> Result<(), DomainError> {
+        SiteWords::validate(self)
+    }
 }
 
 impl SiteBlob for SearchSettings {
@@ -120,6 +133,19 @@ pub async fn get<T: SiteBlob>(
     State(settings): State<SharedSiteSettingsRepo>,
 ) -> Result<Json<T>, ApiError> {
     Ok(Json(load::<T>(&settings).await?))
+}
+
+/// Refuses with a plain 404 when the owner has switched `feature` off, so a switched-off part of the
+/// site answers like a page that was never there.
+pub async fn require_feature(
+    settings: &SharedSiteSettingsRepo,
+    feature: fn(&SiteFeatures) -> bool,
+) -> Result<(), ApiError> {
+    if feature(&load::<SiteFeatures>(settings).await?) {
+        Ok(())
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 /// The owner-only read, for a blob readers never see.

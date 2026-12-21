@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostBody } from "../../../components/post/PostBody";
 import { getDoc } from "../../../lib/api";
+import { fetchSiteFeatures, fetchSiteWords } from "../../../lib/siteTheme";
 import { tilDay } from "../../../lib/til";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +18,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function TilNote({ params }: Params) {
   const { slug } = await params;
-  const note = await getDoc("til", slug);
+  const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
+  const note = features.til ? await getDoc("til", slug) : null;
   if (!note) notFound();
   return (
     <div className="ly-page">
       <article className="fd til-note">
         <Link className="k-cap" href="/til">
-          ← TIL
+          ← {words.til}
         </Link>
         <h1>{note.title}</h1>
         <span className="k-cap">{tilDay(note.date)}</span>
