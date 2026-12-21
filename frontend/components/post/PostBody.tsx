@@ -2,12 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { CitationMarks } from "./CitationMarks";
 import { FigureRefs } from "./FigureRefs";
 import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
 import { SymbolPeeks, type EarlierPart } from "./SymbolPeeks";
 import { applyWideFigures } from "../../lib/wideFiguresDom";
+import type { Citation } from "../../lib/citationDom";
+
+const NO_CITATIONS: Citation[] = [];
 
 /**
  * The rendered article in the reading column, with its interactive parts switched on:
@@ -20,6 +24,7 @@ export function PostBody({
   page,
   earlier = [],
   contained = false,
+  citations = NO_CITATIONS,
 }: {
   lede: string | null;
   html: string;
@@ -29,6 +34,8 @@ export function PostBody({
   earlier?: EarlierPart[];
   /** Inside a stacked pane (M262): wide figures stay in the pane's own width instead of breaking out of the reading column. */
   contained?: boolean;
+  /** The references tied to a sentence of this post, each marked [n] after that sentence. */
+  citations?: Citation[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -57,6 +64,7 @@ export function PostBody({
       <SymbolPeeks rootRef={ref} earlier={earlier} />
       <FigureRefs rootRef={ref} html={html} />
       <GlossaryTerms rootRef={ref} html={html} />
+      <CitationMarks rootRef={ref} html={html} citations={citations} />
       {page && <Highlighter rootRef={ref} page={page} />}
     </div>
   );

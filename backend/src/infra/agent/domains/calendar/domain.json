@@ -2,8 +2,20 @@
   "format": "agent-domain/1.2",
   "domain": "calendar",
   "version": 1,
-  "description": "Move a scheduled post to another slot on the Calendar, when the owner allows it",
+  "description": "Set a draft's due date, or move a scheduled post to another slot, on the Calendar, when the owner allows it",
   "tools": [
+    {
+      "name": "calendar.set_due",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "calendar.move_post",
       "tier": "T2",
