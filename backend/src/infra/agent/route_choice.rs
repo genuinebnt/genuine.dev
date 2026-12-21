@@ -98,6 +98,20 @@ pub fn effective(
     (primary, fallback)
 }
 
+/// `primary` and `fallback` without the models the owner switched off: the first one left runs, the rest follow. Nothing
+/// left means every model this agent may use is off, and the run cannot start.
+pub fn without_switched_off(
+    primary: String,
+    fallback: Vec<String>,
+    off: &std::collections::BTreeSet<String>,
+) -> Option<(String, Vec<String>)> {
+    let mut left = std::iter::once(primary)
+        .chain(fallback)
+        .filter(|route| !off.contains(route));
+    let first = left.next()?;
+    Some((first, left.collect()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,5 +198,27 @@ mod tests {
             &["balanced"],
         );
         assert_eq!((primary.as_str(), fallback.len()), ("balanced", 0));
+    }
+
+    #[test]
+    fn a_switched_off_model_is_skipped_and_the_next_one_behind_it_runs() {
+        let off = std::collections::BTreeSet::from(["opus".to_owned()]);
+        let kept = without_switched_off(
+            "opus".to_owned(),
+            vec!["balanced".to_owned(), "fast".to_owned()],
+            &off,
+        );
+        assert_eq!(kept, Some(("balanced".to_owned(), vec!["fast".to_owned()])));
+        let untouched = without_switched_off("balanced".to_owned(), vec!["opus".to_owned()], &off);
+        assert_eq!(untouched, Some(("balanced".to_owned(), Vec::new())));
+    }
+
+    #[test]
+    fn with_every_model_of_an_agent_switched_off_there_is_no_route() {
+        let off = std::collections::BTreeSet::from(["fast".to_owned(), "balanced".to_owned()]);
+        assert_eq!(
+            without_switched_off("fast".to_owned(), vec!["balanced".to_owned()], &off),
+            None
+        );
     }
 }

@@ -44,6 +44,8 @@ pub struct ToolRow {
     pub effect: agent_core::EffectClass,
     pub audiences: Vec<String>,
     pub requires_owner: bool,
+    /// Whether calls to it are allowed; the owner may switch a misbehaving tool off for everyone.
+    pub on: bool,
     /// For a tool the browser runs: the action in the browser's registry. The run's frame names only the tool, so the browser
     /// finds the action here.
     pub client_action: Option<String>,
@@ -144,6 +146,7 @@ pub fn build(
     conditions: &[(String, String, Condition)],
     changes: &[(String, String, Vec<ToolChange>)],
     off: &BTreeSet<String>,
+    tools_off: &BTreeSet<String>,
 ) -> Catalogue {
     let mut packs = Vec::new();
     let mut agents = Vec::new();
@@ -166,6 +169,7 @@ pub fn build(
                     effect: tool.effect,
                     audiences: tool.audiences.clone(),
                     requires_owner: tool.requires_owner,
+                    on: !tools_off.contains(tool.name.as_str()),
                     client_action: match &tool.bind {
                         Binding::Client { action } => Some(action.clone()),
                         _ => None,

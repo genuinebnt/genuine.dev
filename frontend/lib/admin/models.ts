@@ -81,12 +81,19 @@ export interface AgentRoutes {
   fallbacks: Record<string, string>;
   agents: string[];
   routes: string[];
+  /** The routes the owner switched off for every agent. */
+  off: string[];
 }
 
 export const adminAgentRoutes = async (): Promise<AgentRoutes> => (await authed("/api/admin/agent/routes")).json();
 
 export const adminPutAgentRoutes = async (choices: Record<string, string>, fallbacks: Record<string, string>): Promise<AgentRoutes> =>
   (await authed("/api/admin/agent/routes", { method: "PUT", body: JSON.stringify({ choices, fallbacks }) })).json();
+
+/** Switches one model on or off for every agent; from the next run each uses the next model behind it. */
+export const adminSwitchRoute = async (route: string, on: boolean): Promise<void> => {
+  await authed(`/api/admin/agent/routes/${encodeURIComponent(route)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
 
 /** The choices after `agent` is given `route`; null puts it back on its contract's own model. */
 export function withChoice(choices: Record<string, string>, agent: string, route: string | null): Record<string, string> {

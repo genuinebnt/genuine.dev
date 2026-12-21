@@ -30,6 +30,7 @@ pub mod inbox;
 pub mod jobs;
 pub mod journal;
 pub mod journal_pack;
+pub mod kill_switches;
 pub mod lifecycle_pack;
 pub mod lookup_pack;
 pub mod media_pack;

@@ -11,6 +11,8 @@ export interface PackTool {
   effect: Effect;
   audiences: string[];
   requires_owner: boolean;
+  /** Calls to it are allowed; the owner may switch a misbehaving tool off for everyone. */
+  on: boolean;
   /** For a tool the browser runs: its action in the browser's registry. */
   client_action: string | null;
   /** For a sandboxed (WASM) tool: what the owner reviews. */
@@ -91,6 +93,11 @@ export interface Catalogue {
 /** Switches a pack on or off for the owner's assistant; the next run is built without its tools. */
 export const adminSwitchPack = async (name: string, on: boolean): Promise<void> => {
   await authed(`/api/admin/agent/packs/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
+
+/** Switches one tool on or off for every run; a call to a switched-off tool is refused at once. */
+export const adminSwitchTool = async (name: string, on: boolean): Promise<void> => {
+  await authed(`/api/admin/agent/tools/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
 };
 
 /** One row of `GET /api/admin/agent/tools/usage`: how often a tool was asked for in the last 30 days. */

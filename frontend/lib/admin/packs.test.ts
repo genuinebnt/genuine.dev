@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { agentsFor, connectorWords, effectWords, quotaWords, tierRange, usageByTool, usageWords, type PackAgent, type PackConnector, type PackTool } from "./packs";
 
-const tool = (tier: PackTool["tier"], effect: PackTool["effect"]): PackTool => ({ name: "site.read", title: null, tier, effect, audiences: ["admin"], requires_owner: false, client_action: null });
+const tool = (tier: PackTool["tier"], effect: PackTool["effect"]): PackTool => ({ name: "site.read", title: null, tier, effect, audiences: ["admin"], requires_owner: false, on: true, client_action: null });
 
 describe("pack facts", () => {
   it("names one rank or the span", () => {
