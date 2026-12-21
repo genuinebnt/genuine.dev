@@ -905,8 +905,9 @@ impl crate::app::ports::ContentOrderingRepository for PgContentOrderingRepositor
 // ── Comments ───────────────────────────────────────────────────────────────────
 
 use crate::app::ports::{
-    AdminComment, Comment, CommentRepository, MediaAsset, MediaRepository, ReactionRepository,
-    Revision, RevisionRepository, RevisionSnapshot, SiteSettingsRepository,
+    AdminComment, Comment, CommentRefused, CommentRepository, MediaAsset, MediaRepository,
+    NewComment, ReactionRepository, ReplyTarget, Revision, RevisionRepository, RevisionSnapshot,
+    SiteSettingsRepository,
 };
 use crate::domain::{RevisionAuthor, RevisionName};
 
@@ -968,6 +969,9 @@ struct CommentRow {
     name: String,
     body: String,
     created_at: OffsetDateTime,
+    parent_id: Option<Uuid>,
+    by_owner: bool,
+    held: bool,
 }
 
 impl From<CommentRow> for Comment {
@@ -977,6 +981,9 @@ impl From<CommentRow> for Comment {
             name: r.name,
             body: r.body,
             created_at: r.created_at,
+            parent_id: r.parent_id,
+            by_owner: r.by_owner,
+            held: r.held,
         }
     }
 }
@@ -989,6 +996,10 @@ struct AdminCommentRow {
     created_at: OffsetDateTime,
     post_slug: String,
     post_title: String,
+    parent_id: Option<Uuid>,
+    parent_name: Option<String>,
+    by_owner: bool,
+    held: bool,
 }
 
 impl From<AdminCommentRow> for AdminComment {
@@ -1000,15 +1011,75 @@ impl From<AdminCommentRow> for AdminComment {
             created_at: r.created_at,
             post_slug: r.post_slug,
             post_title: r.post_title,
+            parent_id: r.parent_id,
+            parent_name: r.parent_name,
+            by_owner: r.by_owner,
+            held: r.held,
         }
     }
+}
+
+/// What a reply alert says about the comment that triggered it.
+const EXCERPT_CHARS: usize = 140;
+
+fn excerpt(body: &str) -> String {
+    let flat = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.chars().count() <= EXCERPT_CHARS {
+        return flat;
+    }
+    let cut: String = flat.chars().take(EXCERPT_CHARS).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// Queues a reply alert for everyone in the thread of `reply` who confirmed one, except the author of
+/// `reply` (matched by address, so someone answering their own thread is not told about it). Runs in the
+/// caller's transaction, so the alerts exist exactly when the reply is visible.
+async fn queue_reply_alerts(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    reply: &Comment,
+    replier_email: Option<&str>,
+) -> Result<(), AppError> {
+    let Some(parent) = reply.parent_id else {
+        return Ok(());
+    };
+    let followers: Vec<(String, Uuid, String, String)> = sqlx::query_as(
+        "select distinct on (lower(c.notify_email)) c.notify_email, c.notify_token, d.title, d.slug \
+         from comments c join documents d on d.id = c.document_id \
+         where (c.id = $1 or c.parent_id = $1) and c.id <> $2 \
+           and c.held = false and c.notify_confirmed_at is not null \
+           and c.notify_email is not null and c.notify_token is not null \
+           and lower(c.notify_email) <> lower($3) \
+         order by lower(c.notify_email), c.created_at",
+    )
+    .bind(parent)
+    .bind(reply.id)
+    .bind(replier_email.unwrap_or(""))
+    .fetch_all(&mut **tx)
+    .await?;
+    for (to, token, post_title, post_slug) in followers {
+        crate::infra::outbox::enqueue(
+            tx,
+            reply.id,
+            crate::infra::outbox::COMMENT_REPLY,
+            serde_json::json!({
+                "to": to,
+                "token": token.to_string(),
+                "post_title": post_title,
+                "post_path": crate::domain::post_path(&post_slug),
+                "from": reply.name,
+                "excerpt": excerpt(&reply.body),
+            }),
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 impl CommentRepository for PgCommentRepository {
     async fn list(&self, document_id: Uuid) -> Result<Vec<Comment>, AppError> {
         let rows = sqlx::query_as::<_, CommentRow>(
-            "select id, name, body, created_at from comments \
-             where document_id = $1 order by created_at asc",
+            "select id, name, body, created_at, parent_id, by_owner, held from comments \
+             where document_id = $1 and held = false order by created_at asc",
         )
         .bind(document_id)
         .fetch_all(&self.pool)
@@ -1016,47 +1087,154 @@ impl CommentRepository for PgCommentRepository {
         Ok(rows.into_iter().map(Comment::from).collect())
     }
 
-    async fn insert(&self, document_id: Uuid, name: &str, body: &str) -> Result<Comment, AppError> {
+    async fn insert(
+        &self,
+        document_id: Uuid,
+        new: &NewComment<'_>,
+    ) -> Result<Result<Comment, CommentRefused>, AppError> {
+        let mut tx = self.pool.begin().await?;
+        // Threads are one level deep: an answer to a reply is stored under the reply's parent. Only a
+        // comment readers can see can be answered, so a held one cannot be probed by id.
+        let parent_id = match new.parent_id {
+            None => None,
+            Some(asked) => {
+                let root: Option<Uuid> = sqlx::query_scalar(
+                    "select coalesce(parent_id, id) from comments \
+                     where id = $1 and document_id = $2 and (held = false or $3)",
+                )
+                .bind(asked)
+                .bind(document_id)
+                .bind(new.by_owner)
+                .fetch_optional(&mut *tx)
+                .await?;
+                match root {
+                    Some(root) => Some(root),
+                    None => return Ok(Err(CommentRefused::NoSuchParent)),
+                }
+            }
+        };
         let id = Uuid::now_v7();
         let now = OffsetDateTime::now_utc();
-        let mut tx = self.pool.begin().await?;
+        let notify_token = new.notify_email.map(|_| Uuid::now_v7());
         sqlx::query(
-            "insert into comments (id, document_id, name, body, created_at) \
-             values ($1, $2, $3, $4, $5)",
+            "insert into comments (id, document_id, name, body, created_at, parent_id, held, by_owner, notify_email, notify_token) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
         )
         .bind(id)
         .bind(document_id)
-        .bind(name)
-        .bind(body)
+        .bind(new.name)
+        .bind(new.body)
         .bind(now)
+        .bind(parent_id)
+        .bind(new.held)
+        .bind(new.by_owner)
+        .bind(new.notify_email)
+        .bind(notify_token)
         .execute(&mut *tx)
         .await?;
+        let comment = Comment {
+            id,
+            name: new.name.to_owned(),
+            body: new.body.to_owned(),
+            created_at: now,
+            parent_id,
+            by_owner: new.by_owner,
+            held: new.held,
+        };
         crate::infra::events::append(
             &mut *tx,
             crate::infra::agent::workflows::COMMENT_CREATED,
             Some(id),
-            serde_json::json!({ "document_id": document_id, "name": name, "body": body }),
+            serde_json::json!({ "document_id": document_id, "name": new.name, "body": new.body }),
         )
         .await?;
+        if let (Some(email), Some(token)) = (new.notify_email, notify_token) {
+            let title: String = sqlx::query_scalar("select title from documents where id = $1")
+                .bind(document_id)
+                .fetch_one(&mut *tx)
+                .await?;
+            crate::infra::outbox::enqueue(
+                &mut tx,
+                id,
+                crate::infra::outbox::COMMENT_ALERT_CONFIRM,
+                serde_json::json!({ "to": email, "token": token.to_string(), "post_title": title }),
+            )
+            .await?;
+        }
+        if !new.held {
+            queue_reply_alerts(&mut tx, &comment, new.notify_email).await?;
+        }
         tx.commit().await?;
-        Ok(Comment {
-            id,
-            name: name.to_owned(),
-            body: body.to_owned(),
-            created_at: now,
-        })
+        Ok(Ok(comment))
     }
 
     async fn list_all_with_post(&self) -> Result<Vec<AdminComment>, AppError> {
         let rows = sqlx::query_as::<_, AdminCommentRow>(
             "select c.id, c.name, c.body, c.created_at, \
-                    d.slug as post_slug, d.title as post_title \
+                    d.slug as post_slug, d.title as post_title, \
+                    c.parent_id, p.name as parent_name, c.by_owner, c.held \
              from comments c join documents d on d.id = c.document_id \
-             order by c.created_at desc",
+             left join comments p on p.id = c.parent_id \
+             order by c.held desc, c.created_at desc",
         )
         .fetch_all(&self.pool)
         .await?;
         Ok(rows.into_iter().map(AdminComment::from).collect())
+    }
+
+    async fn approve(&self, id: Uuid) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
+        // `held = true` in the condition makes a second approval a no-op, so no alert goes out twice.
+        let row = sqlx::query_as::<_, CommentRow>(
+            "update comments set held = false where id = $1 and held = true \
+             returning id, name, body, created_at, parent_id, by_owner, held",
+        )
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        let Some(row) = row else {
+            let exists: bool =
+                sqlx::query_scalar("select exists (select 1 from comments where id = $1)")
+                    .bind(id)
+                    .fetch_one(&mut *tx)
+                    .await?;
+            return Ok(exists);
+        };
+        let comment = Comment::from(row);
+        let own_email: Option<String> =
+            sqlx::query_scalar("select notify_email from comments where id = $1")
+                .bind(id)
+                .fetch_one(&mut *tx)
+                .await?;
+        queue_reply_alerts(&mut tx, &comment, own_email.as_deref()).await?;
+        tx.commit().await?;
+        Ok(true)
+    }
+
+    async fn reply_target(&self, id: Uuid) -> Result<Option<ReplyTarget>, AppError> {
+        let row: Option<(Uuid, String, String, String)> = sqlx::query_as(
+            "select c.document_id, d.slug, d.title, c.name \
+             from comments c join documents d on d.id = c.document_id where c.id = $1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(
+            row.map(|(document_id, post_slug, post_title, name)| ReplyTarget {
+                document_id,
+                post_slug,
+                post_title,
+                name,
+            }),
+        )
+    }
+
+    async fn held_count(&self) -> Result<i64, AppError> {
+        Ok(
+            sqlx::query_scalar("select count(*) from comments where held")
+                .fetch_one(&self.pool)
+                .await?,
+        )
     }
 
     async fn delete(&self, id: Uuid) -> Result<(), AppError> {
@@ -1065,6 +1243,28 @@ impl CommentRepository for PgCommentRepository {
             .execute(&self.pool)
             .await?;
         Ok(())
+    }
+
+    async fn confirm_reply_alert(&self, token: Uuid) -> Result<bool, AppError> {
+        let done = sqlx::query(
+            "update comments set notify_confirmed_at = coalesce(notify_confirmed_at, now()) \
+             where notify_token = $1 and notify_email is not null",
+        )
+        .bind(token)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    async fn stop_reply_alert(&self, token: Uuid) -> Result<bool, AppError> {
+        // The address is erased with the consent: a stopped alert keeps no email behind.
+        let done = sqlx::query(
+            "update comments set notify_email = null, notify_confirmed_at = null where notify_token = $1",
+        )
+        .bind(token)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
     }
 }
 

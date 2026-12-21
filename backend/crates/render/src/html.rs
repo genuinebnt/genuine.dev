@@ -1355,7 +1355,12 @@ impl MarkdownRenderer {
             .collect()
     }
 
-    fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
+    pub(crate) fn render_code_block(
+        &self,
+        fence: CodeFence,
+        code: &str,
+        run_index: Option<usize>,
+    ) -> String {
         let CodeFence {
             language,
             filename,

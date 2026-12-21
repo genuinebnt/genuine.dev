@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh lane F: comment tiles (board 31, M246–M250)
+- Replies one level deep: a reply to a reply lands under the thread's root. Migration `0104_comment_threads.sql` is additive (`parent_id`, `held`, `by_owner`, reply-alert columns).
+- Comments are Markdown with a Write/Preview tab. `render_comment` in the render crate escapes raw HTML, drops images and directives, marks links `nofollow ugc` and highlights fenced code like a post (ADR-194).
+- New comments wait for the owner (Settings → Comments, "New comments wait for my approval", on by default). The reader sees "Thanks. It shows once I've read it."; the owner sees a "waiting" cell in the bell's queue and Approve and Reply on `/admin/comments`.
+- Optional "Email me when someone replies": double opt-in confirm mail, a reply mail per confirmed follower, and `/comments/confirm/{token}` and `/comments/stop/{token}` pages (stop erases the address).
+- Loading skeleton and an empty state with "Write a comment". The block is still behind `NATIVE_COMMENTS_ON` in `PostPage.tsx` (comments are off until Discussions or this returns); flip it to show them.
+
 ## 2026-12-21 — Code project explorer: tree with chevrons, folder and file-type icons (board CodebaseExpand section 5)
 - Reader, editor form and inspector file lists draw the same explorer rows: a rotating chevron on folders, folder icons (open/closed), a file-type icon per extension tinted in the language colour, and 1px indent guides. Rows no longer carry a text label such as `rs`; `codebase.rs` and `lib/codeProject/tree.ts` now emit an icon key (`iconKey`), and `RENDERER_VERSION` is 14 so stored posts re-render.
 - Icons come from Devicon (MIT) through `frontend/scripts/gen-file-icons.mjs`, which writes `styles/_file-icons.scss` as CSS masks (no runtime request, no raw colours); markdown, SQL, config, make and lock icons are drawn by hand. Re-run the script after bumping the package.

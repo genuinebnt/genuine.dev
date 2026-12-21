@@ -19,7 +19,8 @@ use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
 use crate::app::ports::{
-    CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
+    CommentRepository, ContentRepository, MediaRepository, NewComment, RevisionRepository,
+    StorageBackend,
 };
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName};
@@ -844,6 +845,10 @@ pub struct AdminCommentOut {
     /// The exact moment, so a removed comment can be put back at its place.
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    parent_id: Option<Uuid>,
+    parent_name: Option<String>,
+    by_owner: bool,
+    held: bool,
 }
 
 /// Every comment across all posts, newest first (JWT-guarded).
@@ -862,9 +867,79 @@ pub async fn list_comments(
             post_slug: c.post_slug,
             post_title: c.post_title,
             created_at: c.created_at,
+            parent_id: c.parent_id,
+            parent_name: c.parent_name,
+            by_owner: c.by_owner,
+            held: c.held,
         })
         .collect();
     Ok(Json(out))
+}
+
+/// Shows a comment that was waiting, and tells the thread's followers (JWT-guarded, idempotent).
+pub async fn approve_comment(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if PgCommentRepository::new(pool).approve(id).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+#[derive(Deserialize)]
+pub struct CommentReplyIn {
+    body: String,
+}
+
+/// The owner answers a comment. It shows at once, under the comment it answers, marked as the author's.
+pub async fn reply_to_comment(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<CommentReplyIn>,
+) -> Result<Json<AdminCommentOut>, ApiError> {
+    let body = req.body.trim();
+    if body.is_empty() || body.len() > 4000 {
+        return Err(ApiError::BadRequest("a reply is 1-4000 characters".into()));
+    }
+    let comments = PgCommentRepository::new(pool);
+    let Some(target) = comments.reply_target(id).await? else {
+        return Err(ApiError::NotFound);
+    };
+    let brand = crate::api::profile::load(&settings).await?.brand;
+    let stored = comments
+        .insert(
+            target.document_id,
+            &NewComment {
+                name: &brand,
+                body,
+                parent_id: Some(id),
+                held: false,
+                by_owner: true,
+                notify_email: None,
+            },
+        )
+        .await?;
+    let Ok(reply) = stored else {
+        return Err(ApiError::NotFound);
+    };
+    Ok(Json(AdminCommentOut {
+        id: reply.id,
+        name: reply.name,
+        body: reply.body,
+        date: reply.created_at.date().to_string(),
+        post_slug: target.post_slug,
+        post_title: target.post_title,
+        created_at: reply.created_at,
+        parent_id: reply.parent_id,
+        parent_name: Some(target.name),
+        by_owner: true,
+        held: false,
+    }))
 }
 
 /// Remove a comment (JWT-guarded, idempotent).

@@ -2,14 +2,17 @@
 
 /** One GET /comments per post — shared by CommentMeta (count) and Comments (list). */
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getComments, submitComment, type CommentOut } from "../lib/api";
+import { getComments, submitComment, type CommentOut, type NewComment } from "../lib/api";
 
 type CommentsContextValue = {
   comments: CommentOut[];
+  /** What this reader wrote in this visit that waits for the owner: shown to them, to nobody else. */
+  waiting: CommentOut[];
   count: number;
   loading: boolean;
   error: string;
-  submit: (name: string, body: string, website?: string) => Promise<void>;
+  /** Resolves with the saved comment; `held` says it waits for approval. */
+  submit: (comment: NewComment) => Promise<CommentOut>;
   submitting: boolean;
 };
 
@@ -33,6 +36,7 @@ export function CommentsProvider({
   children: ReactNode;
 }) {
   const [comments, setComments] = useState<CommentOut[]>([]);
+  const [waiting, setWaiting] = useState<CommentOut[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -52,12 +56,14 @@ export function CommentsProvider({
       });
   }, [slug, enabled]);
 
-  async function submit(name: string, body: string, website = "") {
+  async function submit(comment: NewComment): Promise<CommentOut> {
     setSubmitting(true);
     setError("");
     try {
-      const newComment = await submitComment(slug, name, body, website);
-      setComments((prev) => [...prev, newComment]);
+      const saved = await submitComment(slug, comment);
+      if (saved.held) setWaiting((prev) => [...prev, saved]);
+      else setComments((prev) => [...prev, saved]);
+      return saved;
     } catch {
       setError("Failed to submit comment.");
       throw new Error("submit failed");
@@ -70,6 +76,7 @@ export function CommentsProvider({
     <CommentsContext.Provider
       value={{
         comments,
+        waiting,
         count: comments.length,
         loading,
         error,

@@ -9,7 +9,7 @@ mod support;
 
 use genuine_dev::app::ports::{
     CommentRepository, ContentRepository, DocumentAdjacencyRepository, DocumentIndexRepository,
-    ReactionRepository,
+    NewComment, ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use genuine_dev::infra::discover;
@@ -320,8 +320,10 @@ async fn comment_list_all_with_post_joins_the_owning_document() {
     let doc_id = d.id;
     content_repo.create(&d).await.unwrap();
     comments
-        .insert(doc_id, "Ada", "First comment")
+        .insert(doc_id, &top_level("Ada", "First comment"))
         .await
+        .unwrap()
+        .ok()
         .unwrap();
 
     let all = comments.list_all_with_post().await.unwrap();
@@ -329,6 +331,138 @@ async fn comment_list_all_with_post_joins_the_owning_document() {
     assert_eq!(all[0].name, "Ada");
     assert_eq!(all[0].post_slug, "commented-post");
     assert_eq!(all[0].post_title, "Commented Post");
+}
+
+fn top_level<'a>(name: &'a str, body: &'a str) -> NewComment<'a> {
+    NewComment {
+        name,
+        body,
+        parent_id: None,
+        held: false,
+        by_owner: false,
+        notify_email: None,
+    }
+}
+
+async fn published_post_with_comments() -> (PgPool, Uuid, PgCommentRepository) {
+    let pool = fresh_database().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let d = doc(
+        "threaded",
+        Kind::Post,
+        Status::Published,
+        "Threaded",
+        "Body.",
+    );
+    let doc_id = d.id;
+    content_repo.create(&d).await.unwrap();
+    (pool.clone(), doc_id, PgCommentRepository::new(pool))
+}
+
+#[tokio::test]
+async fn a_reply_to_a_reply_is_stored_under_the_top_level_comment() {
+    let (_pool, doc_id, comments) = published_post_with_comments().await;
+    let top = comments
+        .insert(doc_id, &top_level("Ana", "Does the guard cover reads?"))
+        .await
+        .unwrap()
+        .ok()
+        .unwrap();
+    let reply = NewComment {
+        parent_id: Some(top.id),
+        ..top_level("Bo", "Yes")
+    };
+    let first = comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
+    let to_the_reply = NewComment {
+        parent_id: Some(first.id),
+        ..top_level("Ana", "Thanks")
+    };
+    let second = comments
+        .insert(doc_id, &to_the_reply)
+        .await
+        .unwrap()
+        .ok()
+        .unwrap();
+
+    assert_eq!(first.parent_id, Some(top.id));
+    assert_eq!(second.parent_id, Some(top.id));
+}
+
+#[tokio::test]
+async fn a_held_comment_is_hidden_until_approved_and_cannot_be_answered() {
+    let (_pool, doc_id, comments) = published_post_with_comments().await;
+    let held = comments
+        .insert(
+            doc_id,
+            &NewComment {
+                held: true,
+                ..top_level("Ana", "Waiting")
+            },
+        )
+        .await
+        .unwrap()
+        .ok()
+        .unwrap();
+    assert!(comments.list(doc_id).await.unwrap().is_empty());
+    assert_eq!(comments.held_count().await.unwrap(), 1);
+
+    let answer = NewComment {
+        parent_id: Some(held.id),
+        ..top_level("Bo", "Too early")
+    };
+    assert!(comments.insert(doc_id, &answer).await.unwrap().is_err());
+
+    assert!(comments.approve(held.id).await.unwrap());
+    assert_eq!(comments.list(doc_id).await.unwrap().len(), 1);
+    assert_eq!(comments.held_count().await.unwrap(), 0);
+}
+
+#[tokio::test]
+async fn a_reply_alert_waits_for_confirmation_and_goes_once_per_follower() {
+    let (pool, doc_id, comments) = published_post_with_comments().await;
+    let top = comments
+        .insert(
+            doc_id,
+            &NewComment {
+                notify_email: Some("ana@example.com"),
+                ..top_level("Ana", "Question")
+            },
+        )
+        .await
+        .unwrap()
+        .ok()
+        .unwrap();
+    let alerts = |kind: &'static str| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>("select count(*) from outbox where event_type = $1")
+                .bind(kind)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    // The address is asked to confirm; nothing else is sent to it yet.
+    assert_eq!(alerts("comment.alert_confirm").await, 1);
+    let reply = NewComment {
+        parent_id: Some(top.id),
+        ..top_level("Bo", "Answer")
+    };
+    comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
+    assert_eq!(alerts("comment.reply").await, 0);
+
+    let token: Uuid = sqlx::query_scalar("select notify_token from comments where id = $1")
+        .bind(top.id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(comments.confirm_reply_alert(token).await.unwrap());
+    comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
+    assert_eq!(alerts("comment.reply").await, 1);
+
+    assert!(comments.stop_reply_alert(token).await.unwrap());
+    comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
+    assert_eq!(alerts("comment.reply").await, 1);
 }
 
 // ── Wikilink graph (ADR-028) ────────────────────────────────────────────────────

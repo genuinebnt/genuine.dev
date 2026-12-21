@@ -33,6 +33,10 @@ pub const NEW_POST: &str = "newsletter.new_post";
 pub const DIGEST: &str = "newsletter.digest";
 /// Sent once, when a subscriber confirms.
 pub const WELCOME: &str = "newsletter.welcome";
+/// Sent once to a commenter who asked for reply alerts, asking them to confirm the address.
+pub const COMMENT_ALERT_CONFIRM: &str = "comment.alert_confirm";
+/// A reply became visible in a thread the address follows.
+pub const COMMENT_REPLY: &str = "comment.reply";
 /// A notification the owner routed to email: `{to, subject, text}`, no subscriber token.
 pub const OWNER_ALERT: &str = "owner.alert";
 
@@ -214,6 +218,38 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
                 text: rendered.text,
                 html: Some(rendered.html),
                 unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
+            })
+        }
+        COMMENT_ALERT_CONFIRM => {
+            let rendered = email_templates::comment_alert_confirm(
+                site,
+                &to,
+                &field("post_title")?,
+                &token,
+                Scheme::Auto,
+            );
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: None,
+            })
+        }
+        COMMENT_REPLY => {
+            let mail = email_templates::CommentReplyMail {
+                post_title: field("post_title")?,
+                post_path: field("post_path")?,
+                from: field("from")?,
+                excerpt: field("excerpt")?,
+            };
+            let rendered = email_templates::comment_reply(site, &mail, &token, Scheme::Auto);
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: Some(email_templates::comment_alert_stop_api_url(site, &token)),
             })
         }
         NEW_POST => {

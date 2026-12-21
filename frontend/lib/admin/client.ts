@@ -443,6 +443,14 @@ export const adminComments = async (): Promise<AdminComment[]> =>
 export const adminDeleteComment = (id: string) =>
   authed(`/api/admin/comments/${id}`, { method: "DELETE" });
 
+/** Shows a comment that was waiting, and tells the people following its thread. */
+export const adminApproveComment = (id: string) =>
+  authed(`/api/admin/comments/${id}/approve`, { method: "POST" });
+
+/** The owner answers a comment; the answer shows at once under it. */
+export const adminReplyToComment = async (id: string, body: string): Promise<AdminComment> =>
+  (await authed(`/api/admin/comments/${id}/reply`, { method: "POST", body: JSON.stringify({ body }) })).json();
+
 export const adminDuplicate = async (slug: string): Promise<{ slug: string }> =>
   (await authed(`/api/admin/docs/${slug}/duplicate`, { method: "POST" })).json();
 

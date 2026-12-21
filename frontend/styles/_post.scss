@@ -625,7 +625,28 @@ html.ambient:not([data-contrast="high"]) {
   .avi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: var(--on-acc); background: var(--c, var(--dim)); }
 }
 .cm-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; b { color: var(--fg); font-weight: 600; } time { font: 500 11px var(--mono); color: var(--dim); } }
-.cm-b { margin: 6px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--mut); white-space: pre-wrap; }
+.cm-b {
+  margin: 6px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--mut); overflow-wrap: anywhere;
+  // The server renders a comment's Markdown (M247): paragraphs, inline code and the post's own code block.
+  > :first-child { margin-top: 0; }
+  > :last-child { margin-bottom: 0; }
+  p { margin: 0 0 8px; }
+  code { font: 500 12.5px var(--mono); background: var(--raise); border-radius: 4px; padding: 0 4px; }
+  a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
+  blockquote { margin: 8px 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); color: var(--dim); }
+  ul, ol { margin: 0 0 8px; padding-inline-start: 22px; }
+  .cb { margin: 8px 0; }
+  &.dim { color: var(--dim); }
+}
+.cm-own { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--acc); }
+.cm .avi.own { background: none; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.cm.held { opacity: 0.55; }
+// A reply sits under its parent, behind a line in the accent (M246).
+.cm-replies { margin-inline-start: 50px; padding-inline-start: 14px; border-inline-start: 2px solid color-mix(in oklab, var(--acc) 55%, transparent); }
+.cm-replies .cm { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding-block: 12px; .avi { width: 28px; height: 28px; font-size: 10px; } }
+.cm-ac { display: flex; gap: 10px; margin-top: 6px; button { padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px var(--mono); color: var(--dim); &.on { color: var(--acc); } &:hover { color: var(--fg); } } }
+.cm-thread + .cm-thread { border-top: 1px solid var(--line2); }
+.cm-thread > .cm:first-child { border-top: 0; }
 .cm-wait { display: grid; gap: 10px; padding: 18px 0; }
 .cm-form {
   display: grid; gap: 10px; margin-top: 14px;
@@ -637,6 +658,22 @@ html.ambient:not([data-contrast="high"]) {
   .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .cm-err { font-size: 13px; color: var(--bad); }
   .k-btn { justify-self: start; }
+  &.re { margin-block: 8px 14px; }
+}
+.cm-tabs { justify-self: start; }
+.cm-send { display: flex; gap: 8px; flex-wrap: wrap; }
+.cm-note { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
+// A saved comment that waits for the owner: said in place, never a silent disappearance (M248).
+.cm-waitnote {
+  display: grid; gap: 3px; padding: 10px 12px; border: 1px dashed color-mix(in oklab, var(--warn) 60%, transparent); border-radius: 9px;
+  background: color-mix(in oklab, var(--warn) 8%, transparent);
+  b { font: 600 13px var(--sans); color: var(--fg); }
+  span { font: 400 12.5px/1.4 var(--sans); color: var(--mut); }
+}
+.cm-pv {
+  border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--panel); min-height: 96px;
+  .h { height: 24px; padding-inline: 12px; display: flex; align-items: center; border-bottom: 1px solid var(--line2); font: 600 10px var(--mono); letter-spacing: 0.08em; color: var(--dim); }
+  .cm-b { padding: 10px 12px; margin: 0; }
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────

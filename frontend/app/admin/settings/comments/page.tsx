@@ -82,6 +82,19 @@ export default function CommentsSettingsPage() {
             onChange={(on) => setProfile((current) => ({ ...current, comments_enabled: on }))}
           />
         </SettingField>
+        <SettingField
+          id="comments-hold"
+          label="New comments wait for my approval"
+          help="A comment is saved at once, but readers see it only after you approve it on Comments. The commenter is told so in place. Turn this off to show comments as they arrive."
+          changed={isChanged(saved, profile, "comments_hold")}
+          onReset={() => setProfile((current) => ({ ...current, comments_hold: saved.comments_hold }))}
+        >
+          <Switch
+            on={profile.comments_hold}
+            label="New comments wait for my approval"
+            onChange={(on) => setProfile((current) => ({ ...current, comments_hold: on }))}
+          />
+        </SettingField>
         <span className="k-help">Bots are caught by a hidden field: a filled one is accepted and quietly dropped.</span>
       </section>
       <section className="ly-pn set-pn">

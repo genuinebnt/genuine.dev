@@ -102,7 +102,8 @@ impl NotificationRepository for PgNotificationRepository {
                 (select count(*) from documents \
                  where status = 'scheduled')::int8 as scheduled, \
                 (select count(*) from comments \
-                 where created_at >= now() - interval '7 days')::int8 as comments_this_week",
+                 where created_at >= now() - interval '7 days')::int8 as comments_this_week, \
+                (select count(*) from comments where held)::int8 as comments_waiting",
         )
         .fetch_one(&self.pool)
         .await?;
