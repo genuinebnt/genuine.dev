@@ -4,6 +4,42 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
+- `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.
+- One shared note type for every route that takes one: `api::journal_note::JournalNote` with `Noted<T>` (the plain body is unchanged) and `resolve`; `POST /admin/docs` now uses it too. The tool picks the row id, so a route that answers 204 still lets the tool name its row.
+- Still two steps with the retry (ADR-168): records, series, settings, drafts made, tags, notes, reviews; each needs its own noted save.
+
+## 2026-12-21 — Packs and agents screen (agent runtime, board 22)
+- **Settings → Packs and agents** (`/admin/settings/packs`, `PacksPanel`, `lib/admin/packs.ts`), read only: every accepted contract as a card (tools with tier and effect, what it needs, memory scopes, the limits it sets), the outside servers with how each stands (ready, not used yet, can't be used, schema changed with the tools that stay off), the agents table (for you or visitors, packs, ceiling, steps), and any extra contract that was refused with why.
+- `GET /api/admin/agent/packs` returns it (`infra/agent/catalogue.rs`, `AgentDomains::catalogue`); connector addresses are cut to scheme and host because the rest can carry a key. `agent_connect::Connectors::conditions` reports the state of each connector without waiting on a connection.
+- Not built: the per-pack on/off switches on the board. Agents list packs across contracts, so switching one off would break the agents that name it; it needs its own design (what an agent does when a pack is off) before it is built.
+
+## 2026-12-21 — Select anything, part 5: the tooltip in the Markdown view (AGENT-PLAN §64.1 S8)
+- Selecting text in the Markdown view shows the same bar (Ask, Rewrite, Shorten, Expand, Fix tone, Suggest) above the lines. The selection is mapped through the codec: exact words inside one paragraph or heading, whole blocks for anything that would cut a fence, a `:::` directive or a list in half; no bar when the codec rewrites a block so it cannot be found in the text.
+- The answer is a word-diff card under the lines (Suggest shows A, B and C), passes the directive linter first, and nothing is written until Accept. Accept inserts into the textarea through the browser, so ⌘Z undoes the whole answer; a range edited since the question marks the card stale.
+- `TextProposalCard` is the shared card, moved out of the code project editor, which now uses it too.
+
+## 2026-12-21 — Editor assist lane D, part 2: Make it visual and the visual pass (AGENT-PLAN §65.4 C2, C3; ADR-187)
+- `POST /admin/ai/visual` (`api/ai/visual.rs`) asks the model for two or three layouts of a section as structured candidates. A layout is shown only if the renderer has nothing to say about it, every directive exists for posts, no card colour or callout tone is invented (`catalogue::choice_problems`), it is not the section itself and no page-only directive is in it; one more round is asked, with the reasons, when fewer than two survive. The model is a scripted closure in the tests.
+- `POST /admin/ai/visual/pass` confirms, for the blocks the editor's own rules picked, at most three places (the rule of three) where a richer block would help, each naming a block that was sent. Both routes are listed in `infra/agent/admin_ops.rs` and `infra/audit.rs`.
+- Make it visual: the Tools tab, the selection tooltip's Tools menu and the registry list "Make it visual" (selection or the section around the caret) and "Make the whole post visual". The card draws every layout live through the WASM renderer as a thumbnail with its name and note, "Preview full width" shows the chosen one at reading size, and the line under them says words kept and whether the accessibility and motion audit passed. "Use layout N" is off until both are clean and writes the layout over the section as one undo step; a draft that changed while the layouts were drawn is not overwritten.
+- Visual pass: one quiet card in Checks. The editor's own rules (`lib/editor/visual.ts`: a list of label-and-text pairs, a paragraph of steps, a paragraph comparing figures) pick the blocks locally; the model confirms; each place is a before-and-after to use, skip or "Never suggest this" (remembered in this browser). A missing diagram and a missing cover are one line each. It does not add a check to the readiness bar, so a suggestion never lowers "ready to publish".
+- Registry: a "Visual" group of three tools (`make-visual`, `make-post-visual`, `visual-pass`) with the new handlers `visual` and `visual-pass`; their `output` is `panel` and their instruction is advice, so the assistant's `editor.run_tool` reads them as advice and the `/ai` menu, which can only draw a composer answer, leaves them out.
+- Each layout is checked against the section it replaces with the meaning check (sentences added and dropped, listed on the card) in place of the inline W1 word diff: a layout replaces whole blocks, and `aiSuggestion`'s rewrite machinery works on inline text only. Applying it is one undo step.
+- `sectionAround` moved from the AI tab into `lib/editor/composeTargets.ts` so the AI tab and Make it visual share one definition of a section.
+## 2026-12-21 — Select anything, part 4: image, table and directive actions (AGENT-PLAN §64.1 S5 to S7)
+- Selecting an image shows Alt text, Caption and Describe for a screen reader. Alt text and the description open a card under the image with what is there now, what is proposed, Tweak and Use as alt text (⌘↵); it says plainly that the model reads the file name and the text around the image, not the picture. Caption writes an italic line after the image through the composer card.
+- A selected table shows Summarise, Add a column, Sort ▾ and Turn into ▾. Sort is exact: any column, either way, numbers compared as numbers, empty cells last, the header row kept, one undo step, no model (`sortOrder` in `lib/editor/blockActions.ts`). Add a column asks what it should hold and shows the whole table back as a card that lists any cell it dropped.
+- A selected directive block shows Change variant ▾ (a callout's tone), Turn into ▾ and Fix its arguments. Turn into reuses the conversion catalogue's exact conversions with their preview and falls back to the Make-block list for blocks the catalogue does not convert. Fix its arguments applies the renderer linter's rule fixes first (one undo step) and asks the assistant only for what is left (`planDirectiveFix` in `lib/editor/directiveFix.ts`); its answer is linted again before the card.
+- `components/editor/BlockActions.tsx` holds these bars and menus; the tooltip passes the modes through. `session.imageAssist` is the alt-text state machine, `draftAlt` now shares `imageContext` with it.
+## 2026-12-21 — Agent insights, part 2: Library card, admin home strip, Settings switches (AGENT-PLAN §38)
+- The Library's suggestion card (board 23) now reads the engine's `library` surface: stale draft, ready to schedule, missing summary or cover, orphan post, publishing gap. It works with the assistant off. "Not now" dismisses a card for as long as it stays true. `api/ai/brief.rs`, `POST /admin/library/brief` and its client are deleted; `AiFeature::Brief` stays (its key was stored first) and now only governs the model's wording, retitled "Insight wording" in Settings → AI.
+- New detector `ready_draft`: a draft edited in the last 14 days, 600+ words, with a summary.
+- Surfaces are per detector: Articles shows all, the Library shows the writing worklist, the admin home strip (new, `InsightStrip`) shows operations and site health (backup age, AI spend, alt text) and is not drawn when there is nothing to point out.
+- Settings → Insights: one switch per check saved at once, the 30-day acted-on count, and an offer to switch a check off when under a tenth of its cards were acted on. The assistant reads the cards and the checks (`insights.list`, `insights.checks`).
+- Fixed: the route had no `seen` state, so the screen's "shown" call failed with 400 and the acted-on rate never had a denominator; the three cards were also not "one per check first" because `top` re-sorted the choice. Action links point at routes that exist (`/admin`, `/admin/tools`, `/admin/new`).
+- Fixed: a clippy error in a test helper in `api/auth.rs` that was red on master.
+- Board 38 now draws the Library card, the strip and the Settings screen (E, F, G).
 ## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-185)
 - `docs.replace_text` sends its journal row with the save (`note` on `POST /admin/docs`, only with `x-assistant-run`); `ContentRepository::upsert_noted` writes the document and the row in one transaction, so a change never exists without its row, and a row that cannot be written means the draft is left as it was (the tool answers "failed" and nothing changed).
 - Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.
@@ -16,6 +52,12 @@ code changes both go here so the history is complete.
 - The row state machine is a pure reducer (`lib/admin/bulkEditState.ts`, 9 tests: partial acceptance, skipped rows never saved, stale rows counted, retry).
 - Checked in a real browser (model route mocked): Tags, Glossary (desktop and phone), Topics, Redirects, Ideas, References.
 - New board section for this lane: "5b. Admin · Edit with AI · every state" in `docs/redesign/EditorAssist.dc.html` (waiting, applied with Undo, nothing to change, refused field, no key, failed, rows arriving, phone), added with part 1.
+
+## 2026-12-21 — Refresh lane F, part 20: signed-in devices (board 31: M207; ADR-185)
+
+- Settings → Your account lists the devices signed in as you (browser and system, how it signed in, its network, when it was last seen), marks this one, and ends any other with one click; the ended device stops working at its next request.
+- Every sign-in is now a `sessions` row (migration 0100) and the token carries its id; "Sign out everywhere" ends every row too. An older token joins the list the first time it renews.
+
 ## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
 - **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
 - The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
@@ -64,6 +106,7 @@ code changes both go here so the history is complete.
 - Suggest more card: header line "Searched arXiv, OpenAlex · 10 results kept of 10 · budget 1 of 20 searches today", "Supports “quote” (¶ N): why", Add / Add and tie to ¶ N / Not relevant (remembered per post in the browser, "Show N hidden", "Forget what I hid").
 - Checked in a browser with the real network (no model key: results, header line and the no-model note; Not relevant; Add).
 - Not done: official docs, RFCs and talks as sources (no general web-search backend; the owner picks a search API).
+
 
 ## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
 - **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.

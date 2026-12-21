@@ -3,6 +3,7 @@
 mod admin;
 mod agent;
 mod agent_workflows;
+pub mod journal_note;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
@@ -49,6 +50,7 @@ mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
+pub mod sessions;
 mod settings_history;
 mod settings_reset;
 mod site_blob;
@@ -213,6 +215,8 @@ fn api_routes() -> Router<AppState> {
             post(passkeys::registration_options),
         )
         .route("/admin/passkeys/{id}", delete(passkeys::remove))
+        .route("/admin/sessions", get(sessions::list))
+        .route("/admin/sessions/{id}", delete(sessions::end))
         .route("/admin/auth/password", put(auth::change_password))
         .route(
             "/admin/auth/sign-out-everywhere",
@@ -245,6 +249,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
+        .route("/admin/ai/visual", post(ai::visual_layouts))
+        .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
         .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
         .route(
@@ -254,7 +260,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/usage", get(ai::usage))
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
-        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/admin/library/discussions", get(library::discussions))

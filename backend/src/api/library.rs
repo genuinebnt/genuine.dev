@@ -5,13 +5,14 @@ use std::collections::HashMap;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 
 use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, Noted};
 use crate::api::{ApiError, parse_slug_or_404};
 use crate::app::document_use_cases::{ChangeLifecycle, SetDueDate, SetSocialCard};
 use crate::app::ports::{AnalyticsRepository, ContentRepository, ContentStat, ViewFilter};
@@ -32,12 +33,15 @@ pub async fn change_lifecycle(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(req): Json<LifecycleReq>,
+    headers: HeaderMap,
+    Json(Noted { body: req, note }): Json<Noted<LifecycleReq>>,
 ) -> Result<StatusCode, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
+    let (note, _) = JournalNote::resolve(note, &headers)?;
     let requested = Status::parse(&req.status)
         .ok_or_else(|| ApiError::BadRequest(format!("unknown status {:?}", req.status)))?;
     let saved = ChangeLifecycle::new(content_repo.as_ref())
+        .noting(note)
         .execute(
             &slug,
             requested,
@@ -168,10 +172,13 @@ pub async fn set_social_card(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(card): Json<SocialCard>,
+    headers: HeaderMap,
+    Json(Noted { body: card, note }): Json<Noted<SocialCard>>,
 ) -> Result<Json<SocialCard>, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
+    let (note, _) = JournalNote::resolve(note, &headers)?;
     SetSocialCard::new(content_repo.as_ref())
+        .noting(note)
         .execute(&slug, card, OffsetDateTime::now_utc())
         .await?
         .map(Json)
@@ -190,10 +197,13 @@ pub async fn set_due_date(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
-    Json(body): Json<DueDateBody>,
+    headers: HeaderMap,
+    Json(Noted { body, note }): Json<Noted<DueDateBody>>,
 ) -> Result<StatusCode, ApiError> {
     let slug = parse_slug_or_404(&slug)?;
+    let (note, _) = JournalNote::resolve(note, &headers)?;
     SetDueDate::new(content_repo.as_ref())
+        .noting(note)
         .execute(&slug, body.due.as_deref(), OffsetDateTime::now_utc())
         .await?
         .map(|()| StatusCode::NO_CONTENT)

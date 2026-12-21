@@ -19,6 +19,13 @@ export function blockSource(session: EditorSession, node: Node): string {
   return renderer.serialize(editor.schema.topNodeType.create(null, [node])).trim();
 }
 
+/** The shape a block converts from, or `null` when it has no conversions (nothing to offer). */
+export function convertibleFrom(session: EditorSession, node: Node): Shape | null {
+  const source = blockSource(session, node);
+  const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
+  return from && (CONVERSION_MATRIX[from]?.length ?? 0) > 0 ? from : null;
+}
+
 /**
  * "Turn into" for a list or a list-like directive (board "Editor assistant tools", "convert and make it
  * visual"): exact conversions need no model and show what they change before they are applied; the ones

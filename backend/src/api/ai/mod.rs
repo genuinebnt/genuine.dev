@@ -9,16 +9,15 @@
 //! the model. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
 
 mod analytics;
-mod brief;
 mod budget;
 mod compose;
 mod edit_fields;
 mod reply;
 mod review;
 mod settings;
+mod visual;
 
 pub use analytics::ask as ask_analytics;
-pub use brief::brief;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use compose::compose;
 pub use edit_fields::edit_fields;
@@ -28,6 +27,7 @@ pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
     put_settings, reembed_document, reindex,
 };
+pub use visual::{layouts as visual_layouts, pass as visual_pass};
 
 use std::time::Duration;
 

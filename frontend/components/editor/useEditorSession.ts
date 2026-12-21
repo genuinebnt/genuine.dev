@@ -22,9 +22,12 @@ import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
+import { useVisual } from "./useVisual";
+import { useVisualPass } from "./useVisualPass";
 import { useSavedElsewhere } from "./useSavedElsewhere";
 import { useSessionGuard } from "./useSessionGuard";
 import { useSuggest } from "./useSuggest";
+import { useImageAssist } from "./useImageAssist";
 import { askAssistant } from "../../lib/agent/ask";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
@@ -596,7 +599,10 @@ export function useEditorSession(initial: EditDoc) {
     if (card) dispatchLayout({ type: "openRight", tab: "ai" });
   }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
+  const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
+  const imageAssist = useImageAssist({ editor, ask, aiFailed });
   const runComposer = composer.run;
   useEffect(() => {
     // The grammar extension is built before the composer, so it reads this from its storage.
@@ -729,7 +735,10 @@ export function useEditorSession(initial: EditDoc) {
     composer,
     toolCard,
     showToolCard,
+    visual,
+    visualPass,
     suggest,
+    imageAssist,
     aiFailed,
     chat,
     chatBusy,
