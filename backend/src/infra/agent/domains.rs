@@ -138,6 +138,8 @@ pub struct AgentDomains {
     guest: Roster,
     /// Extra contracts found in the folder that were not accepted, with why. They are logged at boot and never run.
     refused: Vec<(String, String)>,
+    /// How many of `contracts` ship with the app; the rest came from the owner's folder.
+    built_in: usize,
 }
 
 /// What one run of one audience is built from.
@@ -265,6 +267,7 @@ impl AgentDomains {
             shared,
             guest,
             refused,
+            built_in: BUILT_IN.len(),
         })
     }
 
@@ -307,6 +310,16 @@ impl AgentDomains {
             .filter(|decl| decl.audience == audience.name())
             .map(|decl| decl.spec.name.clone())
             .collect()
+    }
+
+    /// What the owner's Packs and agents screen shows: the accepted contracts, their agents and connectors, and the refused.
+    pub fn catalogue(&self) -> super::catalogue::Catalogue {
+        super::catalogue::build(
+            &self.contracts,
+            self.built_in,
+            &self.refused,
+            &self.shared.outside.conditions(),
+        )
     }
 
     /// The contracts that were found but not accepted, with why.
@@ -686,6 +699,22 @@ mod tests {
                 .owner_roster(&lazy_pool(), port, None, false)
                 .expect("the contracts are accepted"),
         }
+    }
+
+    #[tokio::test]
+    async fn the_catalogue_lists_every_built_in_contract_with_its_agents() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let catalogue = domains.catalogue();
+        assert_eq!(catalogue.packs.len(), BUILT_IN.len());
+        assert!(catalogue.packs.iter().all(|pack| pack.built_in));
+        assert!(
+            catalogue
+                .agents
+                .iter()
+                .any(|agent| agent.audience == "admin" && agent.domain == "assistant")
+        );
+        assert!(catalogue.refused.is_empty());
     }
 
     fn allowed(roster: &Roster) -> Vec<&str> {

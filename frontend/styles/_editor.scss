@@ -1153,8 +1153,12 @@
   input { flex: 1; min-inline-size: 0; border: 0; background: none; outline: 0; font: 400 12.5px var(--mono); color: var(--fg); }
   kbd { font: 600 10px var(--mono); color: var(--dim); }
 }
+// In the Markdown view the tooltip and its card are placed against the lines they are about (the lines scroll, so they scroll with them).
+.ed-ws .mdsrc .md-tip { position: absolute; z-index: 4; inset-inline-start: 56px; }
+.ed-ws .mdsrc .md-assist-slot { position: absolute; z-index: 4; inset-inline: 56px 16px; max-inline-size: 680px; .md-assist { margin: 0; } }
 // The assistant's proposal for the selected lines: a diff card under the file, with Accept (board "Editor · select anything, states and places").
-.ed-ws .nv-codebase .cpe .cpe-assist {
+.ed-ws .nv-codebase .cpe .cpe-assist,
+.ed-ws .mdsrc-wrap .md-assist {
   flex: none; display: grid; gap: 8px; margin: 8px 12px; padding: 10px 12px; max-block-size: 50%; overflow: hidden;
   border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); box-shadow: 0 24px 60px -20px var(--shadow);
   font-family: var(--sans);

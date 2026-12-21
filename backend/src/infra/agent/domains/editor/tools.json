@@ -688,5 +688,69 @@
     "places": "document",
     "instruction": "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.",
     "scope": "start"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "make-visual",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "make-visual",
+    "label": "Make it visual",
+    "hint": "two or three layouts, drawn live",
+    "group": "Visual",
+    "places": [
+      "paragraph",
+      "heading",
+      "list",
+      "table",
+      "directive",
+      "other"
+    ],
+    "instruction": "Suggest two or three ways to lay this section out with blocks the site already has (cards, a matrix, tabs, a timeline), say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    "scope": "block",
+    "handler": "visual"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "make-post-visual",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "make-post-visual",
+    "label": "Make the whole post visual",
+    "hint": "layouts for the post as a whole",
+    "group": "Visual",
+    "places": "document",
+    "instruction": "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
+    "scope": "start",
+    "handler": "visual"
+  },
+  {
+    "output": "panel",
+    "skill": {
+      "name": "visual-pass",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "model",
+    "id": "visual-pass",
+    "label": "Visual pass",
+    "hint": "up to three places a richer block would help",
+    "group": "Visual",
+    "places": "document",
+    "instruction": "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
+    "scope": "start",
+    "handler": "visual-pass"
   }
 ]
