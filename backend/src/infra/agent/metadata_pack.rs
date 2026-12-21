@@ -652,6 +652,7 @@ mod tests {
             actor: "assistant".to_owned(),
             state: "made".to_owned(),
             parent_id: None,
+            revision_id: None,
             created_at: time::OffsetDateTime::UNIX_EPOCH,
         };
         // The draft's title is "WAL", so an entry that says it put in "Write-ahead logging" no longer matches.

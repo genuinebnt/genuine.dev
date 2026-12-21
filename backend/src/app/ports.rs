@@ -10,7 +10,7 @@ use render::{CodeBlock, WikiLinkRef};
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{
     Bucket, DepthCounts, Document, HourlyViews, ReadDepth, Reread, RevisionAuthor, RevisionName,
-    ServerRange, Slug, Suggested,
+    RevisionSource, ServerRange, Slug, Suggested,
 };
 use crate::error::AppError;
 
@@ -412,6 +412,9 @@ pub struct Revision {
     /// What the author called this version, if they did.
     pub name: Option<String>,
     pub author: RevisionAuthor,
+    pub source: RevisionSource,
+    /// The assistant's run, when it made this revision.
+    pub run_id: Option<Uuid>,
 }
 
 /// Snapshot fields captured on each save (the document's current state).
@@ -423,14 +426,21 @@ pub struct RevisionSnapshot<'a> {
     pub status: &'a str,
     pub metadata: &'a JsonValue,
     pub author: RevisionAuthor,
+    pub source: RevisionSource,
+    /// The assistant's run, when it made this change. Its first revision of a document pins the revision before it.
+    pub run_id: Option<Uuid>,
 }
 
 /// Persistence for document revision history.
 #[allow(async_fn_in_trait)]
 pub trait RevisionRepository {
-    /// Snapshot the current state of `slug` into the revision history. No-op when
-    /// the document doesn't exist or the snapshot is identical to the latest one.
-    async fn insert(&self, slug: &str, snapshot: &RevisionSnapshot<'_>) -> Result<(), AppError>;
+    /// Snapshot the current state of `slug` into the revision history and return the new revision's id. `None` (and nothing
+    /// written) when the document doesn't exist or the snapshot is identical to the latest one.
+    async fn insert(
+        &self,
+        slug: &str,
+        snapshot: &RevisionSnapshot<'_>,
+    ) -> Result<Option<Uuid>, AppError>;
     /// All revisions for `slug`, newest first.
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError>;
     /// One revision by id, scoped to `slug` so revisions can't be read across documents.

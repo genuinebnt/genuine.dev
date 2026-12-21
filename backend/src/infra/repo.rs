@@ -927,7 +927,7 @@ use crate::app::ports::{
     NewComment, ReactionRepository, ReplyTarget, Revision, RevisionRepository, RevisionSnapshot,
     SiteSettingsRepository,
 };
-use crate::domain::{RevisionAuthor, RevisionName};
+use crate::domain::{RevisionAuthor, RevisionName, RevisionSource};
 
 pub struct PgCommentRepository {
     pool: PgPool,
@@ -1296,6 +1296,26 @@ impl PgRevisionRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// Pins `before_run`, the document as it stood when `run` first touched it, so pruning at `REVISION_RETENTION` cannot
+    /// drop the state a long session of assistant edits started from. Does nothing once the run has a revision here.
+    async fn pin_where_run_started(
+        &self,
+        document_id: Uuid,
+        run: Uuid,
+        before_run: Uuid,
+    ) -> Result<(), AppError> {
+        sqlx::query(
+            "update document_revisions set pinned = true where id = $3 and not exists \
+             (select 1 from document_revisions where document_id = $1 and run_id = $2)",
+        )
+        .bind(document_id)
+        .bind(run)
+        .bind(before_run)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
 }
 
 #[derive(sqlx::FromRow)]
@@ -1310,6 +1330,8 @@ struct RevisionRow {
     created_at: OffsetDateTime,
     name: Option<String>,
     author: String,
+    source: String,
+    run_id: Option<Uuid>,
 }
 
 impl From<RevisionRow> for Revision {
@@ -1325,6 +1347,8 @@ impl From<RevisionRow> for Revision {
             created_at: r.created_at,
             name: r.name,
             author: RevisionAuthor::from_request(Some(&r.author)),
+            source: RevisionSource::from_stored(&r.source),
+            run_id: r.run_id,
         }
     }
 }
@@ -1334,42 +1358,51 @@ pub(crate) const REVISION_RETENTION: i64 = 50;
 
 macro_rules! revision_cols {
     () => {
-        "id, title, summary, body_markdown, cover_image, status, metadata, created_at, name, author"
+        "id, title, summary, body_markdown, cover_image, status, metadata, created_at, name, author, source, run_id"
     };
 }
 
 impl RevisionRepository for PgRevisionRepository {
-    async fn insert(&self, slug: &str, snap: &RevisionSnapshot<'_>) -> Result<(), AppError> {
+    async fn insert(
+        &self,
+        slug: &str,
+        snap: &RevisionSnapshot<'_>,
+    ) -> Result<Option<Uuid>, AppError> {
         let document_id: Option<(Uuid,)> =
             sqlx::query_as("select id from documents where slug = $1")
                 .bind(slug)
                 .fetch_optional(&self.pool)
                 .await?;
         let Some((document_id,)) = document_id else {
-            return Ok(());
+            return Ok(None);
         };
 
-        let latest: Option<(String, String, JsonValue)> = sqlx::query_as(
-            "select body_markdown, title, metadata from document_revisions \
+        let latest: Option<(Uuid, String, String, JsonValue)> = sqlx::query_as(
+            "select id, body_markdown, title, metadata from document_revisions \
              where document_id = $1 order by created_at desc limit 1",
         )
         .bind(document_id)
         .fetch_optional(&self.pool)
         .await?;
-        if let Some((body, title, metadata)) = &latest
+        if let Some((_, body, title, metadata)) = &latest
             && body == snap.body_markdown
             && title == snap.title
             && metadata == snap.metadata
         {
-            return Ok(());
+            return Ok(None);
+        }
+        if let (Some(run), Some((latest_id, ..))) = (snap.run_id, &latest) {
+            self.pin_where_run_started(document_id, run, *latest_id)
+                .await?;
         }
 
+        let id = Uuid::now_v7();
         sqlx::query(
             "insert into document_revisions \
-             (id, document_id, title, summary, body_markdown, cover_image, status, metadata, author) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+             (id, document_id, title, summary, body_markdown, cover_image, status, metadata, author, source, run_id) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         )
-        .bind(Uuid::now_v7())
+        .bind(id)
         .bind(document_id)
         .bind(snap.title)
         .bind(snap.summary)
@@ -1378,6 +1411,8 @@ impl RevisionRepository for PgRevisionRepository {
         .bind(snap.status)
         .bind(snap.metadata)
         .bind(snap.author.as_str())
+        .bind(snap.source.as_str())
+        .bind(snap.run_id)
         .execute(&self.pool)
         .await?;
 
@@ -1390,7 +1425,7 @@ impl RevisionRepository for PgRevisionRepository {
         .bind(REVISION_RETENTION)
         .execute(&self.pool)
         .await?;
-        Ok(())
+        Ok(Some(id))
     }
 
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError> {

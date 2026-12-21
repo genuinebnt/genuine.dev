@@ -16,8 +16,8 @@ use crate::app::ports::{
 };
 use crate::domain::{
     Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
-    NotebookFigure, RevisionAuthor, SeriesPlacement, Slug, SocialCard, Status, count_blocks,
-    normalize_references, public_path,
+    NotebookFigure, RevisionAuthor, RevisionSource, SeriesPlacement, Slug, SocialCard, Status,
+    count_blocks, normalize_references, public_path,
 };
 use crate::error::AppError;
 
@@ -45,6 +45,8 @@ pub struct SaveDocumentInput {
 pub struct SavedDocument {
     pub doc: Document,
     pub went_live: bool,
+    /// The revision this save wrote; `None` when the text was the same as the last one or the revision could not be written.
+    pub revision: Option<Uuid>,
 }
 
 /// The series a save puts the document in, as the editor names it.
@@ -82,6 +84,8 @@ pub struct SaveDocument<'a, C, R, V, L> {
     revision_repo: &'a V,
     link_repo: &'a L,
     author: RevisionAuthor,
+    source: RevisionSource,
+    run_id: Option<Uuid>,
     expected_version: Option<DocumentVersion>,
     note: Option<NoteSource<'a>>,
 }
@@ -105,6 +109,8 @@ where
             revision_repo,
             link_repo,
             author: RevisionAuthor::You,
+            source: RevisionSource::Owner,
+            run_id: None,
             expected_version: None,
             note: None,
         }
@@ -137,6 +143,17 @@ where
     /// Marks the revision this save writes as made by someone other than the author.
     pub fn authored_by(mut self, author: RevisionAuthor) -> Self {
         self.author = author;
+        self
+    }
+
+    /// Says how the revision this save writes came to be, and for the assistant which run. An agent's save is the
+    /// assistant's work in History too.
+    pub fn sourced(mut self, source: RevisionSource, run_id: Option<Uuid>) -> Self {
+        self.source = source;
+        self.run_id = run_id;
+        if source == RevisionSource::Agent {
+            self.author = RevisionAuthor::Assistant;
+        }
         self
     }
 
@@ -272,16 +289,26 @@ where
             status: doc.status().as_str(),
             metadata: &doc.metadata,
             author: self.author,
+            source: self.source,
+            run_id: self.run_id,
         };
-        if let Err(err) = self.revision_repo.insert(&doc.slug, &snapshot).await {
-            tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
-        }
+        let revision = match self.revision_repo.insert(&doc.slug, &snapshot).await {
+            Ok(revision) => revision,
+            Err(err) => {
+                tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
+                None
+            }
+        };
 
         if is_new {
             self.repair_referrers(&doc, &targets).await;
         }
 
-        Ok(SavedDocument { doc, went_live })
+        Ok(SavedDocument {
+            doc,
+            went_live,
+            revision,
+        })
     }
 
     /// Re-renders the documents that already link to `doc`'s slug.
@@ -607,7 +634,11 @@ impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
         doc.updated_at = now;
         store(self.content_repo, &doc, self.note.as_ref()).await?;
         let went_live = doc.lifecycle.went_live_from(Some(before));
-        Ok(Some(SavedDocument { doc, went_live }))
+        Ok(Some(SavedDocument {
+            doc,
+            went_live,
+            revision: None,
+        }))
     }
 }
 
@@ -922,8 +953,8 @@ mod tests {
             &self,
             _slug: &str,
             _snapshot: &RevisionSnapshot<'_>,
-        ) -> Result<(), AppError> {
-            Ok(())
+        ) -> Result<Option<Uuid>, AppError> {
+            Ok(None)
         }
 
         async fn list(&self, _slug: &str) -> Result<Vec<Revision>, AppError> {
