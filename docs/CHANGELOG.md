@@ -7,6 +7,10 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Explore folded into Wiki and Articles on every screen; the nav pill lands without a stutter
 - No Explore area on the header or the dock: Graph is a tab of Wiki and Discover a tab of Articles on desktop and phone; /graph lights Wiki and /discover lights Articles; the crumbs read Wiki / Graph and Articles / Discover. Settings > Navigation keeps one row that switches the two tabs.
 - Dropping the pressed-and-dragged nav pill: it settles on `transform` alone (no width animation), the page changes after it has landed, and the tabs' thumb stays put instead of sliding again.
+## 2026-12-21 — The assistant panel can float (board 16, "Pulled free"; owner ask)
+- On a desktop the panel can be pulled free by its header and left floating over the page, or snapped back with the ⇥ button or by dropping it on the right edge (a dashed "Drop to dock" zone shows). The page stops making room while it floats. Mode and place are remembered (`genuine:assistant.dock.mode`, `.box`); a phone keeps its sheet.
+- Smooth on the GPU: the panel is a `will-change: transform` layer placed with `translate3d`, and a drag writes only the transform in `requestAnimationFrame`, never `left`/`top`, so no layout runs per frame. Pure geometry (clamping so the header stays reachable, the drop zone, stored-box parsing) is in `lib/agent/dockFloat.ts` with tests.
+- Deviation from board 16: the header gap is 6px (not 8) so ⇱/⇥, History, Undock and × all fit in 380px.
 
 ## 2026-12-21 — One topic chip, one topic pill and one seen glyph (board 42, M449, M452, M454; owner "use suggested except the Library table")
 - `TopicChip` (34 px tinted chip, count badge, solid selected state; under 700 px a counted chip is a dot and its count and only the selected one shows its name) replaces the outlined `k-chip` on the Topic page switcher, Home Latest, the phone Writing chips, TIL and the changelog, with the topic colour on the dot (the Topic page used grey). `wri-chip` and the `topic-switch` overrides are deleted.

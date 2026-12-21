@@ -18,7 +18,7 @@ a{color:#f0a070}a:hover{color:#ffc29a}
 </helmet>
 <div class="mx-sheet" style="width:1560px;box-sizing:border-box">
   <h1>16 · The assistant without a floating window, desktop (M98–M102)</h1>
-  <p class="mx-note">Three places, no floating panel. Docked: the assistant is a column the page makes room for, never over content (the editor's inspector already works this way on the Agent board). ⌘K: "Ask" is the first row, and agent actions for this page sit with the usual commands. Jobs tray: long runs live in the header with progress, results and a "needs you" count.</p>
+  <p class="mx-note">Three places. Docked is the default; the owner can also pull the panel free and let it float (see the last row of the first tile group), and drop it back on the right edge. Docked: the assistant is a column the page makes room for, never over content (the editor's inspector already works this way on the Agent board). ⌘K: "Ask" is the first row, and agent actions for this page sit with the usual commands. Jobs tray: long runs live in the header with progress, results and a "needs you" count.</p>
   <div style="display:grid;gap:30px">
     <div class="mx-lab" style="justify-items:start"><b>Docked on any page (here Library), with a suggestion on the row it is about</b>
       <div class="mx2-desk"><div class="fx t-dark">
@@ -47,6 +47,30 @@ a{color:#f0a070}a:hover{color:#ffc29a}
           </aside>
         </div>
       </div></div>
+    </div>
+    <div class="mx-rw">
+      <div class="mx-lab" style="justify-items:start"><b>Pulled free: floating over the page (drag the header, it follows the pointer on the GPU)</b>
+        <div class="mx2-desk" style="width:760px;height:640px"><div class="fx t-dark">
+          <div class="mx2-dh"><span class="crumb">Library <span>/ Posts</span></span><span class="sp"></span></div>
+          <div style="padding:22px 26px;display:grid;gap:12px;align-content:start;opacity:.55"><div style="height:26px;width:40%;border-radius:6px;background:var(--raise)"></div><div style="height:12px;border-radius:4px;background:var(--raise)"></div><div style="height:12px;width:88%;border-radius:4px;background:var(--raise)"></div><div style="height:12px;width:74%;border-radius:4px;background:var(--raise)"></div></div>
+          <aside class="mx2-panel" style="position:absolute;left:70px;top:96px;width:380px;height:470px;border:1px solid var(--line2);border-radius:14px;overflow:hidden;box-shadow:0 22px 50px -18px var(--shadow)">
+            <div class="ph" style="cursor:grab">✦ Assistant<span class="sp"></span><span class="chip sm">History</span><span class="chip sm">⇥ Dock right</span><span class="mx2-ib" style="width:28px;height:28px">×</span></div>
+            <div class="bd"><div class="msg me" style="font-size:13.5px">Draft a summary for the selected post.</div><div class="mx2-diff" style="font-size:13.5px"><div class="h"><span>Summary · Reclaiming memory</span><span>verified</span></div><div>Epoch-based reclamation without a GC, and the two bugs it hides.</div></div></div>
+            <div class="cp"><textarea placeholder="Ask, or tell it what to do…"></textarea></div>
+          </aside>
+        </div></div>
+      </div>
+      <div class="mx-lab" style="justify-items:start"><b>Dragging to the right edge: a drop zone shows, letting go docks it</b>
+        <div class="mx2-desk" style="width:760px;height:640px"><div class="fx t-dark">
+          <div class="mx2-dh"><span class="crumb">Library <span>/ Posts</span></span><span class="sp"></span></div>
+          <div style="padding:22px 26px;display:grid;gap:12px;align-content:start;opacity:.55"><div style="height:26px;width:40%;border-radius:6px;background:var(--raise)"></div><div style="height:12px;border-radius:4px;background:var(--raise)"></div><div style="height:12px;width:88%;border-radius:4px;background:var(--raise)"></div></div>
+          <div style="position:absolute;top:48px;bottom:0;right:0;width:380px;border-inline-start:2px dashed var(--vio);background:color-mix(in oklab, var(--vio) 10%, transparent);display:grid;place-items:center;font:600 12.5px var(--mono);color:var(--vio)">Drop to dock</div>
+          <aside class="mx2-panel" style="position:absolute;left:330px;top:150px;width:380px;height:420px;border:1px solid var(--vio);border-radius:14px;overflow:hidden;box-shadow:0 26px 60px -16px var(--shadow);transform:rotate(0.6deg)">
+            <div class="ph" style="cursor:grabbing">✦ Assistant<span class="sp"></span><span class="chip sm">History</span></div>
+            <div class="bd"><div class="msg me" style="font-size:13.5px">Draft a summary for the selected post.</div></div>
+          </aside>
+        </div></div>
+      </div>
     </div>
     <div class="mx-rw">
       <div class="mx-lab" style="justify-items:start"><b>⌘K on a post: Ask first, then this page's agent actions</b>
