@@ -8,6 +8,7 @@ use agent_core::{CallId, RunId};
 use agent_ports::ToolContext;
 use genuine_dev::infra::agent::memory::{self, Kept, Patch, Refused};
 use genuine_dev::infra::agent::memory_cleanup;
+use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
 use genuine_dev::infra::agent::threads;
@@ -992,4 +993,30 @@ async fn seeding_proposes_habits_from_the_owners_posts_only_and_reads_each_post_
     .expect("answered");
     assert_eq!(later.read, 1);
     assert_eq!(later.proposed.len(), 1);
+}
+
+#[tokio::test]
+async fn an_export_holds_every_note_except_rejected_proposals() {
+    let pool = fresh_database().await;
+    let kept = keep(&pool, "Prefers short posts").await;
+    let trashed = keep(&pool, "Old habit").await;
+    let rejected = keep(&pool, "Never proposed again").await;
+    sqlx::query("update agent_memories set trashed_at = now() where id = $1")
+        .bind(trashed)
+        .execute(&pool)
+        .await
+        .expect("trash");
+    sqlx::query("update agent_memories set state = 'rejected' where id = $1")
+        .bind(rejected)
+        .execute(&pool)
+        .await
+        .expect("reject");
+
+    let exported = memory_export::all(&pool).await.expect("export");
+
+    let mut ids: Vec<Uuid> = exported.iter().map(|m| m.id).collect();
+    ids.sort();
+    let mut expected = vec![kept, trashed];
+    expected.sort();
+    assert_eq!(ids, expected);
 }

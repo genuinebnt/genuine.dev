@@ -35,7 +35,7 @@ use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
-use crate::infra::agent::{memory, memory_cleanup, memory_judge};
+use crate::infra::agent::{memory, memory_cleanup, memory_export, memory_judge};
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
 use crate::infra::ratelimit::RateLimiter;
@@ -62,6 +62,7 @@ const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
 const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const MEMORY_SUGGEST: &str = "/admin/agent/memories/suggest";
+const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
 const JOURNAL: &str = "/admin/agent/journal";
@@ -94,6 +95,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_FORGET, post(forget_memories))
         .route(MEMORY_SUGGEST, post(suggest_memories))
         .route(MEMORY_SEED, post(seed_memories))
+        .route(MEMORY_EXPORT, get(export_memories))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
@@ -646,6 +648,47 @@ pub async fn memory_conflicts(
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
     ))
+}
+
+#[derive(Deserialize)]
+pub struct ExportQuery {
+    /// `md` (the default) or `json`.
+    #[serde(default)]
+    format: Option<String>,
+}
+
+/// Every note the assistant holds, as a file to keep: Markdown by default, or JSON.
+pub async fn export_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<ExportQuery>,
+) -> Result<Response, ApiError> {
+    let notes = memory_export::all(&pool).await?;
+    let day = time::OffsetDateTime::now_utc().date();
+    let (content_type, extension, body) = match query.format.as_deref() {
+        None | Some("md") => (
+            "text/markdown; charset=utf-8",
+            "md",
+            memory_export::markdown(&notes, day),
+        ),
+        Some("json") => (
+            "application/json",
+            "json",
+            serde_json::to_string_pretty(
+                &serde_json::json!({ "exported": day.to_string(), "memories": notes }),
+            )
+            .map_err(|_| ApiError::Internal)?,
+        ),
+        Some(_) => return Err(ApiError::BadRequest("format is `md` or `json`".to_owned())),
+    };
+    Response::builder()
+        .header(header::CONTENT_TYPE, content_type)
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("attachment; filename=\"assistant-memory-{day}.{extension}\""),
+        )
+        .body(Body::from(body))
+        .map_err(|_| ApiError::Internal)
 }
 
 /// How many memories each scope holds, for the Forget buttons' counts.
@@ -1227,6 +1270,7 @@ mod tests {
             (Method::POST, MEMORY_FORGET),
             (Method::POST, MEMORY_SUGGEST),
             (Method::POST, MEMORY_SEED),
+            (Method::GET, MEMORY_EXPORT),
             (Method::POST, MEMORY_CONFLICTS),
         ];
         posts

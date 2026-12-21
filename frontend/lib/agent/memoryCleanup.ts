@@ -135,3 +135,14 @@ export function conflictSentence(answer: ConflictsAnswer): string {
   const n = conflictCount(found);
   return n === 0 ? `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: all consistent.` : `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: ${n} ${n === 1 ? "note" : "notes"} to look at.`;
 }
+
+/** Hands the browser every note as a file (`GET /api/admin/agent/memories/export`); the route needs the sign-in header, so a plain link cannot fetch it. */
+export async function downloadMemories(format: "md" | "json"): Promise<void> {
+  const res = await fetch(`${API}/api/admin/agent/memories/export?format=${format}`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store" });
+  if (!res.ok) throw new AgentRefused(res.status, "The notes couldn’t be exported. Try again in a moment.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = `assistant-memory-${new Date().toISOString().slice(0, 10)}.${format}`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}

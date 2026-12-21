@@ -16,7 +16,7 @@ import {
   type MemoryItem,
   type ScopeFilter,
 } from "../../../lib/agent/memory";
-import { checkConflicts, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
+import { checkConflicts, downloadMemories, conflictCount, conflictSentence, forgetLabel, forgetMemories, forgetSentence, memoryScopes, redundantNotes, reviewMemories, suggestionCount, seedMemories, suggestMemories, suggestSentence, UNUSED_DAYS, type Conflicts, type MemoryReview, type ScopeCount } from "../../../lib/agent/memoryCleanup";
 import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -335,7 +335,11 @@ export default function MemoryPanel() {
           )}
           <b>Forget</b>
           <div className="ag-cl">
-            <span>Choose what to clear. Each says what goes and what stays.</span>
+            <span>Choose what to clear. Each says what goes and what stays. Keep a copy first if you may want them back.</span>
+            <div className="a">
+              <button type="button" className="k-btn xs ghost" onClick={() => void run(() => downloadMemories("md"))}>Export Markdown</button>
+              <button type="button" className="k-btn xs ghost" onClick={() => void run(() => downloadMemories("json"))}>Export JSON</button>
+            </div>
             <div className="a">
               {scopes.map((item) => (
                 <button key={`${item.scope}:${item.reference ?? ""}`} type="button" className="k-btn xs" onClick={() => setForgetting(item)}>
