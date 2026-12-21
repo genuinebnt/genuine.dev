@@ -4,6 +4,8 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import DrawnCover from "../../components/cover/DrawnCover";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
+import { MEASURED_BOXES } from "../../components/cover/motifs/fit.generated";
+import { fittedViewBox } from "../../components/cover/fit";
 import { COVER_INSTRUCTION, COVER_OPTIONS, coverBriefText, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
@@ -36,6 +38,34 @@ describe("cover catalogue", () => {
     const draw = (seed: number) => renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: "sec-scan", seed } }));
     expect(draw(5)).toBe(draw(5));
     expect(draw(5)).not.toBe(draw(6));
+  });
+});
+
+describe("cover framing", () => {
+  it("has a measured drawing extent for every catalogue entry (run cover-sheet/fit.mjs --write after a new motif)", () => {
+    expect(COVER_LIBRARY.map((entry) => entry.id).filter((id) => !MEASURED_BOXES[id])).toEqual([]);
+  });
+
+  it("crops to the drawing plus a margin, centred in its canvas", () => {
+    expect(fittedViewBox("narrow", [60, 50, 180, 100])).toBe("50 40 140 70");
+  });
+
+  it("never crops closer than the zoom limit, so a lone shape is not blown up", () => {
+    const [, , width, height] = fittedViewBox("narrow", [110, 70, 130, 80]).split(" ").map(Number);
+    expect(width).toBeGreaterThan(100);
+    expect(height).toBeGreaterThan(50);
+  });
+
+  it("shows the whole canvas when a motif has no measurement yet", () => {
+    expect(fittedViewBox("wide", undefined)).toBe("0 12 360 126");
+  });
+
+  it("keeps the crop inside the canvas when the drawing touches an edge", () => {
+    const [x, y, width, height] = fittedViewBox("narrow", [0, 12, 240, 138]).split(" ").map(Number);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(240);
+    expect(y).toBeGreaterThanOrEqual(12);
+    expect(y + height).toBeLessThanOrEqual(138);
   });
 });
 

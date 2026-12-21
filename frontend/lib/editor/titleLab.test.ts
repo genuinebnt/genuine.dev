@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAB_COUNT, measureOpening, measureTitle, parseLab, parseTldr, slugFollowing, tldrCallout } from "./titleLab";
+import { LAB_COUNT, labMaterial, measureOpening, measureTitle, outlineOf, parseLab, parseTldr, rankTitles, slugFollowing, tldrCallout } from "./titleLab";
 
 describe("parseLab", () => {
   it("reads the labelled lines, with quotes and bullets around them, and ignores the rest", () => {
@@ -12,6 +12,46 @@ describe("parseLab", () => {
     const { titles } = parseLab(answer);
     expect(titles).toHaveLength(LAB_COUNT);
     expect(new Set(titles.map((title) => title.toLowerCase())).size).toBe(LAB_COUNT);
+  });
+});
+
+describe("rankTitles", () => {
+  it("drops the current title and ones already offered, in any case", () => {
+    expect(rankTitles(["Queues", "A ring buffer in Rust", "Reading EXPLAIN"], { current: "queues", offered: ["a ring buffer in rust"] })).toEqual(["Reading EXPLAIN"]);
+  });
+
+  it("puts titles that fit a result before ones a result would cut, and filler last", () => {
+    const long = "Why my lock-free queue lost items: the ABA bug, found and fixed with tagged pointers";
+    const ranked = rankTitles([long, "The ultimate guide to queues", "Fixing the ABA bug", "Tagged pointers vs ABA"], { current: "" });
+    expect(ranked).toEqual(["Fixing the ABA bug", "Tagged pointers vs ABA", "The ultimate guide to queues", long]);
+  });
+
+  it("does not take 'master branch' for a filler word", () => {
+    expect(rankTitles(["Why the master branch broke", "Fixing the ABA bug"], { current: "" })).toEqual(["Why the master branch broke", "Fixing the ABA bug"]);
+  });
+});
+
+describe("what the model reads", () => {
+  const draft = ["# Intro", "text", "```sh", "# not a heading", "```", "## The bug", "more", "## The fix"].join("\n");
+
+  it("lists headings and skips comment lines inside a code fence", () => {
+    expect(outlineOf(draft)).toEqual(["Intro", "The bug", "The fix"]);
+  });
+
+  it("sends both ends of a long post, its headings, tags and the author's other titles", () => {
+    const material = labMaterial({ title: "Queues", summary: "", markdown: `${"start ".repeat(400)}\n${draft}\n${"end ".repeat(400)}`, tags: ["rust"], otherTitles: ["What SKIP LOCKED does"], alreadyOffered: ["Old idea"] });
+    expect(material).toContain("Headings:\n- Intro\n- The bug\n- The fix");
+    expect(material).toContain("Tags: rust");
+    expect(material).toContain("- What SKIP LOCKED does");
+    expect(material).toContain("Titles already offered (offer different ones):\n- Old idea");
+    expect(material).toContain("The draft, from the end:");
+    expect(material.length).toBeLessThan(3200);
+  });
+
+  it("sends a short post whole, once", () => {
+    const material = labMaterial({ title: "", summary: "", markdown: "Short post." });
+    expect(material.match(/Short post\./g)).toHaveLength(1);
+    expect(material).not.toContain("from the end");
   });
 });
 
