@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use std::collections::BTreeMap;
 
-use agent_core::{Effect, Frame, RunId, RunState};
+use agent_core::{Effect, Frame, Provenance, RunId, RunState};
 use agent_ports::Inbound;
 use agent_runtime::capacity::Class;
 use agent_runtime::hub::LaunchError;
@@ -1181,7 +1181,7 @@ async fn run_agent(
             assistant.class,
             assistant.runtime.clone(),
             run,
-            assistant.opening(None, None, &[], prompt),
+            assistant.opening(Some(Provenance::Owner), None, None, &[], prompt),
             assistant.config.clone(),
             |fault| tracing::error!(error = %fault, "a workflow run could not be driven"),
         );

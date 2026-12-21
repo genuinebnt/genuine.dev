@@ -6,7 +6,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{CallId, Frame, RunId, ToolErrorClass};
+use agent_core::{CallId, Frame, Provenance, RunId, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
@@ -325,6 +325,7 @@ async fn begin(
             assistant.runtime.clone(),
             run,
             assistant.opening(
+                Some(Provenance::Owner),
                 notes.as_deref(),
                 req.context
                     .as_deref()

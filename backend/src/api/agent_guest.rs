@@ -10,7 +10,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{Frame, RunId, RunState};
+use agent_core::{Frame, Provenance, RunId, RunState};
 use agent_runtime::capacity::Class;
 use agent_runtime::hub::LaunchError;
 use axum::Json;
@@ -309,7 +309,13 @@ pub async fn ask(
             assistant.class,
             assistant.runtime.clone(),
             run,
-            assistant.opening(reading.as_deref(), None, &[], &prompt),
+            assistant.opening(
+                Some(Provenance::Guest),
+                reading.as_deref(),
+                None,
+                &[],
+                &prompt,
+            ),
             assistant.config.clone(),
             |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
         )

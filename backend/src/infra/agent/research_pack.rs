@@ -96,7 +96,7 @@ impl Researcher {
                 helper.class,
                 helper.runtime.clone(),
                 id,
-                helper.opening(None, None, &[], question),
+                helper.opening(None, None, None, &[], question),
                 helper.config.clone(),
                 |fault| tracing::error!(error = %fault, "a helper run could not be driven"),
             )

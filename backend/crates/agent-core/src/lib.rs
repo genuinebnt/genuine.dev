@@ -27,7 +27,7 @@ pub use contract::CONTRACT_VERSION;
 pub use event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, ToolOutcome};
 pub use frame::Frame;
 pub use ids::{CallId, IdError, Ref, RoleId, RunId, ToolName};
-pub use message::{Message, Part, Role};
+pub use message::{Message, Part, Provenance, Role};
 pub use policy::{Decision, DenyReason, Policy, PolicyInput, RolePolicy};
 pub use run::{Config, Failure, Pending, Reject, Run, RunState, Step, Waiting, fold, step};
 pub use stagnation::{Detector, DetectorConfig, Pattern};

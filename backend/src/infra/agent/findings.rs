@@ -47,6 +47,7 @@ pub fn from_log(records: &[StepRecord]) -> Vec<Finding> {
                     call,
                     content,
                     is_error: false,
+                    ..
                 } if !outside => {
                     if let Some((_, tool)) = tool_of.iter().find(|(id, _)| id == call) {
                         found.push(Finding {
@@ -150,6 +151,7 @@ mod tests {
                 call: CallId::new(id).expect("id"),
                 content,
                 is_error: error,
+                provenance: None,
             }],
         };
         StepRecord::with_messages(seq, &event, &[message]).expect("record")
