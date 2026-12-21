@@ -466,6 +466,35 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-change b { color: var(--fg); font-weight: 600; }
 .wf-del { color: var(--bad); }
 .wf-add { color: var(--grn); }
+// Board 28b: the canvas. Boxes sit on a grid in the order steps run; lines are drawn behind them.
+.wfc { display: grid; gap: 10px; }
+.wfc-scroll {
+  overflow: auto; overscroll-behavior: contain; max-block-size: 420px; scrollbar-width: none;
+  border: 1px solid var(--line2); border-radius: 12px; background-color: var(--bg);
+  background-image: radial-gradient(var(--line2) 1px, transparent 1px); background-size: 22px 22px;
+  &::-webkit-scrollbar { display: none; }
+}
+.wfc-board { position: relative; min-inline-size: 100%; }
+.wfc-when { position: absolute; inset-inline-start: 18px; inset-block-start: 8px; margin: 0; font: 500 12px var(--sans); color: var(--mut); span { font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); } b { color: var(--fg); font-weight: 600; } }
+.wfc-lines {
+  position: absolute; inset-inline-start: 0; pointer-events: none;
+  path { fill: none; stroke: var(--line); stroke-width: 1.5; &.on { stroke: var(--vio); } }
+  text { font: 600 10px var(--mono); fill: var(--dim); }
+}
+.wfc-node {
+  --c: var(--dim);
+  position: absolute; display: grid; align-content: center; gap: 3px; padding: 8px 12px; text-align: start; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); cursor: pointer;
+  &[data-kind="agent"] { --c: var(--vio); }
+  &[data-kind="check"] { --c: var(--grn); }
+  &[data-kind="prepare"], &[data-kind="wait"] { --c: var(--warn); }
+  &[data-kind="branch"], &[data-kind="map"], &[data-kind="retry"] { --c: var(--acc); }
+  &.sel { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+  &.empty { border-style: dashed; background: none; cursor: default; place-content: center; font: 500 11px var(--mono); color: var(--dim); }
+  b { font: 600 12.5px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.wfc-k { display: flex; align-items: center; gap: 6px; font: 600 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); &::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--c); } }
+.wfc-insp { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
 .wf-rule { display: grid; gap: 8px; }
 .wf-dry { display: grid; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); overflow: hidden; }
 .wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
