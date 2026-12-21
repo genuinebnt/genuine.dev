@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block AI menu and image generation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A5 · Every block carries its own AI menu, and generated images (N14 · N15)</h1>
+<p class="ab-note">Today a selected directive offers only Change variant, Turn into and Fix arguments. <b>N14</b> makes the directive registry the single source for a block's AI actions, so a block added later gets its menu the day it is registered. <b>N15</b> adds image generation to the editor: vector first, a raster only when you ask, always with the prompt, the rules, the cost and a daily cap in view. Both end as cards you accept; nothing is published.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">N14 · The block's own menu <span>shown on the block (Block tab and <span class="ab-m">/ai</span>), not only on a text selection</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-win">
+      <div class="ab-wbar"><b>Choosing a reclaimer</b><span>draft</span><span class="r"><span class="ab-chip v">Block</span></span></div>
+      <div class="ab-ws" style="grid-template-columns:minmax(0,1fr) 340px;min-height:520px">
+        <div class="ab-main"><div class="ab-doc"><p>Three schemes cover most cases. Pick by what your readers' threads do while pinned.</p></div>
+          <div class="ab-card on" style="gap:10px"><div class="ab-row"><span class="ab-k a">:::tabs</span><span class="ab-m r">3 tabs</span></div>
+            <div class="ab-seg"><span class="on">Hazard pointers</span><span>Epochs</span><span>Reference counts</span></div>
+            <p>A thread publishes the pointer it is about to read. Reclaimers skip anything announced.</p></div>
+          <div class="ab-doc"><p>Whichever you pick, measure before you move on.</p></div>
+        </div>
+        <div class="ab-side"><div class="ab-tabs"><span>Chat</span><span class="on">Block</span><span>Checks</span></div>
+          <div class="ab-row"><span class="ab-k a">:::tabs</span><span class="ab-m">selected</span></div>
+          <div class="ab-k" style="margin-top:4px">Ask about this block</div>
+          <div class="ab-list">
+            <div><span class="ab-mk">✦</span><span>Improve what is inside</span><span class="ab-m r">each tab</span></div>
+            <div><span class="ab-mk">✦</span><span>Add a tab</span></div>
+            <div><span class="ab-mk">✦</span><span>Reorder or remove a tab</span></div>
+            <div><span class="ab-mk">✦</span><span>Turn into…</span><span class="ab-m r">steps, list, table</span></div>
+            <div><span class="ab-mk">✦</span><span>Fix its arguments</span><span class="ab-chip g r">none broken</span></div>
+            <div><span class="ab-mk">✦</span><span>Explain this block</span></div>
+          </div>
+          <span class="ab-m">Every result is a W1 diff, linted before it shows (W11).</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="ab-tile"><div class="ab-tag"><b>Slash</b> · <span class="ab-m">/ai</span> on an empty line inside the block</div><div class="ab-st">
+        <div class="ab-pop"><div class="on"><span class="ab-mk">✦</span><span>Add a tab about…</span><kbd>↵</kbd></div><div><span class="ab-mk">✦</span><span>Turn this block into steps</span></div><div><span class="ab-mk">✦</span><span>Explain this block</span></div></div>
+      </div><small>Same entries, same order, arrows and Enter. The screen reader hears the block kind first.</small></div>
+      <div class="ab-tile"><div class="ab-tag"><b>One source</b> · the registry entry</div><div class="ab-st">
+        <div class="ab-code" style="font-size:11.5px"><span class="k">:::tabs</span>
+<span class="c">ai_actions:</span>
+  <span class="s">improve_inside</span>, <span class="s">add_part("tab")</span>,
+  <span class="s">reorder_parts</span>, <span class="s">turn_into</span>,
+  <span class="s">fix_args</span>, <span class="s">explain</span></div>
+      </div><small>A test fails if a registered directive lacks at least explain, convert and fix arguments.</small></div>
+    </div>
+  </div>
+  <table class="ab-tbl"><tr><th>Block</th><th>Part actions it declares</th><th>Also offered</th></tr>
+    <tr><td><span class="ab-m">:::tabs</span></td><td>Add, remove or reorder a tab · improve inside each tab</td><td>Turn into steps or list</td></tr>
+    <tr><td><span class="ab-m">:::steps</span></td><td>Add, split or merge a step · reorder</td><td>Turn into a numbered list</td></tr>
+    <tr><td><span class="ab-m">:::timeline</span></td><td>Add an entry · sort by date · fix a date</td><td>Turn into a table</td></tr>
+    <tr><td><span class="ab-m">table</span></td><td>Add or remove a row or column · tighten a cell</td><td>Turn into a list</td></tr>
+  </table>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">N15 · Generate images <span>from the draft's text or a selected paragraph; off by default; one to three cards</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Picture suggestions</b> · for "Why the retire list grew"</div><div class="ab-st">
+      <div class="ab-card" style="background:var(--inset)"><span class="ab-k">Vector first, free</span>
+        <div class="ab-row"><span class="ab-btn sm">Draw it as SVG (W14)</span><span class="ab-btn sm ghost">Pick from the 349 covers</span><span class="ab-m r">no key, no cost</span></div></div>
+      <div class="ab-k" style="margin-top:4px">Or a raster picture · uses your image key</div>
+      <div class="ab-g ab-g3" style="gap:10px">
+        <div class="ab-card on" style="padding:8px"><div style="aspect-ratio:16/10;border-radius:8px;background:repeating-linear-gradient(135deg,var(--vio-bg) 0 14px,var(--fnc-bg) 14px 28px);display:grid;place-items:center" data-picture-slot><span class="ab-m">Option 1</span></div><span class="ab-m">header · 1536 × 960</span></div>
+        <div class="ab-card" style="padding:8px"><div style="aspect-ratio:16/10;border-radius:8px;background:repeating-linear-gradient(45deg,var(--acc-bg) 0 14px,var(--grn-bg) 14px 28px);display:grid;place-items:center" data-picture-slot><span class="ab-m">Option 2</span></div><span class="ab-m">inline · 1280 × 800</span></div>
+        <div class="ab-card" style="padding:8px"><div style="aspect-ratio:16/10;border-radius:8px;background:repeating-linear-gradient(90deg,var(--line2) 0 14px,var(--panel) 14px 28px);display:grid;place-items:center" data-picture-slot><span class="ab-m">Option 3</span></div><span class="ab-m">inline · 1280 × 800</span></div>
+      </div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-k">Prompt used</span><span class="ab-btn ghost sm r">Edit prompt</span></div>
+        <p style="color:var(--fg)">A quiet technical illustration of a long queue of small boxes waiting at a gate, one box held open by a single hand. Flat shapes, two colours.</p>
+        <div class="ab-chips"><span class="ab-chip">Design language</span><span class="ab-chip">Safe in light and dark</span><span class="ab-chip">No text in the picture</span><span class="ab-chip">Crop to the cover ratio</span></div></div>
+      <div class="ab-row"><span class="ab-chip w">Costs about 4 ¢ each</span><span class="ab-chip">Today 3 of 10</span><span class="ab-btn pri sm r">Use option 1</span><span class="ab-btn ghost sm">Another try</span></div>
+    </div><small>Accepting sends the file to the media library with <b>alt text drafted</b>, the prompt stored on the upload and a <b>"generated"</b> label in the record. Never published without your Accept.</small></div>
+    <div style="display:grid;gap:16px">
+      <div class="ab-tile"><div class="ab-tag"><b>Settings → AI</b> · Images</div><div class="ab-st">
+        <div class="ab-row"><span>Image generation</span><span class="ab-sw r"></span></div>
+        <div class="ab-row"><span>Daily cap</span><div class="ab-in" style="min-height:30px;padding:2px 10px;width:70px">10</div><span class="ab-m">pictures a day</span></div>
+        <div class="ab-row"><span>Provider</span><span class="ab-chip r">Second key needed</span></div>
+        <span class="ab-m">Off: the editor shows only the vector options. On: your draft's text goes to the image provider, after the secret scrubber.</span>
+      </div></div>
+      <div class="ab-tile"><div class="ab-tag"><b>States</b></div><div class="ab-st">
+        <div class="ab-card w"><b>Today's limit is used</b><p>10 of 10. The vector options stay open.</p></div>
+        <div class="ab-card"><b>No image key yet</b><p>Add one in Settings → AI → Images.</p><span class="ab-btn sm">Open settings</span></div>
+        <div class="ab-card"><div class="ab-row"><span class="ab-k">Media library</span></div><div class="ab-row"><span style="width:38px;height:28px;border-radius:5px;background:var(--vio-bg)"></span><span style="font-size:12.5px">header.webp</span><span class="ab-chip v r">generated</span></div></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":1923}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

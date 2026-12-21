@@ -62,6 +62,7 @@ const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const MEMORY_SCOPES: &str = "/admin/agent/memories/scopes";
 const MEMORY_FORGET: &str = "/admin/agent/memories/forget";
 const MEMORY_SUGGEST: &str = "/admin/agent/memories/suggest";
+const MEMORY_RECALLS: &str = "/admin/agent/memories/{id}/recalls";
 const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
@@ -96,6 +97,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_SUGGEST, post(suggest_memories))
         .route(MEMORY_SEED, post(seed_memories))
         .route(MEMORY_EXPORT, get(export_memories))
+        .route(MEMORY_RECALLS, get(memory_recalls))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
@@ -246,11 +248,12 @@ pub async fn start(
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
     let by_meaning = memory::embed_question(&pool, asked).await;
-    let notes =
-        memory::as_notes(&memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?);
+    let run = RunId(Uuid::now_v7());
+    let recalled = memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?;
+    memory::record_recall(&pool, run.0, &recalled).await?;
+    let notes = memory::as_notes(&recalled);
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
-    let run = RunId(Uuid::now_v7());
     run_index::register(
         &pool,
         run.0,
@@ -648,6 +651,18 @@ pub async fn memory_conflicts(
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
     ))
+}
+
+/// How many past questions "why was this recalled" lists.
+const RECALLS_SHOWN: i64 = 5;
+
+/// The latest questions a memory was shown for.
+pub async fn memory_recalls(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Vec<memory::Recalled>>, ApiError> {
+    Ok(Json(memory::recalled_for(&pool, id, RECALLS_SHOWN).await?))
 }
 
 #[derive(Deserialize)]
@@ -1271,6 +1286,7 @@ mod tests {
             (Method::POST, MEMORY_SUGGEST),
             (Method::POST, MEMORY_SEED),
             (Method::GET, MEMORY_EXPORT),
+            (Method::GET, MEMORY_RECALLS),
             (Method::POST, MEMORY_CONFLICTS),
         ];
         posts

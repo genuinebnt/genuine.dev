@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checks and passes on a draft</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A4 · Checks and passes on a draft (N5 N6 N7 N8 N9 N10 N12 N13)</h1>
+<p class="ab-note">Everything after the first draft exists. None of this writes for you: each result is an <b>anchored note</b>, a <b>W1 diff</b> or an <b>insert proposal</b>, shown with the cards and the Checks tab you already have. The <b>pick-up brief</b> and the <b>passes strip</b> only order and summarise what is there, so they work with the assistant off.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">Opening and ordering <span>N9 and N12</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>N9</b> · Pick up where I left off</div><div class="ab-st">
+      <div class="ab-card a"><div class="ab-row"><span class="ab-k a">Welcome back · last edited 3 days ago</span><span class="ab-m r">no AI, no cost</span></div>
+        <div style="display:grid;gap:8px;font-size:13px;color:var(--mut)">
+          <div class="ab-row"><span class="ab-chip">You were in</span><span style="color:var(--fg)">§3 Cause, second paragraph</span></div>
+          <div class="ab-row"><span class="ab-chip w">2 notes to self</span><span>"check the epoch number", "add the fix PR link"</span></div>
+          <div class="ab-row"><span class="ab-chip">1 section the recipe still needs</span><span>"What I would do differently"</span></div>
+          <div class="ab-row"><span class="ab-chip v">3 proposals waiting</span><span>2 rewrites, 1 alt text</span></div></div>
+        <div class="ab-btns"><span class="ab-btn pri sm">Go to §3</span><span class="ab-btn ghost sm">Review proposals</span><span class="ab-btn ghost sm">Dismiss</span></div></div>
+    </div><small>Shows after a day or more away. Built from revisions, notes, the kind's recipe and stored proposals with a fixed template.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>N12</b> · Edit in passes</div><div class="ab-st">
+      <div class="ab-flow"><div class="done"><span class="ab-k g">✓</span><b>Structure</b><span>done</span></div><div class="on"><span class="ab-k a">2</span><b>Facts and code</b><span>3 left</span></div><div><span class="ab-k">3</span><b>Clarity</b><span>7</span></div><div><span class="ab-k">4</span><b>Style</b><span>12</span></div><div><span class="ab-k">5</span><b>Before publish</b><span>report</span></div></div>
+      <div class="ab-row"><span class="ab-btn sm pri">Next item</span><span class="ab-btn sm ghost">Ignore this kind</span><span class="ab-btn sm ghost">Skip pass</span><span class="ab-m r">Pass ends when its list is empty or ignored</span></div>
+      <div class="ab-chips"><span class="ab-chip">Phone: one pass per screen, a count on the bar</span><span class="ab-chip">State kept per draft</span></div>
+    </div><small>Never forty suggestions at once. It adds no analysis: it orders the checks that exist (promise, claims, runnable blocks, Clarity, style, the W7 report).</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Does the draft do what it says <span>N5 promise check and N6 prose against code, both as notes in Checks</span></div>
+  <div class="ab-g ab-g2">
+    <div class="ab-tile"><div class="ab-tag"><b>N5</b> · Promise check</div><div class="ab-st">
+      <div class="ab-card" style="background:var(--inset)"><span class="ab-k">Promise</span><span style="font-size:13.5px">tell a stale hazard pointer from a live one, and fix the leak in their own reclaimer.</span></div>
+      <div class="ab-list">
+        <div><span class="ab-chip g">serves</span><span>What happened</span><span class="ab-m r">§1</span></div>
+        <div><span class="ab-chip g">serves</span><span>Cause</span><span class="ab-m r">§3</span></div>
+        <div><span class="ab-chip">neutral</span><span>Timeline</span><span class="ab-m r">§2</span></div>
+        <div><span class="ab-chip w">drifts</span><span>A tour of three other allocators</span><span class="ab-m r">§4</span></div>
+      </div>
+      <div class="ab-card w"><span class="ab-k w">Missing step</span><p>You say the reader can fix the leak, but no step shows how to check the fix. <span class="ab-m">anchored at the end of §4</span></p></div>
+      <div class="ab-card"><span class="ab-k g">Ending</span><p>Delivers the promise: the last paragraph shows the corrected unpin.</p></div>
+    </div><small>A fresh-context reviewer, so it is not anchored on your intent. Notes carry the section anchor and a quote and <b>never edit</b>.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>N6</b> · Prose against code</div><div class="ab-st">
+      <div class="ab-list">
+        <div><span class="ab-chip b">name</span><span style="min-width:0"><code>parse_doc</code> in prose, <code>parse_docs</code> in the code</span><span class="ab-btn sm r">Show</span></div>
+        <div><span class="ab-chip b">number</span><span style="min-width:0">Intro says 40 ms, the table says 46 ms</span><span class="ab-btn sm r">Show</span></div>
+        <div><span class="ab-chip w">count</span><span style="min-width:0">"Three steps" over a steps block of four</span><span class="ab-btn sm r">Show</span></div>
+        <div><span class="ab-chip w">reference</span><span style="min-width:0">"See Figure 2", there is no figure 2</span><span class="ab-btn sm r">Show</span></div>
+      </div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-k">Show, split view</span></div>
+        <div class="ab-g ab-g2" style="gap:8px"><div class="ab-code" style="font-size:11.5px">Call <span class="ab-mark w">parse_doc</span> once per file.</div><div class="ab-code" style="font-size:11.5px"><span class="k">fn</span> <span class="ab-mark w f">parse_docs</span>(files: &amp;[File])</div></div>
+        <div class="ab-btns"><span class="ab-btn sm">Use parse_docs in text</span><span class="ab-btn sm ghost">Ignore</span></div></div>
+    </div><small>Found by extraction and edit distance, a model only explains a hit. Sits in Checks beside Consistency, and feeds the before-publish report.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Making it shorter, clearer, and consistent across a series <span>N7, N10, N8</span></div>
+  <div class="ab-g ab-g3">
+    <div class="ab-tile"><div class="ab-tag"><b>N7</b> · Cut to N</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-seg"><span>Cut 20%</span><span class="on">Words</span><span>Minutes</span></span><div class="ab-in" style="min-height:32px;padding:4px 10px;width:90px">1,800</div><span class="ab-m">from 2,340</span></div>
+      <div class="ab-card"><span class="ab-k">Budget per section, planned first</span>
+        <div style="display:grid;gap:7px;font-size:12.5px"><div class="ab-row"><span style="width:96px">Alert</span><div class="ab-bar" style="flex:1"><i style="width:88%"></i></div><span class="ab-m">−40</span></div><div class="ab-row"><span style="width:96px">Timeline</span><div class="ab-bar" style="flex:1"><i style="width:60%"></i></div><span class="ab-m">−210</span></div><div class="ab-row"><span style="width:96px">Cause</span><div class="ab-bar" style="flex:1"><i style="width:94%"></i></div><span class="ab-m">−20</span></div><div class="ab-row"><span style="width:96px">Fix</span><div class="ab-bar" style="flex:1"><i style="width:80%"></i></div><span class="ab-m">−80</span></div></div></div>
+      <div class="ab-card w"><span class="ab-k w">Would drop · 2 of your keep list</span><p>The number 41,207 and the link to the fix PR. Nothing leaves unless you accept.</p><div class="ab-btns"><span class="ab-btn sm">Keep both</span><span class="ab-btn sm ghost">Drop anyway</span></div></div>
+    </div><small>One W1 diff per block. Numbers, identifiers, links and code start on a keep list; the card lists anything the cut would drop.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>N10</b> · Assumed knowledge</div><div class="ab-st">
+      <div class="ab-list">
+        <div style="align-items:flex-start;flex-wrap:wrap"><span class="ab-chip w">before defined</span><span><b>grace period</b> · used in §1, defined in §3</span><div class="ab-btns" style="width:100%;margin-left:0"><span class="ab-btn sm">Move definition up</span><span class="ab-btn sm ghost">Define in an aside</span></div></div>
+        <div style="align-items:flex-start;flex-wrap:wrap"><span class="ab-chip b">never defined</span><span><b>epoch</b> · 6 uses</span><div class="ab-btns" style="width:100%;margin-left:0"><span class="ab-btn sm">Link my post</span><span class="ab-btn sm ghost">Glossary entry</span></div></div>
+        <div style="align-items:flex-start;flex-wrap:wrap"><span class="ab-chip">your own post</span><span><b>hazard pointer</b> · defined in "Hazard pointers, drawn"</span><div class="ab-btns" style="width:100%;margin-left:0"><span class="ab-btn sm">Link it</span></div></div>
+      </div>
+      <div class="ab-row"><span class="ab-btn ghost sm">Add a prerequisites line</span><span class="ab-m r">Glossary first, then a term scan</span></div>
+    </div><small>The Clarity pass engine plus glossary lookup. Each action is a diff or a link, never a silent edit.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>N8</b> · Series continuity</div><div class="ab-st">
+      <div class="ab-k">Part 3 of "Lock-free from scratch"</div>
+      <div class="ab-list">
+        <div style="flex-wrap:wrap"><span class="ab-chip w">repeats part 2</span><span style="min-width:0">"A hazard pointer announces…", 80% the same</span><span class="ab-btn sm r">Compare</span></div>
+        <div style="flex-wrap:wrap"><span class="ab-chip w">spelling</span><span style="min-width:0"><i>retire list</i> here, <i>limbo list</i> in part 1</span><span class="ab-btn sm r">Unify</span></div>
+        <div style="flex-wrap:wrap"><span class="ab-chip b">too early</span><span style="min-width:0">"epoch" used before part 4 introduces it</span><span class="ab-btn sm r">Show</span></div>
+      </div>
+      <div class="ab-card v"><span class="ab-k v">Recap and next, as diffs</span><p><span class="ab-add">Last time we pinned a pointer. This time we see what a stale pin costs.</span></p><div class="ab-btns"><span class="ab-btn sm">Accept</span><span class="ab-btn sm ghost">Tweak</span></div></div>
+      <span class="ab-m">A published part is never edited: proposals go on its working copy (board A9).</span>
+    </div><small>For a post that belongs to a series. Repeats found by retrieval, terms by comparison, order by the series list.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Questions a cold reader would ask <span>N13: you supply the answer, so the text stays yours</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>N13</b> · Section 3, Cause · 2 questions</div><div class="ab-st">
+      <div class="ab-card v"><div class="ab-gl"><i>?</i><b style="font-size:13.5px">Why not just count live pins and reclaim when the count reaches zero?</b></div>
+        <div class="ab-in foc" style="min-height:54px;align-items:flex-start;font-size:13.5px">A zero count never happens with a thread that parks; the grace period must pass per epoch.</div>
+        <div class="ab-btns"><span class="ab-btn sm pri">Make it text</span><span class="ab-btn sm ghost">Dismiss</span><span class="ab-btn sm ghost">Never ask this kind</span></div></div>
+      <div class="ab-card"><span class="ab-k g">Becomes an insert proposal, with your line quoted</span><p style="color:var(--fg)"><span class="ab-add">A plain count would never reach zero while a thread is parked, so reclamation waits on epochs instead.</span></p><div class="ab-q">your line: "A zero count never happens with a thread that parks…"</div></div>
+    </div><small>Up to five questions per post per run. A question the post already answers is dropped by a retrieval check. "Never ask this kind" is remembered.</small></div>
+    <div class="ab-dec"><b>Why this card is not a rewrite</b><ul><li>Reader personas (H6) can flag a gap but cannot fill it.</li><li>Only you know why; the assistant only phrases what you said.</li><li>Dismissed questions do not come back on the next run.</li></ul></div>
+  </div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1504,"height":2535}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

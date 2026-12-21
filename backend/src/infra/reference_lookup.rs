@@ -546,7 +546,7 @@ fn arxiv_paper(feed: &str, id: &str) -> Option<ArxivPaper> {
             .text()
             .collect::<String>(),
     );
-    (!abstract_text.is_empty()).then(|| ArxivPaper {
+    (!abstract_text.is_empty()).then_some(ArxivPaper {
         title: details.title,
         author: details.author,
         url,

@@ -18,6 +18,7 @@ import { comparisonNote, type Comparison } from "./contradictions";
 import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeResults";
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
+import { proseCodeFindings } from "./proseCode";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
 import type { DocDrift } from "./voiceDrift";
@@ -40,6 +41,8 @@ export type CheckAction =
   | { kind: "showLine"; line: number }
   /** A stretch of text that names another page: becomes a wikilink to it. `text` guards against the text having moved. */
   | { kind: "linkMention"; from: number; to: number; text: string; slug: string }
+  /** Swaps a stretch of text for another, only while it still says what the check saw. */
+  | { kind: "replaceText"; from: number; to: number; text: string; with: string }
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
@@ -171,7 +174,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -181,6 +184,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "alt" || kind.startsWith("access-")) return { area: "media", pos };
   if (kind === "claim") return { area: "claims", pos };
   if (kind === "code-summary") return { area: "code", pos: null };
+  if (kind === "mismatch") return { area: "code", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
   if (["repeat", "readability", "drift", "style"].includes(kind)) return { area: "prose", pos };
@@ -398,6 +402,16 @@ export function runChecks(input: CheckInput): Check[] {
       title: issue.title,
       detail: `Line ${issue.line} · ${issue.detail}`,
       action: { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } },
+    });
+  }
+
+  for (const finding of proseCodeFindings(input.doc)) {
+    add({
+      id: `mismatch-${finding.pos}-${finding.kind}`,
+      severity: finding.kind === "number" ? "note" : "warning",
+      title: finding.title,
+      detail: finding.detail,
+      action: finding.replace ? { label: `use ${finding.replace.with}`, ai: false, run: { kind: "replaceText", ...finding.replace } } : null,
     });
   }
 

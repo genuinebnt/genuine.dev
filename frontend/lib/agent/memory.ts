@@ -350,3 +350,12 @@ export function usage(item: Pick<MemoryItem, "uses" | "last_used_at">, now: Date
   const when = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
   return `${item.uses} ${item.uses === 1 ? "use" : "uses"} · last ${when}`;
 }
+
+/** A question a note was shown for. `question` is empty when that conversation was cleared. */
+export type RecalledFor = { run_id: string; question: string | null; recalled_at: string };
+
+/** The latest questions a note was shown for (`GET /api/admin/agent/memories/{id}/recalls`). */
+export async function recalledFor(id: string, signal?: AbortSignal): Promise<RecalledFor[]> {
+  const res = await check(await fetch(`${API}/api/admin/agent/memories/${id}/recalls`, { headers: headers(), cache: "no-store", signal }));
+  return (await res.json()) as RecalledFor[];
+}
