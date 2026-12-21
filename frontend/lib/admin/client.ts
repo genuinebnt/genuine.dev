@@ -3,6 +3,7 @@ import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
+import type { CompareReport } from "../editor/contradictions";
 import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
@@ -778,6 +779,10 @@ export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer
 /** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
 export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
   (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
+
+/** Puts the draft's claims next to those in your other published posts; reads only the claim index, edits nothing. */
+export const adminCompareClaims = async (document: string, slug: string): Promise<CompareReport> =>
+  (await authed("/api/admin/claims/compare", { method: "POST", body: JSON.stringify({ document, slug }) })).json();
 
 /** Whether the site has a sandbox runner, so "Test all blocks" can work; `reason` says why not. */
 export const adminCodeStatus = async (): Promise<{ available: boolean; reason: string | null }> => (await authed("/api/admin/code/status")).json();

@@ -119,7 +119,10 @@ impl DocumentIndexRepository for PgDocumentIndexRepository {
         .bind(own_slug)
         .fetch_all(&self.pool)
         .await?;
-        Ok(rows.into_iter().filter_map(ClaimRow::into_indexed).collect())
+        Ok(rows
+            .into_iter()
+            .filter_map(ClaimRow::into_indexed)
+            .collect())
     }
 
     async fn slugs_linking_to(&self, to_slug: &str) -> Result<Vec<String>, AppError> {
