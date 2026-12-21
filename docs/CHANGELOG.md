@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Series "What you'll be able to do" cards: tinted stage, large diagram, bold title, a button to the part (board 42, M464; owner "improve")
+- Drawn as section 15 of board 42, then built: the diagram sits on a stage in the card's colour at 1.5 times its old size, the title is 20 px bold, and "Part 1" is a 34 px button that opens the published part (a plain label in the Library preview of an unsaved series). `SeriesOutcomes` takes the series' `parts` for the link. The old `.k-card`/`.dia`/`.bx` block in `_reading-kit.scss` had no other user and is deleted.
+
 ## 2026-12-21 — The header counter pill: "new this week 3", "scheduled 2", "drafts 4" (board 42; owner "change")
 - `.hd-chip` is a 32 px tinted pill in its colour with the number in a round badge, the recipe of the topic chip, instead of a grey outline with a dot. The API latency chip on the admin bar shares it.
 

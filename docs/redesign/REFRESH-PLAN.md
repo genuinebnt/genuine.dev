@@ -792,6 +792,7 @@ Owner's list: "All drafts schedules live", "Topic items in lists", "remove the b
 - **M455** One small action button (Open, Why, Snooze, Dismiss, Test, Replace): 34 px, icon, filled primary and borderless rest. Where the insight card places them is board 41's pick.
 - **M456** One status label (Live, Draft, Scheduled, In progress, Stale): tinted pill with a dot, same recipe as the topic pill.
 - **M457** (built 2026-12-21) One progress bar: 8 px track with end knob and a value that names its unit; series parts as segments. The 3 px lines are deleted.
+- **M464** (built 2026-12-21) Series outcome cards ("What you'll be able to do"): tinted stage with the diagram drawn 1.5 times larger, a 20 px bold title and a 34 px "Part N" button that opens the part.
 
 ## The assistant in the public navbar (owner, 2026-12-21; board 43)
 - **M458** Owner only, and only when the assistant is on: the ✦ button shows in the public header for the signed-in owner when Settings → AI has the assistant on; nothing for anyone else.
