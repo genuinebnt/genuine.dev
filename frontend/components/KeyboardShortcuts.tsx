@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useLayer } from "../hooks/useLayer";
 import { useSignedIn } from "../lib/auth/useSignedIn";
 import { shortcutGroupsFor, isTyping, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
 import { useRunAction } from "../lib/useRunAction";
@@ -17,6 +18,7 @@ export default function KeyboardShortcuts({ readerShortcuts = true }: { readerSh
   const run = useRunAction();
   const signedIn = useSignedIn();
   const pathname = usePathname();
+  useLayer(open, () => setOpen(false));
 
   useEffect(() => {
     function perform(action: ShortcutAction) {

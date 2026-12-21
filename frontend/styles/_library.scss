@@ -177,7 +177,7 @@
 
 // ── Calendar (folio .c-*) ───────────────────────────────────────────────────
 .c-page { padding-bottom: 64px; --ca: var(--acc); }
-.c-wrap { max-width: 1360px; margin: 0 auto; padding: 28px 40px 0; display: flex; flex-direction: column; gap: 16px; .sp { flex: 1; } }
+.c-wrap { padding: 28px var(--frame-gutter) 0; display: flex; flex-direction: column; gap: 16px; .sp { flex: 1; } }
 .c-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .c-h1 { margin: 6px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
 .c-link { font: 600 12px var(--mono); color: var(--ca); text-decoration: none; }
@@ -196,7 +196,7 @@
   i { width: 8px; height: 8px; border-radius: 3px; background: var(--grn); }
   b { font: 700 11px var(--mono); color: var(--grn); }
 }
-.c-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; } }
+.c-top { position: relative; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; } }
 .c-nav { display: flex; gap: 8px; }
 .c-nb, .c-tb {
   height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer;
@@ -261,6 +261,58 @@
   .sw.slot { border-style: dashed; border-color: var(--grn); }
   .sw.td { border: 2px solid var(--acc); }
 }
+// Board 32 (Calendar extras): goal meter, year strip and view, topic chips, ideas, due drafts, quiet gaps.
+.c-meter { position: relative; display: flex; gap: 4px; margin: 4px 0 2px; i { flex: 1; height: 6px; max-width: 44px; border-radius: 3px; background: var(--line2); } i.g { background: var(--grn); } i.v { background: var(--vio); } }
+.c-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--fg); }
+.c-streak { display: flex; gap: 3px; margin-top: 2px; i { width: 12px; height: 12px; border-radius: 4px; background: var(--line2); } i.g { background: var(--grn); } i.v { background: var(--vio); } }
+.c-yr { display: inline-flex; gap: 3px; align-items: flex-end; height: 30px; margin-left: 6px; }
+.c-ym {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; width: 14px; height: 100%; padding: 0; border: 0; background: none; cursor: pointer;
+  i { width: 8px; border-radius: 3px 3px 1px 1px; background: var(--line); transition: background 0.12s; }
+  b { font: 600 9px var(--mono); color: var(--dim); }
+  &:hover i { background: var(--dim); }
+  &.on i { background: var(--acc); }
+}
+.c-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; .sp { flex: 1; } }
+.c-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: none; cursor: pointer;
+  font: 600 12px var(--sans); color: var(--mut);
+  i { width: 8px; height: 8px; border-radius: 3px; }
+  b { font: 600 11px var(--mono); color: var(--dim); }
+  &.on { background: var(--raise); color: var(--fg); border-color: var(--dim); }
+}
+.c-meta { font: 500 11px var(--mono); color: var(--dim); }
+.c-mix { display: flex; gap: 2px; width: 160px; height: 8px; border-radius: 4px; overflow: hidden; i { height: 100%; } }
+.c-day {
+  &.c-fade { opacity: 0.35; }
+  &.idea { border-style: dashed; border-color: var(--mut); background: transparent; .k { color: var(--mut); } }
+  &.due { background: linear-gradient(180deg, color-mix(in oklab, var(--warn) 9%, var(--bg)), var(--bg) 70%); box-shadow: inset 3px 0 0 var(--warn); .k { color: var(--warn); } }
+  &.gapday { border-style: dotted; background: transparent; }
+}
+.c-gap { font: 700 11px var(--mono); letter-spacing: 0.04em; color: var(--warn); }
+.c-fill { font: 600 11px var(--mono); color: var(--acc); }
+.c-key { grid-template-columns: repeat(6, 34px auto); }
+.c-key .sw.due { background: color-mix(in oklab, var(--warn) 14%, var(--inset)); border-color: var(--warn); }
+.c-key .sw.idea { border-style: dashed; border-color: var(--mut); }
+.c-note { font-size: 13px; color: var(--mut); }
+.c-idea-in { flex: 1; min-width: 0; height: 32px; }
+.c-draft { display: grid; gap: 4px; }
+.c-due { display: flex; gap: 6px; align-items: center; }
+.c-year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.c-mini {
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px 12px; min-width: 0;
+  h4 { margin: 0 0 6px; font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+}
+.c-mini-grid {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
+  button { height: 22px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; cursor: pointer; font: 500 10px var(--mono); color: var(--dim); }
+  button:hover { border-color: var(--dim); color: var(--fg); }
+  button.pub { background: color-mix(in oklab, var(--grn) 22%, transparent); color: var(--fg); }
+  button.sch { background: color-mix(in oklab, var(--vio) 24%, transparent); color: var(--fg); }
+  button.due { background: color-mix(in oklab, var(--warn) 22%, transparent); color: var(--fg); }
+  button.idea { border: 1px dashed var(--mut); }
+  button.today { border: 2px solid var(--acc); color: var(--fg); }
+}
 .c-list {
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); overflow: hidden;
   > div { display: grid; grid-template-columns: 130px 110px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line2); font-size: 13.5px; }
@@ -268,8 +320,11 @@
   .num { font: 500 12px var(--mono); color: var(--dim); }
 }
 .c-rail { position: relative; min-height: 540px; }
+// The day card and the ideas lane share the rail's height, each scrolling inside itself.
+.c-rail-in > .c-card.ct-ideas { flex: 0 1 auto; max-height: 42%; }
+.c-rail-in { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .c-card {
-  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--line2); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
   @include liquid-glass(var(--panel), 72%);
 }
@@ -286,10 +341,12 @@
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
 @media (max-width: 1180px) {
+  .c-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .c-sum { grid-template-columns: 1fr 1fr; }
   .c-layout { grid-template-columns: minmax(0, 1fr); }
   .c-rail { min-height: 0; }
-  .c-card { position: static; overflow: visible; }
+  .c-rail-in { position: static; }
+  .c-card { flex: none; overflow: visible; }
   .c-wrap { padding-inline: 20px; }
 }
 @media (max-width: 640px) {
@@ -299,7 +356,10 @@
   .c-day { min-height: 60px; padding: 4px; .k, .t, .tg, .flag { display: none; } }
   .c-grid { padding: 8px; }
   .c-wrap { padding-inline: 12px; }
-  .c-key { grid-template-columns: 34px auto 34px auto; }
+  .c-key { grid-template-columns: repeat(2, 34px auto); }
+  .c-year { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .c-yr { display: none; }
+  .c-mix, .c-meta { display: none; }
   .c-list > div { grid-template-columns: 90px minmax(0, 1fr); .c-k, :last-child { display: none; } }
 }
 @media (prefers-reduced-motion: reduce) {

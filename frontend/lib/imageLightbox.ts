@@ -1,3 +1,4 @@
+import { openLayer } from "./layerHistory";
 import { MIN_ZOOM, clampZoom, pictureCaption, pinchZoom, stepPicture } from "./lightboxMath";
 import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
@@ -76,11 +77,17 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
     paint();
   };
   const step = (by: 1 | -1) => show(stepPicture(index, by, pictures.length));
-  const dismiss = () => {
+  const teardown = () => {
     overlay.remove();
     document.body.classList.remove("lightbox-open");
     document.removeEventListener("keydown", onKey, true);
     opener?.focus();
+  };
+  // Back closes the viewer (the layer calls `teardown`); the ✕, Esc and the backdrop pop the same entry.
+  const layer = openLayer(teardown);
+  const dismiss = () => {
+    teardown();
+    layer.release();
   };
 
   function onKey(e: KeyboardEvent) {

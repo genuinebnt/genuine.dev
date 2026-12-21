@@ -32,7 +32,7 @@
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 20px 26px 48px; outline: none;
   &::-webkit-scrollbar { display: none; }
 }
-.np-title { margin: 0 0 14px; font: 700 26px/1.2 var(--sans); letter-spacing: -0.015em; color: var(--fg); text-wrap: balance; }
+.np-title { margin: 0 0 14px; font: 700 26px/1.2 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
 .np-pane[data-role="back"] .np-title { font-size: 20px; }
 .np-wait, .np-miss { font: 400 14px var(--sans); color: var(--dim); }
 
