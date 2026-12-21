@@ -4,6 +4,7 @@ use sqlx::PgPool;
 
 use std::collections::BTreeSet;
 
+use crate::app::ports::{ChangeNote, MadeChange};
 use crate::domain::{
     AliasState, DocumentTags, TagNote, TagRewrite, TagState, TagUse, Topic, TopicCover, TopicTone,
     rewrite_tags,
@@ -94,6 +95,22 @@ impl PgTopicRepository {
     }
 }
 
+/// The side of a journal row a tag cleanup keeps its tag data under.
+pub const TAGS_SIDE: &str = "tags";
+
+/// `note` with the tag data the cleanup really changed as its before and after: the cleanup re-spells other tags on the
+/// documents it touches and moves aliases, which only the write can know. An undo note is as it was.
+fn noting_rewrite(note: &ChangeNote, rewrite: &TagRewrite) -> ChangeNote {
+    match note {
+        ChangeNote::Made(made) => ChangeNote::Made(MadeChange {
+            before: serde_json::json!({ TAGS_SIDE: rewrite.before }),
+            after: serde_json::json!({ TAGS_SIDE: rewrite.after }),
+            ..made.clone()
+        }),
+        taken_back @ ChangeNote::TakenBack { .. } => taken_back.clone(),
+    }
+}
+
 /// A document that carries a tag a cleanup would change.
 #[derive(sqlx::FromRow)]
 pub struct TaggedDocument {
@@ -164,6 +181,7 @@ impl PgTagRepository {
         &self,
         from: &[String],
         into: Option<&str>,
+        note: Option<&ChangeNote>,
     ) -> Result<TagRewrite, AppError> {
         let mut tx = self.pool.begin().await?;
         let rows: Vec<(uuid::Uuid, serde_json::Value)> = sqlx::query_as(concat!(
@@ -237,8 +255,7 @@ impl PgTagRepository {
             .await?;
         }
         let aliases_after = alias_rows(&mut tx, &keys).await?;
-        tx.commit().await?;
-        Ok(TagRewrite {
+        let rewrite = TagRewrite {
             changed: rows.len(),
             before: TagState {
                 documents: before,
@@ -249,12 +266,20 @@ impl PgTagRepository {
                 aliases: aliases_after,
             },
         }
-        .without_unchanged_aliases())
+        .without_unchanged_aliases();
+        let note = note.map(|note| noting_rewrite(note, &rewrite));
+        crate::infra::agent::journal::commit_noted(tx, note.as_ref()).await?;
+        Ok(rewrite)
     }
 
     /// Puts the tag data back as `set` says, but only if it is still exactly as `expect` says (the state a cleanup left):
     /// a document or alias edited since is a reason to change nothing at all.
-    pub async fn restore(&self, expect: &TagState, set: &TagState) -> Result<Restored, AppError> {
+    pub async fn restore(
+        &self,
+        expect: &TagState,
+        set: &TagState,
+        note: Option<&ChangeNote>,
+    ) -> Result<Restored, AppError> {
         let mut tx = self.pool.begin().await?;
         let ids: Vec<uuid::Uuid> = expect.documents.iter().map(|doc| doc.id).collect();
         let rows: Vec<(uuid::Uuid, serde_json::Value)> =
@@ -303,7 +328,7 @@ impl PgTagRepository {
                 }
             }
         }
-        tx.commit().await?;
+        crate::infra::agent::journal::commit_noted(tx, note).await?;
         Ok(Restored::Done)
     }
 
