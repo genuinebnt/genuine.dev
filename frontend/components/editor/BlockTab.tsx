@@ -10,6 +10,7 @@ import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
 import { CodebaseInspector } from "./codebase/CodebaseInspector";
+import { BlockAiMenu } from "./BlockAiMenu";
 import { ConvertField } from "./ConvertField";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
@@ -182,7 +183,11 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      {["bulletList", "orderedList", "directive", "rawBlock", "paragraph", "codeBlock"].includes(node.type.name) && !soleImage(node) && <ConvertField session={session} pos={pos} node={node} />}
+      {["bulletList", "orderedList", "directive", "rawBlock", "paragraph", "codeBlock"].includes(node.type.name) && !soleImage(node) && (
+        <div id="block-turn-into">
+          <ConvertField session={session} pos={pos} node={node} />
+        </div>
+      )}
 
       {node.type.name === "heading" && (
         <div className="k-fld">
@@ -271,6 +276,8 @@ export function BlockTab({ session }: { session: EditorSession }) {
           <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
         </div>
       )}
+
+      {node.type.name === "directive" && <BlockAiMenu session={session} pos={pos} node={node} />}
 
       {node.type.name === "directive" && attrs.name === "codebase" && (
         <CodebaseInspector source={String(attrs.source ?? "")} commit={(source) => setAttrs(pos, { source })} />
