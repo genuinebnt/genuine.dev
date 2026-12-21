@@ -33,6 +33,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) | **One-page runbook** to rebuild the site on a new VM, and what the monthly restore drill proves. |
 | [SANDBOX.md](SANDBOX.md) | One-command dev sandbox for cloud and agent sessions (`scripts/sandbox.sh`): Postgres + pgvector, WASM, dev servers by pid, gotchas. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
+| [EDITOR-CLAIMS-AND-CODE.md](EDITOR-CLAIMS-AND-CODE.md) | What the editor does about the facts and code in a draft: claim extractor and verifier, the claim index, "check against my other posts", "Test all blocks"; what is not built. |
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
 | [AGENT-COMPANION.md](AGENT-COMPANION.md) | Proposed agentic writing and reading companion: architecture, safety, memory, project verdicts, phases, open questions (ADR-110). |
