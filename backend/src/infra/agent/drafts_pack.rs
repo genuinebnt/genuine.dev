@@ -23,11 +23,13 @@ use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{journal_change, send};
-use crate::domain::Slug;
+use crate::domain::{Document, Slug};
 
 pub const DUPLICATE: &str = "docs.duplicate";
 pub const MAKE_DRAFT: &str = "ideas.make_draft";
 pub const FROM_TEMPLATE: &str = "series.from_template";
+/// Not an assistant tool: the editor's "Split into a series" route journals itself under this name so Undo can take it back.
+pub const SPLIT: &str = "series.split_post";
 
 const SIDE: &str = "drafts";
 const DOCS: &str = "/api/admin/docs";
@@ -46,6 +48,53 @@ fn snapshot_of(doc: &Value) -> Value {
         "cover_image": doc.get("cover_image"),
         "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
     })
+}
+
+/// [`snapshot_of`] for a document read from the repository rather than through the admin route; the two must agree field for
+/// field, because Undo compares them to tell whether a draft was written in since.
+pub fn snapshot_of_document(doc: &Document) -> Value {
+    json!({
+        "slug": doc.slug,
+        "kind": doc.kind.as_str(),
+        "title": doc.title,
+        "summary": doc.summary,
+        "status": doc.lifecycle.status().as_str(),
+        "body": doc.body_markdown,
+        "cover_image": doc.cover_image,
+        "metadata": doc.metadata,
+    })
+}
+
+/// Writes down a split post: the drafts it made, and the request that makes them again for Redo. `None` when the journal
+/// could not be written (logged; the drafts are already made, so the split is not failed for it).
+pub async fn journal_split(
+    pool: &PgPool,
+    series: &Slug,
+    made: Vec<Value>,
+    again: Value,
+) -> Option<Uuid> {
+    let (before, after) = made_side(made, again);
+    match journal::record(
+        pool,
+        Uuid::now_v7(),
+        SPLIT,
+        ("series", series.as_str()),
+        &before,
+        &after,
+    )
+    .await
+    {
+        Ok(entry) => Some(entry),
+        Err(error) => {
+            tracing::error!(%error, "a split post could not be journaled");
+            None
+        }
+    }
+}
+
+/// Whether the tool made a series along with its drafts, so Undo removes the series too.
+fn makes_series(tool: &str) -> bool {
+    matches!(tool, FROM_TEMPLATE | SPLIT)
 }
 
 async fn fetch_snapshot(
@@ -143,7 +192,7 @@ pub async fn reverse(
                     return refuse("the idea no longer points at that draft".to_owned());
                 }
             }
-            FROM_TEMPLATE => {
+            FROM_TEMPLATE | SPLIT => {
                 // Drafts first, then the series: removing the series alone would leave its parts as single posts.
                 if let Err(reason) = series_holds_only(dispatch, &entry.target_id, now).await? {
                     return Ok(Reversal::Refused(reason));
@@ -169,7 +218,7 @@ pub async fn reverse(
                 return refuse(format!("`{slug}` could not be removed ({status})"));
             }
         }
-        if entry.tool == FROM_TEMPLATE {
+        if makes_series(&entry.tool) {
             let (status, _) = dispatch
                 .write(
                     WriteVerb::Delete,
@@ -280,14 +329,14 @@ async fn redo(
             let _ = answer;
             Ok(Reversal::Reversed { target: None })
         }
-        _ => {
+        tool => {
+            let route = if tool == SPLIT {
+                "/api/admin/series/split"
+            } else {
+                "/api/admin/series/from-template"
+            };
             let (status, _) = dispatch
-                .write(
-                    WriteVerb::Post,
-                    "/api/admin/series/from-template".to_owned(),
-                    Some(again.clone()),
-                    run,
-                )
+                .write(WriteVerb::Post, route.to_owned(), Some(again.clone()), run)
                 .await
                 .map_err(failed)?;
             if !(200..300).contains(&status) {

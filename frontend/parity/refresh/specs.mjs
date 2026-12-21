@@ -243,6 +243,37 @@ async function sizePins(page) {
   await page.addStyleTag({ content: ".ag-pins{width:284px!important;box-sizing:border-box}" });
 }
 
+/** Select anything and split into a series (docs/redesign/EditorAssist.dc.html): the assistant is on, and its replies are the board's words. */
+const EDITOR_ASSIST = "EditorAssist";
+const NEW_POST = "/admin/new";
+const wordsOf = (count, tag) => Array.from({ length: count }, (_, i) => `${tag}${i}`).join(" ");
+async function assistantOn(page) {
+  await page.route("**/api/admin/ai/availability", (route) =>
+    route.fulfill({ json: { model: "test", monthly_cap_cents: 1000, spent_cents: 0, features: ["rewrite", "continue", "compose", "agent"].map((feature) => ({ feature, state: "ready" })) } }));
+  await page.route("**/api/admin/ai/split", (route) => {
+    const parts = JSON.parse(route.request().postData() ?? "{}").parts ?? [];
+    const named = [["Why locks exist", "The problem of shared state, and the two shapes of answer."], ["Mutex and RwLock", "What part 1 set up, in two sentences."], ["Atomics and what to pick", "The two lock kinds from part 2."]];
+    route.fulfill({ json: { parts: parts.map((_, i) => ({ title: named[i][0], recap: named[i][1] })) } });
+  });
+  await page.waitForSelector(".ed-ws .ProseMirror", { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+}
+const setBody = (page, blocks) => page.evaluate((nodes) => document.querySelector(".ProseMirror").editor.commands.setContent({ type: "doc", content: nodes }), blocks);
+const paragraph = (text) => ({ type: "paragraph", content: [{ type: "text", text }] });
+const heading = (text) => ({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text }] });
+/** A post of the board's three parts, then the card's own button; the board draws the card 233 px wide, so the app's is made the same. */
+const splitCard = (finish) => async (page) => {
+  await assistantOn(page);
+  await setBody(page, [paragraph(wordsOf(1300, "o")), heading("Mutex"), paragraph(wordsOf(1500, "m")), heading("Atomics"), paragraph(wordsOf(1350, "a"))]);
+  await page.click('[role=tab]:has-text("Checks")');
+  await page.addStyleTag({ content: "[data-tile=editor-split-card]{width:233px}" });
+  await finish(page);
+};
+const proposal = async (page) => {
+  await page.click('[data-tile=editor-split-card] button:has-text("Look for parts")');
+  await page.waitForSelector(".ed-part");
+};
+
 export const TILES = [
   {
     id: "M283",
@@ -1107,6 +1138,96 @@ export const TILES = [
     // The sheet is a dialog with its own header and the draft's real word count and save time.
     text: "ignore",
     maxPixelRatio: 0.7,
+    tolerancePx: 40,
+  },
+  {
+    id: "S11-chip",
+    name: "Editor: the proactive chip under a paused selection",
+    board: EDITOR_ASSIST,
+    boardStage: ".ea-pchip",
+    viewport: EDITOR_DESKTOP,
+    // The board's chip is a grid item and stretches to its column; the app's is absolutely placed and as wide as its buttons.
+    board_setup: async (page) => {
+      await page.addStyleTag({ content: ".ea-pchip{width:max-content}" });
+    },
+    app: {
+      route: NEW_POST,
+      auth: true,
+      root: "[data-tile=editor-proactive-chip]",
+      setup: async (page) => {
+        await assistantOn(page);
+        await page.evaluate(() => localStorage.setItem("assist-proactive", "on"));
+        await setBody(page, [paragraph("The sixteen spare high bits can hold a counter, so a recycled address no longer looks identical to the old one, which is what makes the compare and swap succeed instead of silently accepting a stale pointer.")]);
+        await page.evaluate(() => document.querySelector(".ProseMirror").editor.chain().focus().setTextSelection({ from: 1, to: 200 }).run());
+        await page.waitForSelector("[data-tile=editor-proactive-chip]", { timeout: 6000 });
+      },
+    },
+    // The board's chip says "Shorten?" for a sentence of its own; the app picks the action from the selection, and the sample is long enough for Shorten.
+    text: "exact",
+    maxPixelRatio: 0.2,
+  },
+  {
+    id: "C5-proposal",
+    name: "Editor: Split into a series, the proposal",
+    board: EDITOR_ASSIST,
+    boardStage: ".ag-cardx:has(.ea-part)",
+    boardNth: 0,
+    viewport: EDITOR_DESKTOP,
+    app: { route: NEW_POST, auth: true, root: "[data-tile=editor-split-card]", setup: splitCard(proposal) },
+    // The board's post is "Locks in Rust" with 4,200 words; the app's is an untitled sample, so its name and counts differ.
+    text: "ignore",
+    maxPixelRatio: 0.5,
+    tolerancePx: 40,
+  },
+  {
+    id: "C5-too-short",
+    name: "Editor: Split into a series, too short",
+    board: EDITOR_ASSIST,
+    boardStage: ".ag-cardx:has(.tp:text(\"too short\")):has(.sub:text(\"900 words\"))",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: NEW_POST,
+      auth: true,
+      root: "[data-tile=editor-split-card]",
+      setup: async (page) => {
+        await assistantOn(page);
+        await setBody(page, [paragraph(wordsOf(450, "a")), heading("Two"), paragraph(wordsOf(450, "b"))]);
+        await page.click('[role=tab]:has-text("Checks")');
+        await page.addStyleTag({ content: "[data-tile=editor-split-card]{width:233px}" });
+        await page.click('[data-tile=editor-split-card] button:has-text("Look for parts")');
+        await page.waitForSelector('[data-tile=editor-split-card] .tp:has-text("too short")');
+      },
+    },
+    // The board says two headings; the sample post has one. The app's card also has a Close, which the board's does not draw.
+    text: "ignore",
+    ignoreExtra: true,
+    maxPixelRatio: 0.35,
+    tolerancePx: 40,
+  },
+  {
+    id: "C5-made",
+    name: "Editor: Split into a series, made",
+    board: EDITOR_ASSIST,
+    boardStage: ".ag-cardx:has(.tp:text(\"made\")):has(.ai-acts)",
+    viewport: EDITOR_DESKTOP,
+    app: {
+      route: NEW_POST,
+      auth: true,
+      root: "[data-tile=editor-split-card]",
+      setup: async (page) => {
+        // The route is answered here so the run leaves no series behind; the card's words come from its answer.
+        await page.route("**/api/admin/series/split", (route) => route.fulfill({ status: 201, json: { series: { slug: "untitled-series", name: "Untitled series", description: "", status: "in_progress", planned_parts: [], outcomes: [], completion: "", parts: [] }, journal: "00000000-0000-7000-8000-000000000000" } }));
+        await splitCard(async (loaded) => {
+          await proposal(loaded);
+          await loaded.click('[data-tile=editor-split-card] button:has-text("Create 3 drafts")');
+          await loaded.waitForSelector('[data-tile=editor-split-card] .tp:has-text("made")');
+        })(page);
+      },
+    },
+    // The board names the series "Locks in Rust"; the app's post is untitled. The app's card also has a Close the board does not draw.
+    text: "ignore",
+    ignoreExtra: true,
+    maxPixelRatio: 0.35,
     tolerancePx: 40,
   },
 ];

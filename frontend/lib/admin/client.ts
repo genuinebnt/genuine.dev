@@ -418,6 +418,35 @@ export async function adminAiVisualPass(req: AiVisualPassReq): Promise<{ places:
   return res.json();
 }
 
+/** The post as the editor cut it at headings; the server only names each part and writes the recap that opens it. */
+export interface AiSplitReq {
+  title: string;
+  parts: { heading: string; markdown: string }[];
+}
+
+export async function adminAiSplitNames(req: AiSplitReq): Promise<{ parts: { title: string; recap: string }[] }> {
+  const res = await authed("/api/admin/ai/split", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The parts to make drafts of, in order, and the series that holds them. */
+export interface SeriesSplitReq {
+  name: string;
+  description: string;
+  parts: { title: string; recap: string; body: string }[];
+}
+
+/** The series that was made and the journal row Undo takes back (absent when the change could not be journaled). */
+export interface SeriesSplitOut {
+  series: SeriesRecord;
+  journal: string | null;
+}
+
+export async function adminSeriesSplit(req: SeriesSplitReq): Promise<SeriesSplitOut> {
+  const res = await authed("/api/admin/series/split", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 export type ReviewKind = "fact" | "code" | "directive" | "wording" | "flow";
 /** Who reads the section for `adminReviewSection`: flow findings only, no fixes. */
 export type ReviewReader = "skimmer" | "beginner" | "scraper";

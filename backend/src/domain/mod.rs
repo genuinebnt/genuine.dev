@@ -47,6 +47,7 @@ mod revision;
 pub mod search;
 pub mod search_settings;
 mod series;
+pub mod series_split;
 mod series_template;
 pub mod site_features;
 pub mod site_health;

@@ -21,6 +21,7 @@ import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
+import { SplitCard } from "./SplitCard";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { EditorSession } from "./useEditorSession";
@@ -110,6 +111,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
       ))}
       <CodeBlocksGroup session={session} />
       <VisualPassCard session={session} onAction={onAction} />
+      <SplitCard session={session} />
       {styleCounts && (
         <div className="ed-style" style={{ display: "grid", gap: 6, marginTop: 4 }}>
           <div className="k-rdbar" style={{ "--c": styleTotal ? "var(--warn)" : "var(--grn)" } as CSSProperties}>

@@ -409,6 +409,28 @@
   }
 }
 
+// Split into a series in Checks (board "visual pass, split into a series"): each part is its number, title, length, where it
+// starts and ends, and the recap that opens it. Edit titles swaps the title for an input.
+.ed-ws .ed-split {
+  .sub { line-height: 1.5; }
+  .k-ai-acts button { text-align: start; }
+  .ed-part {
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2);
+    border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--fg);
+    .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
+    .t { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    input.t { width: 100%; box-sizing: border-box; height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 13px var(--sans); color: var(--fg); }
+    em { font: 600 11px var(--mono); font-style: normal; color: var(--mut); }
+    small { grid-column: 2 / 4; display: block; font: 500 11.5px var(--mono); color: var(--dim); }
+    .rc { grid-column: 2 / 4; font-size: 12px; color: var(--mut); line-height: 1.5; }
+  }
+  .ed-part-name {
+    display: grid; gap: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
+    input { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+  }
+  .ed-part-err { color: var(--bad); }
+  .ph .tp { white-space: nowrap; }
+}
 
 // Reference health (board "references"): the fix is a link in the line's small text, not a bordered button.
 .ed-ws .ag-cardx.ed-health .ag-tbl .ag-ln small .ed-link {
@@ -423,7 +445,7 @@
   display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 100px;
   background: var(--panel); box-shadow: 0 12px 30px -18px var(--shadow);
   button {
-    height: 26px; padding: 0 12px; border: 0; border-radius: 100px; background: none; font: 600 12px var(--sans); color: var(--vio); cursor: pointer; white-space: nowrap;
+    height: 26px; padding: 0 12px; border: 0; border-radius: 100px; background: none; font: 600 12px var(--sans); color: var(--vio); cursor: pointer; white-space: nowrap; text-align: start;
     &:hover { background: var(--inset); }
     &.x { color: var(--dim); font-weight: 500; padding-block: 0; padding-inline: 8px; &:hover { color: var(--fg); } }
   }
