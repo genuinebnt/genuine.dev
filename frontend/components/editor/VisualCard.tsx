@@ -167,7 +167,7 @@ export function VisualCard({ session, column }: { session: EditorSession; column
       {report.audit.length > 0 && (
         <div className="issue" role="alert">
           {report.audit.map((finding) => (
-            <span key={`${finding.rule}${finding.line}${finding.message}`}>{finding.message}</span>
+            <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
           ))}
           <span>This layout cannot be used until that is fixed. Pick another, or try again.</span>
         </div>

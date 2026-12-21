@@ -15,7 +15,7 @@ use agent_core::{
 };
 use agent_ports::{
     Admit, BoxFuture, ChunkSink, Clock, Inbound, ModelError, ModelPort, ModelRequest,
-    ModelResponse, RunStore, Tool, ToolContext, ToolError, ToolOutput,
+    ModelResponse, RunStore, StepRecord, Tool, ToolContext, ToolError, ToolOutput,
 };
 use agent_testkit::{
     FakeClock, FnTool, InMemoryLedger, InMemoryRunStore, RecordingSink, ScriptedAdmission,
@@ -1273,6 +1273,51 @@ async fn resuming_a_run_with_no_log_is_an_error() {
         .await;
 
     assert!(matches!(result, Err(DriverError::EmptyLog(_))));
+}
+
+#[tokio::test]
+async fn a_log_holding_a_result_for_a_call_never_made_is_refused_on_resume() {
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let config = config(&tools, Limits::default());
+    let ghost = [
+        Event::Start { now_ms: 0 },
+        Event::ToolResult {
+            now_ms: 1,
+            call: CallId::new("ghost").expect("id"),
+            outcome: ToolOutcome::Ok {
+                result_hash: 1,
+                new_artifact: false,
+                proposal_range: None,
+                outside_text: false,
+                spent: Usage::default(),
+            },
+        },
+    ];
+    for (seq, event) in ghost.iter().enumerate() {
+        let record = StepRecord::from_event(seq as u64, event).expect("encodes");
+        store.append(run_id(), record).await.expect("appends");
+    }
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([]),
+        store,
+        ScriptedAdmission::default(),
+    );
+
+    let result = runtime
+        .resume(
+            run_id(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await;
+
+    assert!(
+        matches!(result, Err(DriverError::Replay { seq: 1, .. })),
+        "{result:?}"
+    );
 }
 
 #[tokio::test]
