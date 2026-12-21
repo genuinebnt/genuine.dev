@@ -65,7 +65,7 @@ impl ReferenceSource for WebSearch {
                     .await
             }
         };
-        let Some(text) = answer.map_err(|()| SourceUnavailable)? else {
+        let Some(text) = answer? else {
             return Ok(Vec::new());
         };
         let json: Value = serde_json::from_str(&text).map_err(|_| SourceUnavailable)?;

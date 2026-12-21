@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use super::admin_pack::AdminDispatch;
 use super::browser_support;
 use super::docs_lookup;
+use crate::app::ports::SourceUnavailable;
 use crate::infra::reference_lookup::{valid_arxiv_id, valid_crate_name, valid_doi, valid_npm_name};
 use crate::infra::reference_sources::RegistryClient;
 
@@ -48,22 +49,26 @@ const SUMMARY_CHARS: usize = 300;
 /// Where the answers come from. The registry client in production; a stand-in in tests, which must not reach the network.
 pub trait Fetch: Send + Sync + 'static {
     /// `Ok(None)` is a clean 404; `Err` is "ask again later".
-    fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>>;
+    fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>>;
     fn post_json<'a>(
         &'a self,
         url: &'a str,
         body: &'a Value,
-    ) -> BoxFuture<'a, Result<Option<String>, ()>>;
+    ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>>;
     /// A documentation page: larger than a registry answer, so the start of it is read, up to `PAGE_BYTES`.
-    fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>>;
+    fn page<'a>(&'a self, url: &'a str)
+    -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>>;
 }
 
 impl Fetch for RegistryClient {
-    fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+    fn page<'a>(
+        &'a self,
+        url: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
         Box::pin(self.get_page(url, PAGE_BYTES))
     }
 
-    fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+    fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
         Box::pin(self.get_text(url))
     }
 
@@ -71,7 +76,7 @@ impl Fetch for RegistryClient {
         &'a self,
         url: &'a str,
         body: &'a Value,
-    ) -> BoxFuture<'a, Result<Option<String>, ()>> {
+    ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
         Box::pin(RegistryClient::post_json(self, url, &[], body))
     }
 }
@@ -111,7 +116,7 @@ impl<F: Fetch> Lookups<F> {
                 .map(Some)
                 .map_err(|_| unavailable()),
             Ok(None) => Ok(None),
-            Err(()) => Err(unavailable()),
+            Err(SourceUnavailable) => Err(unavailable()),
         }
     }
 }
@@ -326,7 +331,7 @@ impl<F: Fetch> Lookups<F> {
         {
             Ok(Some(text)) => text,
             Ok(None) => String::from("{}"),
-            Err(()) => return Err(unavailable()),
+            Err(SourceUnavailable) => return Err(unavailable()),
         };
         let document: Value = serde_json::from_str(&text).map_err(|_| unavailable())?;
         let answer = advisories_of(&args.name, &version, &document);
@@ -348,7 +353,7 @@ impl<F: Fetch> Lookups<F> {
             match answer {
                 Ok(Some(html)) => return Ok(Some((kind, url, html))),
                 Ok(None) => {}
-                Err(()) => unreachable = true,
+                Err(SourceUnavailable) => unreachable = true,
             }
         }
         if unreachable {
@@ -809,11 +814,17 @@ mod tests {
     }
 
     impl Fetch for Arc<Canned> {
-        fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+        fn page<'a>(
+            &'a self,
+            url: &'a str,
+        ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
             self.get(url)
         }
 
-        fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Option<String>, ()>> {
+        fn get<'a>(
+            &'a self,
+            url: &'a str,
+        ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
             self.asked.lock().expect("lock").push(url.to_owned());
             let answer = self.answers.get(url).cloned();
             Box::pin(async move { Ok(answer) })
@@ -823,7 +834,7 @@ mod tests {
             &'a self,
             url: &'a str,
             body: &'a Value,
-        ) -> BoxFuture<'a, Result<Option<String>, ()>> {
+        ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
             self.asked
                 .lock()
                 .expect("lock")
