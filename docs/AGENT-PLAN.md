@@ -1052,6 +1052,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [ ] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg` (today a passthrough: publishing sanitized output changes published posts, the owner's call), and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`)
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
+  - *2026-12-21 partial, not ticked (lane H):* the `state-matrix` tool proposes the missing states as a `:::matrix` through the composer (registry and unit tests only, not yet seen in the browser); the sandbox runs of the proposed inputs are not built.
 - [x] P3 W19 Fallbacks in the registry, audit tool; verify feeds and print output today (2026-12-21, lane H, ADR-210: `render::fallback` from the registry's `fallback` field, WASM `plain_markdown`; missing text alternatives are the W21 audit and unknown names the renderer's diagnostic. Verified today: feeds embedded `body_html` and the `.md` export kept `:::` source; both now use the plain fallback, the owner's safer default)
 - [ ] P6 W20 Preview service next to the runner, signed preview link, deterministic checks then vision critique, three-round limit, image handles, cost cap, ADR
 - [ ] P1 W21 Alt text and heading order; P3 SVG and motion rules from the registry; P6 axe in the browser pass
