@@ -25,6 +25,7 @@ import type { EditorSession } from "./useEditorSession";
 import EditWithAi from "../admin/editAi/EditWithAi";
 import type { FormValues } from "../../lib/admin/editWithAi";
 import { Select } from "@/components/ui/Select";
+import { MaturityField } from "./MaturityField";
 
 const SUMMARY_LIMIT = 160;
 /** How much of the draft a "Edit with AI" question carries as background: enough for a summary or tags, not the whole post. */
@@ -384,6 +385,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               options={[{ value: "", label: "Not set" }, ...POST_LEVELS.map((level) => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))]}
             />
           </div>
+          <MaturityField session={session} />
           {fields.status === "draft" && (
             <div className="k-fld">
               <label htmlFor="ed-f-due">Due date</label>

@@ -22,6 +22,7 @@ import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { postLevel } from "../../lib/metadata";
+import { postMaturity } from "../../lib/maturity";
 import { ReadFirst } from "./ReadFirst";
 import { FinishMoment } from "./FinishMoment";
 import { PostEndbar } from "./PostEndbar";
@@ -281,7 +282,7 @@ export function PostPage({
             <LikeCount />
           </div>
 
-          <ReadFirst readFirst={doc.read_first ?? []} level={postLevel(doc.metadata)} />
+          <ReadFirst readFirst={doc.read_first ?? []} level={postLevel(doc.metadata)} maturity={postMaturity(doc.metadata)} />
 
           {doc.cover_image && (
             <figure className="post-cover">
