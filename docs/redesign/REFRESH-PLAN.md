@@ -762,6 +762,19 @@ Approved by the owner ("Ya", 2026-12-20): keep all. Drawn on board 33 (`Refresh3
 - **M357. Cover focal point.** Tap the cover to set the point that matters; the 16:9 card, 1:1 tile, tall phone card and the share image (1.91:1) all crop around it. The preview shows each crop.
 - **M358. Optimistic actions with a soft undo.** Like, save, approve, reorder and archive change instantly. If the server refuses, the item returns with "Couldn't save. Try again" and keeps its place; no spinner on the item while it waits.
 
+**Review notes (owner R46, "ensure all new items are good").** Build each item with its note; they came from checking the item against master and the web platform.
+
+- **M340 browser colour.** The site's own light/dark switch, not the OS, decides the page, so the `theme-color` meta is rewritten when the mode changes (a static `media` pair would be wrong). On a topic page the accent only applies if its contrast with the bar text holds; otherwise the page colour stays.
+- **M341 back closes the layer.** Only modal layers on touch push a history entry (sheet, lightbox, ⌘K, Contents). Never popovers, menus or hover previews, and never on desktop, where Esc is the key. Closing with ✕ pops the entry so Forward does not reopen it.
+- **M344 pull to refresh.** Every gesture needs a button too, so each live list gets a visible "Refresh" control (keyboard and desktop users have no pull). The gesture only works on an inner scroller with `overscroll-behavior-y: contain` (repo rule), so it never fights Safari's own reload.
+- **M345 reading fonts.** Atkinson Hyperlegible loads only when chosen (the font stylesheet is already lazy), so no cost for other readers.
+- **M347, M348 cite and Markdown.** The `.md` URL sends `X-Robots-Tag: noindex` and a canonical link to the post, so search engines do not see two copies. Needs a small backend route.
+- **M350 container cards.** `container-type: inline-size` removes the element's own inline sizing, so it goes on the wrapper (the grid cell), never on the card itself, and the wrapper gets an explicit width. Otherwise cards collapse to zero width.
+- **M353 date picker.** Typed phrases use a short fixed grammar (today, tomorrow, next Tue, 22 Dec, 9:00, 9pm), the parsed result shows live next to the field ("Tue 22 Dec · 09:00 IST"), and an unparsed phrase is never guessed: the field says "Try 'tomorrow 9:00'".
+- **M354 health board.** Severities (error, warning, info) and a threshold you can change (12 months is only the default). "No backlinks" is info, hidden until you ask, because a good post can stand alone. Anything can be ignored per post and stays ignored (M389).
+- **M355 session.** Needs a backend change: the API uses stateless JWTs with no refresh. "Stay signed in" calls one small renew endpoint that issues a new token; there is no session store to add.
+- **M356 same post elsewhere.** The real fix is on the server: save sends the `updated_at` it was based on and a stale save gets a 409. The banner is only how the editor shows that 409 (and a light check every minute), so it never depends on timing.
+
 
 ## P2: one system for "phone"
 

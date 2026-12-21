@@ -13,6 +13,9 @@ code changes both go here so the history is complete.
 - The grid is a roving-focus grid: arrows, PgUp/PgDn, `.` today, M W Y L views, I new idea; the keys are in the site's `?` sheet (M332). Every move or schedule offers Undo (M328, first part).
 - The Calendar is full width, as the owner asked, in `folio.css` and the app. Fixed: the ideas lane was drawn on top of the day card (both absolutely positioned), so the day card was never visible.
 
+## 2026-12-21 — Refresh plan: review notes for M340–M358
+- `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
+
 ## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
