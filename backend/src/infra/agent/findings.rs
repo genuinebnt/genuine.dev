@@ -136,6 +136,7 @@ mod tests {
                 new_artifact: false,
                 proposal_range: None,
                 outside_text: outside,
+                spent: Default::default(),
             }
         };
         let event = Event::ToolResult {

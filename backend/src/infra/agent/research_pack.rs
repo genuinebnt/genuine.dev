@@ -1,0 +1,227 @@
+//! `research.ask`: the assistant hands a question that needs reading across the published site to a helper run
+//! (docs/AGENT-PLAN.md §18, §62 C1) and gets back its answer, not its transcript.
+//!
+//! The helper is a child run: its own context, the visitors' read-only tools and nothing else (so it cannot start a helper
+//! of its own, which keeps the depth at one), and a share of what the asking run has left. What it spends is counted
+//! against the asking run, so delegating never buys more budget. It runs on a hub of its own, so visitors' questions
+//! cannot crowd it out and it cannot crowd them.
+
+use std::sync::{Arc, OnceLock};
+
+use agent_core::{
+    Effect, EffectClass, Frame, IdError, Idempotency, RunId, Site, ToolDescriptor, ToolErrorClass,
+    ToolName,
+};
+use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
+use agent_runtime::child::{self, Lost};
+use agent_runtime::hub::{Hub, LaunchError};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::assistant::{self, Audience};
+use super::domains::Roster;
+use super::run_index;
+use crate::infra::ai;
+
+/// How much of what the asking run has left a helper may use.
+pub const SHARE_OF_PARENT_PERCENT: u64 = 40;
+/// Helper runs that may go at once, across all the owner's runs.
+pub const LIVE_HELPERS: usize = 2;
+/// The longest answer handed back, in characters. The helper is told to be brief; this keeps one that is not from filling
+/// the asking run's context.
+const MAX_ANSWER_CHARS: usize = 6_000;
+/// Longer than the helper's own wall clock, so its limits end it and not this tool's timeout.
+const TOOL_TIMEOUT_MS: u32 = 200_000;
+const OUTPUT_CAP_BYTES: u32 = 24 * 1024;
+
+/// Starts helper runs.
+pub struct Researcher {
+    pool: PgPool,
+    hub: Hub,
+    /// The visitors' roster: published posts, read-only. A helper never has more than a visitor does.
+    helper: Roster,
+}
+
+impl Researcher {
+    pub fn new(pool: PgPool, hub: Hub, helper: Roster) -> Self {
+        Self { pool, hub, helper }
+    }
+
+    /// The helpers' hub, so a shutdown can wait for them like any other run.
+    pub fn hub(&self) -> &Hub {
+        &self.hub
+    }
+
+    async fn ask(&self, parent: &ToolContext, question: &str) -> Result<ToolOutput, ToolError> {
+        let settings = ai::load_settings(&self.pool).await.map_err(failed)?;
+        let mut helper =
+            assistant::assemble(&self.pool, &settings, Audience::Admin, self.helper.clone())
+                .await
+                .map_err(failed)?;
+        helper.config.limits = child::slice(
+            helper.config.limits,
+            parent.budget,
+            SHARE_OF_PARENT_PERCENT,
+        )
+        .ok_or_else(|| {
+            failed(
+                "This run has too little budget left to start a helper. Answer from what you have.",
+            )
+        })?;
+
+        let id = RunId(Uuid::now_v7());
+        run_index::register_child(&self.pool, id.0, parent.run.0)
+            .await
+            .map_err(failed)?;
+        let watch = self
+            .hub
+            .launch(
+                helper.runtime.clone(),
+                id,
+                helper.opening(None, None, &[], question),
+                helper.config.clone(),
+                |fault| tracing::error!(error = %fault, "a helper run could not be driven"),
+            )
+            .map_err(|error| match error {
+                LaunchError::Busy => failed(
+                    "Two helpers are already working. Try again when one has finished, or answer from what you have.",
+                ),
+                LaunchError::Draining => failed("The server is restarting."),
+                LaunchError::Duplicate => failed("a helper run with this id already exists"),
+            })?;
+        if let Some(tap) = self.hub.watch(id, 0) {
+            tokio::spawn(run_index::follow(
+                self.pool.clone(),
+                run_index::Audience::Child,
+                tap,
+                id.0,
+            ));
+        }
+
+        let ended = child::follow(&self.hub, id, watch, &parent.cancel, |frame| {
+            if let Frame::Effect {
+                effect: Effect::RunTool { call, .. },
+            } = frame
+            {
+                parent
+                    .progress
+                    .note(format!("Helper: {}", call.tool.as_str()));
+            }
+        })
+        .await
+        .map_err(|lost| match lost {
+            Lost::ParentEnded => failed("stopped with the run that asked"),
+            other => failed(other.to_string()),
+        })?;
+
+        let complete = ended.state == agent_core::RunState::Done;
+        let answer: String = ended.answer.chars().take(MAX_ANSWER_CHARS).collect();
+        Ok(ToolOutput::content(json!({
+            "answer": answer,
+            "complete": complete,
+            "helper_run": id.0,
+        }))
+        .spending(ended.usage))
+    }
+}
+
+/// The helper starter, which exists only once the visitors' roster has been built from the same contracts this tool is
+/// declared in.
+#[derive(Default)]
+pub struct LateResearcher(OnceLock<Researcher>);
+
+impl LateResearcher {
+    /// Hands over the starter. Called once, when the contracts have been read.
+    pub fn attach(&self, researcher: Researcher) -> Result<(), &'static str> {
+        self.0
+            .set(researcher)
+            .map_err(|_| "the helper starter was attached twice")
+    }
+
+    /// The starter, once attached.
+    pub fn get(&self) -> Option<&Researcher> {
+        self.0.get()
+    }
+}
+
+fn failed(error: impl std::fmt::Display) -> ToolError {
+    ToolError {
+        class: ToolErrorClass::Failed,
+        message: error.to_string(),
+    }
+}
+
+#[derive(Deserialize)]
+struct AskArgs {
+    question: String,
+}
+
+struct Ask {
+    descriptor: ToolDescriptor,
+    researcher: Arc<LateResearcher>,
+}
+
+impl Tool for Ask {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let args: AskArgs = serde_json::from_value(args).map_err(|error| ToolError {
+                class: ToolErrorClass::InvalidInput,
+                message: error.to_string(),
+            })?;
+            let question = args.question.trim();
+            if question.is_empty() {
+                return Err(ToolError {
+                    class: ToolErrorClass::InvalidInput,
+                    message: "question must not be empty".to_owned(),
+                });
+            }
+            let researcher = self
+                .researcher
+                .get()
+                .ok_or_else(|| failed("helpers are not ready yet"))?;
+            researcher.ask(&context, question).await
+        })
+    }
+}
+
+/// The pack's tools, ready to register.
+pub fn tools(researcher: Arc<LateResearcher>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![Arc::new(Ask {
+        descriptor: ToolDescriptor {
+            name: ToolName::new("research.ask")?,
+            description: "Hands a question that needs reading across the published posts to a helper, which looks through \
+                          the site and sends back only its answer. Use it when answering would take several searches and \
+                          reads you would rather not fill this conversation with. The helper cannot see drafts, settings \
+                          or anything private, and has a small budget of its own, taken from yours."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "description": "What to find out, with enough context to answer without this conversation."
+                    }
+                },
+                "required": ["question"]
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: TOOL_TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+        researcher,
+    })])
+}

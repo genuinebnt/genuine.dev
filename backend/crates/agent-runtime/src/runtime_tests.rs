@@ -589,6 +589,57 @@ async fn a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step() 
     );
 }
 
+#[tokio::test]
+async fn a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_asked_again() {
+    let helper: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("research_ask", EffectClass::Read, Site::Server),
+        |_| {
+            Ok(
+                ToolOutput::content(json!({"answer": "found it"})).spending(Usage {
+                    input_tokens: 900,
+                    output_tokens: 100,
+                    cost_micros: 4_500,
+                }),
+            )
+        },
+    ));
+    let tools = tools(vec![helper]);
+    let config = config(
+        &tools,
+        Limits {
+            max_cost_micros: 5_000,
+            ..Limits::default()
+        },
+    );
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "research_ask", json!({}))]),
+        answer("never reached", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.usage.cost_micros, 5_500);
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::Cost
+        }),
+        "the run ended on its cost limit, not by asking the model again"
+    );
+    assert_eq!(runtime.model.requests().len(), 1);
+}
+
 /// A model that never answers, to stand in for a slow provider.
 struct HangingModel;
 

@@ -11,6 +11,10 @@ code changes both go here so the history is complete.
 - Articles on a desktop: the page of before #283 is back (head tiles, topics and series rail, filter bar, list/grid/timeline, right-hand panels; default view is the list again). The topics pane, chip row, two-column cards, Filters modal and their three tile specs are deleted. The phone page is unchanged.
 - Articles, new Insights panel in the slot the publishing heat map held; the heat map moved below the list. `lib/articleInsights.ts` works out at most three insights from the reader's own history in the browser (unfinished post, next series part, posts newer than the last visit, a topic part way through, a short unread post, or where to start). No model is involved; the owner-side agent insights of AGENT-PLAN §38 are not built yet.
 
+## 2026-12-20 — Child runs and `research.ask` (plan §62 C1; ADR-163)
+- A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
+- The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
+
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
 - Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.

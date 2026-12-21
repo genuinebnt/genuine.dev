@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 pub mod catalogue;
+pub mod child;
 pub mod hooks;
 pub mod hub;
 pub mod router;
@@ -817,6 +818,7 @@ fn tool_event(
                 new_artifact: output.new_artifact,
                 proposal_range: output.proposal_range,
                 outside_text: output.outside_text,
+                spent: output.spent,
             };
             let message = tool_message(call, output.content, false);
             (event_for(now_ms, call, outcome), vec![message])
