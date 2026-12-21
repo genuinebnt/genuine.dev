@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, sendToolResult, startRun } from "../../../lib/agent/client";
+import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { getThread, viewFromStored } from "../../../lib/agent/threads";
 
@@ -9,6 +11,12 @@ export type Turn = { id: number; role: "me"; text: string } | { id: number; role
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
+  const router = useRouter();
+  const pageContext = useRef<ActionContext>({
+    navigate: (path) => router.push(path),
+    read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "" }),
+  });
+  pageContext.current.navigate = (path) => router.push(path);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thread, setThread] = useState<{ id: string; title: string } | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
@@ -52,11 +60,14 @@ export function useAssistant() {
           (frame) => {
             if (frame.t === "started" && active.current) active.current.run = frame.run;
             apply(bot, frame);
-            // No tool runs in this browser yet: say so at once rather than leave the run waiting for an answer.
+            // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
             if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && active.current?.run) {
-              const call = frame.effect.call.id;
-              void sendToolResult(active.current.run, call, { ok: false, message: "This browser has no such tool." }).catch(() => undefined);
-              apply(bot, { t: "answered", call });
+              const run = active.current.run;
+              const call = frame.effect.call;
+              void answerCall(call, pageContext.current)
+                .then((result) => sendToolResult(run, call.id, result))
+                .catch(() => undefined)
+                .finally(() => apply(bot, { t: "answered", call: call.id }));
             }
           },
           controller.signal,

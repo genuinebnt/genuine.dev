@@ -1,0 +1,54 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "ui",
+  "version": 1,
+  "description": "Look at the page the owner has open and take them to another admin page; the browser runs these, never the server",
+  "tools": [
+    {
+      "name": "ui.snapshot",
+      "title": "Look at the open page",
+      "description": "What the owner has open right now: the page's address and kind, its title and the words they have selected. Read only.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "ui.snapshot"
+      }
+    },
+    {
+      "name": "ui.open_page",
+      "title": "Open an admin page",
+      "description": "Takes the owner to another page of the admin area, such as /admin/library or /admin/settings/workflows. It changes nothing on the site and works only for addresses under /admin.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "An address under /admin, such as /admin/library"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "ui.open_page"
+      }
+    }
+  ]
+}

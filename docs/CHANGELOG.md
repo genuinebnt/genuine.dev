@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Client action registry and the `ui` tools (agent runtime, §31)
+- The browser now answers the assistant's client tools from one registry (`lib/agent/clientActions.ts`): `ui.snapshot` (page address and kind, title, selection) and `ui.open_page` (only addresses under /admin). Nothing above T2 can be registered; a test enumerates the registry. `useAssistant` calls it instead of answering "no such tool".
+- New built-in contract `domains/ui/domain.json` with those two tools (T0, read, owner only), added to the assistant's packs and system prompt. `GET /api/admin/agent/packs` gives each tool's `client_action`, which is how the browser maps the tool a frame names to its action.
+- Fix: an agent could not use a tool declared by another contract (`HostBindings.other_tools` was never filled). The host now fills it from every contract, so extra contracts' tools can be listed by the assistant's packs.
+
 ## 2026-12-21 — Select anything S11: the proactive chip (AGENT-PLAN §64.2)
 - `ProactiveChip` (class `ed-pchip`, board `ea-pchip`) under a text selection that has paused for 2 s: the likeliest action (Shorten? or Expand?) as a button, "Never suggest this", and a close. At most one chip per selection, desktop only, waits while a bar menu is open; clicking runs the strip's own rewrite as a W1 diff, so nothing is applied without Accept.
 - `useProactiveChip` reads the setting and the never list when the pause ends, so Settings changes need no reload. The pure policy (`lib/editor/proactiveChip.ts`) was already on master.

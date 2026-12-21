@@ -774,7 +774,7 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 (`components/editor/…`, the explorer, references, reader controls, presets), schema export script, backend `ui.*` tool shims in
 `infra/agent/tools/ui.rs`, policy tiers in `crates/agent`.
 
-- [ ] P1 Registry, `dispatchAction`, tier gate, `ui.snapshot`, schema export, backend `ui.*` tool shims
+- [ ] P1 Registry, `dispatchAction`, tier gate, `ui.snapshot`, schema export, backend `ui.*` tool shims (partial 2026-12-21: registry, tier gate, `ui.snapshot`, `ui.open_page` and the `ui` contract built; schema export and the editor actions open)
 - [ ] P1 Move the editor core onto actions: formatting, block insert, move and delete, panels, tabs, find, outline, metadata fields (about 25 actions); retire the `editor-command` and `editor-insert` window events in favour of dispatch
 - [ ] P1 Policy: tiers enforced in code; T3 and Never have no registered agent tool; test that enumerates them
 - [ ] P2 Auto-apply mode: snapshot revision at run start, grouped undo, **Undo run**, drafts only, off by default
@@ -2793,7 +2793,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 | Run storage | port `RunStore` (Postgres adapter, in-memory) | new adapter = a crate |
 | Admission, clock, ledger, skill and prompt sources | ports | host supplies |
 | Transport | wire contract `agent-wire.schema.json` + frames; axum NDJSON adapter | any adapter that speaks the frames |
-| UI actions | `client` binding declares them; the action registry in the browser is not built yet (§33 frontend action layer) | contract + client registry |
+| UI actions | `client` binding declares them; the browser's registry (`lib/agent/clientActions.ts`) runs them, found through the packs route | contract + client registry |
 | Functions in code | `host` binding (Rust) now; sandboxed WASM lane planned (§58 rung 9, owner: admin-only edits) | a `wasm` binding later |
 
 **Performance (B17, `cargo bench -p agent-domain --bench contract`, 2026-12-19, sandbox).** Reading and assembling a 3-tool contract: median 9 µs. A 100-tool contract: median 254 µs (about 4 800 allocations, 600 KB), done once at boot or reload, never per request. After the review fixes and reload fingerprints (2026-12-19): 3 tools 21 µs, 100 tools 690 µs. One call of a data-driven tool through the dispatch port (building the request, one await, wrapping the result): median 586 ns and 14 allocations, about the cost of a coded tool's argument handling. A CI gate with a committed baseline is not set yet (same state as B1).
@@ -2804,7 +2804,7 @@ Owner, 2026-12-19: "adding a new domain should be just adding a JSON contract th
 3. ~~Versioning and migration~~ done (ADR-116): `format` is `agent-domain/<major>.<minor>`; `from_json` checks it before reading any field, so a contract for a newer reader says so instead of failing on an unknown field; every minor of major 1 up to the reader's is read, a new major carries one migration from the one before (none yet).
 4. ~~Hot reload~~ done (ADR-117): `Domain::diff(&live)` lists tools, agents, skills, prompts and connectors added, removed or changed (a tool changes when its declaration or who really got it changes) and whether settings changed; `check_replaces` refuses another domain or a version that does not go up; `DomainHandle` holds the live domain in an `ArcSwap` (lock-free reads, compare-and-swap reload) and a run keeps the `Arc<Domain>` it began with.
 5. ~~Quotas~~ done (ADR-117): `runs.quota` per audience (runs, tokens and cost per day, tool calls per minute), validated against the host's own ceiling in `AudienceCaps.quota` (lower only), read as `Domain::quota_for(audience)`. Counting is done (ADR-169): `infra/agent/quota.rs` counts runs, tokens, cost and tool calls over a rolling day and minute, the start routes refuse a spent day and `HostAdmission` checks it before each model call; the host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute.
-6. **Missing parts.** `wasm` binding (§58 rung 9), `trigger` and `workflow` (§45), the client action registry for `client` tools, the connector and MCP clients themselves. `max_response_bytes`, `per_minute` and `max_concurrent` are data only until the connector client applies them.
+6. **Missing parts.** `wasm` binding (§58 rung 9), `trigger` and `workflow` (§45), the client action registry for `client` tools (started 2026-12-21: registry and `ui` tools built, editor actions open), the connector and MCP clients themselves. `max_response_bytes`, `per_minute` and `max_concurrent` are data only until the connector client applies them.
 7. **Small.** ~~A `host` binding's text ignored~~ done: a `host` tool inherits description and schema, and a differing one is refused. ~~`memory.propose` with no `memory.read` scope passes but has nowhere to go~~ done: an agent that may propose and reads no scope is refused at load. One `Dispatch` port answers host, web API and MCP targets; split it when a second host appears.
 
 **Checklist.**

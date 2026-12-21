@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use agent_connect::Condition;
-use agent_domain::{ConnectorKind, Loaded, Quota};
+use agent_domain::{Binding, ConnectorKind, Loaded, Quota};
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
@@ -40,6 +40,9 @@ pub struct ToolRow {
     pub effect: agent_core::EffectClass,
     pub audiences: Vec<String>,
     pub requires_owner: bool,
+    /// For a tool the browser runs: the action in the browser's registry. The run's frame names only the tool, so the browser
+    /// finds the action here.
+    pub client_action: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -119,6 +122,10 @@ pub fn build(
                     effect: tool.effect,
                     audiences: tool.audiences.clone(),
                     requires_owner: tool.requires_owner,
+                    client_action: match &tool.bind {
+                        Binding::Client { action } => Some(action.clone()),
+                        _ => None,
+                    },
                 })
                 .collect(),
             memory_scopes: contract

@@ -38,7 +38,7 @@ use super::{memory_pack, site_pack};
 use crate::error::AppError;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 25] = [
+const BUILT_IN: [&str; 26] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -63,6 +63,7 @@ const BUILT_IN: [&str; 25] = [
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
+    include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -412,6 +413,21 @@ fn read_folder(dir: &Path, refused: &mut Vec<(String, String)>) -> Vec<(String, 
     found
 }
 
+/// Every tool the contracts declare and the audiences it names, so an agent in one contract can list a pack another contract
+/// declares. Without this the host would hand an agent only the tools its own contract holds and the tools coded in Rust.
+fn declared_tools(contracts: &[Loaded]) -> BTreeMap<String, BTreeSet<String>> {
+    contracts
+        .iter()
+        .flat_map(|loaded| &loaded.contract.tools)
+        .map(|tool| {
+            (
+                tool.name.to_string(),
+                tool.audiences.iter().cloned().collect(),
+            )
+        })
+        .collect()
+}
+
 /// Checks the contracts against what this app allows and builds what `audience`'s assistant runs with. A problem comes back
 /// as the text of what is wrong.
 fn build(
@@ -423,8 +439,9 @@ fn build(
     agent: Option<&str>,
     settings_without_card: bool,
 ) -> Result<Roster, String> {
-    let host = host_bindings(pool, port, shared, settings_without_card)
+    let mut host = host_bindings(pool, port, shared, settings_without_card)
         .map_err(|error| error.to_string())?;
+    host.other_tools = declared_tools(contracts);
     let domains: Vec<Domain> = contracts
         .iter()
         .map(|loaded| loaded.assemble(&host))
@@ -802,7 +819,9 @@ mod tests {
                 "site.list_recent",
                 "site.search",
                 "tags.merge",
-                "tags.remove"
+                "tags.remove",
+                "ui.open_page",
+                "ui.snapshot"
             ]
         );
         let mut guest_tools = allowed(&guest);
@@ -818,7 +837,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 58);
+        assert_eq!(registered(&admin).len(), 60);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
