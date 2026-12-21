@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Fragment } from "react";
 import type { PostItem } from "../../lib/api";
 import { featuredRow, newestFirst, topicCounts, type LeadStats } from "../../lib/home";
@@ -11,9 +12,8 @@ import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
-import { MostRead } from "./MostRead";
+import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
-import { SectionHead } from "./SectionHead";
 import { SeriesCards } from "./SeriesCards";
 import { TopicCards } from "./TopicCards";
 import { lookOf, topicLooks } from "./topics";
@@ -81,11 +81,17 @@ export function HomePage({
       </>
     ),
     latest: <LatestPosts posts={posts} topics={counts} looks={looks} now={now} defaultView={latestView(layout)} />,
-    "most-read": <MostRead popular={popular} posts={posts} looks={looks} postCount={posts.length} now={now} />,
+    "most-read": <MostReadMonth popular={popular} />,
     series:
       series.length > 0 ? (
-        <section className="hm-sec hm-series">
-          <SectionHead title="Series" href="/series" link={`All ${series.length} →`} />
+        <section className="k-sec wide">
+          <div className="k-sech">
+            <span className="t">Series</span>
+            <span className="rule" />
+            <Link className="c" href="/series">
+              all {series.length} →
+            </Link>
+          </div>
           <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
         </section>
       ) : null,

@@ -142,6 +142,21 @@ function sortPosts(posts: PostItem[], sort: PostSort): PostItem[] {
   }
 }
 
+/**
+ * A series card's caption: each part's label in reading order, then the planned parts
+ * marked "(soon)" — "queue → reclaim → ordering → (soon) A Treiber stack". A part without
+ * a label is named by its number.
+ */
+export function seriesCaption(series: {
+  parts: { part: number; label: string | null }[];
+  planned_parts: string[];
+}): string {
+  return [
+    ...series.parts.map((p) => p.label ?? `part ${p.part}`),
+    ...series.planned_parts.map((title) => `(soon) ${title}`),
+  ].join(" → ");
+}
+
 /** "Oct 29": the date as the Home cards print it. */
 export function shortDate(date: string | null): string {
   if (!date) return "";
@@ -155,18 +170,6 @@ export function plural(n: number, noun: string): string {
 
 /** The lead story's reader response, shown under it. */
 export type LeadStats = { likes: number; comments: number };
-
-/** "612" / "1.9k": a view count as the Most read rows print it. */
-export function compactCount(count: number): string {
-  if (count < 1000) return String(count);
-  const thousands = count / 1000;
-  return `${thousands >= 10 ? Math.round(thousands) : Math.round(thousands * 10) / 10}k`;
-}
-
-/** "January": the month Home's "Most read" heading names. */
-export function monthName(date: Date): string {
-  return date.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
-}
 
 const NEW_POST_DAYS = 14;
 

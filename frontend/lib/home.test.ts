@@ -3,10 +3,10 @@ import type { PostItem } from "./api";
 import {
   featuredRow,
   featuredSlots,
-  compactCount,
   filterPosts,
   isNewPost,
   relativeDays,
+  seriesCaption,
   weeklyDensity,
   writingSinceLine,
 } from "./home";
@@ -104,11 +104,16 @@ describe("filterPosts", () => {
   });
 });
 
-describe("compactCount", () => {
-  it("prints small counts whole and thousands with one decimal until ten thousand", () => {
-    expect(compactCount(612)).toBe("612");
-    expect(compactCount(1900)).toBe("1.9k");
-    expect(compactCount(12400)).toBe("12k");
+describe("seriesCaption", () => {
+  it("joins the part labels, numbers an unlabelled part, and marks planned parts", () => {
+    const series = {
+      parts: [
+        { part: 1, label: "queue" },
+        { part: 2, label: null },
+      ],
+      planned_parts: ["stack"],
+    };
+    expect(seriesCaption(series)).toBe("queue → part 2 → (soon) stack");
   });
 });
 

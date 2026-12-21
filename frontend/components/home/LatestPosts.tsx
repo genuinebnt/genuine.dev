@@ -10,7 +10,6 @@ import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { PostCover } from "../cover/PostCover";
-import { SectionHead } from "./SectionHead";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -82,8 +81,14 @@ export function LatestPosts({
   const statusOf = (post: PostItem) => postStatus(history[post.slug]?.percent ?? null, isNewPost(post.date, now));
 
   return (
-    <section id="latest" className="hm-latest hm-sec">
-      <SectionHead title="Latest" href="/writing" link={`All ${posts.length} posts →`} />
+    <section id="latest" className="hm-latest k-sec">
+      <div className="k-sech">
+        <span className="t">Latest</span>
+        <span className="rule" />
+        <Link className="c" href="/writing">
+          all {posts.length} posts · archive by year →
+        </Link>
+      </div>
       <div className="k-kbar">
         <label className="srch">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -233,6 +238,11 @@ export function LatestPosts({
           })}
         </div>
       )}
+      <div className="hm-more">
+        <Link className="k-btn" href="/writing">
+          Show all {posts.length} posts <span className="kb">→</span>
+        </Link>
+      </div>
     </section>
   );
 }
