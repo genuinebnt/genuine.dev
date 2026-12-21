@@ -149,11 +149,9 @@ async fn another_runs_handle_finds_nothing() {
     let stub = stub_of(&store, long_text(), 2_048).await;
     let handle = stub["artifact"].as_str().expect("handle");
     let reader = ReadArtifact::new(store.clone()).expect("reader");
-    let error = reader
-        .call(context(2), json!({ "handle": handle }))
-        .await
-        .err()
-        .expect("refused");
+    let Err(error) = reader.call(context(2), json!({ "handle": handle })).await else {
+        panic!("another run's handle must be refused");
+    };
     assert_eq!(error.class, ToolErrorClass::InvalidInput);
 }
 

@@ -1164,7 +1164,10 @@ mod tests {
             names
         };
         assert_eq!(registered(&admin).len(), 72);
-        assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
+        assert_eq!(
+            registered(&guest),
+            ["artifacts.read", "site.list_recent", "site.search"]
+        );
     }
 
     #[test]
