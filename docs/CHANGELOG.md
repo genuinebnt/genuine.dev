@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Status label pill (board 42, M456) and no header counter at zero (owner "change")
+- `StatusLabel` (`.k-status`) is the tinted pill with a dot from board 42 section 8, in the state colour (`--sc`), in the Library table, series, Home and the jobs tray alike; Live's dot breathes on `--dur-pulse` (new token) and is still under Reduce motion. The per-page overrides of its size and the Home cards' topic-colour override are deleted.
+- The header counters ("scheduled", "drafts", "new this week") are not drawn at zero.
+
 ## 2026-12-21 — List density and the admin home per device: Settings → On this device (board 29 M291, M295)
 - Comfortable or Compact rows, one choice for readers (in Aa, and on the Articles page, which no longer keeps its own copy in the address) and one for the admin pages. Both are kept in this browser (`comfortPrefs`) and written as `data-density` and `data-admin-density` on `<html>` before first paint; `styles/_density.scss` names the lists each audience sees.
 - The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.

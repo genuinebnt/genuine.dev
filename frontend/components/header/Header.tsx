@@ -268,7 +268,7 @@ export default function Header() {
           };
         });
 
-  const chips: Chip[] = admin
+  const counted: Chip[] = admin
     ? adminCounts
       ? [
           { label: "scheduled", value: String(adminCounts.scheduled), color: "var(--vio)" },
@@ -280,6 +280,8 @@ export default function Header() {
           { label: "new this week", value: String(summary.new_this_week), color: "var(--acc)" },
         ]
       : [];
+  // A counter at zero says nothing, so it is not drawn.
+  const chips = counted.filter((chip) => chip.value !== "0");
 
   // A phone reads a page without the areas in the way: the reading bar replaces tier one, and the
   // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.

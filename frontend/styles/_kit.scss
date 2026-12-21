@@ -736,17 +736,24 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 }
 @keyframes ins-fold { from { opacity: 0; scale: 0.98; } }
 
-// Status label (M111; boards 11 and 12): mono capitals in the state colour, one style for posts, series, Library and jobs.
+// Status label (M111, M456; boards 11, 12 and 42): a tinted pill with a dot in the state colour, one style for posts, series, Library and jobs.
+// Live breathes slowly; Reduce motion stills it.
 .k-status {
-  font: 800 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
-  font-variant-numeric: tabular-nums; color: var(--dim);
-  &[data-tone="good"] { color: var(--grn); }
-  &[data-tone="active"] { color: var(--vio); }
-  &[data-tone="fresh"] { color: var(--fnc); }
-  &[data-tone="accent"] { color: var(--acc); }
-  &[data-tone="warn"] { color: var(--warn); }
-  &[data-tone="bad"] { color: var(--bad); }
+  --sc: var(--dim);
+  display: inline-flex; align-items: center; justify-self: start; gap: 7px; padding-block: 4px; padding-inline: 10px 12px; border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--sc) 38%, var(--line2)); background: color-mix(in oklab, var(--sc) 12%, transparent);
+  font: 700 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sc);
+  &::before { content: ""; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--sc); }
+  &[data-kind="live"]::before { animation: k-status-pulse var(--dur-pulse) ease-in-out infinite; }
+  &[data-tone="good"] { --sc: var(--grn); }
+  &[data-tone="active"] { --sc: var(--vio); }
+  &[data-tone="fresh"] { --sc: var(--fnc); }
+  &[data-tone="accent"] { --sc: var(--acc); }
+  &[data-tone="warn"] { --sc: var(--warn); }
+  &[data-tone="bad"] { --sc: var(--bad); }
 }
+@keyframes k-status-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--sc) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .k-status[data-kind="live"]::before { animation: none; } }
 
 // Rank number (M259, M260; board 1): only on lists that are a ranking, in the topic colour.
 .k-rank {

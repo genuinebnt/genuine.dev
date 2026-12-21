@@ -210,6 +210,8 @@ $themes: (
   --dur-fast: calc(120ms * var(--motion-scale));
   --dur: calc(180ms * var(--motion-scale));
   --dur-slow: calc(280ms * var(--motion-scale));
+  // A slow breathing loop (the Live status dot).
+  --dur-pulse: calc(2400ms * var(--motion-scale));
   --stagger: calc(45ms * var(--motion-scale));
   // The one focus ring (M161): accent, 2px, 2px off the control. High contrast mode widens it (_comfort.scss).
   --focus-w: 2px;
