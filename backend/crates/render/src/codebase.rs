@@ -170,7 +170,7 @@ impl MarkdownRenderer {
             concat!(
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"<span class="cp-pwhere" data-cp-pwhere></span>{run_button}{find}{view}{split}{present}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Leave present mode"><kbd>Esc</kbd> close</button></div>"#,
+                r#"{run_button}{expand}{find}{view}{split}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
                 r#"<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
                 r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
@@ -192,7 +192,7 @@ impl MarkdownRenderer {
             find = FIND_BUTTON,
             view = VIEW_BUTTON,
             split = SPLIT_BUTTON,
-            present = PRESENT_BUTTON,
+            expand = EXPAND_BUTTON,
             copy_all = COPY_ALL_BUTTON,
             zip = ZIP_BUTTON,
             tree = tree,
@@ -212,7 +212,7 @@ const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="
 const FIND_BUTTON: &str = r#"<button class="cp-x cp-find" type="button" data-tip="Find in project (⌘⇧F)" aria-label="Find in project" aria-keyshortcuts="Control+Shift+F Meta+Shift+F"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg></button>"#;
 const VIEW_BUTTON: &str = r#"<button class="cp-x cp-view" type="button" data-tip="View options" aria-label="View options" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h9"/></svg></button>"#;
 const SPLIT_BUTTON: &str = r#"<button class="cp-x cp-split" type="button" data-tip="Side by side" aria-label="Show two files side by side" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>"#;
-const PRESENT_BUTTON: &str = r#"<button class="cp-x cp-present" type="button" data-tip="Present" aria-label="Present" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>"#;
+const EXPAND_BUTTON: &str = r#"<button class="cp-x cp-expand" type="button" data-tip="Expand" aria-label="Expand project" aria-haspopup="dialog" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
@@ -855,6 +855,19 @@ mod tests {
         );
         assert!(
             html.contains(r#"<span class="xc" aria-hidden="true"></span><span class="fi dir" aria-hidden="true"></span><span class="t">src</span>"#),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn expand_button_follows_run_and_the_step_list_carries_every_narration() {
+        let html = render(PROJECT).html;
+        let run = html.find("cp-run").expect("run button");
+        let expand = html.find("cp-expand").expect("expand button");
+        let find = html.find("cp-find").expect("find button");
+        assert!(run < expand && expand < find, "{html}");
+        assert!(
+            html.contains(r#"<li data-step="0""#) && html.contains(r#"<li data-step="1""#),
             "{html}"
         );
     }

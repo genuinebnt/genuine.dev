@@ -35,8 +35,8 @@ export interface ReaderState {
   readonly selection: { readonly file: string; readonly from: number; readonly to: number; readonly anchor: number } | null;
   /** A second file shown beside the active one, or `null`. */
   readonly split: string | null;
-  /** The block fills the window. */
-  readonly present: boolean;
+  /** The block is open as the full-size popup. */
+  readonly expanded: boolean;
   /** The typeahead or the project search over the code, or `null`. */
   readonly overlay: "quickOpen" | "find" | null;
   /** Files opened lately, newest first. */
@@ -69,7 +69,7 @@ export type ReaderAction =
   | { type: "setView"; patch: Partial<ViewOptions> }
   | { type: "toggleSplit" }
   | { type: "openToSide"; path: string }
-  | { type: "setPresent"; on: boolean };
+  | { type: "setExpanded"; on: boolean };
 
 /** How many recently opened files quick open remembers. */
 const RECENT_LIMIT = 8;
@@ -102,7 +102,7 @@ export function initialState(input: {
     folded: {},
     selection: null,
     split: null,
-    present: false,
+    expanded: false,
     overlay: null,
     recent: input.active ? [input.active] : [],
   };
@@ -211,8 +211,7 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     case "openQuickOpen":
       return { ...state, overlay: "quickOpen", sheet: false };
     case "openFind":
-      // The present view has no file list for the results to replace.
-      return state.present ? state : { ...state, overlay: "find", sheet: false };
+      return { ...state, overlay: "find", sheet: false };
     case "closeOverlay":
       return state.overlay === null ? state : { ...state, overlay: null };
     case "selectLine": {
@@ -255,8 +254,8 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
       if (!state.files.includes(action.path) || action.path === state.active) return state;
       return { ...state, split: action.path, open: state.open.includes(action.path) ? state.open : [...state.open, action.path] };
     }
-    case "setPresent":
-      return state.present === action.on ? state : { ...state, present: action.on, overlay: null, sheet: false };
+    case "setExpanded":
+      return state.expanded === action.on ? state : { ...state, expanded: action.on, overlay: null, sheet: false };
   }
 }
 
