@@ -12,6 +12,7 @@ import { AI_ACTIONS, type AiAction } from "./FormatStrip";
 import { askAboutSelection } from "./askAbout";
 import { requestEdit, requestRewrite } from "./aiTasks";
 import { captionImage, fixDirectiveArguments, runnerErrorAt, setVariant, sortTable, tableColumns } from "./blockAssist";
+import { errorDigest } from "../../lib/runnerReport";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
@@ -128,7 +129,7 @@ export function TouchAsk({
   };
   // Opening the error view fills it with what the runner reported for this block, so the fix is one tap away.
   const openError = () => {
-    setQuestion(runnerErrorAt(session, from)?.trim().split("\n").slice(-4).join("\n") ?? "");
+    setQuestion(errorDigest(runnerErrorAt(session, from) ?? ""));
     setView("error");
   };
   // The page keeps the selection while a control is pressed; focus leaving the text would clear it on a phone.
