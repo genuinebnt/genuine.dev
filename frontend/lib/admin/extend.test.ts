@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { issueUrl, rungStates, testsFromText } from "./extend";
+import { issueUrl, parseTools, rungStates, testsFromText, vetBody } from "./extend";
 import type { Catalogue } from "./packs";
 import type { WorkflowList } from "./workflows";
 
@@ -53,5 +53,32 @@ describe("issueUrl", () => {
 describe("testsFromText", () => {
   it("makes one scenario per non-empty line", () => {
     expect(testsFromText("  a \n\n b\n")).toEqual(["a", "b"]);
+  });
+});
+
+describe("vetBody", () => {
+  const base = { name: "pdf-tools", source: "https://github.com/a/b", licence: "MIT" };
+
+  it("sends a skill as its text", () => {
+    expect(vetBody({ ...base, kind: "skill", text: "# Skill" })).toEqual({ ...base, kind: "skill", text: "# Skill" });
+  });
+
+  it("turns a tools/list answer into tools and fills a missing schema", () => {
+    const body = vetBody({ ...base, kind: "server", text: JSON.stringify({ tools: [{ name: "read_page" }] }) });
+    expect(body).toEqual({ ...base, kind: "server", tools: [{ name: "read_page", description: "", inputSchema: {} }] });
+  });
+
+  it("says what is missing instead of sending", () => {
+    expect(vetBody({ ...base, name: " ", kind: "skill", text: "x" })).toBe("Name it first.");
+    expect(vetBody({ ...base, kind: "skill", text: "" })).toBe("Paste the skill's text.");
+    expect(vetBody({ ...base, kind: "server", text: "{nope" })).toMatch(/not JSON/);
+  });
+});
+
+describe("parseTools", () => {
+  it("accepts a bare array and refuses an empty list or an unnamed tool", () => {
+    expect(parseTools('[{"name":"a"}]')).toHaveLength(1);
+    expect(parseTools('{"tools":[]}')).toMatch(/No tools/);
+    expect(parseTools('{"tools":[{"description":"x"}]}')).toBe("Every tool needs a name.");
   });
 });
