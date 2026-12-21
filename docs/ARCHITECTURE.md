@@ -180,6 +180,7 @@ erDiagram
     documents ||--o{ agent_staged_edits : "an edit the assistant left for the editor to show on a post that is live; no foreign key, it is looked up by slug and forgotten after 14 days (ADR-202, migration 0105)"
     documents ||--o{ agent_proposals : "a change a routine or an outside client left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
+    mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"
     agent_workflow_slots ||--o| agent_workflow_timers : "a run asleep in a wait step: wake time and its whole position as JSON (ADR-208, migration 0109)"
     agent_workflow_slots ||--o{ agent_workflow_step_runs : "what each step of the run did: answer, cost, outcome; a dry run replays them (ADR-208)"
     agent_workflows ||--o| agent_workflow_tokens : "an inbound trigger's token: only its SHA-256 is kept (ADR 2026-12-21-workflow-switches-and-inbound)"
