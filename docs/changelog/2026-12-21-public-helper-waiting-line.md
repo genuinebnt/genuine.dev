@@ -1,0 +1,3 @@
+## Visitors wait in line for the helper instead of being turned away
+- When all six guest slots are busy, a visitor's question now waits up to 15 seconds in a first-come, first-served line of at most eight, and starts when a slot frees. Past the line, or past 15 seconds, they get the same "the helper is busy, try again in a minute" as before. Why: a short burst (a link shared) no longer turns most people away while a slot is seconds from free.
+- `Hub::with_waiting_room` and `Hub::when_room` in `agent-runtime`; only the guest hub has a waiting room. The owner's hub and the routines still refuse at once, so the owner's questions never queue behind visitors.

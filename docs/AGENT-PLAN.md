@@ -65,9 +65,9 @@ reviewed in a PR like code and versioned: a run records which skill versions it 
 
 **Lives in.** `backend/agent/skills/*.md` (include_str! at build), loader in `backend/src/infra/agent/skills.rs`.
 
-- [ ] P1 Loader, `load_skill` tool, skill version recorded on each run — partial, not ticked (2026-12-21: loader and tool are built and tested, the tool is named `skills.load` to keep the `group.name` rule: contracts include skill files (`include.skills`), `agent_runtime::shelf::{SkillShelf, LoadSkill}`, the prompt lists names and one line, `the_owner_is_told_which_skills_exist_and_a_visitor_is_told_of_none`; the version is in the `skills.load` result, so the run log has it, but a field on the run itself is not built)
+- [x] P1 Loader, `load_skill` tool, skill version recorded on each run (2026-12-21: contracts include skill files (`include.skills`); `agent_runtime::shelf::{SkillShelf, LoadSkill}` and the tool `skills.load` (named to keep the `group.name` rule); the prompt lists names and one line; the first load of each skill version in a run is written to `agent_run_skills` by `infra::agent::skill_log::PgSkillLog` (`backend/tests/agent_skill_log.rs`, `agent-runtime/tests/shelf.rs`), trimmed after 30 days)
 - [x] P1 `voice` skill (from `docs/VOICE.md`) and `editor-review` (2026-12-21: `domains/skills/voice.md` and `editor-review.md`, loaded for the owner only; `editor-review` follows the order of the editor's own review in `api/ai/review.rs`; `scripts/check-skills.py` and the roster test)
-- [ ] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic`
+- [x] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic` (2026-12-21: all five are in `backend/src/infra/agent/domains/skills/` and the admin contract, each passes `scripts/check-skills.py`; `cover-animations` says plainly that there is no cover tool yet, so it covers briefing and review only)
 - [x] P3 CI check: every skill has a Verification section and the files it links to exist (2026-12-21: `scripts/check-skills.py`, CI step "Skills": front matter, name matches file, Verification, links read from the repo root, each file listed by exactly one contract; `agent-spec` and `agent-runtime::catalogue` check the same text again at start-up)
 - [ ] P4 Skills per role (designer, researcher) once roles exist
 
@@ -516,7 +516,7 @@ are not ledgered.
 - [x] P1 Concurrency semaphore, bounded stream channel, per-run caps (2026-12-21: the hub caps live runs (4 owner, 6 guests, a 429 over it; `a_full_hub_refuses_a_launch_until_a_run_ends`), a run's inbox is bounded (`INBOX_DEPTH`) and watchers read one shared frame list, so a slow client cannot grow memory; per-run limits are `agent-core::stop`)
   - *2026-12-21 partial, not ticked:* the hub admits by class with per-class caps and a slot kept for the owner, and refuses with a reason and `Retry-After` (429); B12 shows 20 of 20 interactive launches admitted while 32 background launches take one slot (before: 20 of 20 refused with four background runs holding the four slots). The stream is not a bounded channel (a run keeps its frames in a list that each watcher reads at its own place, so a slow client costs no extra memory) and there is no per-run frame cap yet.
 - [ ] P1 Pool reservation and a test that saturated agent work leaves page requests answering
-- [ ] P2 Public helper global cap and queue depth — partial, not ticked (2026-12-21: at most 6 visitor runs are live at once (the guest hub's cap, a 429 over it), plus a burst guard per address, the hourly allowance and the monthly cap; there is no queue, an over-cap request is refused (`a_full_hub_refuses_a_launch_until_a_run_ends`, `agent_guest.rs`))
+- [x] P2 Public helper global cap and queue depth (2026-12-21: the guest hub caps live runs at 6; a launch over the cap now waits in a bounded line (`Hub::with_waiting_room`, depth 8, patience 15 s, first come first served) and is refused with the 429 only when the line is full or the wait runs out; tests `hub_tests::{a_refused_launch_waits_for_room_and_goes_in_when_a_slot_frees, a_launch_that_waits_out_its_patience_is_refused_after_all, a_full_line_refuses_the_next_launch_without_waiting, launches_are_admitted_in_the_order_they_arrived}`; plus the burst guard per address, the hourly allowance and the monthly cap)
 - [ ] P5 Outbound per-domain buckets
 - [ ] P1 Memory check: run a long session under the container limit and record the peak
   - *2026-12-21 partial, not ticked:* B15 records resident memory for 8, 16 and 32 concurrent streaming runs (+4.7, +9.5, +18.8 MB, about 0.59 MB a run with 2,000 frames each) and the hub now holds the frames of live and just-ended runs under a byte budget; no run was held for a long session inside a 256 MB container ([perf/agent-capacity.md](perf/agent-capacity.md)).
@@ -684,7 +684,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Context assembler and compaction (§11)
 - [ ] Memories with approval; style sheet; recall; run search (§5)
 - [ ] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9)
-- [ ] Public helper global cap (§23)
+- [x] Public helper global cap (§23)
 - [ ] Auto-apply mode with run snapshot and Undo run (§31)
 - [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)
 - [ ] Memory pack and `curator` spec; `agent-memory-pgvector`; extraction rehearsal (§33, §36)

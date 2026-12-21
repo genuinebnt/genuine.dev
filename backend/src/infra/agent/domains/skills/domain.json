@@ -29,6 +29,36 @@
         "audiences": [
           "admin"
         ]
+      },
+      {
+        "path": "article-blocks.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
+        "path": "svg-for-articles.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
+        "path": "cover-animations.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
+        "path": "design-critic.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
+        "path": "genuine-design-language.md",
+        "audiences": [
+          "admin"
+        ]
       }
     ]
   }

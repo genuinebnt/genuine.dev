@@ -304,21 +304,25 @@ pub async fn ask(
 
     let run = RunId(Uuid::now_v7());
     run_index::register(&pool, run.0, run_index::Audience::Guest, None, None).await?;
+    // A burst of visitors waits a few seconds in line for a slot instead of being turned away at once.
     let watch = hub
-        .launch(
-            assistant.class,
-            assistant.runtime.clone(),
-            run,
-            assistant.opening(
-                Some(Provenance::Guest),
-                reading.as_deref(),
-                None,
-                &[],
-                &prompt,
-            ),
-            assistant.config.clone(),
-            |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
-        )
+        .when_room(|| {
+            hub.launch(
+                assistant.class,
+                assistant.runtime.clone(),
+                run,
+                assistant.opening(
+                    Some(Provenance::Guest),
+                    reading.as_deref(),
+                    None,
+                    &[],
+                    &prompt,
+                ),
+                assistant.config.clone(),
+                |fault| tracing::error!(error = %fault, "a guest run could not be driven"),
+            )
+        })
+        .await
         .map_err(|error| match error {
             LaunchError::Refused { reason, .. } => super::agent::assistant_busy(
                 reason,
