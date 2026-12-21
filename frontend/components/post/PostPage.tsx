@@ -317,7 +317,7 @@ export function PostPage({
             <FinishMoment slug={doc.slug} minutes={doc.reading_min} />
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
-            <PostSubscribe nextPart={doc.series_next} />
+            <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
             <NextUp doc={doc} series={series} />
           </div>

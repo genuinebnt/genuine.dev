@@ -2,6 +2,7 @@ import { API } from "../api";
 import { getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
+import type { ClaimVerdict } from "../editor/claimVerdicts";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
 import type { HealthAnswer } from "../referenceHealth";
@@ -718,6 +719,10 @@ export const adminSuggestReferences = async (query: string, paragraphs: DraftPar
  */
 export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer[]> =>
   (await authed("/api/admin/references/health", { method: "POST", body: JSON.stringify({ urls }) })).json();
+
+/** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
+export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
+  (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 

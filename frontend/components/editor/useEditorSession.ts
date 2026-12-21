@@ -19,6 +19,7 @@ import {
   uploadImage,
 } from "../../lib/admin/client";
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
+import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { useComposer } from "./useComposer";
@@ -129,6 +130,7 @@ export function useEditorSession(initial: EditDoc) {
   const markdownRef = useRef<string | null>(null);
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
+  const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
   const [chat, setChat] = useState<ChatTurn[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const conversation = useRef<string | null>(null);
@@ -657,9 +659,10 @@ export function useEditorSession(initial: EditDoc) {
               return path ? [{ path, published: doc.status === "published" }] : [];
             }),
             origin: window.location.origin,
+            claimVerdicts,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -707,6 +710,8 @@ export function useEditorSession(initial: EditDoc) {
     markdown,
     docs,
     refreshDocs,
+    claimVerdicts,
+    setClaimVerdicts,
     series,
     topics,
     aiModel,

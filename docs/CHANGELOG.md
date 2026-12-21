@@ -4,6 +4,22 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Newsletter card only when it fits (board 40, M427–M431)
+- New board `docs/redesign/Refresh40-Newsletter-card.dc.html` (desktop and phone, light and dark): who sees the card, when it appears, and the card with the grey "Each email: …" box folded into its paragraph.
+- The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.
+- New `lib/subscribePrompt.ts` (tested): "Not now" hides the card for 30 days instead of for ever; a sign-up, a confirmation link opened in this browser or an "already subscribed" answer hides it for good; the unsubscribe page clears the answer. The old plain `"hidden"` value is ignored, so a reader who tapped Not now before is asked once more after finishing a post.
+- Removed the `.nlp-pv` preview box (M88) and its style; the series line "Next up: …" now sits in the paragraph.
+
+## 2026-12-21 — Board 39: Ask answers with room to open (M417–M426), proposed
+- New board `docs/redesign/Refresh39-Ask-answers.dc.html` (desktop and phone, light and dark): lists every Ask slot, and proposes one rule for all of them, a card that keeps its size (question, two-line preview, Open) with the full answer in the assistant dock, a reader answer drawer, or a phone bottom sheet. Why: the analytics card's answer ran down a 300 px rail. Nothing is built; it waits for the owner's keep or change.
+
+## 2026-12-21 — Check the pages a draft cites (AGENT-PLAN §34 W3, partly)
+- New route `POST /admin/claims/verify` (T0, 40 a minute): takes the draft and one claim id, reads the pages that claim cites (own posts from the database, other sites through the hardened link checker, 1 MiB cap) and answers supported / unsupported / contradicted / cannot tell, with the page's own sentence shown. Never "verified" without that sentence; a paywalled or script-built page is "could not read it" (ADR-191).
+- A `SourceReader` port (`app/ports.rs`; the model is the shared `TextModel` port, metered by `infra/ai/model.rs`) with `app/claim_check.rs`: rules first, then a separate verifier model call only when the rules cannot decide; its quote must appear on the page or the answer is dropped. Tested with fakes (7 tests); no model key exists in the sandbox, so the live model path is untested.
+- `render::claims` claims carry a stable `id`; `plain_text` added. `linkcheck` gained `fetch_readable`; `infra/page_text.rs` turns HTML into readable text.
+- Editor: a "Check claims" card (AI tab) lists claims worst first, checks the cited pages one by one with Stop, and offers "Add the source as a reference" (the claim sentence becomes the reference's cite quote). Checks shows a note for each contradicted or unsupported claim. Board section 8's action row updated.
+- Not built: the per-post claim index and contradiction judge (P4 W5), and all of W4 (run every block of a draft).
+
 ## 2026-12-21 — Title and hook lab, TL;DR and the share preview (lane F, AGENT-PLAN §64.3, W6)
 - Title and hook lab: five titles and five openings from the draft; each length is measured in the browser (`lib/editor/titleLab.ts`), a title over 60 or an opening over 155 characters shows what a result would cut, and the search result for the picked title is drawn. "Use" fills the Title (and the Share title when ticked); the slug follows only while it is empty or still what the old title made, and only on a draft. "Add as the first paragraph" inserts the opening at once (⌘Z undoes it).
 - TL;DR: the post in one line (becomes the summary, held to the 160-character limit) and in three (a callout at the top), written only from the post.
@@ -28,6 +44,10 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
 
 - Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0102 adds `notifications.digest_pending`.
+## 2026-12-21 — Home's lower half back to its original layout (lane A, owner revert)
+- Latest, Most read this month, Series, Topics and the year strip are the original sections again: the `k-sech` section heads with their right-hand links, three plain Most read tiles, the Series stage cards (numbered part boxes, caption, progress line, segment bar) and the "Show all N posts" button under Latest. The new Most read cover cards with rank numbers, the new Series card and the `SectionHead` part are deleted with their styles, tile specs and the `compactCount`/`monthName` helpers; `seriesCaption` is back with its test.
+- Kept: the Settings → Home order and default view, the status label in place of the "✓ read" pill, the container-driven post card on a phone, and the article descriptions on the Topics cards. Series cards use the one status label. Phone keeps the tight 24 px section spacing.
+- Boards 1, 2, 3 and 18 carry a note; Board 3 still governs the /series page cards.
 
 ## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
 - `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.

@@ -40,6 +40,8 @@ export type ClaimKind = "number" | "date" | "version" | "study" | "quote" | "abs
 
 /** A sentence that states something a reader may want a source for, with the addresses it cites. */
 export type ExtractedClaim = {
+  /** A stable name for the claim, kept while the draft changes around it; the server finds the claim again by it. */
+  id: string;
   kind: ClaimKind;
   text: string;
   figures: string[];

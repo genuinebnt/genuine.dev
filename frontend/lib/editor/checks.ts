@@ -12,7 +12,8 @@ import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 import { unlinkedMentions, type Linkable } from "./linkSuggestions";
-import { claimKey, claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
+import { claimsInBlock, isUnsourced, unsourcedNote } from "./claims";
+import { needsNote, verdictLine, type ClaimVerdict } from "./claimVerdicts";
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 
@@ -77,6 +78,8 @@ export type CheckInput = {
   ownPages?: OwnPage[];
   /** Where the editor runs, so an absolute link to this site is read as one of its own pages. */
   origin?: string;
+  /** What checking each claim against its cited page found, by claim id; only the ones that were checked. */
+  claimVerdicts?: Record<string, ClaimVerdict>;
 };
 
 export type DocumentStats = {
@@ -231,9 +234,21 @@ export function runChecks(input: CheckInput): Check[] {
       }
       for (const claim of claimsInBlock(text, input.rendered?.claims ?? [])) {
         if (claims >= MAX_CLAIM_NOTES) break;
-        if (!isUnsourced(claim)) continue;
-        claims += 1;
-        add({ id: `claim-${pos}-${claimKey(claim)}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
+        const verdict = input.claimVerdicts?.[claim.id];
+        if (isUnsourced(claim)) {
+          claims += 1;
+          add({ id: `claim-${pos}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
+        } else if (verdict && needsNote(verdict)) {
+          claims += 1;
+          const differs = verdict.verdict === "contradicted";
+          add({
+            id: `claim-${pos}-${claim.id}`,
+            severity: differs ? "warning" : "note",
+            title: differs ? "The cited page says something different" : "The cited page does not say this",
+            detail: `Block ${block}: “${claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text}” · ${verdictLine(verdict)}`,
+            action: null,
+          });
+        }
       }
       const syntax = brokenSyntaxIn(text);
       if (syntax) add({ id: `syntax-${pos}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
-import { formatMinutes } from "../../lib/topicPage";
+import { seriesCaption } from "../../lib/home";
 import { seriesStage, type PartState, type SeriesStage } from "../../lib/homeProgress";
 import { useReadHistory } from "../../lib/readHistory";
-import { totalReadingMin, type SeriesRecord } from "../../lib/series";
+import type { SeriesRecord } from "../../lib/series";
 import StatusLabel from "../ui/StatusLabel";
 
 const STATUS = {
@@ -13,63 +13,64 @@ const STATUS = {
   complete: { kind: "complete", color: "var(--grn)" },
 } as const;
 
-const BOX: Record<PartState, string> = { read: "bx g", current: "bx c", unread: "bx", planned: "bx d" };
+const BOX: Record<PartState, string> = { read: "bx g", current: "bx f", unread: "bx", planned: "bx d" };
+const SEG: Record<PartState, string> = { read: "y", current: "c", unread: "", planned: "" };
 
-/** Where this reader stands, in the words the card's progress line opens with. */
-function standing(stage: SeriesStage, planned: number): { label: string; dim: boolean } {
-  if (stage.phase === "ahead") return { label: "Not started", dim: true };
-  if (stage.phase === "reading") return { label: `Reading · part ${stage.parts.indexOf("current") + 1}`, dim: false };
-  return { label: planned > 0 ? "Caught up" : "Finished", dim: false };
+function phaseLine(stage: SeriesStage): { cls: string; text: string; end: string } {
+  const of = `${stage.read} of ${stage.total}`;
+  switch (stage.phase) {
+    case "done":
+      return { cls: "k-phase done", text: `Finished · ${of}`, end: "✓" };
+    case "reading":
+      return { cls: "k-phase cur", text: `Reading · ${of}`, end: `${stage.minutesLeft} min` };
+    case "ahead":
+      return { cls: "k-phase ahead", text: `Not started · ${of}`, end: `${stage.minutesLeft} min` };
+  }
 }
 
-/** Series as cards: each part as a named box, then this reader's progress through them (Refresh board 3). */
+/** Series as stage cards: the parts as boxes, and this reader's phase through them. */
 export function SeriesCards({ series }: { series: SeriesRecord[] }) {
   const history = useReadHistory();
   const percentOf = (slug: string) => history[slug]?.percent ?? null;
 
   return (
-    <div className="feat-grid hm-sc-list k-stag">
+    <div className="k-g3 k-stag">
       {series.map((s, i) => {
         const stage = seriesStage(s, percentOf);
+        const phase = phaseLine(stage);
         const status = STATUS[s.status];
-        const planned = s.planned_parts.length;
-        const now = standing(stage, planned);
-        const names = [...s.parts.map((p) => p.label ?? String(p.part)), ...s.planned_parts];
         return (
-          <div key={s.slug} className="k-cell" style={{ "--c": status.color, "--i": i } as CSSProperties}>
-            <Link className="hm-sc" href={`/series/${s.slug}`}>
-              <span className="top">
-                <b>{s.name}</b>
+          <Link key={s.slug} className="k-card k-lift" href={`/series/${s.slug}`} style={{ "--i": i } as CSSProperties}>
+            <div className="top">
+              <span className="ttl">{s.name}</span>
+              <span className="tag" style={{ color: status.color }}>
                 <StatusLabel kind={status.kind} />
               </span>
-              <span className="steps">
+            </div>
+            <div className="dia">
+              <div className="row">
                 {stage.parts.map((state, n) => (
                   <Fragment key={n}>
-                    {n > 0 && <i>→</i>}
-                    <span className={BOX[state]}>
-                      {names[n]}
-                      {state === "planned" && <small>soon</small>}
-                    </span>
+                    {n > 0 && <span className="ar">→</span>}
+                    <span className={BOX[state]}>{n + 1}</span>
                   </Fragment>
                 ))}
-              </span>
-              <p>{s.description}</p>
-              <span className="pg">
-                <span className="l">
-                  <b className={now.dim ? "dim" : undefined}>{now.label}</b>
-                  <span>
-                    {stage.read} of {stage.total}
-                    {planned > 0 && " published"} · {formatMinutes(totalReadingMin(s))}
-                  </span>
-                </span>
-                <span className="segs" style={{ gridTemplateColumns: `repeat(${stage.parts.length}, 1fr)` }}>
-                  {stage.parts.map((state, n) => (
-                    <span key={n} className={state === "read" ? "y" : state === "planned" ? "p" : undefined} />
-                  ))}
-                </span>
-              </span>
-            </Link>
-          </div>
+              </div>
+              <span className="k-cap">{seriesCaption(s)}</span>
+            </div>
+            <p className="body">{s.description}</p>
+            <div>
+              <div className={phase.cls}>
+                {phase.text}
+                <span>{phase.end}</span>
+              </div>
+              <div className="k-segs" style={{ gridTemplateColumns: `repeat(${stage.total}, 1fr)` }}>
+                {stage.parts.slice(0, stage.total).map((state, n) => (
+                  <span key={n} className={SEG[state]} />
+                ))}
+              </div>
+            </div>
+          </Link>
         );
       })}
     </div>
