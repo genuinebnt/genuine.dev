@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Workflows settings screen (agent runtime, board 28)
+- **Settings → Workflows** (`/admin/settings/workflows`, `WorkflowsPanel`, `lib/admin/workflows.ts`): list of saved routines with an on/off switch, Run once now, Edit, Delete, the auto-disabled banner and a run history that opens the thread. The editor takes a name and description, a trigger (manual, schedule with an IANA zone and a live "next five" preview from the preview route, or event), missed-run and overlap choices, agent and notify steps, and per-run and per-month dollar caps; the server's problem list shows after a failed save.
+- The "routine turned itself off" notification now links to the new page (`/admin/settings/workflows`).
+- Not built yet (still unticked in AGENT-PLAN §45): canvas, dry run, runs calendar on the Calendar, starter library.
+
 ## 2026-12-21 — Site health board (admin lane, ADR-184, M354)
 - **M354.** `/admin/health` (Library › Site health): one list of what needs care, each row with its fix button: broken links (Fix), missing alt text (✦ Suggest), series gap (Open), untouched for N months (Review), no cover (Add cover) and no backlinks (Link). A row with one page behind it goes straight to that page; otherwise it opens the pages, each with Ignore. Linked from the Library aside's Site health panel and the Author tools content-health card.
 - Rules are `domain/site_health.rs` (pure, 10 unit tests); `GET /api/admin/site-health` gathers the facts and applies the owner's settings. Severities: error (broken links), warning (alt, series gap, untouched, no cover), info (no backlinks, hidden behind "Show suggestions"). The threshold (3 to 36 months, 12 by default) and the per-page ignores are one `site_health` settings blob: no migration; ignores stay until restored ("Ignored (n)" › Restore). Registered for the assistant: `health.site` read, `PUT /admin/site-health/settings` planned T2.

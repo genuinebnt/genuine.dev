@@ -1865,7 +1865,7 @@ steps: an agent step can still be wrong, which is why its output is a proposal.
 - [ ] P2 Manual and schedule triggers, `agent`, `tool`, `check`, `notify` and `wait` steps, results to the inbox; pause all; background class with yield-on-typing (partial 2026-12-21: manual, schedule and event triggers, `agent` and `notify` steps, results in the conversation list and the tray; `tool`, `check` and `wait` steps, pause all and background class are not built)
 - [ ] P2 Dry run on recorded responses with a cost estimate; version history, diff and rollback
 - [ ] P3 Event, state and idle triggers from `domain_events` and insights; `branch`, `map` and `retry`; failure policy with auto-disable; per-workflow caps (partial 2026-12-21: event trigger from `domain_events` for post published and comment created, failure policy with auto-disable after three, per-run and per-month cost caps; state and idle triggers, `branch`, `map` and `retry` not built)
-- [ ] P3 Workflows page and canvas, runs calendar on the Calendar, Settings → AI → Workflows, `/run` and ⌘K
+- [ ] P3 Workflows page and canvas, runs calendar on the Calendar, Settings → AI → Workflows, `/run` and ⌘K (partial 2026-12-21: Settings → Workflows list and editor built at `/admin/settings/workflows`; canvas, runs calendar, `/run` and ⌘K still open)
 - [ ] P3 `prepare` step for the schedule and publish dialogs (T3, prepare only); test that no workflow can hold an apply, publish, delete or send tool
 - [ ] P3 Starter library: weekly review, after you publish, stale draft nudge, pre-publish gate, comments triage, ops digest
 - [ ] P4 Nightly freshness, series planner, monthly spend report; chained workflows with a depth limit; "draft a workflow from chat"
