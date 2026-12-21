@@ -67,7 +67,7 @@ code changes both go here so the history is complete.
 
 
 ## 2026-12-21 — Edit with AI, the surfaces that had no screen, part 1: tag descriptions and an idea edit form (lane C, AGENT-PLAN §65.3 E1; ADR-190)
-- Tags can have a description (migration 0102 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
+- Tags can have a description (migration 0103 `tag_descriptions`, additive; at most 280 characters; empty means none). Settings → Tags shows it under each tag with Add/Edit, an in-place editor with "Edit with AI" and Save; selected tags can be described in bulk (one call each, "Accept N, save"; a rename in the same run still asks first). A rename or merge keeps the description with the surviving tag.
 - Readers see it as the lede under the Articles list when it is filtered by that tag (`/writing?tag=`); `GET /tags/descriptions` is public, `PUT /admin/tags/description` is the owner's.
 - `EditKind::Tag` now allows `name` and `description` (backend test: the tag fields and limits).
 - The Calendar's ideas lane has an Edit button per idea: an in-place form for title, topic, target date and note with "Edit with AI" on title and note (no backend change; `PUT /admin/ideas/{id}` already existed).
