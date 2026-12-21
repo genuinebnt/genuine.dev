@@ -96,6 +96,9 @@ only exist after a tool runs a model, which the harness does not do).
 | Code tools: error decoder, complexity note, command and regex explainers, types to diagram, version stamp | built, mocked model only |
 | Checks: voice drift, whole-post style pass, "Fix N directives" with missing arguments | built; Checks layout matches the board's rows |
 | Settings > AI "Drift from my voice" switch and the voice sample | built; the sample is stored in the browser |
+| Claims and sources card; Check against my other posts card | built, checked with fakes and in a browser (claims); the second only in component tests, no live model judged |
+| Checks group "Code blocks", line under each tested block, Test all blocks tool | built; checked in a browser against a stand-in runner, not a Docker sandbox; the fix card's Accept flow only in component tests |
+| Inbox chips "contradiction" and "links" (board section 8) | not built: the inbox lists waiting agent tool calls and needs a post-publish producer |
 
 ## Coverage
 

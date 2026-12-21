@@ -157,6 +157,17 @@ describe("runChecks", () => {
     expect(note?.severity).toBe("warning");
   });
 
+  it("notes a sentence another of your posts may disagree with, saying which post and whether anyone decided", () => {
+    const sentence = "The queue handled 70% more writes under load.";
+    const claim = { id: "c1", kind: "number" as const, text: sentence, figures: ["70%"], cited: ["https://example.com/bench"], paragraph: 0, line: 1 };
+    const found = { claim: "c1", mine: sentence, post_slug: "queues", post_title: "Bounded queues", theirs: "The queue handled 40% more writes under load.", mine_quote: null, theirs_quote: null };
+    const run = (standing: "possible" | "contradicts") =>
+      runChecks({ ...base, doc: testDoc([p(text(sentence))]), rendered: { ...base.rendered!, claims: [claim] }, comparisons: [{ ...found, standing }] }).find((check) => check.area === "claims");
+    expect([run("possible")?.severity, run("possible")?.detail]).toEqual(["note", expect.stringContaining("Bounded queues")]);
+    expect(run("contradicts")?.severity).toBe("warning");
+    expect(run("contradicts")?.title).toBe("Another post of yours says something different");
+  });
+
   it("adds one report line for tested code blocks when one fails or flakes, and none when all pass", () => {
     const run = { stdout: "", stderr: "", exit_code: 0, timed_out: false, output_truncated: false, duration_ms: 300 };
     const outcome = (status: "passed" | "failed" | "flaky" | "skipped", block: number) => ({ pos: block * 10, outcome: { block, language: "rust", expected: null, status, reason: null, runs: [run], mismatch: null, message: null } });

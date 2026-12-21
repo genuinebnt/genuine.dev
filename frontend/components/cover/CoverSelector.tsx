@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { COVER_FAMILIES, COVER_LIBRARY, FAMILY_LABELS, groupsOf, type CoverVariant } from "../../lib/cover/library";
-import { COVER_INSTRUCTION, COVER_OPTIONS, coverPromptText, parseCoverAnswer } from "../../lib/cover/ai";
+import { COVER_INSTRUCTION, COVER_OPTIONS, coverBriefText, coverPromptText, parseCoverAnswer } from "../../lib/cover/ai";
+import { fieldProps } from "../../lib/fieldKinds";
 import { hashText, type CoverSpec } from "../../lib/cover/spec";
 import { readMarkdown, suggestCovers, type CoverContext } from "../../lib/cover/suggest";
 import { topicColor } from "../../lib/topic";
@@ -72,6 +73,8 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   const [group, setGroup] = useState(ALL);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [busy, setBusy] = useState(false);
+  // What the author wants the picture to be about; only text for the model, never saved with the post.
+  const [brief, setBrief] = useState("");
 
   const topic = topics.find((entry) => entry.key === fields.topic);
   const color = topicColor(fields.topic);
@@ -93,7 +96,8 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   const generate = async (avoid?: string) => {
     setBusy(true);
     try {
-      const text = `${coverPromptText(context)}${avoid ? `\n\nAlready proposed: ${avoid}. Prefer a different animation if another is equally apt.` : ""}\n\n${COVER_OPTIONS}`;
+      const asked = coverBriefText(brief);
+      const text = `${coverPromptText(context)}${asked ? `\n\n${asked}` : ""}${avoid ? `\n\nAlready proposed: ${avoid}. Prefer a different animation if another is equally apt.` : ""}\n\n${COVER_OPTIONS}`;
       const answer = parseCoverAnswer(await ask(COVER_INSTRUCTION, text));
       if (answer) setProposal(answer);
       else aiFailed(new Error("The AI did not return a valid cover animation"));
@@ -144,6 +148,28 @@ export function CoverSelector({ session }: { session: EditorSession }) {
       </div>
 
       {aiModel ? (
+        <>
+        <div className="ea-ins">
+          <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
+          </svg>
+          <input
+            {...fieldProps("chat")}
+            className="ea-in"
+            aria-label="What the cover should show"
+            placeholder="What should it show? For example “something about queues”"
+            maxLength={300}
+            value={brief}
+            onChange={(event) => setBrief(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              if (!busy) void generate(proposal?.spec.motif);
+            }}
+          />
+          <kbd>↵</kbd>
+        </div>
+        <span className="k-help">Optional. Say what the picture should be about; the choice is still made from the catalogue below.</span>
         <div className="cva-ai">
           {proposal ? (
             <>
@@ -160,6 +186,7 @@ export function CoverSelector({ session }: { session: EditorSession }) {
             <button type="button" className="k-btn xs" disabled={busy} onClick={() => void generate()}>{busy ? "Reading the article…" : "✦ Generate from the article"}</button>
           )}
         </div>
+        </>
       ) : (
         <span className="k-help">No AI provider is set up; pick from the suggestions or the catalogue below.</span>
       )}

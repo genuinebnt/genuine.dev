@@ -22,6 +22,8 @@ export type GraphPaint = {
   semantic: [string, string][];
   /** Pages marked with a pulsing halo (the "where to start" picks). */
   halos: Set<string>;
+  /** Pages an insight is about, by the severity colour variable their ring is drawn in (owner only, "Show insights"). */
+  rings: Map<string, string>;
   labelsAll: boolean;
   clusters: boolean;
 };
@@ -368,6 +370,17 @@ export const GraphCanvas = forwardRef<
           ctx.lineWidth = 1.5 * px;
           ctx.beginPath();
           ctx.arc(body.x, body.y, (body.s / 2 + 7) * (0.85 + pulse * 0.65) * px, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = base;
+        }
+        const insightRing = p.rings.get(body.slug);
+        if (insightRing) {
+          // A ring is the point of the switch, so a page that recedes keeps a visible one.
+          ctx.globalAlpha = Math.max(base, 0.7 * arrival);
+          ctx.strokeStyle = colour(insightRing);
+          ctx.lineWidth = 2 * px;
+          ctx.beginPath();
+          ctx.arc(body.x, body.y, (body.s / 2 + 9) * px, 0, Math.PI * 2);
           ctx.stroke();
           ctx.globalAlpha = base;
         }

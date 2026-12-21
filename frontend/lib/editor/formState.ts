@@ -59,6 +59,10 @@ export type EditorFields = {
   level: string;
   /** `metadata.due`: the draft's own deadline as `YYYY-MM-DD`, shown on the Calendar; empty for none. */
   due: string;
+  /** `metadata.postKind`: the kind of post "Start a post" was begun with (tutorial, post-mortem…); empty for none. */
+  postKind: string;
+  /** `metadata.promise`: the one sentence the post promises its reader; empty for none. */
+  promise: string;
   seriesName: string;
   seriesPart: string;
   seriesLabel: string;
@@ -108,6 +112,8 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     readFirst: csv(md.readFirst),
     level: typeof md.level === "string" ? md.level : "",
     due: typeof md.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(md.due) ? md.due : "",
+    postKind: typeof md.postKind === "string" ? md.postKind : "",
+    promise: typeof md.promise === "string" ? md.promise : "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
     seriesLabel: doc.series?.label ?? "",
@@ -154,7 +160,7 @@ export function buildDocMetadata(
     EditorFields,
     | "topic" | "glyph" | "cover" | "wordGoal" | "readFirst" | "level" | "due" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
-    | "coverAlt" | "coverFocus" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
+    | "coverAlt" | "coverFocus" | "postKind" | "promise" | "metaDescription" | "ogImage" | "ogTitle" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
     | "emailSubscribers" | "references"
   >,
@@ -206,6 +212,10 @@ export function buildDocMetadata(
   else delete next.level;
   if (fields.due) next.due = fields.due;
   else delete next.due;
+  if (fields.postKind) next.postKind = fields.postKind;
+  else delete next.postKind;
+  if (fields.promise.trim()) next.promise = fields.promise.trim();
+  else delete next.promise;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
   if (fields.coverFocus) next.coverFocus = fields.coverFocus;

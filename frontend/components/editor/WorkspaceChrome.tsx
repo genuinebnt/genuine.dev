@@ -192,7 +192,7 @@ export function DocBar({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { fields, save, initial, duplicate, unpublish, persist } = session;
+  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost } = session;
   const now = useNow(4000);
   const collection = COLLECTIONS[KIND_COLLECTION[fields.kind] ?? "everything"];
   const status = fields.status;
@@ -218,6 +218,11 @@ export function DocBar({
           {save.kind === "failed" ? `Not saved · ${save.message}` : describeSaveState(save, now)}
         </span>
         <span className="k-vr" />
+        {aiModel && !startOpen && status === "draft" && (
+          <button className="k-btn xs" type="button" onClick={() => startPost.dispatch({ type: "begin" })}>
+            Start a post
+          </button>
+        )}
         {initial.slug && (
           <button className="k-btn xs" type="button" onClick={() => void duplicate()}>
             Duplicate

@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import DrawnCover from "../../components/cover/DrawnCover";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
-import { COVER_INSTRUCTION, COVER_OPTIONS, parseCoverAnswer } from "./ai";
+import { COVER_INSTRUCTION, COVER_OPTIONS, coverBriefText, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
 import { RETIRED_MOTIFS, hashText, parseCoverSpec } from "./spec";
@@ -130,6 +130,19 @@ describe("suggestCovers", () => {
     const read = readMarkdown("# Title\n\n## Parsing\n\n```sql\nselect 1;\n```\n");
     expect(read.headings).toEqual(["Title", "Parsing"]);
     expect(read.codeLanguages).toEqual(["sql"]);
+  });
+});
+
+describe("coverBriefText", () => {
+  it("asks for nothing when the brief is blank", () => {
+    expect(coverBriefText("  \n ")).toBe("");
+  });
+
+  it("keeps the brief to one line and a bounded length", () => {
+    const line = coverBriefText(`something   about\nqueues ${"x".repeat(500)}`);
+    expect(line).toContain("something about queues");
+    expect(line.includes("\n")).toBe(false);
+    expect(line.length).toBeLessThan(420);
   });
 });
 

@@ -272,6 +272,11 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
         .route("/admin/ai/split", post(ai::split_names))
+        .route("/admin/ai/start/facts", post(ai::start_facts))
+        .route("/admin/ai/start/question", post(ai::start_question))
+        .route("/admin/ai/start/outlines", post(ai::start_outlines))
+        .route("/admin/ai/start/section", post(ai::start_section))
+        .route("/admin/ai/start/promise", post(ai::start_promise_check))
         .route("/admin/ai/visual", post(ai::visual_layouts))
         .route("/admin/ai/visual/pass", post(ai::visual_pass))
         .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
@@ -426,6 +431,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/newsletter/digest",
             get(newsletter::get_digest).put(newsletter::put_digest),
         )
+        .route(
+            "/admin/newsletter/digest/note",
+            get(newsletter::get_digest_note).put(newsletter::put_digest_note),
+        )
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
         .route(
@@ -510,9 +519,12 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/references/health", post(references::health))
         .route("/admin/claims/verify", post(claims::verify))
+        .route("/admin/claims/compare", post(claims::compare))
         .route("/admin/code/status", get(code::status))
         .route("/admin/code/test", post(code::test))
         .route("/admin/code/fix", post(code::fix))
+        .route("/admin/code/check", post(code::check_snippet))
+        .route("/admin/code/bench", post(code::bench_snippet))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(

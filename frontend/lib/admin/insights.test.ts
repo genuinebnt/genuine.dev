@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actedText, detectorLabel, factValue, markedSteps, updatedAgo, type AgentInsight } from "./insights";
+import { actedText, bannerFor, detectorLabel, factValue, insightsQuery, markedSteps, ringsOf, updatedAgo, type AgentInsight } from "./insights";
 
 describe("insight display helpers", () => {
   it("labels a known detector and spells out an unknown one", () => {
@@ -28,5 +28,26 @@ describe("insight display helpers", () => {
     const named = (kind: string, id: string) => ({ subject: { kind, id } }) as AgentInsight;
     const days = ["2026-12-16T00:00:00Z", "2026-12-17T00:00:00Z", "2026-12-18T00:00:00Z"];
     expect(markedSteps([named("day", "2026-12-18"), named("post", "raft"), named("day", "2026-11-01")], days)).toEqual([2]);
+  });
+
+  it("rings every page a finding names, the worst severity winning, and skips findings with no ring fact", () => {
+    const finding = (severity: AgentInsight["severity"], ring: string[] | null) =>
+      ({ severity, facts: ring ? [{ name: "ring", value: ring, source: "" }] : [] }) as unknown as AgentInsight;
+    const rings = ringsOf([finding("note", ["a", "b"]), finding("act", ["b"]), finding("warn", null)]);
+    expect(rings.get("a")).toBe("var(--acc)");
+    expect(rings.get("b")).toBe("var(--bad)");
+    expect(rings.size).toBe(2);
+  });
+
+  it("shows a settings page only the finding about what that page controls", () => {
+    const named = (detector: string) => ({ detector }) as AgentInsight;
+    expect(bannerFor("backup", [named("disk_space"), named("restore_drill")])?.detector).toBe("restore_drill");
+    expect(bannerFor("deploy", [named("backup_age")])).toBeNull();
+    expect(bannerFor("appearance", [named("backup_age")])).toBeNull();
+  });
+
+  it("narrows the list to one subject only when a subject is given", () => {
+    expect(insightsQuery("editor", { kind: "post", id: "raft" })).toBe("surface=editor&subject_kind=post&subject_id=raft");
+    expect(insightsQuery("home")).toBe("surface=home");
   });
 });

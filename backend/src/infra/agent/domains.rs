@@ -26,7 +26,9 @@ use sqlx::PgPool;
 
 use super::admin_ops;
 use super::admin_pack;
+use super::asm_pack::{self, AsmView};
 use super::assistant::Audience;
+use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
 use super::lookup_pack::{self, Lookups};
@@ -44,7 +46,7 @@ use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 28] = [
+const BUILT_IN: [&str; 30] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/docs/domain.json"),
@@ -70,6 +72,8 @@ const BUILT_IN: [&str; 28] = [
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
     include_str!("domains/lookup/domain.json"),
+    include_str!("domains/code/domain.json"),
+    include_str!("domains/asm/domain.json"),
     include_str!("domains/models/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/assistant/domain.json"),
@@ -122,6 +126,8 @@ struct Shared {
     researcher: Arc<LateResearcher>,
     /// The registry lookups, with their answers remembered between runs.
     lookups: Arc<Lookups<RegistryClient>>,
+    /// The assembly views, with the hourly count that keeps them polite to the public service.
+    asm: Arc<AsmView<RegistryClient>>,
     /// How many models the owner lets sit on a panel (1 means no panel); read by `models.panel` at each call.
     swarm: Arc<AtomicUsize>,
     /// Runs the sandboxed `wasm` tools of the owner's contracts (ADR 2026-12-21-wasm-tools). One engine for all of them.
@@ -158,12 +164,18 @@ pub struct AgentDomains {
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
     off: RwLock<BTreeSet<String>>,
+    /// The packs that start switched off (`OFF_BY_DEFAULT`) which the owner has switched on.
+    switched_on: RwLock<BTreeSet<String>>,
     /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
     governor: Arc<Governor>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
 const SWITCHES_KEY: &str = "agent_packs_off";
+/// The `site_settings` key the owner's choices to switch on an `OFF_BY_DEFAULT` pack are kept under.
+const ENABLED_KEY: &str = "agent_packs_on";
+/// Packs that send what they are given to someone else, so they stay off until the owner switches them on.
+const OFF_BY_DEFAULT: [&str; 1] = [asm_pack::PACK];
 
 /// The pack `models.panel` lives in.
 const PANEL_PACK: &str = "models";
@@ -229,6 +241,10 @@ impl AgentDomains {
             lookups: Arc::new(Lookups::new(
                 RegistryClient::new(&crate::config::site_url())
                     .map_err(|error| config_error("lookups", error))?,
+            )),
+            asm: Arc::new(AsmView::new(
+                RegistryClient::new(&crate::config::site_url())
+                    .map_err(|error| config_error("assembly views", error))?,
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
             sandbox: Arc::new(WasmiRuntime::new()),
@@ -309,6 +325,7 @@ impl AgentDomains {
             refused,
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
+            switched_on: RwLock::new(BTreeSet::new()),
             governor,
         })
     }
@@ -370,8 +387,26 @@ impl AgentDomains {
         )
     }
 
-    /// The packs the owner switched off.
+    /// The packs not given to the owner's runs: the ones they switched off, and the ones that start off and they have not
+    /// switched on.
     pub fn switched_off(&self) -> BTreeSet<String> {
+        let on = self
+            .switched_on
+            .read()
+            .map(|on| on.clone())
+            .unwrap_or_else(|poisoned| poisoned.into_inner().clone());
+        let mut off = self.stored_off();
+        off.extend(
+            OFF_BY_DEFAULT
+                .iter()
+                .filter(|name| !on.contains(**name))
+                .map(|name| (*name).to_owned()),
+        );
+        off
+    }
+
+    /// The switches the owner set, without the packs that are off for lack of a choice.
+    fn stored_off(&self) -> BTreeSet<String> {
         self.off
             .read()
             .map(|off| off.clone())
@@ -399,6 +434,24 @@ impl AgentDomains {
         if let Ok(mut off) = self.off.write() {
             *off = valid;
         }
+        let enabled: Option<serde_json::Value> =
+            sqlx::query_scalar("select value from site_settings where key = $1")
+                .bind(ENABLED_KEY)
+                .fetch_optional(pool)
+                .await
+                .unwrap_or_else(|error| {
+                    tracing::warn!(%error, "the saved pack choices could not be read");
+                    None
+                });
+        let names: Vec<String> = enabled
+            .and_then(|value| serde_json::from_value(value).ok())
+            .unwrap_or_default();
+        if let Ok(mut on) = self.switched_on.write() {
+            *on = names
+                .into_iter()
+                .filter(|name| OFF_BY_DEFAULT.contains(&name.as_str()))
+                .collect();
+        }
     }
 
     fn can_switch(&self, name: &str) -> Result<(), SwitchError> {
@@ -417,23 +470,40 @@ impl AgentDomains {
     /// Switches a pack on or off for the owner's assistant and keeps the choice. It applies to the next run.
     pub async fn set_pack(&self, pool: &PgPool, name: &str, on: bool) -> Result<(), SwitchError> {
         self.can_switch(name)?;
-        let mut off = self.switched_off();
-        if on {
-            off.remove(name);
+        let (key, mut names) = if OFF_BY_DEFAULT.contains(&name) {
+            (
+                ENABLED_KEY,
+                self.switched_on
+                    .read()
+                    .map(|on| on.clone())
+                    .unwrap_or_else(|poisoned| poisoned.into_inner().clone()),
+            )
         } else {
-            off.insert(name.to_owned());
+            (SWITCHES_KEY, self.stored_off())
+        };
+        // A pack that starts off is kept as "switched on"; any other as "switched off".
+        let listed = on == OFF_BY_DEFAULT.contains(&name);
+        if listed {
+            names.insert(name.to_owned());
+        } else {
+            names.remove(name);
         }
-        let names: Vec<&String> = off.iter().collect();
+        let kept: Vec<&String> = names.iter().collect();
         sqlx::query(
             "insert into site_settings (key, value) values ($1, $2) \
              on conflict (key) do update set value = excluded.value, updated_at = now()",
         )
-        .bind(SWITCHES_KEY)
-        .bind(serde_json::json!(names))
+        .bind(key)
+        .bind(serde_json::json!(kept))
         .execute(pool)
         .await?;
-        if let Ok(mut live) = self.off.write() {
-            *live = off;
+        let live = if key == ENABLED_KEY {
+            &self.switched_on
+        } else {
+            &self.off
+        };
+        if let Ok(mut live) = live.write() {
+            *live = names;
         }
         Ok(())
     }
@@ -821,6 +891,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
+    let code = code_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let asm = asm_pack::tools(shared.asm.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
@@ -832,6 +904,8 @@ fn host_bindings(
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
         coded(lookup, Tier::T0, &["admin"]),
+        coded(code, Tier::T0, &["admin"]),
+        coded(asm, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
@@ -959,6 +1033,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_assembly_pack_is_given_to_a_run_only_after_the_owner_switches_it_on() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let has_view = |domains: &AgentDomains| {
+            let port = domains.owner_port("token".to_owned());
+            let roster = domains
+                .owner_roster(&lazy_pool(), port, None, false)
+                .expect("the contracts are accepted");
+            allowed(&roster).contains(&asm_pack::VIEW)
+        };
+        assert!(domains.switched_off().contains(asm_pack::PACK));
+        assert!(!has_view(&domains));
+        domains
+            .switched_on
+            .write()
+            .expect("lock")
+            .insert(asm_pack::PACK.to_owned());
+        assert!(!domains.switched_off().contains(asm_pack::PACK));
+        assert!(has_view(&domains));
+    }
+
+    #[tokio::test]
     async fn each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages() {
         let admin = roster(Audience::Admin);
         let guest = roster(Audience::Guest);
@@ -972,6 +1068,8 @@ mod tests {
                 "backup.run",
                 "calendar.move_post",
                 "calendar.set_due",
+                "code.rust_bench",
+                "code.rust_check",
                 "comments.delete",
                 "docs.add_change_note",
                 "docs.delete",
@@ -1052,7 +1150,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 70);
+        assert_eq!(registered(&admin).len(), 72);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 
@@ -1181,6 +1279,9 @@ mod tests {
             secret_names: BTreeSet::new(),
             researcher: Arc::new(LateResearcher::default()),
             lookups: Arc::new(Lookups::new(
+                RegistryClient::new("https://example.org").expect("client"),
+            )),
+            asm: Arc::new(AsmView::new(
                 RegistryClient::new("https://example.org").expect("client"),
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),

@@ -8,7 +8,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::DigestCadence;
+use crate::domain::{DigestCadence, DigestNote};
 
 /// Which colours an email renders in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -227,6 +227,9 @@ pub struct DigestMail {
     /// The subscriber's topic, when they narrowed to one; offered back as "<Topic> posts only".
     #[serde(default)]
     pub topic: Option<String>,
+    /// The owner's note for this issue: a subject in place of the usual one, and lines above the posts.
+    #[serde(default)]
+    pub note: Option<DigestNote>,
 }
 
 fn cadence_label(cadence: DigestCadence) -> &'static str {
@@ -245,7 +248,15 @@ pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> Re
     let palette = Palette::for_scheme(scheme);
     let period = mail.cadence.period();
     let count = plural(mail.items.len(), "new post");
-    let subject = format!("This {period} on {}: {count}", site.name);
+    let note = mail.note.as_ref().filter(|note| !note.is_empty());
+    let subject = note
+        .map(|note| note.subject.as_str())
+        .filter(|subject| !subject.is_empty())
+        .map_or_else(
+            || format!("This {period} on {}: {count}", site.name),
+            str::to_owned,
+        );
+    let intro = note.map_or("", |note| note.intro.as_str());
     let preheader = mail
         .items
         .iter()
@@ -264,6 +275,9 @@ pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> Re
         period_label = escape(&mail.period_label),
     );
     body.push_str(&heading(palette, &format!("{count} this {period}.")));
+    for line in intro.lines().filter(|line| !line.trim().is_empty()) {
+        body.push_str(&paragraph(&escape(line)));
+    }
     for item in &mail.items {
         let kicker = item_kicker(item);
         body.push_str(&format!(
@@ -326,6 +340,9 @@ pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> Re
         cadence_label(mail.cadence),
         mail.period_label
     );
+    if !intro.is_empty() {
+        text.push_str(&format!("\n{intro}\n"));
+    }
     for item in &mail.items {
         text.push_str(&format!("\n{}\n", item_kicker(item)));
         text.push_str(&format!("{}\n", item.title));
@@ -822,6 +839,7 @@ mod tests {
             }],
             most_read: vec![],
             topic: Some("rust".to_owned()),
+            note: None,
         }
     }
 
@@ -858,6 +876,44 @@ mod tests {
         assert!(mail.html.contains("Rust posts only"));
         assert!(mail.html.contains("picked the weekly digest"));
         assert!(!mail.html.contains("Most read this month"));
+    }
+
+    #[test]
+    fn a_digest_note_replaces_the_subject_and_leads_the_body_as_escaped_paragraphs() {
+        let mail = DigestMail {
+            note: Some(DigestNote {
+                subject: "The queue series is done".to_owned(),
+                intro: "Part 3 is out.\n\nRead <it> first.".to_owned(),
+            }),
+            ..digest_mail()
+        };
+        let rendered = digest(&site(), &mail, "tok", Scheme::Auto);
+        assert_eq!(rendered.subject, "The queue series is done");
+        assert!(
+            rendered
+                .html
+                .contains(r#"<p style="margin:12px 0">Part 3 is out.</p>"#)
+        );
+        assert!(rendered.html.contains("Read &lt;it&gt; first."));
+        assert!(rendered.text.contains("Part 3 is out.\n\nRead <it> first."));
+        let note_at = rendered.html.find("Part 3 is out").unwrap();
+        let first_post_at = rendered.html.find("/writing/pin").unwrap();
+        assert!(note_at < first_post_at);
+    }
+
+    #[test]
+    fn a_note_with_only_an_intro_keeps_the_usual_subject() {
+        let mail = DigestMail {
+            note: Some(DigestNote {
+                subject: String::new(),
+                intro: "Hello.".to_owned(),
+            }),
+            ..digest_mail()
+        };
+        assert_eq!(
+            digest(&site(), &mail, "tok", Scheme::Auto).subject,
+            "This week on genuine.dev: 1 new post"
+        );
     }
 
     #[test]

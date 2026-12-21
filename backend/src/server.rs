@@ -65,7 +65,12 @@ pub async fn run() -> Result<(), BoxError> {
         crate::infra::agent::workflows::WorkflowEvents::new(state.pool.clone()),
     );
     crate::infra::events::spawn_trimming(state.pool.clone());
-    crate::infra::insights::run::spawn(state.pool.clone(), state.content_repo.clone());
+    crate::infra::insights::run::spawn(
+        state.pool.clone(),
+        state.content_repo.clone(),
+        state.system_metrics.clone(),
+        state.notifications.clone(),
+    );
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
         state.link_checker.clone(),

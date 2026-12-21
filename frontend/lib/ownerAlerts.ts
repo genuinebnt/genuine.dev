@@ -12,6 +12,7 @@ export type OwnerAlerts = {
   deploy_failed: Channel;
   new_subscriber: Channel;
   errors: Channel;
+  insights: Channel;
   /** Where `email` goes; required once any event is set to it. */
   email: string | null;
 };
@@ -22,6 +23,7 @@ export const DEFAULT_OWNER_ALERTS: OwnerAlerts = {
   deploy_failed: "tray",
   new_subscriber: "tray",
   errors: "tray",
+  insights: "tray",
   email: null,
 };
 
@@ -31,6 +33,7 @@ export const ALERT_EVENTS = [
   { key: "deploy_failed", label: "Deploy failed", help: "A deploy that did not come up." },
   { key: "new_subscriber", label: "New subscriber", help: "A reader confirmed their address for the newsletter." },
   { key: "errors", label: "Error spike", help: "A new kind of error reached the error log." },
+  { key: "insights", label: "Insights", help: "New findings that need a look, grouped into one notification a run. Notes never notify." },
 ] as const satisfies readonly { key: Exclude<keyof OwnerAlerts, "email">; label: string; help: string }[];
 
 /** Whether any event is routed to email or the weekly digest, which is when an address is needed. */

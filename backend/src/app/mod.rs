@@ -2,7 +2,9 @@
 
 pub mod claim_check;
 pub mod code_check;
+pub mod code_tools;
 pub mod content_ordering;
+pub mod contradiction_check;
 pub mod document_detail;
 pub mod document_use_cases;
 pub mod github_mirror;

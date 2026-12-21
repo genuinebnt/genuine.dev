@@ -3,6 +3,7 @@
 import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
+import { EditorInsights } from "./EditorInsights";
 import { toFix, type Check } from "../../lib/editor/checks";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
@@ -22,6 +23,7 @@ import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { SplitCard } from "./SplitCard";
+import { StartPanel } from "./startPost/StartPost";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { EditorSession } from "./useEditorSession";
@@ -32,6 +34,7 @@ const TABS: Record<RightTab, { label: string; name: string }> = {
   checks: { label: "Checks", name: "Checks" },
   ai: { label: "✦ AI", name: "AI" },
   tools: { label: "Tools", name: "Tools" },
+  start: { label: "Start a post", name: "Start a post" },
   outline: { label: "Outline", name: "Outline" },
 };
 
@@ -91,6 +94,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <SmoothFill percent={checks.length ? ready : 100} />
         </i>
       </div>
+      {session.fields.slug && <EditorInsights slug={session.fields.slug} />}
       {mendable > 0 && (
         <div className="k-ai-acts">
           <button type="button" className="go" onClick={() => mendDirectives(session)}>
@@ -219,13 +223,13 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
 }
 
 /** What each right-panel tab is called, and the glyph it shrinks to in a narrow panel and on the closed panel's rail (Refresh30, M311, M313). */
-const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", tools: "⚒", outline: "☰" };
+const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", start: "✎", tools: "⚒", outline: "☰" };
 
 /** The counts the tabs carry: how many checks are open, and how many assistant proposals wait for an answer. */
 export function useTabCounts(session: EditorSession): Record<RightTab, number> {
   const { editor, checks } = session;
   const waiting = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).rewrites.length : 0) }) ?? 0;
-  return { block: 0, document: 0, checks: checks.length, ai: waiting, tools: 0, outline: 0 };
+  return { block: 0, document: 0, checks: checks.length, ai: waiting, start: 0, tools: 0, outline: 0 };
 }
 
 /** The closed (or floating) right panel's rail: the five tabs as icons with their counts; a click opens that tab (Refresh30, M313). */
@@ -237,7 +241,7 @@ export function PanelRail({ session }: { session: EditorSession }) {
   const hidden = isZen(layout) && !floating;
   return (
     <nav className="ed-rail" data-tile="editor-rail" aria-label="Inspector tabs" aria-hidden={hidden}>
-      {rightViews(layout).map((id, index) => {
+      {rightViews(layout, session.startOpen).map((id, index) => {
         const on = layout.rightOpen && layout.right === id;
         const tab = TABS[id];
         return (
@@ -311,7 +315,7 @@ export function RightPanel({
           }
         >
           <div className="ed-pts" role="tablist">
-            {rightViews(layout).map((id, index) => {
+            {rightViews(layout, session.startOpen).map((id, index) => {
               const on = layout.right === id;
               const tab = TABS[id];
               return (
@@ -349,6 +353,7 @@ export function RightPanel({
               </button>
             </div>
           )}
+          {layout.right === "start" && <StartPanel session={session} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
           {layout.right === "outline" && <Outline session={session} />}
         </div>

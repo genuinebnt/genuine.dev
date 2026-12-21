@@ -50,7 +50,7 @@ export default function InsightsSettingsPage() {
                 {check.describes}
                 {check.suggest_off && check.enabled && !kept.has(check.id) && (
                   <span className="set-offer" role="group" aria-label={`${detectorLabel(check.id)} is rarely acted on`}>
-                    {actedText(check)} in 30 days. Switch it off?{" "}
+                    {actedText(check)}{check.dismissed > 0 ? `, ${check.dismissed} dismissed` : ""} in 30 days. Switch it off?{" "}
                     <button type="button" className="set-btn" onClick={() => void toggle(check, false)}>
                       Switch off
                     </button>

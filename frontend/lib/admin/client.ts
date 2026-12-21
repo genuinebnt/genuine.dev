@@ -3,6 +3,7 @@ import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
+import type { CompareReport } from "../editor/contradictions";
 import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
 import type { OwnerGuestbookNote } from "../guestbook";
 import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../referenceLookup";
@@ -429,6 +430,73 @@ export async function adminAiSplitNames(req: AiSplitReq): Promise<{ parts: { tit
   return res.json();
 }
 
+// ── Start a post (AGENT-PLAN §68.1) ──
+
+export interface StartContext {
+  kind: string;
+  promise: string;
+  needs: string[];
+}
+
+export interface StartFactsOut {
+  pieces: { id: string; kinds: string[]; text: string; removed: { kind: string; preview: string }[] }[];
+  facts: { id: string; class: string; text: string; source: string; quote: string; line: number }[];
+  gaps: string[];
+  dropped: number;
+}
+
+/** Scrubs and sorts the material, then finds the facts in it, each with the line it came from. */
+export async function adminStartFacts(req: StartContext & { pieces: { id: string; question?: string; text: string }[] }): Promise<StartFactsOut> {
+  const res = await authed("/api/admin/ai/start/facts", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+/** The next interview question; `done` when the interview has what it needs. */
+export async function adminStartQuestion(req: StartContext & { asked: { question: string; answer: string | null }[] }): Promise<{ question: string | null; done: boolean }> {
+  const res = await authed("/api/admin/ai/start/question", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface StartShape {
+  name: string;
+  sections: { title: string; fact_ids: string[] }[];
+  leaves_out: string;
+}
+
+export async function adminStartOutlines(req: StartContext & { facts: { id: string; text: string }[] }): Promise<{ shapes: StartShape[] }> {
+  const res = await authed("/api/admin/ai/start/outlines", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface StartSectionOut {
+  markdown: string;
+  sources: string[];
+  todos: string[];
+  refused: { text: string; why: string }[];
+}
+
+export async function adminStartSection(req: {
+  kind: string;
+  promise: string;
+  title: string;
+  facts: { id: string; text: string; quote: string; class: string }[];
+  previous: string;
+}): Promise<StartSectionOut> {
+  const res = await authed("/api/admin/ai/start/section", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
+export interface PromiseReview {
+  sections: { anchor: string; verdict: "serving" | "neutral" | "drifting"; quote: string | null; why: string; by: "rule" | "model" }[];
+  missing: string[];
+  ending: { delivers: boolean; why: string } | null;
+}
+
+export async function adminStartPromise(req: { promise: string; sections: { anchor: string; text: string }[] }): Promise<PromiseReview> {
+  const res = await authed("/api/admin/ai/start/promise", { method: "POST", body: JSON.stringify(req) });
+  return res.json();
+}
+
 /** The parts to make drafts of, in order, and the series that holds them. */
 export interface SeriesSplitReq {
   name: string;
@@ -706,6 +774,19 @@ export const adminDigestSettings = async (): Promise<DigestSettings> =>
 export const adminPutDigestSettings = async (settings: Pick<DigestSettings, "enabled" | "cadence">): Promise<DigestSettings> =>
   (await authed("/api/admin/newsletter/digest", { method: "PUT", body: JSON.stringify(settings) })).json();
 
+/** The note on the next digest: a subject that replaces the usual one and a few lines above the posts. Both may be empty. */
+export type DigestNote = {
+  subject: string;
+  intro: string;
+  /** ISO 8601, UTC: when the digest that carried this text went out; null while it is still waiting. */
+  sent_at: string | null;
+};
+
+export const adminDigestNote = async (): Promise<DigestNote> => (await authed("/api/admin/newsletter/digest/note")).json();
+
+export const adminPutDigestNote = async (note: Pick<DigestNote, "subject" | "intro">): Promise<DigestNote> =>
+  (await authed("/api/admin/newsletter/digest/note", { method: "PUT", body: JSON.stringify(note) })).json();
+
 /** The list at a glance: confirmed and unconfirmed addresses, and the last new-post email. */
 export type NewsletterStats = {
   confirmed: number;
@@ -778,6 +859,10 @@ export const adminCheckReferences = async (urls: string[]): Promise<HealthAnswer
 /** Checks one claim of a draft against the page it cites; reads only addresses the draft itself cites. */
 export const adminVerifyClaim = async (document: string, claim: string): Promise<ClaimVerdict> =>
   (await authed("/api/admin/claims/verify", { method: "POST", body: JSON.stringify({ document, claim }) })).json();
+
+/** Puts the draft's claims next to those in your other published posts; reads only the claim index, edits nothing. */
+export const adminCompareClaims = async (document: string, slug: string): Promise<CompareReport> =>
+  (await authed("/api/admin/claims/compare", { method: "POST", body: JSON.stringify({ document, slug }) })).json();
 
 /** Whether the site has a sandbox runner, so "Test all blocks" can work; `reason` says why not. */
 export const adminCodeStatus = async (): Promise<{ available: boolean; reason: string | null }> => (await authed("/api/admin/code/status")).json();

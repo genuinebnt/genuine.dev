@@ -960,6 +960,56 @@ async fn a_rate_limit_before_any_text_is_waited_out_and_tried_again() {
 }
 
 #[tokio::test]
+async fn a_run_that_keeps_needing_retries_stops_retrying_at_its_ceiling_of_model_calls() {
+    // Every step is rate limited once and then answers, so no single step is near its own retry limit; only the run's
+    // total shows the problem. 15 steps use 30 calls, the 16th step's first failure is not tried again.
+    let mut script = Vec::new();
+    for step in 0..15 {
+        script.push(rate_limited());
+        script.push(answer(
+            "",
+            vec![call(&format!("c{step}"), "read_post", json!({ "n": step }))],
+        ));
+    }
+    script.push(rate_limited());
+    script.push(answer("never reached", vec![]));
+    let tools = tools(vec![read_tool("read_post", json!({}))]);
+    let mut config = config(
+        &tools,
+        Limits {
+            max_steps: 40,
+            max_tokens: u64::MAX,
+            ..Limits::default()
+        },
+    );
+    config.detectors.no_progress_steps = 100;
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new(script),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::RateLimited
+        })
+    );
+    assert_eq!(runtime.model.requests().len(), 31);
+}
+
+#[tokio::test]
 async fn a_rate_limit_that_does_not_clear_ends_the_run_after_four_retries() {
     let state = run_with(vec![
         rate_limited(),

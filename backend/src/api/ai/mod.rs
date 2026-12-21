@@ -17,6 +17,7 @@ mod reply;
 mod review;
 mod settings;
 mod split;
+mod start_post;
 mod visual;
 
 pub use analytics::ask as ask_analytics;
@@ -31,6 +32,10 @@ pub use settings::{
     put_settings, reembed_document, reindex,
 };
 pub use split::names as split_names;
+pub use start_post::{
+    facts as start_facts, outlines as start_outlines, promise_check as start_promise_check,
+    question as start_question, section as start_section,
+};
 pub use visual::{layouts as visual_layouts, pass as visual_pass};
 
 use std::time::Duration;

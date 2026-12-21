@@ -13,6 +13,6 @@ pub mod sandbox;
 pub mod service;
 mod utf8;
 
-pub use event::{RunEvent, RunRequest};
+pub use event::{RunEvent, RunRequest, Task};
 pub use language::Language;
 pub use project::{Project, ProjectFile};

@@ -538,3 +538,15 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 500 12px var(--sans); color: var(--bad);
   b { color: var(--fg); }
 }
+
+// The one-line insight at the top of a Settings page (board 38 M): the finding, then the card controls.
+.set-insight {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; border: 1px solid var(--line2); border-inline-start: 3px solid var(--c, var(--acc));
+  border-radius: 10px; background: var(--panel); font: 500 12.5px/18px var(--sans); color: var(--mut);
+  &.warn { --c: var(--warn); }
+  &.act { --c: var(--bad); }
+  i { display: none; }
+  > span { flex: 1 1 18rem; min-inline-size: 0; }
+  b { font-weight: 700; color: var(--fg); }
+  .ins-acts { margin-block-start: 0; }
+}

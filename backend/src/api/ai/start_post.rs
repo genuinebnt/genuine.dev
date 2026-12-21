@@ -1,0 +1,1408 @@
+//! "Start a post" (docs/AGENT-PLAN.md §68.1, N1 N2 N5 N11): the five model calls the flow makes, each one judged by rule before
+//! the editor sees its answer. The rule behind all of them is that a draft sentence traces to something the owner said or
+//! pasted, so the model only ever gets to *propose* and the checks in `domain::start_post` decide what is kept:
+//!
+//! - `facts`: pasted material is scrubbed of secrets first; a fact survives only with a quote that really is in its source
+//!   and numbers that really are in that quote.
+//! - `question`: the next interview question, never one already asked.
+//! - `outlines`: two or three shapes of the same facts, each section naming the facts it will use.
+//! - `section`: one section as sentences that each cite facts. A sentence with no source, or with a number or command that is
+//!   not in its sources, becomes a `TODO: you` note instead; code blocks are copied from the material, not written.
+//! - `promise_check`: a fresh-context review of the sections against the one-sentence promise; notes, never edits.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use axum::Json;
+use axum::extract::State;
+use axum::http::HeaderMap;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+
+use super::visual::Asked;
+use super::{check_ai_rate_limit, check_max_len, load, within_budget};
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::domain::AiFeature;
+use crate::domain::start_post::{self, MaterialKind};
+use crate::infra::ai::{self, Completed};
+use crate::infra::ai_usage::{self, CallKind};
+use crate::infra::ratelimit::RateLimiter;
+
+const MAX_ATTEMPTS: usize = 2;
+const MAX_TOKENS: u32 = 3_000;
+const MAX_PIECE_CHARS: usize = 30_000;
+const MAX_PIECES: usize = 12;
+const MAX_FACTS: usize = 60;
+const MAX_NEEDS: usize = 12;
+/// About how many questions an interview asks before it offers the outline.
+pub const INTERVIEW_QUESTIONS: usize = 10;
+const MIN_SHAPES: usize = 2;
+const MAX_SHAPES: usize = 3;
+const MIN_SECTIONS: usize = 3;
+const MAX_SECTIONS: usize = 8;
+const MAX_TITLE_CHARS: usize = 80;
+const MAX_NOTE_CHARS: usize = 160;
+/// Past this much of a section the promise check reads only its start: enough to see what it is about.
+const SECTION_EXCERPT_CHARS: usize = 600;
+const ENDING_EXCERPT_CHARS: usize = 1_200;
+
+const TRACE_RULE: &str = "One rule overrides everything else: every statement you write must come from the material or answers you are given, \
+in the author's own words where you can. Never add a fact, number, command, name or cause that is not in them. Where the material has \
+nothing for a step, say so as a gap instead of writing something plausible.";
+
+/// The model is asked, its answer is judged, and when it cannot be used it is asked once more with the reason. Generic over
+/// what the judge returns, so all five calls share one loop; separate from the handlers so it is tested with scripted answers.
+async fn rounds<T>(
+    mut messages: Vec<AiMessage>,
+    max_attempts: usize,
+    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
+    judge: impl Fn(&str) -> Result<T, String>,
+) -> Result<(T, Vec<AiUsage>), ApiError> {
+    let mut usage = Vec::new();
+    let mut reason = String::new();
+    for attempt in 1..=max_attempts {
+        let completed: Completed = ask(messages.clone()).await?;
+        usage.push(completed.usage);
+        match judge(&completed.text) {
+            Ok(value) => return Ok((value, usage)),
+            Err(why) => reason = why,
+        }
+        if attempt < max_attempts {
+            messages.push(AiMessage {
+                role: Role::Assistant,
+                content: completed.text,
+            });
+            messages.push(AiMessage {
+                role: Role::User,
+                content: format!(
+                    "That cannot be used: {reason} Answer again with only the JSON object."
+                ),
+            });
+        }
+    }
+    Err(ApiError::AiProvider(format!(
+        "The assistant's answer could not be used: {reason} Ask again."
+    )))
+}
+
+fn json_object<T: for<'de> Deserialize<'de>>(answer: &str) -> Result<T, String> {
+    let (start, end) = (answer.find('{'), answer.rfind('}'));
+    match (start, end) {
+        (Some(start), Some(end)) if start < end => serde_json::from_str(&answer[start..=end])
+            .map_err(|err| format!("the JSON did not fit the shape asked for ({err}).")),
+        _ => Err("that was not a JSON object.".to_owned()),
+    }
+}
+
+/// Everything a handler repeats: limit, admit, load settings, run the judged rounds under the request budget, record the spend.
+async fn ask_judged<T: Send>(
+    pool: &PgPool,
+    limiter: &RateLimiter,
+    headers: &HeaderMap,
+    label: &'static str,
+    system: String,
+    user: String,
+    judge: impl Fn(&str) -> Result<T, String> + Send,
+) -> Result<T, ApiError> {
+    check_ai_rate_limit(
+        limiter,
+        headers,
+        "start-post",
+        40,
+        std::time::Duration::from_secs(60),
+    )?;
+    let settings = Arc::new(load(pool).await?);
+    ai_usage::admit(pool, AiFeature::Rewrite).await?;
+    let first = vec![
+        AiMessage {
+            role: Role::System,
+            content: system,
+        },
+        AiMessage {
+            role: Role::User,
+            content: user,
+        },
+    ];
+    let (value, usage) = within_budget(super::REQUEST_BUDGET, async {
+        rounds(
+            first,
+            MAX_ATTEMPTS,
+            |messages| {
+                let settings = Arc::clone(&settings);
+                Box::pin(async move {
+                    Ok(ai::complete(
+                        &settings,
+                        AiRequest {
+                            messages,
+                            max_tokens: MAX_TOKENS,
+                        },
+                    )
+                    .await?)
+                })
+            },
+            judge,
+        )
+        .await
+    })
+    .await?;
+    for each in &usage {
+        ai_usage::record(pool, CallKind::Feature(AiFeature::Rewrite), label, each).await;
+    }
+    Ok(value)
+}
+
+fn clean_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn check_context(kind: &str, promise: &str, needs: &[String]) -> Result<(), ApiError> {
+    check_max_len("kind", kind, 40)?;
+    check_max_len("promise", promise, 400)?;
+    if needs.len() > MAX_NEEDS
+        || needs
+            .iter()
+            .any(|need| need.chars().count() > MAX_NOTE_CHARS)
+    {
+        return Err(ApiError::BadRequest(
+            "too many things this kind of post needs".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn recipe_lines(kind: &str, promise: &str, needs: &[String]) -> String {
+    let mut out = String::new();
+    if !kind.trim().is_empty() {
+        out.push_str(&format!("Kind of post: {}\n", kind.trim()));
+    }
+    if !promise.trim().is_empty() {
+        out.push_str(&format!(
+            "The post's promise: after it the reader can {}\n",
+            promise.trim()
+        ));
+    }
+    if !needs.is_empty() {
+        out.push_str(&format!("This kind of post needs: {}\n", needs.join("; ")));
+    }
+    out
+}
+
+// ── facts ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct FactsReq {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    promise: String,
+    /// What the kind of post needs, so a gap can be named against it.
+    #[serde(default)]
+    needs: Vec<String>,
+    pieces: Vec<PieceIn>,
+}
+
+#[derive(Deserialize)]
+struct PieceIn {
+    id: String,
+    /// Set for an interview answer: the question it answered.
+    #[serde(default)]
+    question: Option<String>,
+    text: String,
+}
+
+#[derive(Serialize)]
+pub struct PieceOut {
+    id: String,
+    kinds: Vec<&'static str>,
+    /// The material as it will be used from here on, with secrets masked.
+    text: String,
+    removed: Vec<RemovedOut>,
+}
+
+#[derive(Serialize)]
+struct RemovedOut {
+    kind: &'static str,
+    preview: String,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Fact {
+    id: String,
+    /// `log`, `numbers`, `list`, `conversation`, `note` for a paste; `answer` for an interview answer.
+    class: &'static str,
+    text: String,
+    source: String,
+    quote: String,
+    line: usize,
+}
+
+#[derive(Serialize)]
+pub struct FactsOut {
+    pieces: Vec<PieceOut>,
+    facts: Vec<Fact>,
+    gaps: Vec<String>,
+    /// How many proposed facts were thrown away because their quote or numbers were not in the material.
+    dropped: usize,
+}
+
+#[derive(Deserialize)]
+struct RawFacts {
+    #[serde(default)]
+    facts: Vec<RawFact>,
+    #[serde(default)]
+    gaps: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct RawFact {
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    source: String,
+    #[serde(default)]
+    quote: String,
+}
+
+struct Source {
+    id: String,
+    class: &'static str,
+    text: String,
+}
+
+const FACTS_SYSTEM: &str = "You extract the facts from a technical author's raw material so a post can be written from them. Answer with only a JSON \
+object {\"facts\": [{\"text\": ..., \"source\": ..., \"quote\": ...}], \"gaps\": [...]}. Each fact is one plain statement of what the material \
+says. `source` is the id in square brackets of the piece it comes from. `quote` is copied exactly, character for character, from that piece, \
+and is the shortest span that holds the fact. A number, command or name in `text` must be in `quote`. `gaps` lists, in a few words each, what \
+the post needs and the material does not say. Extract at most 40 facts; skip anything you would have to guess.";
+
+/// Sorts and scrubs the material, then extracts facts with the source span of each.
+pub async fn facts(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<FactsReq>,
+) -> Result<Json<FactsOut>, ApiError> {
+    check_context(&req.kind, &req.promise, &req.needs)?;
+    if req.pieces.is_empty() || req.pieces.len() > MAX_PIECES {
+        return Err(ApiError::BadRequest(format!(
+            "give between 1 and {MAX_PIECES} pieces of material"
+        )));
+    }
+    let mut sources = Vec::new();
+    let mut pieces = Vec::new();
+    for piece in &req.pieces {
+        check_max_len("material", &piece.text, MAX_PIECE_CHARS)?;
+        let scrubbed = start_post::scrub_secrets(&piece.text);
+        let kinds: Vec<MaterialKind> = start_post::classify(&scrubbed.text);
+        let class = if piece.question.is_some() {
+            "answer"
+        } else {
+            kinds.first().map_or("note", |kind| kind.label())
+        };
+        sources.push(Source {
+            id: piece.id.clone(),
+            class,
+            text: scrubbed.text.clone(),
+        });
+        pieces.push(PieceOut {
+            id: piece.id.clone(),
+            kinds: kinds.iter().map(|kind| kind.label()).collect(),
+            text: scrubbed.text,
+            removed: scrubbed
+                .removed
+                .into_iter()
+                .map(|removed| RemovedOut {
+                    kind: removed.kind,
+                    preview: removed.preview,
+                })
+                .collect(),
+        });
+    }
+    let user = facts_prompt(&req, &sources);
+    let (found, gaps, dropped) = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: facts",
+        format!("{FACTS_SYSTEM}\n\n{TRACE_RULE}"),
+        user,
+        |answer| judge_facts(answer, &sources),
+    )
+    .await?;
+    Ok(Json(FactsOut {
+        pieces,
+        facts: found,
+        gaps,
+        dropped,
+    }))
+}
+
+fn facts_prompt(req: &FactsReq, sources: &[Source]) -> String {
+    let mut out = recipe_lines(&req.kind, &req.promise, &req.needs);
+    out.push('\n');
+    for (source, piece) in sources.iter().zip(&req.pieces) {
+        match &piece.question {
+            Some(question) => out.push_str(&format!(
+                "[{}] (an answer to the question \"{}\") {}\n\n",
+                source.id,
+                clean_line(question),
+                source.text.trim()
+            )),
+            None => out.push_str(&format!(
+                "[{}] ({})\n{}\n\n",
+                source.id,
+                source.class,
+                source.text.trim()
+            )),
+        }
+    }
+    out
+}
+
+/// Keeps the facts whose quote is in their source and whose numbers are in their quote; the rest are counted, not shown.
+fn judge_facts(
+    answer: &str,
+    sources: &[Source],
+) -> Result<(Vec<Fact>, Vec<String>, usize), String> {
+    let raw: RawFacts = json_object(answer)?;
+    let by_id: BTreeMap<&str, &Source> = sources
+        .iter()
+        .map(|source| (source.id.as_str(), source))
+        .collect();
+    let mut facts = Vec::new();
+    let mut dropped = 0;
+    for fact in raw.facts.into_iter().take(MAX_FACTS) {
+        let text = clean_line(&fact.text);
+        let located = by_id.get(fact.source.as_str()).and_then(|source| {
+            start_post::locate(&source.text, &fact.quote).map(|line| (source, line))
+        });
+        let Some((source, line)) = located.filter(|_| {
+            !text.is_empty()
+                && start_post::unsupported_literals(&text, &[fact.quote.as_str()]).is_empty()
+        }) else {
+            dropped += 1;
+            continue;
+        };
+        facts.push(Fact {
+            id: format!("f{}", facts.len() + 1),
+            class: source.class,
+            text,
+            source: source.id.clone(),
+            quote: fact.quote.trim().to_owned(),
+            line,
+        });
+    }
+    if facts.is_empty() {
+        return Err("none of the facts had a quote that is in its piece of material; copy each quote exactly.".to_owned());
+    }
+    let gaps = raw
+        .gaps
+        .iter()
+        .map(|gap| clean_line(gap))
+        .filter(|gap| !gap.is_empty() && gap.chars().count() <= MAX_NOTE_CHARS)
+        .take(6)
+        .collect();
+    Ok((facts, gaps, dropped))
+}
+
+// ── interview question ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct QuestionReq {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    promise: String,
+    #[serde(default)]
+    needs: Vec<String>,
+    asked: Vec<Asked_>,
+}
+
+/// One earlier question and what became of it.
+#[derive(Deserialize)]
+struct Asked_ {
+    question: String,
+    #[serde(default)]
+    answer: Option<String>,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct QuestionOut {
+    question: Option<String>,
+    done: bool,
+}
+
+#[derive(Deserialize)]
+struct RawQuestion {
+    #[serde(default)]
+    question: String,
+    #[serde(default)]
+    done: bool,
+}
+
+const QUESTION_SYSTEM: &str = "You interview a technical author, one question at a time, so they can write a post from their own answers. Ask about what \
+broke or what the post is about, what they tried, what surprised them, what a reader should do differently. Ask one short, concrete question \
+that builds on what they have already said and that no earlier question asked; never ask them to write prose for the post. If you have what the \
+post needs, say done. Answer with only a JSON object {\"question\": \"...\", \"done\": false}.";
+
+/// The next question of the interview, or that it is done.
+pub async fn question(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<QuestionReq>,
+) -> Result<Json<QuestionOut>, ApiError> {
+    check_context(&req.kind, &req.promise, &req.needs)?;
+    if req.asked.len() >= INTERVIEW_QUESTIONS {
+        return Ok(Json(QuestionOut {
+            question: None,
+            done: true,
+        }));
+    }
+    let mut user = recipe_lines(&req.kind, &req.promise, &req.needs);
+    user.push_str("\nSo far:\n");
+    for turn in &req.asked {
+        check_max_len("answer", turn.answer.as_deref().unwrap_or_default(), 4_000)?;
+        let said = turn
+            .answer
+            .as_deref()
+            .map_or("(skipped)".to_owned(), clean_line);
+        user.push_str(&format!("Q: {}\nA: {said}\n", clean_line(&turn.question)));
+    }
+    if req.asked.is_empty() {
+        user.push_str("(nothing yet: ask the first question)\n");
+    }
+    let earlier: Vec<String> = req
+        .asked
+        .iter()
+        .map(|turn| turn.question.to_ascii_lowercase())
+        .collect();
+    let out = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: question",
+        format!("{QUESTION_SYSTEM}\n\n{TRACE_RULE}"),
+        user,
+        |answer| judge_question(answer, &earlier),
+    )
+    .await?;
+    Ok(Json(out))
+}
+
+fn judge_question(answer: &str, earlier: &[String]) -> Result<QuestionOut, String> {
+    let raw: RawQuestion = json_object(answer)?;
+    let question = clean_line(&raw.question);
+    if raw.done && question.is_empty() {
+        return Ok(QuestionOut {
+            question: None,
+            done: true,
+        });
+    }
+    if question.is_empty() || question.chars().count() > 220 || !question.ends_with('?') {
+        return Err("the question must be one sentence of at most 220 characters that ends with a question mark.".to_owned());
+    }
+    if earlier.contains(&question.to_ascii_lowercase()) {
+        return Err("that question was already asked.".to_owned());
+    }
+    Ok(QuestionOut {
+        question: Some(question),
+        done: false,
+    })
+}
+
+// ── outlines ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct OutlinesReq {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    promise: String,
+    #[serde(default)]
+    needs: Vec<String>,
+    facts: Vec<FactIn>,
+}
+
+#[derive(Deserialize)]
+struct FactIn {
+    id: String,
+    text: String,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Section {
+    title: String,
+    /// The facts the section will be written from; empty means the section waits for an answer.
+    fact_ids: Vec<String>,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Shape {
+    name: String,
+    sections: Vec<Section>,
+    leaves_out: String,
+}
+
+#[derive(Serialize)]
+pub struct OutlinesOut {
+    shapes: Vec<Shape>,
+}
+
+#[derive(Deserialize)]
+struct RawShapes {
+    #[serde(default)]
+    shapes: Vec<RawShape>,
+}
+
+#[derive(Deserialize)]
+struct RawShape {
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    sections: Vec<RawSection>,
+    #[serde(default)]
+    leaves_out: String,
+}
+
+#[derive(Deserialize)]
+struct RawSection {
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    fact_ids: Vec<String>,
+}
+
+const OUTLINES_SYSTEM: &str = "You propose outlines for a technical post from a list of facts the author gave. Offer two or three different shapes of the same \
+facts, such as problem first, story in time order, or concept first. Answer with only a JSON object {\"shapes\": [{\"name\": ..., \"sections\": \
+[{\"title\": ..., \"fact_ids\": [...]}], \"leaves_out\": ...}]}. Each shape has 3 to 8 sections; `fact_ids` are the ids of the facts that section will \
+use (empty when the author still has to say something there); `leaves_out` is one short sentence on what that shape leaves out or moves. Use only \
+the fact ids you are given.";
+
+/// Two or three shapes of the same facts, side by side.
+pub async fn outlines(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<OutlinesReq>,
+) -> Result<Json<OutlinesOut>, ApiError> {
+    check_context(&req.kind, &req.promise, &req.needs)?;
+    if req.facts.is_empty() || req.facts.len() > MAX_FACTS {
+        return Err(ApiError::BadRequest(
+            "there are no facts to outline".to_owned(),
+        ));
+    }
+    let mut user = recipe_lines(&req.kind, &req.promise, &req.needs);
+    user.push_str("\nFacts:\n");
+    for fact in &req.facts {
+        user.push_str(&format!("[{}] {}\n", fact.id, clean_line(&fact.text)));
+    }
+    let known: BTreeSet<String> = req.facts.iter().map(|fact| fact.id.clone()).collect();
+    let shapes = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: outlines",
+        format!("{OUTLINES_SYSTEM}\n\n{TRACE_RULE}"),
+        user,
+        |answer| judge_shapes(answer, &known),
+    )
+    .await?;
+    Ok(Json(OutlinesOut { shapes }))
+}
+
+fn judge_shapes(answer: &str, known: &BTreeSet<String>) -> Result<Vec<Shape>, String> {
+    let raw: RawShapes = json_object(answer)?;
+    let mut shapes: Vec<Shape> = Vec::new();
+    for shape in raw.shapes.into_iter().take(MAX_SHAPES) {
+        let name = clean_line(&shape.name);
+        if name.is_empty()
+            || name.chars().count() > MAX_TITLE_CHARS
+            || shapes
+                .iter()
+                .any(|seen| seen.name.eq_ignore_ascii_case(&name))
+        {
+            return Err("each shape needs its own short name.".to_owned());
+        }
+        if !(MIN_SECTIONS..=MAX_SECTIONS).contains(&shape.sections.len()) {
+            return Err(format!(
+                "shape \"{name}\" has {} sections; it needs {MIN_SECTIONS} to {MAX_SECTIONS}.",
+                shape.sections.len()
+            ));
+        }
+        let mut sections = Vec::new();
+        for section in shape.sections {
+            let title = clean_line(&section.title);
+            if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
+                return Err(format!(
+                    "a section of \"{name}\" needs a title under {MAX_TITLE_CHARS} characters."
+                ));
+            }
+            if let Some(unknown) = section.fact_ids.iter().find(|id| !known.contains(*id)) {
+                return Err(format!("{unknown} is not one of the fact ids."));
+            }
+            sections.push(Section {
+                title,
+                fact_ids: section.fact_ids,
+            });
+        }
+        shapes.push(Shape {
+            name,
+            sections,
+            leaves_out: clean_line(&shape.leaves_out)
+                .chars()
+                .take(MAX_NOTE_CHARS)
+                .collect(),
+        });
+    }
+    if shapes.len() < MIN_SHAPES {
+        return Err(format!("offer at least {MIN_SHAPES} different shapes."));
+    }
+    Ok(shapes)
+}
+
+// ── a section ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct SectionReq {
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    promise: String,
+    title: String,
+    /// The facts this section may use.
+    facts: Vec<SectionFact>,
+    /// The end of what is already accepted, so the section continues it instead of repeating it.
+    #[serde(default)]
+    previous: String,
+}
+
+#[derive(Deserialize)]
+struct SectionFact {
+    id: String,
+    text: String,
+    quote: String,
+    #[serde(default)]
+    class: String,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct SectionOut {
+    markdown: String,
+    /// The fact ids the written sentences and code come from, in order of first use.
+    sources: Vec<String>,
+    /// What was left for the author: a `TODO: you` line each.
+    todos: Vec<String>,
+    /// Sentences the model wrote that were refused, and why, so the card can say a check ran.
+    refused: Vec<Refused>,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Refused {
+    text: String,
+    why: String,
+}
+
+#[derive(Deserialize)]
+struct RawSection2 {
+    #[serde(default)]
+    blocks: Vec<RawBlock>,
+}
+
+#[derive(Deserialize)]
+struct RawBlock {
+    #[serde(default)]
+    sentence: Option<String>,
+    #[serde(default)]
+    sources: Vec<String>,
+    #[serde(default)]
+    code: Option<String>,
+    #[serde(default)]
+    todo: Option<String>,
+}
+
+const SECTION_SYSTEM: &str = "You write one section of a technical post from facts the author gave, in the author's voice: plain, direct, first person where the \
+facts are the author's. Answer with only a JSON object {\"blocks\": [...]}. A block is {\"sentence\": \"...\", \"sources\": [fact ids]} for one \
+sentence, {\"code\": fact id} to show that fact's quote as a code block (the quote is copied for you; do not write code yourself) or \
+{\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command or code name in a \
+sentence must be in the quote of a fact it names. Do not repeat what the earlier text already says. Write the body only, not the heading.";
+
+/// One section of the draft, as sentences that each cite facts.
+pub async fn section(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<SectionReq>,
+) -> Result<Json<SectionOut>, ApiError> {
+    check_context(&req.kind, &req.promise, &[])?;
+    check_max_len("title", &req.title, 200)?;
+    check_max_len("previous", &req.previous, 6_000)?;
+    if req.facts.len() > MAX_FACTS {
+        return Err(ApiError::BadRequest(
+            "too many facts for one section".to_owned(),
+        ));
+    }
+    let mut user = recipe_lines(&req.kind, &req.promise, &[]);
+    user.push_str(&format!("\nSection to write: {}\n", clean_line(&req.title)));
+    if !req.previous.trim().is_empty() {
+        let tail: String = req
+            .previous
+            .trim()
+            .chars()
+            .rev()
+            .take(1_500)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        user.push_str(&format!("\nThe text before it ends:\n{tail}\n"));
+    }
+    user.push_str("\nFacts (id, what it says, the exact quote):\n");
+    for fact in &req.facts {
+        user.push_str(&format!(
+            "[{}] ({}) {} | quote: {}\n",
+            fact.id,
+            fact.class,
+            clean_line(&fact.text),
+            clean_line(&fact.quote)
+        ));
+    }
+    let out = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: section",
+        format!("{SECTION_SYSTEM}\n\n{TRACE_RULE}"),
+        user,
+        |answer| judge_section(answer, &req.title, &req.facts),
+    )
+    .await?;
+    Ok(Json(out))
+}
+
+/// Builds the section from the model's blocks, refusing what the rules refuse. Prose that fails a rule is not repaired
+/// silently: it becomes a `TODO: you` line that says why, so the gap is the author's to fill.
+fn judge_section(answer: &str, title: &str, facts: &[SectionFact]) -> Result<SectionOut, String> {
+    let raw: RawSection2 = json_object(answer)?;
+    let by_id: BTreeMap<&str, &SectionFact> =
+        facts.iter().map(|fact| (fact.id.as_str(), fact)).collect();
+    let mut paragraph: Vec<String> = Vec::new();
+    let mut parts: Vec<String> = Vec::new();
+    let mut sources: Vec<String> = Vec::new();
+    let mut todos: Vec<String> = Vec::new();
+    let mut refused: Vec<Refused> = Vec::new();
+    let note_source = |id: &str, sources: &mut Vec<String>| {
+        if !sources.iter().any(|seen| seen == id) {
+            sources.push(id.to_owned());
+        }
+    };
+    let flush = |paragraph: &mut Vec<String>, parts: &mut Vec<String>| {
+        if !paragraph.is_empty() {
+            parts.push(paragraph.join(" "));
+            paragraph.clear();
+        }
+    };
+    for block in raw.blocks {
+        if let Some(sentence) = block.sentence {
+            let text = clean_line(&sentence);
+            if text.is_empty() {
+                continue;
+            }
+            let cited: Vec<&SectionFact> = block
+                .sources
+                .iter()
+                .filter_map(|id| by_id.get(id.as_str()).copied())
+                .collect();
+            let why = if block.sources.is_empty() || cited.len() != block.sources.len() {
+                Some("no source in your material".to_owned())
+            } else {
+                let quotes: Vec<&str> = cited.iter().map(|fact| fact.quote.as_str()).collect();
+                let missing = start_post::unsupported_literals(&text, &quotes);
+                (!missing.is_empty())
+                    .then(|| format!("{} is not in your material", missing.join(", ")))
+            };
+            match why {
+                None => {
+                    block
+                        .sources
+                        .iter()
+                        .for_each(|id| note_source(id, &mut sources));
+                    paragraph.push(text);
+                }
+                Some(why) => {
+                    // The refused sentence is not quoted into the draft: it holds the very number or claim that failed.
+                    let reason = if block.sources.is_empty() || cited.len() != block.sources.len() {
+                        "the assistant had no source for it"
+                    } else {
+                        "it used a number or command that is not in your material"
+                    };
+                    todos.push(format!(
+                        "say, in your own words, what belongs here ({reason})"
+                    ));
+                    refused.push(Refused { text, why });
+                }
+            }
+        } else if let Some(id) = block.code {
+            if let Some(fact) = by_id.get(id.as_str()) {
+                flush(&mut paragraph, &mut parts);
+                parts.push(format!("```text\n{}\n```", fact.quote.trim_end()));
+                note_source(&id, &mut sources);
+            }
+        } else if let Some(todo) = block.todo {
+            let note = clean_line(&todo);
+            if !note.is_empty() && note.chars().count() <= MAX_NOTE_CHARS {
+                todos.push(note);
+            }
+        }
+    }
+    flush(&mut paragraph, &mut parts);
+    for note in &todos {
+        parts.push(format!("TODO: you {note}"));
+    }
+    if sources.is_empty() && todos.is_empty() {
+        return Err(
+            "the section has no sentence that cites a fact and no note for the author.".to_owned(),
+        );
+    }
+    Ok(SectionOut {
+        markdown: format!("## {}\n\n{}", clean_line(title), parts.join("\n\n")),
+        sources,
+        todos,
+        refused,
+    })
+}
+
+// ── promise check ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct PromiseReq {
+    promise: String,
+    sections: Vec<PromiseSection>,
+}
+
+#[derive(Deserialize)]
+struct PromiseSection {
+    /// The section's heading, which is also the anchor the note is shown on.
+    anchor: String,
+    text: String,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+pub enum Verdict {
+    Serving,
+    Neutral,
+    Drifting,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct SectionNote {
+    anchor: String,
+    verdict: Verdict,
+    /// A span of the section the note is about, only when it really is in the section.
+    quote: Option<String>,
+    why: String,
+    /// `rule` when shared terms settled it, `model` when the reviewer was asked.
+    by: &'static str,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Ending {
+    delivers: bool,
+    why: String,
+}
+
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct PromiseOut {
+    sections: Vec<SectionNote>,
+    /// Steps the reader needs to do what the promise says and never got.
+    missing: Vec<String>,
+    ending: Option<Ending>,
+}
+
+#[derive(Deserialize)]
+struct RawReview {
+    #[serde(default)]
+    sections: Vec<RawNote>,
+    #[serde(default)]
+    missing: Vec<String>,
+    #[serde(default)]
+    ending: Option<RawEnding>,
+}
+
+#[derive(Deserialize)]
+struct RawNote {
+    #[serde(default)]
+    anchor: String,
+    #[serde(default)]
+    verdict: String,
+    #[serde(default)]
+    quote: Option<String>,
+    #[serde(default)]
+    why: String,
+}
+
+#[derive(Deserialize)]
+struct RawEnding {
+    #[serde(default)]
+    delivers: bool,
+    #[serde(default)]
+    why: String,
+}
+
+const PROMISE_SYSTEM: &str = "You review a draft technical post against the one sentence it promised its reader, with no knowledge of what the author meant: you only \
+have the promise and the sections. Answer with only a JSON object {\"sections\": [{\"anchor\": ..., \"verdict\": \"serving\"|\"neutral\"|\"drifting\", \
+\"quote\": ..., \"why\": ...}], \"missing\": [...], \"ending\": {\"delivers\": true|false, \"why\": ...}}. Give a verdict for each section you are asked \
+about. `quote` is a short span copied exactly from that section. `missing` lists steps the reader needs to do what the promise says and never \
+gets, each in a few words. `ending` says whether the last section delivers the promise. Do not suggest rewrites.";
+
+/// Reads each section against the promise; notes only, nothing is edited.
+pub async fn promise_check(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<PromiseReq>,
+) -> Result<Json<PromiseOut>, ApiError> {
+    check_max_len("promise", &req.promise, 400)?;
+    if req.promise.trim().is_empty() || req.sections.is_empty() || req.sections.len() > 30 {
+        return Err(ApiError::BadRequest(
+            "write the promise and have at least one section first".to_owned(),
+        ));
+    }
+    for section in &req.sections {
+        check_max_len("section", &section.text, 30_000)?;
+    }
+    let (settled, asking) = split_by_overlap(&req.promise, &req.sections);
+    let mut user = format!(
+        "The promise: after this post the reader can {}\n\nThe sections, in order:\n",
+        clean_line(&req.promise)
+    );
+    for section in &req.sections {
+        user.push_str(&format!("- {}\n", clean_line(&section.anchor)));
+    }
+    user.push_str("\nAsk about these sections:\n");
+    for &index in &asking {
+        let section = &req.sections[index];
+        let excerpt: String = section
+            .text
+            .trim()
+            .chars()
+            .take(SECTION_EXCERPT_CHARS)
+            .collect();
+        user.push_str(&format!(
+            "## {}\n{excerpt}\n\n",
+            clean_line(&section.anchor)
+        ));
+    }
+    let ending: String = req
+        .sections
+        .last()
+        .map(|last| {
+            last.text
+                .trim()
+                .chars()
+                .take(ENDING_EXCERPT_CHARS)
+                .collect()
+        })
+        .unwrap_or_default();
+    user.push_str(&format!(
+        "The last section, in full, for the ending:\n{ending}\n"
+    ));
+    let reviewed = ask_judged(
+        &pool,
+        &limiter,
+        &headers,
+        "start a post: promise check",
+        PROMISE_SYSTEM.to_owned(),
+        user,
+        |answer| judge_review(answer, &req.sections, &asking),
+    )
+    .await?;
+    Ok(Json(assemble_review(&req.sections, settled, reviewed)))
+}
+
+/// The sections whose words overlap the promise's enough to count as serving it without asking, and the indexes that still need a reader.
+fn split_by_overlap(promise: &str, sections: &[PromiseSection]) -> (BTreeSet<usize>, Vec<usize>) {
+    let mut settled = BTreeSet::new();
+    let mut asking = Vec::new();
+    for (index, section) in sections.iter().enumerate() {
+        if start_post::shared_terms(promise, &format!("{} {}", section.anchor, section.text)) >= 2 {
+            settled.insert(index);
+        } else {
+            asking.push(index);
+        }
+    }
+    (settled, asking)
+}
+
+type Reviewed = (Vec<SectionNote>, Vec<String>, Option<Ending>);
+
+fn judge_review(
+    answer: &str,
+    sections: &[PromiseSection],
+    asking: &[usize],
+) -> Result<Reviewed, String> {
+    let raw: RawReview = json_object(answer)?;
+    let mut notes = Vec::new();
+    for note in raw.sections {
+        let anchor = clean_line(&note.anchor);
+        let Some(&index) = asking
+            .iter()
+            .find(|&&index| clean_line(&sections[index].anchor) == anchor)
+        else {
+            continue;
+        };
+        let verdict = match note.verdict.as_str() {
+            "serving" => Verdict::Serving,
+            "neutral" => Verdict::Neutral,
+            "drifting" => Verdict::Drifting,
+            other => {
+                return Err(format!(
+                    "\"{other}\" is not a verdict; use serving, neutral or drifting."
+                ));
+            }
+        };
+        let quote = note
+            .quote
+            .map(|quote| clean_line(&quote))
+            .filter(|quote| start_post::locate(&sections[index].text, quote).is_some());
+        notes.push(SectionNote {
+            anchor,
+            verdict,
+            quote,
+            why: clean_line(&note.why).chars().take(MAX_NOTE_CHARS).collect(),
+            by: "model",
+        });
+    }
+    let missing = raw
+        .missing
+        .iter()
+        .map(|step| clean_line(step))
+        .filter(|step| !step.is_empty() && step.chars().count() <= MAX_NOTE_CHARS)
+        .take(5)
+        .collect();
+    let ending = raw.ending.map(|ending| Ending {
+        delivers: ending.delivers,
+        why: clean_line(&ending.why).chars().take(200).collect(),
+    });
+    Ok((notes, missing, ending))
+}
+
+fn assemble_review(
+    sections: &[PromiseSection],
+    settled: BTreeSet<usize>,
+    (mut notes, missing, ending): Reviewed,
+) -> PromiseOut {
+    let mut all = Vec::with_capacity(sections.len());
+    for (index, section) in sections.iter().enumerate() {
+        let anchor = clean_line(&section.anchor);
+        if settled.contains(&index) {
+            all.push(SectionNote {
+                anchor,
+                verdict: Verdict::Serving,
+                quote: None,
+                why: "shares its terms with the promise".to_owned(),
+                by: "rule",
+            });
+        } else if let Some(at) = notes.iter().position(|note| note.anchor == anchor) {
+            all.push(notes.remove(at));
+        } else {
+            all.push(SectionNote {
+                anchor,
+                verdict: Verdict::Neutral,
+                quote: None,
+                why: "the reviewer did not rate it".to_owned(),
+                by: "model",
+            });
+        }
+    }
+    PromiseOut {
+        sections: all,
+        missing,
+        ending,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    fn scripted(
+        answers: Vec<&'static str>,
+    ) -> (Arc<Mutex<usize>>, impl FnMut(Vec<AiMessage>) -> Asked) {
+        let calls = Arc::new(Mutex::new(0));
+        let counter = Arc::clone(&calls);
+        let mut answers = answers.into_iter();
+        let ask = move |_: Vec<AiMessage>| -> Asked {
+            *counter.lock().unwrap() += 1;
+            let text = answers.next().unwrap_or("{}").to_owned();
+            Box::pin(async move {
+                Ok(Completed {
+                    text,
+                    usage: AiUsage::default(),
+                })
+            })
+        };
+        (calls, ask)
+    }
+
+    fn source(id: &str, class: &'static str, text: &str) -> Source {
+        Source {
+            id: id.to_owned(),
+            class,
+            text: text.to_owned(),
+        }
+    }
+
+    #[tokio::test]
+    async fn an_unusable_answer_is_asked_again_once_with_the_reason_then_an_error_names_it() {
+        let (calls, ask) = scripted(vec![
+            "no json here",
+            r#"{"question":"What broke?","done":false}"#,
+        ]);
+        let (out, usage) = rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
+            .await
+            .unwrap();
+        assert_eq!(out.question.as_deref(), Some("What broke?"));
+        assert_eq!((*calls.lock().unwrap(), usage.len()), (2, 2));
+
+        let (_, ask) = scripted(vec!["x", "y"]);
+        let Err(ApiError::AiProvider(message)) =
+            rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
+                .await
+                .map(|_| ())
+        else {
+            panic!("expected an error")
+        };
+        assert!(message.contains("not a JSON object"), "{message}");
+    }
+
+    #[test]
+    fn a_fact_survives_only_with_a_quote_in_its_source_and_numbers_in_that_quote() {
+        let sources = [source(
+            "m1",
+            "log",
+            "thread panicked at src/reclaim.rs:88\nretire_list.len() = 41207 (expected < 512)\nepoch 912",
+        )];
+        let answer = r#"{"facts":[
+            {"text":"The retire list reached 41207 entries","source":"m1","quote":"retire_list.len() = 41207"},
+            {"text":"The retire list reached 50000 entries","source":"m1","quote":"retire_list.len() = 41207"},
+            {"text":"The thread panicked","source":"m1","quote":"it panicked loudly"},
+            {"text":"From nowhere","source":"m9","quote":"epoch 912"}],
+            "gaps":["what you did at 09:40"]}"#;
+        let (facts, gaps, dropped) = judge_facts(answer, &sources).unwrap();
+        assert_eq!(facts.len(), 1);
+        assert_eq!(
+            (facts[0].id.as_str(), facts[0].class, facts[0].line),
+            ("f1", "log", 2)
+        );
+        assert_eq!(dropped, 3);
+        assert_eq!(gaps, vec!["what you did at 09:40"]);
+    }
+
+    #[test]
+    fn facts_that_all_fail_are_refused_so_the_model_is_asked_again() {
+        let sources = [source("m1", "note", "one thing")];
+        let answer = r#"{"facts":[{"text":"x","source":"m1","quote":"another"}]}"#;
+        assert!(judge_facts(answer, &sources).unwrap_err().contains("quote"));
+    }
+
+    #[test]
+    fn an_answer_quote_becomes_a_fact_of_class_answer() {
+        let sources = [source("a1", "answer", "I blamed the allocator for a day.")];
+        let answer = r#"{"facts":[{"text":"The author blamed the allocator for a day","source":"a1","quote":"blamed the allocator for a day"}]}"#;
+        assert_eq!(judge_facts(answer, &sources).unwrap().0[0].class, "answer");
+    }
+
+    #[test]
+    fn a_repeated_or_unfinished_question_is_refused() {
+        let earlier = vec!["what broke first?".to_owned()];
+        assert!(
+            judge_question(r#"{"question":"What broke first?"}"#, &earlier)
+                .unwrap_err()
+                .contains("already asked")
+        );
+        assert!(
+            judge_question(r#"{"question":"Tell me more"}"#, &earlier)
+                .unwrap_err()
+                .contains("question mark")
+        );
+        assert_eq!(
+            judge_question(r#"{"question":"","done":true}"#, &earlier).unwrap(),
+            QuestionOut {
+                question: None,
+                done: true
+            }
+        );
+    }
+
+    fn known() -> BTreeSet<String> {
+        ["f1", "f2", "f3"]
+            .iter()
+            .map(|id| (*id).to_owned())
+            .collect()
+    }
+
+    fn shape(name: &str, ids: &str) -> String {
+        format!(
+            r#"{{"name":"{name}","leaves_out":"x","sections":[{{"title":"A","fact_ids":[{ids}]}},{{"title":"B","fact_ids":[]}},{{"title":"C","fact_ids":["f2"]}}]}}"#
+        )
+    }
+
+    #[test]
+    fn two_shapes_over_known_facts_are_taken_and_an_unknown_fact_id_is_refused() {
+        let two = format!(
+            r#"{{"shapes":[{},{}]}}"#,
+            shape("Problem first", r#""f1""#),
+            shape("Story", r#""f3""#)
+        );
+        assert_eq!(judge_shapes(&two, &known()).unwrap().len(), 2);
+        let invented = format!(
+            r#"{{"shapes":[{},{}]}}"#,
+            shape("Problem first", r#""f9""#),
+            shape("Story", "")
+        );
+        assert!(
+            judge_shapes(&invented, &known())
+                .unwrap_err()
+                .contains("f9")
+        );
+        let one = format!(r#"{{"shapes":[{}]}}"#, shape("Only", ""));
+        assert!(
+            judge_shapes(&one, &known())
+                .unwrap_err()
+                .contains("at least 2")
+        );
+    }
+
+    fn fact(id: &str, quote: &str) -> SectionFact {
+        SectionFact {
+            id: id.to_owned(),
+            text: quote.to_owned(),
+            quote: quote.to_owned(),
+            class: "log".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_sentence_with_a_number_that_is_not_in_its_sources_becomes_a_todo_for_the_author() {
+        let facts = [
+            fact("f1", "retire_list.len() = 41207"),
+            fact("f2", "epoch 912, oldest pinned 14"),
+        ];
+        let answer = r#"{"blocks":[
+            {"sentence":"The retire list reached 41,207 entries.","sources":["f1"]},
+            {"sentence":"Throughput dropped 12% as a result.","sources":["f1"]},
+            {"sentence":"Then it got worse.","sources":[]},
+            {"code":"f2"},
+            {"todo":"say what you did at 09:40"}]}"#;
+        let out = judge_section(answer, "Timeline", &facts).unwrap();
+        assert!(
+            out.markdown
+                .starts_with("## Timeline\n\nThe retire list reached 41,207 entries."),
+            "{}",
+            out.markdown
+        );
+        assert!(
+            out.markdown
+                .contains("```text\nepoch 912, oldest pinned 14\n```")
+        );
+        assert!(
+            !out.markdown.contains("12%"),
+            "an unsupported number reached the draft"
+        );
+        assert_eq!(out.todos.len(), 3);
+        assert!(out.markdown.contains("TODO: you say what you did at 09:40"));
+        assert_eq!(
+            out.refused
+                .iter()
+                .map(|refused| refused.why.as_str())
+                .collect::<Vec<_>>(),
+            vec!["12% is not in your material", "no source in your material"]
+        );
+        assert_eq!(out.sources, vec!["f1", "f2"]);
+    }
+
+    #[test]
+    fn a_section_citing_a_fact_it_was_not_given_is_refused_as_unsourced() {
+        let facts = [fact("f1", "one")];
+        let out = judge_section(
+            r#"{"blocks":[{"sentence":"Something.","sources":["f7"]}]}"#,
+            "T",
+            &facts,
+        )
+        .unwrap();
+        assert_eq!(out.refused.len(), 1);
+        assert!(out.sources.is_empty());
+    }
+
+    #[test]
+    fn an_empty_section_is_refused() {
+        assert!(judge_section(r#"{"blocks":[]}"#, "T", &[]).is_err());
+    }
+
+    fn sections() -> Vec<PromiseSection> {
+        vec![
+            PromiseSection {
+                anchor: "Hazard pointers".into(),
+                text: "A hazard pointer marks a stale pointer as still live.".into(),
+            },
+            PromiseSection {
+                anchor: "Lunch".into(),
+                text: "We had lunch.".into(),
+            },
+        ]
+    }
+
+    #[test]
+    fn overlap_settles_obvious_sections_and_leaves_the_rest_for_the_reviewer() {
+        let (settled, asking) =
+            split_by_overlap("tell a stale hazard pointer from a live one", &sections());
+        assert_eq!(settled.into_iter().collect::<Vec<_>>(), vec![0]);
+        assert_eq!(asking, vec![1]);
+    }
+
+    #[test]
+    fn a_review_note_keeps_a_quote_only_when_it_is_in_the_section_and_cannot_rate_a_section_it_was_not_asked_about()
+     {
+        let secs = sections();
+        let answer = r#"{"sections":[
+            {"anchor":"Lunch","verdict":"drifting","quote":"We had lunch.","why":"unrelated"},
+            {"anchor":"Hazard pointers","verdict":"serving","quote":"x","why":"already settled"}],
+            "missing":["how to find the leak"],"ending":{"delivers":false,"why":"it stops before the fix"}}"#;
+        let reviewed = judge_review(answer, &secs, &[1]).unwrap();
+        assert_eq!(reviewed.0.len(), 1);
+        assert_eq!(reviewed.0[0].quote.as_deref(), Some("We had lunch."));
+        let out = assemble_review(&secs, BTreeSet::from([0]), reviewed);
+        assert_eq!(
+            out.sections
+                .iter()
+                .map(|note| (note.verdict, note.by))
+                .collect::<Vec<_>>(),
+            vec![(Verdict::Serving, "rule"), (Verdict::Drifting, "model")]
+        );
+        assert_eq!(out.missing, vec!["how to find the leak"]);
+        assert!(!out.ending.unwrap().delivers);
+        let invented = r#"{"sections":[{"anchor":"Lunch","verdict":"drifting","quote":"We skipped lunch.","why":"x"}]}"#;
+        assert_eq!(
+            judge_review(invented, &secs, &[1]).unwrap().0[0].quote,
+            None
+        );
+        assert!(
+            judge_review(
+                r#"{"sections":[{"anchor":"Lunch","verdict":"bad"}]}"#,
+                &secs,
+                &[1]
+            )
+            .is_err()
+        );
+    }
+}

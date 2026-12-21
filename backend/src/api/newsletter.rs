@@ -20,7 +20,7 @@ use crate::api::site_blob;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
 };
-use crate::domain::{DigestCadence, DigestSettings, post_path};
+use crate::domain::{DigestCadence, DigestNote, DigestSettings, post_path};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -510,4 +510,49 @@ pub async fn put_digest(
     let (note, _) = JournalNote::resolve(journal, &headers)?;
     digest::save_settings(&pool, settings, note.as_ref()).await?;
     Ok(Json(digest_out(&pool, settings).await?))
+}
+
+/// The note on the next digest, as Settings shows it.
+#[derive(Serialize)]
+pub struct DigestNoteOut {
+    subject: String,
+    intro: String,
+    /// When the digest that carried this text went out, if it has; ISO 8601, UTC.
+    sent_at: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct DigestNoteIn {
+    subject: String,
+    intro: String,
+}
+
+fn note_out(stored: digest::StoredNote) -> Result<DigestNoteOut, ApiError> {
+    Ok(DigestNoteOut {
+        subject: stored.note.subject,
+        intro: stored.note.intro,
+        sent_at: stored
+            .sent_at
+            .map(|at| at.format(&time::format_description::well_known::Rfc3339))
+            .transpose()
+            .map_err(|_| ApiError::Internal)?,
+    })
+}
+
+pub async fn get_digest_note(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<DigestNoteOut>, ApiError> {
+    Ok(Json(note_out(digest::load_note(&pool).await?)?))
+}
+
+/// Saves the note for the next digest. New text is unsent even if the old text went out; an empty note clears it.
+pub async fn put_digest_note(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<DigestNoteIn>,
+) -> Result<Json<DigestNoteOut>, ApiError> {
+    let note = DigestNote::parse(&body.subject, &body.intro)?;
+    digest::save_note(&pool, &note).await?;
+    Ok(Json(note_out(digest::load_note(&pool).await?)?))
 }
