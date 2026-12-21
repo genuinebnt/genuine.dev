@@ -28,6 +28,10 @@ code changes both go here so the history is complete.
 ## 2026-12-21 — Refresh lane F, part 21: weekly digest for notifications (board 27: M208; ADR-189)
 
 - Settings → Notifications: each event can now go to the tray, to email as it happens, to **Weekly** (one email on Monday morning gathering everything held since the last one; the tray item stays) or off. It needs the owner's address, like Email. Migration 0102 adds `notifications.digest_pending`.
+## 2026-12-21 — Home's lower half back to its original layout (lane A, owner revert)
+- Latest, Most read this month, Series, Topics and the year strip are the original sections again: the `k-sech` section heads with their right-hand links, three plain Most read tiles, the Series stage cards (numbered part boxes, caption, progress line, segment bar) and the "Show all N posts" button under Latest. The new Most read cover cards with rank numbers, the new Series card and the `SectionHead` part are deleted with their styles, tile specs and the `compactCount`/`monthName` helpers; `seriesCaption` is back with its test.
+- Kept: the Settings → Home order and default view, the status label in place of the "✓ read" pill, the container-driven post card on a phone, and the article descriptions on the Topics cards. Series cards use the one status label. Phone keeps the tight 24 px section spacing.
+- Boards 1, 2, 3 and 18 carry a note; Board 3 still governs the /series page cards.
 
 ## 2026-12-21 — Status, due date, social card and calendar moves are journaled in their own transaction (plan §56; ADR-188)
 - `docs.set_status`, `calendar.move_post`, `calendar.set_due` and `docs.set_social` send their journal row with the change (`note` in the body of the lifecycle, due and social routes, only with `x-assistant-run`); the document and the row commit together, and a row that cannot be written leaves the post as it was. Their Undo and Redo claim the row in the same transaction as the change they put back.

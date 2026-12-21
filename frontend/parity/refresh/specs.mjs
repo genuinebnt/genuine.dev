@@ -397,12 +397,6 @@ export const TILES = [
     tolerancePx: 4,
     maxPixelRatio: 0.1,
   },
-  { id: "M20-mr-lead-phone", name: "Most read, first post, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-cov", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
-  { id: "M20-mr-row-phone", name: "Most read, a ranked row, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-pc.thumb.rk3", viewport: PHONE, app: { route: "/", root: ".hm-mr:nth-child(2)" }, ...SAMPLE },
-  { id: "M20-sech-phone", name: "Section heading, phone", board: "Refresh01-Home-lower-phone", boardStage: ".mx-sech", boardNth: 2, viewport: PHONE, app: { route: "/", root: ".hm-mostread .hm-sech" }, ...SAMPLE },
-  { id: "M20-mr-lead-desktop", name: "Most read, first post, desktop", board: "Refresh02-Home-lower-desktop", boardStage: ".mx-cov", viewport: { width: 1440, height: 900 }, app: { route: "/", root: ".hm-mr:nth-child(1)" }, ...SAMPLE },
-  { id: "M21-series-card-phone", name: "Series card, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(1)" }, ...SAMPLE },
-  { id: "M21-series-card-complete", name: "Series card, complete, phone", board: "Refresh03-Series-card", boardStage: ".mx-sc", boardNth: 1, viewport: PHONE, app: { route: "/", root: ".hm-sc:nth-child(2)" }, ...SAMPLE },
   {
     id: "M223",
     name: "Settings save bar",
