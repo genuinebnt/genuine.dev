@@ -67,4 +67,18 @@ describe("paletteCommands", () => {
     expect(at("a", []).map((c) => c.id)).not.toContain("series-previous");
     expect(at("b", ["b"]).find((c) => c.id === "toggle-saved")?.label).toBe("Remove from saved");
   });
+
+  it("lists a section's current value under it and finds it by that value", () => {
+    const settingsFacts = { meta: { comments: "off" as const }, values: {} };
+    const commands = paletteCommands({ signedIn: true, pathname: "/", topics: [], run: () => {}, navigate: () => {}, settingsFacts });
+    const comments = commands.find((c) => c.id === "settings-comments");
+    expect(comments?.sub).toBe("off");
+    expect(comments?.keywords).toContain("off");
+  });
+
+  it("offers each series by name, waiting for a search", () => {
+    const summary = { writing: [], series: [{ slug: "lock-free", name: "Lock-free", slugs: ["a"] }], wiki: [], new_this_week: 0, topics: 0 };
+    const row = paletteCommands({ signedIn: false, pathname: "/", topics: [], run: () => {}, navigate: () => {}, summary }).find((c) => c.id === "series-lock-free");
+    expect(row).toMatchObject({ label: "Go to series Lock-free", typedOnly: true });
+  });
 });

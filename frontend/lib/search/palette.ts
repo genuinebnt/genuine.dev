@@ -85,6 +85,7 @@ export function fuse(lists: RankedMatch[][]): RankedMatch[] {
 /** Where a command is listed, in display order. */
 export const COMMAND_SECTIONS = [
   { section: "ask", label: "Ask" },
+  { section: "change", label: "Publishing" },
   { section: "agent", label: "On this page" },
   { section: "page", label: "This page" },
   { section: "headings", label: "On this page" },
@@ -250,8 +251,20 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
     }
   }
   // Asking is the first thing the palette offers; the assistant's actions lead while nothing is typed, and follow the documents once something is.
-  const lead = (group: PaletteGroup) => (group.key === "cmd-ask" ? 0 : group.key === "cmd-agent" && !typed ? 1 : 2);
+  const lead = (group: PaletteGroup) => (group.key === "cmd-ask" ? 0 : group.key === "cmd-change" ? 1 : group.key === "cmd-agent" && !typed ? 2 : 3);
   return groups.filter((group) => group.items.length > 0).sort((a, b) => lead(a) - lead(b));
+}
+
+/** The commands `filter` (`/` settings, `@` series) names, in the order given. */
+export function commandsFor(commands: Command[], filter: "settings" | "series" | null): Command[] {
+  if (filter === "settings") return commands.filter((command) => command.section === "settings");
+  if (filter === "series") return commands.filter((command) => command.id.startsWith("series-"));
+  return commands;
+}
+
+/** One group of commands under a label, for a mode that shows nothing else. */
+export function commandGroup(key: string, label: string, commands: Command[]): PaletteGroup[] {
+  return commands.length === 0 ? [] : [{ key, label, items: commands.map((command): PaletteItem => ({ type: "command", command })) }];
 }
 
 /** Every tag across the documents, with how many documents carry it. */

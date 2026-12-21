@@ -5,6 +5,7 @@
  */
 
 import { SETTINGS_SECTIONS, type SettingsSection } from "../admin/settingsSections";
+import type { RailFacts } from "../admin/settingsFacts";
 import type { AgentAction } from "../agent/actions";
 import { dockAvailable, openAssistant } from "../agent/dock";
 import { setTrayOpen } from "../agent/jobsStore";
@@ -33,6 +34,8 @@ export type CommandContext = {
   navigation?: NavigationSettings;
   /** The series order, for next and previous part. */
   summary?: NavSummary | null;
+  /** What each settings section holds right now, once asked: shown under it and searchable ("comments off"). */
+  settingsFacts?: RailFacts | null;
   /** Slugs of the posts this reader saved. */
   saved?: ReadonlySet<string>;
   /** What the assistant can be asked to do here, when it is switched on for the owner; `open` hands it to the assistant panel. */
@@ -123,7 +126,7 @@ function timerCommands(navigation: NavigationSettings): Command[] {
   ];
 }
 
-export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set() }: CommandContext): Command[] {
+export function paletteCommands({ signedIn, pathname, topics, run, navigate, agent, navigation = defaultNavigation(), summary = null, saved = new Set(), settingsFacts = null }: CommandContext): Command[] {
   const go = (id: string, label: string, href: string, keys?: string, keywords?: string[]): Command => ({
     id,
     section: "go",
@@ -244,10 +247,12 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
       );
     }
     for (const section of SETTINGS_SECTIONS) {
+      const status = settingsFacts?.meta[section.id];
       commands.push({
-        ...go(`settings-${section.id}`, section.title, `/admin/settings/${section.id}`, undefined, ["preferences", section.id.replace("-", " "), section.why, ...(SETTINGS_ALIASES[section.id] ?? [])]),
+        ...go(`settings-${section.id}`, section.title, `/admin/settings/${section.id}`, undefined, ["preferences", section.id.replace("-", " "), section.why, ...(SETTINGS_ALIASES[section.id] ?? []), ...(settingsFacts?.values[section.id] ?? []), ...(status ? [status] : [])]),
         section: "settings",
         label: `Settings · ${section.title}`,
+        sub: status || undefined,
         typedOnly: !SETTINGS_IN_OPENING_LIST.has(section.id),
       });
     }
@@ -272,6 +277,9 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   }
   for (const family of THEME_FAMILIES) {
     commands.push({ id: `family-${family.key}`, section: "read", label: `Theme: ${family.name}`, keywords: [family.mood, "colours", "palette"], typedOnly: true, run: () => setSessionFamily(family.key) });
+  }
+  for (const series of summary?.series ?? []) {
+    commands.push({ ...go(`series-${series.slug}`, `series ${series.name}`, `/series/${series.slug}`, undefined, ["course", "parts"]), typedOnly: true });
   }
   for (const topic of topics) {
     commands.push({ ...go(`topic-${topic}`, `topic ${topic}`, `/topics/${encodeURIComponent(topic)}`), typedOnly: true });

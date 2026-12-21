@@ -17,6 +17,8 @@ import { fuzzyMatch, highlightRuns } from "../../lib/search/fuzzy";
 import { parseIntent } from "../../lib/search/intent";
 import {
   buildGroups,
+  commandGroup,
+  commandsFor,
   CLOSED,
   onlyTopic,
   paletteReducer,
@@ -28,6 +30,9 @@ import {
 } from "../../lib/search/palette";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { useSiteShape } from "../../lib/search/useSiteShape";
+import { useSettingsFacts } from "../../lib/search/useSettingsFacts";
+import { useLifecycleItems } from "../../lib/search/useLifecycleItems";
+import { applyLifecycle, lifecycleCommands } from "../../lib/search/lifecycle";
 import { useSavedPosts } from "../../lib/savedPosts";
 import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
 import { TypeaheadIndex, type TypeaheadHit } from "../../lib/search/typeahead";
@@ -256,7 +261,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const intent = useMemo(() => parseIntent(state.query), [state.query]);
+  const intent = useMemo(() => parseIntent(state.query, new Date(), signedIn), [state.query, signedIn]);
   const query = intent.text;
   const editing = signedIn && isEditor(pathname);
   const insertable = editing;
@@ -346,6 +351,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const assistantOn = useAssistantOn();
   const { navigation, summary } = useSiteShape(state.open);
+  const settingsFacts = useSettingsFacts(state.open, signedIn);
   const saved = useSavedPosts();
   const agent = useMemo(
     () => (signedIn && assistantOn ? { actions: actionsFor(pathname), open: (action: AgentAction) => openAssistant(action.ask ? { draft: action.prompt } : { prompt: action.prompt }) } : null),
@@ -353,10 +359,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   );
   const commands = useMemo(
     () => [
-      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent, navigation, summary, saved }),
+      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href), agent, navigation, summary, saved, settingsFacts }),
       ...headingCommands(headings),
     ],
-    [signedIn, pathname, topics, run, router, headings, agent, navigation, summary, saved],
+    [signedIn, pathname, topics, run, router, headings, agent, navigation, summary, saved, settingsFacts],
   );
   const commandIndex = useMemo(
     () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),
@@ -368,32 +374,43 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     const { entries, now } = usage;
     const byId = new Map(entries.map((u) => [u.id, u]));
     const lift = (id: string) => frecency(byId.get(`cmd:${id}`), now) * FRECENCY_WEIGHT;
-    if (!query) return { commands: commands.filter((c) => !c.typedOnly), marks: new Map<string, number[]>() };
+    // `/` and `@` list their whole family, including the commands that otherwise wait for a search.
+    const pool = commandsFor(commands, intent.commandFilter);
+    if (!query) return { commands: intent.commandFilter ? pool : pool.filter((c) => !c.typedOnly), marks: new Map<string, number[]>() };
     const marks = new Map<string, number[]>();
     const scored = new Map<string, number>();
-    for (const command of commands) {
+    for (const command of pool) {
       const byLabel = fuzzyMatch(query, command.label);
       const byWords = byLabel ?? fuzzyMatch(query, [command.sub ?? "", ...(command.keywords ?? [])].join(" "));
       if (!byWords) continue;
       if (byLabel) marks.set(command.id, byLabel.at);
       scored.set(command.id, byWords.score - (byLabel ? 0 : 400) + lift(command.id));
     }
-    for (const hit of commandIndex.search(query)) if (!scored.has(hit.id)) scored.set(hit.id, hit.score);
-    const byCommandId = new Map(commands.map((c) => [c.id, c]));
+    const byCommandId = new Map(pool.map((c) => [c.id, c]));
+    for (const hit of commandIndex.search(query)) if (!scored.has(hit.id) && byCommandId.has(hit.id)) scored.set(hit.id, hit.score);
     const ranked = [...scored].sort(([, a], [, b]) => b - a).flatMap(([id]) => byCommandId.get(id) ?? []);
     return { commands: ranked, marks };
-  }, [query, commands, commandIndex, usage]);
+  }, [query, commands, commandIndex, usage, intent.commandFilter]);
   // What is typed can always be asked instead (board 16): the first row of All, for the owner, while the assistant can answer.
   // When it can't answer, the row is still there and says why, so a press is never silent: it opens Settings → AI.
   const askRow: Command[] = useMemo(() => {
-    if (!query || scope !== "all" || !signedIn || askGate.state === "checking") return [];
+    if (!query || (scope !== "all" && !intent.ask) || !signedIn || askGate.state === "checking") return [];
     if (askGate.ready) return [{ id: "ask-query", section: "ask", label: `Ask: ${query}`, run: () => undefined }];
     return [{ id: "ask-off", section: "ask", label: `Ask: ${query}`, sub: `${askGate.reason ?? "The assistant can't answer right now."} Press to open Settings → AI.`, run: () => undefined }];
-  }, [query, scope, signedIn, askGate.ready, askGate.state, askGate.reason]);
+  }, [query, scope, intent.ask, signedIn, askGate.ready, askGate.state, askGate.reason]);
+
+  // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
+  const lifecycleItems = useLifecycleItems(state.open && !!intent.lifecycle);
+  const lifecycleRows = useMemo(
+    () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), applyLifecycle) : []),
+    [intent.lifecycle, lifecycleItems],
+  );
 
   const allGroups = useMemo(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
     const { entries, now } = usage;
+    // `!` is a question, not a search: the Ask row alone.
+    if (intent.ask) return commandGroup("cmd-ask", "Ask", askRow);
     const result = buildGroups({
       query,
       scope,
@@ -405,11 +422,11 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
-      commands: [...askRow, ...found.commands],
+      commands: [...askRow, ...lifecycleRows, ...found.commands],
       tools: scope === "all" ? toolAnswer : null,
     });
     return result;
-  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, toolAnswer]);
+  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, lifecycleRows, toolAnswer]);
 
   // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
   const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);
@@ -461,7 +478,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   }
 
   /** The answer shown for what is typed now: typing something else puts it away. */
-  const inlineShown = inline && inline.query === state.query.trim() && scope === "all" ? inline : null;
+  const askedText = intent.ask ? intent.text : state.query.trim();
+  const inlineShown = inline && inline.query === askedText && (scope === "all" || intent.ask) ? inline : null;
   const panelThread = inlineShown?.phase === "done" && inlineShown.thread && dockAvailable(pathname) ? inlineShown.thread : null;
   function openInPanel() {
     if (!panelThread) return;
@@ -492,7 +510,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     }
     if (item.type === "command" && item.command.section === "ask") {
       // Asking stays in the palette: the answer arrives under the Ask row, and ✦ Ask is still one ⇥ away for a conversation.
-      askInline(state.query);
+      askInline(askedText);
       return;
     }
     if (item.type === "command") {
@@ -783,12 +801,12 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
           </KeyHint>
           {!asking && (
             <KeyHint as="span">
-              <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>=</KeyHint> tools
+              <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>@</KeyHint> series{signedIn && <> · <KeyHint>/</KeyHint> settings</>} · <KeyHint>=</KeyHint> tools
             </KeyHint>
           )}
           {signedIn && !asking && (
             <KeyHint as="span">
-              <KeyHint>?</KeyHint> ask
+              <KeyHint>?</KeyHint> <KeyHint>!</KeyHint> ask
             </KeyHint>
           )}
           <span className="sp-ms">
