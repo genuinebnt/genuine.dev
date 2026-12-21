@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — One selection menu in the reader (reader lane, ADR-181, M346)
+- **M346.** Selecting text opens one menu, `components/ui/SelectionMenu.tsx`: Highlight · Note · Ask ✦ · Quote, and "⋯" for Copy link, the Violet and Green highlights and Define (when the selection is a glossary term). It replaces the separate bubble (three swatches, Note, Define, Copy link, Share quote; `.ed-bub` deleted). Highlight is yellow and `H` still does it; Note highlights and opens the note; Quote opens the quote card as before.
+- Ask ✦ opens the reading companion with the passage already picked (`OPEN_COMPANION_EVENT`, `ReadingTools`); it is hidden while AI is off and disabled with its reason while answers are paused.
+- Order and overflow are `lib/selectionMenu.ts` (`arrangeActions`, tested): the same order wherever the menu is used, and an action a surface lacks closes the gap. On a touch screen the menu sits under the selection past the system handles (the native callout sits above), and its buttons are 44px tall.
+- Deviation: the editor's selection bar is lane D's AI composing bar (Ask first, rewrites, Make block, Tools) and has no highlight, note, quote or link, so it is unchanged; it already puts Ask first. The component takes any subset in the shared order for when it adopts it.
+- Tile spec M346 passes (Ask lit is the hover state; the accent is the post's topic colour, not the board's orange).
+
 ## 2026-12-21 — Agent insights on the Articles page (AGENT-PLAN §38, ADR-178)
 - New crate `agent-insights`: the detector trait, finding lifecycle (new, seen, snoozed, dismissed, done), ranking by value × confidence × freshness, per-detector switches and acted-on rate, and a verifier that refuses wording whose numbers or “quoted titles” are not in the facts. It knows nothing about posts.
 - Migration 0097 adds `insights`, `insight_events` and `insight_prefs` (additive). A finding is one row named by detector + subject, so the same finding updates in place, a dismissal is remembered while it stays true, and a snooze ends at its date.
