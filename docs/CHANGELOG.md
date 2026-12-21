@@ -43,7 +43,7 @@ code changes both go here so the history is complete.
 - "Read-only while a deploy runs": with the switch on and the deploy agent reporting a running deploy, admin changes answer 503 with a plain message; readers, the deploy routes and the notice switch stay open, and an unreachable agent holds nothing.
 - Settings history now names writing defaults, search, media and the notice.
 
-## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-166)
+## 2026-12-21 — A day's use of the assistant is counted against its quota (plan §66 review 5, ADR-169)
 - `infra/agent/quota.rs`: counts an audience's runs and spend over the last 24 hours and its tool calls over the last minute, and says which limit is reached. Only the limits a quota sets are counted. Migration 0094 adds two indexes.
 - Both start routes refuse a spent day with a 429 and a plain sentence; `HostAdmission` checks the quota before every model call (a day's limit ends the run, a tool-call rate is waited out for up to 20 s first).
 - `Roster.quota` is the tightest quota across the contracts. The host's ceilings for visitors are 500 runs, $3 and 120 tool calls a minute a day (the owner is not limited: the monthly cap is theirs).
