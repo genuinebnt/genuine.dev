@@ -66,12 +66,13 @@ pub fn skills_from_zip(bytes: &[u8]) -> Result<Vec<Found>, ArchiveError> {
         let mut entry = archive
             .by_index(index)
             .map_err(|error| ArchiveError::Unreadable(error.to_string()))?;
-        let name = entry.name().to_owned();
+        let name = String::from_utf8_lossy(entry.name_raw()).into_owned();
         // `enclosed_name` is None for an absolute path or one that climbs out with `..`.
         let Some(path) = entry.enclosed_name() else {
             return Err(ArchiveError::UnsafePath(name));
         };
-        if entry.is_symlink() || name.contains('\\') {
+        // `enclosed_name` drops a leading `/` rather than refusing it, so an absolute path is refused here.
+        if entry.is_symlink() || name.contains('\\') || name.starts_with('/') {
             return Err(ArchiveError::UnsafePath(name));
         }
         if entry.is_dir() || path.file_name().is_none_or(|file| file != "SKILL.md") {
@@ -137,7 +138,7 @@ mod tests {
     #[test]
     fn a_skill_exported_to_an_archive_is_found_in_it_with_its_folder() {
         let skill = Skill::parse(SKILL).expect("a skill");
-        let bytes = zip_of(&[skill.clone()]).expect("zipped");
+        let bytes = zip_of(std::slice::from_ref(&skill)).expect("zipped");
         let found = skills_from_zip(&bytes).expect("read");
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].folder, "voice");
