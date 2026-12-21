@@ -8,6 +8,7 @@ code changes both go here so the history is complete.
 - On a desktop the panel can be pulled free by its header and left floating over the page, or snapped back with the ⇥ button or by dropping it on the right edge (a dashed "Drop to dock" zone shows). The page stops making room while it floats. Mode and place are remembered (`genuine:assistant.dock.mode`, `.box`); a phone keeps its sheet.
 - Smooth on the GPU: the panel is a `will-change: transform` layer placed with `translate3d`, and a drag writes only the transform in `requestAnimationFrame`, never `left`/`top`, so no layout runs per frame. Pure geometry (clamping so the header stays reachable, the drop zone, stored-box parsing) is in `lib/agent/dockFloat.ts` with tests.
 - Deviation from board 16: the header gap is 6px (not 8) so ⇱/⇥, History, Undock and × all fit in 380px.
+- CI follow-up: the floating rule's `left: 0` carries the `physical:` mark the logical-CSS check asks for (the float place is stored in window pixels).
 
 ## 2026-12-21 — One topic chip, one topic pill and one seen glyph (board 42, M449, M452, M454; owner "use suggested except the Library table")
 - `TopicChip` (34 px tinted chip, count badge, solid selected state; under 700 px a counted chip is a dot and its count and only the selected one shows its name) replaces the outlined `k-chip` on the Topic page switcher, Home Latest, the phone Writing chips, TIL and the changelog, with the topic colour on the dot (the Topic page used grey). `wri-chip` and the `topic-switch` overrides are deleted.
