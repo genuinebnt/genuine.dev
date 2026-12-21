@@ -65,10 +65,10 @@ reviewed in a PR like code and versioned: a run records which skill versions it 
 
 **Lives in.** `backend/agent/skills/*.md` (include_str! at build), loader in `backend/src/infra/agent/skills.rs`.
 
-- [ ] P1 Loader, `load_skill` tool, skill version recorded on each run
-- [ ] P1 `voice` skill (from `docs/VOICE.md`) and `editor-review`
+- [ ] P1 Loader, `load_skill` tool, skill version recorded on each run — partial, not ticked (2026-12-21: loader and tool are built and tested, the tool is named `skills.load` to keep the `group.name` rule: contracts include skill files (`include.skills`), `agent_runtime::shelf::{SkillShelf, LoadSkill}`, the prompt lists names and one line, `the_owner_is_told_which_skills_exist_and_a_visitor_is_told_of_none`; the version is in the `skills.load` result, so the run log has it, but a field on the run itself is not built)
+- [x] P1 `voice` skill (from `docs/VOICE.md`) and `editor-review` (2026-12-21: `domains/skills/voice.md` and `editor-review.md`, loaded for the owner only; `editor-review` follows the order of the editor's own review in `api/ai/review.rs`; `scripts/check-skills.py` and the roster test)
 - [ ] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic`
-- [ ] P3 CI check: every skill has a Verification section and the files it links to exist — partial, not ticked (2026-12-21: `agent-spec` refuses a skill without a Verification section, and `agent-runtime::catalogue` refuses to start on one (`one_bad_skill_refuses_the_whole_load_and_every_problem_is_named`); genuine.dev ships no skill yet, and a check that linked files exist is not built)
+- [x] P3 CI check: every skill has a Verification section and the files it links to exist (2026-12-21: `scripts/check-skills.py`, CI step "Skills": front matter, name matches file, Verification, links read from the repo root, each file listed by exactly one contract; `agent-spec` and `agent-runtime::catalogue` check the same text again at start-up)
 - [ ] P4 Skills per role (designer, researcher) once roles exist
 
 ## 4. Harness
@@ -657,7 +657,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Backpressure and quotas (§23)
 - [ ] Recorder, replay model, first evals in CI (§14, §20)
 - [ ] Proposal cards and undo in the editor (§15)
-- [ ] `voice` and `editor-review` skills (§3)
+- [x] `voice` and `editor-review` skills (§3) (2026-12-21: see §3)
 - [x] Parallel read-only tool calls (§19) (2026-12-21: see §19; `server_tools_in_one_step_run_side_by_side`)
 - [ ] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31)
 - [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
@@ -880,7 +880,7 @@ checked first, with a licence chosen then (open question).
 crate's migrations run beside the host's without colliding with the "never fill gaps" rule (fallback: the crate exposes SQL files and the host copies them into its numbered migrations); which schema-export route (`schemars` for JSON Schema, then generate TypeScript) fits the existing build.
 
 - [x] P0 Two of the three questions answered by reading sources (migrator isolation possible; async traits: generic ports plus boxed futures only for registries); schema export still open (AGENT-SPIKE.md)
-- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open) — partial, not ticked (2026-12-21: `agent-runtime` now exists too; `deny.toml` is still open)
+- [ ] P1 Create `agent-core`, `agent-ports`, `agent-runtime`, `agent-testkit` as workspace members with the dependency table encoded in `Cargo.toml` and `deny.toml` (2026-12-18: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit` created; the table lives in `scripts/check-agent-crates.py`; `agent-runtime` and `deny.toml` still open) — partial, not ticked (2026-12-21: `agent-runtime` exists too; `backend/deny.toml` now bans `sqlx`, `rig-*` and `axum` outside their adapters and checks licences and sources, run in CI by `cargo deny check bans licenses sources`; the per-crate bans on `tokio` and `reqwest` stay in `scripts/check-agent-crates.py`, so the table is in two places, not one)
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [x] P1 `agent-example-host` with three tools, in CI, public API only (2026-12-18: a notes app; `tests/walkthrough.rs` composes a pack, compiles a spec against host caps and runs the agent end to end; it runs in CI through `cargo test --workspace`)
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates (2026-12-18: first two done, `agent-http-axum` not yet); genuine.dev's `infra/agent` is only wiring and genuine tools
@@ -2436,7 +2436,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [ ] P2 Prefix policy for tools from mounted MCP servers (R13, §36)
 - [ ] P2 "Edit before allowing" and tool-fingerprint-bound standing approvals; re-trust when an owner-editable instruction changes (R7, §54)
 - [ ] P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
-- [ ] P3 `cargo-deny`, `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)
+- [ ] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)
 - [ ] P3 Read `autoagents-core`, `adk-kernel` and `graph-flow` in depth and extend AGENT-REFERENCES.md; read the OpenAI Agents SDK and LangGraph pages that gave no detail
 
 ## 60. A tool for every admin operation, and the features after
