@@ -924,6 +924,7 @@ mod tests {
                 "library.save_view",
                 "media.delete",
                 "memory.remember",
+                "memory.review",
                 "memory.search_conversations",
                 "newsletter.send_test",
                 "notifications.mark_read",
@@ -970,7 +971,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 61);
+        assert_eq!(registered(&admin).len(), 62);
         assert_eq!(registered(&guest), ["site.list_recent", "site.search"]);
     }
 

@@ -28,11 +28,11 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
-use crate::infra::agent::memory;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::threads::{self, Ending, Patch};
 use crate::infra::agent::undo::{self, Undo};
+use crate::infra::agent::{memory, memory_cleanup};
 use crate::infra::ai_usage;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
@@ -53,6 +53,7 @@ const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
+const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
 const JOURNAL: &str = "/admin/agent/journal";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
@@ -75,6 +76,7 @@ pub fn routes() -> Router<AppState> {
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
+        .route(MEMORY_REVIEW, get(review_memories))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(EDITED, get(edited))
@@ -483,6 +485,14 @@ pub async fn list_memories(
     ))
 }
 
+/// What looks worth tidying among the memories (duplicates, unused for 90 days); nothing is changed.
+pub async fn review_memories(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<memory_cleanup::Review>, ApiError> {
+    Ok(Json(memory_cleanup::review(&pool).await?))
+}
+
 #[derive(Deserialize)]
 pub struct JournalQuery {
     run: Uuid,
@@ -883,6 +893,7 @@ mod tests {
             (Method::GET, INBOX),
             (Method::GET, JOBS),
             (Method::GET, EDITED),
+            (Method::GET, MEMORY_REVIEW),
         ];
         posts
             .into_iter()

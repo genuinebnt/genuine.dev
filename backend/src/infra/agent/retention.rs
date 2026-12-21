@@ -1,7 +1,8 @@
 //! How long the assistant's run logs are kept (docs/AGENT-PLAN.md §49, §62 A8). A finished run keeps its row in
 //! `agent_runs` (who, when, how it ended); its step log, which holds what was asked and answered, is deleted once it is
 //! older than the keep time. This matters most for guests, whose questions are otherwise stored with no end date. A run's
-//! own row (the summary) goes a year after it ended.
+//! own row (the summary) goes a year after it ended. The same daily job deletes memories that have been in the Trash for 30
+//! days (`memory_cleanup`).
 
 use std::time::Duration;
 
@@ -50,7 +51,7 @@ pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
-/// Starts the daily job that trims old step logs and then old run summaries.
+/// Starts the daily job that trims old step logs, then old run summaries, then purges the memory Trash.
 pub fn spawn_trimming(pool: PgPool) {
     tokio::spawn(async move {
         // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
@@ -78,6 +79,17 @@ pub fn spawn_trimming(pool: PgPool) {
                 }
                 Err(error) => {
                     tracing::warn!(%error, "old assistant run summaries could not be deleted");
+                }
+            }
+            match super::memory_cleanup::purge_trashed(&pool, super::memory_cleanup::TRASH_DAYS)
+                .await
+            {
+                Ok(0) => {}
+                Ok(memories) => {
+                    tracing::info!(memories, "memories left in the Trash too long were deleted");
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "old memories in the Trash could not be deleted")
                 }
             }
             tokio::time::sleep(TRIM_EVERY).await;
