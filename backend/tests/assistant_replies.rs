@@ -170,7 +170,10 @@ async fn a_reply_is_withdrawn_by_undo_posted_again_by_redo_and_never_shows_the_r
     );
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*thread, &pool, &entries[0]).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*thread, &pool, &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("the reply is withdrawn");
     };
     assert!(thread.owner_replies().is_empty());
@@ -179,7 +182,7 @@ async fn a_reply_is_withdrawn_by_undo_posted_again_by_redo_and_never_shows_the_r
         1,
         "the reviewer's comment stays"
     );
-    let Undo::Done(_) = undo(&*thread, &pool, &redo).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*thread, &pool, &redo, None).await.expect("redo") else {
         panic!("the reply is posted again");
     };
     assert_eq!(thread.owner_replies(), ["Fixed in the next draft."]);
@@ -199,7 +202,10 @@ async fn a_reply_is_refused_when_the_link_is_closed_and_redo_is_refused_with_a_r
         .await
         .expect("replied");
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*thread, &pool, &entries[0]).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*thread, &pool, &entries[0], None)
+        .await
+        .expect("undo")
+    else {
         panic!("withdrawn");
     };
 
@@ -211,7 +217,7 @@ async fn a_reply_is_refused_when_the_link_is_closed_and_redo_is_refused_with_a_r
             .is_err(),
         "nobody could read a reply on a closed link"
     );
-    let Undo::Refused(reason) = undo(&*thread, &pool, &redo).await.expect("redo") else {
+    let Undo::Refused(reason) = undo(&*thread, &pool, &redo, None).await.expect("redo") else {
         panic!("a reply nobody can read is not posted again");
     };
     assert!(reason.contains("closed"), "{reason}");
@@ -304,11 +310,11 @@ async fn marking_notifications_read_changes_exactly_those_and_undo_puts_exactly_
     assert_eq!(inbox.unread(), 0);
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(redo) = undo(&*inbox, &pool, &entries[0]).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*inbox, &pool, &entries[0], None).await.expect("undo") else {
         panic!("the three go back to unread");
     };
     assert_eq!(inbox.unread(), 3, "the one that was read before stays read");
-    let Undo::Done(_) = undo(&*inbox, &pool, &redo).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*inbox, &pool, &redo, None).await.expect("redo") else {
         panic!("read again");
     };
     assert_eq!(inbox.unread(), 0);
@@ -402,11 +408,11 @@ async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_
     assert_eq!(slots.doc.lock().expect("lock")["status"], "scheduled");
 
     let entry = journal_of(&pool, run).await;
-    let Undo::Done(redo) = undo(&*slots, &pool, &entry).await.expect("undo") else {
+    let Undo::Done(redo) = undo(&*slots, &pool, &entry, None).await.expect("undo") else {
         panic!("the old time goes back");
     };
     assert_eq!(slots.scheduled_at(), json!("2099-01-01T09:00:00Z"));
-    let Undo::Done(_) = undo(&*slots, &pool, &redo).await.expect("redo") else {
+    let Undo::Done(_) = undo(&*slots, &pool, &redo, None).await.expect("redo") else {
         panic!("moved again");
     };
     assert_eq!(slots.scheduled_at(), json!("2099-01-02T09:00:00Z"));
@@ -416,7 +422,7 @@ async fn a_scheduled_post_moves_to_another_slot_and_undo_puts_the_old_time_back_
     let latest = entries.last().cloned().expect("row");
     *slots.doc.lock().expect("lock") =
         json!({ "slug": "wal", "status": "scheduled", "scheduled_at": "2099-03-03T09:00:00Z" });
-    let Undo::Refused(reason) = undo(&*slots, &pool, &latest).await.expect("undo") else {
+    let Undo::Refused(reason) = undo(&*slots, &pool, &latest, None).await.expect("undo") else {
         panic!("a later move is never overwritten");
     };
     assert!(reason.contains("changed since"), "{reason}");
@@ -528,4 +534,106 @@ mod storage {
             .expect("second");
         assert!(still_read.read_at.is_some());
     }
+}
+
+/// One draft with a due date in its metadata, held in memory.
+struct DueDraft {
+    doc: Mutex<Value>,
+}
+
+impl AdminDispatch for DueDraft {
+    fn get(&self, _uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let doc = self.doc.lock().expect("lock").clone();
+        Box::pin(async move { Ok((200, doc)) })
+    }
+
+    fn write(
+        &self,
+        _verb: WriteVerb,
+        _uri: String,
+        body: Option<Value>,
+        _run: String,
+    ) -> BoxFuture<'_, Result<(u16, Value), String>> {
+        let due = body.unwrap_or_default()["due"].clone();
+        self.doc.lock().expect("lock")["metadata"]["due"] = due;
+        Box::pin(async { Ok((204, Value::Null)) })
+    }
+}
+
+#[tokio::test]
+async fn a_drafts_due_date_is_set_and_cleared_and_undo_never_overwrites_a_later_date() {
+    let pool = fresh_database().await;
+    let draft = Arc::new(DueDraft {
+        doc: Mutex::new(
+            json!({ "slug": "wal", "status": "draft", "metadata": { "due": "2026-12-30" } }),
+        ),
+    });
+    let run = Uuid::now_v7();
+    let tools = calendar_pack::tools(draft.clone(), pool.clone()).expect("tools");
+    let due = tools
+        .iter()
+        .find(|tool| tool.descriptor().name.as_str() == calendar_pack::SET_DUE)
+        .expect("set_due")
+        .clone();
+
+    for refused in [
+        json!({ "slug": "wal", "due": "next friday" }),
+        json!({ "slug": "wal", "due": "2026-12-30" }),
+        json!({ "slug": "nope/../x", "due": "2027-01-02" }),
+    ] {
+        assert!(due.preflight(&refused).await.is_err(), "{refused}");
+    }
+
+    due.call(ctx(run), json!({ "slug": "wal", "due": "2027-01-02" }))
+        .await
+        .expect("set");
+    assert_eq!(
+        draft.doc.lock().expect("lock")["metadata"]["due"],
+        "2027-01-02"
+    );
+    let entry = journal_of(&pool, run).await;
+    let Undo::Done(redo) = undo(&*draft, &pool, &entry, None).await.expect("undo") else {
+        panic!("the old date goes back");
+    };
+    assert_eq!(
+        draft.doc.lock().expect("lock")["metadata"]["due"],
+        "2026-12-30"
+    );
+    let Undo::Done(_) = undo(&*draft, &pool, &redo, None).await.expect("redo") else {
+        panic!("set again");
+    };
+
+    // Clearing it, then the owner picks another date by hand: the assistant's undo must not overwrite that.
+    due.call(ctx(run), json!({ "slug": "wal", "due": null }))
+        .await
+        .expect("cleared");
+    assert!(draft.doc.lock().expect("lock")["metadata"]["due"].is_null());
+    let latest = journal::for_run(&pool, run)
+        .await
+        .expect("journal")
+        .pop()
+        .expect("row");
+    draft.doc.lock().expect("lock")["metadata"]["due"] = json!("2027-03-03");
+    let Undo::Refused(reason) = undo(&*draft, &pool, &latest, None).await.expect("undo") else {
+        panic!("a later date is never overwritten");
+    };
+    assert!(reason.contains("changed since"), "{reason}");
+}
+
+#[tokio::test]
+async fn only_a_draft_has_a_due_date() {
+    let pool = fresh_database().await;
+    let published = Arc::new(DueDraft {
+        doc: Mutex::new(json!({ "slug": "wal", "status": "published", "metadata": {} })),
+    });
+    let due = calendar_pack::tools(published, pool)
+        .expect("tools")
+        .into_iter()
+        .find(|tool| tool.descriptor().name.as_str() == calendar_pack::SET_DUE)
+        .expect("set_due");
+    assert!(
+        due.preflight(&json!({ "slug": "wal", "due": "2027-01-02" }))
+            .await
+            .is_err()
+    );
 }
