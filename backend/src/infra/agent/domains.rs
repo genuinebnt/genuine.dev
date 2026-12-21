@@ -1163,7 +1163,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 72);
+        assert_eq!(registered(&admin).len(), 73);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
