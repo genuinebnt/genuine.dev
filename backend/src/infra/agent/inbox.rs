@@ -27,6 +27,9 @@ pub struct Waiting {
     pub args: Value,
     #[serde(with = "time::serde::rfc3339")]
     pub asked_at: OffsetDateTime,
+    /// The saved routine whose run asked, when it was not a conversation the owner started.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub routine: Option<String>,
     /// Why the change can no longer be made (the passage was edited since the assistant read it, the post is gone),
     /// when the inbox page asked for the check. The owner can then only discard it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -95,11 +98,38 @@ pub async fn waiting(
                 tool: call.tool.to_string(),
                 args: call.args,
                 asked_at: last_step.unwrap_or_else(OffsetDateTime::now_utc),
+                routine: None,
                 out_of_date: None,
             });
         }
     }
+    name_routines(pool, &mut found).await?;
     Ok(found)
+}
+
+/// Notes on each change the routine whose slot the run belongs to, so a suggestion nobody asked for in a conversation says
+/// where it came from.
+async fn name_routines(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppError> {
+    if found.is_empty() {
+        return Ok(());
+    }
+    let runs: Vec<Uuid> = found.iter().map(|item| item.run).collect();
+    let named: Vec<(Uuid, String)> = sqlx::query_as(
+        "select run, workflow.name from agent_workflow_slots slot
+         join agent_workflows workflow on workflow.id = slot.workflow_id,
+         lateral unnest(slot.run_ids) as run
+         where run = any($1)",
+    )
+    .bind(&runs)
+    .fetch_all(pool)
+    .await?;
+    for item in found {
+        item.routine = named
+            .iter()
+            .find(|(run, _)| *run == item.run)
+            .map(|(_, name)| name.clone());
+    }
+    Ok(())
 }
 
 /// Asks each waiting change's tool whether it can still be made and notes the reason on those that cannot, so the owner is
@@ -251,6 +281,7 @@ mod tests {
             tool: tool.to_owned(),
             args: json!({}),
             asked_at: OffsetDateTime::now_utc(),
+            routine: None,
             out_of_date: None,
         }
     }
