@@ -85,6 +85,12 @@ code changes both go here so the history is complete.
 - A tool can start a helper run: `agent_runtime::child::{slice, follow}`, migration 0093 (`agent_runs.parent_run_id`), a hub of its own for helpers. The helper gets 40% of what the asking run has left; its spend is added to the asking run's usage (`ToolOutput.spent`, wire contract 0.7.0), and stopping the asking run stops the helper.
 - The owner's assistant has `research.ask`: it hands a question that needs reading across published posts to a helper with the visitors' read-only tools and gets back only the answer.
 
+## 2026-12-21 — Same post open somewhere else (board 33 M356; ADR-172)
+- Saving a post carries the version it was made on (`If-Match`); the server refuses a save on top of another device's with a typed 412 `edited_elsewhere`, so the second save no longer silently wins. New `GET /admin/docs/{slug}/version`; `GET`/`POST /admin/docs` return `version`.
+- The editor asks for the version every 30 s and when the tab returns; a newer one shows "Edited on another device 2 min ago." with Compare (their newest version against yours, side by side), Take theirs and Keep mine. Autosave waits for the choice; nothing is overwritten before it.
+- Renaming a document's address no longer touches `updated_at` (the save after it does).
+- Deviation: the strip's amber is the theme's `--warn`, not the board's fixed `#e8a23a`.
+
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-161)
@@ -97,7 +103,7 @@ code changes both go here so the history is complete.
 - Back closes the top layer (M341): one history entry per sheet, dialog, lightbox and ⌘K (`lib/layerHistory.ts`, `hooks/useLayer.ts`). On a phone Back closes the Contents sheet, the reading panels, the Filters sheet, the assistant sheet, the Graph drawer and bottom sheet, the confirm dialog, the `?` sheet, the image viewer, the editor's dialogs, floating panels and phone sheet; the ✕, Esc and the scrim pop the same entry. The palette waits for its entry to pop before it navigates, so Back from the page it opened returns to the page it was on.
 - Deviation: the two tiles are behaviour diagrams (nothing to measure on a page), so they have no `parity:tiles` spec; both are checked in a phone-sized browser run and in Vitest (`browserColor.test.ts`, `layerHistory.test.ts`).
 
-## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-165)
+## 2026-12-21 — Calendar extras, part 1: goal, plan, due dates, ideas, year (board 32; ADR-171)
 - The Calendar's first tile now measures the month against the writing goal: one segment per post (live, scheduled, still to plan), a tick for how far the month is, pace in words and a twelve-month strip (M320). Tiles read "Drafts due" like the board.
 - Plan the month (M322): the draft due soonest (else the latest touched) goes to the next open best slot, one tap, with Undo. A rule, not a model.
 - Draft due dates (M321): `PUT /api/admin/docs/{slug}/due` stores `metadata.due`; the day card sets, changes and clears it, and due drafts show on their day. `DateTimeField` gained `dateOnly`.

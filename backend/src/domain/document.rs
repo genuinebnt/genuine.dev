@@ -200,6 +200,35 @@ pub struct Document {
     pub updated_at: OffsetDateTime,
 }
 
+/// Which saved state of a document a client holds: its last-saved time in microseconds, the precision
+/// Postgres stores. An editor sends the version it loaded with its save, so a save made on top of
+/// someone else's is refused instead of silently replacing it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DocumentVersion(i64);
+
+impl DocumentVersion {
+    pub fn of(updated_at: OffsetDateTime) -> Self {
+        Self((updated_at.unix_timestamp_nanos() / 1_000) as i64)
+    }
+
+    /// Reads the text a client sent back; `None` when it is not a version this server issued.
+    pub fn parse(text: &str) -> Option<Self> {
+        text.trim().trim_matches('"').parse().ok().map(Self)
+    }
+
+    /// When that save happened, for telling the author "2 min ago".
+    pub fn saved_at(self) -> OffsetDateTime {
+        OffsetDateTime::from_unix_timestamp_nanos(i128::from(self.0) * 1_000)
+            .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+    }
+}
+
+impl std::fmt::Display for DocumentVersion {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 impl Document {
     pub fn status(&self) -> Status {
         self.lifecycle.status()
@@ -441,6 +470,29 @@ mod tests {
             public_path(Kind::Page, "uses", &metadata).as_deref(),
             Some("/uses")
         );
+    }
+
+    #[test]
+    fn a_version_survives_the_round_trip_through_text() {
+        let saved = OffsetDateTime::from_unix_timestamp_nanos(1_766_000_000_123_456_000).unwrap();
+        let version = DocumentVersion::of(saved);
+        assert_eq!(DocumentVersion::parse(&version.to_string()), Some(version));
+        assert_eq!(version.saved_at(), saved);
+    }
+
+    #[test]
+    fn a_version_ignores_precision_postgres_does_not_keep() {
+        let stored = OffsetDateTime::from_unix_timestamp_nanos(1_766_000_000_123_456_000).unwrap();
+        let in_memory =
+            OffsetDateTime::from_unix_timestamp_nanos(1_766_000_000_123_456_789).unwrap();
+        assert_eq!(DocumentVersion::of(stored), DocumentVersion::of(in_memory));
+    }
+
+    #[test]
+    fn a_version_reads_an_if_match_value_with_quotes_and_refuses_other_text() {
+        assert!(DocumentVersion::parse("\"1766000000123456\"").is_some());
+        assert_eq!(DocumentVersion::parse("*"), None);
+        assert_eq!(DocumentVersion::parse("yesterday"), None);
     }
 
     #[test]
