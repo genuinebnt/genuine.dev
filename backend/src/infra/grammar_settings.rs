@@ -65,19 +65,50 @@ impl PgGrammarSettings {
         Ok(())
     }
 
-    /// Everything a check needs. Topic and tag names are words by definition, never typos.
+    /// Everything a check needs. Topic and tag names and glossary terms are the site's technical
+    /// vocabulary by definition, never typos (AGENT-PLAN §65.2 G4).
     pub async fn profile(&self) -> Result<CheckProfile, AppError> {
         let mut extra_words = self.words().await?;
-        let site_names: Vec<String> =
-            sqlx::query_scalar("select label from topics union select name from tags")
-                .fetch_all(&self.pool)
-                .await?;
-        extra_words.extend(site_names);
+        let site_names: Vec<String> = sqlx::query_scalar(
+            "select label from topics union select name from tags union select term from glossary_terms",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        extra_words.extend(vocabulary_words(&site_names));
         extra_words.sort();
         extra_words.dedup();
         Ok(CheckProfile {
             extra_words,
             disabled_rules: self.disabled_rules().await?,
         })
+    }
+}
+
+/// The words inside site names, one per entry of the dictionary: a tag "lock-free queues" teaches
+/// the spell checker `lock`, `free` and `queues`, because it looks words up one at a time.
+fn vocabulary_words(names: &[String]) -> Vec<String> {
+    names
+        .iter()
+        .flat_map(|name| name.split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '_')))
+        .filter(|word| !word.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn site_names_teach_the_checker_each_of_their_words() {
+        let names = [
+            "Lock-free queues".to_owned(),
+            "ABA problem".to_owned(),
+            "epoch_gc".to_owned(),
+        ];
+        assert_eq!(
+            vocabulary_words(&names),
+            ["Lock", "free", "queues", "ABA", "problem", "epoch_gc"]
+        );
     }
 }

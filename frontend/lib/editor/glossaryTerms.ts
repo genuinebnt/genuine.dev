@@ -9,6 +9,11 @@ export async function glossaryEntries(): Promise<GlossaryTerm[]> {
   return cached.terms;
 }
 
+/** The terms read so far, for callers that cannot wait (the style underlines run synchronously); empty until `glossaryTerms` has answered once. */
+export function knownGlossaryTerms(): string[] {
+  return cached ? cached.terms.map((entry) => entry.term) : [];
+}
+
 /** The glossary's terms as the author spelled them, which win over any other casing. */
 export async function glossaryTerms(): Promise<string[]> {
   return (await glossaryEntries()).map((entry) => entry.term);

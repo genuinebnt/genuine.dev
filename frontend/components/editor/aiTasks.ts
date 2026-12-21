@@ -174,6 +174,16 @@ export function runCheckAction(
     case "mendDirective":
       mendDirectives(session, action.line);
       return;
+    case "reviewStyle":
+      session.dispatchLayout({ type: "openRight", tab: "checks" });
+      requestAnimationFrame(() => document.querySelector(".ed-style")?.scrollIntoView({ block: "start" }));
+      return;
+    case "rewriteToVoice":
+      void session.composer.run(
+        `Rewrite this paragraph in the author's own voice: sentences averaging about ${action.usualLength} words and a reading grade near ${action.usualGrade}. Keep every fact, number, name, code span and link. Answer with the new paragraph only.`,
+        { mode: "replace", from: action.from, to: action.to },
+      );
+      return;
     case "repairDirective":
       if (!repairDirective(session, action.line, action.problem)) ui.showLine(action.line);
       return;

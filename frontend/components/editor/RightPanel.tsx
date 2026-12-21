@@ -5,8 +5,11 @@ import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { toFix, type Check } from "../../lib/editor/checks";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
+import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
-import type { StyleKind } from "../../lib/editor/styleChecks";
+import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
+import { runCheckAction } from "./aiTasks";
+import { runStylePass } from "./passTools";
 import { AiTab } from "./AiTab";
 import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
@@ -49,12 +52,17 @@ const STYLE_TONE: Record<StyleKind, string> = {
   consistency: "var(--warn)",
 };
 
+/** The style rows' buttons act on the document only, so they need none of the layout hooks a check's button can ask for. */
+const noUi = { focusField: () => {}, showLine: () => {} };
+
 const SEVERITY_CLASS: Record<Check["severity"], string> = { error: "e", warning: "w", note: "i" };
 
 /** The Checks tab: how ready the document is, each problem with its fix, and its numbers. */
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor, rendered } = session;
+  const { checks, stats, grammarOn, grammarIssues, styleCounts, editor, rendered, drift } = session;
   const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
+  const modelSentences = MODEL_FIXED_KINDS.reduce((sum, kind) => sum + (styleCounts?.[kind] ?? 0), 0);
+  const voiceSample = activeVoiceSample();
   const blocking = toFix(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const notes = checks.length - blocking;
@@ -131,12 +139,50 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
               </div>
             );
           })}
+          {voiceSample && (
+            <div className="ed-cat">
+              <i style={{ "--c": drift.length ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
+              <span>
+                <b>Drift from your voice</b>
+                <small>{drift.length ? `¶ ${drift[0].paragraph} ${drift[0].message}` : `no paragraph strays from ${usual(voiceSample)}`}</small>
+              </span>
+              <em>{drift.length}</em>
+              {drift.length ? (
+                <button type="button" className="chip sm" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => runCheckAction(session, { kind: "rewriteToVoice", from: drift[0].from, to: drift[0].to, usualLength: drift[0].usualLength, usualGrade: drift[0].usualGrade }, true, noUi)}>
+                  Rewrite it
+                </button>
+              ) : (
+                <span className="cap">✓ clean</span>
+              )}
+            </div>
+          )}
+          <div className="ed-cat">
+            <i style={{ "--c": modelSentences ? "var(--vio)" : "var(--grn)" } as CSSProperties} />
+            <span>
+              <b>Whole-post style pass</b>
+              <small>{modelSentences ? `asked once: only the ${modelSentences} flagged sentence${modelSentences === 1 ? " is" : "s are"} sent` : "no sentence needs a model"}</small>
+            </span>
+            <em>{modelSentences}</em>
+            {modelSentences ? (
+              <button type="button" className="chip sm" onClick={() => void runStylePass(session).catch(session.aiFailed)}>
+                Run
+              </button>
+            ) : (
+              <span className="cap">✓ clean</span>
+            )}
+          </div>
           {stats.grade !== null && (
             <div className="ly-kv" style={{ fontSize: 12.5 }}>
               <div>
                 <span>Read at</span>
                 <b>grade {Math.round(stats.grade)}</b>
               </div>
+              {voiceSample && (
+                <div>
+                  <span>Your usual</span>
+                  <b>grade {Math.round(voiceSample.grade.mean)} ± {Math.max(1, Math.round(voiceSample.grade.spread))}</b>
+                </div>
+              )}
             </div>
           )}
         </div>

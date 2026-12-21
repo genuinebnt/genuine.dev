@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Style layer: voice drift, shared ignore list, seeded dictionary, whole-post summary (lane F, AGENT-PLAN §65.2 G1–G5)
+- Settings → AI → Your voice: choose published posts, the browser measures sentence length, grade (with their spread across paragraphs), first-person and hedge rates and keeps only those numbers and the post addresses (`lib/editor/voice.ts`). The "Drift from my voice" switch (off by default) needs three posts and twenty measured paragraphs.
+- A paragraph more than two spreads from the author's usual is a `Drifts from your voice` note in Checks with "✦ rewrite it" (W1 diff aimed at the usual sentence length and grade); `lib/editor/voiceDrift.ts` maps it back to its block.
+- Checks → Writing style gains the drift row and a "Whole-post style pass" row (flagged sentences that would go to the model, Run); a `Writing style` summary note joins the report and the publish checklist (G5, feeds the W7 review).
+- G3: one `ignoreIdAt` for Harper's underlines, the style underlines and the model passes; G4: tests for the code-aware skips through real prose extraction; the glossary's spellings win in the consistency rule and Harper's dictionary is seeded from glossary terms (and splits tags, topics and terms into their words).
+- `readability.fleschKincaid` exposes the unrounded grade for paragraphs; `readingGrade` is unchanged.
+
 ## 2026-12-21 — Code tools: Types to diagram, Command and Regex explainers, Complexity note, Version stamp, Error decoder (lane F, AGENT-PLAN §64.3)
 - Six registry tools now open a card in the AI tab over the code block under the caret (`CodeToolCard`; handlers `types-diagram`, `command`, `regex`, `complexity`, `version-stamp`, `error-decoder`). Board: EditorAssist "Editor · tool results".
 - Types to diagram: `lib/editor/rustTypes.ts` parses Rust structs and enums by hand (no model) and draws a Mermaid class diagram; Mermaid's own `parse` lints it and gates Insert.
