@@ -26,6 +26,7 @@ import {
 } from "../../../../lib/topic";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { Select } from "@/components/ui/Select";
+import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -237,6 +238,7 @@ function TopicDetails({
   const id = `topic-${topic.key}`;
   return (
     <div className="set-topic-details">
+      <EditWithAi kind="topic" values={{ label: topic.label, description: topic.description }} onChange={({ label, description }) => onChange({ ...(label !== undefined && { label }), ...(description !== undefined && { description }) })} />
       <SettingField id={`${id}-label`} label="Label" labelFor={`${id}-label-input`} help={<>Posts use the key <code>{topic.key}</code>.</>} wide>
         <input id={`${id}-label-input`} className="k-inp" value={topic.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
       </SettingField>
