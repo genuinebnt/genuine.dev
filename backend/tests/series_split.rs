@@ -148,7 +148,7 @@ impl AdminDispatch for Routes {
                     let slug = Slug::parse(path.rsplit('/').next().unwrap_or(""))
                         .map_err(|error| error.to_string())?;
                     PgSeriesRepository::new(self.pool.clone())
-                        .delete(&slug)
+                        .delete(&slug, None)
                         .await
                         .map_err(|error| error.to_string())?;
                     Ok((204, Value::Null))

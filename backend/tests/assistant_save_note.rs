@@ -439,3 +439,65 @@ async fn a_term_and_a_redirect_are_saved_with_their_rows_or_not_at_all() {
         "the rule stays when its row cannot be written"
     );
 }
+
+#[tokio::test]
+async fn a_series_and_its_parts_are_saved_with_rows_that_say_what_the_write_moved() {
+    use genuine_dev::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
+    use genuine_dev::domain::{Series, SeriesStatus};
+    use genuine_dev::infra::repo::PgContentOrderingRepository;
+    use genuine_dev::infra::series::PgSeriesRepository;
+    let pool = fresh_database().await;
+    save(&pool, "The log protects commits.", None)
+        .await
+        .expect("a post to be a part");
+    let run = Uuid::now_v7();
+    let series = Series::new(
+        "Inside Postgres",
+        "",
+        SeriesStatus::InProgress,
+        vec![],
+        vec![],
+    )
+    .expect("series");
+    let (_, note) = made_for(run, "series.create", "series", series.slug.as_str());
+    PgSeriesRepository::new(pool.clone())
+        .create(&series, Some(&note))
+        .await
+        .expect("series with its row");
+
+    let ordering = PgContentOrderingRepository::new(pool.clone());
+    let parts = |slugs: &[&str], note| {
+        let ordering = &ordering;
+        let slugs: Vec<String> = slugs.iter().map(|s| (*s).to_owned()).collect();
+        let series = series.slug.clone();
+        async move {
+            SetSeriesParts::new(ordering)
+                .noting(note)
+                .execute(SetSeriesPartsInput { series, slugs })
+                .await
+        }
+    };
+    let (parts_row, note) = made_for(run, "series.set_parts", "series", series.slug.as_str());
+    parts(&["wal"], Some(note)).await.expect("parts with a row");
+
+    let row = journal::get(&pool, parts_row)
+        .await
+        .expect("journal")
+        .expect("the row");
+    assert_eq!(row.before["placements"][0]["series"], json!(null));
+    assert_eq!(
+        row.after["placements"][0]["series"],
+        json!(series.slug.as_str()),
+        "the row says what the write moved, which the tool could not know"
+    );
+
+    // A part that is not a post fails the whole write: no row for a change that was not made.
+    let (refused_row, note) = made_for(run, "series.set_parts", "series", series.slug.as_str());
+    assert!(parts(&["wal", "nope"], Some(note)).await.is_err());
+    assert!(
+        journal::get(&pool, refused_row)
+            .await
+            .expect("journal")
+            .is_none()
+    );
+}

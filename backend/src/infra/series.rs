@@ -5,8 +5,10 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use crate::app::ports::ChangeNote;
 use crate::domain::{Placement, Series, SeriesOutcome, SeriesStatus, Slug, Status, metadata_tags};
 use crate::error::AppError;
+use crate::infra::agent::journal;
 use crate::infra::restored::Restored;
 
 /// A series with its parts in reading order.
@@ -104,6 +106,78 @@ impl From<PartRow> for SeriesPart {
     }
 }
 
+/// The journal side a change of parts keeps the places of the posts it moved under.
+pub const PLACEMENTS_SIDE: &str = "placements";
+
+/// Where every post that is in a series sits now.
+pub async fn placements_in(
+    conn: &mut sqlx::PgConnection,
+) -> Result<std::collections::BTreeMap<String, Placement>, AppError> {
+    let rows: Vec<StoredPlacement> = sqlx::query_as(
+        "select d.slug, s.slug, d.series_part, d.series_label \
+         from documents d join series s on s.id = d.series_id",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(document, series, part, label)| {
+            let placement = Placement {
+                document: document.clone(),
+                series,
+                part,
+                label,
+            };
+            (document, placement)
+        })
+        .collect())
+}
+
+/// The posts whose place differs between two readings, as (before, after) in the same order; a post in no series is a
+/// placement with nothing set.
+pub fn changed_between(
+    before: &std::collections::BTreeMap<String, Placement>,
+    after: &std::collections::BTreeMap<String, Placement>,
+) -> (Vec<Placement>, Vec<Placement>) {
+    let nowhere = |document: &str| Placement {
+        document: document.to_owned(),
+        series: None,
+        part: None,
+        label: None,
+    };
+    let documents: std::collections::BTreeSet<&String> =
+        before.keys().chain(after.keys()).collect();
+    let (mut was, mut now) = (Vec::new(), Vec::new());
+    for document in documents {
+        let from = before
+            .get(document)
+            .cloned()
+            .unwrap_or_else(|| nowhere(document));
+        let to = after
+            .get(document)
+            .cloned()
+            .unwrap_or_else(|| nowhere(document));
+        if from != to {
+            was.push(from);
+            now.push(to);
+        }
+    }
+    (was, now)
+}
+
+/// `note` with the places the write moved as its before and after: a change of parts moves posts between series and
+/// renumbers the series they left, which only the write can know. An undo note is as it was.
+pub fn noting_moved(note: &ChangeNote, was: Vec<Placement>, now: Vec<Placement>) -> ChangeNote {
+    match note {
+        ChangeNote::Made(made) => ChangeNote::Made(crate::app::ports::MadeChange {
+            before: serde_json::json!({ PLACEMENTS_SIDE: was }),
+            after: serde_json::json!({ PLACEMENTS_SIDE: now }),
+            ..made.clone()
+        }),
+        taken_back @ ChangeNote::TakenBack { .. } => taken_back.clone(),
+    }
+}
+
 /// A document's place as stored: its slug, then the series slug, position and label.
 type StoredPlacement = (String, Option<String>, Option<i32>, Option<String>);
 
@@ -142,8 +216,10 @@ impl PgSeriesRepository {
         Ok(self.with_parts(rows, visibility).await?.pop())
     }
 
-    /// `Validation` when a series with the same slug already exists.
-    pub async fn create(&self, series: &Series) -> Result<(), AppError> {
+    /// `Validation` when a series with the same slug already exists. `note` is the assistant's journal row, written in the
+    /// same transaction.
+    pub async fn create(&self, series: &Series, note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         let inserted = sqlx::query(
             "insert into series (slug, name, description, status, planned_parts, outcomes, completion) \
              values ($1, $2, $3, $4, $5, $6, $7) on conflict (slug) do nothing",
@@ -155,7 +231,7 @@ impl PgSeriesRepository {
         .bind(&series.planned_parts)
         .bind(sqlx::types::Json(&series.outcomes))
         .bind(&series.completion)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?
         .rows_affected();
         if inserted == 0 {
@@ -164,12 +240,18 @@ impl PgSeriesRepository {
                 series.name
             )));
         }
-        Ok(())
+        journal::commit_noted(tx, note).await
     }
 
     /// Replaces the series at `slug`; renaming moves it to the new name's slug.
-    /// `false` when there is no series at `slug`.
-    pub async fn update(&self, slug: &Slug, series: &Series) -> Result<bool, AppError> {
+    /// `false` when there is no series at `slug`, in which case nothing is written, the journal row included.
+    pub async fn update(
+        &self,
+        slug: &Slug,
+        series: &Series,
+        note: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query(
             "update series set slug = $2, name = $3, description = $4, status = $5, \
                planned_parts = $6, outcomes = $7, completion = $8, updated_at = now() \
@@ -183,10 +265,14 @@ impl PgSeriesRepository {
         .bind(&series.planned_parts)
         .bind(sqlx::types::Json(&series.outcomes))
         .bind(&series.completion)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await;
         match result {
-            Ok(done) => Ok(done.rows_affected() > 0),
+            Ok(done) if done.rows_affected() > 0 => {
+                journal::commit_noted(tx, note).await?;
+                Ok(true)
+            }
+            Ok(_) => Ok(false),
             Err(sqlx::Error::Database(err)) if err.is_unique_violation() => Err(
                 AppError::Validation(format!("a series called {} already exists", series.name)),
             ),
@@ -200,6 +286,7 @@ impl PgSeriesRepository {
         &self,
         expect: &[Placement],
         set: &[Placement],
+        note: Option<&ChangeNote>,
     ) -> Result<Restored, AppError> {
         let mut tx = self.pool.begin().await?;
         let documents: Vec<String> = expect
@@ -254,13 +341,13 @@ impl PgSeriesRepository {
             .execute(&mut *tx)
             .await?;
         }
-        tx.commit().await?;
+        journal::commit_noted(tx, note).await?;
         Ok(Restored::Done)
     }
 
     /// Deletes the series; its parts stay as standalone posts. `false` when
-    /// there is no series at `slug`.
-    pub async fn delete(&self, slug: &Slug) -> Result<bool, AppError> {
+    /// there is no series at `slug`, in which case nothing is written, the journal row included.
+    pub async fn delete(&self, slug: &Slug, note: Option<&ChangeNote>) -> Result<bool, AppError> {
         let mut tx = self.pool.begin().await?;
         sqlx::query(
             "update documents set series_id = null, series_part = null, series_label = null \
@@ -274,7 +361,9 @@ impl PgSeriesRepository {
             .execute(&mut *tx)
             .await?
             .rows_affected();
-        tx.commit().await?;
+        if deleted > 0 {
+            journal::commit_noted(tx, note).await?;
+        }
         Ok(deleted > 0)
     }
 

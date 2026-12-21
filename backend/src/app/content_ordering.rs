@@ -2,7 +2,7 @@
 //! wiki-book tree placement — extracted out of `api::admin`'s reorder
 //! handlers, same reasoning as `document_use_cases.rs`.
 
-use crate::app::ports::{BookNode, ContentOrderingRepository};
+use crate::app::ports::{BookNode, ChangeNote, ContentOrderingRepository};
 use crate::domain::Slug;
 use crate::error::AppError;
 
@@ -17,6 +17,7 @@ pub struct SetSeriesPartsInput {
 /// position, move from another series and remove are all this one write.
 pub struct SetSeriesParts<'a, R> {
     repo: &'a R,
+    note: Option<ChangeNote>,
 }
 
 impl<'a, R> SetSeriesParts<'a, R>
@@ -24,7 +25,13 @@ where
     R: ContentOrderingRepository,
 {
     pub fn new(repo: &'a R) -> Self {
-        Self { repo }
+        Self { repo, note: None }
+    }
+
+    /// Writes `note` (the assistant's journal row) in the same transaction as the parts.
+    pub fn noting(mut self, note: Option<ChangeNote>) -> Self {
+        self.note = note;
+        self
     }
 
     pub async fn execute(&self, input: SetSeriesPartsInput) -> Result<(), AppError> {
@@ -35,7 +42,7 @@ where
             )));
         }
         self.repo
-            .set_series_parts(&input.series, &input.slugs)
+            .set_series_parts(&input.series, &input.slugs, self.note.as_ref())
             .await
     }
 }
@@ -94,6 +101,7 @@ mod tests {
             &self,
             series: &Slug,
             ordered_slugs: &[String],
+            _note: Option<&ChangeNote>,
         ) -> Result<(), AppError> {
             self.series_calls
                 .lock()

@@ -8,21 +8,21 @@
 //! its label; undo puts each post back through `/admin/series/placements/restore`, and refuses when any of them was moved
 //! since.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolName};
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
-use super::writes::send;
+use super::writes::{made_note, send, take_back, with_note};
 use crate::domain::{Placement, Series, SeriesOutcome, SeriesStatus, Slug};
 
 pub const CREATE: &str = "series.create";
@@ -37,7 +37,7 @@ const TIMEOUT_MS: u32 = 30_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
 /// The journal side a change of parts keeps its placements under.
-const SIDE: &str = "placements";
+const SIDE: &str = crate::infra::series::PLACEMENTS_SIDE;
 
 /// A series as the admin list answers it, reduced to what an edit can change.
 fn fields_of(series: &Value) -> Value {
@@ -135,10 +135,6 @@ impl Record for SeriesRecord {
         }
     }
 
-    fn key_in(&self, answer: &Value) -> Option<String> {
-        slug_of(answer).map(str::to_owned)
-    }
-
     fn key_for(&self, fields: &Value) -> Option<String> {
         fields
             .get("name")
@@ -170,78 +166,15 @@ impl Record for SeriesRecord {
     }
 }
 
-/// Where every post that is in a series sits now, from the series list.
-fn placements(series: &[Value]) -> BTreeMap<String, Placement> {
-    let mut found = BTreeMap::new();
-    for one in series {
-        let Some(series_slug) = slug_of(one) else {
-            continue;
-        };
-        for part in one
-            .get("parts")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
-            let Some(document) = part.get("slug").and_then(Value::as_str) else {
-                continue;
-            };
-            found.insert(
-                document.to_owned(),
-                Placement {
-                    document: document.to_owned(),
-                    series: Some(series_slug.to_owned()),
-                    part: part
-                        .get("part")
-                        .and_then(Value::as_i64)
-                        .and_then(|p| i32::try_from(p).ok()),
-                    label: part.get("label").and_then(Value::as_str).map(str::to_owned),
-                },
-            );
-        }
-    }
-    found
-}
-
-/// The posts whose place differs between two readings, as (before, after) in the same order; a post in no series is a
-/// placement with nothing set.
-fn changed_between(
-    before: &BTreeMap<String, Placement>,
-    after: &BTreeMap<String, Placement>,
-) -> (Vec<Placement>, Vec<Placement>) {
-    let nowhere = |document: &str| Placement {
-        document: document.to_owned(),
-        series: None,
-        part: None,
-        label: None,
-    };
-    let documents: BTreeSet<&String> = before.keys().chain(after.keys()).collect();
-    let (mut was, mut now) = (Vec::new(), Vec::new());
-    for document in documents {
-        let from = before
-            .get(document)
-            .cloned()
-            .unwrap_or_else(|| nowhere(document));
-        let to = after
-            .get(document)
-            .cloned()
-            .unwrap_or_else(|| nowhere(document));
-        if from != to {
-            was.push(from);
-            now.push(to);
-        }
-    }
-    (was, now)
-}
-
 /// Takes a series change back. A change of fields is the record's own reversal; a change of parts puts every post it moved
 /// back, but only if none of them was moved since.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     if entry.tool != SET_PARTS {
-        return records::reverse(dispatch, &SeriesRecord, entry).await;
+        return records::reverse_noted(dispatch, &SeriesRecord, entry, key).await;
     }
     let state = |side: &Value| -> Option<Vec<Placement>> {
         serde_json::from_value(side.get(SIDE)?.clone()).ok()
@@ -251,29 +184,19 @@ pub async fn reverse(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let (status, answer) = dispatch
-        .write(
-            WriteVerb::Post,
-            RESTORE.to_owned(),
-            Some(json!({ "expect": now, "set": then })),
-            run,
-        )
-        .await
-        .map_err(failed)?;
-    Ok(match status {
-        200..=299 => Reversal::Reversed { target: None },
-        409 => Reversal::Refused(format!(
-            "{}. Nothing was changed",
-            answer
-                .get("error")
-                .and_then(Value::as_str)
-                .unwrap_or("the parts were changed since, so they were left as they are")
-        )),
-        _ => Reversal::Refused(format!(
-            "the parts could not be put back ({status}). Nothing was changed"
-        )),
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        Request {
+            verb: WriteVerb::Post,
+            uri: RESTORE.to_owned(),
+            body: Some(json!({ "expect": now, "set": then })),
+        },
+        "the parts could not be put back",
+    )
+    .await
 }
 
 // ── series.create ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -313,7 +236,6 @@ async fn plan_create(
 struct Create {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Create {
@@ -332,24 +254,19 @@ impl Tool for Create {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, fields) = plan_create(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                SeriesRecord.create(&fields),
+                records::made_note_for(&SeriesRecord, entry, CREATE, &slug, &Value::Null, &fields),
+            );
             send(
                 &*self.dispatch,
                 &context,
-                SeriesRecord.create(&fields),
+                request,
                 "creating the series",
                 "there is no such series",
             )
             .await?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                CREATE,
-                &SeriesRecord,
-                &slug,
-                Value::Null,
-                fields,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "created": true, "slug": slug, "journal": entry }),
             ))
@@ -408,7 +325,6 @@ async fn plan_update(
 struct Update {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Update {
@@ -427,25 +343,20 @@ impl Tool for Update {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (slug, address, current, next) = plan_update(&*self.dispatch, &args).await?;
+            // A rename moves the series to the address its new name makes; the journal follows it there.
+            let entry = Uuid::now_v7();
+            let request = with_note(
+                SeriesRecord.update(&slug, &next),
+                records::made_note_for(&SeriesRecord, entry, UPDATE, &address, &current, &next),
+            );
             send(
                 &*self.dispatch,
                 &context,
-                SeriesRecord.update(&slug, &next),
+                request,
                 "changing the series",
                 "there is no such series",
             )
             .await?;
-            // A rename moves the series to the address its new name makes; the journal follows it there.
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                UPDATE,
-                &SeriesRecord,
-                &address,
-                current,
-                next,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "changed": true, "slug": address, "journal": entry }),
             ))
@@ -463,10 +374,7 @@ struct PartsArgs {
 
 /// What a set of parts would change, checked against the Library: every part is an existing post and listed once, the
 /// series exists, and the order is not already the one asked for.
-async fn plan_parts(
-    dispatch: &dyn AdminDispatch,
-    args: &Value,
-) -> Result<(PartsArgs, BTreeMap<String, Placement>), ToolError> {
+async fn plan_parts(dispatch: &dyn AdminDispatch, args: &Value) -> Result<PartsArgs, ToolError> {
     let args: PartsArgs =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
     let series = all(dispatch).await?;
@@ -519,13 +427,12 @@ async fn plan_parts(
             "those are already the parts, in that order; there is nothing to change",
         ));
     }
-    Ok((args, placements(&series)))
+    Ok(args)
 }
 
 struct SetParts {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for SetParts {
@@ -543,39 +450,34 @@ impl Tool for SetParts {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let (args, before) = plan_parts(&*self.dispatch, &args).await?;
+            let args = plan_parts(&*self.dispatch, &args).await?;
+            // The route fills in the places the write moved (posts leave other series and those are renumbered), so
+            // the row's before and after are what really changed.
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
+                SET_PARTS,
+                ("series", &args.series),
+                &json!({ SIDE: [] }),
+                &json!({ SIDE: [] }),
+            );
             send(
                 &*self.dispatch,
                 &context,
-                Request {
-                    verb: WriteVerb::Put,
-                    uri: PARTS.replace("{slug}", &args.series),
-                    body: Some(json!({ "slugs": args.parts })),
-                },
+                with_note(
+                    Request {
+                        verb: WriteVerb::Put,
+                        uri: PARTS.replace("{slug}", &args.series),
+                        body: Some(json!({ "slugs": args.parts })),
+                    },
+                    note,
+                ),
                 "setting the parts",
                 "there is no such series",
             )
             .await?;
-            let after = placements(&all(&*self.dispatch).await?);
-            let (was, now) = changed_between(&before, &after);
-            let entry = match journal::record(
-                &self.pool,
-                context.run.0,
-                SET_PARTS,
-                ("series", &args.series),
-                &json!({ SIDE: was }),
-                &json!({ SIDE: now }),
-            )
-            .await
-            {
-                Ok(id) => Some(id),
-                Err(error) => {
-                    tracing::error!(%error, "an assistant change of series parts could not be journaled");
-                    None
-                }
-            };
             Ok(ToolOutput::content(
-                json!({ "set": true, "posts_moved": now.len(), "journal": entry }),
+                json!({ "set": true, "posts": args.parts.len(), "journal": entry }),
             ))
         })
     }
@@ -601,10 +503,7 @@ fn descriptor(
 }
 
 /// The pack's tools, ready to register.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let words = || {
         json!({
             "name": { "type": "string", "description": "The series' name; its address on the site follows from it" },
@@ -628,7 +527,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": words(), "required": ["name"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(Update {
             descriptor: descriptor(
@@ -638,7 +536,6 @@ pub fn tools(
                 json!({ "type": "object", "properties": update_properties, "required": ["series"] }),
             )?,
             dispatch: dispatch.clone(),
-            pool: pool.clone(),
         }),
         Arc::new(SetParts {
             descriptor: descriptor(
@@ -656,7 +553,6 @@ pub fn tools(
                 }),
             )?,
             dispatch,
-            pool,
         }),
     ])
 }

@@ -1010,10 +1010,10 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         }
         record_seeded(pool, &ledger_key).await?;
         if !exists {
-            series_repo.create(&series).await?;
+            series_repo.create(&series, None).await?;
             seed_control::mark_series_as_seed(pool, series.slug.as_str()).await?;
         } else if matches!(mode, SeedMode::Upsert) {
-            series_repo.update(&series.slug, &series).await?;
+            series_repo.update(&series.slug, &series, None).await?;
         }
         if !exists || matches!(mode, SeedMode::Upsert) {
             let parts: Vec<String> = seed
@@ -1021,7 +1021,7 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
                 .iter()
                 .map(|(slug, _)| (*slug).to_owned())
                 .collect();
-            set_series_parts(pool, &series.slug, &parts).await?;
+            set_series_parts(pool, &series.slug, &parts, None).await?;
             label_series_parts(pool, seed.parts).await?;
         }
     }
