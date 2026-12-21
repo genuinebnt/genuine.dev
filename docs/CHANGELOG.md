@@ -4,7 +4,7 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-183)
+## 2026-12-21 — The assistant's journal row is written in the document save's own transaction (plan §56; ADR-185)
 - `docs.replace_text` sends its journal row with the save (`note` on `POST /admin/docs`, only with `x-assistant-run`); `ContentRepository::upsert_noted` writes the document and the row in one transaction, so a change never exists without its row, and a row that cannot be written means the draft is left as it was (the tool answers "failed" and nothing changed).
 - Undo and Redo of such a change claim the journal row and add the inverse in the same transaction as the words they put back (`ChangeNote::TakenBack`); a press that finds the row already claimed fails the save, so the words are never put back twice.
 - Still two steps (change, then row, with the retry from ADR-168): the assistant's tools for records, series, settings, drafts made and status changes. Each saves through its own repository, so each needs its own noted save to follow.
