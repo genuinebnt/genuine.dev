@@ -32,6 +32,7 @@ import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
+import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
@@ -54,6 +55,8 @@ const EDGE_SWATCH: Record<GraphEdgeKind, string> = { link: "", tag: "d", series:
 const NEIGHBOURS_SHOWN = 8;
 /** How long a page counts as new in the Start picks, as the header's "new this week" does. */
 const NEW_DAYS = 7;
+/** How a hop in a route was found, in the words a reader would use. */
+const HOP_WORDS: Record<string, string> = { authored: "wikilink", tag: "shared tag", semantic: "similar meaning", series: "same series" };
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
@@ -69,18 +72,6 @@ function ModeSwitch({ mode, onPick }: { mode: GraphMode; onPick: (mode: GraphMod
         </button>
       ))}
     </div>
-  );
-}
-
-/** A pick (board 19): the title, a bar for how strong it is, and a line of topic, kind, links and read state. */
-function PickCard({ title, weight, colour, meta, on, onClick }: { title: string; weight: number; colour: string; meta: ReactNode; on?: boolean; onClick: () => void }) {
-  const style = { "--w": `${Math.max(0, Math.min(100, weight * 100))}%`, "--c": colour } as CSSProperties;
-  return (
-    <button type="button" className={`gr-pick${on ? " on" : ""}`} style={style} onClick={onClick}>
-      <b>{title}</b>
-      <span className="gr-pick-bar" aria-hidden="true"><i /></span>
-      <span className="gr-pick-meta">{meta}</span>
-    </button>
   );
 }
 
@@ -320,6 +311,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const readCount = graph.nodes.filter((n) => read.has(n.slug)).length;
   const colourOfTopic = (topic: string) => topicColor(topic === "untagged" ? undefined : topic);
   const openPick = () => dispatch({ type: "pick-route" });
+  const routeMinutes = route ? [route.from, ...route.hops.map((h) => h.to)].reduce((sum, slug) => sum + (bySlug.get(slug)?.reading_min ?? 0), 0) : 0;
 
   const chipItems: [string, string][] =
     colourBy === "topic"
@@ -332,7 +324,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const nodeStatus = (n: GraphNode) => {
     const recent = n.date !== null && renderedAt - Date.parse(n.date) < NEW_DAYS * 86_400_000;
     const status = postStatus(read.has(n.slug) ? 100 : null, recent);
-    return status ? <> · <StatusLabel kind={status.kind} percent={status.percent} /></> : null;
+    return status ? <StatusLabel kind={status.kind} percent={status.percent} /> : null;
   };
   return (
     <div className="ly-page" style={{ "--c": "var(--fnc)" } as CSSProperties}>
@@ -380,25 +372,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <p className="gr-intro">Ranked from what the graph already holds: how many pages link to a page, how much it is cited, and what you have read nearby. A lead says where to look; it is never a verdict.</p>
             )}
             <div className="gr-picks">
-              {starts.map((n) => (
-                <PickCard
-                  key={n.slug}
-                  title={n.title}
-                  weight={n.rank / peakRank}
-                  colour={colourOfTopic(n.topic || "untagged")}
-                  on={selected === n.slug}
-                  onClick={() => select(n.slug)}
-                  meta={
-                    <>
-                      <span className="t">{n.topic || "untagged"}</span>
-                      <span>
-                        {n.kind} · {n.degree} link{n.degree === 1 ? "" : "s"}
-                        {read.has(n.slug) ? "" : ` · ${n.reading_min} min`}
-                        {nodeStatus(n)}
-                      </span>
-                    </>
-                  }
-                />
+              {starts.map((n, index) => (
+                <PageRow key={n.slug} node={n} index={index} weight={n.rank / peakRank} on={selected === n.slug} onClick={() => select(n.slug)} tail={nodeStatus(n)} />
               ))}
               {starts.length === 0 && <p className="gr-intro">There is nothing to start from yet.</p>}
             </div>
@@ -421,20 +396,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               {node && alike.length === 0 && <p className="gr-soon">{similarity === "meaning" ? "Comparing every page…" : "Nothing else shares enough with this page."}</p>}
               {alike.length > 0 && (
                 <div className="gr-picks">
-                  {alike.map((a) => (
-                    <PickCard
-                      key={a.node.slug}
-                      title={a.node.title}
-                      weight={a.score}
-                      colour={colourOfTopic(a.node.topic || "untagged")}
-                      onClick={() => select(a.node.slug)}
-                      meta={
-                        <>
-                          <span className="t">{a.node.topic || "untagged"}</span>
-                          <span>{a.score.toFixed(2)} · {a.note}</span>
-                        </>
-                      }
-                    />
+                  {alike.map((a, index) => (
+                    <PageRow key={a.node.slug} node={a.node} index={index} weight={a.score} note={`${a.score.toFixed(2)} · ${a.note}`} onClick={() => select(a.node.slug)} tail={nodeStatus(a.node)} />
                   ))}
                 </div>
               )}
@@ -457,40 +420,46 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         {mode === "path" && (
           <>
             <section className="gr-sec">
-              <p className="gr-intro">How to get there</p>
-              <h3 className="gr-h">{route && route.hops.length > 0 ? `${route.from_title} → ${route.to_title}` : "Pick two pages"}</h3>
-              <button type="button" className="k-btn xs" onClick={openPick}>
-                {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick two pages"}
-              </button>
-              <div className="gr-fromto">
-                <span className="ly-lab">Or choose them</span>
-                <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="From…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
-                <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="To…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
+              <div className="gr-stops">
+                <div className="gr-stop">
+                  <span className="ly-lab">From</span>
+                  <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
+                </div>
+                <div className="gr-stop to">
+                  <span className="ly-lab">To</span>
+                  <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="Choose a page…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
+                </div>
+                <button type="button" className="gr-swap" aria-label="Swap the two pages" disabled={!pathFrom && !pathTo} onClick={() => dispatch({ type: "set-route", from: pathTo, to: pathFrom })}>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M5 2v11M2.5 4.5 5 2l2.5 2.5M11 14V3M8.5 11.5 11 14l2.5-2.5" /></svg>
+                </button>
               </div>
-              {tracing && <p>Tracing…</p>}
-              {ends && !route && !tracing && <p>Couldn&rsquo;t trace a route. Try again.</p>}
-              {route && route.hops.length === 0 && !tracing && <p>No path joins those two.</p>}
+              <button type="button" className="k-btn xs" onClick={openPick}>
+                {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick on the graph"}
+              </button>
+              {!ends && !picking && <p className="gr-intro">Choose a start and an end, or pick two pages on the graph, and this finds the fewest links between them.</p>}
+              {tracing && <p className="gr-intro">Looking for the fewest links between them…</p>}
+              {ends && !route && !tracing && <p className="gr-intro">Couldn&rsquo;t trace a route. Try again.</p>}
+              {route && route.hops.length === 0 && !tracing && <p className="gr-intro">Nothing links these two, even through shared tags. Try an end that shares a topic with the start.</p>}
               {route && route.hops.length > 0 && (
-                <ol className="ly-path" style={{ "--c": "var(--fnc)" } as CSSProperties}>
-                  <li>
-                    <button type="button" className="ly-ps done" onClick={() => select(route.from)}>
-                      <i />
-                      <div><b>{route.from_title}</b><span>start</span></div>
-                    </button>
-                  </li>
-                  {route.hops.map((hop, i) => (
-                    <li key={hop.to}>
-                      <button type="button" className={`ly-ps ${i === route.hops.length - 1 ? "cur" : "done"}`} onClick={() => select(hop.to)}>
-                        <i />
-                        <div>
-                          <b>{hop.to_title}</b>
-                          <span>{hop.hop === "authored" ? "[[wikilink]]" : hop.hop === "tag" ? "shared tag" : "similar meaning"}</span>
-                        </div>
-                        {i === route.hops.length - 1 && <em>here</em>}
-                      </button>
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <div className="gr-sum">
+                    <em>{route.hops.length} {route.hops.length === 1 ? "hop" : "hops"}</em>
+                    <em>{routeMinutes} min of reading</em>
+                  </div>
+                  <ol className="gr-route">
+                    {[{ slug: route.from, hop: null as null | GraphEdgeKind | string }, ...route.hops.map((h) => ({ slug: h.to, hop: h.hop as string }))].map((step, i, all) => {
+                      const page = bySlug.get(step.slug);
+                      if (!page) return null;
+                      const last = i === all.length - 1;
+                      return (
+                        <li key={step.slug}>
+                          {step.hop && <span className="gr-hop">{HOP_WORDS[step.hop] ?? step.hop}</span>}
+                          <PageRow node={page} index={i} on={last} onClick={() => select(step.slug)} tail={last ? "you are here" : i === 0 ? "start" : undefined} />
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
               )}
             </section>
             <HowFound text="The fewest links between the two, through wikilinks, series, shared tags and similar meaning." />
