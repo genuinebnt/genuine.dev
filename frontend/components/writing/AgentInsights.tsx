@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { detectorLabel, factValue, updatedAgo, type AgentInsight, type AgentInsights } from "../../lib/admin/insights";
+import type { PendingAnswer } from "../../lib/admin/useAgentInsights";
+import { InsightActions, InsightFolded } from "../admin/InsightActions";
 
 const QUIET_COPY = {
   not_enough_data: ["Not enough data yet", "A publishing rhythm needs at least 5 published posts to measure against."],
@@ -12,10 +13,17 @@ const QUIET_COPY = {
 /** The cards, or the line that says why there are none. */
 export function AgentInsightCards({
   data,
-  onAnswer,
+  pending,
+  onAct,
+  onDefer,
+  onUndo,
 }: {
   data: AgentInsights;
-  onAnswer: (insight: AgentInsight, what: "snooze" | "dismiss" | "acted") => void;
+  /** Answers given but not sent yet; their cards are folded to one line with Undo. */
+  pending: Record<string, PendingAnswer>;
+  onAct: (insight: AgentInsight) => void;
+  onDefer: (insight: AgentInsight, what: PendingAnswer["what"], days?: number) => void;
+  onUndo: (key: string) => void;
 }) {
   const [flipped, setFlipped] = useState<string | null>(null);
   if (data.insights.length === 0) {
@@ -30,6 +38,8 @@ export function AgentInsightCards({
     <div className="wri-ins-grid">
       {data.insights.map((insight) => {
         const showingWhy = flipped === insight.key;
+        const folded = pending[insight.key];
+        if (folded) return <InsightFolded key={insight.key} what={folded.what} days={folded.days} onUndo={() => onUndo(insight.key)} />;
         return (
           <article key={insight.key} className={`wri-ins-card ${insight.severity}`}>
             <span className="kind">
@@ -53,22 +63,14 @@ export function AgentInsightCards({
             ) : (
               <span className="why">{insight.body}</span>
             )}
-            <span className="acts">
-              {insight.action && (
-                <Link className="go" href={insight.action.href} onClick={() => onAnswer(insight, "acted")}>
-                  {insight.action.label} →
-                </Link>
-              )}
-              <button type="button" className="mini first" onClick={() => setFlipped(showingWhy ? null : insight.key)}>
-                {showingWhy ? "Back" : "Why"}
-              </button>
-              <button type="button" className="mini" onClick={() => onAnswer(insight, "snooze")}>
-                Snooze
-              </button>
-              <button type="button" className="mini" onClick={() => onAnswer(insight, "dismiss")}>
-                Dismiss
-              </button>
-            </span>
+            <InsightActions
+              insight={insight}
+              why={showingWhy}
+              onWhy={() => setFlipped(showingWhy ? null : insight.key)}
+              onAct={() => onAct(insight)}
+              onSnooze={(days) => onDefer(insight, "snooze", days)}
+              onDismiss={() => onDefer(insight, "dismiss")}
+            />
           </article>
         );
       })}

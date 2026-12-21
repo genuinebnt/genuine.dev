@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { PostItem } from "../../lib/api";
 import { featuredRow, newestFirst, topicCounts, type LeadStats } from "../../lib/home";
 import { DEFAULT_HOME_LAYOUT, latestView, visibleSections, type HomeLayout } from "../../lib/homeLayout";
-import { postTags } from "../../lib/metadata";
+import { glyphCaption, postGlyph, postTags } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
 import type { Topic } from "../../lib/topic";
+import { PostCover } from "../cover/PostCover";
 import { ContinueStrip } from "./ContinueStrip";
 import { Featured } from "./Featured";
 import { HomeEmpty } from "./HomeEmpty";
@@ -16,10 +17,23 @@ import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
 import { TopicCards } from "./TopicCards";
-import { lookOf, topicLooks } from "./topics";
+import { lookOf, topicLooks, type TopicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
 const SERIES_SHOWN = 3;
+
+/** Each series' cover is its first part's: a series reads as one subject. */
+function seriesCovers(series: SeriesRecord[], posts: PostItem[], looks: TopicLooks): Record<string, ReactNode> {
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  return Object.fromEntries(
+    series.flatMap((s) => {
+      const first = s.parts[0] && bySlug.get(s.parts[0].slug);
+      if (!first) return [];
+      const look = lookOf(first, looks);
+      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(first.metadata))} />]];
+    }),
+  );
+}
 
 /** The Home page (docs/redesign Main board). */
 export function HomePage({
@@ -81,7 +95,7 @@ export function HomePage({
       </>
     ),
     latest: <LatestPosts posts={posts} topics={counts} looks={looks} now={now} defaultView={latestView(layout)} />,
-    "most-read": <MostReadMonth popular={popular} />,
+    "most-read": <MostReadMonth popular={popular} posts={posts} looks={looks} postCount={posts.length} now={now} />,
     series:
       series.length > 0 ? (
         <section className="k-sec wide">
@@ -92,7 +106,7 @@ export function HomePage({
               all {series.length} →
             </Link>
           </div>
-          <SeriesCards series={series.slice(0, SERIES_SHOWN)} />
+          <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts, looks)} />
         </section>
       ) : null,
     topics: counts.length > 0 ? <TopicCards posts={posts} topics={counts} looks={looks} descriptions={Object.fromEntries(topics.map((t) => [t.key, t.description]))} tagCount={tagCount} /> : null,
