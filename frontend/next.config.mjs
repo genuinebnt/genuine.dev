@@ -35,6 +35,8 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
     return [
       { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
+      // A post's own Markdown (M348): `/writing/<slug>.md`. The API answers it, so drafts are 404 and the file is marked noindex.
+      { source: "/writing/:slug([^/]+)\\.md", destination: `${api}/api/posts/:slug/markdown` },
       { source: "/api/csp-report", destination: `${api}/api/csp-report` },
       // Per-topic and per-series feeds are backend routes beside frontend pages
       // (`/topics/[topic]`, `/series/[slug]`); in prod Caddy sends them to the backend,
