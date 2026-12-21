@@ -1028,9 +1028,12 @@
     .cp-tree { display: block; }
     &.finding { > .cp-body { --tw: 240px; } .cp-tree { display: none; } .cp-main { display: flex; } }
     .cp-h { gap: 8px; padding-inline-start: 12px; }
-    .cpe-pill.run { display: none; }
     .cpe-status { gap: 12px; }
   }
+}
+// The entry pill is the first thing to go when the header runs out of room; the Readers-can-run switch beside it says the same.
+@container cp (max-width: 560px) {
+  .ed-ws .nv-codebase .cpe .cpe-pill.run { display: none; }
 }
 @container cp (max-width: 480px) {
   .ed-ws .nv-codebase .cpe {
