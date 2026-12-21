@@ -1,0 +1,6 @@
+## A run start carries a request key (AGENT-PLAN §63 H1; ADR 2026-12-21-run-request-key)
+- `POST /admin/agent/runs` reads an `Idempotency-Key` header. The first start with a key claims it in the new table `agent_run_requests` (owner, key, run) before anything starts; a repeat of the same key reattaches to that run's stream (with its `x-thread-id`), or answers 409 when the run is no longer live. A start that fails gives its key back so the owner's retry can run.
+- The owner's client sends a fresh key per message and retries a start that never reached the server once, with the same key (`frontend/lib/agent/client.ts`). Before, a failed start was never retried because a second send would have been a second run.
+- Keys older than a week are pruned on the next claim. Migration `20261221163848_agent_run_requests.sql` is additive.
+- Tests: racing claims give one fresh start and one repeat pointing at the winner; keys are per owner; only the run that holds a key can release it (`tests/assistant_run_requests.rs`); the client retry reuses the key (`client.test.ts`). The route glue (`start`/`reattach`) has no route-level test: there is no model harness for it.
+- Not covered: the guest assistant's start (`agent_guest.rs`) takes no key yet.

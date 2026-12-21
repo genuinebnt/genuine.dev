@@ -64,4 +64,24 @@ describe("startRun", () => {
 
     expect(calls).toBe(2);
   });
+
+  it("retries a start that never reached the server with the same request key", async () => {
+    const keys: (string | undefined)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        keys.push((init.headers as Record<string, string>)["idempotency-key"]);
+        if (keys.length === 1) throw new TypeError("network error");
+        return streamed([line({ t: "started", run: "r1", contract: "0.3.0" }), line({ t: "finished", run: RUN })]);
+      }),
+    );
+    const frames: Frame[] = [];
+
+    await startRun({ prompt: "hi", thread: null, onThread: () => undefined }, (frame) => frames.push(frame), new AbortController().signal);
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(frames.map((frame) => frame.t)).toEqual(["started", "finished"]);
+  });
 });
