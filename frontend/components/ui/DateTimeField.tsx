@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { calendarGrid, monthLabel, parseIsoDate, todayIso, toIsoDate } from "@/lib/calendar";
 import { DEFAULT_TIME, chipLabel, joinLocalInput, parseTime, shiftDate, shiftMonth, splitLocalInput, stepTime } from "@/lib/dateTime";
-import { parseWhen, presetDates } from "@/lib/naturalDate";
+import { parseWhen, presetDates, type Looking } from "@/lib/naturalDate";
 import { usePhone } from "@/lib/phone";
 import { useFloatingMenu } from "./useFloatingMenu";
 
@@ -28,6 +28,10 @@ interface DateTimeFieldProps {
   compact?: boolean;
   /** What to type, shown as the placeholder and in the "couldn't read that" hint. */
   example?: string;
+  /** A field for a past date (a filter's "since"): a day with no year means the latest one that has passed, and the presets look back. */
+  looking?: Looking;
+  /** The visible name of the field, for a toolbar where the placeholder is only an example. */
+  label?: string;
 }
 
 /** The zone the times are in, written out ("India Standard Time"); empty until the browser has told us. */
@@ -44,7 +48,7 @@ function useTimeZoneName(): string {
  * The one date and time field (board 33, M353): type it ("tomorrow 9:00"), tap it on the month sheet, or use a preset; the chosen
  * value shows as a chip with the time zone beside it. A popover on a desktop, a sheet from the bottom on a phone.
  */
-export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus, dateOnly = false, clearable = false, compact = false, example }: DateTimeFieldProps) {
+export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus, dateOnly = false, clearable = false, compact = false, example, looking = "ahead", label }: DateTimeFieldProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
@@ -91,7 +95,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
 
   const commitTyped = () => {
     if (!typed.trim()) return setUnread(false);
-    const read = parseWhen(typed, new Date());
+    const read = parseWhen(typed, new Date(), looking);
     if (!read) return setUnread(true);
     emit(read.date, read.time ?? time);
   };
@@ -122,11 +126,18 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
 
   const sample = example ?? (dateOnly ? "tomorrow" : "tomorrow 9:00");
   const presets = today ? presetDates(new Date()) : null;
-  const choices: { label: string; iso: string | null }[] = [
-    { label: "Today", iso: presets?.today ?? null },
-    { label: "Tomorrow", iso: presets?.tomorrow ?? null },
-    { label: "Next Tue", iso: presets?.nextTuesday ?? null },
-  ];
+  const choices: { label: string; iso: string | null }[] =
+    looking === "back"
+      ? [
+          { label: "Today", iso: presets?.today ?? null },
+          { label: "Yesterday", iso: presets?.yesterday ?? null },
+          { label: "A week ago", iso: presets?.weekAgo ?? null },
+        ]
+      : [
+          { label: "Today", iso: presets?.today ?? null },
+          { label: "Tomorrow", iso: presets?.tomorrow ?? null },
+          { label: "Next Tue", iso: presets?.nextTuesday ?? null },
+        ];
 
   const presetRow = (
     <div className="dtf-presets" role="group" aria-label="Quick dates">
@@ -236,6 +247,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
 
   return (
     <div className={`dtf${compact ? " compact" : ""}${className ? ` ${className}` : ""}`} data-tile="datetime-field">
+      {label && <span className="k-lab dtf-label">{label}</span>}
       <div ref={rowRef} className="dtf-row">
         <input {...fieldProps("code")}
           ref={inputRef}

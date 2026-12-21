@@ -64,6 +64,12 @@ describe("parseWhen", () => {
     expect(parseWhen("2026-12-24 18:30", now)).toEqual({ date: "2026-12-24", time: "18:30" });
   });
 
+  it("reads a day with no year as the latest one not in the future when looking back", () => {
+    expect(parseWhen("10 dec", now, "back")?.date).toBe("2026-12-10");
+    expect(parseWhen("24 dec", now, "back")?.date).toBe("2025-12-24");
+    expect(parseWhen("10 dec", now)?.date).toBe("2027-12-10");
+  });
+
   it("refuses what is not a date, and days that do not exist", () => {
     expect(parseWhen("", now)).toBeNull();
     expect(parseWhen("soonish", now)).toBeNull();
@@ -74,7 +80,7 @@ describe("parseWhen", () => {
 });
 
 describe("presetDates", () => {
-  it("gives today, tomorrow and Tuesday of next week", () => {
-    expect(presetDates(now)).toEqual({ today: "2026-12-21", tomorrow: "2026-12-22", nextTuesday: "2026-12-29" });
+  it("gives today, tomorrow and Tuesday of next week, and yesterday and a week ago for a since field", () => {
+    expect(presetDates(now)).toEqual({ today: "2026-12-21", tomorrow: "2026-12-22", nextTuesday: "2026-12-29", yesterday: "2026-12-20", weekAgo: "2026-12-14" });
   });
 });

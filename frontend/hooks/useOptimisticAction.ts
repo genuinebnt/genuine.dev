@@ -26,7 +26,8 @@ export function useOptimisticAction<Input, Result = unknown>(spec: OptimisticSpe
   });
   const [refusals, setRefusals] = useState<Refusals<Input>>(new Map());
   const [runner] = useState(() => createOptimisticRunner(() => latest.spec, setRefusals));
-  useEffect(() => () => runner.dispose(), [runner]);
+  // Strict mode mounts, unmounts and mounts again with the same runner, so being attached is the effect, not the default.
+  useEffect(() => runner.attach(), [runner]);
 
   return useMemo(
     () => ({

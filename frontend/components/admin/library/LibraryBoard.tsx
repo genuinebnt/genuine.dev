@@ -240,6 +240,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       <div className="ly-page lb-phone">
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
+        <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
         <WeekCard rows={rows} now={now} />
         <LibrarySuggestion />
         {error && <p className="lb-err" role="alert">{error}</p>}
@@ -361,7 +362,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 </button>
               ))}
             </div>
-            <DateTimeField compact dateOnly clearable className="lb-since" ariaLabel="Changed since" example="10 dec" value={since} onChange={setSince} />
+            <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
             <span style={{ flex: 1 }} />
             <Select
               className="lb-sort"

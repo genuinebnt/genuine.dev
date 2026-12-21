@@ -127,7 +127,7 @@ export default function AnalyticsReaders() {
                     Since
                   </button>
                 </div>
-                {since !== null && <DateTimeField dateOnly clearable ariaLabel="Since" example="10 dec" value={since} onChange={pickSince} />}
+                {since !== null && <DateTimeField dateOnly clearable ariaLabel="Since" example="10 dec" looking="back" value={since} onChange={pickSince} />}
                 <button type="button" className="k-switch" role="switch" aria-checked={compare} onClick={() => setCompare((c) => !c)}>
                   <span className="k-track" />
                   Compare with previous

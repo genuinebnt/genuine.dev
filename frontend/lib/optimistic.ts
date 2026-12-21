@@ -39,8 +39,8 @@ export interface OptimisticRunner<Input> {
   /** Forgets a refusal without retrying (the item stays as it was). */
   dismiss(key: string): void;
   refusals(): Refusals<Input>;
-  /** After this, results no longer reach `onChange`; requests already out still finish. */
-  dispose(): void;
+  /** Lets results reach `onChange` while a component is mounted; the returned function stops that (requests already out still finish). */
+  attach(): () => void;
 }
 
 /**
@@ -101,8 +101,11 @@ export function createOptimisticRunner<Input, Result>(
       if (refused.has(key)) publish(without(key));
     },
     refusals: () => refused,
-    dispose: () => {
-      disposed = true;
+    attach: () => {
+      disposed = false;
+      return () => {
+        disposed = true;
+      };
     },
   };
 }

@@ -105,4 +105,16 @@ describe("optimistic action", () => {
     expect(seen().size).toBe(0);
     expect(await runner.retry("a")).toBe(false);
   });
+
+  it("tells the screen about a refusal again after being detached and attached, as strict mode does on mount", async () => {
+    const { pending, runner, seen } = harness();
+    const detach = runner.attach();
+    detach();
+    runner.attach();
+    const result = runner.run({ id: "a", done: true });
+    await flush();
+    pending[0].reject(new Error("500"));
+    await result;
+    expect(seen().size).toBe(1);
+  });
 });

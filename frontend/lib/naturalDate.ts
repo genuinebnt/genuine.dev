@@ -70,16 +70,20 @@ function offset(from: Date, amount: number, unit: string): Date | null {
   return null;
 }
 
-/** A calendar day if it exists (no 31 February); a year left out means the next one that is not already past. */
-function dayOf(day: number, month: number, year: number | null, today: Date): string | null {
+/** Which way a day with no year is read: the next one not yet past ("ahead", for scheduling), or the latest one not in the future ("back", for "since"). */
+export type Looking = "ahead" | "back";
+
+/** A calendar day if it exists (no 31 February); a year left out is chosen by `looking`. */
+function dayOf(day: number, month: number, year: number | null, today: Date, looking: Looking): string | null {
   const resolved = year ?? today.getFullYear();
   if (!parseIsoDate(toIsoDate(resolved, month, day))) return null;
   const date = new Date(resolved, month - 1, day);
-  if (year === null && date < startOfDay(today)) return dayOf(day, month, resolved + 1, today);
+  if (year === null && looking === "ahead" && date < startOfDay(today)) return dayOf(day, month, resolved + 1, today, looking);
+  if (year === null && looking === "back" && date > startOfDay(today)) return dayOf(day, month, resolved - 1, today, looking);
   return toIsoDate(resolved, month, day);
 }
 
-function dateOf(phrase: string, today: Date): string | null {
+function dateOf(phrase: string, today: Date, looking: Looking): string | null {
   if (phrase === "" || phrase === "today" || phrase === "tonight" || phrase === "now") return isoOf(today);
   if (phrase === "tomorrow" || phrase === "tmrw" || phrase === "tom") return isoOf(addDays(today, 1));
   if (phrase === "yesterday") return isoOf(addDays(today, -1));
@@ -88,7 +92,7 @@ function dateOf(phrase: string, today: Date): string | null {
   if (phrase === "weekend" || phrase === "this weekend") return isoOf(addDays(today, (6 - today.getDay() + 7) % 7));
 
   const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(phrase);
-  if (iso) return dayOf(Number(iso[3]), Number(iso[2]), Number(iso[1]), today);
+  if (iso) return dayOf(Number(iso[3]), Number(iso[2]), Number(iso[1]), today, looking);
 
   const relative = /^(?:in\s+)?(\d+)\s*([a-z]+)(?:\s+from now)?$/.exec(phrase);
   if (relative) {
@@ -108,21 +112,21 @@ function dateOf(phrase: string, today: Date): string | null {
   }
 
   const dayFirst = /^(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3,9})(?:\s+(\d{4}))?$/.exec(phrase);
-  if (dayFirst && monthOf(dayFirst[2]) >= 0) return dayOf(Number(dayFirst[1]), monthOf(dayFirst[2]) + 1, dayFirst[3] ? Number(dayFirst[3]) : null, today);
+  if (dayFirst && monthOf(dayFirst[2]) >= 0) return dayOf(Number(dayFirst[1]), monthOf(dayFirst[2]) + 1, dayFirst[3] ? Number(dayFirst[3]) : null, today, looking);
   const monthFirst = /^([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/.exec(phrase);
-  if (monthFirst && monthOf(monthFirst[1]) >= 0) return dayOf(Number(monthFirst[2]), monthOf(monthFirst[1]) + 1, monthFirst[3] ? Number(monthFirst[3]) : null, today);
+  if (monthFirst && monthOf(monthFirst[1]) >= 0) return dayOf(Number(monthFirst[2]), monthOf(monthFirst[1]) + 1, monthFirst[3] ? Number(monthFirst[3]) : null, today, looking);
 
   const numeric = /^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?$/.exec(phrase);
-  if (numeric) return dayOf(Number(numeric[1]), Number(numeric[2]), numeric[3] ? Number(numeric[3]) : null, today);
+  if (numeric) return dayOf(Number(numeric[1]), Number(numeric[2]), numeric[3] ? Number(numeric[3]) : null, today, looking);
   return null;
 }
 
 /**
  * Reads what someone typed into the date field: "tomorrow 9:00", "next tue 5pm", "in 3 days", "22 dec", "dec 22 2027", "2026-12-24 18:30".
  * Dates are day-first ("3/4" is 3 April) as everywhere on the site. A weekday alone is the coming one and "next" moves it to next week;
- * a day and month with no year means the next one that has not passed. `null` when it is not a date.
+ * a day and month with no year means the next one that has not passed, or with `looking: "back"` the latest one that is not in the future. `null` when it is not a date.
  */
-export function parseWhen(input: string, now: Date): TypedWhen | null {
+export function parseWhen(input: string, now: Date, looking: Looking = "ahead"): TypedWhen | null {
   const text = input.toLowerCase().replace(/,/g, " ").replace(/\s+/g, " ").trim();
   if (!text) return null;
 
@@ -135,12 +139,12 @@ export function parseWhen(input: string, now: Date): TypedWhen | null {
 
   const taken = takeTime(text);
   if (!taken) return null;
-  const date = dateOf(taken.rest, startOfDay(now));
+  const date = dateOf(taken.rest, startOfDay(now), looking);
   return date ? { date, time: taken.time } : null;
 }
 
 /** The dates the presets under the field jump to. */
-export function presetDates(now: Date): { today: string; tomorrow: string; nextTuesday: string } {
+export function presetDates(now: Date): { today: string; tomorrow: string; nextTuesday: string; yesterday: string; weekAgo: string } {
   const nextTuesday = parseWhen("next tue", now)!.date;
-  return { today: isoOf(now), tomorrow: isoOf(addDays(now, 1)), nextTuesday };
+  return { today: isoOf(now), tomorrow: isoOf(addDays(now, 1)), nextTuesday, yesterday: isoOf(addDays(now, -1)), weekAgo: isoOf(addDays(now, -7)) };
 }

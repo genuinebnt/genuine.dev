@@ -4,7 +4,7 @@ import { REFUSED_COPY } from "../../lib/optimistic";
 export default function RefusedNote({ reason, onRetry }: { reason?: string | null; onRetry: () => void }) {
   return (
     <div className="k-refused" role="alert" data-tile="refused-note">
-      <b>{REFUSED_COPY}</b>
+      <span className="said">{REFUSED_COPY}</span>
       <button type="button" onClick={onRetry}>
         Try again
       </button>
