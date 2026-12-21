@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Refresh plan: review notes for M340–M358
+- `REFRESH-PLAN.md` gains the corrections found when the owner asked for every new item to be checked: the browser colour follows the site's own light/dark switch, Back closes only modal layers on touch, pull to refresh needs a visible Refresh button, container queries go on the wrapper, the date picker never guesses, the health board has severities, "Stay signed in" needs a renew endpoint, and a stale save is a 409 on the server. No code changes.
+
 ## 2026-12-20 — Editor tools: the registry carries skill, output, checks and cost, and the assistant runs it (lane F, ADR-157)
 - Every entry of `lib/editor/tools.ts` now says which skill it is (name and version), what it gives back (a diff, an insert, a note or a panel), the checks its answer passes (a closed list) and what it costs (local, cheap or model). The Tools tab shows the cost instead of "cheap" on every row.
 - The strip's four buttons (Rewrite, Shorten, Expand, Fix tone) are registry tools; the list in `FormatStrip.tsx` and the instruction table in `aiTasks.ts` are deleted. The paragraph tool called Expand is now "Expand the paragraph" so the two do not share a name.
