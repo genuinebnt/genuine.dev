@@ -2032,7 +2032,7 @@ Extra capabilities from the "what else" pass (2026-12-17). Each builds on someth
 **Still out, as stated before:** anything spoken or listened to; posting to outside accounts; per-reader personalisation; autonomous publishing.
 
 - [ ] P3 X1 Review-link triage with anchored grouping and draft replies; X3 reader feedback insights; X7 capture endpoint and idea-garden filing (text only)
-  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model (no By theme, draft replies or conflict detection); X3 not built.
+  - Partial, not ticked (2026-12-21, board A7): X7 quick capture dialog files an idea with tags and a topic guess (no clustering, share sheet or "Start a post from it"); X1 triage groups comments By passage and By reviewer without a model, and By theme with a model (`lib/admin/reviewThemes.ts`: the grouping is checked in code, every comment once, no invented ids, a conflict needs two reviewers and takes no side; scripted model only, no live run) plus Draft a reply through the existing reply drafter (fills the box, never sends); not built: duplicate detection; X3 not built because no data exists for it (comments and Discover questions carry no passage, reactions are per post, so per-paragraph counts would need new tracking, which the board rules out; questions many readers asked is already the §38 community insight).
 - [ ] P4 X2 error explainer and brief generator; X4 performance insights; X5 newsletter co-pilot (prepare only); X8 quality trends; X10 link rot proposals
 - [ ] P5 X6 anneal reuse decision; X9 version watch
 
