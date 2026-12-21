@@ -528,7 +528,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "glyph": "Token::Ident(\"x\")\nspan 4..5",
             "featured": true,
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         3,
@@ -547,7 +547,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RD_MD,
         json!({
             "glyph": "expr → term (+ term)*",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         11,
@@ -566,7 +566,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AST_MD,
         json!({
             "glyph": "Expr::Binary {\n  op, lhs, rhs }",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         19,
@@ -585,7 +585,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_PRATT_MD,
         json!({
             "glyph": "bp(+) = 1\nbp(*) = 2",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         27,
@@ -604,7 +604,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RECOVERY_MD,
         json!({
             "glyph": "error[E0001]\nsync at ';'",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         35,
@@ -623,7 +623,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AMBIGUITY_MD,
         json!({
             "glyph": "T * x;\ntype or multiply?",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         43,
@@ -642,7 +642,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RESILIENT_MD,
         json!({
             "glyph": "reparse 3..9\nreuse 41 nodes",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         51,
@@ -661,7 +661,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_TESTING_MD,
         json!({
             "glyph": "cargo fuzz run parse\nsnapshot ✓",
-            "topic": "compilers",
+            "topic": "systems",
             "tags": ["compilers", "parsing", "rust"]
         }),
         59,
