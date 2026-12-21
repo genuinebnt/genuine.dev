@@ -4,6 +4,13 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Code project block: edit-mode fixes (owner's screenshots)
+- The block's form keeps the explorer beside the code down to a 480px block (a 176px column from 640px); only a phone-width block stacks it, at most 160px tall. It used to stack at 640px and the code got a few lines. The reader's phone rules (single column, explorer hidden) are overridden in `_editor.scss`, since editing has no files sheet.
+- The pink bands over the code were the browser painting the code area's text as selected when the block is selected as a whole (a node selection puts it inside the page's selection range). An unfocused code area now paints no selection.
+- Step chips: the label and "+ Step" stay put, only the chips scroll, with a fade at the edges and the picked chip scrolled into view; a chip's text is cut by CSS (ellipsis), not at 18 characters. The header's Commands, Replace and Delete sit in one group.
+- Unselected, the block's own buttons (Back, Next, Play, Restart, ticks, files, tabs) work in place in the editor (`Rendered interactive`); a click on anything else still selects the block into the form. Before, every click on the preview only selected it.
+- The narration box keeps one height for the whole walkthrough, in the editor and on published posts: activation lays each step's text and "where" line over the visible one, hidden, in one grid cell (`reserveSpaceFor`, `.cp-say-stack`), so Back, Next and Play no longer move when a step has more text. The Play button keeps its width when it says Pause.
+
 ## 2026-12-21 — Newsletter card only when it fits (board 40, M427–M431)
 - New board `docs/redesign/Refresh40-Newsletter-card.dc.html` (desktop and phone, light and dark): who sees the card, when it appears, and the card with the grey "Each email: …" box folded into its paragraph.
 - The end-of-post "Get the next one" card (`PostSubscribe`) is no longer in the page until the post is finished (the same 90% line as the Finished moment), so a reader who skimmed to the foot never sees it. It rises in with the next step after the Finished moment.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { languageFor } from "../../../lib/codeProject/highlight";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { useConfirm } from "../../ui/ConfirmDialog";
@@ -237,6 +237,14 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
     return true;
   };
 
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = chipsRef.current;
+    const chip = strip?.querySelector<HTMLElement>(".cpe-chip.on");
+    // Scrolls the strip itself: scrollIntoView would also move the page.
+    if (strip && chip) strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.clientWidth / 3);
+  }, [ui.stepId]);
+
   const bytes = projectBytes(project);
   const entry = project.entry;
   const label = file ? `${file.path}, ${file.language || baseName(file.path)}` : "";
@@ -288,12 +296,14 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             <span className="k-track" />
             Readers can run it
           </button>
-          <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
-          <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
-          <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
-            const pos = getPos();
-            if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
-          }}>⌫</button>
+          <span className="cpe-acts">
+            <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
+            <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
+            <button type="button" className="k-btn xs ghost" aria-label="Delete block" data-tip="Delete block" onClick={() => {
+              const pos = getPos();
+              if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
+            }}>⌫</button>
+          </span>
         </div>
         <div className="cp-body">
           {replacing && (
@@ -361,22 +371,25 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             )}
             <div className="cpe-steps" role="group" aria-label="Walkthrough steps">
               <span className="lab">Steps</span>
-              {project.steps.map((s, i) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`cpe-chip${s.id === ui.stepId ? " on" : ""}`}
-                  aria-pressed={s.id === ui.stepId}
-                  aria-label={`Step ${i + 1}: ${s.text}`}
-                  data-tip={`${s.file} ${rangesLabel(s.ranges)}`}
-                  onClick={() => {
-                    setCodebaseUi({ stepId: s.id, activePath: s.file });
-                    open(s.file);
-                  }}
-                >
-                  <i>{i + 1}</i> {s.text.length > 18 ? `${s.text.slice(0, 18)}…` : s.text}
-                </button>
-              ))}
+              <div className="cpe-chips" ref={chipsRef}>
+                {project.steps.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`cpe-chip${s.id === ui.stepId ? " on" : ""}`}
+                    aria-pressed={s.id === ui.stepId}
+                    aria-label={`Step ${i + 1}: ${s.text}`}
+                    data-tip={`${s.file} ${rangesLabel(s.ranges)}`}
+                    onClick={() => {
+                      setCodebaseUi({ stepId: s.id, activePath: s.file });
+                      open(s.file);
+                    }}
+                  >
+                    <i>{i + 1}</i>
+                    <span>{s.text}</span>
+                  </button>
+                ))}
+              </div>
               <button type="button" className="cpe-chip add" disabled={!file} onClick={addStep}>+ Step</button>
             </div>
           </div>
