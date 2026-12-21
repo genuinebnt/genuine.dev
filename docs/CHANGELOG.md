@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Explore folded into Wiki and Articles on every screen; the nav pill lands without a stutter
+- No Explore area on the header or the dock: Graph is a tab of Wiki and Discover a tab of Articles on desktop and phone; /graph lights Wiki and /discover lights Articles; the crumbs read Wiki / Graph and Articles / Discover. Settings > Navigation keeps one row that switches the two tabs.
+- Dropping the pressed-and-dragged nav pill: it settles on `transform` alone (no width animation), the page changes after it has landed, and the tabs' thumb stays put instead of sliding again.
 ## 2026-12-21 — Settings → Features and words: switches for guestbook, short notes, glossary, newsletter and code runner, and names for three sections (board 29 M297, M298; ADR-195)
 - New blobs `site_features` and `site_words` with public reads and owner writes, history, and a `features` reset section. A part that is off answers 404 on its write route and its page shows the 404 screen; the newsletter and run controls are hidden by `data-features-off` on `<html>`.
 - Words (Articles, TIL, Guestbook) are written once in Settings and read through `lib/words.ts` by the navigation labels, the page titles and headings, the Library collection label and the admin Guestbook tab.

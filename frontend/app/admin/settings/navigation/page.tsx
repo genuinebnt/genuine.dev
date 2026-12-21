@@ -137,15 +137,23 @@ export default function NavigationSettingsPage() {
                     ⋮⋮
                   </button>
                   <i className="dot" />
-                  <input {...fieldProps("text")}
-                    className="inline"
-                    value={row.label}
-                    placeholder={area.label}
-                    maxLength={24}
-                    aria-label={`${area.label} label`}
-                    onChange={(e) => patchArea(index, { label: e.target.value })}
+                  {row.area === "explore" ? (
+                    <span className="k-cap">Graph, a tab of Wiki, and Discover, a tab of Articles</span>
+                  ) : (
+                    <input {...fieldProps("text")}
+                      className="inline"
+                      value={row.label}
+                      placeholder={area.label}
+                      maxLength={24}
+                      aria-label={`${area.label} label`}
+                      onChange={(e) => patchArea(index, { label: e.target.value })}
+                    />
+                  )}
+                  <Switch
+                    on={row.enabled}
+                    label={row.area === "explore" ? "Show Graph and Discover" : `Show ${area.label}`}
+                    onChange={(enabled) => patchArea(index, { enabled })}
                   />
-                  <Switch on={row.enabled} label={`Show ${area.label}`} onChange={(enabled) => patchArea(index, { enabled })} />
                 </div>
               );
             })}

@@ -16,12 +16,10 @@ import {
   areaLabel,
   areaProgress,
   defaultNavigation,
-  dockArea,
   editHref,
   isAdminPath,
   isEditorPath,
   parseNavigation,
-  phoneExploreTab,
   readableSlug,
   tabsFor,
   type AdminArea,
@@ -112,11 +110,11 @@ function MoonIcon() {
   );
 }
 
-type AreaPill = DockArea & { place: boolean };
+type AreaPill = DockArea;
 
 /**
- * The header's area tabs (Header board): reading areas in one capsule and the canvas (Explore) in
- * another. One tinted thumb slides to the current tab, so moving between areas reads as one motion.
+ * The header's area tabs (Header board): the areas in one capsule. One tinted thumb slides to the
+ * current tab, so moving between areas reads as one motion.
  */
 function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }) {
   const nav = useRef<HTMLElement>(null);
@@ -140,35 +138,29 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
   }, [current, measure]);
 
   const color = pills.find((pill) => pill.id === current)?.color ?? "var(--acc)";
-  const group = (place: boolean) => pills.filter((pill) => pill.place === place);
   return (
     <nav className="hd-areas pd-host" ref={nav} aria-label="Areas">
       {thumb && <span className="hd-thumb" style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w, "--tc": color } as CSSProperties} />}
-      {[group(false), group(true)].map(
-        (members, index) =>
-          members.length > 0 && (
-            <span className="hd-ag" key={index}>
-              {members.map((pill) => {
-                const on = pill.id === current;
-                return (
-                  <Link
-                    key={pill.id}
-                    className={on ? "on" : ""}
-                    href={pill.href}
-                    aria-current={on ? "page" : undefined}
-                    aria-label={pill.tip}
-                    data-tip={pill.tip}
-                    style={{ "--c": pill.color } as CSSProperties}
-                  >
-                    <AreaIcon id={pill.id} />
-                    {pill.label}
-                    {pill.small && <small>{pill.small}</small>}
-                  </Link>
-                );
-              })}
-            </span>
-          ),
-      )}
+      <span className="hd-ag">
+        {pills.map((pill) => {
+          const on = pill.id === current;
+          return (
+            <Link
+              key={pill.id}
+              className={on ? "on" : ""}
+              href={pill.href}
+              aria-current={on ? "page" : undefined}
+              aria-label={pill.tip}
+              data-tip={pill.tip}
+              style={{ "--c": pill.color } as CSSProperties}
+            >
+              <AreaIcon id={pill.id} />
+              {pill.label}
+              {pill.small && <small>{pill.small}</small>}
+            </Link>
+          );
+        })}
+      </span>
     </nav>
   );
 }
@@ -227,8 +219,7 @@ export default function Header() {
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
   const exploreOn = !admin && navigation.areas.some((setting) => setting.area === "explore" && setting.enabled);
-  const phoneExplore = exploreOn ? phoneExploreTab(area) : undefined;
-  const tabs = [...tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting }), ...(phoneExplore ? [phoneExplore] : [])];
+  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting, explore: exploreOn });
   const router = useRouter();
   const subTabs = useRef<HTMLDivElement>(null);
   // Phone sub-tabs scroll sideways, so there a sideways press is a scroll.
@@ -261,10 +252,9 @@ export default function Header() {
         color: ADMIN_AREAS[id].color,
         small: "",
         tip: ADMIN_AREAS[id].label,
-        place: false,
       }))
     : navigation.areas
-        .filter((setting) => setting.enabled)
+        .filter((setting) => setting.enabled && setting.area !== "explore")
         .map((setting) => {
           const label = areaLabel(setting.area, navigation);
           const progress = ringsByArea?.[setting.area];
@@ -275,8 +265,6 @@ export default function Header() {
             color: PUBLIC_AREAS[setting.area].color,
             small: progress?.small ?? "",
             tip: progress ? `${label} · ${progress.tip}` : label,
-            // Explore is a different kind of place (a canvas, not a list), so the board sets it apart.
-            place: setting.area === "explore",
           };
         });
 
@@ -476,7 +464,7 @@ export default function Header() {
                 {tabs.map((tab) => {
                   const on = tab === current;
                   return (
-                    <Link key={tab.href + tab.label} className={`${on ? "on" : ""}${tab.phoneOnly ? " ph-only" : ""}`} href={tab.href} aria-current={on ? "page" : undefined}>
+                    <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
                       {tab.label}
                       {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
                     </Link>
@@ -496,7 +484,7 @@ export default function Header() {
           )}
         </div>
       </header>
-      {showDock && <Dock areas={exploreOn ? pills.filter((pill) => pill.id !== "explore") : pills} current={exploreOn ? dockArea(area, pathname) : area} admin={admin} />}
+      {showDock && <Dock areas={pills} current={area} admin={admin} />}
     </>
   );
 }
