@@ -61,6 +61,7 @@ import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
 import { DateTimeField } from "@/components/ui/DateTimeField";
+import PullToRefresh from "@/components/ui/PullToRefresh";
 import { Typeahead } from "@/components/ui/Typeahead";
 
 const PAGE_SIZE = 10;
@@ -105,14 +106,19 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [bulkScheduling, setBulkScheduling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    adminList().then(setItems, () => router.push("/admin/login"));
-    adminDocumentViews().then(setViews, () => setViews(null));
-    adminListSeries().then(setSeries, () => setSeries([]));
-    adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
-    adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable"));
-    contentHealth().then(setHealth, () => setHealth(null));
-  }, [router]);
+  /** Reads everything again; resolves when the last answer is in, which is what pull to refresh waits for. */
+  const load = useCallback(
+    () =>
+      Promise.all([
+        adminList().then(setItems, () => router.push("/admin/login")),
+        adminDocumentViews().then(setViews, () => setViews(null)),
+        adminListSeries().then(setSeries, () => setSeries([])),
+        adminNewsletterStats().then(setNewsletter, () => setNewsletter(null)),
+        adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable")),
+        contentHealth().then(setHealth, () => setHealth(null)),
+      ]),
+    [router],
+  );
 
   useEffect(() => {
     if (!getToken()) {
@@ -230,6 +236,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
   if (phone) {
     return (
+      <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
@@ -260,10 +267,12 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           </>
         )}
       </div>
+      </PullToRefresh>
     );
   }
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="ly-page">
       <div className="ly-head">
         <div className="ly-ttl">
@@ -484,6 +493,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} onShowStatus={setStatus} />
       </div>
     </div>
+    </PullToRefresh>
   );
 }
 

@@ -347,7 +347,7 @@ mod tests {
     #[test]
     fn ranges_parse_their_own_keys_and_nothing_else() {
         for range in ReaderRange::ALL {
-            assert_eq!(ReaderRange::parse(range.key()), Some(range));
+            assert_eq!(ReaderRange::parse(&range.key()), Some(range));
         }
         assert_eq!(ReaderRange::parse("1y"), None);
         assert_eq!(ServerRange::parse("6h"), Some(ServerRange::SixHours));

@@ -11,6 +11,7 @@ import { openAssistant } from "../../../lib/agent/dock";
 import { useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
+import PullToRefresh from "../../ui/PullToRefresh";
 import RefusedNote from "../../ui/RefusedNote";
 
 /**
@@ -66,69 +67,71 @@ export default function Inbox() {
   );
 
   return (
-    <div className="ag-page ag-inbox">
-      <HeaderPlace here="Assistant" />
-      <div className="mh">
-        <div>
-          <h2>Inbox</h2>
-          <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+    <PullToRefresh onRefresh={() => load()}>
+      <div className="ag-page ag-inbox">
+        <HeaderPlace here="Assistant" />
+        <div className="mh">
+          <div>
+            <h2>Inbox</h2>
+            <p>Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+          </div>
+          <Link className="k-btn xs" href="/admin/assistant">
+            ← Assistant
+          </Link>
         </div>
-        <Link className="k-btn xs" href="/admin/assistant">
-          ← Assistant
-        </Link>
+        {failed && (
+          <p className="err" role="alert">
+            {failed}
+          </p>
+        )}
+        {rows.length > 1 && (
+          <div className="ag-rd-switch">
+            <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
+              {deckOn ? "Show as a list" : `Review one by one · ${rows.length}`}
+            </button>
+          </div>
+        )}
+        {deckOn && rows.length > 1 && (
+          <ReviewDeck
+            cards={cards}
+            onVerdict={(call, verdict) => {
+              const row = rows.find((candidate) => candidate.call === call);
+              return row ? answer(row, verdict === "apply") : false;
+            }}
+          />
+        )}
+        {deckOn &&
+          decision.refusals.map(([call, refusal]) => (
+            <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} />
+          ))}
+        <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
+          {items === null && !failed && <li className="none">Loading…</li>}
+          {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
+          {rows.map((row) => (
+            <li key={row.call} className={open === row.call ? "on" : ""}>
+              <span className="tp">{row.kind}</span>
+              <span className="what">
+                <b>{row.words.title}</b>
+                {row.subject && <small>{row.subject}</small>}
+                <small>asked {ago(row.asked_at)}</small>
+                {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
+                {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
+              </span>
+              <span className="acts">
+                <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
+                  Accept
+                </button>
+                <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
+                  Review
+                </button>
+                <button type="button" className="k-btn xs" onClick={() => void answer(row, false)}>
+                  Discard
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      {failed && (
-        <p className="err" role="alert">
-          {failed}
-        </p>
-      )}
-      {rows.length > 1 && (
-        <div className="ag-rd-switch">
-          <button type="button" className="k-btn xs" aria-pressed={deckOn} onClick={() => setDeckOn(!deckOn)}>
-            {deckOn ? "Show as a list" : `Review one by one · ${rows.length}`}
-          </button>
-        </div>
-      )}
-      {deckOn && rows.length > 1 && (
-        <ReviewDeck
-          cards={cards}
-          onVerdict={(call, verdict) => {
-            const row = rows.find((candidate) => candidate.call === call);
-            return row ? answer(row, verdict === "apply") : false;
-          }}
-        />
-      )}
-      {deckOn &&
-        decision.refusals.map(([call, refusal]) => (
-          <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} />
-        ))}
-      <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
-        {items === null && !failed && <li className="none">Loading…</li>}
-        {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
-        {rows.map((row) => (
-          <li key={row.call} className={open === row.call ? "on" : ""}>
-            <span className="tp">{row.kind}</span>
-            <span className="what">
-              <b>{row.words.title}</b>
-              {row.subject && <small>{row.subject}</small>}
-              <small>asked {ago(row.asked_at)}</small>
-              {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
-              {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
-            </span>
-            <span className="acts">
-              <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>
-                Accept
-              </button>
-              <button type="button" className="k-btn xs" aria-expanded={open === row.call} onClick={() => setOpen(open === row.call ? null : row.call)}>
-                Review
-              </button>
-              <button type="button" className="k-btn xs" onClick={() => void answer(row, false)}>
-                Discard
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </PullToRefresh>
   );
 }

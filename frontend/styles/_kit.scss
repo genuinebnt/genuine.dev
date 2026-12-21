@@ -813,3 +813,23 @@ html[data-motion="reduce"] { @include mark-still; }
 // A card's own cell: the size container its tiers are measured against (`@container card`), so a card changes with the
 // room it is given, not with the screen. Grid, rail and sheet all use the same cell and the same card.
 .k-cell { container: card / inline-size; display: grid; min-width: 0; }
+
+// Pull to refresh (components/ui/PullToRefresh.tsx, board 33 M344): the ✦ mark in a 28 px disc above the list, touch only.
+// `overscroll-behavior-y: contain` keeps the browser's own reload and the scroll chain out of the gesture.
+.k-ptr {
+  position: relative; overscroll-behavior-y: contain;
+  .k-ptr-mark {
+    position: absolute; z-index: 1; inset-inline-start: 50%; top: 0; width: 28px; height: 28px; display: grid; place-items: center; pointer-events: none;
+    border: 1px solid var(--line); border-radius: 50%; background: var(--raise);
+    .k-mark { width: 26px; height: 26px; font-size: 14px; }
+    .k-mark-word { display: none !important; }
+  }
+  .k-ptr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  &[data-phase="idle"], &[data-phase="refreshing"], &[data-phase="done"], &[data-phase="failed"] {
+    .k-ptr-body, .k-ptr-mark { transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
+  }
+}
+body:has(.k-ptr) { overscroll-behavior-y: contain; }
+html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr .k-ptr-mark { transition: none; }
+@media (prefers-reduced-motion: reduce) { .k-ptr .k-ptr-body, .k-ptr .k-ptr-mark { transition: none; } }
+@media (hover: hover) and (pointer: fine) { .k-ptr .k-ptr-mark { display: none; } }
