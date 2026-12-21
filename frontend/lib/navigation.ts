@@ -155,7 +155,7 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
 export type ToolIcon = "calendar" | "glossary" | "guestbook" | "authoring";
 
 /** `tool` marks a Library tool; `waiting` is a number that only shows when something needs the owner (M301). */
-export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number };
+export type HeaderTab = { label: string; href: string; count?: number; tool?: ToolIcon; waiting?: number; phoneOnly?: boolean };
 
 /**
  * Tier-two tabs per area, from the `Header` board, limited to routes that exist.
@@ -219,6 +219,22 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Newsletter", href: "/admin/settings/newsletter" },
       ];
   }
+}
+
+/**
+ * On a phone Explore is not a dock item of its own (board 34, M345): Graph sits beside the wiki it maps and Discover beside the
+ * articles it searches, as tabs only the phone shows. The tab to add to `area`'s row, if any.
+ */
+export function phoneExploreTab(area: HeaderArea): HeaderTab | undefined {
+  if (area === "wiki") return { label: "Graph", href: "/graph", phoneOnly: true };
+  if (area === "writing") return { label: "Discover", href: "/discover", phoneOnly: true };
+  return undefined;
+}
+
+/** The dock item a route lights on a phone: Graph under Wiki, Discover under Articles, every other area its own. */
+export function dockArea(area: HeaderArea, pathname: string): HeaderArea {
+  if (area !== "explore") return area;
+  return matches(pathname, "/discover") ? "writing" : "wiki";
 }
 
 /**

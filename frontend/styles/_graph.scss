@@ -163,7 +163,6 @@
 }
 .gr-ctl button.on { color: var(--fg); background: var(--raise); }
 .gr-opt-row { display: grid; gap: 6px; }
-.gr-fromto { display: grid; gap: 6px; }
 // Path: two stops joined by a dotted line, a swap button between them, then the route as one column of page rows.
 .gr-stops { position: relative; display: grid; gap: 8px; padding-inline-start: 26px; min-width: 0;
   &::before { content: ""; position: absolute; inset-inline-start: 8px; top: 26px; bottom: 26px; border-inline-start: 2px dotted var(--line); }
