@@ -1,0 +1,47 @@
+// "Edit with AI" on admin forms and lists (docs/redesign/EditorAssist.dc.html, "Admin · Edit with AI"): one instruction
+// field, then the answer as a diff per field with a tick on each. Used on pages and inside the editor's panels alike.
+
+.ea-card {
+  display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
+  background: color-mix(in oklab, var(--vio) 6%, var(--panel)); min-width: 0;
+  .k-spark { width: 13px; height: 13px; flex: none; color: var(--vio); }
+}
+.ea-ins {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid color-mix(in oklab, var(--vio) 45%, var(--line2)); border-radius: 10px;
+  background: var(--bg);
+  &:focus-within { border-color: var(--vio); box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 14%, transparent); }
+  kbd { font: 500 10.5px var(--mono); color: var(--dim); }
+}
+.ea-in {
+  flex: 1; min-width: 0; height: 28px; border: 0; background: none; font: 400 13px var(--sans); color: var(--fg); outline: 0;
+  &:disabled { cursor: not-allowed; }
+  &::placeholder { color: var(--dim); }
+}
+.ea-sub { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.ea-err { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--bad); }
+.ea-cap { font: 500 10.5px var(--mono); color: var(--dim); }
+.ea-bar {
+  height: 3px; border-radius: 3px; background: var(--line2); overflow: hidden;
+  u { display: block; height: 100%; width: 38%; background: var(--vio); border-radius: 3px; animation: ag-sweep 1.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .ea-bar u { animation: none; width: 100%; opacity: 0.5; } }
+
+.ea-fd {
+  display: grid; gap: 6px; min-width: 0;
+  &.off { display: flex; align-items: center; gap: 10px; opacity: 0.55; }
+  .k-switch { justify-self: start; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); &[aria-checked="true"] { color: var(--fg); } }
+}
+.ea-ch {
+  padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); font: 400 13px/1.6 var(--sans); color: var(--fg);
+  overflow-wrap: anywhere; white-space: pre-wrap;
+  del { background: var(--bad-bg); text-decoration: line-through; color: var(--mut); border-radius: 2px; }
+  ins { background: var(--grn-bg); text-decoration: none; border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--grn); }
+}
+// An unticked field keeps its diff visible but quiet, so the owner sees what they are leaving out.
+.ea-fd .k-switch[aria-checked="false"] + .ea-ch { opacity: 0.5; }
+// A finger needs more than the kit's 28px button; the field keeps its 16px text so a phone does not zoom into it.
+@media (pointer: coarse) {
+  .ea-card .k-ai-acts button { min-height: 44px; padding-inline: 14px; }
+  .ea-in { height: 36px; font-size: 16px; }
+  .ea-fd .k-switch { min-height: 36px; }
+}
