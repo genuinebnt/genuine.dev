@@ -1,0 +1,280 @@
+//! Reading the owner's extra contracts folder again while the app runs (docs/AGENT-PLAN.md §66, hot reload).
+//!
+//! Built-in contracts ship in the binary and never change. A reload re-reads the folder and, for each extra contract, decides
+//! with the rules of `agent_domain::reload`: a changed contract must carry a higher version than the one running. A runs
+//! already going keeps the roster it started with; only runs that start afterwards see the change.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use agent_domain::{Domain, DomainDiff, Loaded};
+use serde::Serialize;
+use sqlx::PgPool;
+
+use super::{
+    AgentDomains, Audience, Live, Shared, Whose, build, clash, declared_tools, host_bindings,
+    read_folder,
+};
+use agent_runtime::shelf::SkillShelf;
+
+/// What a reload did to one extra contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackStatus {
+    /// New: it runs from now on.
+    Added,
+    /// A higher version replaced the one running.
+    Changed,
+    /// Read again and the same as the one running.
+    Unchanged,
+    /// Its folder is gone, so new runs no longer have it.
+    Removed,
+    /// Not taken. If an earlier version was running it keeps running.
+    Refused,
+}
+
+/// One extra contract's part of a reload.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PackOutcome {
+    /// The contract's domain name, or its folder when it could not be read far enough to have one.
+    pub pack: String,
+    pub status: PackStatus,
+    /// The version running before, if there was one.
+    pub from_version: Option<u32>,
+    /// The version read from the folder, if it could be read.
+    pub to_version: Option<u32>,
+    /// What differs from the running one, a line each.
+    pub changes: Vec<String>,
+    /// Why it was refused.
+    pub why: Option<String>,
+}
+
+/// What a reload did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReloadReport {
+    /// The folder that was read; none when no extra folder is set.
+    pub folder: Option<String>,
+    pub packs: Vec<PackOutcome>,
+}
+
+impl AgentDomains {
+    /// Reads the extra contracts folder again and swaps in what is accepted. Nothing is changed when the whole cannot be built.
+    /// Blocking: it reads files and prepares sandboxed modules, so call it from a blocking task.
+    pub fn reload(&self, pool: &PgPool) -> Result<ReloadReport, String> {
+        let _one_at_a_time = self
+            .reloading
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(dir) = self.extra_dir.as_deref() else {
+            return Ok(ReloadReport {
+                folder: None,
+                packs: Vec::new(),
+            });
+        };
+        let before = self.live();
+        let mut unreadable = Vec::new();
+        let found = read_folder(dir, &mut unreadable);
+        let mut contracts: Vec<Loaded> = before.contracts[..self.built_in].to_vec();
+        let mut folders = BTreeMap::new();
+        let mut refused = Vec::new();
+        let mut packs = Vec::new();
+        // Domains whose fate is decided; a running contract not among them lost its folder.
+        let mut decided: BTreeSet<String> = BTreeSet::new();
+
+        for (folder, loaded) in found {
+            let domain = loaded.contract.domain.clone();
+            let running = running_extra(&before, self.built_in, &domain);
+            decided.insert(domain.clone());
+            let mut outcome = PackOutcome {
+                pack: domain.clone(),
+                status: PackStatus::Refused,
+                from_version: running.map(|live| live.contract.version),
+                to_version: Some(loaded.contract.version),
+                changes: Vec::new(),
+                why: None,
+            };
+            match self.judge(pool, &contracts, &loaded, running) {
+                Ok((status, diff)) => {
+                    outcome.status = status;
+                    outcome.changes = diff.as_ref().map(describe).unwrap_or_default();
+                    folders.insert(domain, folder);
+                    contracts.push(loaded);
+                }
+                Err(why) => {
+                    outcome.why = Some(why.clone());
+                    refused.push((folder.clone(), why));
+                    if let Some(kept) = running {
+                        folders.insert(domain, folder);
+                        contracts.push(kept.clone());
+                    }
+                }
+            }
+            packs.push(outcome);
+        }
+
+        // A folder that no longer reads must not take a running contract with it: a half-saved edit is the usual cause.
+        for (folder, why) in unreadable {
+            let kept = before
+                .folders
+                .iter()
+                .find(|(_, running_folder)| **running_folder == folder)
+                .and_then(|(domain, _)| running_extra(&before, self.built_in, domain));
+            let mut outcome = PackOutcome {
+                pack: folder.clone(),
+                status: PackStatus::Refused,
+                from_version: kept.map(|running| running.contract.version),
+                to_version: None,
+                changes: Vec::new(),
+                why: Some(why.clone()),
+            };
+            if let Some(kept) = kept {
+                outcome.pack = kept.contract.domain.clone();
+                decided.insert(kept.contract.domain.clone());
+                folders.insert(kept.contract.domain.clone(), folder.clone());
+                contracts.push(kept.clone());
+            }
+            refused.push((folder, why));
+            packs.push(outcome);
+        }
+        packs.extend(
+            before.contracts[self.built_in..]
+                .iter()
+                .filter(|running| !decided.contains(&running.contract.domain))
+                .map(|gone| PackOutcome {
+                    pack: gone.contract.domain.clone(),
+                    status: PackStatus::Removed,
+                    from_version: Some(gone.contract.version),
+                    to_version: None,
+                    changes: Vec::new(),
+                    why: None,
+                }),
+        );
+
+        let guest = [Audience::Admin, Audience::Guest]
+            .into_iter()
+            .map(|audience| {
+                build(
+                    &contracts,
+                    pool,
+                    self.guest_port.clone(),
+                    &self.shared,
+                    Whose::new(audience),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|why| format!("nothing was changed: {why}"))?
+            .pop()
+            .ok_or("nothing was changed: no roster was built")?;
+        for (name, why) in &refused {
+            tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
+        }
+        if let Some(researcher) = self.shared.researcher.get() {
+            researcher.replace_helper(guest.clone());
+        }
+        let next = Live {
+            contracts,
+            guest,
+            refused,
+            folders,
+        };
+        *self
+            .live
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = std::sync::Arc::new(next);
+        packs.sort_by(|a, b| a.pack.cmp(&b.pack));
+        Ok(ReloadReport {
+            folder: Some(dir.display().to_string()),
+            packs,
+        })
+    }
+
+    /// Whether `loaded` may join `contracts`, and what it would change against the running version of itself.
+    fn judge(
+        &self,
+        pool: &PgPool,
+        contracts: &[Loaded],
+        loaded: &Loaded,
+        running: Option<&Loaded>,
+    ) -> Result<(PackStatus, Option<DomainDiff>), String> {
+        if let Some(clash) = clash(contracts, loaded) {
+            return Err(clash);
+        }
+        let mut with = contracts.to_vec();
+        with.push(loaded.clone());
+        // Both audiences are tried: a contract that only fails for one would otherwise break that audience's runs.
+        for audience in [Audience::Guest, Audience::Admin] {
+            build(
+                &with,
+                pool,
+                self.guest_port.clone(),
+                &self.shared,
+                Whose::new(audience),
+            )?;
+        }
+        let Some(running) = running else {
+            if loaded.contract.connectors.is_empty() {
+                return Ok((PackStatus::Added, None));
+            }
+            return Err(RESTART_FOR_CONNECTORS.to_owned());
+        };
+        let next = assembled(&with, loaded, pool, &self.guest_port, &self.shared)?;
+        let live = assembled(&with, running, pool, &self.guest_port, &self.shared)?;
+        let diff = next.diff(&live);
+        if !diff.connectors.is_empty() {
+            return Err(RESTART_FOR_CONNECTORS.to_owned());
+        }
+        if diff.is_empty() && next.version == live.version {
+            return Ok((PackStatus::Unchanged, None));
+        }
+        next.check_replaces(&live)
+            .map_err(|error| error.problems.join("; "))?;
+        Ok((PackStatus::Changed, Some(diff)))
+    }
+}
+
+/// Connectors are registered once, at startup, with the owner's approvals kept against them.
+const RESTART_FOR_CONNECTORS: &str =
+    "it adds or changes a connector, which takes effect only when the app restarts";
+
+/// The extra contract running under `domain`, if any.
+fn running_extra<'a>(live: &'a Live, built_in: usize, domain: &str) -> Option<&'a Loaded> {
+    live.contracts[built_in..]
+        .iter()
+        .find(|loaded| loaded.contract.domain == domain)
+}
+
+/// `loaded` assembled the way the host would, for comparing two versions of one contract.
+fn assembled(
+    contracts: &[Loaded],
+    loaded: &Loaded,
+    pool: &PgPool,
+    port: &std::sync::Arc<super::RouterPort>,
+    shared: &Shared,
+) -> Result<Domain, String> {
+    let mut host = host_bindings(pool, port.clone(), shared, false, &SkillShelf::default())
+        .map_err(|error| error.to_string())?;
+    host.other_tools = declared_tools(contracts);
+    loaded.assemble(&host).map_err(|error| error.to_string())
+}
+
+/// A diff as the lines the owner reads.
+fn describe(diff: &DomainDiff) -> Vec<String> {
+    let mut lines = Vec::new();
+    for (kind, changes) in [
+        ("tool", &diff.tools),
+        ("agent", &diff.agents),
+        ("skill", &diff.skills),
+        ("prompt", &diff.prompts),
+    ] {
+        for (verb, names) in [
+            ("added", &changes.added),
+            ("changed", &changes.changed),
+            ("removed", &changes.removed),
+        ] {
+            lines.extend(names.iter().map(|name| format!("{kind} `{name}` {verb}")));
+        }
+    }
+    if diff.settings_changed {
+        lines.push("policy or run settings changed".to_owned());
+    }
+    lines
+}

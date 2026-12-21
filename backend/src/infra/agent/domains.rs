@@ -53,6 +53,9 @@ use super::{memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
+mod reload;
+pub use reload::{PackOutcome, PackStatus, ReloadReport};
+
 /// The skill texts the built-in contracts include, read from the binary so no file has to sit beside it.
 fn built_in_files() -> InMemoryFiles {
     InMemoryFiles(BTreeMap::from([
@@ -197,17 +200,30 @@ impl Dispatch for HostDispatch {
     }
 }
 
-/// The contracts, read once at boot, and the guests' roster built from them.
-pub struct AgentDomains {
+/// What the contracts came to: replaced as one piece by a reload, so a reader never sees half of a reload.
+struct Live {
     contracts: Vec<Loaded>,
+    /// Built once per load, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is
+    /// built per run because its admin tools hold that request's port, so its caches last one run.
+    guest: Roster,
+    /// Extra contracts found in the folder that were not accepted, with why. They are logged and never run.
+    refused: Vec<(String, String)>,
+    /// The folder each extra contract was read from, by domain name, so a reload can tell a broken edit of a running
+    /// contract from a new broken one.
+    folders: BTreeMap<String, String>,
+}
+
+/// The contracts, read at boot and again on a reload, and the guests' roster built from them.
+pub struct AgentDomains {
+    live: RwLock<Arc<Live>>,
     router: LateRouter,
     shared: Shared,
-    /// Built once, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is built per
-    /// run because its admin tools hold that request's port, so its caches last one run.
-    guest: Roster,
-    /// Extra contracts found in the folder that were not accepted, with why. They are logged at boot and never run.
-    refused: Vec<(String, String)>,
-    /// How many of `contracts` ship with the app; the rest came from the owner's folder.
+    /// The folder of extra contracts, read again by a reload.
+    extra_dir: Option<std::path::PathBuf>,
+    guest_port: Arc<RouterPort>,
+    /// Held for the whole of a reload, so two reloads never read the folder at once.
+    reloading: std::sync::Mutex<()>,
+    /// How many of the contracts ship with the app; the rest came from the owner's folder.
     built_in: usize,
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
@@ -306,6 +322,7 @@ impl AgentDomains {
         )
         .map_err(|error| config_error("contracts", error))?;
         let mut refused = Vec::new();
+        let mut folders = BTreeMap::new();
         if let Some(dir) = settings.extra_dir.as_deref() {
             for (name, loaded) in read_folder(dir, &mut refused) {
                 if let Some(clash) = clash(&contracts, &loaded) {
@@ -313,6 +330,7 @@ impl AgentDomains {
                     continue;
                 }
                 let mut with = contracts.clone();
+                let domain = loaded.contract.domain.clone();
                 with.push(loaded);
                 // Both audiences are tried: a contract that only fails for one would otherwise break that audience's runs.
                 let tried =
@@ -329,7 +347,10 @@ impl AgentDomains {
                             .map(|_| ())
                         });
                 match tried {
-                    Ok(()) => contracts = with,
+                    Ok(()) => {
+                        folders.insert(domain, name);
+                        contracts = with;
+                    }
                     Err(why) => refused.push((name, why)),
                 }
             }
@@ -340,7 +361,7 @@ impl AgentDomains {
         let guest = build(
             &contracts,
             pool,
-            guest_port,
+            guest_port.clone(),
             &shared,
             Whose::new(Audience::Guest),
         )
@@ -365,11 +386,17 @@ impl AgentDomains {
             }))
             .map_err(|why| AppError::Config(why.to_owned()))?;
         Ok(Self {
-            contracts,
+            live: RwLock::new(Arc::new(Live {
+                contracts,
+                guest,
+                refused,
+                folders,
+            })),
             router,
             shared,
-            guest,
-            refused,
+            extra_dir: settings.extra_dir.clone(),
+            guest_port,
+            reloading: std::sync::Mutex::new(()),
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
             switched_on: RwLock::new(BTreeSet::new()),
@@ -403,9 +430,17 @@ impl AgentDomains {
         Arc::new(RouterPort::owner(self.router.clone(), token))
     }
 
+    /// What the contracts came to at this moment; a reload replaces it, and whoever holds this keeps the old one.
+    fn live(&self) -> Arc<Live> {
+        self.live
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
     /// Whether `audience` has an agent called `name`.
     pub fn has_agent(&self, audience: Audience, name: &str) -> bool {
-        self.contracts.iter().any(|loaded| {
+        self.live().contracts.iter().any(|loaded| {
             loaded
                 .contract
                 .agents
@@ -416,7 +451,8 @@ impl AgentDomains {
 
     /// The names of `audience`'s agents, which a saved routine may ask to run.
     pub fn agent_names(&self, audience: Audience) -> Vec<String> {
-        self.contracts
+        self.live()
+            .contracts
             .iter()
             .flat_map(|loaded| loaded.contract.agents.iter())
             .filter(|decl| decl.audience == audience.name())
@@ -426,10 +462,11 @@ impl AgentDomains {
 
     /// What the owner's Packs and agents screen shows: the accepted contracts, their agents and connectors, and the refused.
     pub fn catalogue(&self) -> super::catalogue::Catalogue {
+        let live = self.live();
         super::catalogue::build(
-            &self.contracts,
+            &live.contracts,
             self.built_in,
-            &self.refused,
+            &live.refused,
             &self.shared.outside.conditions(),
             &self.shared.outside.changes(),
             &self.switched_off(),
@@ -507,6 +544,7 @@ impl AgentDomains {
     /// The skills the owner's assistant may load, by name, from the contracts in use.
     pub fn owner_skills(&self) -> Vec<agent_spec::skill::Skill> {
         let mut skills: Vec<_> = self
+            .live()
             .contracts
             .iter()
             .flat_map(|loaded| &loaded.skill_files)
@@ -520,7 +558,8 @@ impl AgentDomains {
 
     /// Every tool name a skill may name: those the contracts declare, and the two the host codes itself.
     pub fn known_tool_names(&self) -> BTreeSet<String> {
-        let mut names: BTreeSet<String> = declared_tools(&self.contracts).into_keys().collect();
+        let mut names: BTreeSet<String> =
+            declared_tools(&self.live().contracts).into_keys().collect();
         names.insert(agent_runtime::shelf::LOAD_TOOL.to_owned());
         names.insert(agent_runtime::offload::READ_TOOL.to_owned());
         names
@@ -528,7 +567,7 @@ impl AgentDomains {
 
     /// Whether a contract declares a tool called `name`, so a switch for it means something.
     pub fn declares_tool(&self, name: &str) -> bool {
-        self.contracts.iter().any(|loaded| {
+        self.live().contracts.iter().any(|loaded| {
             loaded
                 .contract
                 .tools
@@ -591,7 +630,8 @@ impl AgentDomains {
     }
 
     fn can_switch(&self, name: &str) -> Result<(), SwitchError> {
-        let loaded = self
+        let live = self.live();
+        let loaded = live
             .contracts
             .iter()
             .find(|loaded| loaded.contract.domain == name)
@@ -674,20 +714,20 @@ impl AgentDomains {
     }
 
     /// The contracts that were found but not accepted, with why.
-    pub fn refused(&self) -> &[(String, String)] {
-        &self.refused
+    pub fn refused(&self) -> Vec<(String, String)> {
+        self.live().refused.clone()
     }
 
-    /// What every visitor's assistant runs with: built at boot and shared.
+    /// What every visitor's assistant runs with: built when the contracts are read, and shared.
     pub fn guest_roster(&self) -> Roster {
-        self.guest.clone()
+        self.live().guest.clone()
     }
 
     /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
     /// its `port`, because the admin tools reach the app as that owner.
     /// The tools a chat in Auto mode may apply without a card, read from the contracts in use.
     pub fn auto_tools(&self) -> BTreeSet<agent_core::ToolName> {
-        super::chat_mode::auto_tools(&self.contracts)
+        super::chat_mode::auto_tools(&self.live().contracts)
     }
 
     pub fn owner_roster(
@@ -698,7 +738,7 @@ impl AgentDomains {
         settings_without_card: bool,
     ) -> Result<Roster, AppError> {
         build(
-            &self.contracts,
+            &self.live().contracts,
             pool,
             port,
             &self.shared,
@@ -1637,6 +1677,142 @@ mod tests {
                 }
             }]
         })
+    }
+
+    fn write_contract(dir: &Path, folder: &str, contract: &Value) {
+        std::fs::create_dir_all(dir.join(folder)).expect("folder");
+        std::fs::write(dir.join(folder).join("domain.json"), contract.to_string())
+            .expect("contract");
+    }
+
+    fn outcome<'a>(report: &'a ReloadReport, pack: &str) -> &'a PackOutcome {
+        report
+            .packs
+            .iter()
+            .find(|outcome| outcome.pack == pack)
+            .unwrap_or_else(|| panic!("no outcome for `{pack}` in {report:?}"))
+    }
+
+    #[tokio::test]
+    async fn a_pack_put_in_the_folder_runs_after_a_reload_and_not_before() {
+        let dir = folder_with("reload-add", &[]);
+        std::fs::create_dir_all(&dir).expect("folder");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+
+        write_contract(&dir, "recent", &extra("/posts", json!(["admin"])));
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Added);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_changed_pack_replaces_the_running_one_only_with_a_higher_version() {
+        let dir = folder_with(
+            "reload-version",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        let mut edited = extra("/posts", json!(["admin"]));
+        edited["tools"][0]["description"] = json!("The newest posts, first.");
+
+        write_contract(&dir, "recent", &edited);
+        let stale = domains.reload(&lazy_pool()).expect("reloads");
+        let refused = outcome(&stale, "recent");
+        assert_eq!(refused.status, PackStatus::Refused);
+        assert!(
+            refused
+                .why
+                .as_deref()
+                .is_some_and(|why| why.contains("does not go above")),
+            "{refused:?}"
+        );
+        assert!(
+            domains.has_agent(Audience::Admin, "recent_helper"),
+            "the running one stays"
+        );
+
+        edited["version"] = json!(2);
+        write_contract(&dir, "recent", &edited);
+        let bumped = domains.reload(&lazy_pool()).expect("reloads");
+        let changed = outcome(&bumped, "recent");
+        assert_eq!(changed.status, PackStatus::Changed);
+        assert_eq!(
+            (changed.from_version, changed.to_version),
+            (Some(1), Some(2))
+        );
+        assert_eq!(changed.changes, ["tool `recent.list` changed"]);
+    }
+
+    #[tokio::test]
+    async fn reading_an_unchanged_folder_again_changes_nothing() {
+        let dir = folder_with(
+            "reload-same",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Unchanged);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_half_saved_pack_does_not_stop_the_one_that_is_running() {
+        let dir = folder_with(
+            "reload-broken",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        std::fs::write(dir.join("recent").join("domain.json"), "{ \"domain\": ").expect("write");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Refused);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_pack_whose_folder_is_gone_is_removed_for_new_runs() {
+        let dir = folder_with(
+            "reload-gone",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        std::fs::remove_dir_all(dir.join("recent")).expect("remove");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Removed);
+        assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+        assert!(domains.has_agent(Audience::Admin, "assistant"));
+    }
+
+    #[tokio::test]
+    async fn a_pack_that_brings_a_connector_waits_for_a_restart() {
+        let dir = folder_with("reload-connector", &[]);
+        std::fs::create_dir_all(&dir).expect("folder");
+        let settings = settings_with(&dir, &["https://api.example.org"], &[]);
+        let domains = AgentDomains::load(&lazy_pool(), &settings).expect("loads");
+        write_contract(
+            &dir,
+            "recent",
+            &with_connector(json!(["admin"]), json!({ "kind": "none" })),
+        );
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        let refused = outcome(&report, "recent");
+        assert_eq!(refused.status, PackStatus::Refused);
+        assert!(
+            refused
+                .why
+                .as_deref()
+                .is_some_and(|why| why.contains("restarts")),
+            "{refused:?}"
+        );
     }
 
     #[tokio::test]

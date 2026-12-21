@@ -1207,6 +1207,24 @@ Cite sections as [§ Heading].</textarea>
     </div>
   </section>
 
+  <!-- 22e. reload the extra packs -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Reload</div>
+    <h3>Read the packs folder again without restarting</h3>
+    <p class="why"><b>Reload never changes a run that is already going.</b> It reads your extra packs folder again and says what happened to each pack. A changed pack must carry a higher version than the one running, so a stale file never replaces a newer one. A pack that does not pass stays out and the one running keeps going.</p>
+    <div class="ag-pk">
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Extra packs</b><button class="btn xs go" type="button">Reload</button><span class="m"><span>Reads the folder again. Runs already going are not touched.</span></span></div>
+        <div class="ag-pkc"><b>What it found</b>
+          <span class="m"><span class="tp" style="--c: var(--grn)">added</span><span>release-notes v1: 2 tools, 1 skill</span></span>
+          <span class="m"><span class="tp" style="--c: var(--cy)">changed</span><span>calc v1 → v2: tool <code>calc.sum</code> changed, 1 added</span></span>
+          <span class="m"><span class="tp" style="--c: var(--warn)">removed</span><span>old-notes: its tools are gone for new runs</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">kept as it was</span><span>stats: version 2 does not go above the running 2; bump <code>version</code></span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 23. capacity -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Capacity</div>

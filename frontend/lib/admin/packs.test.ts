@@ -54,3 +54,14 @@ describe("importLines", () => {
     expect(lines[1]).toMatchObject({ label: "b", ok: false, why: "the skill has no description; the skill has no body" });
   });
 });
+
+describe("reloadLine", () => {
+  it("shows the versions of a changed pack and the reason a pack was kept as it was", async () => {
+    const { reloadLine } = await import("./packs");
+    const changed = reloadLine({ pack: "calc", status: "changed", from_version: 1, to_version: 2, changes: ["tool `calc.sum` changed"], why: null });
+    expect(changed).toEqual({ label: "changed: calc v1 → v2", detail: "tool `calc.sum` changed" });
+    const refused = reloadLine({ pack: "stats", status: "refused", from_version: 2, to_version: 2, changes: [], why: "version 2 does not go above the live version 2" });
+    expect(refused.label).toBe("kept as it was: stats v2");
+    expect(refused.detail).toContain("does not go above");
+  });
+});

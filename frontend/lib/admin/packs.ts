@@ -235,3 +235,42 @@ export function importLines(results: ImportedSkill[]): { label: string; ok: bool
     why: result.kept ? "passes every check; kept switched off" : result.problems.join("; ") || "was not kept",
   }));
 }
+
+/** What a reload did to one extra pack (`POST /api/admin/agent/packs/reload`). */
+export interface PackReload {
+  pack: string;
+  status: "added" | "changed" | "unchanged" | "removed" | "refused";
+  from_version: number | null;
+  to_version: number | null;
+  changes: string[];
+  why: string | null;
+}
+
+export interface ReloadReport {
+  folder: string | null;
+  packs: PackReload[];
+}
+
+/** Reads the extra packs folder again. Runs already going are not touched; new runs see what was accepted. */
+export const adminReloadPacks = (): Promise<ReloadReport> =>
+  authed("/api/admin/agent/packs/reload", { method: "POST" }).then((response) => response.json() as Promise<ReloadReport>);
+
+const RELOAD_WORDS: Record<PackReload["status"], string> = {
+  added: "added",
+  changed: "changed",
+  unchanged: "same as before",
+  removed: "removed",
+  refused: "kept as it was",
+};
+
+/** One line of the reload result: what happened to a pack and why. */
+export function reloadLine(row: PackReload): { label: string; detail: string } {
+  const versions =
+    row.status === "changed" && row.from_version !== null && row.to_version !== null
+      ? `v${row.from_version} → v${row.to_version}`
+      : row.to_version !== null
+        ? `v${row.to_version}`
+        : "";
+  const detail = row.why ?? (row.changes.length > 0 ? row.changes.join(", ") : "");
+  return { label: `${RELOAD_WORDS[row.status]}: ${row.pack}${versions ? ` ${versions}` : ""}`, detail };
+}

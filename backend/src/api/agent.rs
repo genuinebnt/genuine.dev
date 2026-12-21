@@ -83,6 +83,7 @@ const REACH: &str = "/admin/agent/reach";
 const SETUP: &str = "/admin/agent/setup";
 const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const PACKS_RELOAD: &str = "/admin/agent/packs/reload";
 const SKILL_EXPORT: &str = "/admin/agent/skills/{name}/export";
 const SKILLS_EXPORT: &str = "/admin/agent/skills.zip";
 const SKILLS_CHECK: &str = "/admin/agent/skills/check";
@@ -136,6 +137,7 @@ pub fn routes() -> Router<AppState> {
         .route(SKILLS_EXPORT, get(export_skills))
         .route(SKILLS_CHECK, post(check_skills))
         .route(SKILLS, get(list_skills))
+        .route(PACKS_RELOAD, post(reload_packs))
         .route(SKILLS_IMPORT, post(import_skills))
         .route(SKILL_ITEM, axum::routing::delete(remove_skill))
         .route(SKILL_SWITCH, post(switch_skill))
@@ -1517,6 +1519,20 @@ pub async fn import_skills(
     Ok(Json(results))
 }
 
+/// Reads the extra packs folder again and says what happened to each pack. Runs already going are not touched.
+pub async fn reload_packs(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<crate::infra::agent::domains::ReloadReport>, ApiError> {
+    let domains = state.agent_domains.clone();
+    let pool = state.pool.clone();
+    let report = tokio::task::spawn_blocking(move || domains.reload(&pool))
+        .await
+        .map_err(|_| ApiError::Internal)?
+        .map_err(ApiError::BadRequest)?;
+    Ok(Json(report))
+}
+
 /// Turns an imported skill on or off for the owner's assistant. It applies from the next run.
 pub async fn switch_skill(
     _user: AuthUser,
@@ -1849,6 +1865,7 @@ mod tests {
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, SKILLS),
+            (Method::POST, PACKS_RELOAD),
             (Method::GET, SKILL_EXPORT),
             (Method::GET, SKILLS_EXPORT),
             (Method::GET, SWARM),
