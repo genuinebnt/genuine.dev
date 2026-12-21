@@ -2831,8 +2831,8 @@ Owner: no floating chat window; the agent lives in the page's workflow (REFRESH-
 - [x] Floating panel code deleted
 - [x] Pause on a running job: `RunState::Paused`, `Pause`/`Resume` events, `Hold`/`Release` effects, routes, tray button, contract 0.6.0 (ADR-132)
 - [x] ⌘K agent rows (M102): Ask row first, "On this post" / "On this page" actions, "Open in panel →" on an Ask answer
-- [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile)
-- [ ] Library reports its selection to "Looking at" (`setLookingDetail`, lane F)
+- [ ] ⌘K inline answer with source chips in All, and ⇥ as "open in panel" (board 16 palette tile; built 2026-12-21, unit-tested but not yet driven in a browser, so not ticked): ↵ on the Ask row answers under the row (`InlineAnswer`), the sources are the site pages the answer links to or quotes by full title (`lib/agent/sources.ts`, matched against the search index so none is invented), ⇥ opens the conversation in the panel while an answer shows
+- [ ] Library reports its selection to "Looking at" (built 2026-12-21: `selectionDetail`, set from `LibraryBoard`, cleared with the selection or the page; unit-tested, not yet seen in the panel's chip, so not ticked)
 - [x] Board 28, M276: one mark with five states (lane 0's `AgentMark`, used in the hand-off card)
 - [x] Board 28, M279 review deck and M280 flip for why: `ReviewDeck`, Inbox "Review one by one" (ADR-136)
 - [x] Board 28, M288 hand-off card: tray "Hand off", `?agent=<conversation>` deep link, `lib/qr.ts` (ADR-136)

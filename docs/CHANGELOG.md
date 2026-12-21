@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — ⌘K answers under the Ask row; the Library tells the assistant what is selected (plan §67, board 20)
+- ↵ on "Ask: …" in All no longer moves to the ✦ Ask tab: the answer appears under the row with the pages it used as chips and "Open in panel →"; ordinary results stay below. ⇥ opens that conversation in the docked panel while an answer shows (otherwise it still cycles scopes; the footer says which). Sources come from the answer itself, matched to the site's search index (`lib/agent/sources.ts`): pages it links to, then pages whose full title it quotes; a name that is not a page is never shown.
+- The Library puts its selection in the assistant's "Looking at" chip ("2 selected: “A”, “B”"), and clears it with the selection or when the page closes.
+- Not done: nothing here has been run in a browser yet (unit tests and type checks only).
+
 ## 2026-12-21 — Edit with AI on admin forms, part 2: topic, glossary and site text (lane C, AGENT-PLAN §65.3 E1)
 - The same card (`components/admin/editAi/EditWithAi`) on Settings → Topics (an open topic's label and description), the Glossary form (term and definition, for a new term and an edit) and Settings → Site (tagline, which stays a draft until the Save bar). Each hands only the ticked fields to the page's own setter; the page's Save keeps them.
 - The card is not a `<form>`: it sits inside the series and glossary forms and Enter in its field would otherwise submit them.
