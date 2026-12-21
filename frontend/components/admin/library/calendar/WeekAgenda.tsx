@@ -1,5 +1,6 @@
 "use client";
 
+import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import type { PublishingSlot } from "../../../../lib/admin/types";
 import { clock, hours, minutesOf, slotBands } from "../../../../lib/calendarWeek";
 import type { CalendarDay } from "../../../../lib/publishingCalendar";
@@ -17,6 +18,7 @@ export default function WeekAgenda({
   slots,
   selected,
   digest,
+  routines,
   checks,
   onPick,
 }: {
@@ -24,6 +26,7 @@ export default function WeekAgenda({
   slots: PublishingSlot[];
   selected: string;
   digest: Map<string, string>;
+  routines: Map<string, RoutineRun[]>;
   checks: (slug: string) => unknown[];
   onPick: (key: string, at: DOMRect) => void;
 }) {
@@ -33,6 +36,7 @@ export default function WeekAgenda({
   const posts = day.events.filter((event) => (event.kind === "scheduled" || event.kind === "published") && event.at);
   const allDay = day.events.filter((event) => event.kind === "idea" || event.kind === "due");
   const sendAt = digest.get(day.key);
+  const runs = routines.get(day.key) ?? [];
 
   return (
     <div className="c-wkagenda" role="group" aria-label="Week as a day strip">
@@ -60,6 +64,7 @@ export default function WeekAgenda({
         const here = posts.filter((event) => Math.floor(minutesOf(event.at as string) / 60) === hour);
         const band = bands.find((candidate) => candidate.hour === hour);
         const mail = sendAt && Math.floor(minutesOf(sendAt) / 60) === hour;
+        const routinesHere = runs.filter((run) => Math.floor(minutesOf(run.at) / 60) === hour);
         return (
           <div key={hour} className="c-ag-row">
             <span>{clock(hour * 60)}</span>
@@ -78,6 +83,11 @@ export default function WeekAgenda({
                     {event.slug && checks(event.slug).length > 0 ? " · ⚠ needs checks" : ""}
                   </em>
                 </button>
+              ))}
+              {routinesHere.map((run) => (
+                <span key={`${run.name}-${run.at}`} className="c-ag-run">
+                  ⟳ {run.name} {clock(minutesOf(run.at))}
+                </span>
               ))}
               {mail && <span className="c-ag-mail">✉ Digest goes out {clock(minutesOf(sendAt))}</span>}
               {band && here.length === 0 && <span className="c-ag-band">Best slot +{band.lift}%</span>}
