@@ -30,6 +30,9 @@ code changes both go here so the history is complete.
 - Partial notes on the §2 read and propose tools, the skill checks (§3), past-run search (§5) and the reference reading for ADR-110 (§4), which is still marked "proposed" in the decision log.
 - Docs only; no code changed.
 
+## 2026-12-21 — Agent plan §68 gains N14: every directive carries its own AI menu from the registry
+- AGENT-PLAN §68 N14 (not built): each registry entry declares its AI actions (improve inside, add or reorder parts, convert, fix arguments, explain), shown on the block itself. Why: the owner asked whether AI can help with any `:::` directive in edit mode; selection actions cover it generically, but part-level edits (H5) and the W2 SVG, list and table items are still open and had no common home.
+
 ## 2026-12-21 — Agent plan §68: start a post, and the checks a careful technical reader makes
 - AGENT-PLAN gains §68 (thirteen features N1 to N13 with a checklist, nothing built): interview mode, raw material to first draft, reading a source into research notes, post-kind recipes with a done meter, a promise check, prose-versus-code consistency, cut to N words, series continuity, a pick-up brief, an assumed-knowledge list, two outline shapes, a guided edit in passes and reader questions that become answers. Why: the owner asked what is missing for writing high-quality articles faster; the plan covered rewrite, review and publish well but not the blank-page start. N1, N2, N4 and N5 are the "Start a post" flow, to build first (board first). §29 gets matching lines under P2, P3 and P5.
 
