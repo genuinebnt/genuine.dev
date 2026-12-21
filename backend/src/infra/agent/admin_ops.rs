@@ -614,6 +614,31 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "POST",
+        "/admin/ai/start/facts",
+        "sorts material pasted into the Start a post panel into facts, each with a quote found in it; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/question",
+        "the next interview question of Start a post; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/outlines",
+        "two or three outline shapes for the facts Start a post holds; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/section",
+        "one section of a Start a post draft, every sentence cited to a fact or left as a TODO: you note; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
+        "/admin/ai/start/promise",
+        "reads a draft's sections against the promise Start a post was given; notes only; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",
+    ),
+    (
+        "POST",
         "/admin/ai/edit-fields",
         "proposes new words for the fields of the admin form the owner has open and writes nothing; the owner reads the field diffs and saves through the form. The assistant's own T1 tools (series.update, ideas.update, glossary.update, redirects.set) are the way it edits an item itself",
     ),
