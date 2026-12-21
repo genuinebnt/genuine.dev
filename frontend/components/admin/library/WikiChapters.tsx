@@ -115,7 +115,7 @@ export default function WikiChapters({
             <span>{flatten(trees.get(book) ?? []).length} pages</span>
           </div>
           {reorder.refusalOf(book) && (
-            <RefusedNote reason={reorder.refusalOf(book)?.reason} onRetry={() => void reorder.retry(book)} onDismiss={() => reorder.dismiss(book)} />
+            <RefusedNote reason={reorder.refusalOf(book)?.reason} onRetry={() => void reorder.retry(book)} />
           )}
           {flatten(trees.get(book) ?? []).map(({ node, depth }) => {
             return (

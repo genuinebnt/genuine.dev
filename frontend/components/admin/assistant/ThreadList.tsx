@@ -155,7 +155,7 @@ export default function ThreadList() {
                     </button>
                   </span>
                 </div>
-              {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} onDismiss={() => change.dismiss(row.id)} />}
+              {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} />}
               </Fragment>
             ))}
           </section>

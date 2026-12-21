@@ -234,7 +234,7 @@ export default function SeriesCollection({
               </span>
             </div>
             {reorder.refusalOf(record.slug) && (
-              <RefusedNote reason={reorder.refusalOf(record.slug)?.reason} onRetry={() => void reorder.retry(record.slug)} onDismiss={() => reorder.dismiss(record.slug)} />
+              <RefusedNote reason={reorder.refusalOf(record.slug)?.reason} onRetry={() => void reorder.retry(record.slug)} />
             )}
             <div className="lb-sga ag-host">
               <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} />

@@ -726,4 +726,26 @@ export const TILES = [
     // The title is the version's own name, and the second line says which version and when.
     text: "ignore",
   },
+  {
+    id: "M358-refused",
+    name: "Optimistic actions: the row an item gets when the server refuses",
+    board: "Refresh33-More-components",
+    boardStage: ".mx3-t:has(.tag:text('M358')) .mx8-row:nth-of-type(2)",
+    viewport: DESKTOP,
+    app: {
+      route: "/admin/assistant/inbox",
+      auth: true,
+      root: "[data-tile=refused-note]",
+      setup: async (page) => {
+        await page.route("**/api/admin/agent/inbox", (route) =>
+          route.fulfill({ json: [{ run: "r1", call: "c1", tool: "library.set_status", args: { slug: "x", status: "published" }, asked_at: new Date().toISOString() }] }));
+        await page.route("**/api/admin/agent/runs/r1/decision", (route) => route.fulfill({ status: 500, json: { error: "kept its place" } }));
+        await page.reload({ waitUntil: "load" });
+        await page.click(".ag-inbox .k-btn.go");
+        await page.waitForSelector("[data-tile=refused-note]");
+      },
+    },
+    // The reason is the server's own words when it gave one; the board's is the sample's.
+    text: "ignore",
+  },
 ];

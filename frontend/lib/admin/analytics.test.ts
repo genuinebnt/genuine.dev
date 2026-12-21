@@ -10,6 +10,7 @@ import {
   postSlug,
   shortDuration,
   slotText,
+  rangeSince,
 } from "./analytics";
 
 describe("compactNumber", () => {
@@ -96,5 +97,21 @@ describe("durationText", () => {
     expect(durationText(40)).toBe("40s");
     expect(durationText(95)).toBe("1m 35s");
     expect(durationText(180)).toBe("3m");
+  });
+});
+
+describe("rangeSince", () => {
+  const now = new Date(2026, 11, 21, 14, 30);
+
+  it("reaches back to the start of the chosen day, counted in whole days", () => {
+    expect(rangeSince("2026-12-10", now)).toBe("12d");
+    expect(rangeSince("2026-12-20", now)).toBe("2d");
+  });
+
+  it("has no window for today, the future, nonsense, or further back than the server keeps", () => {
+    expect(rangeSince("2026-12-21", now)).toBeNull();
+    expect(rangeSince("2027-01-02", now)).toBeNull();
+    expect(rangeSince("soon", now)).toBeNull();
+    expect(rangeSince("2024-01-01", now)).toBeNull();
   });
 });

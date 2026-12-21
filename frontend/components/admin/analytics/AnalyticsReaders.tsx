@@ -4,6 +4,7 @@ import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { DateTimeField } from "../../ui/DateTimeField";
 import { currentHeatCell } from "../../../lib/admin/liveMotion";
 import {
   READER_RANGES,
@@ -13,6 +14,7 @@ import {
   compactNumber,
   fetchReaders,
   heatLevel,
+  rangeSince,
   pointsText,
   postSlug,
   slotText,
@@ -73,6 +75,17 @@ function dayLabel(iso: string, bucket: Readers["bucket"]): string {
 /** The Readers view of the Analytics board. */
 export default function AnalyticsReaders() {
   const [range, setRange] = useState<ReaderRange>("30d");
+  // "Since a date" is a window as long as the days back to it; the field stays open while that is the range.
+  const [since, setSince] = useState<string | null>(null);
+  const pickRange = (next: ReaderRange) => {
+    setSince(null);
+    setRange(next);
+  };
+  const pickSince = (date: string) => {
+    setSince(date);
+    const window = date ? rangeSince(date, new Date()) : null;
+    if (window) setRange(window);
+  };
   const [compare, setCompare] = useState(true);
   const [topic, setTopic] = useState<string | null>(null);
   const { data, failed } = useReaders(range, compare, topic);
@@ -94,11 +107,15 @@ export default function AnalyticsReaders() {
               </h5>
               <div className="k-seg mono ax-seg">
                 {READER_RANGES.map((r) => (
-                  <button key={r} type="button" className={r === range ? "on" : ""} style={fnc} onClick={() => setRange(r)}>
+                  <button key={r} type="button" className={since === null && r === range ? "on" : ""} style={fnc} onClick={() => pickRange(r)}>
                     {r}
                   </button>
                 ))}
+                <button type="button" className={since !== null ? "on" : ""} style={fnc} aria-expanded={since !== null} onClick={() => (since === null ? pickSince("") : pickRange("30d"))}>
+                  Since
+                </button>
               </div>
+              {since !== null && <DateTimeField dateOnly clearable ariaLabel="Since" example="10 dec" value={since} onChange={pickSince} />}
               <button type="button" className="k-switch" role="switch" aria-checked={compare} onClick={() => setCompare((c) => !c)}>
                 <span className="k-track" />
                 Compare with previous

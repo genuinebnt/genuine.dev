@@ -80,7 +80,7 @@ export default function PinnedCards() {
                 void unpin.run(card);
               }}
             />
-            {unpin.refusalOf(card.id) && <RefusedNote reason={unpin.refusalOf(card.id)?.reason} onRetry={() => void unpin.retry(card.id)} onDismiss={() => unpin.dismiss(card.id)} />}
+            {unpin.refusalOf(card.id) && <RefusedNote reason={unpin.refusalOf(card.id)?.reason} onRetry={() => void unpin.retry(card.id)} />}
           </Fragment>
         ))}
         {state.available.length > 0 &&

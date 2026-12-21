@@ -133,6 +133,37 @@
     label { flex: 1; display: grid; gap: 4px; } .k-inp { width: 100%; height: 30px; }
   }
 }
+// The date and time field (components/ui/DateTimeField.tsx, board 33 M353): a field to type in, the chosen value as a chip, the zone, presets.
+.dtf {
+  display: grid; gap: 6px; justify-items: start; min-width: 0;
+  .dtf-row { display: flex; gap: 6px; width: 100%; align-items: center; }
+  .dtf-open {
+    flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--dim); cursor: pointer;
+    &:hover { border-color: var(--dim); color: var(--fg); }
+    &[aria-expanded="true"] { border-color: var(--acc); color: var(--acc); }
+    svg { width: 14px; height: 14px; }
+  }
+  .dtf-unread { font: 500 11.5px var(--sans); color: var(--bad); }
+  .dtf-zone { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
+  &.compact { display: flex; align-items: center; gap: 8px; .dtf-row { width: auto; } .k-inp { width: 150px; } }
+}
+.dtf-presets { display: flex; gap: 4px; flex-wrap: wrap; }
+.dtf-chip {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: none; font: 600 10.5px var(--sans); color: var(--fg); white-space: nowrap;
+  &.a { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+  &.none { color: var(--dim); font-weight: 500; }
+  &.s { background: color-mix(in oklab, var(--acc) 18%, transparent); border-color: var(--acc); }
+  &:is(button) { cursor: pointer; &:hover:not(:disabled) { border-color: var(--acc); } &:disabled { opacity: 0.5; cursor: default; } }
+}
+// The month on a phone is a sheet from the bottom edge.
+.k-cal-scrim { position: fixed; inset: 0; z-index: 999; background: color-mix(in oklab, black 45%, transparent); }
+.k-menu.k-cal.sheet {
+  inset: auto 0 0 0; width: auto; max-height: 85dvh; border-radius: 14px 14px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); animation: k-cal-sheet var(--dur) var(--ease) both;
+  .k-cal-grid button { height: 40px; }
+}
+@keyframes k-cal-sheet { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .k-menu.k-cal.sheet { animation: none; } }
+html[data-motion="reduce"] .k-menu.k-cal.sheet { animation: none; }
 .k-tip {
   position: fixed; z-index: 1100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow); pointer-events: none; white-space: pre-line;
@@ -772,11 +803,10 @@ html[data-motion="reduce"] { @include mark-still; }
   code { font: 500 11.5px var(--mono); color: var(--fg); overflow-wrap: anywhere; }
 }
 
-// "Couldn't save. Try again" (components/ui/RefusedNote.tsx): the row the tile draws under an item the server turned down.
+// "Couldn't save. Try again" (components/ui/RefusedNote.tsx): the row board 33 (M358) draws under an item the server turned down.
 .k-refused {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border: 1px solid var(--bad); border-radius: 8px; font: 600 12px var(--sans);
-  b { color: var(--bad); font-weight: 600; }
-  button { padding: 0; border: 0; background: none; color: var(--acc); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .why { margin-inline-start: auto; font: 500 11px var(--mono); color: var(--dim); }
-  .x { margin-inline-start: 4px; text-decoration: none; color: var(--dim); }
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 28px; padding: 0 8px; border: 1px solid var(--bad); border-radius: 8px; background: var(--panel); font: 500 12px var(--sans); color: var(--fg);
+  b { color: var(--bad); font-weight: 500; }
+  button { padding: 0; border: 0; background: none; color: var(--acc); font: inherit; text-decoration: underline; cursor: pointer; }
+  .why { margin-inline-start: auto; font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
 }

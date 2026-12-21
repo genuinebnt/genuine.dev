@@ -100,7 +100,7 @@ export default function Inbox() {
       )}
       {deckOn &&
         decision.refusals.map(([call, refusal]) => (
-          <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} onDismiss={() => decision.dismiss(call)} />
+          <RefusedNote key={call} reason={refusal.reason ?? undefined} onRetry={() => void decision.retry(call)} />
         ))}
       <ul className="list" aria-label="Suggestions" hidden={deckOn && rows.length > 1}>
         {items === null && !failed && <li className="none">Loading…</li>}
@@ -113,7 +113,7 @@ export default function Inbox() {
               {row.subject && <small>{row.subject}</small>}
               <small>asked {ago(row.asked_at)}</small>
               {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}
-              {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} onDismiss={() => decision.dismiss(row.call)} />}
+              {decision.refusalOf(row.call) && <RefusedNote reason={decision.refusalOf(row.call)?.reason} onRetry={() => void decision.retry(row.call)} />}
             </span>
             <span className="acts">
               <button type="button" className="k-btn xs go" onClick={() => void answer(row, true)}>

@@ -283,7 +283,7 @@
   a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
 }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.c-when { height: 32px; width: auto; min-width: 180px; font-size: 12px; }
+.c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
 @media (max-width: 1180px) {
   .c-sum { grid-template-columns: 1fr 1fr; }

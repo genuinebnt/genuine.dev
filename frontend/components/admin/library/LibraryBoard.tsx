@@ -59,6 +59,7 @@ import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { Typeahead } from "@/components/ui/Typeahead";
 
 const PAGE_SIZE = 10;
@@ -91,6 +92,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [health, setHealth] = useState<HealthReport | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
+  const [since, setSince] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
   const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -126,13 +128,13 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   useEffect(() => {
     setPage(1);
     setSelected(new Set());
-  }, [collection, status, query, sort]);
+  }, [collection, status, query, since, sort]);
 
   const now = new Date();
   const rows = useMemo(() => withViews(items ?? [], views), [items, views]);
   const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
   const suggestions = useMemo(() => rows.map((row) => ({ value: row.title, detail: row.kind, keywords: [row.slug] })), [rows]);
-  const visible = useMemo(() => sortRows(filterRows(inThis, status, query), sort), [inThis, status, query, sort]);
+  const visible = useMemo(() => sortRows(filterRows(inThis, status, query, since), sort), [inThis, status, query, since, sort]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
   const bookTitles = useMemo(
     () => new Map(rows.filter((r) => r.kind === "wiki").map((r) => [r.slug, r.title])),
@@ -239,7 +241,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           <SeriesCollection
             series={series}
             posts={inCollection(rows, "posts")}
-            shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+            shown={(group) => seriesMatches(group.series.name, group.parts, status, query, since)}
             onError={setError}
             onSaved={load}
           />
@@ -349,6 +351,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 </button>
               ))}
             </div>
+            <DateTimeField compact dateOnly clearable className="lb-since" ariaLabel="Changed since" example="10 dec" value={since} onChange={setSince} />
             <span style={{ flex: 1 }} />
             <Select
               className="lb-sort"
@@ -448,7 +451,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             <SeriesCollection
               series={series}
               posts={inCollection(rows, "posts")}
-              shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+              shown={(group) => seriesMatches(group.series.name, group.parts, status, query, since)}
               onError={setError}
               onSaved={load}
             />

@@ -126,7 +126,7 @@ export function ReactionPicks() {
           );
         })}
       </div>
-      {refused && <RefusedNote onRetry={refused.retry} onDismiss={refused.dismiss} />}
+      {refused && <RefusedNote onRetry={refused.retry} />}
     </>
   );
 }

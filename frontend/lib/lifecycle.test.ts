@@ -13,7 +13,7 @@ describe("lifecycleRequest", () => {
 });
 
 describe("local inputs", () => {
-  it("round-trips a stored time through the datetime-local value", () => {
+  it("round-trips a stored time through the local value", () => {
     const iso = new Date("2026-11-12T10:00").toISOString();
     expect(isoFromLocalInput(localInputFromIso(iso))).toBe(iso);
   });
