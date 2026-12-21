@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import Callout from "../../../../components/ui/Callout";
 import EmptyState from "../../../../components/ui/EmptyState";
+import { atEnd } from "../../../../lib/followLog";
 import { useConfirm, type ConfirmRequest } from "../../../../components/ui/ConfirmDialog";
 import { relativeTime } from "../../../../lib/library";
 import {
@@ -88,10 +89,18 @@ export default function DeploySettingsPage() {
     };
   }, [shownId, refresh]);
 
+  // The log follows new lines until the reader scrolls up, and offers a way back down (M258).
+  const [following, setFollowing] = useState(true);
   useEffect(() => {
     const element = logRef.current;
+    if (element && following) element.scrollTop = element.scrollHeight;
+  }, [log, following]);
+
+  function jumpToLatest() {
+    const element = logRef.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [log]);
+    setFollowing(true);
+  }
 
   const state = overview?.state ?? null;
   const upstream = overview?.upstream ?? null;
@@ -210,10 +219,25 @@ export default function DeploySettingsPage() {
               <em className={`ax-st ${STATUS_CLASS[shown.status]}`}>{resultLabel(shown)}</em>
             )}
           </h5>
-          <div ref={logRef} className="dp-log" role="log" aria-live="polite" tabIndex={0} aria-label="Deploy output">
-            {[...log.lines, ...(log.tail ? [log.tail] : [])].map((line, index) => (
-              <div key={index}><span>{line}</span></div>
-            ))}
+          <div className="dp-logbox">
+            <div
+              ref={logRef}
+              className="dp-log"
+              role="log"
+              aria-live="polite"
+              tabIndex={0}
+              aria-label="Deploy output"
+              onScroll={(e) => setFollowing(atEnd(e.currentTarget))}
+            >
+              {[...log.lines, ...(log.tail ? [log.tail] : [])].map((line, index) => (
+                <div key={index}><span>{line}</span></div>
+              ))}
+            </div>
+            {!following && (
+              <button type="button" className="dp-jump" onClick={jumpToLatest}>
+                Jump to latest ↓
+              </button>
+            )}
           </div>
           {shown.status === "running" && (
             <span className="k-help">The site can be unavailable for a few seconds when the new release starts; this page reconnects by itself.</span>
