@@ -70,6 +70,8 @@ export type EditDoc = {
   featured: boolean;
   /** The saved state this copy is; the save sends it back as `If-Match`. Absent on a new document. */
   version?: string;
+  /** When the document was last saved. Absent on a new document. */
+  updated_at?: string;
 };
 
 export type SaveReq = {
