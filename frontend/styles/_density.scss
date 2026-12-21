@@ -1,0 +1,17 @@
+// List density (board 29, M291): Comfortable rows are the stylesheet's own; Compact trims the row height and drops the line
+// under a title. Readers and the admin pages choose apart (`data-density` and `data-admin-density` on <html>, written by
+// lib/comfort.ts), so each rule names the lists its audience sees.
+
+html[data-density="compact"] {
+  .wri-row { min-height: 40px; padding-block: 4px; .pt small { display: none; } }
+  .wri-r { padding-block: 9px 8px; gap: 3px; }
+  .sr-prow { padding-block: 8px; &.fold { padding-block: 6px 8px; } }
+  .k-part { padding-block: 10px; }
+  .wiki-table .k-tr { min-height: 32px; padding-block: 3px; }
+}
+
+html[data-admin-density="compact"] {
+  .lb-tr:not(.th) { min-height: 36px; padding-block: 3px; .k-pt small { display: none; } }
+  .lb-r { padding-block: 7px; gap: 2px 12px; }
+  .lb-sr { padding-block: 6px; }
+}

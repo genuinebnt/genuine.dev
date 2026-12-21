@@ -56,6 +56,7 @@ import InsightStrip from "./InsightStrip";
 import LibrarySuggestion from "./LibrarySuggestion";
 import { LibraryChips, LibrarySearch, PhoneRows, WeekCard } from "./LibraryPhone";
 import { useMediaQuery } from "../../../lib/phone";
+import { showsCard, useAdminHome, type HomeCard } from "../../../lib/adminHome";
 
 /** Where the page stacks its columns (the reading kit's 900 px): the Collections rail would otherwise be a 60%-tall box that traps scrolling. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -91,6 +92,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const confirm = useConfirm();
   const router = useRouter();
   const phone = useMediaQuery(STACKED_QUERY);
+  const home = useAdminHome();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [views, setViews] = useState<DocumentViews | null>(null);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
@@ -273,17 +275,19 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const first = visible.length === 0 ? 0 : (clampPage(page, visible.length, PAGE_SIZE) - 1) * PAGE_SIZE + 1;
   const last = Math.min(visible.length, first + PAGE_SIZE - 1);
   const def = COLLECTIONS[collection];
+  const device = phone ? "phone" : "desktop";
+  const shows = (card: HomeCard) => showsCard(home, device, card);
 
   if (phone) {
     return (
       <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
-        <InsightStrip />
+        {shows("insights") && <InsightStrip />}
         <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
         <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
-        <WeekCard rows={rows} now={now} />
-        <LibrarySuggestion />
+        {shows("week") && <WeekCard rows={rows} now={now} />}
+        {shows("suggestion") && <LibrarySuggestion />}
         {error && <p className="lb-err" role="alert">{error}</p>}
         {collection === "wiki" ? (
           <WikiChapters rows={visible} onError={setError} onSaved={load} />
@@ -327,7 +331,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             The <em className="rgb">library.</em>
           </h1>
         </div>
-        <div className="ly-tiles">
+        {shows("numbers") && <div className="ly-tiles">
           <div className="ly-tl">
             <em>Published</em>
             <strong>{tiles.published}</strong>
@@ -365,15 +369,15 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               )}
             </small>
           </div>
-        </div>
+        </div>}
       </div>
 
-      <InsightStrip />
+      {shows("insights") && <InsightStrip />}
       <div className="ly-lay">
         <LibraryRail rows={rows} series={series} collection={collection} />
 
         <div className="ly-cp">
-          <LibrarySuggestion />
+          {shows("suggestion") && <LibrarySuggestion />}
           <div className="k-kbar lb-bar">
             <div className="lb-bar-row">
             <label className="k-srch" style={{ minWidth: 200 }}>

@@ -19,7 +19,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs";
+export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
@@ -42,6 +42,7 @@ const SECTIONS: SectionDef[] = [
   { id: "time", group: "Site", title: "Time and dates", why: "Time zone, how a day is written, the clock, the first day of the week.", color: "var(--acc)" },
   { id: "insights", group: "Site", title: "Insights", why: "Which checks point things out on Articles, the Library and the admin home.", color: "var(--vio)" },
   { id: "features", group: "Site", title: "Features and words", why: "Turn the guestbook, short notes, glossary, newsletter and code runner on or off, and rename sections.", color: "var(--acc)" },
+  { id: "device", group: "Site", title: "On this device", why: "How tight lists are and which cards the admin home shows, kept in this browser only.", color: "var(--acc)" },
   { id: "media", group: "Content", title: "Media", why: "Image size and quality, location data, alt text before publishing.", color: "var(--grn)" },
   { id: "sample-content", group: "Content", title: "Sample content", why: "Show or hide the demo posts, wiki and activity.", color: "var(--acc)" },
   { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },

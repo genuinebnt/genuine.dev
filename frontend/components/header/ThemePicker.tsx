@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
+import { DEFAULT_COMFORT, DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { customAccent } from "../../lib/accentCustom";
 import { ColorField } from "../ui/ColorField";
 import IconButton from "../ui/IconButton";
@@ -65,7 +65,7 @@ const INITIAL: Look = {
   accent: "theme",
   customHex: null,
   motion: { accentWords: null, reduceMotion: false },
-  comfort: { zoom: "100", highContrast: false, readableFont: false, slowMotion: false },
+  comfort: DEFAULT_COMFORT,
 };
 
 const STARTER_CUSTOM_ACCENT = "#4f8cff";
@@ -268,6 +268,19 @@ export function ThemePicker() {
                   onClick={() => writeComfortPrefs({ zoom: step })}
                 >
                   {step}%
+                </button>
+              ))}
+            </div>
+            <div className="thp-seg" role="group" aria-label="List rows">
+              {DENSITIES.map((density) => (
+                <button
+                  key={density}
+                  type="button"
+                  className={look.comfort.density === density ? "on" : ""}
+                  aria-pressed={look.comfort.density === density}
+                  onClick={() => writeComfortPrefs({ density })}
+                >
+                  {density === "compact" ? "Compact" : "Comfortable"}
                 </button>
               ))}
             </div>

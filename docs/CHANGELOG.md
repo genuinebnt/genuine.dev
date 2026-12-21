@@ -4,6 +4,24 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Status label pill (board 42, M456) and no header counter at zero (owner "change")
+- `StatusLabel` (`.k-status`) is the tinted pill with a dot from board 42 section 8, in the state colour (`--sc`), in the Library table, series, Home and the jobs tray alike; Live's dot breathes on `--dur-pulse` (new token) and is still under Reduce motion. The per-page overrides of its size and the Home cards' topic-colour override are deleted.
+- The header counters ("scheduled", "drafts", "new this week") are not drawn at zero.
+
+## 2026-12-21 — List density and the admin home per device: Settings → On this device (board 29 M291, M295)
+- Comfortable or Compact rows, one choice for readers (in Aa, and on the Articles page, which no longer keeps its own copy in the address) and one for the admin pages. Both are kept in this browser (`comfortPrefs`) and written as `data-density` and `data-admin-density` on `<html>` before first paint; `styles/_density.scss` names the lists each audience sees.
+- The admin home (Library) keeps which cards it shows per device class, so a phone can hide the Insights strip or This week while a desktop keeps them (`adminHomeCards`, `lib/adminHome.ts`). What a device hides is stored, so a card added later shows until it is hidden.
+- Removed: the `density` Articles query parameter and the `.wri-table.dense` rule; the control writes the reader's preference instead.
+
+## 2026-12-21 — Series "What you'll be able to do" cards: tinted stage, large diagram, bold title, a button to the part (board 42, M464; owner "improve")
+- Drawn as section 15 of board 42, then built: the diagram sits on a stage in the card's colour at 1.5 times its old size, the title is 20 px bold, and "Part 1" is a 34 px button that opens the published part (a plain label in the Library preview of an unsaved series). `SeriesOutcomes` takes the series' `parts` for the link. The old `.k-card`/`.dia`/`.bx` block in `_reading-kit.scss` had no other user and is deleted.
+
+## 2026-12-21 — The header counter pill: "new this week 3", "scheduled 2", "drafts 4" (board 42; owner "change")
+- `.hd-chip` is a 32 px tinted pill in its colour with the number in a round badge, the recipe of the topic chip, instead of a grey outline with a dot. The API latency chip on the admin bar shares it.
+
+## 2026-12-21 — Most read in the Articles side panel: big rank, bar that names its unit, same height cards (board 42, M457; owner "this too")
+- The panel's cards were a faint "#1" and a 2 px line, and their height followed the title. Each card is now `RankNumber` (big mono "01" in the topic colour) beside a title clamped to two lines (reserved height) and a `Meter` reading "2,201 reads"; the Topic page's series cards use the same `Meter` ("1 of 3 parts"). `Meter` (`components/ui/Meter.tsx`) is the static form of the one progress bar (`.k-rdbar`). The 2 px `.ly-itb` line is deleted.
+
 ## 2026-12-21 — Explore folded into Wiki and Articles on every screen; the nav pill lands without a stutter
 - No Explore area on the header or the dock: Graph is a tab of Wiki and Discover a tab of Articles on desktop and phone; /graph lights Wiki and /discover lights Articles; the crumbs read Wiki / Graph and Articles / Discover. Settings > Navigation keeps one row that switches the two tabs.
 - Dropping the pressed-and-dragged nav pill: it settles on `transform` alone (no width animation), the page changes after it has landed, and the tabs' thumb stays put instead of sliding again.
@@ -24,6 +42,13 @@ code changes both go here so the history is complete.
 - Deviation from board 16: the header gap is 6px (not 8) so ⇱/⇥, History, Undock and × all fit in 380px.
 - CI follow-up: the floating rule's `left: 0` carries the `physical:` mark the logical-CSS check asks for (the float place is stored in window pixels).
 
+## 2026-12-21 — Code project workbench, lane 1: polish and shell (board CodebaseWorkbench §2, §10, §11; owner "Ok build")
+- Header buttons sit in three capsules (look, take, size) with the shortcut in each tip; the popup hides the empty Size capsule. The editor popup groups Commands/Replace and Expand/Delete the same way.
+- Tabs: at most 150px with the full path as the tooltip, a 36px fade where more tabs run past the edge, the active tab's top rule in the accent. A `.dirty` amber dot is styled for lanes 2 and 4 to switch on.
+- Explorer: one 34px row (44px on touch), a filter field from 6 files (`/` focuses it, Enter opens the first match, Esc clears), "No file matches", a draggable and keyboard-resizable edge (160–480px) that is remembered per block. The file list is now a `role="tree"` inside a labelled `nav`, so the filter is not inside a tree.
+- One focus ring (2px accent, inset on rows and tabs), gutter numbers `--mut` at .85 and dimmed lines at .62 for 4.5:1, `--gutter-w` token, popup radius 16 and 6px controls, an empty state with "Open <main file>".
+- The popup remembers the last file, step and explorer width per post and block in localStorage (`cp.m.<path>#<id>`, a deep link wins); a one-time hint (`cp.hint`) on first open; swipe left/right on code that does not scroll sideways turns steps; on a phone the step text is one line with a handle that opens all of it.
+- `RENDERER_VERSION` 17; new pure modules `memory.ts`, `filter.ts`, `swipe.ts` with tests. Not in this lane: the output pane and run states (lane 4), the dirty dot's data (lanes 2 and 4).
 ## 2026-12-21 — One topic chip, one topic pill and one seen glyph (board 42, M449, M452, M454; owner "use suggested except the Library table")
 - `TopicChip` (34 px tinted chip, count badge, solid selected state; under 700 px a counted chip is a dot and its count and only the selected one shows its name) replaces the outlined `k-chip` on the Topic page switcher, Home Latest, the phone Writing chips, TIL and the changelog, with the topic colour on the dot (the Topic page used grey). `wri-chip` and the `topic-switch` overrides are deleted.
 - `TopicPill` (tinted pill with dot, same recipe) replaces the dot-and-word `k-tp` topic marker in the Writing list and phone rows, Home Latest rows and cards, the post, series and wiki headers, the review page and Discover passages (`dsc-topic` deleted). The Library table, kanban and calendar are untouched.

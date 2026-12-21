@@ -136,6 +136,11 @@ impl MarkdownRenderer {
         let panels = render_panels(self, &files, &title, &uid, current, first_step.is_some());
         let narration = render_narration(&files, &steps);
         let pane_bar = pane_bar(files.len() > 1, !steps.is_empty());
+        let filter = if files.len() >= FILTER_FROM_FILES {
+            FILTER_FIELD
+        } else {
+            ""
+        };
 
         let language_label = language_label(&files);
         let solo = if files.len() == 1 { " solo" } else { "" };
@@ -171,10 +176,11 @@ impl MarkdownRenderer {
             concat!(
                 r#"<figure class="cp{solo}" id="{id}" data-cp="idle" data-title="{title_attr}" aria-label="{aria}">"#,
                 r#"<div class="cp-h"><b>{title_html}</b><span class="lab">code project · {count} file{plural}{language_label}</span><span class="sp"></span>"#,
-                r#"{run_button}{expand}{find}{view}{split}{copy_all}{zip}<button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
-                r#"{pane_bar}<div class="cp-body"><nav class="cp-tree tree" role="tree" aria-label="Files"><div class="dir">{title_html}</div>{tree}</nav>"#,
+                r#"{run_button}<span class="cp-grp" role="group" aria-label="Look">{find}{view}{split}</span><span class="cp-grp" role="group" aria-label="Take">{copy_all}{zip}</span><span class="cp-grp" role="group" aria-label="Size">{expand}</span><button class="cp-leave" type="button" aria-label="Collapse project"><kbd>Esc</kbd> collapse</button></div>"#,
+                r#"{pane_bar}<div class="cp-body"><nav class="cp-tree tree" aria-label="Files">{filter}<div class="dir">{title_html}</div><div role="tree" aria-label="Files">{tree}</div></nav>"#,
+                r#"<div class="cp-grip" role="separator" aria-orientation="vertical" aria-label="Resize file list" tabindex="0"></div>"#,
                 r#"<div class="cp-main"><div class="cp-tabs" role="tablist" aria-label="Open files">{files_button}{tabs}</div>{panels}"#,
-                r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list.</span></div></div></div>"#,
+                r#"<div class="cp-empty" hidden><b>No file open</b><span>Pick one from the file list, or start at the main file.</span><button type="button" class="k-btn xs" data-open="{current_path}">Open {current_leaf}</button></div></div></div>"#,
                 r#"{narration}"#,
                 r#"<div class="statusb"><span data-cp-file><b data-cp-lang>{current_name}</b></span><span class="wide" data-cp-file data-cp-lines>{current_lines}</span><span class="wide" data-cp-file>UTF-8</span>{entry_label}</div>"#,
                 r#"<div class="cp-sheet"><div class="scrim"></div><div class="sheet" role="dialog" aria-label="Files"><div class="grab"></div>"#,
@@ -197,24 +203,31 @@ impl MarkdownRenderer {
             copy_all = COPY_ALL_BUTTON,
             zip = ZIP_BUTTON,
             tree = tree,
+            filter = filter,
             files_button = FILES_BUTTON,
             tabs = tabs,
             panels = panels,
             narration = narration,
             pane_bar = pane_bar,
             current_name = current_name,
+            current_path = escape_html(&files[current].path),
+            current_leaf = escape_html(base_name(&files[current].path)),
             current_lines = current_lines,
             entry_label = entry_label,
         )
     }
 }
 
+/// A project with this many files gets a filter field above the explorer; fewer fit on screen without one.
+const FILTER_FROM_FILES: usize = 6;
+const FILTER_FIELD: &str = r#"<label class="cp-flt"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg><input type="search" data-cp-filter placeholder="Filter files" aria-label="Filter files" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></label>"#;
+
 const COPY_ALL_BUTTON: &str = r#"<button class="cp-x cp-copyall" type="button" data-tip="Copy all files" aria-label="Copy all files"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></button>"#;
-const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="Download project (.zip)" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>"#;
+const ZIP_BUTTON: &str = r#"<button class="cp-x cp-zip" type="button" data-tip="Download .zip" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>"#;
 const FIND_BUTTON: &str = r#"<button class="cp-x cp-find" type="button" data-tip="Find in project (⌘⇧F)" aria-label="Find in project" aria-keyshortcuts="Control+Shift+F Meta+Shift+F"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m10.25 10.25 3.25 3.25"/></svg></button>"#;
 const VIEW_BUTTON: &str = r#"<button class="cp-x cp-view" type="button" data-tip="View options" aria-label="View options" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h9"/></svg></button>"#;
 const SPLIT_BUTTON: &str = r#"<button class="cp-x cp-split" type="button" data-tip="Side by side" aria-label="Show two files side by side" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button>"#;
-const EXPAND_BUTTON: &str = r#"<button class="cp-x cp-expand" type="button" data-tip="Expand" aria-label="Expand project" aria-haspopup="dialog" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
+const EXPAND_BUTTON: &str = r#"<button class="cp-x cp-expand" type="button" data-tip="Expand (⌘⇧E)" aria-label="Expand project" aria-haspopup="dialog" aria-pressed="false" aria-keyshortcuts="Control+Shift+E Meta+Shift+E"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
@@ -645,7 +658,7 @@ fn render_tabs(files: &[ProjectFile<'_>], uid: &str, open: &[usize], current: us
             let on = if i == current { " on" } else { "" };
             let hidden = if is_open { "" } else { " hidden" };
             format!(
-                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}"{stop}>{name}</button><button type="button" class="x" aria-label="Close {name}" tabindex="-1">{CLOSE_ICON}</button></div>"#,
+                r#"<div class="cp-tab{on}" data-path="{path}"{hidden}><button type="button" role="tab" title="{path}" id="{uid}-t{i}" aria-controls="{uid}-p{i}" aria-selected="{selected}"{stop}>{name}</button><button type="button" class="x" aria-label="Close {name}" tabindex="-1">{CLOSE_ICON}</button></div>"#,
                 path = escape_html(&file.path),
                 selected = i == current,
                 stop = if i == current { "" } else { r#" tabindex="-1""# },
@@ -884,16 +897,34 @@ mod tests {
     }
 
     #[test]
-    fn expand_button_follows_run_and_the_step_list_carries_every_narration() {
+    fn toolbar_groups_run_then_look_then_size_and_the_step_list_carries_every_narration() {
         let html = render(PROJECT).html;
         let run = html.find("cp-run").expect("run button");
         let expand = html.find("cp-expand").expect("expand button");
         let find = html.find("cp-find").expect("find button");
-        assert!(run < expand && expand < find, "{html}");
+        assert!(run < find && find < expand, "{html}");
         assert!(
             html.contains(r#"<li data-step="0""#) && html.contains(r#"<li data-step="1""#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn tabs_carry_the_full_path_and_the_explorer_filter_waits_for_six_files() {
+        let html = render(PROJECT).html;
+        assert!(
+            html.contains(r#"role="tab" title="src/queue.rs""#),
+            "{html}"
+        );
+        assert!(!html.contains("data-cp-filter"), "{html}");
+        let mut many = String::from(":::codebase \"many\"\n");
+        for i in 0..6 {
+            many.push_str(&format!(
+                "```rust filename=\"f{i}.rs\"\nfn f{i}() {{}}\n```\n"
+            ));
+        }
+        many.push_str(":::\n");
+        assert!(render(&many).html.contains("data-cp-filter"));
     }
 
     #[test]
