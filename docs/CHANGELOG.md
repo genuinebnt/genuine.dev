@@ -4,6 +4,9 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-21 — Fix: the due-date route is classified for the assistant
+- `PUT /admin/docs/{slug}/due` (added with the Calendar's due dates) is now listed in `admin_ops::PLANNED` as a T1 write, like the social card, so `every_admin_operation_is_a_read_planned_or_excluded_exactly_once` passes again.
+
 ## 2026-12-21 — Cover focal point (board 33 M357; ADR-160)
 - Tap the cover in the editor's Document panel to set the point that matters (arrow keys move it, "Centre the crop" clears it); the 16:9, 1:1, tall and share-image crops preview beside it. Stored as `metadata.coverFocus` (whole percentages), dropped when the cover is replaced or removed.
 - The share image's Diagram layout and the editor's cover crop around the point (`object-position`); the share image's `?v=` hash includes it.
