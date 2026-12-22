@@ -33,11 +33,16 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { differsFrom, fieldsInCopy, localCopy } from "../../lib/editor/localCopy";
+import { useLeaveGuard } from "./useLeaveGuard";
 import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
+import { currentAttached, useAttached } from "../../lib/agent/attached";
+import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
@@ -69,7 +74,6 @@ import type { SeriesRecord } from "../../lib/series";
 import { isConnectionDown, isNetworkError, markConnectionDown, subscribeConnection } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
-import { draftAsContext, type EditorPlace } from "../../lib/editor/draftContext";
 import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
@@ -95,6 +99,8 @@ export type Toast = {
   text: string;
   detail?: string;
   action?: { label: string; run: () => void };
+  /** Stays until dismissed: an offer that must not be missed. */
+  sticky?: boolean;
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
@@ -115,7 +121,6 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
-/** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
@@ -175,7 +180,7 @@ export function useEditorSession(initial: EditDoc) {
   const notify = useCallback((toast: Omit<Toast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((all) => [...all, { ...toast, id }]);
-    window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
+    if (!toast.sticky) window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
   }, []);
   const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
 
@@ -259,6 +264,8 @@ export function useEditorSession(initial: EditDoc) {
     if (first.depth === 0) return null;
     const topLevel = first.node(1);
     return {
+      from: selection.from,
+      to: selection.to,
       selected: doc.textBetween(selection.from, selection.to, "\n"),
       block: topLevel.textContent,
       blockNumber: first.index(0) + 1,
@@ -666,23 +673,36 @@ export function useEditorSession(initial: EditDoc) {
     }
   }, [signedOut, persist, autosaves]);
 
-  // A local copy every few seconds while changed, for the "unsaved changes" restore.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (!hasUnsavedChanges(saveRef.current)) return;
-      const current = fieldsRef.current;
-      try {
-        writeEditorAutosave(autosaveKey, { title: current.title, slug: current.slug, summary: current.summary, body: markdown(), savedAt: Date.now() });
-      } catch {
-        // Storage full or blocked: the server copy is the safety net.
-      }
-    }, LOCAL_AUTOSAVE_MS);
-    return () => window.clearInterval(id);
+  // A local copy every few seconds while changed, for the "unsaved changes" restore, and again as the editor is left.
+  const keepLocalCopy = useCallback((): boolean => {
+    if (!hasUnsavedChanges(saveRef.current)) return false;
+    try {
+      writeEditorAutosave(autosaveKey, localCopy(fieldsRef.current, markdown(), Date.now()));
+    } catch {
+      // Storage full or blocked: the server copy is the safety net.
+    }
+    return true;
   }, [autosaveKey, markdown]);
+  useEffect(() => {
+    const id = window.setInterval(keepLocalCopy, LOCAL_AUTOSAVE_MS);
+    return () => window.clearInterval(id);
+  }, [keepLocalCopy]);
+
+  const keepWorkingCopy = workingCopy.keep;
+  const { leave } = useLeaveGuard({
+    unsaved: () => hasUnsavedChanges(saveRef.current),
+    keepCopy: keepLocalCopy,
+    autosaves: autosaves || keepsCopy,
+    save: () => {
+      if (keepsCopy) return keepWorkingCopy();
+      savingByItself.current = true;
+      return persist();
+    },
+  });
 
   const restoreLocal = useCallback(
     (saved: EditorAutosavePayload) => {
-      setFields((current) => ({ ...current, title: saved.title, summary: saved.summary }));
+      setFields((current) => ({ ...current, ...fieldsInCopy(saved) }));
       editor.commands.setContent(renderer.parse(saved.body));
       clearEditorAutosave(autosaveKey);
       dispatchSave({ type: "edited" });
@@ -690,10 +710,12 @@ export function useEditorSession(initial: EditDoc) {
     [renderer, autosaveKey, editor, dispatchSave],
   );
 
+  const offeredRestore = useRef(false);
   useEffect(() => {
     const saved = readEditorAutosave(autosaveKey);
-    if (!saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
-    if (saved.body === initial.body_markdown && saved.title === initial.title) return;
+    if (offeredRestore.current || !saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
+    if (!differsFrom(saved, fieldsFromDoc(initial), initial.body_markdown)) return;
+    offeredRestore.current = true;
     const minutes = Math.max(1, Math.round((Date.now() - saved.savedAt) / 60000));
     notify({
       icon: "↺",
@@ -701,8 +723,9 @@ export function useEditorSession(initial: EditDoc) {
       text: `Unsaved changes from ${minutes} min ago`,
       detail: "this device",
       action: { label: "Restore", run: () => restoreLocal(saved) },
+      sticky: true,
     });
-  }, [autosaveKey, initial.body_markdown, initial.title, notify, restoreLocal]);
+  }, [autosaveKey, initial, notify, restoreLocal]);
 
   useEffect(() => {
     const onLeave = (event: BeforeUnloadEvent) => {
@@ -824,18 +847,35 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
+  // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
+  const attached = useAttached();
+  useEffect(() => {
+    const off = provideContext(() => {
+      const current = fieldsRef.current;
+      return editorContext(
+        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
+        // Words quoted by "Ask about this" already have their own chip and sentence.
+        () => (currentAttached() ? null : placeInEditor()),
+      );
+    });
+    editor.on("selectionUpdate", refreshContext);
+    return () => {
+      editor.off("selectionUpdate", refreshContext);
+      off();
+    };
+  }, [editor, markdown, placeInEditor]);
+  useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
-   * the thread shows for a long prompt. The draft goes with the message and is never stored in the conversation.
+   * the thread shows for a long prompt. An ask about the draft puts its chip back; the draft is never stored in the conversation.
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
     (message: string, shown: string = message) => {
-      const open = docContext();
-      const text = draftAsContext({ ...open, slug: fieldsRef.current.slug, place: placeInEditor() });
-      return sendAssistant(message, text, shown);
+      restoreContext(DRAFT_CHIP);
+      return sendAssistant(message, contextText(), shown);
     },
-    [docContext, placeInEditor, sendAssistant],
+    [sendAssistant],
   );
 
   // ── derived ──
@@ -959,6 +999,7 @@ export function useEditorSession(initial: EditDoc) {
     saveProblem,
     noteRestore,
     autosaves,
+    leave,
     layout,
     dispatchLayout,
     markdownText,

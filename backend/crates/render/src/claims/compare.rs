@@ -5,8 +5,8 @@
 //! deliberately generous; whether the two really disagree ("with 4 producers" against "with 8") is for a reader, so a
 //! candidate is only ever shown with both sentences, never reported as a fact.
 
-use super::Claim;
 use super::evidence::{figures_in, word_set};
+use super::{Claim, normalise};
 
 /// Subject words two sentences must share to be about the same thing.
 const MIN_SHARED_WORDS: usize = 3;
@@ -54,6 +54,8 @@ struct Profile {
     subject: Vec<String>,
     /// Every figure that can be compared across posts, in a unit shared by all its multiples.
     figures: Vec<Measured>,
+    /// The sentence with every number blanked, to recognise the same sentence with a figure changed.
+    wording: String,
 }
 
 impl Profile {
@@ -67,10 +69,13 @@ impl Profile {
         Self {
             subject: word_set(&claim.text),
             figures,
+            wording: wording_of(&claim.text),
         }
     }
 
-    /// The subject similarity when both are about the same thing and some unit has no figure in common.
+    /// The subject similarity when both are about the same thing and give a different figure in the same unit. One
+    /// figure in common usually means the two describe the same result, so it clears the pair, unless the sentences
+    /// are word for word the same: then the changed figure is the only difference there is.
     fn disagrees_with(&self, other: &Profile) -> Option<f64> {
         let similarity = self.similarity(other)?;
         let differs = self.figures.iter().any(|figure| {
@@ -85,7 +90,7 @@ impl Profile {
             .figures
             .iter()
             .any(|figure| other.figures.contains(figure));
-        (differs && !agrees_somewhere).then_some(similarity)
+        (differs && (!agrees_somewhere || self.wording == other.wording)).then_some(similarity)
     }
 
     fn similarity(&self, other: &Profile) -> Option<f64> {
@@ -101,6 +106,23 @@ impl Profile {
         let fraction = shared as f64 / shorter as f64;
         (fraction >= MIN_SHARED_FRACTION).then_some(fraction)
     }
+}
+
+fn wording_of(text: &str) -> String {
+    let normalised = normalise(text);
+    let mut words: Vec<&str> = normalised
+        .split_whitespace()
+        .map(|word| {
+            if word.contains(|c: char| c.is_ascii_digit()) {
+                "#"
+            } else {
+                word
+            }
+        })
+        .collect();
+    // "1.8" is two words by now and "7" is one; both are one number.
+    words.dedup_by(|next, previous| *next == "#" && *previous == "#");
+    words.join(" ")
 }
 
 /// A figure in the base unit of its kind, so `2 GB` and `2048 MB` are the same amount.
@@ -162,6 +184,17 @@ mod tests {
         let found = candidates(&mine, &theirs, 5);
         assert_eq!(found.len(), 1);
         assert_eq!((found[0].mine, found[0].theirs), (0, 0));
+    }
+
+    #[test]
+    fn one_figure_in_common_does_not_hide_a_changed_one_in_the_same_sentence() {
+        let mine = claims(
+            "On my laptop a single commit takes 1.8 ms with fsync on and 0.05 ms with it off.",
+        );
+        let theirs = claims(
+            "On my laptop a single commit takes 7 ms with fsync on and 0.05 ms with it off.",
+        );
+        assert_eq!(candidates(&mine, &theirs, 5).len(), 1);
     }
 
     #[test]

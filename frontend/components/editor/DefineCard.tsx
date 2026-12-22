@@ -118,7 +118,9 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
       {state.phase === "written" && (
         <>
           <div className="pv">{state.definition}</div>
-          <p className="sub">{fromDraft ? "Your sentence from the draft; read it before you keep it." : "Written from the draft and the site; read it before you keep it."}</p>
+            <p className="sub">
+              {fromDraft ? "Your sentence from the draft" : session.aiSelectionOnly ? "Written without reading the draft" : "Written from the draft and the site"}; read it before you keep it.
+            </p>
           <div className="k-ai-acts">
             <button className="go" type="button" onClick={() => addToGlossary(state.definition)}>
               Add to the glossary

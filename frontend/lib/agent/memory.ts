@@ -99,6 +99,35 @@ const SETTING_TITLES: Record<string, string> = {
   "settings.set_digest": "the newsletter digest",
 };
 
+/** What the server is about to write from the model's data, said as data: the owner sees the drawing itself after allowing it. */
+function describeAddition(call: ToolCall): CallDescription {
+  const args = (call.args ?? {}) as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+  const list = (value: unknown) => (Array.isArray(value) ? (value as Record<string, unknown>[]) : []);
+  const slug = text(args.slug);
+  const where = slug ? ` “${slug}”` : " a draft";
+  const after = text(args.after) && `After “${text(args.after)}”`;
+  const refuse = "Leave it";
+  if (call.tool === "docs.insert_block") {
+    const given = Object.entries((args.args ?? {}) as Record<string, unknown>).map(([name, value]) => `${name}: ${String(value)}`);
+    const lines = [after, `:::${text(args.directive)}${given.length ? ` (${given.join(", ")})` : ""}`, text(args.body)];
+    return { title: `Add a block to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the block", refuse };
+  }
+  if (call.tool === "docs.insert_diagram") {
+    const labels = new Map(list(args.nodes).map((node) => [text(node.id), text(node.label)]));
+    const name = (id: unknown) => labels.get(text(id)) || text(id);
+    const lines = [
+      after,
+      text(args.caption) && `Caption: ${text(args.caption)}`,
+      `Boxes: ${[...labels.values()].join(", ")}`,
+      ...list(args.edges).map((edge) => `${name(edge.from)} → ${name(edge.to)}${text(edge.label) ? ` (${text(edge.label)})` : ""}`),
+    ];
+    return { title: `Add a diagram to${where}`, detail: lines.filter(Boolean).join("\n"), allow: "Add the diagram", refuse };
+  }
+  const steps = list(args.steps).map((step, at) => `${at + 1}. ${text(step.caption) || `${text(step.do)} ${list(step.targets).join(", ")}`}`);
+  return { title: `Animate a diagram in${where}`, detail: steps.join("\n") || undefined, allow: "Animate it", refuse };
+}
+
 export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "memory.remember") {
     const args = (call.args ?? {}) as { text?: unknown; always?: unknown };
@@ -122,6 +151,7 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Leave it",
     };
   }
+  if (call.tool === "docs.insert_block" || call.tool === "docs.insert_diagram" || call.tool === "docs.animate_diagram") return describeAddition(call);
   if (call.tool === "ideas.add" || call.tool === "ideas.update") {
     const args = (call.args ?? {}) as Record<string, unknown>;
     const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");

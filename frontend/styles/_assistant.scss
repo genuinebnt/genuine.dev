@@ -180,6 +180,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
 .ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
+.k-chip.cx.off { color: var(--dim); .lk { text-decoration: line-through; } }
 :is(.ag-dk-main, .ag-tr) .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
 :is(.ag-dk-main, .ag-tr) .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
 :is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
@@ -619,6 +620,9 @@ main.page:has(.ag-page) { padding-block: 0; }
 .cz .tb .k-btn { color: var(--dim); border-color: transparent; padding-inline: 8px; }
 .cz .tb .k-btn:hover { color: var(--fg); border-color: var(--line2); }
 .cz.phone .tb .lb { display: none; }
+// A narrow composer (the editor's panel, the docked column) keeps Send on the toolbar's row; the keys are in the button tips.
+.cz { container: composer / inline-size; }
+@container composer (max-width: 460px) { .cz .tb :is(.k-hint, .lb) { display: none; } }
 .cz .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; gap: 2px; }
 .cz .seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: none; font: 600 11px var(--mono); color: var(--dim); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .cz .seg button:hover { color: var(--fg); }

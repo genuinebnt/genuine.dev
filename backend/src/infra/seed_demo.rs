@@ -26,6 +26,7 @@ use crate::infra::repo::PgContentRepository;
 use crate::infra::reviews::PgReviewLinks;
 use crate::infra::seed::{already_seeded, record_seeded};
 use crate::infra::seed_analytics;
+use crate::infra::seed_articles;
 use crate::infra::seed_control;
 
 const LOCKFREE_SLUG: &str = "writing-a-lock-free-queue-from-scratch";
@@ -116,6 +117,7 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
         seed_code_project_posts(pool),
     )
     .await?;
+    once(pool, "demo:articles", seed_articles::seed_articles(pool)).await?;
     Ok(())
 }
 
@@ -236,7 +238,7 @@ async fn seed_code_project_posts(pool: &PgPool) -> Result<(), AppError> {
 }
 
 #[allow(clippy::too_many_arguments)]
-async fn create_demo_post(
+pub(crate) async fn create_demo_post(
     repo: &PgContentRepository,
     renderer: &MarkdownRenderer,
     slug: &str,

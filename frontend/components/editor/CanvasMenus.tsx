@@ -103,7 +103,7 @@ function activeBlockRect(editor: EditorSession["editor"]): DOMRect | null {
 
 type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; tool: Tool };
 
-/** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request. */
+/** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request, and the first choice. */
 const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
 
 /**
@@ -129,18 +129,22 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     if (!aiCommand || !editor || !slash) return [];
     const block = blockRangeAt(editor.state.doc, slash.range.from);
     const drawing = Boolean(block && editor.state.doc.textBetween(block.from, block.to).includes("<svg"));
-    return composeActionsFor(kind, drawing);
-  }, [aiCommand, editor, slash, kind]);
+    const asked = aiRequest.toLowerCase();
+    return composeActionsFor(kind, drawing).filter((tool) => tool.label.toLowerCase().includes(asked));
+  }, [aiCommand, aiRequest, editor, slash, kind]);
   // A block cannot be inserted inside code, so there the menu is the assistant alone.
   const matches = useMemo(() => (aiCommand || kind === "code" ? { group: result.group, best: [], also: [] } : result), [aiCommand, kind, result]);
   const askable = Boolean(session.aiModel) && aiRequest.length > 0;
   const options: SlashOption[] = useMemo(
-    () => [
-      ...actions.map((tool): SlashOption => ({ kind: "action", tool })),
-      ...[...matches.best, ...matches.also].map((match): SlashOption => ({ kind: "item", match })),
-      ...(askable && !all ? [{ kind: "ai" } as SlashOption] : []),
-    ],
-    [actions, matches, askable, all],
+    () => {
+      const ask: SlashOption[] = askable && !all ? [{ kind: "ai" }] : [];
+      const listed: SlashOption[] = [
+        ...actions.map((tool): SlashOption => ({ kind: "action", tool })),
+        ...[...matches.best, ...matches.also].map((match): SlashOption => ({ kind: "item", match })),
+      ];
+      return aiCommand ? [...ask, ...listed] : [...listed, ...ask];
+    },
+    [aiCommand, actions, matches, askable, all],
   );
 
   /** Clears what was typed and says where an answer should go. */
@@ -221,6 +225,25 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
       </button>
     );
   };
+  const askRow = () =>
+    askable &&
+    !all &&
+    row(
+      { kind: "ai" },
+      <>
+        <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
+          ✦
+        </span>
+        <span>
+          <b>
+            Ask AI to write <mark>{aiRequest}</mark>
+          </b>
+          <small>checked by the renderer, with your draft in view</small>
+        </span>
+      </>,
+      "ai",
+    );
+
   /** A headed run of options; the heading names the group for a screen reader. */
   const group = (key: string, heading: ReactNode, rows: ReactNode) => (
     <div role="group" aria-labelledby={`${listId}-${key}`} className="ed-grp">
@@ -262,6 +285,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
         {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
       </span>
       <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp">
+        {aiCommand && askRow()}
         {actions.length > 0 &&
           group(
             "actions",
@@ -284,23 +308,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
           )}
         {matches.best.length > 0 && group("best", all || !query ? "All blocks" : matches.group, matches.best.map((match) => itemRow(match, match.item.id)))}
         {matches.also.length > 0 && !all && group("also", "Also matches", matches.also.map((match) => itemRow(match, `also-${match.item.id}`)))}
-        {askable &&
-          !all &&
-          row(
-            { kind: "ai" },
-            <>
-              <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
-                ✦
-              </span>
-              <span>
-                <b>
-                  Ask AI to write <mark>{aiRequest}</mark>
-                </b>
-                <small>checked by the renderer, with your draft in view</small>
-              </span>
-            </>,
-            "ai",
-          )}
+        {!aiCommand && askRow()}
       </div>
       <div className="ed-foot">
         <span>
