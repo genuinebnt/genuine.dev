@@ -14,9 +14,6 @@ import { useDefaultCover } from "../../lib/useDefaultCover";
 import { CoverArt } from "./CoverArt";
 
 const ALL = "all";
-const AUTO_GENERATE_MIN_WORDS = 60;
-/** Posts the AI has already been asked about this page load, so reopening the panel doesn't spend again. */
-const askedAlready = new Set<string>();
 
 type Proposal = { spec: CoverSpec; reason: string };
 
@@ -114,15 +111,6 @@ export function CoverSelector({ session }: { session: EditorSession }) {
       setBusy(false);
     }
   };
-
-  const wordCount = context.body.split(/\s+/).filter(Boolean).length;
-  useEffect(() => {
-    if (!aiModel || fields.cover || proposal || askedAlready.has(context.slug) || wordCount < AUTO_GENERATE_MIN_WORDS) return;
-    askedAlready.add(context.slug);
-    void generate();
-    // Runs once per post when the panel opens; `generate` closes over current fields on purpose.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiModel, wordCount >= AUTO_GENERATE_MIN_WORDS]);
 
   const pick = (spec: CoverSpec) => {
     setField("cover", spec);

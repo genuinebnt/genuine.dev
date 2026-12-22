@@ -10,7 +10,7 @@ import { MAX_REWRITE_BLOCKS } from "../../lib/editor/rewriteTargets";
 import { findStyleIssues } from "../../lib/editor/styleChecks";
 import { disabledStyleRules } from "../../lib/editor/styleSettings";
 import { glossaryTerms } from "../../lib/editor/glossaryTerms";
-import { inlineAnswer } from "./aiTasks";
+import { inlineAnswer, rangeMarkdown } from "./aiTasks";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
@@ -29,14 +29,6 @@ function scopeOf(session: EditorSession): { from: number; to: number } {
   if (!editor) return { from: 0, to: 0 };
   const { from, to, empty } = editor.state.selection;
   return empty ? { from: 0, to: editor.state.doc.content.size } : { from, to };
-}
-
-/** The Markdown of one paragraph, which is what the model reads and what a diff is taken against. */
-export function paragraphMarkdown(session: EditorSession, doc: ProseNode, block: FlaggedBlock): string {
-  const { editor, renderer } = session;
-  if (!editor) return "";
-  const paragraph = editor.schema.nodes.paragraph.create(null, doc.slice(block.from, block.to).content);
-  return renderer.serialize(editor.schema.topNodeType.create(null, paragraph)).trim();
 }
 
 /** The grade the post reads at, before and with `replacements` (paragraph start → its new text). Null when there is too little text. */
@@ -75,7 +67,7 @@ async function runFlaggedPass(
     return;
   }
   if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `${pass.label}: the first ${MAX_REWRITE_BLOCKS} paragraphs`, detail: "select fewer to choose which" });
-  const markdownOf = (block: FlaggedBlock) => paragraphMarkdown(session, doc, block);
+  const markdownOf = (block: FlaggedBlock) => rangeMarkdown(session, doc, block);
   const answer = await session.ask(passInstruction(pass.purpose), passMaterial(blocks, markdownOf), { before: "", after: "" });
   const { proposals, rejections, unreadable } = parsePassAnswer(answer, blocks, markdownOf);
   if (unreadable) throw new Error("The model's answer was not a list of paragraphs. Nothing was changed; try again.");

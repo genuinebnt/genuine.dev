@@ -11,7 +11,7 @@ import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings"
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
 import { runCheckAction } from "./aiTasks";
 import { runStylePass } from "./passTools";
-import { AiTab } from "./AiTab";
+import { AiSlot } from "./AiSlot";
 import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
@@ -273,7 +273,7 @@ export function RightPanel({
   onResize,
   onResizing,
   onCheckAction,
-  onPublish,
+  aiHost,
   wide,
   onToggleWide,
   aiPopped,
@@ -285,7 +285,8 @@ export function RightPanel({
   onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
   onResizing: (on: boolean) => void;
   onCheckAction: (check: Check) => void;
-  onPublish: () => void;
+  /** The AI tab, drawn once by the workspace. */
+  aiHost: HTMLElement;
   /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
   wide: boolean;
   onToggleWide: () => void;
@@ -346,7 +347,7 @@ export function RightPanel({
           {layout.right === "block" && <BlockTab session={session} />}
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.right === "ai" && !aiPopped && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
+          {layout.right === "ai" && !aiPopped && <AiSlot host={aiHost} />}
           {layout.right === "ai" && aiPopped && (
             <div className="ed-ai-away">
               <p>The AI chat is floating over the page.</p>

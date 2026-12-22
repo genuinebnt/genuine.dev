@@ -44,6 +44,8 @@ export interface AiGate {
   reason: string | null;
   /** "$1.20 of $10 used this month", for the cost hint. */
   budget: string | null;
+  /** The owner's "Send only the selected block": the server strips the draft from every ask about a selection. */
+  selectionOnly: boolean;
 }
 
 /**
@@ -78,6 +80,7 @@ export function useAiGate(feature: AiFeature, enabled = true): AiGate {
     model: availability?.model || null,
     reason: reasonFor(state),
     budget: budgetHint(availability),
+    selectionOnly: availability?.selection_only ?? false,
   };
 }
 

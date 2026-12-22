@@ -52,8 +52,7 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
     onClose();
   };
   const setSummary = (tldr: Tldr) => {
-    session.setField("summary", tldr.oneLine);
-    session.notify({ icon: "✦", tone: "var(--vio)", text: "Summary written", detail: measure(tldr.oneLine).label });
+    session.takeFields({ summary: tldr.oneLine }, { text: "Summary written", detail: measure(tldr.oneLine).label });
   };
 
   return (

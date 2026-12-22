@@ -180,7 +180,7 @@ export function PublishDialog({
     const ok = await persist(mode === "now" ? { status: "published", scheduleAt: "" } : { status: "scheduled", scheduleAt: at });
     setBusy(false);
     if (!ok) {
-      setError(session.save.kind === "failed" ? session.save.message : "Couldn't save; nothing was published");
+      setError(session.saveProblem() ?? "Couldn't save; nothing was published");
       return;
     }
     const when = Date.now();

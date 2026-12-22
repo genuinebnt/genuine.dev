@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { useLayer } from "../../hooks/useLayer";
@@ -34,6 +35,7 @@ import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from ".
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
+import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
@@ -395,6 +397,11 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     }
   };
   const aiFloats = aiPopped && !onPhone;
+  // The AI tab is drawn once, on first use, and kept: whichever place is on screen shows this element (see AiSlot).
+  const [aiHost] = useState(() => document.createElement("div"));
+  const aiOnScreen = aiFloats || layout.right === "ai" || layout.left === "ai" || sheet?.tab === "ai";
+  const [aiOpened, setAiOpened] = useState(false);
+  if (aiOnScreen && !aiOpened) setAiOpened(true);
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -416,7 +423,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen || (zen && !floating) ? "0px" : "36px" } as CSSProperties}>
         <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} aiHost={aiHost} />
         <section className="pane c">
           <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
@@ -429,12 +436,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           )}
         </section>
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
-        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
-      {aiFloats && <PoppedAi session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} onBringBack={() => popAi(false)} />}
-      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
+      {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} />, aiHost)}
+      {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />

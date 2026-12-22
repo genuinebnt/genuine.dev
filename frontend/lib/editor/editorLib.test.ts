@@ -109,6 +109,13 @@ describe("runChecks", () => {
     expect(runChecks(base).some((check) => check.id === "readability")).toBe(false);
   });
 
+  it("reads the paragraphs inside lists and quotes, and points at the paragraph itself", () => {
+    const item = (value: string) => ({ type: "listItem", content: [p(text(value))] });
+    const doc = testDoc([p(text("Fine.")), { type: "bulletList", content: [item("Fine too."), item("Drives lie and and lose writes.")] }, { type: "blockquote", content: [p(text("It said said so."))] }]);
+    const repeats = runChecks({ ...base, doc }).filter((check) => check.id.startsWith("repeat-"));
+    expect(repeats.map((check) => doc.nodeAt(check.pos ?? -1)?.textContent)).toEqual(["Drives lie and and lose writes.", "It said said so."]);
+  });
+
   it("says the grade in the passed list when the prose is plain", () => {
     const plain = "The cat sat on the mat. The dog ran to the park. We like to play in the sun. ".repeat(12);
     const doc = testDoc([p(text(plain))]);

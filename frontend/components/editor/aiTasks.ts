@@ -9,6 +9,7 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { captionFigure, putColoursOnTokens } from "./accessFixes";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
+import { factsKept } from "../../lib/editor/clarity";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { createRewrite, type Rewrite } from "./extensions/aiSuggestion";
@@ -20,6 +21,9 @@ import type { EditorSession } from "./useEditorSession";
 export const fieldId = (field: EditableField) => `ed-f-${field}`;
 
 export const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+
+/** For an ask whose material is everything the model needs: neither neighbours nor the draft go with it. */
+export const NOTHING_AROUND = { before: "", after: "" };
 
 /** A one-sentence summary for lists, feeds and search, from the whole draft. */
 export async function draftSummary(session: EditorSession): Promise<string> {
@@ -80,6 +84,7 @@ export async function suggestLinks(session: EditorSession, pages: { slug: string
   const answer = await session.ask(
     "Below is a list of the author's other posts (slug | title | tags), then the document. Pick up to six places where a phrase of the document could link to one of those posts because the post explains or extends it. Each phrase is 1 to 6 words copied EXACTLY from the document, in plain prose; use each post at most once. Answer with ONLY a JSON array of {\"phrase\": ..., \"slug\": ..., \"why\": one short sentence}, or [] when nothing fits.",
     `Posts:\n${ranked.map((page) => `${page.slug} | ${page.title} | ${page.tags.join(", ")}`).join("\n")}\n\nDocument:\n${session.markdown()}`,
+    NOTHING_AROUND,
   );
   return placePhraseLinks(session.editor.state.doc, answer, ranked, session.initial.slug);
 }
@@ -186,7 +191,7 @@ export function runCheckAction(
     case "editField":
       if (action.field === "summary" && ai) {
         draftSummary(session)
-          .then((summary) => summary && session.setField("summary", summary))
+          .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
           .catch(session.aiFailed);
       }
       ui.focusField(action.field);
@@ -282,6 +287,26 @@ export function editSpecFor(action: AiAction): EditSpec | null {
   return instruction ? { kind: action, instruction } : null;
 }
 
+/** The Markdown of a stretch inside one text block: what the model reads, so links, code and emphasis reach it and come back. */
+export function rangeMarkdown(session: EditorSession, doc: ProseNode, range: RewriteTarget): string {
+  const { editor, renderer } = session;
+  if (!editor) return "";
+  const paragraph = editor.schema.nodes.paragraph.create(null, doc.slice(range.from, range.to).content);
+  return renderer.serialize(editor.schema.topNodeType.create(null, paragraph)).trim();
+}
+
+/** The range without the spaces at its ends: a model trims them, so replacing them would join two words. */
+function withoutEdgeSpaces(doc: ProseNode, range: RewriteTarget): RewriteTarget {
+  const text = doc.textBetween(range.from, range.to, undefined, "\ufffc");
+  return { from: range.from + (text.length - text.trimStart().length), to: range.to - (text.length - text.trimEnd().length) };
+}
+
+/** What the card says when an answer dropped a link, code or a number the text had; the author may still want it. */
+function lossWarning(original: string, answer: string): string | null {
+  const check = factsKept(original, answer);
+  return check.kept ? null : `this drops ${check.lost.map((fact) => `“${fact}”`).join(", ")}`;
+}
+
 /** The text of the blocks just above and below `pos`, so a one-block ask stays in the draft's voice without sending the draft. */
 function neighbours(doc: ProseNode, pos: number): { before: string; after: string } {
   const index = doc.resolve(pos).index(0);
@@ -313,22 +338,25 @@ export function inlineAnswer(session: EditorSession, answer: string): JSONConten
  * One block's proposal: asks about that block and its neighbours only (a small run), reads the answer as inline
  * content and measures its diff. `tweaks` are the author's follow-ups; each asks again from the text now there.
  */
-async function proposeRewrite(session: EditorSession, spec: EditSpec, target: RewriteTarget, tweaks: string[]): Promise<Rewrite | Unshown | null> {
+async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: RewriteTarget, tweaks: string[]): Promise<Rewrite | Unshown | null> {
   const { editor } = session;
   if (!editor) return null;
   const { doc } = editor.state;
+  const language = codeLanguageAt(doc, asked.from);
+  const target = language === undefined ? withoutEdgeSpaces(doc, asked) : asked;
+  if (target.to <= target.from) return null;
   const original = doc.textBetween(target.from, target.to);
+  const material = language === undefined ? rangeMarkdown(session, doc, target) : original;
   const instruction = tweaks.length ? `${spec.instruction} Also: ${tweaks.join("; ")}.` : spec.instruction;
-  const answer = await session.ask(instruction, original, neighbours(doc, target.from));
+  const answer = await session.ask(instruction, material, neighbours(doc, target.from));
   if (!answer) return null;
   // Code is text the model returns as code, maybe in a fence; it is never read as Markdown.
-  const language = codeLanguageAt(doc, target.from);
   const code = language !== undefined ? codeFromAnswer(answer) : null;
   const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
   if (typeof content === "string") return content;
   const place = relocated(editor.state.doc, target, original);
   if (!place) return null;
-  const warning = code === null ? null : checkFor(spec.kind, original, code, language ?? null);
+  const warning = code === null ? lossWarning(material, answer) : checkFor(spec.kind, original, code, language ?? null);
   return createRewrite(editor.state.doc, { ...place, content, kind: spec.kind, instruction: spec.instruction, tweaks, ...(warning ? { warning } : {}) });
 }
 
@@ -377,7 +405,12 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
         if (rewrite === "structural") structural = true;
         else if (rewrite === "broken") broken += 1;
         if (!rewrite || typeof rewrite === "string") continue;
-        if (first) editor.commands.showRewrites([rewrite]);
+        if (first) {
+          editor.commands.showRewrites([rewrite]);
+          // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
+          const { selection } = editor.state;
+          if (selection.from === from && selection.to === to) editor.commands.setTextSelection(rewrite.from);
+        }
         else editor.commands.putRewrite(rewrite);
         first = false;
       } catch (error) {

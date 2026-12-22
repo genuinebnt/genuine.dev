@@ -681,8 +681,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   // Text fields cannot borrow a hit area, so they are taller on touch screens (the keyboard needs the room too).
   input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), .k-select, .k-inp { min-height: 44px; }
   // iOS zooms the page when a field under 16px takes focus and does not zoom back out. !important because
-  // every surface sets its own field size with a more specific selector.
-  :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=file]), textarea, select) { font-size: 16px !important; }
+  // every surface sets its own field size with a more specific selector. The editor's title and dek are larger already.
+  :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=file]), textarea:not(.ed-title, .ed-dek), select) { font-size: 16px !important; }
 }
 
 // ── Refresh foundations (lane 0, docs/redesign/REFRESH.md) ──────────────────────
