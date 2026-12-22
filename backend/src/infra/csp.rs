@@ -1,9 +1,9 @@
-//! Content-Security-Policy violation reports, collected while the policy is report-only so
-//! it can be tuned before it is enforced (ADR-091).
+//! Content-Security-Policy violation reports, what the site's own policy (`frontend/lib/contentPolicy.ts`)
+//! blocked in readers' browsers (ADR-091).
 //!
 //! Reports are deduplicated to one row per directive, blocked source and page, with a count.
 //! Query strings and full URLs are dropped on the way in: they can carry tokens, and the
-//! directive plus the blocked origin is all the tuning needs.
+//! directive plus the blocked origin is all fixing the policy needs.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -16,7 +16,7 @@ use crate::error::AppError;
 const FIELD_MAX_CHARS: usize = 200;
 const REPORTS_PER_REQUEST_MAX: usize = 10;
 
-/// One violation, reduced to what tuning the policy needs.
+/// One violation, reduced to what fixing the policy needs.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Violation {
     pub directive: String,

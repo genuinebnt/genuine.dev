@@ -176,15 +176,16 @@ export const INSERT_ITEMS: InsertItem[] = [
 
 /** Plain Markdown blocks the slash menu also offers. */
 export const BASIC_BLOCKS: InsertItem[] = [
-  { id: "h1", label: "Heading 1", hint: "a page title", keywords: "title", icon: "H1", group: "Blocks", insert: { kind: "markdown", source: "# Heading" } },
-  { id: "h2", label: "Heading 2", hint: "a section", keywords: "section", icon: "H2", group: "Blocks", insert: { kind: "markdown", source: "## Heading" } },
-  { id: "h3", label: "Heading 3", hint: "a subsection", keywords: "subsection", icon: "H3", group: "Blocks", insert: { kind: "markdown", source: "### Heading" } },
-  { id: "bullets", label: "Bulleted list", hint: "unordered items", keywords: "list ul", icon: "•", group: "Blocks", insert: { kind: "markdown", source: "- Item" } },
-  { id: "numbers", label: "Numbered list", hint: "ordered items", keywords: "list ol", icon: "1.", group: "Blocks", insert: { kind: "markdown", source: "1. Item" } },
-  { id: "tasks", label: "Task list", hint: "items to tick off", keywords: "todo checkbox", icon: "☐", group: "Blocks", insert: { kind: "markdown", source: "- [ ] Item" } },
+  { id: "text", label: "Text", hint: "a plain paragraph", keywords: "paragraph plain", icon: "¶", group: "Blocks", insert: { kind: "markdown", source: "" } },
+  { id: "h1", label: "Heading 1", hint: "a page title", keywords: "title h1 #", icon: "H1", group: "Blocks", insert: { kind: "markdown", source: "# Heading" } },
+  { id: "h2", label: "Heading 2", hint: "a section", keywords: "section h2 ##", icon: "H2", group: "Blocks", insert: { kind: "markdown", source: "## Heading" } },
+  { id: "h3", label: "Heading 3", hint: "a subsection", keywords: "subsection h3 ###", icon: "H3", group: "Blocks", insert: { kind: "markdown", source: "### Heading" } },
+  { id: "bullets", label: "Bulleted list", hint: "unordered items", keywords: "list ul unordered points", icon: "•", group: "Blocks", insert: { kind: "markdown", source: "- Item" } },
+  { id: "numbers", label: "Numbered list", hint: "ordered items", keywords: "list ol ordered", icon: "1.", group: "Blocks", insert: { kind: "markdown", source: "1. Item" } },
+  { id: "tasks", label: "Task list", hint: "items to tick off", keywords: "todo to-do checkbox checklist", icon: "☐", group: "Blocks", insert: { kind: "markdown", source: "- [ ] Item" } },
   { id: "blockquote", label: "Quote", hint: "an indented quotation", keywords: "blockquote", icon: "❝", group: "Blocks", insert: { kind: "markdown", source: "> Quote" } },
   { id: "table", label: "Table", hint: "rows and columns", keywords: "grid", icon: "▦", group: "Blocks", insert: { kind: "markdown", source: "| Column | Column |\n| --- | --- |\n| Cell | Cell |" } },
-  { id: "divider", label: "Divider", hint: "a horizontal rule", keywords: "rule hr", icon: "—", group: "Blocks", insert: { kind: "markdown", source: "---" } },
+  { id: "divider", label: "Divider", hint: "a horizontal rule", keywords: "rule hr line separator", icon: "—", group: "Blocks", insert: { kind: "markdown", source: "---" } },
 ];
 
 /** Everything the slash menu can insert. */
