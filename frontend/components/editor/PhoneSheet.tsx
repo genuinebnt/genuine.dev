@@ -5,7 +5,7 @@ import { fetchPostPerformance, type PostPerformance } from "../../lib/admin/anal
 import { listReviewLinks, type ReviewLink } from "../../lib/admin/authorTools";
 import type { Check } from "../../lib/editor/checks";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
-import { AiTab } from "./AiTab";
+import { AiSlot } from "./AiSlot";
 import { openFold } from "./Fold";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { DocumentTab } from "./DocumentTab";
@@ -53,13 +53,14 @@ export function PhoneSheet({
   sheet,
   onChange,
   onCheckAction,
-  onPublish,
+  aiHost,
 }: {
   session: EditorSession;
   sheet: NonNullable<SheetState>;
   onChange: (next: SheetState) => void;
   onCheckAction: (check: Check) => void;
-  onPublish: () => void;
+  /** The AI tab, drawn once by the workspace. */
+  aiHost: HTMLElement;
 }) {
   const drag = useRef<number | null>(null);
   const grab = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -89,7 +90,7 @@ export function PhoneSheet({
       <div className="body">
         {sheet.tab === "ai" && (
           <div className="pad">
-            <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />
+            <AiSlot host={aiHost} />
           </div>
         )}
         {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}
@@ -131,6 +132,11 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
               {check.action.label}
             </button>
           )}
+          {check.more?.map((button) => (
+            <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
+              {button.label}
+            </button>
+          ))}
         </CheckCard>
       ))}
       <CodeBlocksGroup session={session} />

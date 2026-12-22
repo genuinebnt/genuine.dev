@@ -4,8 +4,9 @@
 //! The editor's older single-shot `suggest` endpoint is gone; this does it with the draft in view and a check: the
 //! prompt carries the document's metadata, its outline, the blocks around the caret and excerpts
 //! from the rest of the site, plus the directive reference generated from the render crate's
-//! catalogue. The answer is then rendered, and when the renderer reports a problem (an unknown
-//! directive, a block that never closes, a missing child) the model is shown the diagnostics and
+//! catalogue. What a rule can mend (a misspelt name, a fence left open, an argument with a default)
+//! is mended at once; the answer is then rendered, and when the renderer reports a problem (an unknown
+//! directive, a missing child) the model is shown the diagnostics and
 //! asked to fix them, up to [`MAX_ATTEMPTS`] times. The editor shows what is left as a warning,
 //! so a broken block is never inserted silently.
 
@@ -22,6 +23,7 @@ use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use super::post_brief::{PostBrief, house_style};
 use super::{
     MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
     directive_reference, load, retrieve_context,
@@ -51,21 +53,6 @@ const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog
     code fence around a directive.";
 
 #[derive(Deserialize, Default)]
-pub struct DocMeta {
-    #[serde(default)]
-    title: String,
-    #[serde(default)]
-    summary: String,
-    #[serde(default)]
-    tags: Vec<String>,
-    /// post, til, wiki and so on.
-    #[serde(default)]
-    kind: String,
-    #[serde(default)]
-    series: String,
-}
-
-#[derive(Deserialize, Default)]
 pub struct ComposeReq {
     instruction: String,
     /// The selected text. Empty means "write something new at the caret".
@@ -81,7 +68,7 @@ pub struct ComposeReq {
     #[serde(default)]
     document: String,
     #[serde(default)]
-    meta: DocMeta,
+    meta: PostBrief,
     /// A task on plain text (a summary, alt text, tags, titles, a first draft from notes): one
     /// unchecked answer, no directive reference and no repair rounds, because nothing here is
     /// a block the renderer would check. `selection` is the material the instruction works on.
@@ -139,10 +126,11 @@ pub async fn compose(
     } else {
         retrieve_context(&pool, &req.instruction).await.0
     };
-    let first = opening_messages(&req, &site_excerpts);
+    let style = house_style(&pool).await?;
+    let first = opening_messages(&req, &style, &site_excerpts);
 
     if req.text_only {
-        return text_task(&pool, &settings, feature, selection_only, req).await;
+        return text_task(&pool, &settings, feature, selection_only, &style, req).await;
     }
     let settings = Arc::new(settings);
     let replaced = req.selection;
@@ -193,6 +181,7 @@ async fn text_task(
     settings: &crate::domain::AiSettings,
     feature: AiFeature,
     selection_only: bool,
+    style: &str,
     req: ComposeReq,
 ) -> Result<Json<ComposeOut>, ApiError> {
     let user = text_task_prompt(&req, selection_only);
@@ -200,7 +189,7 @@ async fn text_task(
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: TEXT_TASK_PROMPT.to_owned(),
+                content: format!("{TEXT_TASK_PROMPT}{style}"),
             },
             AiMessage {
                 role: Role::User,
@@ -226,21 +215,32 @@ async fn text_task(
     }))
 }
 
-/// What a plain-text task sends: the draft for context (unless the owner keeps it private), the
+/// What a plain-text task sends: what the post is, the draft for context (unless the owner keeps it private), the
 /// blocks just around the material when the caller sends those instead of the draft, the
 /// instruction, and the material itself.
 fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
     let mut user = String::new();
+    let about = req.meta.lines();
+    if !about.is_empty() {
+        user.push_str(&format!(
+            "The post this is for (context only, do not repeat it back):\n{about}\n"
+        ));
+    }
     if !selection_only && !req.document.trim().is_empty() {
         user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
         user.push_str(super::fit_context(&req.document).trim());
         user.push_str("\n---\n\n");
     }
     if !selection_only {
+        let place = if req.selection.trim().is_empty() {
+            "the cursor"
+        } else {
+            "the material"
+        };
         for (label, text) in [("before", &req.before), ("after", &req.after)] {
             if !text.trim().is_empty() {
                 user.push_str(&format!(
-                    "The text just {label} the material (context only, do not repeat it):\n---\n{}\n---\n\n",
+                    "The text just {label} {place} (context only, do not repeat it):\n---\n{}\n---\n\n",
                     text.trim()
                 ));
             }
@@ -254,11 +254,11 @@ fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
 }
 
 /// The system and user messages a request for a block opens with.
-fn opening_messages(req: &ComposeReq, site_excerpts: &str) -> Vec<AiMessage> {
+fn opening_messages(req: &ComposeReq, style: &str, site_excerpts: &str) -> Vec<AiMessage> {
     vec![
         AiMessage {
             role: Role::System,
-            content: system_prompt(site_excerpts),
+            content: system_prompt(style, site_excerpts),
         },
         AiMessage {
             role: Role::User,
@@ -268,12 +268,13 @@ fn opening_messages(req: &ComposeReq, site_excerpts: &str) -> Vec<AiMessage> {
 }
 
 /// What the composer sends for `instruction` typed into an empty draft: what the directive evals replay.
-pub(super) fn opening_for(instruction: &str) -> Vec<AiMessage> {
+pub(super) fn opening_for(instruction: &str, style: &str) -> Vec<AiMessage> {
     opening_messages(
         &ComposeReq {
             instruction: instruction.to_owned(),
             ..ComposeReq::default()
         },
+        style,
         "",
     )
 }
@@ -288,9 +289,9 @@ fn without_the_draft(req: ComposeReq) -> ComposeReq {
     }
 }
 
-fn system_prompt(site_excerpts: &str) -> String {
+fn system_prompt(style: &str, site_excerpts: &str) -> String {
     format!(
-        "{SYSTEM_PROMPT}{}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
+        "{SYSTEM_PROMPT}{}{style}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
         directive_reference()
     )
 }
@@ -299,23 +300,8 @@ fn system_prompt(site_excerpts: &str) -> String {
 /// around the caret and then the request.
 fn user_prompt(req: &ComposeReq) -> String {
     let mut out = String::new();
-    let meta = &req.meta;
     out.push_str("The document being edited:\n");
-    if !meta.title.trim().is_empty() {
-        out.push_str(&format!("- Title: {}\n", meta.title.trim()));
-    }
-    if !meta.kind.is_empty() {
-        out.push_str(&format!("- Kind: {}\n", meta.kind));
-    }
-    if !meta.summary.trim().is_empty() {
-        out.push_str(&format!("- Summary: {}\n", meta.summary.trim()));
-    }
-    if !meta.tags.is_empty() {
-        out.push_str(&format!("- Tags: {}\n", meta.tags.join(", ")));
-    }
-    if !meta.series.trim().is_empty() {
-        out.push_str(&format!("- Series: {}\n", meta.series.trim()));
-    }
+    out.push_str(&req.meta.lines());
     let outline = outline(&req.document);
     if !outline.is_empty() {
         out.push_str(&format!("\nOutline:\n{outline}\n"));
@@ -474,17 +460,10 @@ pub(super) async fn compose_rounds(
         attempts += 1;
         let completed = ask(messages.clone()).await?;
         usage.push(completed.usage);
-        let markdown = unwrap_answer(&completed.text);
+        // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
+        let markdown =
+            render::lint::mend_directives(&unwrap_answer(&completed.text), None).markdown;
         let diagnostics = problems(&markdown);
-        // A misspelt directive name is mended here, with no model call: only the name on the opening line changes.
-        let (markdown, diagnostics) =
-            match catalogue::repair_unknown_directives(&markdown, &diagnostics) {
-                Some(fixed) => {
-                    let remaining = problems(&fixed);
-                    (fixed, remaining)
-                }
-                None => (markdown, diagnostics),
-            };
         let refused = render::proposal::problems(replaced, &markdown);
         if (diagnostics.is_empty() && refused.is_empty()) || attempts >= max_attempts {
             return Ok(Outcome {
@@ -565,6 +544,15 @@ mod tests {
         assert_eq!(outcome.attempts, 1);
         assert!(outcome.diagnostics.is_empty());
         assert!(outcome.markdown.starts_with(":::callout tip"));
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_fence_left_open_is_closed_without_asking_the_model_again() {
+        let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first."]);
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
+        assert!(outcome.markdown.trim_end().ends_with(":::"));
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
@@ -650,10 +638,10 @@ mod tests {
             before: "The first approach is a mutex.".to_owned(),
             after: String::new(),
             document: "# Locks\n\n## Mutex\n\n:::callout warn \"x\"\ny\n:::\n".to_owned(),
-            meta: DocMeta {
+            meta: PostBrief {
                 title: "Locks".to_owned(),
                 tags: vec!["rust".to_owned()],
-                ..DocMeta::default()
+                ..PostBrief::default()
             },
             text_only: false,
         };
@@ -681,7 +669,7 @@ mod tests {
             before: "near the caret".to_owned(),
             after: String::new(),
             document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: false,
         };
         let prompt = user_prompt(&req);
@@ -697,9 +685,9 @@ mod tests {
             before: "secret above".to_owned(),
             after: "secret below".to_owned(),
             document: "# Private\n\nsecret body".to_owned(),
-            meta: DocMeta {
+            meta: PostBrief {
                 title: "Locks".to_owned(),
-                ..DocMeta::default()
+                ..PostBrief::default()
             },
             text_only: false,
         };
@@ -716,7 +704,7 @@ mod tests {
             before: String::new(),
             after: String::new(),
             document: "# Caches\n\nbody".to_owned(),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: true,
         };
         let open = text_task_prompt(&req, false);
@@ -734,7 +722,11 @@ mod tests {
             before: "The block above.".to_owned(),
             after: "The block below.".to_owned(),
             document: String::new(),
-            meta: DocMeta::default(),
+            meta: PostBrief {
+                title: "Caches".to_owned(),
+                promise: "You will know when to evict.".to_owned(),
+                ..PostBrief::default()
+            },
             text_only: true,
         };
         let open = text_task_prompt(&req, false);
@@ -742,6 +734,7 @@ mod tests {
         assert!(open.contains("just after the material") && open.contains("The block below."));
         let private = text_task_prompt(&req, true);
         assert!(!private.contains("above") && !private.contains("below"));
+        assert!(private.contains("Title: Caches") && private.contains("when to evict"));
     }
 
     #[test]
@@ -752,7 +745,7 @@ mod tests {
             before: String::new(),
             after: String::new(),
             document: String::new(),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: false,
         };
         let prompt = user_prompt(&req);

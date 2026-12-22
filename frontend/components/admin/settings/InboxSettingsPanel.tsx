@@ -8,7 +8,8 @@ import { Switch } from "./controls";
 import SettingField from "./SettingField";
 
 /**
- * What may leave suggestions in the Assistant inbox (board A12): the owner's routines, outside clients, and how many may wait.
+ * What may leave suggestions in the Assistant inbox (board A12): the owner's routines, outside clients, publishing, and how
+ * many may wait.
  * A switch saves at once; the number saves when the field is left.
  */
 export function InboxSettingsPanel() {
@@ -65,6 +66,11 @@ export function InboxSettingsPanel() {
       <SettingField id="inbox-outside" label="From outside clients" help="Claude Desktop or another MCP client with one of your tokens may leave a suggestion. It can never change a post itself.">
         <Switch on={saved.outside} label="Suggestions from outside clients" onChange={(outside) => void save({ ...saved, outside })}>
           {saved.outside ? "On" : "Off"}
+        </Switch>
+      </SettingField>
+      <SettingField id="inbox-publishing" label="When you publish" help="Publishing a post may leave suggested links between it and your other posts: a title or term named without a link. No model is used.">
+        <Switch on={saved.publishing} label="Link suggestions on publish" onChange={(publishing) => void save({ ...saved, publishing })}>
+          {saved.publishing ? "On" : "Off"}
         </Switch>
       </SettingField>
       <SettingField id="inbox-cap" label="Most waiting at once" labelFor="inbox-cap-input" error={problem ?? undefined} help="Past this, a routine or client is told the inbox is full until you answer some.">

@@ -1,0 +1,2 @@
+## Turn on an agent spec
+- In Settings → Agent specs each stored version has Turn on (and Turn off for the one that is on). A turned-on spec is an agent under its own name that routines, workflows and the routing table can use; it is compiled by the same rules and under the same ceiling as the assistant's own agents, and a version whose checks fail cannot be turned on. ADR `owner-specs-run-as-agents`.

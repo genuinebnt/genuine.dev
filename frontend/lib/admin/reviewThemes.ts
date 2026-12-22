@@ -30,7 +30,7 @@ export function themeRequest(comments: ReviewComment[], markdown: string, title:
     before: "",
     after: "",
     document: "",
-    meta: { title, summary: "", tags: [], kind: "", series: "" },
+    meta: { title },
     text_only: true,
   };
 }

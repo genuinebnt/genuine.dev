@@ -1,13 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import type { CSSProperties } from "react";
-import { postPath } from "../../lib/cmsPages";
-import { continueItems, minutesLeft } from "../../lib/homeProgress";
+import { continueItems } from "../../lib/homeProgress";
 import { clearReadHistory, unfinished, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
+import { ContinueCard } from "./ContinueCard";
 
-export type ContinuePost = { slug: string; title: string; readingMin: number; color: string };
+export type ContinuePost = {
+  slug: string;
+  title: string;
+  readingMin: number;
+  color: string;
+  metadata?: Record<string, unknown>;
+};
 
 const SHOWN = 3;
 
@@ -35,29 +39,8 @@ export function ContinueStrip({ posts, series }: { posts: ContinuePost[]; series
           {items.map((item) => {
             const post = bySlug.get(item.slug);
             if (!post) return null;
-            const isPost = item.kind === "post";
-            const style = {
-              "--c": isPost ? post.color : "var(--vio)",
-              "--w": `${isPost ? item.percent : Math.round(((item.part - 1) / item.total) * 100)}%`,
-            } as CSSProperties;
-            return (
-              <Link key={item.slug} className="ci" href={postPath(item.slug)} style={style}>
-                <span className="kind">
-                  <i aria-hidden="true" />
-                  {isPost ? "Continue" : `Next in ${item.seriesName}`}
-                </span>
-                <h5>{post.title}</h5>
-                <span className="foot">
-                  <span>
-                    {isPost
-                      ? `${Math.round(item.percent)}% read · ${minutesLeft(post.readingMin, item.percent)} min left`
-                      : `Part ${item.part} of ${item.total} · ${post.readingMin} min`}
-                  </span>
-                  <b>{isPost ? "Resume" : "Start"} →</b>
-                </span>
-                <span className="bar" />
-              </Link>
-            );
+            const inSeries = series.find((record) => record.parts.some((part) => part.slug === item.slug));
+            return <ContinueCard key={item.slug} item={item} post={post} series={inSeries ?? null} percentOf={percentOf} />;
           })}
         </div>
       </div>

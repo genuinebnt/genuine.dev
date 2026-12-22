@@ -64,6 +64,16 @@ impl From<NearestChunkRow> for RetrievedChunk {
     }
 }
 
+/// Which documents a similarity search may read. The scope is part of the query, never a filter on its
+/// results: a draft that is cut after retrieval has already taken a place among the nearest chunks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Only what a reader can open; the scope of every public surface.
+    PublishedOnly,
+    /// Drafts and scheduled posts too, for the owner's own tools.
+    EveryDocument,
+}
+
 /// The `limit` chunks nearest to `query` by cosine distance, among rows embedded
 /// with `model` only: vectors from a since-changed provider live in a different
 /// space, so comparing across models would rank noise.
@@ -72,6 +82,7 @@ pub async fn nearest_chunks(
     query: Vec<f32>,
     model: &str,
     limit: i64,
+    scope: Scope,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
     let rows: Vec<NearestChunkRow> = sqlx::query_as(
         "select e.chunk_text, d.title, d.slug, d.kind, d.status, d.published_at, d.metadata, \
@@ -79,13 +90,14 @@ pub async fn nearest_chunks(
          from document_embeddings e \
          join documents d on d.id = e.document_id \
          left join series s on s.id = d.series_id \
-         where e.model = $1 \
+         where e.model = $1 and ($4 or d.status = 'published') \
          order by e.embedding <=> $2 \
          limit $3",
     )
     .bind(model)
     .bind(Vector::from(query))
     .bind(limit.max(0))
+    .bind(scope == Scope::EveryDocument)
     .fetch_all(pool)
     .await?;
     Ok(rows.into_iter().map(RetrievedChunk::from).collect())

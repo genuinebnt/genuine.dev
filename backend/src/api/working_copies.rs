@@ -1,0 +1,135 @@
+//! Pending changes on a post that is live (docs/AGENT-PLAN.md §39). The editor autosaves a live post here instead of on the
+//! live row and shows "pending changes". "Publish changes" is the editor's ordinary save of the live post, which closes the
+//! copy (see `admin::save`), so rendering, links, revisions and the slug, status and series rules stay in that one place. A
+//! draft has no copy: it is saved directly, as it always was.
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sqlx::PgPool;
+use time::OffsetDateTime;
+
+use crate::api::auth::AuthUser;
+use crate::api::{ApiError, parse_slug_or_404};
+use crate::app::ports::ContentRepository;
+use crate::domain::{Document, DocumentVersion, Status};
+use crate::infra::cache::SharedContentRepo;
+use crate::infra::working_copies::{self, Closed, CopyFields, WorkingCopy};
+
+#[derive(Serialize)]
+pub struct WorkingCopyOut {
+    title: String,
+    summary: String,
+    body_markdown: String,
+    cover_image: Option<String>,
+    metadata: Value,
+    /// The live version this copy was started from.
+    base_version: String,
+    /// The live version now: when it differs from `base_version` the live post changed under the copy.
+    live_version: String,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+}
+
+impl WorkingCopyOut {
+    fn of(copy: WorkingCopy, live: &Document) -> Self {
+        Self {
+            title: copy.title,
+            summary: copy.summary,
+            body_markdown: copy.body_markdown,
+            cover_image: copy.cover_image,
+            metadata: copy.metadata,
+            base_version: copy.base_version,
+            live_version: DocumentVersion::of(live.updated_at).to_string(),
+            updated_at: copy.updated_at,
+        }
+    }
+}
+
+async fn live_document(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    let slug = parse_slug_or_404(slug)?;
+    content_repo
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)
+}
+
+/// The open copy, or 404 when the owner has no pending changes on this post.
+pub async fn get(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<WorkingCopyOut>, ApiError> {
+    let live = live_document(&content_repo, &slug).await?;
+    let copy = working_copies::open_copy(&pool, &live.slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(WorkingCopyOut::of(copy, &live)))
+}
+
+#[derive(Deserialize)]
+pub struct SaveCopyReq {
+    title: String,
+    #[serde(default)]
+    summary: String,
+    body: String,
+    #[serde(default)]
+    cover_image: Option<String>,
+    #[serde(default)]
+    metadata: Value,
+}
+
+/// Autosaves the copy. Refused for a draft, which is saved directly.
+pub async fn put(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(req): Json<SaveCopyReq>,
+) -> Result<Json<WorkingCopyOut>, ApiError> {
+    let live = live_document(&content_repo, &slug).await?;
+    if live.status() == Status::Draft {
+        return Err(ApiError::Conflict(
+            "a draft is saved directly; only a live or scheduled post has a working copy"
+                .to_owned(),
+        ));
+    }
+    let copy = working_copies::save_copy(
+        &pool,
+        &live.slug,
+        &DocumentVersion::of(live.updated_at).to_string(),
+        &CopyFields {
+            title: req.title,
+            summary: req.summary,
+            body_markdown: req.body,
+            cover_image: req.cover_image,
+            metadata: if req.metadata.is_object() {
+                req.metadata
+            } else {
+                Value::Object(serde_json::Map::new())
+            },
+        },
+        "owner",
+        None,
+    )
+    .await?
+    .ok_or(ApiError::NotFound)?;
+    Ok(Json(WorkingCopyOut::of(copy, &live)))
+}
+
+/// "Discard changes": the copy is closed, not deleted, so the text is still in the table.
+pub async fn discard(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let slug = parse_slug_or_404(&slug)?;
+    if working_copies::close_copy(&pool, slug.as_str(), Closed::Discarded).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}

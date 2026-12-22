@@ -1,21 +1,26 @@
 /**
- * The chat composer's logic with no screen in it (board 30): the three modes, the `@` and `/` triggers, what is attached and the
+ * The chat composer's logic with no screen in it (board 30): the modes, the `@` and `/` triggers, what is attached and the
  * text the assistant is given for it. One composer uses all of it, in the Assistant page and in the floating pane.
  */
 
-/** How much the assistant may do with one message. Ask only reads; Edit proposes changes the owner allows; Auto applies draft-level ones. */
-export type ChatMode = "ask" | "edit" | "auto";
+/**
+ * How much the assistant may do with one message. Ask only reads; Edit proposes changes the owner allows; Auto applies draft-level
+ * ones; Interview asks one question at a time and writes from the answers, changing nothing (AGENT-PLAN §68.1 N1).
+ */
+export type ChatMode = "ask" | "edit" | "auto" | "interview";
 
-export const MODES: { id: ChatMode; label: string; hint: string }[] = [
+/** `byCommand` modes are entered with their `/` command and show in the switch only while they are on. */
+export const MODES: { id: ChatMode; label: string; hint: string; byCommand?: boolean }[] = [
   { id: "ask", label: "Ask", hint: "Reads and answers. It cannot propose changes." },
   { id: "edit", label: "Edit", hint: "Proposes changes. Nothing applies until you allow it." },
   { id: "auto", label: "Auto", hint: "Applies draft-level changes itself, each with Undo. Publishing, deleting and sending still wait for you." },
+  { id: "interview", label: "Interview", hint: "Asks one question at a time and writes only from your answers. It changes nothing.", byCommand: true },
 ];
 
 export const MODE_KEY = "genuine:assistant.mode";
 
 export function parseMode(stored: string | null): ChatMode {
-  return stored === "ask" || stored === "auto" ? stored : "edit";
+  return MODES.find((mode) => mode.id === stored)?.id ?? "edit";
 }
 
 /** The most text the server keeps of what is attached to one message (`MAX_CONTEXT_LEN` in the API); beyond it the middle is cut. */
@@ -103,13 +108,14 @@ export function applyChoice(text: string, trigger: Trigger, replacement: string)
 
 export type Command =
   | { name: string; hint: string; does: "insert"; text: string }
-  | { name: string; hint: string; does: "mode"; mode: ChatMode }
+  | { name: string; hint: string; does: "mode"; mode: ChatMode; /** What the box starts with after the switch. */ text?: string }
   | { name: string; hint: string; does: "do"; action: "new" | "export" | "pin" | "attach" };
 
 export const COMMANDS: Command[] = [
   { name: "ask", hint: "Read and answer only", does: "mode", mode: "ask" },
   { name: "edit", hint: "Propose changes for you to allow", does: "mode", mode: "edit" },
   { name: "auto", hint: "Apply draft-level changes with Undo", does: "mode", mode: "auto" },
+  { name: "interview", hint: "Be asked one question at a time, then write from your answers", does: "mode", mode: "interview", text: "Interview me about " },
   { name: "plan", hint: "Turn an idea into parts and outlines", does: "insert", text: "Plan a three-part series on " },
   { name: "review", hint: "Claims, clarity and gaps in this draft", does: "insert", text: "Review this draft: claims, clarity and gaps. " },
   { name: "links", hint: "Find your own posts to link", does: "insert", text: "Which of my posts are related to " },

@@ -1,12 +1,12 @@
 /** What a document still lacks before it is ready to publish, each with the field that fixes it (Refresh30, M312). */
-import type { EditableField } from "./checks";
+import { groupChecks, type Check, type EditableField } from "./checks";
 
 export type Missing = {
   id: string;
   /** What the jump link says. */
   label: string;
-  /** The field the link takes the author to; `coverAlt` is the cover's alt text, which no check covers. */
-  field: EditableField | "coverAlt";
+  /** The field the link takes the author to. */
+  field: EditableField;
 };
 
 export type ReadinessInput = { kind: string; summary: string; topic: string; tagCount: number; coverImage: string | null; coverAlt: string };
@@ -19,6 +19,17 @@ export function missingBeforePublish(input: ReadinessInput): Missing[] {
   if (input.kind === "post" && !input.topic) missing.push({ id: "topic", label: "Topic", field: "topic" });
   if (input.kind === "post" && input.tagCount === 0) missing.push({ id: "tags", label: "Tags", field: "tags" });
   return missing;
+}
+
+/** The one answer to "is it ready?", said the same in the Document tab, the Checks tab and the publish dialog. */
+export type Readiness = { label: string; tone: string; blockers: number; advice: number; notes: number };
+
+export function readinessOf(checks: Check[]): Readiness {
+  const groups = groupChecks(checks);
+  const [blockers, advice, notes] = [groups.blockers.length, groups.warnings.length, groups.notes.length];
+  const found = [blockers && `${blockers} must be fixed`, advice && `${advice} to look at`].filter(Boolean);
+  const label = [...(found.length ? found : ["ready"]), notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  return { label, tone: blockers ? "var(--bad)" : advice ? "var(--warn)" : "var(--grn)", blockers, advice, notes };
 }
 
 /** Which section of the Document tab holds each field, so a jump link can open it first. */

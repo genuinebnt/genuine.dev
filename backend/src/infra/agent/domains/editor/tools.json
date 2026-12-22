@@ -404,6 +404,28 @@
     "handler": "transition"
   },
   {
+    "output": "panel",
+    "skill": {
+      "name": "run-block",
+      "version": 1
+    },
+    "checks": [
+      "runner"
+    ],
+    "cost": "local",
+    "id": "run-block",
+    "label": "Run it and show the result",
+    "hint": "twice in the sandbox; timings are indicative",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Run the code block under the caret in the sandbox, twice, and report whether it passes, fails or differs between runs. Change nothing.",
+    "scope": "after",
+    "handler": "run-block",
+    "modelFree": true
+  },
+  {
     "output": "insert",
     "skill": {
       "name": "explain-code",
@@ -442,6 +464,26 @@
       "code"
     ],
     "instruction": "Write a test for this code block, in the same language, in a fenced code block.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "add-benchmark",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "add-benchmark",
+    "label": "Write a benchmark",
+    "hint": "timings are indicative",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Write a benchmark for this code block, in the same language, in a fenced code block, using only the standard library and only names the block declares, and say in one sentence after it that its timings are only indicative.",
     "scope": "after"
   },
   {
@@ -935,7 +977,8 @@
     "instruction": "Clean the SVG in this block: remove editor metadata, scripts and styles, use the theme variables (var(--acc), var(--fnc), var(--dim)) instead of raw colours, give the parts ids like node-api and edge-api-db, and add a <title> and <desc>. Keep the drawing's shapes and text. Answer with the block only.",
     "scope": "block",
     "handler": "clean-svg",
-    "modelFree": true
+    "modelFree": true,
+    "needsDrawing": true
   },
   {
     "output": "panel",
@@ -957,7 +1000,8 @@
     ],
     "instruction": "Order what happens, one step at a time, to the parts of this diagram to explain the paragraph above it. Name the parts by their ids (node-…, edge-…); each step shows, hides, dims or moves them. Answer with the steps as JSON only.",
     "scope": "block",
-    "handler": "animate-diagram"
+    "handler": "animate-diagram",
+    "needsDrawing": true
   },
   {
     "output": "panel",
