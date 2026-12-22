@@ -4,3 +4,4 @@
 - A narrow drawing is no longer blown up to fill the column (text stays at 16px at most), and on desktop one that would shrink past reading scrolls instead.
 - Stepped animations: an arrow appears with the boxes it joins, and an empty first step is gone.
 - A drawing the assistant proposes is refused, with the words named, when text overlaps or runs out of its box or the picture; a diagram it adds always has a title for readers who cannot see it.
+- Mermaid bar, line and pie charts are drawn in eight series colours instead of pale tints of the theme, which were invisible on a light page, and at a width the screen can take.
