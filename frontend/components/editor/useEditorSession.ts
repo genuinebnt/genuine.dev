@@ -614,7 +614,7 @@ export function useEditorSession(initial: EditDoc) {
       else editor.commands.setContent(renderer.parse(parts.body), { emitUpdate: false });
       dispatchSave({ type: "edited" });
     },
-    [layout.view, editMarkdown, editor, renderer],
+    [layout.view, editMarkdown, editor, renderer, dispatchSave],
   );
   const takeFromServer = useCallback(
     ({ kind, parts, doc, taken, by }: ElsewhereTake) => {
