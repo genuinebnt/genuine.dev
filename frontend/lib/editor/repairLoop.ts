@@ -28,14 +28,14 @@ export function parseJsonObject(answer: string): unknown | null {
  * Asks, checks the answer with something that is not a model, and sends what is wrong back until it is right or the rounds run out.
  * The best usable answer is kept (fewest problems). `abandoned` is checked before each correction so a closed card stops spending requests.
  */
-export async function askUntilRight<T>(ask: Ask, first: string, again: (answer: string, problems: string[]) => string, source: string, check: (answer: string) => Attempt<T>, abandoned: () => boolean = () => false): Promise<Repaired<T>> {
+export async function askUntilRight<T>(ask: Ask, first: string, again: (answer: string, problems: string[]) => string, source: string, check: (answer: string) => Attempt<T> | Promise<Attempt<T>>, abandoned: () => boolean = () => false): Promise<Repaired<T>> {
   let instruction = first;
   let best: { value: T; problems: string[] } | null = null;
   let problems: string[] = [];
   for (let tries = 1; tries <= REPAIR_ROUNDS + 1; tries++) {
     if (tries > 1 && abandoned()) return { ok: false, problems: ["the card was closed"], tries: tries - 1 };
     const answer = await ask(instruction, source);
-    const attempt = check(answer);
+    const attempt = await check(answer);
     problems = attempt.problems;
     if (attempt.value !== null) {
       if (!best || attempt.problems.length < best.problems.length) best = { value: attempt.value, problems: attempt.problems };

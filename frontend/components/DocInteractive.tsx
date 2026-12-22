@@ -8,6 +8,7 @@ import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { openTab } from "../lib/docTabs";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
@@ -43,7 +44,7 @@ async function loadKatex(): Promise<typeof import("katex")["default"]> {
   return (await import("katex")).default;
 }
 
-async function renderMathBlocks(root: ParentNode) {
+export async function renderMathBlocks(root: ParentNode) {
   const blocks = Array.from(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
   const paragraphs = Array.from(root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p")).filter(
     (p) => !p.querySelector(".katex") && (p.innerHTML.includes("$$") || /(?<!\$)\$(?!\$)/.test(p.innerHTML)),
@@ -257,21 +258,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     const target = e.target as HTMLElement | null;
     if (!target || e.defaultPrevented || openFigureAt(target)) return;
     const tab = target.closest<HTMLElement>(".tab");
-    if (tab) {
-      const wrap = tab.closest(".tabs-wrap");
-      if (!wrap) return;
-      const allTabs = Array.from(wrap.querySelectorAll<HTMLElement>(".tab"));
-      const index = allTabs.indexOf(tab);
-      if (index === -1) return;
-      allTabs.forEach((t) => {
-        t.classList.toggle("active", t === tab);
-        t.setAttribute("aria-selected", String(t === tab));
-        t.tabIndex = t === tab ? 0 : -1;
-      });
-      const panels = wrap.querySelectorAll(".tab-panel");
-      panels.forEach((p) => p.classList.remove("active"));
-      panels[index]?.classList.add("active");
-    }
+    if (tab) openTab(tab);
   };
   root.addEventListener("click", handleDirectiveClick);
 

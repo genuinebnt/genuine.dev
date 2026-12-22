@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc } from "../../../../lib/api";
+import { SITE_URL } from "../../../../lib/site";
 import { fetchSeries, totalReadingMin } from "../../../../lib/series";
 import { SeriesPrint } from "../../../../components/series/SeriesPrint";
 
@@ -22,7 +23,7 @@ export default async function SeriesPrintPage({ params }: Params) {
   const bodies = await Promise.all(series.parts.map((part) => getDoc("posts", part.slug)));
   const chapters = series.parts.flatMap((part, index) => {
     const body = bodies[index]?.body_html;
-    return body ? [{ part: part.part, title: part.title, html: body }] : [];
+    return body ? [{ part: part.part, title: part.title, html: body, url: `${SITE_URL}/writing/${part.slug}` }] : [];
   });
   return <SeriesPrint name={series.name} description={series.description} minutes={totalReadingMin(series)} chapters={chapters} />;
 }

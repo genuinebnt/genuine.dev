@@ -42,7 +42,7 @@ function makeTappable(host: HTMLElement, parts: FlowPart[]) {
  * A `:::flow` as the site draws it, with each box and arrow to tap. When its Markdown changes the parts move to their new places;
  * `fresh` marks the ones a proposal added or changed.
  */
-export function FlowFigure({ markdown, parts, picked, fresh, onPick }: { markdown: string; parts: FlowPart[]; picked: string | null; fresh: string[]; onPick: (id: string, focus: boolean) => void }) {
+export function FlowFigure({ markdown, parts, picked, fresh, onPick }: { markdown: string; parts: FlowPart[]; picked: string | null; fresh: ReadonlySet<string | number>; onPick: (id: string, focus: boolean) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const html = useMemo(() => loadedRenderer().render(markdown).html, [markdown]);
   const pick = useRef(onPick);
@@ -71,7 +71,7 @@ export function FlowFigure({ markdown, parts, picked, fresh, onPick }: { markdow
     for (const drawn of host.current?.querySelectorAll<SVGGElement>(".fa-part") ?? []) {
       const id = drawn.dataset.part ?? "";
       drawn.classList.toggle("on", id === picked);
-      drawn.classList.toggle("fresh", fresh.includes(id));
+      drawn.classList.toggle("fresh", fresh.has(id));
       drawn.setAttribute("aria-pressed", String(id === picked));
     }
   }, [html, picked, fresh]);

@@ -3,8 +3,7 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -24,9 +23,8 @@ use crate::domain::{
     SeriesStatus, SeriesTemplate, Slug, plain_summary, template_by_key,
 };
 use crate::infra::agent::{ASSISTANT_RUN_HEADER, drafts_pack};
-use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
-use crate::infra::epub::{Book, Chapter, build_epub};
 use crate::infra::links::load_slug_index;
 use crate::infra::repo::{PgContentOrderingRepository, PgRevisionRepository};
 use crate::infra::restored::Restored;
@@ -130,56 +128,6 @@ pub async fn get(
         .get(&slug, PartVisibility::PublishedOnly)
         .await?;
     found.map(|s| Json(s.into())).ok_or(ApiError::NotFound)
-}
-
-/// `GET /api/series/{slug}/epub`: the published parts as one book ("Take it with you").
-/// A series with no published part is a 404 rather than an empty book.
-pub async fn epub(
-    State(pool): State<PgPool>,
-    State(content_repo): State<SharedContentRepo>,
-    State(settings): State<SharedSiteSettingsRepo>,
-    Path(slug): Path<String>,
-) -> Result<Response, ApiError> {
-    let slug = crate::api::parse_slug_or_404(&slug)?;
-    let found = repo(&pool)
-        .get(&slug, PartVisibility::PublishedOnly)
-        .await?
-        .filter(|found| !found.parts.is_empty())
-        .ok_or(ApiError::NotFound)?;
-    let posts = content_repo.list_published_posts().await?;
-    let author = crate::api::profile::load(&settings).await?.brand;
-
-    let chapters: Vec<Chapter<'_>> = found
-        .parts
-        .iter()
-        .filter_map(|part| {
-            let post = posts.iter().find(|post| post.slug == part.slug)?;
-            Some(Chapter {
-                title: &part.title,
-                body_html: &post.body_html,
-            })
-        })
-        .collect();
-    let identifier = format!("urn:genuine-folio:series:{slug}");
-    let book = Book {
-        identifier: &identifier,
-        title: &found.series.name,
-        description: &found.series.description,
-        author: &author,
-        chapters,
-    };
-    let bytes = build_epub(&book, time::OffsetDateTime::now_utc())?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/epub+zip".to_owned()),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{slug}.epub\""),
-            ),
-        ],
-        bytes,
-    )
-        .into_response())
 }
 
 /// Every series with drafts included, for the Library.
