@@ -22,7 +22,9 @@ body{margin:0;background:#0d1015}
 .gfloat{transition:left .5s var(--ease),right .5s var(--ease)}
 .gtop{position:absolute;top:12px;left:50%;translate:-50% 0;z-index:7;display:flex;align-items:center;gap:6px}
 .gtop .hd-srch{width:340px;max-width:none;background:color-mix(in oklab,var(--bg) 88%,transparent)}
-.gtop .lay{border:1px solid var(--line2);border-radius:12px;padding:3px;background:color-mix(in oklab,var(--bg) 88%,transparent);margin:0}
+.gtop > div:not([class]){display:flex;border:1px solid var(--line2);border-radius:12px;padding:3px;background:color-mix(in oklab,var(--bg) 88%,transparent);margin:0}
+.gtop > div:not([class]) button{width:30px;height:28px;display:grid;place-items:center;border-radius:7px;color:var(--dim)}
+.gtop > div:not([class]) svg{width:16px;height:16px}
 .gcanvas{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,color-mix(in oklab,var(--panel) 85%,transparent),var(--bg))}
 .gcanvas::before{content:"";position:absolute;inset:0;background-image:radial-gradient(color-mix(in oklab,var(--fg) 7%,transparent) 1px,transparent 1.2px);background-size:28px 28px;pointer-events:none}
 .gln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -112,9 +114,8 @@ body{margin:0;background:#0d1015}
       <span class="gr-li"><span class="gr-sw" style="background: var(--mut); border-radius: 2px"></span>wiki book</span>
     </div>
     <div class="gtop">
-      <div class="lay"><button type="button" class="{{lBtn}}" onClick="{{toggleL}}" aria-label="Toggle left panel" title="Toggle left panel ⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button></div>
       <div class="hd-srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find a page on the graph…</span><kbd>/</kbd></div>
-      <div class="lay"><button type="button" class="{{rBtn}}" onClick="{{toggleR}}" aria-label="Toggle right panel" title="Toggle right panel ⌥⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button><button type="button" class="{{zBtn}}" onClick="{{toggleZ}}" aria-label="Canvas only" title="Canvas only"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"></path></svg></button></div>
+      <div><button type="button" class="{{zBtn}}" onClick="{{toggleZ}}" aria-label="Canvas only" title="Canvas only"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"></path></svg></button></div>
     </div>
 
     <sc-for list="{{edges}}" as="e" hint-placeholder-count="20">

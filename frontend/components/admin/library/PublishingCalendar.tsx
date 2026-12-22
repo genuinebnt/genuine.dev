@@ -547,7 +547,7 @@ export default function PublishingCalendar() {
         <InsightLines insights={insights} />
 
         <div className="c-layout" ref={layout}>
-          <div className="c-main">
+          <div className="c-main" data-panel-main>
             {view === "list" ? (
               <MonthList weeks={weeks} onPick={show} />
             ) : view === "year" ? (
@@ -628,7 +628,7 @@ export default function PublishingCalendar() {
             </div>
           </div>
 
-          <div className="c-rail">
+          <div className="c-rail" data-panel="right">
             <div className="c-rail-in">
               <DayCard
                 dayKeyValue={selected}

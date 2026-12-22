@@ -103,7 +103,7 @@ export default function AnalyticsServer() {
       {failed && !data && <Records />}
       {data && (
         <div className="k-ly-lay">
-          <aside className="k-ly-lp">
+          <aside className="k-ly-lp" data-panel="left">
             <section className="k-pn">
               <h5 className="k-pnh">
                 <span>Range</span>
@@ -120,7 +120,7 @@ export default function AnalyticsServer() {
             <Health data={data} />
           </aside>
 
-          <div className="k-ly-cp">
+          <div className="k-ly-cp" data-panel-main>
             <ServerKpis data={data} />
             <div className="ax-grid">
               <section className="k-pn">
@@ -199,7 +199,7 @@ export default function AnalyticsServer() {
             <Records />
           </div>
 
-          <aside className="k-ly-rp">
+          <aside className="k-ly-rp" data-panel="right">
             <section className="k-pn">
               <h5 className="k-pnh">
                 <span>Live log</span>

@@ -222,7 +222,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // A proposed change, with its answer (board 16, `.mx2-diff`).
 .ag-pd { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); font: 400 13.5px/1.6 var(--sans); color: var(--mut); }
 .ag-pd .h { display: flex; gap: 8px; font: 600 11.5px var(--mono); color: var(--vio); }
-.ag-pd .q { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ag-pd .q { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-pd .ai-del { color: var(--bad); text-decoration: line-through; }
 .ag-pd .ai-ins { color: var(--grn); }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
@@ -398,7 +398,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
 .ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
 .ag-find .r{font-weight:600;color:var(--fg)}
-.ag-prop .quote{margin:0;white-space:pre-line;padding:8px 10px;border-inline-start:2px solid var(--vio);background:var(--raise);border-start-end-radius:8px;border-end-end-radius:8px;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
+.ag-prop .quote{margin:0;white-space:pre-wrap;padding:8px 10px;border-inline-start:2px solid var(--vio);background:var(--raise);border-start-end-radius:8px;border-end-end-radius:8px;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 
 @media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-tr .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
 

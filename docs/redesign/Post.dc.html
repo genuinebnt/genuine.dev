@@ -250,7 +250,6 @@ body{margin:0;background:#0d1015}</style>
       <div class="lab">Reading</div>
       <div class="rdl-row"><span class="lab">Size</span><span class="rng" style="--v: 50%"><i></i><u></u><b></b></span></div>
       <div class="rdl-row"><span class="lab">Width</span><span class="seg"><button type="button">Narrow</button><button type="button" class="on">Std</button><button type="button">Wide</button></span></div>
-      <div class="rdl-row"><span class="lab">Panels</span><span class="lay"><button type="button" class="{{lBtn}}" onClick="{{toggleL}}" aria-label="Toggle contents" title="Toggle contents ⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button><button type="button" class="{{rBtn}}" onClick="{{toggleR}}" aria-label="Toggle side panel" title="Toggle side panel ⌥⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button></span></div>
       <div class="rdl-row"><span class="lab">Font</span><span class="seg"><button type="button" class="on">Sans</button><button type="button" style="font-family: Georgia, serif">Serif</button><button type="button" style="font-family: var(--mono)">Mono</button></span></div>
       <div class="rdl-row"><span class="lab">Lines</span><span class="seg"><button type="button">Tight</button><button type="button" class="on">Normal</button><button type="button">Airy</button></span></div>
       <div class="rdl-row"><span class="lab">Notes</span><span class="seg"><button type="button" class="on">Side</button><button type="button">Hover</button><button type="button">End</button></span></div>
@@ -264,7 +263,7 @@ body{margin:0;background:#0d1015}</style>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":4300}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { step: 0, playing: false, liked: false, copied: false, dial: true, aa: false, l: true, r: true }; this.timer = null; }
+  constructor(props) { super(props); this.state = { step: 0, playing: false, liked: false, copied: false, dial: true, aa: false }; this.timer = null; }
   componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
   setStep(s) { this.setState({ step: Math.max(0, Math.min(4, s)) }); }
   stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } this.setState({ playing: false }); }
@@ -303,13 +302,10 @@ class Component extends DCLogic {
       playCls: this.state.playing ? 'on' : '', playLabel: this.state.playing ? 'Pause' : 'Play',
       liked, likes: liked ? 143 : 142, likeCls: liked ? 'like on' : 'like', likeLabel: liked ? 'Liked' : 'Like',
       like: () => this.setState({ liked: !liked }),
-      gridStyle: 'display:grid;grid-template-columns:' + (this.state.l ? '236px' : '0px') + ' minmax(0,1fr) ' + (this.state.r ? '268px' : '0px') + ';column-gap:' + (this.state.l || this.state.r ? '44px' : '0px') + ';align-items:start;padding-top:28px;transition:grid-template-columns .5s var(--ease),column-gap .5s var(--ease)',
-      lRail: this.state.l ? '' : 'opacity:0;transform:translateX(-24px);filter:blur(3px);pointer-events:none;overflow:hidden',
-      rRail: this.state.r ? '' : 'opacity:0;transform:translateX(24px);filter:blur(3px);pointer-events:none;overflow:hidden',
-      lBtn: this.state.l ? 'on' : '', rBtn: this.state.r ? 'on' : '',
+      gridStyle: 'display:grid;grid-template-columns:236px minmax(0,1fr) 268px;column-gap:44px;align-items:start;padding-top:28px',
+      lRail: '', rRail: '',
       // with the right rail open the pill sits at the article's edge instead of covering the rail
-      dialStyle: this.state.r ? 'right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); transition: right .5s var(--ease)' : 'right: 24px; transition: right .5s var(--ease)',
-      toggleL: () => this.setState({ l: !this.state.l }), toggleR: () => this.setState({ r: !this.state.r }),
+      dialStyle: 'right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); transition: right .5s var(--ease)',
       dialOpen: this.state.dial, aaOpen: this.state.dial && this.state.aa,
       fabCls: this.state.dial ? 'rdl-fab open' : 'rdl-fab', aaCls: this.state.aa ? 'rdl-b on' : 'rdl-b',
       toggleDial: () => this.setState({ dial: !this.state.dial }), toggleAa: () => this.setState({ aa: !this.state.aa }),
