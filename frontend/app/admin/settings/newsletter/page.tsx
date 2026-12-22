@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import FailedEmailsPanel from "../../../../components/admin/settings/FailedEmailsPanel";
+import SentPanel from "../../../../components/admin/settings/SentPanel";
+import SubscribersPanel from "../../../../components/admin/settings/SubscribersPanel";
 import DigestNotePanel from "../../../../components/admin/settings/DigestNotePanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { SettingsPicker } from "../../../../components/admin/settings/SettingsIndex";
@@ -11,7 +13,6 @@ import { Segmented, Switch } from "../../../../components/admin/settings/control
 import {
   adminDigestSettings,
   adminEmailPreview,
-  adminNewsletterStats,
   adminPutDigestSettings,
   adminSendTestEmail,
   type DigestSettings,
@@ -118,9 +119,6 @@ export default function NewsletterSettingsPage() {
 
   useEffect(() => {
     void fetchSiteProfile().then((profile) => setSender(profile.brand));
-    void adminNewsletterStats()
-      .then((stats) => setSubscribers(stats.confirmed))
-      .catch(() => {});
     void adminDigestSettings()
       .then(setDigest)
       .catch(() => {});
@@ -166,6 +164,10 @@ export default function NewsletterSettingsPage() {
         </div>
       </div>
       <FailedEmailsPanel />
+      <div className="ad-31 set-lead">
+        <SubscribersPanel onCounted={setSubscribers} />
+        <SentPanel />
+      </div>
       {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
       <DigestNotePanel goesOut={digest?.enabled ? sendTime(digest.next_send) : null} onSaved={() => setNoteSaves((count) => count + 1)} />
       <section className="ly-pn set-pn set-lead" aria-label="Test email">

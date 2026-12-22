@@ -6,7 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { docWiki } from "../../../lib/metadata";
 import type { SeriesRecord } from "../../../lib/series";
-import { COLLECTIONS, COLLECTION_ORDER, inCollection, type Collection, type LibraryRow } from "../../../lib/library";
+import type { Shelves } from "../../../hooks/useShelves";
+import { formatBytes, totalBytes, type MediaAsset } from "../../../lib/admin/media";
+import { trashInWords } from "../../../lib/admin/trash";
+import { COLLECTIONS, COLLECTION_ORDER, IMAGES_HREF, inCollection, TRASH_HREF, type Collection, type LibraryRow } from "../../../lib/library";
 
 function kindSummary(rows: LibraryRow[]): string {
   const count = (kind: string) => rows.filter((r) => r.kind === kind).length;
@@ -37,6 +40,14 @@ function describe(collection: Collection, rows: LibraryRow[]): string {
   }
 }
 
+/** "2.1 GB. 4 are not used anywhere." */
+function imagesInWords(images: MediaAsset[]): string {
+  if (images.length === 0) return "Pictures you upload show up here.";
+  const unused = images.filter((image) => image.unused).length;
+  const size = `${formatBytes(totalBytes(images))}.`;
+  return unused === 0 ? size : `${size} ${unused} ${unused === 1 ? "is" : "are"} not used anywhere.`;
+}
+
 type Count = { count: number; word: string; color: string };
 
 /** What the card's bar stood for (board 42, M446): how many documents are live, in draft and scheduled. A zero is not printed. */
@@ -56,15 +67,17 @@ function statusCounts(collection: Collection, rows: LibraryRow[], series: Series
   ];
 }
 
-/** The Collections rail: one card per collection, with its count and what needs doing. */
+/** The Collections rail: one card per collection, with its count and what needs doing, then Images and the Trash. */
 export default function LibraryRail({
   rows,
   series,
+  shelves,
   collection,
 }: {
   rows: LibraryRow[];
   series: SeriesRecord[];
-  collection: Collection;
+  shelves: Shelves;
+  collection: Collection | "trash";
 }) {
   const router = useRouter();
   return (
@@ -115,6 +128,21 @@ export default function LibraryRail({
                   ))}
                 </span>
               )}
+            </Link>
+          );
+        })}
+        {[
+          { label: "Images", href: IMAGES_HREF, color: "var(--fnc)", count: shelves.images?.length, why: imagesInWords(shelves.images ?? []) },
+          { label: "Trash", href: TRASH_HREF, color: "var(--bad)", count: shelves.trash?.length, why: trashInWords(shelves.trash ?? []) },
+        ].map(({ label, href, color, count, why }, i) => {
+          const on = collection === "trash" && href === TRASH_HREF;
+          return (
+            <Link key={href} href={href} className={`rail-row${on ? " on" : ""}`} aria-current={on ? "page" : undefined} style={{ "--c": color, "--i": COLLECTION_ORDER.length + i } as CSSProperties}>
+              <span className="rail-top">
+                <span className="rail-t">{label}</span>
+                <span className="rail-m">{count ?? ""}</span>
+              </span>
+              <span className="rail-why">{why}</span>
             </Link>
           );
         })}

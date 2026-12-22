@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discoverHref, distanceBins, scoreBins, neighbourRing, parseDiscoverParams, topicRegions } from "./discover";
+import { discoverHref, distanceBins, scoreBins, neighbourRing, parseDiscoverParams, timingShares, topicRegions } from "./discover";
 import type { MapPoint } from "./api";
 
 const point = (slug: string, topic: string, x: number, y: number): MapPoint => ({
@@ -66,6 +66,18 @@ describe("scoreBins", () => {
     const bins = scoreBins([0, 0, 0, 2, 4], 1, 2);
     expect(bins.map((bin) => bin.returned)).toEqual([true, false]);
     expect(bins.map((bin) => bin.height)).toEqual([0.25, 1]);
+  });
+});
+
+describe("timingShares", () => {
+  it("measures both bars against the slower search, whichever that is", () => {
+    expect(timingShares(3000, 40000)).toEqual({ approximate: 0.075, exact: 1 });
+    expect(timingShares(4000, 3200)).toEqual({ approximate: 1, exact: 0.8 });
+  });
+
+  it("keeps a bar visible for a time too small to draw", () => {
+    expect(timingShares(1, 100000).approximate).toBe(0.02);
+    expect(timingShares(0, 0)).toEqual({ approximate: 0.02, exact: 0.02 });
   });
 });
 

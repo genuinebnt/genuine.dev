@@ -2,7 +2,7 @@
 
 import { SmoothFill } from "../SmoothFill";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
 import { useReadSlugs } from "../../lib/readHistory";
@@ -11,6 +11,7 @@ import { Typeahead } from "../ui/Typeahead";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import {
+  bestMatch,
   filterShelf,
   pagesByRecentChange,
   pagesByTitle,
@@ -23,6 +24,7 @@ import {
 } from "../../lib/wiki";
 import { KeyHint } from "../KeyHint";
 import SeenGlyph from "../ui/SeenGlyph";
+import SearchPanel from "../ui/SearchPanel";
 
 /** The header tab each view is under; the tabs are how a reader changes view. */
 const TABS: Record<ShelfView, string> = { books: "Books", "a-z": "Index A–Z", recent: "Recently changed" };
@@ -34,6 +36,7 @@ export default function WikiShelf({
   books: WikiBook[];
 }) {
   const read = useReadSlugs();
+  const router = useRouter();
   const view = parseShelfView(useSearchParams().get("view"));
   const [query, setQuery] = useState("");
 
@@ -71,24 +74,26 @@ export default function WikiShelf({
         </div>
       </div>
 
-      <div className="k-kbar wiki-kbar">
-        <label className="srch">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-            <circle cx="7" cy="7" r="4.5" />
-            <path d="M10.5 10.5 14 14" />
-          </svg>
-          <Typeahead
-            value={query}
-            onChange={setQuery}
-            items={suggestions}
-            recentScope="wiki"
-            placeholder="Find a page in any book…"
-            aria-label="Find a page in any book"
-            data-page-filter
-          />
-          <KeyHint>/</KeyHint>
-        </label>
-      </div>
+      <SearchPanel
+        accent="var(--grn)"
+        className="wiki-find"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const match = bestMatch(books, query);
+          if (match) router.push(wikiPagePath(match.book.slug, match.page.slug));
+        }}
+      >
+        <Typeahead
+          value={query}
+          onChange={setQuery}
+          items={suggestions}
+          recentScope="wiki"
+          placeholder="Find a page in any book…"
+          aria-label="Find a page in any book"
+          data-page-filter
+        />
+        <KeyHint>/</KeyHint>
+      </SearchPanel>
 
       {shown.length === 0 ? (
         <div className="wiki-none">

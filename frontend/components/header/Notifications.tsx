@@ -24,13 +24,13 @@ import { runBackupNow } from "../../lib/admin/contentSafety";
 import { groupNotifications, groupTitle, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
 import { connectNotificationWs } from "../../lib/admin/notificationsWs";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
+import { showTrashedToast } from "../../lib/admin/trash";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
 import { closeTopLayer } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { showToast, showUndoToast } from "../../lib/toast";
 import { BellIcon } from "../navbar/icons";
-import { useConfirm } from "../ui/ConfirmDialog";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import CloseGlyph from "./notifications/CloseGlyph";
@@ -69,7 +69,6 @@ export default function Notifications() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const popLeave = useLeaveRef(popRef);
-  const confirm = useConfirm();
   const pathname = usePathname();
   const router = useRouter();
   const phone = usePhone();
@@ -125,8 +124,7 @@ export default function Notifications() {
     if (phone) return;
     popRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      // A confirm dialog over the panel takes its own Escape.
-      if (e.key !== "Escape" || document.querySelector('[role="alertdialog"]')) return;
+      if (e.key !== "Escape") return;
       close();
       wrapRef.current?.querySelector("button")?.focus();
     };
@@ -134,8 +132,8 @@ export default function Notifications() {
     const onPointer = (e: PointerEvent) => {
       const target = e.target as Element;
       if (wrapRef.current?.contains(target) || popRef.current?.contains(target)) return;
-      // Undo in a toast and the answer to a confirm dialog belong to the panel.
-      if (target.closest(".k-toasts, .ed-scrim")) return;
+      // Undo in a toast belongs to the panel.
+      if (target.closest(".k-toasts")) return;
       close();
     };
     window.addEventListener("keydown", onKey);
@@ -226,8 +224,10 @@ export default function Notifications() {
       if (await run(group, "Couldn't approve that", () => approve(subject))) showToast({ text: kind === "guestbook_note" ? "Note approved" : "Comment approved" });
       return;
     }
-    if (!(await confirm({ title: "Delete this comment?", body: "Any replies go with it. This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
-    await run(group, "Couldn't delete that", () => adminDeleteComment(subject));
+    await run(group, "Couldn't delete that", async () => {
+      const entry = await adminDeleteComment(subject);
+      showTrashedToast("the comment", [entry], () => void refresh());
+    });
   }
 
   async function reply(group: NotificationGroup, text: string): Promise<boolean> {

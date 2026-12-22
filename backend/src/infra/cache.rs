@@ -14,6 +14,7 @@ use std::time::Duration;
 use moka::future::Cache;
 use serde_json::Value as JsonValue;
 use tokio::sync::Notify;
+use uuid::Uuid;
 
 use crate::app::ports::{ChangeNote, ContentRepository, DueScheduledPost, SiteSettingsRepository};
 use crate::domain::{Document, Slug};
@@ -126,10 +127,14 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         Ok(())
     }
 
-    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError> {
-        self.inner.delete_noted(slug, note).await?;
+    async fn move_to_trash(
+        &self,
+        slug: &Slug,
+        note: Option<&ChangeNote>,
+    ) -> Result<Option<Uuid>, AppError> {
+        let entry = self.inner.move_to_trash(slug, note).await?;
         self.invalidate_all().await;
-        Ok(())
+        Ok(entry)
     }
 
     async fn list_all(&self) -> Result<Vec<Document>, AppError> {
@@ -313,12 +318,12 @@ mod tests {
             self.upsert(doc).await
         }
 
-        async fn delete_noted(
+        async fn move_to_trash(
             &self,
             slug: &Slug,
-            _note: &crate::app::ports::ChangeNote,
-        ) -> Result<(), AppError> {
-            self.delete(slug).await
+            _note: Option<&crate::app::ports::ChangeNote>,
+        ) -> Result<Option<Uuid>, AppError> {
+            self.delete(slug).await.map(|()| None)
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {

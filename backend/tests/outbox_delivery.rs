@@ -16,6 +16,7 @@ use genuine_dev::infra::newsletter::{Audience, audience, enqueue_new_post};
 use genuine_dev::infra::notifications::NotificationHub;
 use genuine_dev::infra::outbox::{self, drain};
 use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository};
+use genuine_dev::infra::subscriber_list::{self, ListFilter};
 use genuine_dev::infra::subscribers::PgSubscriberRepository;
 use sqlx::PgPool;
 use support::fresh_database;
@@ -422,4 +423,65 @@ async fn the_publish_question_counts_each_reader_once_and_leaves_out_who_already
             ..Audience::default()
         }
     );
+}
+
+#[tokio::test]
+async fn the_owner_finds_one_reader_in_the_list_and_removing_them_erases_their_address() {
+    let pool = fresh_database().await;
+    published_post(&pool, "queues").await;
+    subscribe(&pool, "ana@example.com").await;
+    subscribe(&pool, "bo@example.com").await;
+    enqueue_new_post(&pool, "queues").await;
+    drain(&pool, &FakeMailer::default(), &NotificationHub::new())
+        .await
+        .expect("drain");
+
+    let find = |text: &str, confirmed| ListFilter {
+        find: text.to_owned(),
+        confirmed,
+    };
+    let (found, matching) = subscriber_list::list(&pool, &find("ANA", None), Some(50), 0)
+        .await
+        .expect("list");
+    assert_eq!(matching, 1);
+    assert_eq!(found[0].gets, "Every post");
+    let (waiting, _) = subscriber_list::list(&pool, &find("", Some(false)), Some(50), 0)
+        .await
+        .expect("list");
+    assert!(waiting.is_empty());
+
+    assert!(
+        subscriber_list::remove(&pool, found[0].id)
+            .await
+            .expect("remove")
+    );
+    assert!(
+        !subscriber_list::remove(&pool, found[0].id)
+            .await
+            .expect("already gone")
+    );
+    assert_eq!(
+        count(
+            &pool,
+            "select count(*) from outbox where payload::text like '%ana@%'"
+        )
+        .await,
+        0
+    );
+    // What was sent still counts both.
+    let sent = subscriber_list::sent_log(&pool, 10).await.expect("sent");
+    assert_eq!((sent.len(), sent[0].sent, sent[0].failed), (1, 2, 0));
+    assert_eq!(sent[0].title.as_deref(), Some("Queues"));
+}
+
+#[tokio::test]
+async fn the_sent_list_counts_what_was_given_up_on() {
+    let pool = fresh_database().await;
+    published_post(&pool, "queues").await;
+    subscribe(&pool, "ana@example.com").await;
+    enqueue_new_post(&pool, "queues").await;
+    fail_until_given_up(&pool, &NotificationHub::new()).await;
+
+    let sent = subscriber_list::sent_log(&pool, 10).await.expect("sent");
+    assert_eq!((sent[0].sent, sent[0].failed, sent[0].waiting), (0, 1, 0));
 }

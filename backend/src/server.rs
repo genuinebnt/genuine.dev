@@ -52,6 +52,7 @@ pub async fn run() -> Result<(), BoxError> {
     );
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone(), state.notifications.clone());
     crate::infra::agent::journal::spawn_compaction(state.pool.clone());
+    crate::infra::trash::spawn_emptying(state.pool.clone());
     crate::infra::agent::retention::spawn_trimming(state.pool.clone());
     crate::infra::events::spawn(
         state.pool.clone(),

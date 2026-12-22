@@ -38,14 +38,18 @@ export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
 
 export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "series", "wiki", "pages", "til"];
 
+export const IMAGES_HREF = "/admin/images";
+export const TRASH_HREF = "/admin/trash";
 export const CALENDAR_HREF = "/admin/calendar";
 export const AUTHOR_TOOLS_HREF = "/admin/tools";
 export const EXTEND_HREF = "/admin/extend";
 export const SCREENS_HREF = "/admin/screens";
 
-/** Whether `path` is a Library collection, the Calendar or Author tools: board pages that bring their own frame. */
+/** Whether `path` is a Library collection, Images, the Trash, the Calendar or Author tools: board pages that bring their own frame. */
 export function isLibraryRoute(path: string): boolean {
   return (
+    path === IMAGES_HREF ||
+    path === TRASH_HREF ||
     path === CALENDAR_HREF ||
     path === AUTHOR_TOOLS_HREF ||
     path === EXTEND_HREF ||
