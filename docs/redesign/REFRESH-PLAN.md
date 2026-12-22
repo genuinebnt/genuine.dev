@@ -706,7 +706,7 @@ Checked on master first. The left panel (Explorer, Outline, Find, History) is pi
 - **M311. Tabs fit any width.** Under 300 px they become icons with tooltips and keys (⌘⌥1–5). Counts stay: Checks 3, AI 2 waiting.
 - **M312. Document tab: "Ready to publish" on top.** What's missing (alt text, description, cover) as jump links, and one search across the eight folds.
 - **M313. A closed panel leaves nothing.** The owner dropped the 36 px rail (2026-12-22): the writing area takes its room, and the right panel's toggle counts the open checks and waiting proposals.
-- **M314. Widths snap and are remembered per tab.** Snaps at 260, 320 and 420 px. The AI tab keeps a wider width, Block a narrower one.
+- **M314. Widths snap and are remembered.** Snaps at 320, 420, 560 and 720 px. One width for every tab of the right panel, kept over a reload (changed 2026-12-22: per-tab widths made an expanded panel snap back on the next tab).
 - **M315. Views can move sides.** Drag the Outline, Checks or AI tab to the other panel; it's remembered.
 - **M316. From 900 to 1200 px, panels float over the page** instead of squeezing the column, and a click on the page closes them. Above 1200 they push as today.
 - **M317. Agentic panels.** The AI tab shows proposals as cards with the deck (M278, M279). The Outline row of a section being changed shows the ✦ working ring (M277).

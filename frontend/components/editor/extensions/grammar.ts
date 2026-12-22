@@ -14,6 +14,7 @@ import { findStyleIssues, type StyleKind } from "../../../lib/editor/styleChecks
 import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSettings";
 import { glossaryTerms, knownGlossaryTerms } from "../../../lib/editor/glossaryTerms";
 import { ignoreIdAt, readIgnored, rememberIgnored, styleRuleName } from "../../../lib/editor/ignoredIssues";
+import { onOutsidePress } from "../../../lib/outsidePress";
 
 export type GrammarOptions = {
   /** How many issues the latest check found, or null while it's off. */
@@ -321,11 +322,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
             check(view);
             checkStyle(view);
           };
-          const onOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement | null;
-            if (!target?.closest(".ed-pop, .grammar-issue, .style-issue")) closePopover();
-          };
-          document.addEventListener("mousedown", onOutside);
+          const stopOutside = onOutsidePress((target) => target.closest(".ed-pop, .grammar-issue, .style-issue") !== null, closePopover);
           return {
             update(updated, previous) {
               if (!updated.state.doc.eq(previous.doc)) schedule();
@@ -334,7 +331,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
               if (timer) clearTimeout(timer);
               request += 1;
               closePopover();
-              document.removeEventListener("mousedown", onOutside);
+              stopOutside();
             },
           };
         },

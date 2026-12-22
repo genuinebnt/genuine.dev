@@ -23,6 +23,7 @@ import { useReaderAiGate } from "../../lib/ai/useAiGate";
 import { useMediaQuery } from "../../lib/phone";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 /** Matches the quote route's limit; the card truncates the quote itself. */
 const QUOTE_QUERY_MAX = 2000;
@@ -292,13 +293,13 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
   // A click elsewhere (not on the bubble, which keeps the selection) closes it.
   useEffect(() => {
     if (!selected && !noting) return;
-    const onDown = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest(".ed-pop, .sel-float")) return;
-      setSelected(null);
-      setNoting(null);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    return onOutsidePress(
+      (target) => target.closest(".ed-pop, .sel-float") !== null,
+      () => {
+        setSelected(null);
+        setNoting(null);
+      },
+    );
   }, [selected, noting]);
 
   const noted = noting ? readHighlights().find((h) => h.id === noting.id) : undefined;

@@ -17,6 +17,7 @@ import {
 } from "../../lib/focusTimer";
 import { tabTitleKeeper, timerTitlePrefix } from "../../lib/tabTitle";
 import { Checkbox } from "../ui/Checkbox";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 const MODES: [TimerMode, string][] = [
   ["pom", "POMODORO"],
@@ -74,14 +75,11 @@ export function HeaderTimer() {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    const onPointer = (event: MouseEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node)) setOpen(false);
-    };
+    const stop = onOutsidePress((target) => Boolean(wrapRef.current?.contains(target)), () => setOpen(false));
     window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onPointer);
+      stop();
     };
   }, [open]);
 

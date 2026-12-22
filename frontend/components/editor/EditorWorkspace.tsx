@@ -20,7 +20,7 @@ import { openFold } from "./Fold";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
-import { canvasRoom, DEFAULT_WIDTHS, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, widthFor, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
+import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
@@ -387,7 +387,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const room = useRoomWidth();
   const resizePanel = useCallback((side: PanelSide, width: number | null, final = false) => {
     setWidths((current) => {
-      const next = resized(current, side, layout.right, width, widestRight(room));
+      const next = resized(current, side, width, widestRight(room));
       if (final || width === null) {
         try {
           localStorage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(next));
@@ -397,9 +397,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       }
       return next;
     });
-  }, [layout.right, room]);
-  const leftWidth = widthFor(widths, "left", layout.right);
-  const rightWidth = widthFor(widths, "right", layout.right);
+  }, [room]);
+  const { left: leftWidth, right: rightWidth } = widths;
 
   // A right panel wide enough to take the page's room sends the left panel away, and the left panel comes back when the room does.
   // Opening the left panel by hand while the right one is wide narrows the right one instead: the owner just asked for the left.
@@ -421,7 +420,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     }
   }, [floating, onPhone, layout.zen, room, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
 
-  const wide = rightWidth >= RIGHT_EXPANDED;
+  const wide = isExpanded(rightWidth, widestRight(room));
   const toggleWide = () => resizePanel("right", wide ? null : RIGHT_EXPANDED, true);
 
   // The AI chat can float over the page instead of sitting in the side panel; where it was left is remembered.
