@@ -320,7 +320,8 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 // Under 1100px the tools keep their icons and give up their words; the name stays for screen readers and in the tooltip.
 @media (max-width: 1100px) {
-  .hd-lib-row a:has(> svg) { font-size: 0; gap: 0; padding: 0 9px; svg { width: 16px; height: 16px; } em { font-size: 10.5px; margin-inline-start: 6px; } }
+  .hd-lib-row a > svg { width: 16px; height: 16px; }
+  .hd-lib-row a:has(> svg) { font-size: 0; gap: 0; padding: 0 9px; em { font-size: 10.5px; margin-inline-start: 6px; } }
 }
 
 // Press-and-drag on a nav bar (M109): the pill lifts as a solid shape behind the tabs and follows the pointer.

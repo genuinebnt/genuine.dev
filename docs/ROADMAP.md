@@ -229,7 +229,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 
 | Feature | Status | Notes |
 |---|---|---|
-| TOC + scroll-spy (panel pages) | ✅ | `DocInteractive`, `useScrollSpy`, `[data-scroll-root]` |
+| TOC + scroll-spy (panel pages) | ✅ | `DocInteractive`, `useScrollSpy` |
 | Reading progress bar | ✅ | Posts, CMS projects, case studies — not `/about` |
 | Copy-code buttons | ✅ | `DocInteractive.tsx` (`navigator.clipboard.writeText`) |
 | Callouts / asides / timeline | ✅ | Directives + TipTap insert bar |

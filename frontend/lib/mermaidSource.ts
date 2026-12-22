@@ -16,3 +16,47 @@ const READABLE_PX = 11;
 export function fitsColumn(chart: { width: number; text: number | null }, column: number): boolean {
   return chart.text === null || (chart.width * READABLE_PX) / chart.text <= column + 1;
 }
+
+/** The direction a flowchart or a state diagram runs in. Mermaid's own default is down. */
+const RUNS = /^\s*(?:(?:flowchart(?:-\w+)?|graph)\s+|direction\s+)(TB|TD|BT|LR|RL)\b/m;
+
+type Box = { name: string; left: number; right: number; top: number; bottom: number };
+
+/**
+ * The box a reader starts at: the first in the direction the chart runs, and of several that start level the one furthest left. Groups
+ * without a link between them are drawings of their own beside each other, and reading starts in the first of them. The order they are
+ * written in does not say, because Mermaid draws groups in an order of its own.
+ *
+ * `links` are the ids Mermaid gives a flowchart's arrows: `L_from_to_0`.
+ */
+export function firstRead(boxes: readonly Box[], source: string, links: readonly string[]): Box | undefined {
+  const runs = RUNS.exec(source)?.[1] ?? "TB";
+  const byLeft = (a: Box, b: Box) => a.left - b.left || a.top - b.top;
+  const starts = linkedParts(boxes, links).map((part) => {
+    if (runs === "LR") return part.toSorted(byLeft)[0];
+    if (runs === "RL") return part.toSorted((a, b) => b.right - a.right || a.top - b.top)[0];
+    const begins = (box: Box) => (runs === "BT" ? -box.bottom : box.top);
+    const start = Math.min(...part.map(begins));
+    // Boxes of one row are centred on it, so a taller one begins a little earlier.
+    return part.filter((box) => begins(box) - start < (box.bottom - box.top) / 2).toSorted(byLeft)[0];
+  });
+  // Parts stand beside each other in a chart that runs down, and under each other in one that runs across.
+  const across = runs === "LR" || runs === "RL";
+  return starts.toSorted(across ? (a, b) => a.top - b.top : byLeft)[0];
+}
+
+/** The boxes that a chain of links joins, group by group; all of them together for a chart whose links do not name their ends. */
+function linkedParts(boxes: readonly Box[], links: readonly string[]): Box[][] {
+  const partOf = new Map(boxes.map((box) => [box, box]));
+  let joined = false;
+  for (const from of boxes) {
+    for (const to of boxes) {
+      if (from === to || !links.some((link) => link.startsWith(`L_${from.name}_${to.name}_`))) continue;
+      joined = true;
+      const [into, old] = [partOf.get(from)!, partOf.get(to)!];
+      for (const [box, part] of partOf) if (part === old) partOf.set(box, into);
+    }
+  }
+  if (!joined) return boxes.length > 0 ? [[...boxes]] : [];
+  return [...new Set(partOf.values())].map((part) => boxes.filter((box) => partOf.get(box) === part));
+}
