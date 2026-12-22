@@ -75,6 +75,7 @@ fn made(run: Uuid) -> (Uuid, ChangeNote) {
         ChangeNote::Made(MadeChange {
             id,
             run,
+            call: None,
             tool: "docs.replace_text".to_owned(),
             target_kind: "document".to_owned(),
             target_id: "wal".to_owned(),
@@ -213,6 +214,7 @@ fn lifecycle_note(run: Uuid) -> (Uuid, ChangeNote) {
         ChangeNote::Made(MadeChange {
             id,
             run,
+            call: None,
             tool: "docs.set_status".to_owned(),
             target_kind: "lifecycle".to_owned(),
             target_id: "wal".to_owned(),
@@ -301,6 +303,7 @@ async fn a_due_date_and_a_social_card_are_saved_with_their_rows() {
         ChangeNote::Made(MadeChange {
             id: Uuid::now_v7(),
             run,
+            call: None,
             tool: tool.to_owned(),
             target_kind: "x".to_owned(),
             target_id: "wal".to_owned(),
@@ -347,6 +350,7 @@ fn made_for(run: Uuid, tool: &str, target_kind: &str, target_id: &str) -> (Uuid,
         ChangeNote::Made(MadeChange {
             id,
             run,
+            call: None,
             tool: tool.to_owned(),
             target_kind: target_kind.to_owned(),
             target_id: target_id.to_owned(),

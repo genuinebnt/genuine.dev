@@ -130,7 +130,10 @@ pub async fn waiting(
 fn change_of(proposal: &Proposal) -> (&'static str, Value) {
     let text = |field: &str| proposal.payload.get(field).cloned().unwrap_or(Value::Null);
     if proposal.kind != GLOSSARY_TERM {
-        let args = json!({ "slug": proposal.slug, "quote": text("quote"), "replacement": text("replacement") });
+        let mut args = json!({ "slug": proposal.slug, "quote": text("quote"), "replacement": text("replacement") });
+        if let why @ Value::String(_) = text("why") {
+            args["why"] = why;
+        }
         return (docs_pack::TOOL_NAME, args);
     }
     match text("replaces") {
@@ -152,7 +155,7 @@ pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<()
         let (tool, args) = change_of(&proposal);
         found.push(Waiting {
             run: proposal.run_id.unwrap_or(proposal.id),
-            call: format!("proposal:{}", proposal.id),
+            call: super::proposals::call_of(&proposal),
             tool: tool.to_owned(),
             args,
             asked_at: proposal.created_at,

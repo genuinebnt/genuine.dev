@@ -189,6 +189,8 @@ pub enum ChangeNote {
 pub struct MadeChange {
     pub id: uuid::Uuid,
     pub run: uuid::Uuid,
+    /// The call or stored proposal that asked for it, when one did.
+    pub call: Option<String>,
     pub tool: String,
     pub target_kind: String,
     pub target_id: String,
