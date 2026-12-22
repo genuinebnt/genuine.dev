@@ -56,7 +56,15 @@ const SMALL = new Set(["fact", "row"]);
  * A block made of cards, drawn as the site draws it, with its words typed where they are. The selected block has a place to add a
  * card, and the card in use has a grip and a delete button.
  */
-export function CardWords({ cards, selected, editor, getPos, onChange }: { cards: DrawnCards; selected: boolean; editor: Editor; getPos: () => number | undefined; onChange: (source: string) => void }) {
+export function CardWords({ cards, selected, editor, getPos, onChange, onAsk }: {
+  cards: DrawnCards;
+  selected: boolean;
+  editor: Editor;
+  getPos: () => number | undefined;
+  onChange: (source: string) => void;
+  /** Asks the assistant about one card, in a block that can be asked about part by part. */
+  onAsk?: (card: HTMLElement) => void;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
@@ -319,10 +327,18 @@ export function CardWords({ cards, selected, editor, getPos, onChange }: { cards
 
   const name = inUse === null ? "" : block.cards[inUse].words[0]?.text || `${block.kind.noun} ${inUse + 1}`;
   return (
-    <div ref={frame} className={`cw${small ? " small" : ""}`} onPointerLeave={leave}>
+    <div ref={frame} className={onAsk ? "cw asks" : "cw"} onPointerLeave={leave}>
       <div ref={host} className="nv-render px live" />
       {inUse !== null && (
         <div ref={tools} className="cw-tools" data-for={inUse}>
+          {onAsk && (
+            <button type="button" className="cw-ask" aria-label={`Ask about ${name}`} data-tip={`Ask about this ${block.kind.noun}`} onClick={() => {
+              const card = shown.current?.cards[inUse];
+              if (card) onAsk(card);
+            }}>
+              ✦
+            </button>
+          )}
           <button
             type="button"
             className="cw-grip"

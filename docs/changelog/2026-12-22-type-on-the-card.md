@@ -4,5 +4,6 @@
   leaves (ADR 2026-12-22-cards-typed-in-place).
 - The selected block ends with "+ Add a card" (or a row, an entry, a fact). The card in use has a grip to drag it to another
   place, which the arrow keys do too, and a delete button with Undo. The same on a phone.
+- In a timeline and a table a tap now types; ✦ beside the grip asks about that entry or row.
 - A block written in a way that leaves doubt about which words are which is still changed in its source, as before.
 - Select all, and selecting past the end, stay inside the word: Chrome's own selected the whole post.

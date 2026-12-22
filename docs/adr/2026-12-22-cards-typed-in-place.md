@@ -18,6 +18,10 @@ moved to the panel (ADR 2026-12-22-block-settings-in-one-place) and code to a wi
 - Dragging (`useCardOrder`) really changes the order of the cards on the page while it lasts, so cards of any size land where
   they will stand. The order is written once, on drop.
 
+- A timeline and a matrix can also be asked about part by part (ADR 2026-12-22-ask-by-line). A tap types in them; ✦ beside the
+  grip, or the bar's Ask, opens the ask box, and while it is open a tap points at a part. Charts and drawings are not typed in, so
+  there a tap still asks.
+
 ## Why
 - Rejected: a ProseMirror node for each card. The document would hold nine more kinds of node, each with its own way back to
   Markdown, next to a renderer that already draws them; what the editor shows could then differ from the site.

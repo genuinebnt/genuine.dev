@@ -378,6 +378,8 @@ export const SCREENS = [
       },
     },
     open: async (p) => {
+      await p.locator(".comm-matrix-wrap td").filter({ hasText: "never touched" }).click();
+      await p.locator(".cw-ask").click();
       await p.locator(".fa-lines td.fa-tap").filter({ hasText: "never touched" }).click();
       await p.locator(".fa-in input").fill("Say it in fewer words");
       await p.locator(".fa-in button.go").click();

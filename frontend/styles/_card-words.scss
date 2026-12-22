@@ -36,12 +36,14 @@
   button:focus-visible { outline: 2px solid var(--acc); outline-offset: -1px; }
   svg { inline-size: 15px; block-size: 15px; }
   .cw-grip { cursor: grab; touch-action: none; &:active { cursor: grabbing; } }
+  .cw-ask, .cw-ask:hover { color: var(--vio); font: 500 14px/1 var(--sans); }
   .cw-del, .cw-del:hover { color: var(--bad); }
   // As tall as the line they stand on; the finger has the rest of 44px around them.
   @media (pointer: coarse) { padding: 0; button { inline-size: 44px; block-size: 36px; &::after { content: ""; position: absolute; inset-block: -4px; inset-inline: 0; } } }
 }
 // A card's first line leaves room for them.
 .ed-selb .cw :is(.cov-service, .decision-title, .svc-name, .stack-crate, .icard-title, .tl-top) { padding-inline-end: 60px; @media (pointer: coarse) { padding-inline-end: 84px; } }
+.ed-selb .cw.asks .tl-top { padding-inline-end: 87px; @media (pointer: coarse) { padding-inline-end: 128px; } }
 
 .cw [data-sorting] {
   user-select: none;
