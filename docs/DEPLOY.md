@@ -44,8 +44,8 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
   checkout's remote must fetch without a prompt (a read-only GitHub deploy key on the VM, for example).
 - **Secrets on the VM** live in `~/genuine.dev/.env` (mode 600, git-ignored): `DOMAIN`, `SITE_URL`,
   `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, optional `SMTP_*`/`MAIL_FROM` (blank
-  means emails are logged; see `ops/MAIL.md`) and `GITHUB_DISCUSSIONS_TOKEN` (a read-only GitHub token; the
-  Library's Discussions panel stays unconfigured without it). `FOLIO_TAG` is set by `deploy.sh`, not in `.env`.
+  means emails are logged; see `ops/MAIL.md`). GitHub tokens are not set here: you paste them in Settings.
+  `FOLIO_TAG` is set by `deploy.sh`, not in `.env`.
 - **The gateway** fronts every site on the box, so `deploy.sh` validates a changed Caddyfile before anything is
   replaced and recreates the Caddy container only then (a single-file bind mount keeps the old file after
   `git reset`, so a reload would not see the change).

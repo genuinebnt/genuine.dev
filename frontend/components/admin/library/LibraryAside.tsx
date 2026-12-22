@@ -177,8 +177,12 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
         <p>GitHub could not be reached. Check the token and the repository in Settings → Site.</p>
       ) : !data.configured ? (
         <EmptyState
-          title="No repository chosen"
-          text="Choose a repository in Settings → Site and set GITHUB_DISCUSSIONS_TOKEN to list its Discussions here."
+          title={repo ? "No token yet" : "No repository chosen"}
+          text={
+            repo
+              ? "Add the Discussions token in Settings → Site to list this repository's Discussions here."
+              : "Choose a repository and add its token in Settings → Site to list its Discussions here."
+          }
           action={
             <Link className="k-btn xs" href="/admin/settings/site">
               Open Settings → Site

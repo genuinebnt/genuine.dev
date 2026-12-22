@@ -311,6 +311,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/admin/library/discussions", get(library::discussions))
+        .route(
+            "/admin/library/discussions/token",
+            get(library::discussions_token).put(library::put_discussions_token),
+        )
         .route("/admin/docs/views", get(library::views))
         .route(
             "/admin/docs/{slug}/lifecycle",
