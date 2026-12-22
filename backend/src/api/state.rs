@@ -11,12 +11,12 @@ use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
 use crate::api::discussions::{Comments, SharedComments};
-use crate::infra::books::BookShelf;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::frame_log::PgFrameLog;
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::analytics_live::LiveHub;
+use crate::infra::books::BookShelf;
 use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
