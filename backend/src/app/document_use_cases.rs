@@ -5,7 +5,7 @@
 
 use uuid::Uuid;
 
-use render::{LinkTarget, LinkTargets, Renderer};
+use render::{LinkTarget, LinkTargets, Rendered, Renderer};
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
@@ -47,6 +47,34 @@ pub struct SavedDocument {
     pub went_live: bool,
     /// The revision this save wrote; `None` when the text was the same as the last one or the revision could not be written.
     pub revision: Option<Uuid>,
+}
+
+/// The parts of a document a change to many at once may touch.
+pub struct Words {
+    pub title: String,
+    pub summary: Option<String>,
+    pub body_markdown: String,
+    pub cover_image: Option<String>,
+    pub metadata: serde_json::Value,
+}
+
+impl Words {
+    pub fn of(doc: &Document) -> Self {
+        Self {
+            title: doc.title.clone(),
+            summary: doc.summary.clone(),
+            body_markdown: doc.body_markdown.clone(),
+            cover_image: doc.cover_image.clone(),
+            metadata: doc.metadata.clone(),
+        }
+    }
+}
+
+/// A document changed by [`SaveDocument::revise`], and the version in its history from before.
+#[derive(Debug)]
+pub struct KeptChange {
+    pub doc: Document,
+    pub before: Uuid,
 }
 
 /// The series a save puts the document in, as the editor names it.
@@ -251,7 +279,7 @@ where
             title: input.title,
             summary: (!input.summary.trim().is_empty()).then_some(input.summary),
             body_markdown: input.body_markdown,
-            body_html: rendered.html,
+            body_html: rendered.html.clone(),
             reading_min: rendered.reading_min,
             lifecycle,
             cover_image,
@@ -260,6 +288,62 @@ where
             updated_at: now,
         };
 
+        let (doc, revision) = self.persist(doc, &rendered).await?;
+
+        if is_new {
+            self.repair_referrers(&doc, &targets).await;
+        }
+
+        Ok(SavedDocument {
+            doc,
+            went_live,
+            revision,
+        })
+    }
+
+    /// Writes a change of `before`'s words or metadata, everything else as it is: its place in a series, its address and
+    /// its state. The text as it was is in history first, and the answer names that version, so the change can be taken
+    /// back ([`KeptChange`]).
+    pub async fn revise(
+        &self,
+        before: Document,
+        words: Words,
+        targets: &dyn LinkTargets,
+    ) -> Result<KeptChange, AppError> {
+        self.snapshot(&before, RevisionAuthor::You, RevisionSource::Owner, None)
+            .await;
+        let kept = self
+            .revision_repo
+            .latest(&before.slug)
+            .await?
+            .ok_or_else(|| {
+                AppError::Validation("the version from before could not be kept".to_owned())
+            })?;
+        let mut metadata = words.metadata;
+        normalize_references(&mut metadata)?;
+        let rendered = self.renderer.render(&words.body_markdown, targets);
+        let doc = Document {
+            title: words.title,
+            summary: words.summary,
+            body_markdown: words.body_markdown,
+            body_html: rendered.html.clone(),
+            reading_min: rendered.reading_min,
+            cover_image: words.cover_image,
+            metadata,
+            updated_at: time::OffsetDateTime::now_utc(),
+            ..before
+        };
+        let (doc, _) = self.persist(doc, &rendered).await?;
+        Ok(KeptChange { doc, before: kept })
+    }
+
+    /// Stores `doc`, what it links to and shows, and its version in history. Returns it with the save time the database
+    /// gave it.
+    async fn persist(
+        &self,
+        doc: Document,
+        rendered: &Rendered,
+    ) -> Result<(Document, Option<Uuid>), AppError> {
         match &self.note {
             Some(source) => {
                 let note = source.for_document(&doc);
@@ -267,6 +351,8 @@ where
             }
             None => self.content_repo.upsert(&doc).await?,
         }
+        let slug = Slug::parse(&doc.slug)
+            .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
         // The row's own save time (the database stamps it), so the version handed back is the one
         // the next save is compared against.
         let doc = match self.content_repo.get_by_slug(&slug).await? {
@@ -289,16 +375,7 @@ where
         let revision = self
             .snapshot(&doc, self.author, self.source, self.run_id)
             .await;
-
-        if is_new {
-            self.repair_referrers(&doc, &targets).await;
-        }
-
-        Ok(SavedDocument {
-            doc,
-            went_live,
-            revision,
-        })
+        Ok((doc, revision))
     }
 
     /// Records `doc` in its history. A revision failing to write must not fail the save itself.
@@ -1001,6 +1078,10 @@ mod tests {
             _slug: &str,
             _snapshot: &RevisionSnapshot<'_>,
         ) -> Result<Option<Uuid>, AppError> {
+            Ok(None)
+        }
+
+        async fn latest(&self, _slug: &str) -> Result<Option<Uuid>, AppError> {
             Ok(None)
         }
 

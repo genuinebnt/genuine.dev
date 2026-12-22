@@ -48,8 +48,9 @@ use super::spec_agents::SpecAgents;
 use super::{
     blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
     ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
-    notifications_pack, operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack,
-    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack, reply_pack,
+    resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
+    views_pack,
 };
 use super::{interview_pack, memory_pack, run_notes, site_pack};
 use crate::error::AppError;
@@ -1123,6 +1124,7 @@ fn host_bindings(
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
+    docs.extend(replace_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let reviews =
         reviews_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1497,6 +1499,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.move_block",
                 "docs.outline",
                 "docs.passages",
+                "docs.propose_replace_everywhere",
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
@@ -1505,6 +1508,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.set_social",
                 "docs.set_status",
                 "docs.split_section",
+                "docs.start_draft",
                 "docs.wrap_in_directive",
                 "editor.audit_access",
                 "editor.describe_directive",
@@ -1557,7 +1561,9 @@ stop = ["budget", "owner_cancel"]
                 "settings.set_fonts",
                 "settings.set_layout",
                 "settings.set_navigation",
+                "settings.set_notice",
                 "settings.set_profile",
+                "settings.set_search",
                 "settings.set_theme",
                 "settings.set_topic",
                 "settings.set_writing_goal",
@@ -1601,7 +1607,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 99);
+        assert_eq!(registered(&admin).len(), 103);
         assert_eq!(
             registered(&guest),
             [
@@ -1724,7 +1730,9 @@ stop = ["budget", "owner_cancel"]
                 "settings.set_fonts",
                 "settings.set_layout",
                 "settings.set_navigation",
+                "settings.set_notice",
                 "settings.set_profile",
+                "settings.set_search",
                 "settings.set_theme",
                 "settings.set_topic",
                 "settings.set_writing_goal"

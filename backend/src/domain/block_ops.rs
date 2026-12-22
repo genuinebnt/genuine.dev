@@ -108,6 +108,39 @@ pub fn blocks(body: &str) -> Vec<Span> {
     found
 }
 
+/// Which paragraph of `body` holds `passage`, counted from 1 the way a reader would: headings, code, lists and other blocks
+/// do not count. The passage is what someone read on the page, so marks such as `*` and line breaks make no difference.
+pub fn paragraph_holding(body: &str, passage: &str) -> Option<usize> {
+    let letters = |text: &str| -> String { text.chars().filter(|c| c.is_alphanumeric()).collect() };
+    let wanted = letters(passage);
+    if wanted.is_empty() {
+        return None;
+    }
+    let mut paragraphs = 0;
+    for span in blocks(body) {
+        let text = &body[span.start..span.end];
+        let is_paragraph = is_paragraph(text);
+        paragraphs += usize::from(is_paragraph);
+        if letters(text).contains(&wanted) {
+            return is_paragraph.then_some(paragraphs);
+        }
+    }
+    None
+}
+
+fn is_paragraph(block: &str) -> bool {
+    let start = block.trim_start();
+    let listed = start
+        .trim_start_matches(|c: char| c.is_ascii_digit())
+        .starts_with(". ")
+        || ["- ", "* ", "+ "]
+            .iter()
+            .any(|mark| start.starts_with(mark));
+    !listed
+        && fence_opener(start).is_none()
+        && !start.starts_with(['#', '>', '|', '<', ':', '!', '$'])
+}
+
 fn fence_opener(trimmed: &str) -> Option<(char, usize)> {
     let marker = trimmed.chars().next().filter(|c| *c == '`' || *c == '~')?;
     let length = trimmed.chars().take_while(|c| *c == marker).count();
@@ -339,6 +372,16 @@ mod tests {
     fn apply(body: &str, edit: &Edit) -> String {
         assert_eq!(body.matches(&edit.quote).count(), 1, "the quote is unique");
         body.replacen(&edit.quote, &edit.replacement, 1)
+    }
+
+    #[test]
+    fn a_passage_is_found_in_its_paragraph_whatever_marks_it_carries() {
+        let body = "# Title\n\nFirst one.\n\n```rust\nlet x = 1;\n```\n\nThe **latency**\nnumber, by region.\n\n- 1. a list\n";
+        assert_eq!(paragraph_holding(body, "latency number"), Some(2));
+        assert_eq!(paragraph_holding(body, "First one."), Some(1));
+        assert_eq!(paragraph_holding(body, "let x = 1"), None);
+        assert_eq!(paragraph_holding(body, "gone from the draft"), None);
+        assert_eq!(paragraph_holding(body, ""), None);
     }
 
     fn texts(body: &str) -> Vec<&str> {

@@ -8,8 +8,10 @@ import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
 import { useLoadError } from "../../../hooks/useLoadError";
 import LoadError from "../LoadError";
+import FindReplacePanel from "./FindReplacePanel";
 import ImportCard from "./ImportCard";
 import ReviewLinksCard from "./ReviewLinksCard";
+import ReviewRequestsPanel from "./ReviewRequestsPanel";
 import SiteHealthCard from "./SiteHealthCard";
 import SocialCardPanel from "./SocialCardPanel";
 import WritingGoalsCard from "./WritingGoalsCard";
@@ -27,6 +29,10 @@ export default function AuthorTools() {
   const params = useSearchParams();
   const [docs, setDocs] = useState<AdminItem[] | null>(null);
   const [slug, setSlug] = useState<string | null>(params.get("doc"));
+
+  // The list of every request and the picked draft's own card show the same links: a change in one reads the other again.
+  const [reviewsHere, setReviewsHere] = useState(0);
+  const [reviewsThere, setReviewsThere] = useState(0);
 
   const loadDocs = useCallback(() => {
     adminList().then(
@@ -74,6 +80,10 @@ export default function AuthorTools() {
           </Link>
         </div>
 
+        <ReviewRequestsPanel
+          version={reviewsHere + reviewsThere}
+          onChanged={() => setReviewsHere((n) => n + 1)}
+        />
         {docs === null && loadError ? (
           <LoadError title="Your documents could not be loaded" reason={loadError} onRetry={loadDocs} />
         ) : (
@@ -90,12 +100,13 @@ export default function AuthorTools() {
         )}
 
         <div className="at-page">
-          <ReviewLinksCard slug={slug} />
+          <ReviewLinksCard key={reviewsHere} slug={slug} onChanged={() => setReviewsThere((n) => n + 1)} />
           <SiteHealthCard />
           <WritingGoalsCard />
           <SocialCardPanel item={picked} />
           <ImportCard onImported={loadDocs} />
         </div>
+        <FindReplacePanel />
       </div>
     </div>
   );

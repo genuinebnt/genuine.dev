@@ -118,7 +118,7 @@ export default function AnalyticsReaders() {
         {data && !data.has_views && <BeforeTraffic data={data} />}
         {data?.has_views && (
           <div className="k-ly-lay">
-            <aside className="k-ly-lp">
+            <aside className="k-ly-lp" data-panel="left">
               <section className="k-pn">
                 <h5 className="k-pnh">
                   <span>Range</span>
@@ -176,7 +176,7 @@ export default function AnalyticsReaders() {
               <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />
             </aside>
 
-            <div className="k-ly-cp">
+            <div className="k-ly-cp" data-panel-main>
               <ReaderKpis data={data} liveViews={live.viewsSince} rules={rules} />
               <section className="k-pn">
                 <h5 className="k-pnh">
@@ -214,7 +214,7 @@ export default function AnalyticsReaders() {
               <ReadingHours hours={data.hours} viewsSince={live.viewsSince} />
             </div>
 
-            <aside className="k-ly-rp">
+            <aside className="k-ly-rp" data-panel="right">
               <LiveReading live={live} />
               <Newsletter newsletter={data.newsletter} />
               <section className="k-pn">
@@ -598,7 +598,7 @@ function BeforeTraffic({ data }: { data: Readers }) {
     setCopied(true);
   }
   return (
-    <div className="k-ly-cp">
+    <div className="k-ly-cp" data-panel-main>
       <div className="ax-kpis" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         <div className="ax-kpi">
           <em>Visitors</em>

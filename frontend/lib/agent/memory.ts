@@ -97,6 +97,8 @@ const SETTING_TITLES: Record<string, string> = {
   "settings.set_topic": "a topic",
   "settings.set_writing_goal": "the writing goal",
   "settings.set_digest": "the newsletter digest",
+  "settings.set_notice": "the notice above every page",
+  "settings.set_search": "the readers' search rules",
 };
 
 /** What the server is about to write from the model's data, said as data: the owner sees the drawing itself after allowing it. */
@@ -260,6 +262,13 @@ export function describeCall(call: ToolCall): CallDescription {
       allow: "Set the redirect",
       refuse: "Leave it",
     };
+  }
+  if (call.tool === "docs.start_draft") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const tags = Array.isArray(args.tags) ? args.tags.filter((tag): tag is string => typeof tag === "string").join(", ") : "";
+    const parts = [text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, text("topic") && `Topic: ${text("topic")}`, tags && `Tags: ${tags}`, text("body") && `\n${text("body")}`];
+    return { title: `Start a ${{ wiki: "wiki page", til: "TIL" }[text("kind")] ?? "post"} as a draft`, detail: parts.filter(Boolean).join("\n") || undefined, allow: "Start the draft", refuse: "Leave it" };
   }
   if (call.tool === "docs.duplicate" || call.tool === "ideas.make_draft" || call.tool === "series.from_template") {
     const args = (call.args ?? {}) as Record<string, unknown>;

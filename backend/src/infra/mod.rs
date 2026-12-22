@@ -55,6 +55,7 @@ pub mod links;
 pub mod live_changes;
 pub mod login_guard;
 pub mod mailer;
+pub mod missing_pages;
 pub mod newsletter;
 pub mod notifications;
 pub mod outbox;
