@@ -13,40 +13,29 @@
 <style>body{margin:0;background:#0d1015}</style>
 </helmet>
 <div class="{{rootCls}}">
-<dc-import name="Header" area="editor" tab="Posts" here="Writing a lock-free queue" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<dc-import name="Header" area="editor" tab="Posts" here="Writing a lock-free queue" theme="{{theme}}" hint-size="100%,59px"></dc-import>
 
-<!-- the editor strip: open documents as tabs, layout toggles on the right -->
-<div class="vtabs">
+<!-- one row: open documents by title, then saved, the view and panel switches, and what to do next (EditorRoom, section 1) -->
+<div class="vtabs" style="height: 46px">
   <div class="scroll">
-    <a class="vtab on" href="#" style="--c: var(--acc)"><span class="k"></span>lock-free-queue<span class="dirty" title="Unsaved changes"></span></a>
-    <a class="vtab" href="#" style="--c: var(--vio)"><span class="k"></span>raft-leader-election<span class="x">×</span></a>
-    <a class="vtab" href="#" style="--c: var(--grn)"><span class="k"></span>wiki/atomics<span class="x">×</span></a>
-    <a class="vtab" href="#" style="--c: var(--dim)"><span class="k"></span>pages/now<span class="x">×</span></a>
+    <a class="vtab on" href="#" style="--c: var(--acc)"><span class="k"></span>Writing a lock-free queue<span class="cap">draft</span><span class="dirty" title="Unsaved changes"></span></a>
+    <a class="vtab" href="#" style="--c: var(--vio)"><span class="k"></span>Raft leader election<span class="x">×</span></a>
+    <a class="vtab" href="#" style="--c: var(--grn)"><span class="k"></span>Atomics<span class="x">×</span></a>
+    <a class="vtab" href="#" style="--c: var(--dim)"><span class="k"></span>Now<span class="x">×</span></a>
     <button class="vtab add" type="button" aria-label="New document">+</button>
   </div>
   <div class="lay">
+    <span style="display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; font: 500 12px var(--mono); color: var(--grn); white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--grn)"></span>Saved 4 s ago</span>
+    <i></i>
     <div class="seg mono" role="group" aria-label="View" style="padding: 2px"><button type="button" class="{{visCls}}" onClick="{{toVis}}" style="height: 26px">Visual</button><button type="button" class="{{srcCls}}" onClick="{{toSrc}}" style="height: 26px">Markdown</button></div>
     <i></i>
     <button type="button" class="{{lBtn}}" onClick="{{toggleL}}" title="Toggle left panel ⌘\" aria-label="Toggle left panel" aria-pressed="{{lOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button>
     <button type="button" class="{{rBtn}}" onClick="{{toggleR}}" title="Toggle right panel ⌥⌘\" aria-label="Toggle right panel" aria-pressed="{{rOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button>
-    <button type="button" class="{{zBtn}}" onClick="{{toggleZ}}" title="Zen: hide both panels ⌘." aria-label="Zen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0"></path></svg></button>
-  </div>
-</div>
-
-<!-- document bar -->
-<div class="subbar" style="height: 46px">
-  <span class="crumb"><a href="Library.dc.html">Library</a><span>/</span><span>Posts</span><span>/</span><span>Drafts</span></span>
-  <span class="vr"></span>
-  <span class="wtitle">Writing a lock-free queue from scratch</span>
-  <span class="pill c st-draft">DRAFT</span>
-  <div class="sbr">
-    <span style="display: inline-flex; align-items: center; gap: 7px; color: var(--grn)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--grn)"></span>Saved 4 s ago</span>
-    <span class="vr"></span>
-    <span class="av sm" title="This laptop">mb</span><span class="av sm" style="border-color: var(--vio); color: var(--vio); margin-left: -14px" title="Phone, editing too">ph</span>
-    <button class="btn xs" type="button">Duplicate</button>
-    <a class="btn xs" href="Post.dc.html">Preview <span class="kb">⌘P</span></a>
-    <button class="btn xs" type="button">Schedule</button>
-    <button class="btn go xs" type="button" style="height: 30px">Publish…</button>
+    <button type="button" onClick="{{toggleZ}}" title="Zen: only the page ⌘." aria-label="Zen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0"></path></svg></button>
+    <i></i>
+    <a class="btn xs" href="Post.dc.html" style="height: 30px">Preview <span class="kb">⌘P</span></a>
+    <button class="btn go xs" type="button" style="width: auto; height: 30px; margin-left: 4px">Publish…</button>
+    <button type="button" title="Start a post, Duplicate, Schedule, Unpublish, Discard changes" aria-label="More for this document">⋯</button>
   </div>
 </div>
 
@@ -316,7 +305,7 @@ class Component extends DCLogic {
       visCls: s.view === 'vis' ? 'on' : '', srcCls: s.view === 'src' ? 'on' : '',
       toVis: () => this.setState({ view: 'vis' }), toSrc: () => this.setState({ view: 'src' }),
       lOpen: s.l, rOpen: s.r,
-      lBtn: s.l ? 'on' : '', rBtn: s.r ? 'on' : '', zBtn: !s.l && !s.r ? 'on' : '',
+      lBtn: s.l ? 'on' : '', rBtn: s.r ? 'on' : '',
       lCls: 'pane l' + (s.l ? '' : ' gone'), rCls: 'pane r' + (s.r ? '' : ' gone'),
       vsStyle: '--lw:' + (s.l ? '272px' : '0px') + ';--rw:' + (s.r ? '330px' : '0px'),
       toggleL: () => this.setState({ l: !s.l }), toggleR: () => this.setState({ r: !s.r }),

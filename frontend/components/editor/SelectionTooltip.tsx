@@ -25,16 +25,23 @@ import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
 
+type Run = (change: (chain: ChainedCommands) => ChainedCommands) => () => void;
+const runOn = (editor: Editor): Run => (change) => () => void change(editor.chain().focus()).run();
+
+const emphasis = (editor: Editor): SelectionMenuAction[] => [
+  { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: runOn(editor)((chain) => chain.toggleBold()) },
+  { id: "italic", label: "Italic", glyph: "I", on: editor.isActive("italic"), onSelect: runOn(editor)((chain) => chain.toggleItalic()) },
+];
+
 /** The bar with the assistant off (W5): what formatting a selection needs, in the same menu. */
 function FormatMenu({ editor }: { editor: Editor }) {
-  const run = (change: (chain: ChainedCommands) => ChainedCommands) => () => void change(editor.chain().focus()).run();
+  const run = runOn(editor);
   return (
     <SelectionMenu
       ariaLabel="Format the selection"
       side="above"
       actions={[
-        { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: run((chain) => chain.toggleBold()) },
-        { id: "italic", label: "Italic", glyph: "I", on: editor.isActive("italic"), onSelect: run((chain) => chain.toggleItalic()) },
+        ...emphasis(editor),
         { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
       ]}
       extras={[
@@ -183,6 +190,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const kind: SelectionKind = selection.kind;
   const range = { from: selection.from, to: selection.to };
   const target = { mode: "replace" as const, ...range };
+  const zenText = session.layout.zen !== null && kind === "text";
   const edit = (spec: { kind: string; instruction: string }) => void requestEdit(session, spec, range.from, range.to).catch(session.aiFailed);
   const ask = () => {
     if (!question.trim()) return;
@@ -245,6 +253,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const actions: SelectionMenuAction[] = [
     { id: "ask", label: "Ask", glyph: "✦", on: mode === "ask", onSelect: () => setMode("ask") },
     { id: "link", label: "Link", glyph: "#", onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+    // Zen has no formatting strip, so the bar carries it.
+    ...(zenText ? emphasis(editor) : []),
   ];
   const extras: SelectionMenuExtra[] =
     kind === "code"
@@ -258,6 +268,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ...commonExtras,
         ]
       : [
+          ...(zenText ? [{ id: "code", label: "Inline code", onSelect: runOn(editor)((chain) => chain.toggleCode()) }] : []),
           ...AI_ACTIONS.map((action) => ({ id: action, label: action, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
           ...commonExtras,
           submenuExtra("make", "Make block"),

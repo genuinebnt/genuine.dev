@@ -236,6 +236,9 @@ html.focus-mode .hd-prog { opacity: 0; }
   small { font: 500 10px var(--mono); color: var(--dim); text-align: right; }
 }
 
+// The editor's own row stands where tier two would (EditorRoom board).
+@media (min-width: #{$phone-max + 1px}) { :root:has(.hdr.one-tier) { --nav-h: calc(59px + var(--safe-top)); } }
+
 // ── tier two ────────────────────────────────────────────────────────────────
 .hd-t2 {
   height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 20px; overflow: hidden;
@@ -559,6 +562,7 @@ html[data-motion="reduce"] .ft-ring.ft-run::after { animation: none; }
 @media #{$landscape-phone} {
   :root { --nav-h: calc(36px + var(--safe-top)); --dock-h: 0px; }
   :root:has(.hdr:not(.reading)) { --nav-h: calc(69px + var(--safe-top)); }
+  :root:has(.hdr.one-tier) { --nav-h: calc(36px + var(--safe-top)); }
   .hdr { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
   .hd-t1 { height: 35px; gap: 10px; padding-inline: 14px; }
   .hd-t2 { height: 32px; padding-inline: 14px; }

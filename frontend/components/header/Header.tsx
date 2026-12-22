@@ -285,12 +285,14 @@ export default function Header() {
   // A phone reads a page without the areas in the way: the reading bar replaces tier one, and the
   // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.
   const reading = readable !== null;
-  useChromeAway(!isEditorPath(pathname));
-  const showDock = !reading && !isEditorPath(pathname);
+  // While a document is open its own row takes tier two's place (EditorRoom board).
+  const inEditor = isEditorPath(pathname);
+  useChromeAway(!inEditor);
+  const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
-  const phoneTabs = !reading && area !== "home" && tabs.length > 1;
-  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs"].filter(Boolean).join(" ");
+  const phoneTabs = !reading && !inEditor && area !== "home" && tabs.length > 1;
+  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", inEditor && "one-tier"].filter(Boolean).join(" ");
 
   const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
@@ -444,46 +446,48 @@ export default function Header() {
 
         {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
 
-        <div className={`hd-t2${area === "library" ? " lib" : ""}`}>
-          {area === "library" ? (
-            <LibraryBar tabs={tabs} current={current} />
-          ) : (
-            <>
-              <nav className="hd-crumb" aria-label="Breadcrumb">
-                {crumbSteps(
-                  area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
-                  place?.trail ?? [],
-                  place?.here ?? current?.label ?? "Overview",
-                ).map((step, i) => (
-                  <Fragment key={i}>
-                    {i > 0 && <i>/</i>}
-                    {step.href === null ? <b aria-current="page">{step.label}</b> : step.href ? <Link href={step.href}>{step.label}</Link> : <span>{step.label}</span>}
-                  </Fragment>
-                ))}
-              </nav>
-              <div className="hd-tabs pd-host" ref={subTabs} style={{ "--c": areaColor(area) } as CSSProperties}>
-                {tabs.map((tab) => {
-                  const on = tab === current;
-                  return (
-                    <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
-                      {tab.label}
-                      {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-              <span className="hd-sp" />
-              <div className="hd-chips">
-                {chips.map((chip) => (
-                  <span key={chip.label} className="hd-chip" style={{ "--c": chip.color } as CSSProperties}>
-                    <span className="hd-dot" />
-                    {chip.label} <b>{chip.value}</b>
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        {!inEditor && (
+          <div className={`hd-t2${area === "library" ? " lib" : ""}`}>
+            {area === "library" ? (
+              <LibraryBar tabs={tabs} current={current} />
+            ) : (
+              <>
+                <nav className="hd-crumb" aria-label="Breadcrumb">
+                  {crumbSteps(
+                    area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
+                    place?.trail ?? [],
+                    place?.here ?? current?.label ?? "Overview",
+                  ).map((step, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <i>/</i>}
+                      {step.href === null ? <b aria-current="page">{step.label}</b> : step.href ? <Link href={step.href}>{step.label}</Link> : <span>{step.label}</span>}
+                    </Fragment>
+                  ))}
+                </nav>
+                <div className="hd-tabs pd-host" ref={subTabs} style={{ "--c": areaColor(area) } as CSSProperties}>
+                  {tabs.map((tab) => {
+                    const on = tab === current;
+                    return (
+                      <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
+                        {tab.label}
+                        {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
+                      </Link>
+                    );
+                  })}
+                </div>
+                <span className="hd-sp" />
+                <div className="hd-chips">
+                  {chips.map((chip) => (
+                    <span key={chip.label} className="hd-chip" style={{ "--c": chip.color } as CSSProperties}>
+                      <span className="hd-dot" />
+                      {chip.label} <b>{chip.value}</b>
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </header>
       {showDock && <Dock areas={pills} current={area} admin={admin} />}
     </>

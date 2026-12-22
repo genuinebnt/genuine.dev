@@ -3,8 +3,8 @@
  *
  * One reducer owns it so every way of changing the layout (the strip's toggles, the activity
  * bar, keyboard shortcuts, the ⌘K palette) agrees on the rules: picking the open panel's
- * activity again closes it, picking another switches to it, and zen is simply both panels
- * closed, so leaving zen restores both.
+ * activity again closes it, picking another switches to it, and zen puts every bar and panel
+ * away until it ends, when the panels come back as they were.
  */
 
 export type EditorView = "visual" | "markdown";
@@ -23,6 +23,8 @@ export type Layout = {
   right: RightTab;
   /** The movable views that sit on the side they don't start on. */
   moved: MovableView[];
+  /** Set while only the page shows: which panels were open before, for when zen ends. */
+  zen: { leftOpen: boolean; rightOpen: boolean } | null;
 };
 
 export type LayoutAction =
@@ -45,6 +47,7 @@ export const DEFAULT_LAYOUT: Layout = {
   rightOpen: true,
   right: "document",
   moved: [],
+  zen: null,
 };
 
 const MOVABLE_VIEWS: readonly MovableView[] = ["outline", "checks", "ai"];
@@ -75,11 +78,20 @@ export function isMovable(view: string): view is MovableView {
   return (MOVABLE_VIEWS as readonly string[]).includes(view);
 }
 
-export function isZen(layout: Layout): boolean {
-  return !layout.leftOpen && !layout.rightOpen;
+/** The layout with zen ended. */
+function awake(layout: Layout): Layout {
+  return layout.zen ? { ...layout, ...layout.zen, zen: null } : layout;
 }
 
-export function layoutReducer(layout: Layout, action: LayoutAction): Layout {
+/** Actions that show a panel, and so end zen first. */
+const SHOWS_A_PANEL: ReadonlySet<LayoutAction["type"]> = new Set(["openLeft", "openRight", "moveView"]);
+
+export function layoutReducer(current: Layout, action: LayoutAction): Layout {
+  if (current.zen && (action.type === "toggleLeft" || action.type === "toggleRight")) {
+    // From zen both panels look closed, so either key means "show me this one".
+    return { ...awake(current), ...(action.type === "toggleLeft" ? { leftOpen: true } : { rightOpen: true }) };
+  }
+  const layout = SHOWS_A_PANEL.has(action.type) ? awake(current) : current;
   switch (action.type) {
     case "setView":
       return { ...layout, view: action.view };
@@ -89,10 +101,8 @@ export function layoutReducer(layout: Layout, action: LayoutAction): Layout {
       return { ...layout, leftOpen: !layout.leftOpen };
     case "toggleRight":
       return { ...layout, rightOpen: !layout.rightOpen };
-    case "toggleZen": {
-      const open = isZen(layout);
-      return { ...layout, leftOpen: open, rightOpen: open };
-    }
+    case "toggleZen":
+      return layout.zen ? awake(layout) : { ...layout, zen: { leftOpen: layout.leftOpen, rightOpen: layout.rightOpen }, leftOpen: false, rightOpen: false };
     case "closePanels":
       return { ...layout, leftOpen: false, rightOpen: false };
     case "activity":
@@ -141,7 +151,14 @@ export function parseLayout(raw: string | null): Layout {
     rightOpen: typeof stored.rightOpen === "boolean" ? stored.rightOpen : DEFAULT_LAYOUT.rightOpen,
     right,
     moved,
+    zen: parseZen(stored.zen),
   };
+}
+
+function parseZen(stored: unknown): Layout["zen"] {
+  if (!stored || typeof stored !== "object") return null;
+  const { leftOpen, rightOpen } = stored as Record<string, unknown>;
+  return typeof leftOpen === "boolean" && typeof rightOpen === "boolean" ? { leftOpen, rightOpen } : null;
 }
 
 export const LAYOUT_STORAGE_KEY = "editor-layout";
@@ -152,7 +169,7 @@ export const NARROW_LAYOUT_QUERY = "(max-width: 1200px)";
 /** The layout a session opens with: the stored one, except that on a narrow screen, where an
  *  open panel covers the canvas, both panels start closed so the document is what you see first. */
 export function openingLayout(stored: Layout, narrow: boolean): Layout {
-  return narrow ? { ...stored, leftOpen: false, rightOpen: false } : stored;
+  return narrow ? { ...stored, leftOpen: false, rightOpen: false, zen: stored.zen && { leftOpen: false, rightOpen: false } } : stored;
 }
 
 /** Matches the stylesheet's phone breakpoint for the editor (`_editor.scss`): its own top bar, a toolbar above the keyboard, and the side panel as a sheet. */
