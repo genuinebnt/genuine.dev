@@ -59,14 +59,6 @@
       "content": true
     },
     {
-      "name": "codebase",
-      "aliases": [],
-      "children": [
-        "step"
-      ],
-      "content": true
-    },
-    {
       "name": "trace",
       "aliases": [],
       "children": [],

@@ -353,37 +353,6 @@
       "whenToUse": "A formula that deserves its own line."
     },
     {
-      "a11y": "Every file needs a filename; a step's text says what its lines do.",
-      "aiActions": [
-        "improve_inside",
-        "add_part:step",
-        "reorder_parts",
-        "turn_into",
-        "fix_args",
-        "explain"
-      ],
-      "aliases": [],
-      "animates": false,
-      "args": [
-        {
-          "kind": "quoted",
-          "name": "title",
-          "required": false
-        }
-      ],
-      "children": [
-        "step"
-      ],
-      "content": true,
-      "example": ":::codebase \"A queue\"\n```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n```rust filename=\"src/queue.rs\"\npub struct Queue;\n```\n:::step src/main.rs 1\nThe queue lives in its own file.\n:::\n:::",
-      "fallback": "body",
-      "name": "codebase",
-      "since": 1,
-      "summary": "A small program as files in tabs, with an optional walkthrough.",
-      "syntax": "`:::codebase \"Title\" [repo=owner/name] [path=folder]` containing one code fence per file, each with `filename=\"path\"` (and `run=\"true\"` on the entry), then optional `:::step <file> <lines>` children whose text narrates those lines.",
-      "whenToUse": "Code that only makes sense across several files. One file is a plain code fence."
-    },
-    {
       "a11y": "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
       "aiActions": [
         "turn_into",
