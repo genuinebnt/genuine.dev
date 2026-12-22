@@ -1,9 +1,11 @@
 "use client";
 
+import type { Transaction } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
-import { createRewrite } from "./extensions/aiSuggestion";
+import { postBrief } from "../../lib/editor/postBrief";
+import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording", flow: "Where this reader gets lost" };
@@ -15,6 +17,8 @@ export const READERS: Record<ReviewReader, { chip: string; label: string; clean:
   beginner: { chip: "Newcomer reads", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
   scraper: { chip: "AI reader reads", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
 };
+/** The step that reads every section together. It is no heading of the draft, so its findings are looked for from the start. */
+const WHOLE_POST = "The whole post, for places that disagree";
 const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string }> = {
   error: { label: "error", tone: "var(--bad)" },
   warn: { label: "not sure", tone: "var(--warn)" },
@@ -22,10 +26,10 @@ const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string 
 };
 
 /**
- * Reviews the whole draft section by section and lists what it finds, each as the exact words and
- * what to put there instead (board section 37). Nothing is written into the draft until Accept.
+ * Reviews the draft section by section, then as a whole for places that disagree, and lists what it finds, each as the exact words and
+ * what to put there instead (board section 37). Nothing is written into the draft until Accept. With `reader` it reads as that reader
+ * and reports only where they get lost.
  */
-/** Reviews the draft section by section; with `reader` it reads as that reader and reports only where they get lost. */
 export function ReviewCard({ session, onClose, reader }: { session: EditorSession; onClose: () => void; reader?: ReviewReader }) {
   const { editor } = session;
   const [run, setRun] = useState<ReviewRun | null>(null);
@@ -46,9 +50,23 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     };
   }, [editor]);
 
+  // Taking a finding's card in the text is taking the finding.
+  useEffect(() => {
+    if (!editor) return;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      const taken = acceptedBy(transaction);
+      const id = taken === undefined ? undefined : [...cards.current].find(([, card]) => card === taken)?.[0];
+      if (id !== undefined) setRun((current) => (current ? { ...current, items: current.items.map((item) => (item.id === id ? { ...item, state: "accepted" } : item)) } : current));
+    };
+    editor.on("transaction", onTransaction);
+    return () => {
+      editor.off("transaction", onTransaction);
+    };
+  }, [editor]);
+
   const ask = (outline: string) => async (section: ReviewSection) => {
     try {
-      return (await adminReviewSection({ title: session.fields.title, outline, section: section.markdown, reader })).findings;
+      return (await adminReviewSection({ meta: postBrief(session.fields), outline, section: section.markdown, reader, across: section.across ?? false }, abort.current?.signal)).findings;
     } catch (error) {
       if (!reported.current) {
         reported.current = true;
@@ -72,9 +90,12 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     let cancelled = false;
     (async () => {
       try {
-        const split = await adminReviewSections(session.markdown());
+        const draft = session.markdown();
+        const split = await adminReviewSections(draft);
         // A reader reports how it reads; the renderer's own complaints belong to the editor's review.
-        const loaded = reader ? { ...split, sections: split.sections.map((section) => ({ ...section, checks: [] })) } : split;
+        const sections = reader ? split.sections.map((section) => ({ ...section, checks: [] })) : split.sections;
+        // One section at a time cannot show that two of them disagree, so the editor's review reads the whole once more for that.
+        const loaded = { ...split, sections: !reader && sections.length > 1 ? [...sections, { heading: WHOLE_POST, markdown: draft, checks: [], across: true }] : sections };
         if (cancelled) return;
         setData(loaded);
         await read(loaded);
@@ -222,7 +243,7 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
             )}
             {failed.length > 0 && (
               <button type="button" onClick={readAgain}>
-                Read {failed.length === 1 ? `§ ${failed[0] + 1}` : `${failed.length} sections`} again
+                Read {failed.length > 1 ? `${failed.length} parts` : sections[failed[0]].heading === WHOLE_POST ? "the whole post" : `§ ${failed[0] + 1}`} again
               </button>
             )}
             <button type="button" onClick={onClose}>
@@ -247,7 +268,7 @@ function Row({ item, placed, onAccept, onShow, onDismiss }: { item: ReviewItem; 
         </span>
         <span>{finding.kind}</span>
         <span className="sp" />
-        <span>{item.source === "renderer" ? "renderer" : `§ ${item.section}`}</span>
+        <span>{item.source === "renderer" ? "renderer" : item.heading === WHOLE_POST ? "whole post" : `§ ${item.section}`}</span>
       </div>
       <div className="ch">
         <del>{finding.quote}</del>

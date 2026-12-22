@@ -214,6 +214,13 @@
   b { font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
 }
 
+/* Every match of the open Find panel; the current one is solid. */
+.ed-ws .ed-match {
+  background: color-mix(in oklab, var(--acc) 22%, transparent);
+  border-radius: 3px;
+  &.on { background: var(--acc); color: var(--on-acc); }
+}
+
 /* Writing style: a violet dotted underline, so it reads apart from grammar's wavy one. */
 .ed-ws .style-issue {
   text-decoration: underline dotted var(--vio) 2px;

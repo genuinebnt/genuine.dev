@@ -9,6 +9,7 @@ import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compo
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 
@@ -133,7 +134,6 @@ export function useComposer(deps: {
       const asked: Asked = { target, held, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
-      const current = fields();
       try {
         const request = {
           instruction: asked.instruction,
@@ -141,13 +141,7 @@ export function useComposer(deps: {
           before,
           after,
           document: markdown(),
-          meta: {
-            title: current.title,
-            summary: current.summary,
-            tags: current.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
-            kind: current.kind,
-            series: current.seriesName,
-          },
+          meta: postBrief(fields()),
         };
         // Arguments as data first; when the renderer never accepts them, the free-form route (with its own linter loop) still answers.
         const structured = options.block

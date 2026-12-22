@@ -4,7 +4,8 @@ import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { EditorInsights } from "./EditorInsights";
-import { toFix, type Check } from "../../lib/editor/checks";
+import type { Check } from "../../lib/editor/checks";
+import { readinessOf } from "../../lib/editor/readiness";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
@@ -69,20 +70,13 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
   const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
   const modelSentences = MODEL_FIXED_KINDS.reduce((sum, kind) => sum + (styleCounts?.[kind] ?? 0), 0);
   const voiceSample = activeVoiceSample();
-  const blocking = toFix(checks);
+  const { label, tone, blockers, advice, notes } = readinessOf(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const leftForYou = checks.filter((check) => check.area === "directives" && check.action?.run.kind !== "mendDirective").length;
-  const notes = checks.length - blocking;
   // Each problem takes a share off a full bar; a clean document is the whole bar, in green.
-  const ready = Math.max(8, 100 - blocking * 14 - notes * 4);
-  const tone = blocking ? "var(--warn)" : "var(--grn)";
+  const ready = Math.max(8, 100 - (blockers + advice) * 14 - notes * 4);
   // Until the first render settles the directive and link checks haven't run; "all clear" would be a guess.
-  const summary =
-    rendered === null
-      ? "checking…"
-      : checks.length === 0
-      ? "all clear"
-      : [blocking && `${blocking} to fix`, notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const summary = rendered === null ? "checking…" : label;
 
   return (
     <div style={{ display: "grid", gap: 8 }}>

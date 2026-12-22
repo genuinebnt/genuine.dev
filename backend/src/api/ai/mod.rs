@@ -15,6 +15,7 @@ mod edit_fields;
 mod extra_models;
 mod images;
 mod outcomes;
+mod post_brief;
 mod reply;
 mod review;
 mod settings;
