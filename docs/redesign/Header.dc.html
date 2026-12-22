@@ -14,7 +14,7 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="{{rootCls}}" style="min-height: 0">
-<sc-if value="{{pinned}}" hint-placeholder-val="{{ true }}"><div style="height: 103px" aria-hidden="true"></div></sc-if>
+<sc-if value="{{pinned}}" hint-placeholder-val="{{ true }}"><div style="{{spacer}}" aria-hidden="true"></div></sc-if>
 <sc-if value="{{pinned}}" hint-placeholder-val="{{ true }}"><a class="skip" href="#" onClick="{{skip}}">Skip to content</a></sc-if>
 <header class="hdr" style="{{hdrStyle}}">
   <sc-if value="{{hasProg}}" hint-placeholder-val="{{ false }}"><span class="hd-prog" style="{{progStyle}}"></span></sc-if>
@@ -84,6 +84,7 @@
       </sc-if>
     </div>
   </div>
+  <sc-if value="{{tierTwo}}" hint-placeholder-val="{{ true }}">
   <div class="hd-t2">
     <div class="hd-crumb"><span>{{crumbArea}}</span><i>/</i><b>{{crumbHere}}</b></div>
     <div class="hd-tabs" style="{{tabStyle}}">
@@ -98,6 +99,7 @@
       </sc-for>
     </div>
   </div>
+  </sc-if>
 </header>
 </div>
 </x-dc>
@@ -238,6 +240,8 @@ class Component extends DCLogic {
       signed: !admin && this.props.signedin !== false, notSigned: !(!admin && this.props.signedin !== false),
       // fixed, not sticky: sticky only holds inside its parent, and the parent here is this board's own wrapper
       pinned: !this.props.embed,
+      // While a document is open the editor's own row takes tier two's place (EditorRoom board).
+      tierTwo: area !== 'editor', spacer: 'height: ' + (area === 'editor' ? 59 : 103) + 'px',
       hdrStyle: this.props.embed ? 'position: relative' : 'position: fixed; top: 0; left: 0; right: 0',
       brand: admin ? 'admin' : '',
       listAreas, placeAreas, hasPlaces: placeAreas.length > 0,

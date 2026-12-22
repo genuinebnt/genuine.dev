@@ -342,7 +342,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 // Panel toggles: an icon whose filled half shows whether the panel is open.
 .k-lay {
   display: flex; align-items: center; gap: 2px;
-  button {
+  // A worded button beside the icons keeps its own look.
+  button:where(:not(.k-btn)) {
     width: 30px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none;
     color: var(--dim); cursor: pointer; transition: color 0.15s, background 0.15s;
     &:hover { color: var(--fg); background: var(--raise); }
