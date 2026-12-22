@@ -499,7 +499,7 @@
   .ed-tbl-on :is(th, td):not(:last-child) { box-shadow: inset -1px 0 var(--line2); }
   .tableWrapper td code { white-space: normal; }
   .tableWrapper [data-side="center"] { text-align: center; }
-  .tableWrapper [data-side="right"] { text-align: right; }
+  .tableWrapper [data-side="right"] { text-align: right; } // physical: `---:` in Markdown is the right-hand side
 }
 .ed-ws .ProseMirror-dropcursor {
   height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
@@ -802,6 +802,7 @@
 @media (pointer: coarse) { .ed-insert .ins button, .ed-insert .q button { min-height: 44px; } }
 .ed-pop.ed-link { padding: 10px; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; > .k-inp { flex: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
+.ed-link-as { display: flex; align-items: center; gap: 8px; padding-inline: 4px; font: 500 11.5px var(--mono); color: var(--dim); > span { margin-inline-end: auto; } }
 // The box of a formula: its TeX, how it will look, and Done.
 .ed-pop.ed-texbox {
   padding: 13px; display: grid; gap: 11px; inline-size: min(360px, calc(100vw - 24px));

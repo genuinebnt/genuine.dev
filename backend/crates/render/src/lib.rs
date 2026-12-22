@@ -25,6 +25,7 @@ pub mod project;
 pub mod proposal;
 pub mod prose_only;
 pub mod svg;
+mod tabs;
 mod tag;
 mod types;
 pub mod uploads;

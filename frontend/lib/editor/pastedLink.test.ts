@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formsFor, linkBlock } from "./pastedLink";
+import { formLabel, formsFor, linkCard } from "./pastedLink";
 
 describe("formsFor", () => {
   it("offers a block only where the address is the whole line", () => {
@@ -7,22 +7,23 @@ describe("formsFor", () => {
     expect(formsFor("https://youtu.be/dQw4w9WgXcQ", false)).toEqual(["title", "keep"]);
   });
 
-  it("puts the video first for a video, not for a channel", () => {
-    expect(formsFor("https://youtu.be/dQw4w9WgXcQ", true)[0]).toBe("video");
-    expect(formsFor("https://www.youtube.com/@channel", true)).not.toContain("video");
+  it("puts the card first for a video and calls it one, not for a channel", () => {
+    const [first] = formsFor("https://youtu.be/dQw4w9WgXcQ", true);
+    expect(formLabel(first, "https://youtu.be/dQw4w9WgXcQ")).toBe("Video");
+    expect(formsFor("https://www.youtube.com/@channel", true).map((form) => formLabel(form, "https://www.youtube.com/@channel"))).not.toContain("Video");
   });
 });
 
-describe("linkBlock", () => {
+describe("linkCard", () => {
   it("keeps another site's words from ending the block or its title", () => {
-    expect(linkBlock("card", "https://a.example/x", { title: 'The "real"\n title', author: "", note: ":::\nHello" })).toBe(`:::link-card "https://a.example/x" "The 'real' title"\nHello\n:::`);
+    expect(linkCard("https://a.example/x", { title: 'The "real"\n title', author: "", note: ":::\nHello" })).toBe(`:::link-card "https://a.example/x" "The 'real' title"\nHello\n:::`);
   });
 
   it("names a page that did not answer by its address", () => {
-    expect(linkBlock("card", "https://www.a.example/x/", null)).toBe(`:::link-card "https://www.a.example/x/" "a.example/x"\n:::`);
+    expect(linkCard("https://www.a.example/x/", null)).toBe(`:::link-card "https://www.a.example/x/" "a.example/x"\n:::`);
   });
 
-  it("writes a video at its plain address, credited to its channel", () => {
-    expect(linkBlock("video", "https://youtu.be/dQw4w9WgXcQ?si=track", { title: "Splits", author: "A channel", note: "" })).toBe(`:::video "https://www.youtube.com/watch?v=dQw4w9WgXcQ" "Splits"\nA channel\n:::`);
+  it("writes a video at its plain address and moment, credited to its channel", () => {
+    expect(linkCard("https://youtu.be/dQw4w9WgXcQ?si=track&t=90", { title: "Splits", author: "A channel", note: "" })).toBe(`:::link-card "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90" "Splits"\nA channel\n:::`);
   });
 });

@@ -1,6 +1,8 @@
+import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { formulasIn, inOpenFormula, writtenFormula, type FindFormulas } from "./formulas";
+import { formulasIn, inOpenFormula, onItsOwnLine, writtenFormula, type FindFormulas } from "./formulas";
 import { p, testDoc, text } from "./testing";
+import { formulaInWords } from "./turnTargets";
 
 /** Stands in for the renderer, whose own rule is tested in `formula.rs`. */
 const find: FindFormulas = (value) => [...value.matchAll(/(\$\$?)((?:\\.|[^$\\`])+)\1/g)].map((match) => [match.index, match.index + match[0].length]);
@@ -27,6 +29,23 @@ describe("writtenFormula", () => {
   it("refuses what no formula can hold", () => {
     expect(writtenFormula("a`b", false, find)).toBeNull();
     expect(writtenFormula("a\\", false, find)).toBeNull();
+  });
+});
+
+describe("onItsOwnLine", () => {
+  const alone = (doc: ReturnType<typeof testDoc>) => onItsOwnLine(EditorState.create({ doc }).tr, formulasIn(doc, find)[0]);
+
+  it("splits the sentence around the formula, which can go back into one", () => {
+    const moved = alone(testDoc([p(text("Reads "), text("$n + 1$ pages."))]));
+    const [before, formula, after] = moved!.doc.content.content;
+    expect([before.textContent, formula.attrs.source, after.textContent]).toEqual(["Reads", ":::math\nn + 1\n:::", "pages."]);
+    expect(moved!.selection.from).toBe(before.nodeSize);
+    expect(formulaInWords(formula, find)).toBe("$n + 1$");
+  });
+
+  it("leaves no empty line behind, and a list item as it is", () => {
+    expect(alone(testDoc([p(text("$n$"))]))!.doc.childCount).toBe(1);
+    expect(alone(testDoc([{ type: "bulletList", content: [{ type: "listItem", content: [p(text("$n$"))] }] }]))).toBeNull();
   });
 });
 

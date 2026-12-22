@@ -283,6 +283,12 @@ impl Writer<'_> {
                 return self.formula(element);
             }
             "div" if is("tabs-wrap") => return self.tabs(element),
+            "div" if is("tab-h") => {
+                self.out.push_str("<p class=\"tab-h\">");
+                self.children(element);
+                self.out.push_str("</p>");
+                return;
+            }
             "div" if is("callout") => return self.callout(element),
             "div" if is("aside") => return self.aside(element),
             "div" if is("now-prog-item") => return self.progress(element),
@@ -916,13 +922,17 @@ impl Writer<'_> {
 
     fn tabs(&mut self, element: ElementRef<'_>) {
         self.boxed += 1;
-        for panel in by_class(element, "tab-panel") {
-            let label = panel.value().attr("aria-label").unwrap_or_default();
-            let _ = write!(
-                self.out,
-                "<div class=\"tab\"><p class=\"tab-h\">{}</p>",
-                escape_text(label)
-            );
+        // Side by side, a tab shows its own label: a line of its own, or the name of its code.
+        let labelled = has_class(element, "abreast");
+        for panel in element
+            .child_elements()
+            .filter(|child| has_class(*child, "tab-panel"))
+        {
+            self.out.push_str("<div class=\"tab\">");
+            if !labelled {
+                let label = panel.value().attr("aria-label").unwrap_or_default();
+                let _ = write!(self.out, "<p class=\"tab-h\">{}</p>", escape_text(label));
+            }
             self.children(panel);
             self.out.push_str("</div>");
         }

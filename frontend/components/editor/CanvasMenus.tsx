@@ -2,14 +2,16 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import type { Editor, Range } from "@tiptap/core";
+import { getMarkRange, type Editor, type Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
 import { linkAddress } from "../../lib/editor/linkTarget";
+import { formLabel, formsFor, lineOf } from "../../lib/editor/pastedLink";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
 import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose";
 import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
 import type { Tool } from "../../lib/editor/tools";
 import { dismissTrigger, type TriggerStorage } from "./extensions/suggestions";
+import { giveLinkForm } from "./linkForms";
 import { Popover } from "./Popover";
 import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
@@ -445,6 +447,12 @@ function linkedTo(editor: Editor | null): string {
   return String(editor?.getAttributes("link").href ?? editor?.getAttributes("wikilink").target ?? "");
 }
 
+/** The web link the cursor is in, the whole of it. */
+function linkAround(editor: Editor): { from: number; to: number; url: string } | null {
+  const range = getMarkRange(editor.state.selection.$from, editor.schema.marks.link);
+  return range ? { from: range.from, to: range.to, url: String(editor.getAttributes("link").href ?? "") } : null;
+}
+
 /** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
 function unlink(editor: Editor) {
   for (const mark of ["link", "wikilink"]) {
@@ -479,6 +487,10 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
   }, [listId, active]);
   if (!editor) return null;
   const hasLink = editor.isActive("link") || editor.isActive("wikilink");
+
+  // What the link could be instead, as when an address is pasted, for as long as the box holds that link.
+  const link = url ? linkAround(editor) : null;
+  const forms = link && link.url === url && /^https?:/.test(url) ? formsFor(url, lineOf(editor.state, link) !== null).filter((form) => form !== "keep") : [];
 
   /** Back to the text, where the writer was before the box opened. */
   const close = () => {
@@ -534,6 +546,25 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
           <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} id={`${listId}-${index}`} option={option} on={active === index} onHover={() => setActive(index)} onPick={() => linkPage(option)} />
         ))}
       </div>
+      {link && forms.length > 0 && (
+        <div className="ed-link-as" role="group" aria-label="Show it as">
+          <span>Show it as</span>
+          {forms.map((form) => (
+            <button
+              key={form}
+              type="button"
+              className="k-chip sm"
+              onClick={() => {
+                editor.commands.askLink(link);
+                close();
+                void giveLinkForm(session, editor, form);
+              }}
+            >
+              {formLabel(form, url!)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ed-foot">
         <span>↵ {url ? "link" : "wikilink"}</span>
         {hasLink && (

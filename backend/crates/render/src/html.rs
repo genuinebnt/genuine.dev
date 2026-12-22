@@ -28,7 +28,6 @@ use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html};
 
 use crate::catalogue;
-use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::formula;
 use crate::highlight::Highlighter;
@@ -433,12 +432,17 @@ impl MarkdownRenderer {
         code: &[DocumentFence<'_>],
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
-        // The body is padded with the lines above it so every line number the parser reports is
-        // the line the author wrote, not a position inside the body.
-        let padded = format!("{}{}", "\n".repeat(block.line), block.body);
-        let (nodes, body_problems) = directive::parse(&padded);
-        diagnostics.extend(body_problems);
-        let with_code = self.render_nodes(&nodes, code, diagnostics);
+        let nodes = body_nodes(block, diagnostics);
+        self.render_body_nodes(&nodes, code, diagnostics)
+    }
+
+    pub(crate) fn render_body_nodes(
+        &self,
+        nodes: &[Node],
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let with_code = self.render_nodes(nodes, code, diagnostics);
         let mut options = Options::default();
         options.extension.table = true;
         options.extension.strikethrough = true;
@@ -446,6 +450,15 @@ impl MarkdownRenderer {
         options.render.r#unsafe = true;
         markdown_html(with_code.trim(), &options)
     }
+}
+
+/// What a block holds, in order. The body is padded with the lines above it so every line number the
+/// parser reports is the line the author wrote, not a position inside the body.
+pub(crate) fn body_nodes(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Vec<Node> {
+    let padded = format!("{}{}", "\n".repeat(block.line), block.body);
+    let (nodes, problems) = directive::parse(&padded);
+    diagnostics.extend(problems);
+    nodes
 }
 
 /// A fence found anywhere in the document, with its attributes and its place among the
@@ -670,63 +683,6 @@ impl MarkdownRenderer {
         format!(
             r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
             inline_label(summary)
-        )
-    }
-
-    /// `:::compare`: two `:::side "Label"` blocks next to each other, one above the other where there is no room.
-    pub(crate) fn render_compare(
-        &self,
-        block: &Block,
-        code: &[DocumentFence<'_>],
-        diagnostics: &mut Vec<Diagnostic>,
-    ) -> String {
-        block.diagnose_unexpected_children(&["side"], diagnostics);
-        let sides: Vec<&Block> = block.children_named("side").collect();
-        if sides.len() != 2 {
-            diagnostics.push(Diagnostic {
-                line: block.line,
-                message: format!(
-                    "`:::compare` takes two `:::side \"Label\"` blocks, this one has {}",
-                    sides.len()
-                ),
-            });
-        }
-        let drawn: String = sides
-            .into_iter()
-            .map(|side| self.render_side(side, code, diagnostics))
-            .collect();
-        format!(r#"<div class="compare">{drawn}</div>"#)
-    }
-
-    /// A side that is one unnamed piece of code is that code block with the label for its name; anything else stands under
-    /// the label. Half a column has no width for line numbers.
-    fn render_side(
-        &self,
-        side: &Block,
-        code: &[DocumentFence<'_>],
-        diagnostics: &mut Vec<Diagnostic>,
-    ) -> String {
-        let args = Args::parse(&side.arg, side.line, diagnostics);
-        let label = args.text(0);
-        if let [fenced] = side.code.as_slice()
-            && side.children.is_empty()
-            && side.loose_text.trim().is_empty()
-        {
-            let mut fence = parse_code_fence(&fenced.info);
-            if fence.filename.is_none() {
-                let run_index = code
-                    .iter()
-                    .find(|f| f.fenced.line == fenced.line)
-                    .and_then(|f| f.run_index);
-                fence.filename = Some(claims::plain_text(label).trim().to_owned());
-                fence.line_numbers = false;
-                return self.render_code_block(fence, &fenced.body, run_index);
-            }
-        }
-        format!(
-            r#"<div class="side"><div class="side-h">{}</div><div class="side-body">{}</div></div>"#,
-            inline_label(label),
-            self.render_markdown_body(side, code, diagnostics),
         )
     }
 }
@@ -1091,45 +1047,10 @@ fn render_signal_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Strin
     render_decision_item(block, diagnostics)
 }
 
-/// `:::tabs` — engineering-depth tabs with concept-card panels.
-/// Inner body: `:::tab "Label" … :::` blocks, each containing concept cards.
-pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut buttons = String::new();
-    let mut panels = String::new();
-
-    block.diagnose_unexpected_children(&["tab"], diagnostics);
-    // Switching and the arrow keys are wired client-side by `DocInteractive` (index-based), so the
-    // buttons carry no inline handler.
-    let tabs: Vec<&Block> = block.children_named("tab").collect();
-    for (i, tab) in tabs.into_iter().enumerate() {
-        let tab_args = Args::parse(&tab.arg, tab.line, diagnostics);
-        let label = tab_args.text(0);
-        let id = slug_id(label);
-        let (active, selected, focus) = if i == 0 {
-            (" active", "true", "0")
-        } else {
-            ("", "false", "-1")
-        };
-        buttons.push_str(&format!(
-            r#"<button type="button" role="tab" class="tab{active}" aria-selected="{selected}" tabindex="{focus}">{}</button>"#,
-            inline_label(label)
-        ));
-        let cards = render_children(tab, "concept", diagnostics, render_concept_card);
-        panels.push_str(&format!(
-            r#"<div class="tab-panel{active}" id="tab-{id}" role="tabpanel" aria-label="{name}"><div class="concept-grid">{cards}</div></div>"#,
-            name = escape_html(claims::plain_text(label).trim()),
-        ));
-    }
-
-    format!(
-        r#"<div class="tabs-wrap"><div class="tabs" role="tablist">{buttons}</div>{panels}</div>"#
-    )
-}
-
 /// Words before a concept's name that only pick its colour. Any other word is a tag the reader sees.
 const CONCEPT_COLOURS: [&str; 4] = ["dist", "micro", "rust", "perf"];
 
-fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `colour "Card name"` or `tag "Card name"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let word = args.word(0).unwrap_or_default();
@@ -1894,6 +1815,11 @@ pub(crate) struct LineMarks {
 }
 
 impl LineMarks {
+    /// Whether the author marked any line.
+    pub(crate) fn any(&self) -> bool {
+        !(self.highlighted.is_empty() && self.inserted.is_empty() && self.deleted.is_empty())
+    }
+
     /// One source line as the page draws it. Added and removed lines carry a `+` or `−` in the
     /// gutter and hidden text for screen readers, so colour is never the only cue.
     fn line(&self, line_no: usize, text_html: &str) -> String {
@@ -1929,7 +1855,7 @@ pub(crate) struct CodeFence {
     pub(crate) filename: Option<String>,
     pub(crate) marks: LineMarks,
     wrap: bool,
-    line_numbers: bool,
+    pub(crate) line_numbers: bool,
     pub(crate) runnable: bool,
 }
 
@@ -2616,33 +2542,6 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```", &NoLinkTargets);
         assert!(plain.html.contains(r#"class="cb""#));
         assert!(!plain.html.contains("nolines"));
-    }
-
-    #[test]
-    fn a_compare_side_that_is_only_code_takes_the_label_as_its_name() {
-        let md = ":::compare\n:::side \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::side \"After\"\nJust **words**.\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
-        assert!(out.html.contains(r#"<figure class="cb nolines""#));
-        assert!(out.html.contains(r#"<span class="fn">Before</span>"#));
-        assert!(out.html.contains(r#"<div class="side-h">After</div>"#));
-        assert!(out.html.contains("<strong>words</strong>"));
-    }
-
-    #[test]
-    fn a_compare_without_two_sides_says_so() {
-        let md = ":::compare\n:::side \"Before\"\nOne.\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert_eq!(out.diagnostics.len(), 1);
-        assert!(out.diagnostics[0].message.contains("this one has 1"));
-    }
-
-    #[test]
-    fn runnable_code_two_blocks_deep_has_a_button_and_a_source() {
-        let md = "```py run=\"true\"\nprint(0)\n```\n\n:::compare\n:::side \"Before\"\n```py run=\"true\"\nprint(1)\n```\n:::\n:::side \"After\"\n```py run=\"true\"\nprint(2)\n```\n:::\n:::";
-        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
-        assert!(html.contains(r#"data-run="1""#) && html.contains(r#"data-run="2""#));
-        assert_eq!(runnable_sources(md).len(), 3);
     }
 
     #[test]

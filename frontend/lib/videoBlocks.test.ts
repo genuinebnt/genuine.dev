@@ -24,6 +24,13 @@ describe("attachVideos", () => {
     expect(document.querySelector(".vid-play")).toBeNull();
   });
 
+  it("starts where the address says", () => {
+    document.querySelector<HTMLElement>(".video")!.dataset.start = "90";
+    attachVideos(document.body);
+    press();
+    expect(document.querySelector("iframe")?.src).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&start=90");
+  });
+
   it("leaves a press meant for a new tab to the link", () => {
     attachVideos(document.body);
     document.body.addEventListener("click", (event) => event.preventDefault(), { once: true });

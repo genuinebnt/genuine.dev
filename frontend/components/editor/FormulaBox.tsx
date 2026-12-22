@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
-import { writtenFormula } from "../../lib/editor/formulas";
+import { onItsOwnLine, writtenFormula } from "../../lib/editor/formulas";
 import { fieldProps } from "../../lib/fieldKinds";
 import { drawFormula, formulaProblem } from "../../lib/katex";
 import { openFormula, type OpenFormula } from "./extensions/formulas";
@@ -67,6 +67,9 @@ function OpenBox({ editor, formula }: { editor: Editor; formula: OpenFormula }) 
       .run();
   };
 
+  const canStandAlone = tex.trim() !== "" && onItsOwnLine(editor.state.tr, formula) !== null;
+  const standAlone = () => editor.chain().focus().command(({ tr }) => onItsOwnLine(tr, { ...formula, tex }) !== null).run();
+
   return (
     <Popover anchor={anchor} onClose={save} className="ed-texbox">
       <input
@@ -89,6 +92,11 @@ function OpenBox({ editor, formula }: { editor: Editor; formula: OpenFormula }) 
         <span role="status" className={written === null || problem ? "bad" : undefined}>
           {written === null ? "A formula can’t hold a backtick or end in a backslash" : (problem ?? "Type $…$ to start one")}
         </span>
+        {canStandAlone && (
+          <button type="button" className="k-btn ghost" onClick={standAlone}>
+            Own line
+          </button>
+        )}
         <button type="button" className="k-btn go" disabled={written === null} onClick={leave}>
           Done
         </button>

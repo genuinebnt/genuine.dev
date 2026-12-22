@@ -24,7 +24,7 @@ describe("INSERT_ITEMS", () => {
   });
 
   it("keeps the board's Media order: image, what is written straight in, code block, then the pickers", () => {
-    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Link card", "Video", "Code block", "Recorded run", "Code project"]);
+    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Link card", "Code block", "Recorded run", "Code project"]);
   });
 
   it("never offers a page-only directive", () => {

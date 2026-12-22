@@ -153,9 +153,9 @@ fn every_block_becomes_a_page_with_no_controls_and_no_broken_references() {
 }
 
 #[test]
-fn a_video_and_a_link_card_are_their_title_as_a_link_and_their_words() {
+fn a_link_card_and_a_video_are_their_title_as_a_link_and_their_words() {
     let body = html(
-        ":::video \"https://youtu.be/dQw4w9WgXcQ\" \"Splits, drawn\"\nA channel\n:::\n\n:::link-card \"https://example.com/btree\" \"B-trees\"\nHow pages split.\n:::",
+        ":::link-card \"https://youtu.be/dQw4w9WgXcQ\" \"Splits, drawn\"\nA channel\n:::\n\n:::link-card \"https://example.com/btree\" \"B-trees\"\nHow pages split.\n:::",
     );
     let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
     let page = opened.chapter(1);
@@ -165,6 +165,20 @@ fn a_video_and_a_link_card_are_their_title_as_a_link_and_their_words() {
     ] {
         assert!(page.contains(expected), "{page}");
     }
+}
+
+#[test]
+fn tabs_side_by_side_follow_each_other_each_under_its_label_once() {
+    let body = html(
+        ":::tabs side-by-side\n:::tab \"Before\"\n```rust\nold();\nsame();\n```\n:::\n:::tab \"After\"\nJust words.\n:::\n:::",
+    );
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    for label in ["Before", "After"] {
+        assert_eq!(page.matches(label).count(), 1, "{page}");
+    }
+    assert!(page.contains("<p class=\"tab-h\">After</p>"), "{page}");
+    assert!(page.find("same()") < page.find("Just words."));
 }
 
 #[test]

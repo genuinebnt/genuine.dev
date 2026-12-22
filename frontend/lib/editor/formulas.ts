@@ -4,6 +4,7 @@
  */
 
 import type { Node } from "@tiptap/pm/model";
+import { NodeSelection, type Transaction } from "@tiptap/pm/state";
 import { rendererIfLoaded } from "./renderWasm";
 
 /** A formula in the document, its dollars included in the range. */
@@ -53,6 +54,29 @@ export function writtenFormula(tex: string, display: boolean, find: FindFormulas
   const written = `${dollars}${tex.trim().replace(/\\.|\$/g, (part) => (part === "$" ? "\\$" : part))}${dollars}`;
   const [range, ...more] = find(written);
   return range && more.length === 0 && range[0] === 0 && range[1] === written.length ? written : null;
+}
+
+/**
+ * Takes the formula out of its sentence and gives it a line of its own, as a `:::math` block between what stood before it and
+ * what stood after. `null` where only words can stand, such as a list item.
+ */
+export function onItsOwnLine(tr: Transaction, { from, to, tex }: Formula): Transaction | null {
+  const $from = tr.doc.resolve(from);
+  const { paragraph, directive } = tr.doc.type.schema.nodes;
+  if ($from.depth !== 1 || $from.parent.type !== paragraph) return null;
+  const text = (start: number, end: number) => tr.doc.textBetween(start, end, undefined, "\ufffc");
+  let [left, right] = [from, to];
+  while (left > $from.start() && /\s/.test(text(left - 1, left))) left -= 1;
+  while (right < $from.end() && /\s/.test(text(right, right + 1))) right += 1;
+  const sentence = $from.parent.content;
+  const before = sentence.cut(0, left - $from.start());
+  const after = sentence.cut(right - $from.start());
+  const blocks = [
+    ...(before.size > 0 ? [paragraph.create(null, before)] : []),
+    directive.create({ name: "math", source: `:::math\n${tex.trim()}\n:::` }),
+    ...(after.size > 0 ? [paragraph.create(null, after)] : []),
+  ];
+  return tr.replaceWith($from.before(), $from.after(), blocks).setSelection(NodeSelection.create(tr.doc, $from.before() + (before.size > 0 ? before.size + 2 : 0)));
 }
 
 /** Whether the text before the cursor has opened a formula that is not closed yet. A price does not open one. */

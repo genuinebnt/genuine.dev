@@ -164,6 +164,12 @@ const IMAGE_ITEM: InsertItem = { id: "image", label: "Image", hint: "upload or p
 /** A `:::flow` read from a picture of one: the block is the renderer's, the boxes are the photo's. */
 const PHOTO_ITEM: InsertItem = { id: "photo-drawing", label: "Drawing from a photo", hint: "a whiteboard or a sketch, redrawn", keywords: "whiteboard picture camera sketch paper scan ai", icon: "◱", tone: "var(--grn)", group: "Diagrams", insert: { kind: "photo" } };
 
+/** Tabs in their other layout, which people look for by name. A switch in the block's settings goes between the two. */
+const SIDE_BY_SIDE_ITEM: InsertItem = {
+  id: "side-by-side", label: "Side by side", hint: "before and after, or two ways", keywords: "compare columns before after versus two diff", icon: "◫", group: "Structure",
+  insert: { kind: "markdown", source: ':::tabs side-by-side\n:::tab "Before"\n```rust\nlet page = lock.write();\nlet row = page.find(key);\n```\n:::\n:::tab "After"\n```rust\nlet page = lock.read();\nlet row = page.find(key);\n```\n:::\n:::' },
+};
+
 const CODE_ITEM: InsertItem = {
   id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
   icon: "</>", group: "Media",
@@ -171,11 +177,11 @@ const CODE_ITEM: InsertItem = {
 };
 
 /**
- * Every item the Insert and slash menus offer: the registry's directives, plus the two blocks that are not directives. The
+ * Every item the Insert and slash menus offer: the registry's directives, plus the blocks that are not directives and tabs in their other layout. The
  * board's Media column reads Image, what is written straight in, Code block, then the blocks that open a picker.
  */
 export const INSERT_ITEMS: InsertItem[] = [
-  ...DIRECTIVE_ITEMS.filter((item) => item.group !== "Media"),
+  ...DIRECTIVE_ITEMS.filter((item) => item.group !== "Media").flatMap((item) => (item.id === "tabs" ? [item, SIDE_BY_SIDE_ITEM] : [item])),
   PHOTO_ITEM,
   IMAGE_ITEM,
   ...DIRECTIVE_ITEMS.filter((item) => item.group === "Media" && item.insert.kind === "markdown"),

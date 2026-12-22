@@ -1,4 +1,4 @@
-//! A link given a line of its own: `:::link-card`, and `:::video`, which plays in the page once the reader asks for it.
+//! `:::link-card`: a link given a line of its own. A YouTube video plays in it once the reader asks for it.
 
 use crate::claims;
 use crate::directive::{Args, Block};
@@ -8,7 +8,7 @@ use crate::types::Diagnostic;
 /// The arrow leaving a box: the link opens another site.
 const LEAVES: &str = r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3v10h10V9M10 2.5h3.5V6M13 3 7.5 8.5"/></svg>"#;
 
-/// The address and title both blocks open with. An address that is not a web address is reported and never linked.
+/// The address and title the block opens with. An address that is not a web address is reported and never linked.
 struct Linked<'a> {
     address: &'a str,
     title: &'a str,
@@ -21,10 +21,9 @@ impl<'a> Linked<'a> {
         if host(address).is_none() {
             diagnostics.push(Diagnostic {
                 line: block.line,
-                message: format!(
-                    "`:::{}` needs a web address first, like \"https://example.com/page\"",
-                    block.name
-                ),
+                message:
+                    "`:::link-card` needs a web address first, like \"https://example.com/page\""
+                        .to_owned(),
             });
             return None;
         }
@@ -46,37 +45,95 @@ pub(crate) fn host(address: &str) -> Option<&str> {
     (!host.is_empty() && !address.contains(char::is_whitespace)).then_some(host)
 }
 
-/// The video a YouTube address opens, in the forms its share button and address bar give.
-fn youtube_id(address: &str) -> Option<&str> {
-    let site = host(address)?;
-    let path = &address[address.find(site)? + site.len()..];
-    let id = match site {
-        "youtu.be" => path.strip_prefix('/')?,
-        "youtube.com" | "m.youtube.com" | "youtube-nocookie.com" => {
-            if let Some(query) = path.strip_prefix("/watch?") {
-                query.split('&').find_map(|pair| pair.strip_prefix("v="))?
-            } else {
+/// A YouTube video and the second it starts at.
+#[derive(Debug, PartialEq, Eq)]
+struct Video<'a> {
+    id: &'a str,
+    start: Option<u32>,
+}
+
+impl<'a> Video<'a> {
+    /// The video an address opens, in the forms YouTube's share button and address bar give.
+    fn at(address: &'a str) -> Option<Self> {
+        let site = host(address)?;
+        let path = &address[address.find(site)? + site.len()..];
+        let path = path.split('#').next()?;
+        let (path, query) = path.split_once('?').unwrap_or((path, ""));
+        let given = |key: &str| {
+            query
+                .split('&')
+                .filter_map(|pair| pair.split_once('='))
+                .find_map(|(name, value)| (name == key).then_some(value))
+        };
+        let id = match site {
+            "youtu.be" => path.strip_prefix('/')?,
+            "youtube.com" | "m.youtube.com" | "youtube-nocookie.com" if path == "/watch" => {
+                given("v")?
+            }
+            "youtube.com" | "m.youtube.com" | "youtube-nocookie.com" => {
                 ["/shorts/", "/embed/", "/live/"]
                     .iter()
                     .find_map(|form| path.strip_prefix(form))?
             }
-        }
-        _ => return None,
-    };
-    let id = id.split(['?', '&', '#', '/']).next()?;
-    let valid = id.len() == 11
-        && id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'));
-    valid.then_some(id)
+            _ => return None,
+        };
+        let id = id.split('/').next()?;
+        let valid = id.len() == 11
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'));
+        valid.then(|| Self {
+            id,
+            start: given("t")
+                .or_else(|| given("start"))
+                .and_then(seconds)
+                .filter(|start| *start > 0),
+        })
+    }
+}
+
+/// `90`, `90s` or `1h2m3s` as seconds.
+fn seconds(written: &str) -> Option<u32> {
+    if let Ok(plain) = written.parse() {
+        return Some(plain);
+    }
+    let mut total = 0_u32;
+    let mut rest = written;
+    while !rest.is_empty() {
+        let digits = rest.find(|c: char| !c.is_ascii_digit())?;
+        let count: u32 = rest[..digits].parse().ok()?;
+        let unit = match rest.as_bytes()[digits] {
+            b'h' => 3600,
+            b'm' => 60,
+            b's' => 1,
+            _ => return None,
+        };
+        total = total.checked_add(count.checked_mul(unit)?)?;
+        rest = &rest[digits + 1..];
+    }
+    Some(total)
+}
+
+/// `1:02:03`, or `2:03` under an hour.
+fn clock(start: u32) -> String {
+    let (hours, minutes, seconds) = (start / 3600, start / 60 % 60, start % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{seconds:02}")
+    } else {
+        format!("{minutes}:{seconds:02}")
+    }
 }
 
 /// `:::link-card "address" "Title"`, its body a line on what is there.
-pub(crate) fn render_link_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let args = Args::parse(&block.arg, block.line, diagnostics);
-    match Linked::read(block, &args, diagnostics) {
-        Some(linked) => card(&linked, block.body.trim()),
-        None => String::new(),
+    let Some(linked) = Linked::read(block, &args, diagnostics) else {
+        return String::new();
+    };
+    let about = block.body.trim();
+    match Video::at(linked.address) {
+        Some(video) => player(&video, linked.title, about),
+        None => card(&linked, about),
     }
 }
 
@@ -98,35 +155,32 @@ fn card(linked: &Linked<'_>, about: &str) -> String {
     )
 }
 
-/// `:::video "address" "Title"`. The page asks YouTube for nothing: the play button is a link to the video, which
-/// `lib/videoBlocks.ts` turns into the player when it is pressed.
-pub(crate) fn render_video(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-    let Some(linked) = Linked::read(block, &args, diagnostics) else {
-        return String::new();
+/// The page asks YouTube for nothing: the play button is a link to the video, which `lib/videoBlocks.ts` turns into
+/// the player when it is pressed.
+fn player(video: &Video<'_>, title: &str, by: &str) -> String {
+    let id = video.id;
+    let (from, start, at) = match video.start {
+        Some(start) => (
+            format!(" · from {}", clock(start)),
+            format!(r#" data-start="{start}""#),
+            format!("&amp;t={start}s"),
+        ),
+        None => Default::default(),
     };
-    let Some(id) = youtube_id(linked.address) else {
-        diagnostics.push(Diagnostic {
-            line: block.line,
-            message: "`:::video` plays YouTube videos; this address is shown as a link card"
-                .to_owned(),
-        });
-        return card(&linked, block.body.trim());
-    };
-    let credit = claims::plain_text(block.body.trim());
-    let credit = match credit.trim() {
-        "" => "YouTube".to_owned(),
-        by => format!("{by} · YouTube"),
+    let by = claims::plain_text(by);
+    let credit = match by.trim() {
+        "" => format!("YouTube{from}"),
+        by => format!("{by} · YouTube{from}"),
     };
     format!(
-        r#"<figure class="video" data-video="{id}"><a class="vid-play" href="https://www.youtube.com/watch?v={id}" target="_blank" rel="noopener noreferrer" aria-label="Play {spoken}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a><figcaption><b>{title}</b><small>{credit}</small></figcaption></figure>"#,
-        spoken = escape_html(claims::plain_text(linked.title).trim()),
-        title = inline_label(linked.title),
+        r#"<figure class="video" data-video="{id}"{start}><a class="vid-play" href="https://www.youtube.com/watch?v={id}{at}" target="_blank" rel="noopener noreferrer" aria-label="Play {spoken}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></a><figcaption><b>{title}</b><small>{credit}</small></figcaption></figure>"#,
+        spoken = escape_html(claims::plain_text(title).trim()),
+        title = inline_label(title),
         credit = escape_html(&credit),
     )
 }
 
-/// Either block without its looks: the title as a link, then what the author said about it.
+/// The block without its looks: the title as a link, then what the author said about it.
 pub(crate) fn to_markdown(block: &Block) -> String {
     let args = Args::parse(&block.arg, block.line, &mut Vec::new());
     let mut problems = Vec::new();
@@ -152,15 +206,26 @@ mod tests {
     }
 
     #[test]
-    fn a_youtube_address_gives_its_video_in_every_form_it_is_shared_in() {
-        for address in [
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "https://youtube.com/watch?list=PL1&v=dQw4w9WgXcQ&t=10",
-            "https://youtu.be/dQw4w9WgXcQ?si=abc",
-            "https://m.youtube.com/shorts/dQw4w9WgXcQ",
-            "https://www.youtube.com/live/dQw4w9WgXcQ/",
+    fn a_youtube_address_gives_its_video_and_start_in_every_form_it_is_shared_in() {
+        for (address, start) in [
+            ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", None),
+            (
+                "https://youtube.com/watch?list=PL1&v=dQw4w9WgXcQ&t=10",
+                Some(10),
+            ),
+            ("https://youtu.be/dQw4w9WgXcQ?si=abc&t=1m30s", Some(90)),
+            ("https://m.youtube.com/shorts/dQw4w9WgXcQ", None),
+            ("https://www.youtube.com/live/dQw4w9WgXcQ/?t=soon", None),
+            (
+                "https://www.youtube.com/embed/dQw4w9WgXcQ?start=3723",
+                Some(3723),
+            ),
         ] {
-            assert_eq!(youtube_id(address), Some("dQw4w9WgXcQ"), "{address}");
+            let video = Video {
+                id: "dQw4w9WgXcQ",
+                start,
+            };
+            assert_eq!(Video::at(address), Some(video), "{address}");
         }
         for address in [
             "https://www.youtube.com/@channel",
@@ -168,25 +233,19 @@ mod tests {
             "https://youtu.be/short",
             "https://vimeo.com/12345678901",
         ] {
-            assert_eq!(youtube_id(address), None, "{address}");
+            assert_eq!(Video::at(address), None, "{address}");
         }
     }
 
     #[test]
     fn a_video_loads_nothing_from_youtube_by_itself() {
-        let (html, problems) =
-            render(":::video \"https://youtu.be/dQw4w9WgXcQ\" \"Splits & merges\"\nA channel\n:::");
+        let (html, problems) = render(
+            ":::link-card \"https://youtu.be/dQw4w9WgXcQ?t=3723\" \"Splits & merges\"\nA channel\n:::",
+        );
         assert_eq!(problems, 0);
-        assert!(html.contains(r#"data-video="dQw4w9WgXcQ""#));
-        assert!(html.contains("A channel · YouTube"));
+        assert!(html.contains(r#"data-video="dQw4w9WgXcQ" data-start="3723""#));
+        assert!(html.contains("A channel · YouTube · from 1:02:03"));
         assert!(!html.contains("<iframe") && !html.contains("<img"));
-    }
-
-    #[test]
-    fn a_video_from_elsewhere_is_a_card_and_says_so() {
-        let (html, problems) = render(":::video \"https://vimeo.com/123\" \"A talk\"\n:::");
-        assert_eq!(problems, 1);
-        assert!(html.contains(r#"class="link-card""#));
     }
 
     #[test]

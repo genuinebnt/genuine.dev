@@ -208,6 +208,16 @@ html.nolig .px { @include unjoined-letters; }
 
 // Code blocks: the renderer's frame, the board's `.cb` (Extras, ReaderPlus). Global, like the directive
 // blocks below: the editor and every page that shows rendered markdown draw them the same way.
+// Without line numbers. An added or removed line keeps its sign, and the lines around it make room for it.
+@mixin code-lines-off {
+  .ln .g { display: none; }
+  .ln { padding-left: 16px; } // physical: code gutters stay left-to-right
+  &:has(.sg) {
+    .ln { position: relative; padding-left: 28px; } // physical: code gutters stay left-to-right
+    .ln:is(.add, .del) .g { display: block; position: absolute; inset-block: 0; left: 0; width: 28px; padding: 0; font-size: 0; } // physical: code gutters stay left-to-right
+    .g .sg { font-size: var(--code-size); }
+  }
+}
 .cb {
   // Clipped, not hidden: a hidden box is a scroller to its own sticky header, which would then never stick to the page.
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: clip; background: var(--inset);
@@ -262,14 +272,12 @@ html.nolig .px { @include unjoined-letters; }
   .cb-tg { &[aria-pressed="true"] { color: var(--fg); border-color: var(--line); } }
   &.wrap pre { grid-template-columns: minmax(0, 1fr); }
   &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
-  &.nolines .ln .g { display: none; }
-  &.nolines .ln { padding-left: 16px; }
+  &.nolines { @include code-lines-off; }
 }
 // The reader's own choice (the header's "1 2 3", plan M61) beats the device default: a phone starts without line numbers.
-@mixin code-lines-off { .cb .ln .g { display: none; } .cb .ln { padding-left: 16px; } }
-html[data-code-lines="off"] { @include code-lines-off; }
+html[data-code-lines="off"] .cb { @include code-lines-off; }
 @media (max-width: $phone-max) {
-  html:not([data-code-lines="on"]) { @include code-lines-off; }
+  html:not([data-code-lines="on"]) .cb { @include code-lines-off; }
 }
 // What a terminal printed or a command to type is read letter by letter: `www`, `0x2d` and `A=>` are not joined into signs. In a
 // programming language the arrows are wanted.

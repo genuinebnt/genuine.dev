@@ -12,7 +12,7 @@ import { fixDirectiveArguments } from "./blockAssist";
 import { hasBlockSettings } from "./BlockSettings";
 import { convertibleFrom } from "./ConvertField";
 import { Popover } from "./Popover";
-import { turnBlock } from "./turnBlock";
+import { canStandAbreast, putSideBySide, turnBlock } from "./turnBlock";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
@@ -73,6 +73,11 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
         </button>
       )}
       {run && <div className="mg">{blocksLabel(countOf(run))}</div>}
+      {run && canStandAbreast(run) && (
+        <button type="button" role="menuitem" onClick={choose(() => putSideBySide(editor, renderer, run))}>
+          Put side by side
+        </button>
+      )}
       {(targets.length > 0 || convertible) && <hr />}
       {!run && node.type.name === "directive" && (
         <button type="button" role="menuitem" onClick={choose(() => fixDirectiveArguments(session, at.pos))}>

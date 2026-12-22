@@ -101,21 +101,13 @@
   small { font: 500 11.5px var(--mono); color: var(--dim); }
   svg { position: absolute; inset-block-start: calc(50% - 8px); inset-inline-end: 16px; inline-size: 16px; block-size: 16px; color: var(--dim); }
 }
-// `:::video`: a dark stage with one play button. The player takes the stage's place and size, so the page does not move.
+// A YouTube address in a `:::link-card`: a dark stage with one play button. The player takes the stage's place and size, so the page does not move.
 .video {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel);
   .vid-play, .vid-player { display: grid; place-items: center; inline-size: 100%; aspect-ratio: 16 / 9; border: 0; background: color-mix(in oklab, #000 90%, #fff); }
   .vid-play svg { box-sizing: border-box; inline-size: 56px; block-size: 56px; padding: 14px; border-radius: 50%; background: #fff; color: #000; transition: scale var(--dur-fast); }
   .vid-play { @include lit { svg { scale: 1.08; } } }
   figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; margin: 0; padding: 12px 16px; b { font: 600 14px/1.4 var(--sans); color: var(--fg); } small { font: 500 11.5px var(--mono); color: var(--dim); } }
-}
-// `:::compare`: two sides, one above the other where half the width is too little to read code in.
-.compare {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 24px 0;
-  > figure.cb { margin: 0; min-inline-size: 0; }
-  > .side { min-inline-size: 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--panel); }
-  .side-h { padding: 10px 16px; border-block-end: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--fg); }
-  .side-body { padding: 14px 16px; > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
 }
 .tabs-wrap { margin: 24px 0; }
 .tabs-wrap .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); }
@@ -127,6 +119,14 @@
 }
 .tabs-wrap .tab-panel { display: none; &.active { display: block; animation: k-rise 0.3s var(--ease); } }
 .tabs-wrap .tab-panel .concept-grid { margin: 0; }
+.tabs-wrap .tab-panel { > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
+// `:::tabs side-by-side`: next to each other, one above the other where half the width is too little to read code in.
+.tabs-wrap.abreast {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px;
+  > .tab-panel { display: block; min-inline-size: 0; > figure.cb { margin: 0; block-size: 100%; } }
+  > .tab-panel:has(> .tab-h) { padding: 0 16px 14px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
+  > .tab-panel > .tab-h { margin: 0 -16px 14px; padding: 10px 16px; border-block-end: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--fg); }
+}
 // One row that scrolls when the names do not fit, so no chip stands under another where a finger can take the wrong one. The row
 // scrolls, so it clips: the padding is the rest of each chip's 44px target (`_kit.scss`).
 @media (max-width: $phone-max) {

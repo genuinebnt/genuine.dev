@@ -33,14 +33,27 @@ const paste = (p, text) =>
     clipboardData.setData("text/plain", pasted);
     dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   }, text);
-const LINKED_BLOCKS = `:::compare
-:::side "Before"
-\`\`\`rust highlight="1"
+const LINKED_BLOCKS = `:::tabs side-by-side
+:::tab "Before"
+\`\`\`rust
 let page = self.pages.get(&id).expect("the page is resident").write();
+let row = page.find(key);
 \`\`\`
 :::
-:::side "After"
+:::tab "After"
+\`\`\`rust
+let page = self.pages.get(&id).expect("the page is resident").read();
+let row = page.find(key);
+\`\`\`
+:::
+:::
+
+:::tabs side-by-side
+:::tab "Readers"
 Readers share the page, **writers** still wait.
+:::
+:::tab "Writers"
+A writer waits for every reader.
 :::
 :::
 
@@ -48,7 +61,7 @@ Readers share the page, **writers** still wait.
 How Postgres lays out B-tree pages, splits them and removes duplicates.
 :::
 
-:::video "https://www.youtube.com/watch?v=dQw4w9WgXcQ" "B-tree splits, drawn by hand, one page at a time"
+:::link-card "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=90" "B-tree splits, drawn by hand, one page at a time"
 A channel
 :::
 `;
@@ -441,6 +454,16 @@ export const SCREENS = [
       await p.keyboard.press("Enter");
       await paste(p, "https://www.postgresql.org/docs/current/btree.html");
       await p.getByRole("listbox", { name: "Paste as" }).waitFor();
+    },
+  }),
+  // The link box on a link that is there: what it could be shown as instead.
+  admin("editor-link-box", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "Read [the manual](https://www.postgresql.org/docs/current/btree.html) first.");
+      await p.locator(".ed-ws .ProseMirror a").click();
+      await p.keyboard.press("ControlOrMeta+k");
+      await p.getByRole("group", { name: "Show it as" }).waitFor();
     },
   }),
   // An image with the caption field a selected one shows. It is a low one: over a tall block the bar follows the scroll on purpose.

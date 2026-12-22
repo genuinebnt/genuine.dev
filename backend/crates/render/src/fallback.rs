@@ -253,7 +253,7 @@ fn headings(block: &Block) -> String {
         "tabs" => {
             for tab in block.children_named("tab") {
                 parts.push(format!("### {}", args_of(tab).quoted(0).unwrap_or("Tab")));
-                parts.extend(entries(tab));
+                parts.push(tab_text(tab));
             }
             return parts.join("\n\n");
         }
@@ -277,17 +277,28 @@ fn headings(block: &Block) -> String {
     parts.join("\n\n")
 }
 
-/// Every child of a tab or container as bold name then its text.
-fn entries(block: &Block) -> Vec<String> {
-    block.children.iter().flat_map(entry).collect()
+/// What a tab holds, in order: a concept as its bold name then its text, anything else as in the page.
+fn tab_text(tab: &Block) -> String {
+    let (nodes, _) = directive::parse(&tab.body);
+    let parts: Vec<String> = nodes
+        .iter()
+        .filter_map(|node| match node {
+            Node::Text(text) => Some(text.trim().to_owned()),
+            Node::Code(code) => Some(fence(&code.info, &code.body).trim_end().to_owned()),
+            Node::Directive(card) if card.name == "concept" => entry(card),
+            Node::Directive(block) => Some(convert(block)),
+        })
+        .filter(|part| !part.is_empty())
+        .collect();
+    parts.join("\n\n")
 }
 
+/// One child of a container as bold name then its text.
 fn entry(child: &Block) -> Option<String> {
     let args = args_of(child);
     let name = match child.name.as_str() {
         // `:::concept <domain> "Name"` and `:::card <colour> "Name" "owns: …"` carry a quoted name; the rest use the bare line.
         "concept" | "card" => quoted_all(&args).first().copied().unwrap_or("").to_owned(),
-        "side" => args.text(0).to_owned(),
         _ => child.arg.trim().to_owned(),
     };
     let owns = (child.name == "card")
@@ -312,14 +323,14 @@ mod tests {
     use crate::catalogue::DIRECTIVES;
 
     #[test]
-    fn a_side_reads_as_its_label_then_its_code_once() {
-        let md = ":::compare\n:::side \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::side \"After\"\nWords.\n:::\n:::";
-        let plain = plain_markdown(md);
-        assert!(
-            plain.contains("**Before**") && plain.contains("**After**"),
-            "{plain}"
+    fn a_tab_reads_as_its_label_then_its_code_once() {
+        let plain = plain_markdown(
+            ":::tabs side-by-side\n:::tab \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::tab \"After\"\nWords.\n:::\n:::",
         );
-        assert_eq!(plain.matches("let a = 1;").count(), 1, "{plain}");
+        assert_eq!(
+            plain,
+            "### Before\n\n```rust\nlet a = 1;\n```\n\n### After\n\nWords.\n"
+        );
     }
 
     fn plain(markdown: &str) -> String {

@@ -3554,6 +3554,7 @@ dependencies = [
  "scraper",
  "serde",
  "serde_json",
+ "similar",
  "strip-ansi-escapes",
  "syntect",
  "tracing",
