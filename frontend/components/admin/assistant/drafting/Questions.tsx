@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useNow } from "../../../../hooks/useNow";
+import { clockText } from "../../../../lib/agent/progress";
 import { choose, DEPTHS, MAKES, type Choices, type Depth, type Job, type Make } from "../../../../lib/drafting";
 import { areaProps } from "../../../../lib/fieldKinds";
-import { clock } from "./clock";
 
 function Picks<T extends string>({ label, options, value, onPick, disabled }: { label: string; options: { id: T; label: string }[]; value: T | null; onPick: (id: T) => void; disabled: boolean }) {
   return (
@@ -65,7 +65,7 @@ export default function Questions({ job, onJob }: { job: Job; onJob: (job: Job) 
       {problem && <p className="ag-cnt no" role="alert">{problem}</p>}
       <div className="row">
         <button type="button" className="k-btn go" disabled={busy} onClick={() => void plan({ make, audience, depth, notes })}>
-          {busy ? `Planning… ${clock(now - asked)}` : "Show me the plan"}
+          {busy ? `Planning… ${clockText(now - asked)}` : "Show me the plan"}
         </button>
         <button type="button" className="k-btn" disabled={busy} onClick={() => void plan({ make: null, audience: "", depth: "deep", notes })}>
           Just decide for me

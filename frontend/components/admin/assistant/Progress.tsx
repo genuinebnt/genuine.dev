@@ -136,7 +136,7 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
         return (
           <div className="part" key={step.id}>
             <Row step={step} measure={sections.length > 0 ? `${sectionsDone} of ${sections.length}` : undefined} />
-            {!complete && sections.map((section) => <Row key={section.id} step={section} section />)}
+            {!complete && !step.folded && sections.map((section) => <Row key={section.id} step={section} section />)}
           </div>
         );
       })}
@@ -147,7 +147,7 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
 function Row({ step, measure, section }: { step: ProgressStep; measure?: string; section?: boolean }) {
   const { mark, class: tone, said } = MARKS[step.state];
   const counted = measure ?? (step.state === "running" && step.total ? `${step.done ?? 0} of ${step.total}` : step.ms !== undefined ? took(step.ms) : "");
-  return (
+  const row = (
     <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}`}>
       <i className={tone} aria-hidden="true">{mark}</i>
       <span>
@@ -157,6 +157,13 @@ function Row({ step, measure, section }: { step: ProgressStep; measure?: string;
       </span>
       <small>{counted}</small>
     </div>
+  );
+  if (!step.live) return row;
+  return (
+    <>
+      {row}
+      <div className="said-now">{step.live}</div>
+    </>
   );
 }
 
