@@ -162,8 +162,6 @@ pub async fn test_connection(
                 role: Role::User,
                 content: "Reply with the single word: ok".to_owned(),
             }],
-            // Gemini 3 models count their thinking against the cap, so 4 tokens
-            // ended in finish_reason=Length before the word "ok" was written.
             max_tokens: 64,
         },
     )

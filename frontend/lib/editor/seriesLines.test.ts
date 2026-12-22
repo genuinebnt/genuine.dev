@@ -23,6 +23,14 @@ const draft = testDoc([p(text("Nodes wait on the limbo list.")), p(text("A limbo
 /** What a scripted model says. */
 const answer = (value: object) => `Here: ${JSON.stringify(value)}`;
 
+describe("existingLine", () => {
+  it("finds a recap or next line in the words a live model opens them with, so they are replaced and not added twice", () => {
+    const doc = testDoc([p(text("The previous part established that bitmaps stayed alive.")), p(text("Body.")), p(text("The next part takes up alerting."))]);
+    expect(existingLine(doc, "recap")?.text).toContain("previous part");
+    expect(existingLine(doc, "next")?.text).toContain("next part");
+  });
+});
+
 describe("seriesContext", () => {
   it("names the part before and after, and an announced title when this is the last written part", () => {
     expect(context.previous?.part).toBe(1);
