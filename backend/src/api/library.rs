@@ -12,14 +12,16 @@ use time::{Duration, OffsetDateTime};
 
 use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
+use crate::api::discussions::SharedComments;
 use crate::api::journal_note::{JournalNote, Noted};
 use crate::api::{ApiError, parse_slug_or_404};
 use crate::app::document_use_cases::{ChangeLifecycle, SetDueDate, SetSocialCard};
 use crate::app::ports::{AnalyticsRepository, ContentRepository, ContentStat, ViewFilter};
-use crate::domain::{SocialCard, Status, best_slots, public_path};
+use crate::domain::{RepoName, SocialCard, Status, best_slots, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::discussions::{self, Discussion, StoredToken};
+use crate::infra::github_app::load_app;
+use crate::infra::github_discussions::{GithubDiscussions, RecentDiscussion};
 
 #[derive(Deserialize)]
 pub struct LifecycleReq {
@@ -238,61 +240,37 @@ pub async fn set_due_date(
         .ok_or(ApiError::NotFound)
 }
 
-/// The Discussions panel's data: `configured` is false until a repository and a token are set.
+/// The Discussions panel's data: `configured` is false until comments are set up in Settings → Site.
 #[derive(Serialize)]
 pub struct DiscussionsOut {
     configured: bool,
     repo: Option<String>,
-    discussions: Vec<Discussion>,
+    discussions: Vec<RecentDiscussion>,
 }
 
-/// Which Discussions token is saved. Only its last four characters ever leave the server.
-#[derive(Serialize)]
-pub struct DiscussionsTokenOut {
-    hint: Option<String>,
-}
-
-#[derive(Deserialize)]
-pub struct DiscussionsTokenIn {
-    token: String,
-}
-
-pub async fn discussions_token(
-    _user: AuthUser,
-    State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
-) -> Result<Json<DiscussionsTokenOut>, ApiError> {
-    let hint = discussions::load_token(settings.as_ref()).await?.hint;
-    Ok(Json(DiscussionsTokenOut { hint }))
-}
-
-pub async fn put_discussions_token(
-    _user: AuthUser,
-    State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
-    Json(update): Json<DiscussionsTokenIn>,
-) -> Result<StatusCode, ApiError> {
-    let token = StoredToken::seal(&update.token)?;
-    discussions::save_token(settings.as_ref(), &token).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// Recent discussions of the repository chosen in Settings → Site.
+/// Recent discussions of the comments repository.
 pub async fn discussions(
     _user: AuthUser,
+    State(comments): State<SharedComments>,
     State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
 ) -> Result<Json<DiscussionsOut>, ApiError> {
     let repo = crate::api::profile::load(&settings).await?.discussions_repo;
-    let token = discussions::load_token(settings.as_ref()).await?.open()?;
-    let (Some(repo), Some(token)) = (repo.clone(), token) else {
+    let app = load_app(settings.as_ref()).await?.credentials()?;
+    let (Some(name), Some(app)) = (repo.clone(), app) else {
         return Ok(Json(DiscussionsOut {
             configured: false,
             repo,
             discussions: Vec::new(),
         }));
     };
-    let discussions = discussions::recent(&repo, &token).await?;
+    let parsed = RepoName::parse(&name).map_err(crate::error::AppError::from)?;
+    let host = GithubDiscussions {
+        github: &comments.github,
+        app: &app,
+    };
     Ok(Json(DiscussionsOut {
         configured: true,
-        repo: Some(repo),
-        discussions,
+        discussions: host.recent(&parsed).await?,
+        repo,
     }))
 }

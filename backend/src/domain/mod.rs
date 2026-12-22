@@ -12,6 +12,7 @@ mod color;
 mod connect;
 mod content_planning;
 mod digest;
+mod discussion;
 mod document;
 mod due_date;
 mod embedding_settings;
@@ -98,6 +99,10 @@ pub use content_planning::{
     Cadence, IdeaDraft, IdeaSuggestion, ReaderQuestion, cadence, idea_suggestions,
 };
 pub use digest::{DigestCadence, DigestNote, DigestPost, DigestPreferences, DigestSettings};
+pub use discussion::{
+    CommentBody, MAX_COMMENT_BYTES, Person, Reaction, ReactionKind, RepoName, ReturnPath, Thread,
+    ThreadComment,
+};
 pub use document::{
     Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
     metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,

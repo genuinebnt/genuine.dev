@@ -15,8 +15,7 @@ use tokio::sync::{Mutex, Notify};
 use uuid::Uuid;
 
 use crate::app::github_mirror::{
-    self, CommitRef, DiscussionLinks, FileChange, License, MirrorInput, MirrorMode, MirrorRemote,
-    SyncOutcome,
+    self, CommitRef, FileChange, License, MirrorInput, MirrorMode, MirrorRemote, SyncOutcome,
 };
 use crate::app::ports::{ContentRepository, SiteSettingsRepository};
 use crate::domain::Document;
@@ -25,7 +24,7 @@ use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::github_repo::{self, GithubRepoClient};
 use crate::infra::repo::PgSiteSettingsRepository;
-use crate::infra::{discussions, secret_box};
+use crate::infra::secret_box;
 
 const SETTINGS_KEY: &str = "github_publish";
 /// Changes arriving in a burst (an editor autosave, a scheduled batch) become one commit.
@@ -51,8 +50,6 @@ pub struct PublishSettings {
     pub license: License,
     #[serde(default = "yes")]
     pub auto_sync: bool,
-    #[serde(default = "yes")]
-    pub discussions: bool,
 }
 
 fn default_mode() -> MirrorMode {
@@ -76,7 +73,6 @@ impl Default for PublishSettings {
             mode: default_mode(),
             license: default_license(),
             auto_sync: true,
-            discussions: true,
         }
     }
 }
@@ -89,7 +85,6 @@ pub struct PublishSettingsView {
     pub mode: MirrorMode,
     pub license: License,
     pub auto_sync: bool,
-    pub discussions: bool,
 }
 
 impl From<&PublishSettings> for PublishSettingsView {
@@ -100,7 +95,6 @@ impl From<&PublishSettings> for PublishSettingsView {
             mode: settings.mode,
             license: settings.license,
             auto_sync: settings.auto_sync,
-            discussions: settings.discussions,
         }
     }
 }
@@ -114,7 +108,6 @@ pub struct PublishSettingsUpdate {
     pub mode: MirrorMode,
     pub license: License,
     pub auto_sync: bool,
-    pub discussions: bool,
 }
 
 impl PublishSettings {
@@ -167,7 +160,6 @@ impl PublishSettings {
             mode: update.mode,
             license: update.license,
             auto_sync: update.auto_sync,
-            discussions: update.discussions,
         })
     }
 }
@@ -372,9 +364,6 @@ impl GithubPublisher {
         let token = settings.token()?;
         let branch = check_repository(&settings).await?.default_branch;
         let posts = self.mirrored_posts().await?;
-        if settings.discussions {
-            self.ensure_discussions(&settings, &token, &posts).await;
-        }
         let desired = self.desired_files(&settings, &posts).await?;
         let remote = GithubRemote {
             client: GithubRepoClient::new(&settings.repo, &token)?,
@@ -401,7 +390,6 @@ impl GithubPublisher {
         settings: &PublishSettings,
         posts: &[Document],
     ) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
-        let links = discussion_links(&self.pool).await?;
         let holder = PgSiteSettingsRepository::new(self.pool.clone())
             .get(SiteProfile::SETTINGS_KEY)
             .await?
@@ -416,46 +404,7 @@ impl GithubPublisher {
             repository: &settings.repo,
             holder: &holder,
             year: OffsetDateTime::now_utc().year(),
-            discussions: &links,
         }))
-    }
-
-    /// Opens one Discussion per post that lacks one. A failure is logged and retried on the
-    /// next sync; it must not stop the articles themselves from being published.
-    async fn ensure_discussions(
-        &self,
-        settings: &PublishSettings,
-        token: &str,
-        posts: &[Document],
-    ) {
-        let existing = discussion_links(&self.pool).await.unwrap_or_default();
-        for post in posts
-            .iter()
-            .filter(|post| !existing.contains_key(&post.slug))
-        {
-            let url = format!(
-                "{}{}",
-                crate::config::site_url().trim_end_matches('/'),
-                crate::domain::post_path(&post.slug)
-            );
-            let body = format!("Discuss [{}]({url}).", post.title);
-            match discussions::create(&settings.repo, token, &post.title, &body).await {
-                Ok(link) => {
-                    let saved = sqlx::query(
-                        "insert into github_post_discussions (slug, discussion_url) values ($1, $2) \
-                         on conflict (slug) do nothing",
-                    )
-                    .bind(&post.slug)
-                    .bind(&link)
-                    .execute(&self.pool)
-                    .await;
-                    if let Err(err) = saved {
-                        tracing::warn!(slug = %post.slug, "record discussion link: {err}");
-                    }
-                }
-                Err(err) => tracing::warn!(slug = %post.slug, "create discussion: {err}"),
-            }
-        }
     }
 
     async fn record(
@@ -495,14 +444,6 @@ impl GithubPublisher {
             tracing::warn!("record github publish run: {err}");
         }
     }
-}
-
-pub async fn discussion_links(pool: &PgPool) -> Result<DiscussionLinks, AppError> {
-    let rows: Vec<(String, String)> =
-        sqlx::query_as("select slug, discussion_url from github_post_discussions")
-            .fetch_all(pool)
-            .await?;
-    Ok(rows.into_iter().collect())
 }
 
 /// One line of the file-tree preview.
@@ -553,7 +494,6 @@ pub async fn preview(publisher: &GithubPublisher) -> Result<Vec<PreviewEntry>, A
 pub struct PostLinks {
     pub article_url: Option<String>,
     pub code_url: Option<String>,
-    pub discussion_url: Option<String>,
 }
 
 pub async fn post_links(pool: &PgPool, post: &Document) -> Result<Option<PostLinks>, AppError> {
@@ -576,6 +516,5 @@ pub async fn post_links(pool: &PgPool, post: &Document) -> Result<Option<PostLin
     Ok(Some(PostLinks {
         article_url: has_article.then(|| format!("{base}blob/HEAD/posts/{}.md", post.slug)),
         code_url: has_code.then(|| format!("{base}tree/HEAD/code/{}", post.slug)),
-        discussion_url: discussion_links(pool).await?.remove(&post.slug),
     }))
 }
