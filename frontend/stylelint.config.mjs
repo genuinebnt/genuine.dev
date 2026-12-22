@@ -12,6 +12,7 @@ const config = {
     "genuine/one-file-per-selector": true,
     "genuine/page-wide-class": [true, { shared }],
     "genuine/grid-track-can-shrink": true,
+    "genuine/container-query-variables": true,
     "unit-disallowed-list": [["vh"], { message: "Use dvh or svh: on a phone vh counts the space under the browser's toolbar, which cuts panels off." }],
     // Style preferences, not layout or correctness.
     "scss/operator-no-unspaced": null,

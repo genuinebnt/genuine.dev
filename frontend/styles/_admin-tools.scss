@@ -5,7 +5,7 @@
 
 .ad-31 { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
 .ad-13 { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
-@container room (max-width: $tablet-max) { .ad-31, .ad-13 { grid-template-columns: minmax(0, 1fr); } }
+@container room (max-width: #{$tablet-max}) { .ad-31, .ad-13 { grid-template-columns: minmax(0, 1fr); } }
 
 .ad-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
