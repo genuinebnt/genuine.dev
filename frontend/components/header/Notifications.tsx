@@ -3,8 +3,9 @@
 import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { useLayer } from "../../hooks/useLayer";
 import {
   adminApproveGuestbookNote,
   adminGetAiFeatures,
@@ -23,7 +24,7 @@ import { connectAdminEvents } from "../../lib/admin/adminSocket";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
-import { closeTopLayer } from "../../lib/layerHistory";
+import { closeAllLayers } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { showToast, showUndoToast } from "../../lib/toast";
 import { BellIcon } from "../navbar/icons";
@@ -31,6 +32,7 @@ import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import CloseGlyph from "./notifications/CloseGlyph";
 import NeedsYouItem from "./notifications/NeedsYouItem";
+import Reading from "./notifications/Reading";
 import TimelineRow from "./notifications/TimelineRow";
 
 /** The socket pushes changes; this only covers the time it is down. */
@@ -75,12 +77,18 @@ export default function Notifications() {
   const [busy, setBusy] = useState<string | null>(null);
   const [budgetUsed, setBudgetUsed] = useState<number | null>(null);
   const [history, setHistory] = useState<{ items: AdminNotification[]; more: boolean } | null>(null);
+  /** The notification shown whole, in place of the list. */
+  const [reading, setReading] = useState<NotificationGroup | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const listScroll = useRef(0);
 
   const { needsYou, updates, earlier } = splitNotifications(list?.items ?? []);
   // Read by the close handlers, which are bound once per opening and must see the newest list.
   const updateIds = useRef<string[]>([]);
+  const isReading = useRef(false);
   useEffect(() => {
     updateIds.current = updates.flatMap((group) => group.ids);
+    isReading.current = reading !== null;
   });
 
   const refresh = useCallback(async () => {
@@ -111,6 +119,8 @@ export default function Notifications() {
   const close = useCallback(() => {
     setOpen(false);
     setHistory(null);
+    setReading(null);
+    listScroll.current = 0;
     const seen = updateIds.current;
     if (seen.length > 0) void adminMarkNotificationsRead(seen).then(refresh);
   }, [refresh]);
@@ -124,6 +134,7 @@ export default function Notifications() {
     popRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      if (isReading.current) return setReading(null);
       close();
       wrapRef.current?.querySelector("button")?.focus();
     };
@@ -131,8 +142,8 @@ export default function Notifications() {
     const onPointer = (e: PointerEvent) => {
       const target = e.target as Element;
       if (wrapRef.current?.contains(target) || popRef.current?.contains(target)) return;
-      // Undo in a toast belongs to the panel.
-      if (target.closest(".k-toasts")) return;
+      // Undo in a toast, and a drawing opened from a body, belong to the panel.
+      if (target.closest(".k-toasts, .lbx")) return;
       close();
     };
     window.addEventListener("keydown", onKey);
@@ -221,17 +232,41 @@ export default function Notifications() {
     if (await run(group, "Couldn't approve that", () => adminApproveGuestbookNote(subject))) showToast({ text: "Note approved" });
   }
 
+  const scroller = () => bodyRef.current?.closest<HTMLElement>(".nt-pop, .k-sheet-b");
+
+  function read(group: NotificationGroup) {
+    listScroll.current = scroller()?.scrollTop ?? 0;
+    setReading(group);
+  }
+
+  // The whole view starts at its top, and going back returns to the row it was opened from.
+  useLayoutEffect(() => {
+    const element = scroller();
+    if (!element) return;
+    element.scrollTop = reading ? 0 : listScroll.current;
+    // The control that was pressed is gone; the sheet looks after its own focus.
+    if (element === popRef.current && !element.contains(document.activeElement)) element.focus({ preventScroll: true });
+  }, [reading]);
+
+  // On a phone, Back leaves the whole view before it closes the sheet.
+  useLayer(phone && open && reading !== null, () => setReading(null));
+
+  function goTo(href: string) {
+    close();
+    router.push(href);
+  }
+
   function follow(group: NotificationGroup) {
     void adminMarkNotificationsRead(group.ids).then(refresh);
     close();
   }
 
-  /** A link in the sheet waits for the sheet's history entry to be popped, or the pop would undo the navigation. */
+  /** A link in the sheet waits for the sheet's history entries to be popped, or a pop would undo the navigation. */
   function followFromSheet(event: MouseEvent) {
     const href = (event.target as Element).closest("a")?.getAttribute("href");
-    if (!href) return;
+    if (!href?.startsWith("/")) return;
     event.preventDefault();
-    void closeTopLayer().then(() => router.push(href));
+    void closeAllLayers().then(() => router.push(href));
   }
 
   async function loadHistory() {
@@ -259,8 +294,8 @@ export default function Notifications() {
       </svg>
     </Link>
   );
-  const body = (
-    <div className="nt-body">
+  const listView = (
+    <>
       {next && (
         <Link className="nt-next" href="/admin/calendar" onClick={close}>
           <i aria-hidden="true">◷</i>
@@ -305,6 +340,7 @@ export default function Notifications() {
           onDismiss={() => dismiss(group)}
           onAction={(verb) => void act(group, verb)}
           onFollow={() => follow(group)}
+          onRead={() => read(group)}
         />
       ))}
       {updates.length > 0 && (
@@ -314,7 +350,7 @@ export default function Notifications() {
           </div>
           <ul className="nt-line">
             {updates.map((group) => (
-              <TimelineRow key={group.key} group={group} when={shortAge(group.latest.created_at, now)} onFollow={() => follow(group)} />
+              <TimelineRow key={group.key} group={group} when={shortAge(group.latest.created_at, now)} onFollow={() => follow(group)} onRead={() => read(group)} />
             ))}
           </ul>
         </>
@@ -326,7 +362,7 @@ export default function Notifications() {
           </div>
           <ul className="nt-line">
             {past.map((group) => (
-              <TimelineRow key={group.latest.id} group={group} when={shortDate(group.latest.created_at)} onFollow={close} />
+              <TimelineRow key={group.latest.id} group={group} when={shortDate(group.latest.created_at)} onFollow={close} onRead={() => read(group)} />
             ))}
           </ul>
         </>
@@ -344,7 +380,30 @@ export default function Notifications() {
           Analytics
         </Link>
       </div>
+    </>
+  );
+  const body = (
+    <div className="nt-body" ref={bodyRef}>
+      {reading ? (
+        <Reading
+          item={reading.latest}
+          busy={busy === reading.key}
+          onAction={(verb) => {
+            setReading(null);
+            void act(reading, verb);
+          }}
+          onFollow={() => follow(reading)}
+          onLink={goTo}
+        />
+      ) : (
+        listView
+      )}
     </div>
+  );
+  const backGlyph = (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 3.5 5.5 8l4.5 4.5" />
+    </svg>
   );
 
   return (
@@ -368,6 +427,8 @@ export default function Notifications() {
           onClose={close}
           title="Notifications"
           className="nt-sheet"
+          view={reading?.latest.id ?? ""}
+          onBack={reading ? () => setReading(null) : undefined}
           aside={
             <span className="nt-aside" onClickCapture={followFromSheet}>
               {today}
@@ -382,8 +443,13 @@ export default function Notifications() {
         // Portalled out of the header: its own backdrop-filter would otherwise limit the
         // panel's blur to the header strip instead of the page behind it.
         createPortal(
-          <div className="nt-pop" role="dialog" aria-label="Notifications" tabIndex={-1} ref={popLeave}>
+          <div className={`nt-pop${reading ? " reading" : ""}`} role="dialog" aria-label="Notifications" tabIndex={-1} ref={popLeave}>
             <div className="nt-head">
+              {reading && (
+                <button type="button" className="nt-back" aria-label="All notifications" data-tip="All notifications" onClick={() => setReading(null)}>
+                  {backGlyph}
+                </button>
+              )}
               <b>Notifications</b>
               {today}
               {gear}

@@ -8,6 +8,7 @@ const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+#-]*)/;
 const DIRECTIVE = /^\s*:{3,}\s*([A-Za-z][\w-]*)\s*([\w-]*)/;
 const DIRECTIVE_END = /^\s*:{3,}\s*$/;
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
+const THEMATIC_BREAK = /^\s*([-*_])(\s*\1){2,}\s*$/;
 
 /** A short answer is one paragraph that fits the preview, so the card shows it whole and offers no Open (M418). */
 const SHORT_ANSWER_CHARS = 170;
@@ -66,7 +67,7 @@ export function previewParts(markdown: string): PreviewPart[] {
       index = end;
       continue;
     }
-    const plain = plainInline(line);
+    const plain = THEMATIC_BREAK.test(line) ? "" : plainInline(line);
     if (plain) words.push(plain);
     index += 1;
   }
