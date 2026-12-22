@@ -562,9 +562,12 @@ html[data-motion="reduce"] {
 }
 // The mark after a cited sentence: a small superscript number that links to its row in the list.
 .px-body sup.cite { margin-inline-start: 1px; font: 600 0.62em var(--mono); line-height: 0; a { color: var(--acc); text-decoration: none; padding: 2px 1px; border-radius: 3px; &:hover, &:focus-visible { background: color-mix(in oklab, var(--acc) 14%, transparent); } } }
-.endbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 24px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
-// The actions wrap as one group so Share never strands alone on a line.
-.endbar-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.endbar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 24px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
+// Reactions (Community board) and actions (Post board) do not fit one reading column together, so each has its own row; the counts note closes the second one.
+.endbar-acts {
+  display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line2);
+  @container (min-width: 520px) { .k-cap { margin-inline-start: auto; } }
+}
 // Cite this post (board 33, M347): one button, a small menu of copy actions with the last choice marked.
 .cite-btn { svg { width: 12px; height: 12px; margin-inline-start: 2px; } &.open { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 18%, transparent); } }
 .cite-menu {

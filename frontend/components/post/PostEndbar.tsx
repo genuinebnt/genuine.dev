@@ -30,31 +30,31 @@ export function PostEndbar({ title, slug, citation, related }: { title: string; 
     <div className="endbar">
       <LikeButton />
       <ReactionPicks />
-      <span className="k-cap">counts only, no list of who</span>
       <div className="endbar-acts">
-      <button className="k-btn" type="button" onClick={copyLink}>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-          <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
-        </svg>
-        {copied ? (
-          <>
-            <CheckMark />
-            Copied
-          </>
-        ) : (
-          "Copy link"
-        )}
-      </button>
-      {canShare && (
-        <button
-          className="k-btn"
-          type="button"
-          onClick={() => navigator.share({ title, url: window.location.href.split("#")[0] }).catch(() => {})}
-        >
-          Share
+        <button className="k-btn" type="button" onClick={copyLink}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
+          </svg>
+          {copied ? (
+            <>
+              <CheckMark />
+              Copied
+            </>
+          ) : (
+            "Copy link"
+          )}
         </button>
-      )}
-      <CiteMenu source={citation} slug={slug} />
+        {canShare && (
+          <button
+            className="k-btn"
+            type="button"
+            onClick={() => navigator.share({ title, url: window.location.href.split("#")[0] }).catch(() => {})}
+          >
+            Share
+          </button>
+        )}
+        <CiteMenu source={citation} slug={slug} />
+        <span className="k-cap">counts only, no list of who</span>
       </div>
     </div>
     {related.length > 0 && (
