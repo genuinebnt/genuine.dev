@@ -65,7 +65,7 @@ type Props = {
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
-  const { turns, busy, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, restoring, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -177,24 +177,24 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       const message: Waiting = { text, context: contextFor(carried, background?.()), attached: carried.map((item) => item.name) };
       setDraft("");
       setAttachments([]);
-      if (!busy) {
+      if (!busy && !restoring) {
         dispatch(message);
         return;
       }
       // Words go into the run that is going; files cannot, so a message that carries some waits for the run to end instead.
-      if (how === "steer" && carried.length === 0 && (await steer(message.text))) return;
+      if (!restoring && how === "steer" && carried.length === 0 && (await steer(message.text))) return;
       setWaiting(message);
     },
-    [attachments, withPost, background, busy, dispatch, posts, steer],
+    [attachments, withPost, background, busy, restoring, dispatch, posts, steer],
   );
 
   // What was queued goes once the run before it ends.
   useEffect(() => {
-    if (busy || !waiting) return;
+    if (busy || restoring || !waiting) return;
     const next = waiting;
     setWaiting(null);
     dispatch(next);
-  }, [busy, waiting, dispatch]);
+  }, [busy, restoring, waiting, dispatch]);
 
   useImperativeHandle(handle, () => ({
     submit: (text) => void submit(text, "queue"),
