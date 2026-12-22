@@ -20,7 +20,7 @@ on:
 
 # Every master commit gets its own run: sharing one group made a new merge replace the queued run behind
 # the running one, so with merges minutes apart nothing past the running commit was ever checked or deployed.
-# The deploy job serialises shipping and keeps only the newest waiting commit.
+# The deploy job serialises shipping, and the server skips a commit older than the one it runs.
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
@@ -56,6 +56,9 @@ jobs:
           else
             echo "no base commit to compare with"
           fi
+      - name: Deploy script tests
+        working-directory: .
+        run: python3 -m unittest discover -s deploy -p 'test_*.py'
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -243,7 +246,7 @@ jobs:
             files="backend/ frontend/ docs/redesign/ backend/Cargo.lock"
           fi
           workflow='^\.github/workflows/ci\.yml'
-          matches "^backend/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
+          matches "^backend/|^deploy/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
           matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
           matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
           matches 'Cargo\.lock$' && lock=true || lock=false
@@ -406,10 +409,11 @@ jobs:
       && github.ref == 'refs/heads/master'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
-    # One deploy at a time; a newer commit waits and then ships.
+    # One deploy at a time. Every run waits its turn: keeping only one waiting let an older run that finished late
+    # cancel a newer one, which the server would then never receive.
     concurrency:
       group: deploy-production
-      cancel-in-progress: false
+      queue: max
     environment:
       name: production
       url: https://blog.genuinebasil.dev
@@ -423,12 +427,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Tag the tested images latest
-        run: |
-          for name in backend frontend runner; do
-            docker buildx imagetools create -t "$IMAGE_PREFIX-$name:latest" "$IMAGE_PREFIX-$name:${{ github.sha }}"
-          done
       - name: Deploy
+        id: ship
+        # For pipefail: a failed ssh must fail the step although its output goes through tee.
+        shell: bash
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -440,7 +442,9 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           # The key is restricted to deploy/ssh-deploy.sh on the server; the token (valid for this job only) lets it
           # pull the images, then it logs out.
-          printf '%s' "$TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "deploy@$HOST" "deploy ${{ github.sha }}"
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "deploy@$HOST" "deploy ${{ github.sha }}" |
+            tee deploy.log
+          if grep -q '^deploy: superseded' deploy.log; then echo superseded=true >> "$GITHUB_OUTPUT"; fi
       - name: Smoke test
         run: |
           site=https://blog.genuinebasil.dev
@@ -454,6 +458,13 @@ jobs:
           if [ -n "$post" ]; then
             curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$post"
           fi
+      # Last, so `latest` only ever names images that went live, and never an older commit than before.
+      - name: Tag the deployed images latest
+        if: steps.ship.outputs.superseded != 'true'
+        run: |
+          for name in backend frontend runner; do
+            docker buildx imagetools create -t "$IMAGE_PREFIX-$name:latest" "$IMAGE_PREFIX-$name:${{ github.sha }}"
+          done
 
   # The only check to require: it fails if any job failed or was cancelled and passes when jobs were merely skipped.
   result:

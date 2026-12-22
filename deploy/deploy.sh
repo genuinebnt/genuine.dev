@@ -5,6 +5,8 @@
 #   deploy/deploy.sh <git-sha>     deploy that commit's images
 #   deploy/deploy.sh latest        redeploy master's latest images
 #
+# FOLIO_FORWARD_ONLY=1 leaves the server alone when the commit is older than the release it is running. CI's deploys
+# set it (deploy/ssh-deploy.sh), because an older run can finish after a newer one; a deliberate rollback does not.
 # FOLIO_SKIP_PULL=1 skips the registry pull because the images were built on this box (deploy/deploy-manual.sh).
 #
 # A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
@@ -40,8 +42,13 @@ main() {
   fi
 
   # The compose file, Caddyfile and this script come from the checkout, so bring it to the deployed commit.
-  log "updating the checkout to ${tag}"
   git fetch -q origin master
+  # CI looks for "deploy: superseded" to keep `latest` off images that never went live.
+  if [ "${FOLIO_FORWARD_ONLY:-}" = 1 ] && is_older "$tag" "$previous_commit"; then
+    log "superseded: ${tag:0:12} is older than the running ${previous_commit:0:12}, which already includes it"
+    return 0
+  fi
+  log "updating the checkout to ${tag}"
   if [ "$tag" = latest ]; then git reset -q --hard origin/master; else git reset -q --hard "$tag"; fi
 
   local token=""
@@ -102,6 +109,14 @@ main() {
   report_deploy "$tag" "$started_at" true false
   prune_images "$tag" "$previous_tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
+}
+
+# True when the first commit is a strict ancestor of the second.
+is_older() {
+  local wanted running
+  wanted=$(git rev-parse -q --verify "$1^{commit}") || return 1
+  running=$(git rev-parse -q --verify "$2^{commit}") || return 1
+  [ "$wanted" != "$running" ] && git merge-base --is-ancestor "$wanted" "$running"
 }
 
 # Sandbox images are large (Rust and Go are several hundred MB), so they download in the background
