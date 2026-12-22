@@ -91,6 +91,8 @@ html[data-accent-words="off"] .rgb { animation: none; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  // A fold's content is a pseudo-element the line above does not reach. On its own: a browser without it would drop the whole rule.
+  details::details-content { transition: none !important; }
   &::view-transition-group(*), &::view-transition-old(*), &::view-transition-new(*) { animation: none !important; }
   .rgb { animation: none !important; }
 }
