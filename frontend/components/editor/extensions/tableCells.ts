@@ -1,5 +1,5 @@
 import { commands, createNodeFromContent, Extension, InputRule, type Content, type Editor } from "@tiptap/core";
-import { createTable, TableView } from "@tiptap/extension-table";
+import { createTable } from "@tiptap/extension-table";
 import { Fragment, Slice, type Node, type ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -105,14 +105,3 @@ export const TableCells = Extension.create({
     ];
   },
 });
-
-/** The table in a frame that scrolls sideways. The scroller is inside the wrapper, which must not clip the selected block's kind tag. */
-export class ScrollingTableView extends TableView {
-  constructor(...args: ConstructorParameters<typeof TableView>) {
-    super(...args);
-    const scroller = document.createElement("div");
-    scroller.className = "tbl-scroll";
-    this.dom.replaceChildren(scroller);
-    scroller.append(this.table);
-  }
-}

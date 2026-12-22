@@ -628,7 +628,8 @@ erDiagram
         text document_slug
         timestamptz read_at
         timestamptz created_at
-        uuid subject_id "the comment or guestbook note it is about"
+        uuid subject_id "the comment, guestbook note or conversation it is about"
+        timestamptz snoozed_until "put off until then"
         timestamptz resolved_at "cleared itself (ADR 2026-12-22-notifications-settle-on-read)"
         boolean is_demo "seeded demo row (ADR-067)"
     }

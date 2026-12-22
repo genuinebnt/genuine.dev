@@ -18,6 +18,8 @@ const MAX_SLIDERS: usize = 6;
 const MAX_LINES: usize = 8;
 const MAX_DOTS: f64 = 40.0;
 const MAX_STOPS: f64 = 10_000.0;
+/// How finely the strip under a slider is worked out; more could not be told apart on a phone.
+const MOST_SAMPLES: f64 = 60.0;
 const KEYWORDS: [&str; 5] = ["slider", "step", "start", "filled", "ringed"];
 
 #[derive(Debug)]
@@ -227,12 +229,20 @@ struct Start {
 
 /// Every slider at its starting value, each bound worked out from the sliders above it.
 fn start(explore: &Explore) -> Result<Start, String> {
+    placed(explore, None)
+}
+
+/// The sliders at their starting values, but for the one at `moved`, which stands at a value of its own.
+fn placed(explore: &Explore, moved: Option<(usize, f64)>) -> Result<Start, String> {
     let mut positions = Vec::new();
     let mut values: Vec<(String, f64)> = Vec::new();
-    for slider in &explore.sliders {
+    for (index, slider) in explore.sliders.iter().enumerate() {
         let min = evaluate(&slider.min, &values);
         let max = evaluate(&slider.max, &values).max(min);
-        let wanted = evaluate(&slider.start, &values);
+        let wanted = match moved {
+            Some((at, value)) if at == index => value,
+            _ => evaluate(&slider.start, &values),
+        };
         let name = &slider.name;
         if !(min.is_finite() && max.is_finite() && wanted.is_finite()) {
             return Err(format!("`{name}` has no number for its range or start"));
@@ -252,6 +262,47 @@ fn start(explore: &Explore) -> Result<Start, String> {
         });
     }
     Ok(Start { positions, values })
+}
+
+/// Where along a slider the first verdict holds, the others left as they are, as a CSS gradient for the strip under its
+/// track. `frontend/lib/explore.ts` draws it again as the sliders move.
+fn holds_along(explore: &Explore, index: usize, at: &Position) -> Option<String> {
+    let say = explore.says.first()?;
+    if at.max <= at.min {
+        return None;
+    }
+    let step = explore.sliders[index].step;
+    let stops = ((at.max - at.min) / step).floor().clamp(1.0, MOST_SAMPLES);
+    let mut parts = vec!["90deg".to_owned()];
+    let mut from: Option<f64> = None;
+    let mut close = |from: f64, to: f64| {
+        parts.push(format!(
+            "transparent {from:.1}%, var(--grn) {from:.1}% {to:.1}%, transparent {to:.1}%"
+        ));
+    };
+    for stop in 0..=(stops as u32) {
+        let along = f64::from(stop) / stops;
+        let values = placed(explore, Some((index, at.min + along * (at.max - at.min))))
+            .ok()?
+            .values;
+        // A stop owns the half step on each side of it, so the strip changes where the thumb would snap.
+        let edge = ((f64::from(stop) - 0.5) / stops * 100.0).max(0.0);
+        match (holds(evaluate(&say.when, &values)), from) {
+            (true, None) => from = Some(edge),
+            (false, Some(start)) => {
+                close(start, edge);
+                from = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(start) = from {
+        close(start, 100.0);
+    }
+    if parts.len() == 1 {
+        parts.push("transparent, transparent".to_owned());
+    }
+    Some(format!("linear-gradient({})", parts.join(", ")))
 }
 
 /// A count of dots from a formula's answer.
@@ -307,7 +358,10 @@ fn figure(title: &str, explore: &Explore) -> String {
         return String::new();
     };
     let mut card = String::from(r#"<div class="ex-controls">"#);
-    for (slider, at) in explore.sliders.iter().zip(&positions) {
+    for (index, (slider, at)) in explore.sliders.iter().zip(&positions).enumerate() {
+        let strip = holds_along(explore, index, at)
+            .map(|gradient| format!("; --holds: {gradient}"))
+            .unwrap_or_default();
         let (name, label) = (escape_html(&at.name), escape_html(&slider.label));
         let percent = if at.max > at.min {
             (at.value - at.min) / (at.max - at.min) * 100.0
@@ -317,12 +371,17 @@ fn figure(title: &str, explore: &Explore) -> String {
         let value = shown(at.value);
         let _ = write!(
             card,
-            r#"<div class="ex-row"><span class="ex-label">{label}</span><span class="k-rng" role="slider" tabindex="0" data-name="{name}" aria-label="{label}" aria-valuemin="{}" aria-valuemax="{}" aria-valuenow="{value}" style="--v: {percent:.2}%"><i></i><u></u><b></b></span><span class="ex-value">{value}</span></div>"#,
+            r#"<div class="ex-row"><span class="ex-label">{label}</span><span class="k-rng" role="slider" tabindex="0" data-name="{name}" aria-label="{label}" aria-valuemin="{}" aria-valuemax="{}" aria-valuenow="{value}" style="--v: {percent:.2}%{strip}"><i></i><u></u><b></b></span><span class="ex-value">{value}</span></div>"#,
             shown(at.min),
             shown(at.max),
         );
     }
-    card.push_str("</div>");
+    let key = if explore.says.is_empty() {
+        ""
+    } else {
+        r#"<span class="ex-key-holds" aria-hidden="true">settings that give ✓</span>"#
+    };
+    let _ = write!(card, r#"<div class="ex-foot">{key}</div></div>"#);
 
     if let Some(dots) = &explore.dots {
         let counted = counts(dots, &values);
@@ -485,6 +544,20 @@ say R + W > N ? \"every read sees the latest write\"
         let Start { positions, .. } = start(&explore).expect("numbers");
 
         assert_eq!((positions[1].max, positions[1].value), (2.0, 2.0));
+    }
+
+    #[test]
+    fn the_strip_under_a_slider_covers_the_settings_that_hold() {
+        let explore = parse(QUORUM).expect("a block");
+        let positions = start(&explore).expect("numbers").positions;
+
+        // With five replicas and three read, a write needs three of them: stops 3, 4 and 5 of 1 to 5.
+        assert_eq!(
+            holds_along(&explore, 1, &positions[1]).as_deref(),
+            Some(
+                "linear-gradient(90deg, transparent 37.5%, var(--grn) 37.5% 100.0%, transparent 100.0%)"
+            )
+        );
     }
 
     #[test]

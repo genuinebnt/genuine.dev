@@ -48,8 +48,12 @@ export type ProgressStep = {
   ms?: number;
   /** Where what this step made can be read: a part's draft. */
   href?: string;
+  /** The words of this step as they are being written. */
+  live?: string;
   /** The sections of a part. One level only. */
   steps?: ProgressStep[];
+  /** Keeps the sections out of sight while they still count: a part nobody is working on yet. */
+  folded?: boolean;
 };
 
 const MODEL_WAITS = { retrying: "retry", rate_limited: "rate_limit", circuit_open: "provider_down" } as const;

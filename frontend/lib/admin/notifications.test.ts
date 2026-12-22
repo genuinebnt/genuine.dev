@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupNotifications, groupTitle, notificationLook, rowActions, shortAge, splitNotifications, timeAgo } from "./notifications";
+import { groupNotifications, groupTitle, notificationLook, rowActions, shortAge, splitNotifications, timeAgo, needsReading, rowSummary } from "./notifications";
 import type { AdminNotification } from "./types";
 
 function note(id: string, kind: string, extra: Partial<AdminNotification> = {}): AdminNotification {
@@ -87,7 +87,7 @@ describe("rowActions", () => {
   const labels = (item: AdminNotification) => rowActions(item).map((action) => action.label);
 
   it("approves a guestbook note from the row", () => {
-    expect(labels(note("a", "guestbook_note", { subject_id: "n1", href: "/admin/guestbook" }))).toEqual(["Approve", "Open guestbook"]);
+    expect(labels(note("a", "guestbook_note", { subject_id: "n1", href: "/admin/guestbook" }))).toEqual(["Approve", "Open"]);
   });
 
   it("links a comment notification to the post it is on", () => {
@@ -99,7 +99,7 @@ describe("rowActions", () => {
   });
 
   it("retries a content backup but not another kind that shares its name", () => {
-    expect(labels(note("a", "backup", { title: "Content backup failed", href: "/admin/settings/backup" }))).toEqual(["Back up now", "Backup settings"]);
+    expect(labels(note("a", "backup", { title: "Content backup failed", href: "/admin/settings/backup" }))).toEqual(["Back up now", "Settings"]);
     expect(labels(note("b", "backup", { title: "Backup took 4 min" }))).toEqual([]);
   });
 });
@@ -120,5 +120,19 @@ describe("timeAgo", () => {
     expect(timeAgo("2026-11-01T11:59:40Z", now)).toBe("just now");
     expect(timeAgo("2026-11-01T10:00:00Z", now)).toBe("2 h ago");
     expect(timeAgo("2026-10-29T12:00:00Z", now)).toBe("3 d ago");
+  });
+});
+
+describe("rowSummary", () => {
+  const plan = "Here are **three** series.\n\n---\n\n### Series 1\n\n```rust\nfn main() {}\n```\n\n1. `wal-from-scratch`";
+
+  it("gives an assistant's answer as plain words, without its marks or code", () => {
+    expect(rowSummary(note("1", "workflow_notice", { body: plan }))).toBe("Here are three series. Series 1 · wal-from-scratch");
+    expect(needsReading(plan)).toBe(true);
+  });
+
+  it("leaves an error's words as they are", () => {
+    expect(rowSummary(note("2", "error_new", { body: "/api/x: a `*` here" }))).toBe("/api/x: a `*` here");
+    expect(needsReading("Release abc1234 failed and was rolled back.")).toBe(false);
   });
 });

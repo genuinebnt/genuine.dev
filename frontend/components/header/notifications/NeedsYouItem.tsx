@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { groupTitle, notificationLook, rowActions, shortAge, type NotificationGroup } from "../../../lib/admin/notifications";
+import { groupTitle, needsReading, notificationLook, rowSummary, shortAge, type NotificationGroup } from "../../../lib/admin/notifications";
 import CloseGlyph from "./CloseGlyph";
+import RowActions from "./RowActions";
 
 /** A notification that waits on the owner, with what can be done about it right there. */
 export default function NeedsYouItem({
@@ -13,6 +14,8 @@ export default function NeedsYouItem({
   onDismiss,
   onAction,
   onFollow,
+  onRead,
+  onLater,
 }: {
   group: NotificationGroup;
   index: number;
@@ -23,6 +26,8 @@ export default function NeedsYouItem({
   onDismiss: () => void;
   onAction: (verb: "approve" | "retry") => void;
   onFollow: () => void;
+  onRead: () => void;
+  onLater: () => void;
 }) {
   const item = group.latest;
   const look = notificationLook(item);
@@ -44,21 +49,18 @@ export default function NeedsYouItem({
             {group.ids.length > 1 && <b className="nt-count">{group.ids.length}</b>}
             <time>{shortAge(item.created_at, now)}</time>
           </div>
-          {item.body && <small>{item.body}</small>}
+          {item.body && <small>{rowSummary(item)}</small>}
+          {needsReading(item.body) && (
+            <button type="button" className="nt-more" onClick={onRead}>
+              Read all
+            </button>
+          )}
           {item.quote && <p className="nt-quote">{item.quote}</p>}
           <div className="nt-acts">
-            {rowActions(item).map((action, i) => {
-              const kind = action.do === "approve" ? " go" : i > 0 ? " ghost" : "";
-              return action.do === "open" ? (
-                <Link key={action.label} className={`k-btn xs${kind}`} href={action.href} onClick={onFollow}>
-                  {action.label}
-                </Link>
-              ) : (
-                <button key={action.label} type="button" className={`k-btn xs${kind}`} disabled={busy} onClick={() => onAction(action.do)}>
-                  {action.label}
-                </button>
-              );
-            })}
+            <RowActions item={item} busy={busy} onAction={onAction} onFollow={onFollow} />
+            <button type="button" className="k-btn xs ghost" onClick={onLater}>
+              Remind me tomorrow
+            </button>
           </div>
         </div>
         <button className="nt-x" type="button" onClick={onDismiss} aria-label={`Dismiss: ${groupTitle(group)}`}>

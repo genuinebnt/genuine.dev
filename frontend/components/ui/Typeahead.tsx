@@ -21,6 +21,8 @@ export interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   fetchSuggestions?: (query: string, signal: AbortSignal) => Promise<Suggestion[]>;
   /** Names this field's recent searches, shown when it is focused and empty. Omit for no history. */
   recentScope?: string;
+  /** The list under the field shows the matches itself, so having nothing to suggest is not worth a popup over it. */
+  listsMatches?: boolean;
   /** Most suggestions listed. */
   limit?: number;
   "aria-label": string;
@@ -42,6 +44,7 @@ export function Typeahead({
   items = NO_ITEMS,
   fetchSuggestions,
   recentScope,
+  listsMatches = false,
   limit = 8,
   type = "search",
   onFocus,
@@ -67,7 +70,7 @@ export function Typeahead({
     return [...local, ...remote.items.filter((s) => !seen.has(s.value.toLowerCase()))].slice(0, limit);
   }, [typed, recent, local, remote.items, limit]);
   const hasSource = items.length > 0 || fetchSuggestions !== undefined;
-  const noMatches = typed !== "" && hasSource && !remote.pending && listed.length === 0;
+  const noMatches = !listsMatches && typed !== "" && hasSource && !remote.pending && listed.length === 0;
   const visible = open && (listed.length > 0 || noMatches || (remote.pending && typed !== ""));
 
   const close = (returnFocus: boolean) => {

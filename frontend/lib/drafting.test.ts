@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aboutWords, liveTail, marksOf, minutesLeft, type Job, type Part, type Section } from "./drafting";
+import { aboutWords, awaitsTheRest, draftingStatus, liveTail, marksOf, minutesLeft, type Job, type Part, type Section } from "./drafting";
 
 const section = (state: Section["state"], note: string | null = null): Section => ({ title: "S", about: "", blocks: [], state, words: 500, note });
 const part = (...sections: Section[]): Part => ({ title: "P", promise: "", slug: null, sections });
@@ -30,5 +30,22 @@ describe("drafting", () => {
     expect(liveTail("Then the pages.\n\n<svg viewBox=\"0 0 1 1\">\n<rect/>")).toBe("Then the pages. Drawing a figure…");
     expect(liveTail("```rust\nfn main() {}")).toBe("Writing code…");
     expect(liveTail("```\nx\n```\nDone.")).toBe("Done.");
+  });
+
+  it("draws a job being written with the words under the section in hand, and only that part opened", () => {
+    const parts = [part(section("done"), section("writing")), part(section("waiting"))];
+    const live = { part: 0, position: 1, since: "2026-12-22T10:00:00Z", heard_at: "2026-12-22T10:00:05Z", text: "The log comes first." };
+    const status = draftingStatus(job(parts, { state: "writing", title: "Logs", live }), Date.parse("2026-12-22T10:00:41Z"));
+    expect(status).toMatchObject({ state: "working", doing: "Writing “Logs”" });
+    expect(status.steps.map((step) => [step.state, step.folded])).toEqual([["running", false], ["queued", true]]);
+    expect(status.steps[0].steps?.[1]).toMatchObject({ state: "running", note: "writing · 41 s", live: "The log comes first." });
+  });
+
+  it("says when a paused job goes on, and knows one that waits to be asked for the rest", () => {
+    const parts = [part(section("done")), part(section("waiting"))];
+    const paused = job(parts, { state: "paused", resume_at: "2026-12-22T10:05:00Z", pause_reason: "The model's limit was reached." });
+    expect(draftingStatus(paused, 0).wait).toEqual({ why: "rate_limit", resumesAt: Date.parse("2026-12-22T10:05:00Z"), detail: "The model's limit was reached. Everything written so far is saved." });
+    expect(awaitsTheRest(paused)).toBe(false);
+    expect(awaitsTheRest(job(parts, { stop_after: 1 }))).toBe(true);
   });
 });

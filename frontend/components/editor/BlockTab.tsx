@@ -294,7 +294,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
         <div>
           <span>Delete</span>
-          <b>{blockKey("Delete the block", "⌫", "✕", () => void runAction("editor.deleteBlock"))}</b>
+          <b>{blockKey("Delete the block", "⌫", "Delete", () => void runAction("editor.deleteBlock"))}</b>
         </div>
       </div>
     </div>

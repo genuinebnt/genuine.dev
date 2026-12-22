@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useNow } from "../../../../hooks/useNow";
+import { clockText } from "../../../../lib/agent/progress";
 import { choose, DEPTHS, MAKES, type Choices, type Depth, type Job, type Make } from "../../../../lib/drafting";
 import { areaProps } from "../../../../lib/fieldKinds";
-import { clock } from "./clock";
 
-function Picks<T extends string>({ label, options, value, onPick, disabled }: { label: string; options: { id: T; label: string }[]; value: T | null; onPick: (id: T) => void; disabled: boolean }) {
+function Picks<T extends string>({ label, options, value, onPick, disabled, says }: { label: string; options: { id: T; label: string }[]; value: T | null; onPick: (id: T) => void; disabled: boolean; says?: string }) {
   return (
-    <>
+    <div className="ask">
       <span className="lab">{label}</span>
       <div className="row" role="group" aria-label={label}>
         {options.map((option) => (
@@ -17,7 +17,8 @@ function Picks<T extends string>({ label, options, value, onPick, disabled }: { 
           </button>
         ))}
       </div>
-    </>
+      {says && <span className="sub">{says}</span>}
+    </div>
   );
 }
 
@@ -47,25 +48,26 @@ export default function Questions({ job, onJob }: { job: Job; onJob: (job: Job) 
     <div className="dj" role="group" aria-label={`Choices for ${job.idea}`}>
       <Picks label="Make" options={MAKES} value={make} onPick={setMake} disabled={busy} />
       {job.audiences.length > 0 && <Picks label="For" options={job.audiences.map((name) => ({ id: name, label: name }))} value={audience} onPick={setAudience} disabled={busy} />}
-      <Picks label="Depth" options={DEPTHS} value={depth} onPick={setDepth} disabled={busy} />
-      <span className="sub">{DEPTHS.find((one) => one.id === depth)?.says}</span>
-      <label className="lab" htmlFor={`dj-notes-${job.id}`}>
-        Anything of yours to build on? Optional
-      </label>
-      <textarea
-        {...areaProps("text")}
-        id={`dj-notes-${job.id}`}
-        className="k-inp"
-        rows={2}
-        value={notes}
-        disabled={busy}
-        placeholder="An incident, a number, an opinion, or paste notes. I never invent these."
-        onChange={(event) => setNotes(event.target.value)}
-      />
+      <Picks label="Depth" options={DEPTHS} value={depth} onPick={setDepth} disabled={busy} says={DEPTHS.find((one) => one.id === depth)?.says} />
+      <div className="ask">
+        <label className="lab" htmlFor={`dj-notes-${job.id}`}>
+          Anything of yours to build on? Optional
+        </label>
+        <textarea
+          {...areaProps("text")}
+          id={`dj-notes-${job.id}`}
+          className="k-inp"
+          rows={3}
+          value={notes}
+          disabled={busy}
+          placeholder="An incident, a number, an opinion, or paste notes. I never invent these."
+          onChange={(event) => setNotes(event.target.value)}
+        />
+      </div>
       {problem && <p className="ag-cnt no" role="alert">{problem}</p>}
-      <div className="row">
+      <div className="row dj-acts">
         <button type="button" className="k-btn go" disabled={busy} onClick={() => void plan({ make, audience, depth, notes })}>
-          {busy ? `Planning… ${clock(now - asked)}` : "Show me the plan"}
+          {busy ? `Planning… ${clockText(now - asked)}` : "Show me the plan"}
         </button>
         <button type="button" className="k-btn" disabled={busy} onClick={() => void plan({ make: null, audience: "", depth: "deep", notes })}>
           Just decide for me

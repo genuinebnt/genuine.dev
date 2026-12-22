@@ -8,9 +8,10 @@ import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
+import { SourceView } from "./sourceView";
 import { Bridge } from "./bridge";
 import { CodeResults } from "./codeResults";
-import { COLUMN_MIN_WIDTH, ScrollingTableView, TableCells } from "./tableCells";
+import { COLUMN_MIN_WIDTH, TableCells } from "./tableCells";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
@@ -28,7 +29,7 @@ const VIEWS: Record<string, ComponentType<ReactNodeViewProps>> = {
 };
 
 function withView(extension: AnyExtension): AnyExtension {
-  if (extension.name === "table") return extension.configure({ View: ScrollingTableView, cellMinWidth: COLUMN_MIN_WIDTH });
+  if (extension.name === "table") return extension.configure({ cellMinWidth: COLUMN_MIN_WIDTH });
   const view = VIEWS[extension.name];
   if (!view || extension.type !== "node") return extension;
   return (extension as AnyExtension & { extend: (config: object) => AnyExtension }).extend({
@@ -54,6 +55,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     TrailingNode,
     Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
     BlockFocus,
+    SourceView,
     Typewriter,
     SmartQuotes,
     BlockCommands,

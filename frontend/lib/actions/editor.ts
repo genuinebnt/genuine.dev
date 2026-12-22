@@ -2,7 +2,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
-import { SLASH_ITEMS } from "../editor/blocks";
+import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
 import { afterTableAt } from "../editor/tables";
 import { findMatches, replaceMatches } from "../editor/find";
 import type { EditorFields } from "../editor/formState";
@@ -48,6 +48,8 @@ export type EditorSurface = {
   closeTab: (tab: string) => void;
   /** Says what the assistant changed, with a button that puts it back. */
   announce: (text: string, undo: () => void) => void;
+  /** Says a block was deleted, with a button that brings it back. */
+  removed: (name: string, undo: () => void) => void;
 };
 
 export const PANELS = ["files", "outline", "find", "history", "block", "document", "checks", "ai", "tools", "start"] as const;
@@ -481,7 +483,19 @@ const deleteBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().deleteBlock().run(), done()),
+  run: ({ editor, removed }) => {
+    const block = selectedBlock(editor.state);
+    if (!block) return refused("No block is selected.");
+    const node = editor.state.doc.child(block.index);
+    editor.chain().focus().deleteBlock().run();
+    const after = editor.state.doc;
+    removed(describeBlock(node).name, () => {
+      // Untouched since, the history takes it back whole; typed past, only the block returns, where it was.
+      if (editor.state.doc === after) editor.chain().focus().undo().run();
+      else editor.chain().focus().insertContentAt(Math.min(block.pos, editor.state.doc.content.size), node.toJSON()).run();
+    });
+    return done();
+  },
 };
 
 const moveOutlineSection: EditorAction<{ from: number; slot: number }> = {

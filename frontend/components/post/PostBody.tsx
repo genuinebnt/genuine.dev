@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
 import { drawDiagramsOnView } from "../../lib/drawDiagrams";
+import { playFigureEntrances } from "../../lib/figureEntrances";
 import { codeParts } from "../../lib/inlineCode";
 import { CitationMarks } from "./CitationMarks";
 import { FigureRefs } from "./FigureRefs";
@@ -43,12 +44,14 @@ export function PostBody({
     const deactivate = activateRenderedDoc(root, { runSlug: page?.slug });
     // Here and not in `activateRenderedDoc`: the editor redraws its preview on every change.
     const stopDrawing = drawDiagramsOnView(root);
+    const stopEntrances = playFigureEntrances(root);
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
     return () => {
       deactivate();
       stopDrawing();
+      stopEntrances();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
   }, [html, page?.slug]);
