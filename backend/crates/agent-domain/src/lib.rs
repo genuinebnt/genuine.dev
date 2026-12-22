@@ -226,9 +226,15 @@ pub enum ConnectorKind {
 /// digits. The contract's pin, the tool's declared `input_schema` and the schema the server offers at connect time must
 /// all give the same value.
 pub fn schema_sha256(schema: &Value) -> String {
+    sha256_hex(agent_core::hash::canonical_json(schema).as_bytes())
+}
+
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    let digest = Sha256::digest(agent_core::hash::canonical_json(schema).as_bytes());
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// One MCP tool the contract accepts, with the hash of its schema when it was approved. A server that changes a tool's

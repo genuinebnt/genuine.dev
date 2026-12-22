@@ -3,7 +3,7 @@
 use agent_domain::{ConnectorDecl, Request, Response, Verb};
 use reqwest::Method;
 
-use crate::{Common, body_value, describe, read_capped, under};
+use crate::{Common, body_value, describe_sent, read_capped, under};
 
 pub(crate) struct Http {
     common: Common,
@@ -66,10 +66,16 @@ impl Http {
         if let Some((header, value)) = &self.common.auth {
             call = call.header(header.clone(), value.clone());
         }
+        if let Some(once) = &request.once {
+            call = call.header("idempotency-key", once);
+        }
         if let Some(body) = &request.body {
             call = call.json(body);
         }
-        let response = call.send().await.map_err(|e| describe(&e))?;
+        let response = call
+            .send()
+            .await
+            .map_err(|e| describe_sent(&e, request.once.as_deref()))?;
         let status = response.status().as_u16();
         let bytes = read_capped(response, self.common.max_bytes).await?;
         Ok(Response {

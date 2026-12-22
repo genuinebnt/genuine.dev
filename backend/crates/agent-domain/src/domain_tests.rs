@@ -899,7 +899,7 @@ mod outside {
             agent_ports::ToolContext::detached(
                 agent_core::RunId(uuid::Uuid::nil()),
                 agent_core::CallId::new("c1").expect("id"),
-                String::new(),
+                "run-1:c1".to_owned(),
             )
         };
         let lookup = domain
@@ -942,6 +942,12 @@ mod outside {
             }
         );
         assert_eq!(seen[1].body, Some(json!({"doi": "10.1/x"})));
+        // A write leaves with a key made from its call, and the key does not show the run. A read needs none.
+        assert_eq!(
+            seen[1].once.as_deref(),
+            Some(sha256_hex(b"run-1:c1").as_str())
+        );
+        assert_eq!(seen[0].once, None);
     }
 }
 

@@ -503,7 +503,7 @@ are not ledgered.
 - [x] P1 Accept and reject idempotent endpoints (2026-12-22: the hub keeps a run's answered calls and takes the owner's same answer again, also after the run ended, and refuses a different one; a stored proposal accepted again returns what the first made. By state rather than a header: the answer names its call or proposal, which is the key; tests `the_owners_answer_sent_twice_is_one_answer…`, `an_answer_sent_twice_is_one_answer…`)
 - [x] P1 Test: retrying a step twice creates one proposal; crash after intent, before done, reconciles *Checked against master 2026-12-22: `the_same_proposal_is_kept_once…` and the `with_a_ledger_a_crash_after_the_intent…` runtime test.*
   - *2026-12-18 partial, not ticked:* retrying a call twice runs its effect once, and a call that finished before the crash is answered from the ledger (runtime tests). A crash after the intent and before done is reported to the model as in doubt and never repeated; the plan's "reconciles" (asking the tool whether the effect happened and finishing the row) is not built, because no tool with an effect exists yet to reconcile with.
-- [ ] P5 Ledger for external and MCP writes
+- [x] P5 Ledger for external and MCP writes (2026-12-22: every contract tool that is not a read is keyed, so its call is claimed in `agent_ledger` before it is sent and is never sent again for the same call. New: a write to an outside server carries the hash of that key, as the header `Idempotency-Key` for a web API and under `_meta` for an MCP server, and one whose answer was lost tells the model that it may have happened all the same)
 
 ## 23. Backpressure and resource quotas
 
