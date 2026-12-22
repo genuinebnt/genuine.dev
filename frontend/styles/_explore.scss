@@ -42,7 +42,6 @@
 .dsc-bar { margin-top: 12px; padding: 6px; }
 .dsc-spacer { flex: 1; }
 .dsc-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
-.dsc-bar .k-chip { text-decoration: none; }
 .dsc-lay { margin-top: 14px; }
 .dsc-none { margin-top: 14px; }
 .dsc-phone-only { display: none; }
@@ -145,12 +144,11 @@
   .k-cap { padding: 0 8px; white-space: nowrap; }
   > i { width: 1px; height: 18px; background: var(--line); }
 }
-.dsc-map-btn {
-  height: 30px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
-  font: 600 12px var(--sans); color: var(--mut);
-  &:hover { background: color-mix(in oklab, var(--fnc) 10%, transparent); color: var(--fg); }
-  &.on { background: color-mix(in oklab, var(--fnc) 16%, transparent); color: var(--fg); }
-}
+// "Exclude read": in the bar it is framed like the segmented controls beside it (38px), on the map it sits inside the toolbar.
+.dsc-read.k-switch { height: 38px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
+.dsc-map-read.k-switch { height: 30px; padding: 0 8px; }
+.dsc-read, .dsc-map-read { font: 600 12px var(--sans); &[aria-checked="true"] { color: var(--fg); .k-track { background: var(--fnc); } } }
+.dsc-read[aria-checked="true"] { border-color: color-mix(in oklab, var(--fnc) 45%, var(--line2)); }
 
 // Surprise me.
 .dsc-surs { display: grid; gap: 12px; }
@@ -189,7 +187,9 @@
 @media (max-width: $phone-max) {
   .dsc .dsc-wide-only { display: none; }
   .dsc .dsc-phone-only { display: inline; }
-  .dsc .ly-tiles, .dsc-bar .dsc-spacer, .dsc-bar .dsc-vr, .dsc-bar .k-lab, .dsc-bar .k-seg.mono, .dsc-bar .k-chip { display: none; }
+  .dsc .ly-tiles, .dsc-bar .dsc-spacer, .dsc-bar .dsc-vr, .dsc-bar .k-lab, .dsc-bar .k-seg.mono { display: none; }
+  // The phone board drops the switch from the bar; while it is on it still shows, so a filtered list can't go unexplained.
+  .dsc-bar .dsc-read[aria-checked="false"] { display: none; }
   .dsc-bar { padding: 0; border: 0; background: none; .k-seg { width: 100%; } }
   .dsc-lay { grid-template-columns: minmax(0, 1fr); }
   .dsc-lay > .ly-lp { display: none; }
