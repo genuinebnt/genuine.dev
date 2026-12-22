@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import EmptyState from "../ui/EmptyState";
 import { labelFor, type TopicLabel } from "./topicLabel";
@@ -12,17 +13,20 @@ import { SeriesRail } from "./SeriesRail";
 
 /**
  * The Series board: every series in the rail, the open one beside it. `/series` and `/series/[slug]` both render this.
- * On a phone (Refresh board 12) there is no rail: `/series` is the list of cards (`index`) and a series is one card with its parts.
+ * On a phone there is no rail: `/series` is the list of cover cards (`index`) and a series is its cover card over its parts.
  */
 export function SeriesPage({
   list,
   current,
   topics,
+  covers,
   index = false,
 }: {
   list: SeriesRecord[];
   current: SeriesRecord | undefined;
   topics: Record<string, TopicLabel>;
+  /** Cover art by series slug, for the phone's cards. */
+  covers: Record<string, ReactNode>;
   /** The bare `/series` route: the desktop opens on `current`, the phone lists every series. */
   index?: boolean;
 }) {
@@ -31,13 +35,13 @@ export function SeriesPage({
       <div className="ly-lay two rails-drawer">
         <SeriesRail list={list} currentSlug={current?.slug} />
         <div className="ly-cp" data-panel-main>
-          {index && <SeriesPhoneIndex list={list} />}
+          {index && <SeriesPhoneIndex list={list} covers={covers} />}
           {current ? (
             <>
               <div className="sr-desk">
                 <SeriesHero series={current} topic={seriesTopic(current) ? labelFor(topics, seriesTopic(current)) : null} />
               </div>
-              {!index && <SeriesPhoneDetail series={current} topics={topics} />}
+              {!index && <SeriesPhoneDetail series={current} topics={topics} cover={covers[current.slug]} />}
               <SeriesDone series={current} list={list} />
               <div className="sr-desk">
                 <SeriesParts series={current} />

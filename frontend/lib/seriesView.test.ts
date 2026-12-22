@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "./series";
-import { completionSummary, endsFinishedSeries, heroTitle, matchesFilter, plannedLabel, plannedRows, railGroups, seriesAfter, seriesCardView, seriesReading, seriesTags } from "./seriesView";
+import { completionSummary, endsFinishedSeries, heroTitle, matchesFilter, plannedLabel, railGroups, resumeLabel, seriesAfter, seriesReading, seriesTags } from "./seriesView";
 
 function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
   return {
@@ -113,73 +113,10 @@ describe("completion card", () => {
   });
 });
 
-describe("seriesCardView", () => {
-  const percents = (values: Record<string, number>) => (slug: string) => values[slug] ?? 0;
-
-  it("offers Start · part 1 before anything is read", () => {
-    const card = seriesCardView(series(), percents({}));
-    expect(card.steps).toEqual(["unread", "unread", "unread"]);
-    expect(card.bar).toMatchObject({ tone: "go", text: "Start · part 1", percent: 0 });
-    expect(card.bar.target?.slug).toBe("queue");
-    expect(card.caption).toEqual(["3 parts", "48 min"]);
-  });
-
-  it("continues at the first unread part with how far into it the reader is", () => {
-    const card = seriesCardView(series(), percents({ queue: 100, reclaim: 40 }));
-    expect(card.steps).toEqual(["read", "current", "unread"]);
-    expect(card.bar).toMatchObject({ tone: "go", text: "Continue · part 2 · 40%", percent: 40 });
-    expect(card.bar.target?.slug).toBe("reclaim");
-    expect(card.caption).toEqual(["1 of 3 read", "24 min left"]);
-  });
-
-  it("leaves the percent out when the next part was never opened", () => {
-    const card = seriesCardView(series(), percents({ queue: 100 }));
-    expect(card.bar.text).toBe("Continue · part 2");
-  });
-
-  it("says caught up, not finished, while parts are still planned", () => {
-    const card = seriesCardView(series({ planned_parts: ["ARC", "LFU"] }), percents({ queue: 100, reclaim: 100, ordering: 100 }));
-    expect(card.steps).toEqual(["read", "read", "read", "planned", "planned"]);
-    expect(card.bar).toMatchObject({ tone: "ok", text: "Caught up · 3 of 3 out", target: null });
-    expect(card.caption).toEqual(["2 parts coming", "48 min"]);
-  });
-
-  it("says finished once a complete series is read", () => {
-    const card = seriesCardView(series({ status: "complete" }), percents({ queue: 100, reclaim: 100, ordering: 100 }));
-    expect(card.bar.text).toBe("Finished · 3 of 3");
-    expect(card.caption).toEqual(["3 parts", "48 min"]);
-  });
-
-  it("waits for part 1 when nothing is out", () => {
-    const card = seriesCardView(series({ parts: [], planned_parts: ["Lexer"] }), percents({}));
-    expect(card.steps).toEqual(["planned"]);
-    expect(card.bar).toMatchObject({ tone: "wait", text: "Part 1 coming", target: null });
-  });
-});
-
-describe("plannedRows", () => {
-  it("lists the next planned part and folds the rest", () => {
-    const rows = plannedRows(series({ planned_parts: ["ARC", "LFU", "CLOCK"] }));
-    expect(rows.next).toEqual({ number: 4, title: "ARC" });
-    expect(rows.folded).toEqual({ count: 2, titles: ["LFU", "CLOCK"] });
-  });
-
-  it("has nothing to fold for one planned part, nor any when none is planned", () => {
-    expect(plannedRows(series({ planned_parts: ["ARC"] })).folded).toBeNull();
-    expect(plannedRows(series())).toEqual({ next: null, folded: null });
-  });
-});
-
-describe("endsFinishedSeries", () => {
-  it("is true on the last part once every part is read", () => {
-    expect(endsFinishedSeries(series(), "ordering", () => 100)).toBe(true);
-  });
-
-  it("is false on the last part while an earlier part is unread, so the post still says it is finished", () => {
-    expect(endsFinishedSeries(series(), "ordering", (slug) => (slug === "queue" ? 0 : 100))).toBe(false);
-  });
-
-  it("is false on an earlier part even when the whole series is read", () => {
-    expect(endsFinishedSeries(series(), "queue", () => 100)).toBe(false);
+describe("resumeLabel", () => {
+  it("names the part to continue, offers part 1 before and after", () => {
+    expect(resumeLabel(seriesReading(series(), () => 0))).toBe("Start part 1");
+    expect(resumeLabel(seriesReading(series(), (slug) => (slug === "queue" ? 100 : 0)))).toBe("Continue part 2");
+    expect(resumeLabel(seriesReading(series(), () => 100))).toBe("Read part 1 again");
   });
 });
