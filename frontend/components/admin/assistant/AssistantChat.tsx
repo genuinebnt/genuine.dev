@@ -5,7 +5,8 @@ import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
-import { listThreads, type ThreadSummary } from "../../../lib/agent/threads";
+import { Spark } from "./icons";
+import { useRecentThreads } from "./useRecentThreads";
 import ThreadList from "./ThreadList";
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
@@ -26,16 +27,6 @@ const STARTERS = [
   { title: "Find posts to link", body: "Related posts from your own writing", prompt: "Which of my posts are related to " },
   { title: "Recap a post", body: "A short summary of one of your posts", prompt: "Summarise my post " },
 ];
-
-function Spark({ size = 16 }: { size?: number }) {
-  return (
-    <span className="ai-spark" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-      </svg>
-    </span>
-  );
-}
 
 const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], string>> = {
   stopped: "Stopped.",
@@ -149,15 +140,8 @@ function Bot({
 
 /** The three conversations last worked on, offered under the starters of an empty chat (board 30, "Recent"). */
 function Recent({ open }: { open: (id: string) => void }) {
-  const [rows, setRows] = useState<ThreadSummary[]>([]);
-  const { busy, listVersion } = useAssistantThread();
-  useEffect(() => {
-    const controller = new AbortController();
-    listThreads("", "chats", controller.signal)
-      .then((found) => setRows(found.slice(0, 3)))
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [listVersion]);
+  const rows = useRecentThreads(3);
+  const { busy } = useAssistantThread();
   if (rows.length === 0) return null;
   return (
     <div className="rec" style={{ ["--i" as string]: 7 }}>

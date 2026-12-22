@@ -1,0 +1,5 @@
+## Assistant pane: a greeting, page-aware starters and one set of header icons
+- Owner: "This looks mediocre" and "no greetings or anything usually seen in center when chat starts"; option A of two mockups was chosen. It replaces board 16's text chips and one-line hint in the pane (docked, floating and the phone sheet).
+- The empty pane shows a turning spark, "Good morning, Genuine" (hour of the owner's device; the name is read from the site name and left out when it is not one), a line about the page, three starter cards for that page and the two latest conversations. Explore has its own starters (missing links, thin corners, what to write next), which the command palette offers there too.
+- The header is icon buttons (new chat, history, float or dock, open as page, close), the same in the docked column, the floating frame and the sheet; "Looking at" sits above the message box; the pane's box has a paperclip for attaching and no keyboard hint until a run is going.
+- Fixed: the pane's message box was drawn twice, one inside the other (an old textarea rule outlived the shared composer).
