@@ -67,7 +67,7 @@ const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
  * Everything that can be asked about a selection or a whole block: a box to say what to change, and a row for each
  * action its kind has. The phone shows it as a sheet; a block's bar opens it under itself.
  */
-export function AskList({ session, selection, onClose }: { session: EditorSession; selection: AskTarget; onClose: () => void }) {
+export function AskList({ session, selection, onClose, onAsked = onClose }: { session: EditorSession; selection: AskTarget; onClose: () => void; /** Something was asked, and its answer comes up at the block; by default the list just closes. */ onAsked?: () => void }) {
   const { editor, composer } = session;
   const [view, setView] = useState<View>("actions");
   const [question, setQuestion] = useState("");
@@ -88,7 +88,7 @@ export function AskList({ session, selection, onClose }: { session: EditorSessio
   /** A callout and an aside are nodes of their own; every other directive names itself. */
   const directive = node?.type.name === "directive" ? String(node.attrs.name ?? "") : (node?.type.name ?? "");
   const close = () => {
-    onClose();
+    onAsked();
     setView("actions");
     setQuestion("");
   };
@@ -135,7 +135,7 @@ export function AskList({ session, selection, onClose }: { session: EditorSessio
     setView("error");
   };
   const stopLooking = () => {
-    if (block) close();
+    if (block) onClose();
     else editor.chain().setTextSelection(to).run();
   };
   const row = (label: string, onClick: () => void, hint?: string, disabled = false) => (

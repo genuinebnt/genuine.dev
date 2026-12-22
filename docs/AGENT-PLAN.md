@@ -2976,8 +2976,9 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] "The text says five. The drawing still says 3": found by comparison, no model call
 
 **70.3 The same ask box on every block**
-- [ ] Charts, structs, sliders and Mermaid
-- [ ] Code, timeline, tabs and matrix; own SVGs last
+- [x] Charts, structs, sliders and Mermaid (2026-12-22, `lib/editor/askKinds.ts`; browser-checked with scripted answers, not with a live model)
+- [x] Timeline, tabs and matrix (same change)
+- [ ] Code; own SVGs last
 
 **70.4 Photo in, and a second look**
 - [ ] A photo of a whiteboard becomes a `:::flow`

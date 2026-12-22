@@ -7,9 +7,9 @@ import { shownDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
-import { openConceptTab } from "../lib/conceptTabs";
 import { attachCodeEnds } from "../lib/codeEnd";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { openTab } from "../lib/docTabs";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
@@ -233,9 +233,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     const target = e.target as HTMLElement | null;
     if (!target || e.defaultPrevented || openFigureAt(target)) return;
     const tab = target.closest<HTMLElement>(".tab");
-    if (tab) {
-      openConceptTab(tab);
-    }
+    if (tab) openTab(tab);
   };
   root.addEventListener("click", handleDirectiveClick);
 

@@ -4,7 +4,7 @@ import { DURATION_MS, EASING } from "./motionTokens";
 const glides = new WeakMap<HTMLElement, Animation>();
 
 /** Opens the panel of `tab` in a `:::tabs` block, and brings the tab itself to the middle of a row that scrolls. */
-export function openConceptTab(tab: HTMLElement) {
+export function openTab(tab: HTMLElement) {
   const block = tab.closest<HTMLElement>(".tabs-wrap");
   const row = tab.parentElement;
   if (!block || !row) return;

@@ -14,6 +14,7 @@ import { BlockBar } from "./BlockBar";
 import { BlockMarquee } from "./BlockMarquee";
 import { BlockMenu } from "./BlockMenu";
 import { BlockRunBar } from "./BlockRunBar";
+import { CodeWindow } from "./CodeWindow";
 import { useBlockMenu } from "./useBlockMenu";
 import { ComposeCard } from "./ComposeCard";
 import { PickUpCard } from "./PickUpCard";
@@ -381,6 +382,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <WaitingLines session={session} />
           <GhostActions session={session} />
           <TableActions session={session} column={column} />
+          <CodeWindow session={session} />
         </div>
         <BlockMarquee editor={editor} page={page} />
       </div>

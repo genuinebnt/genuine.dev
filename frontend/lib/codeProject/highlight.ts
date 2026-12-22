@@ -4,6 +4,22 @@ import { escapeLine } from "./lineMarks";
 
 const lowlight = createLowlight(common);
 
+/** A Mermaid diagram in the editor's code window. Not a language of `languageFor`: the site shows such a file without colours. */
+export const DIAGRAM_LANGUAGE = "mermaid";
+lowlight.register(DIAGRAM_LANGUAGE, () => ({
+  name: DIAGRAM_LANGUAGE,
+  contains: [
+    { scope: "comment", begin: /%%/, end: /$/ },
+    { scope: "meta", begin: /^:::.*$/ },
+    { scope: "string", begin: /\|[^|\n]*\|/ },
+    { scope: "string", begin: /"[^"\n]*"/ },
+    { scope: "keyword", begin: /^\s*(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|mindmap|timeline|subgraph|direction|participant|actor|loop|alt|else|opt|note|class|state|style|classDef|end)\b/ },
+    // The words in a box are the box's label, not another box.
+    { begin: /[[({]+[^\])}\n]*[\])}]+/ },
+    { scope: "title", begin: /\b[A-Za-z_]\w*(?=\s*(?:[[({>]|-->|---|-\.|==|--|$|&|;|:))/ },
+  ],
+}));
+
 /** What the fence language of a file with no `language` is, from its name, for the languages lowlight knows. */
 const BY_EXTENSION: Record<string, string> = {
   rs: "rust", py: "python", js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript",
@@ -15,7 +31,7 @@ const BY_EXTENSION: Record<string, string> = {
 /** The language to highlight a file in: its fence token when lowlight knows it, else by extension, else none. */
 export function languageFor(path: string, language: string): string | null {
   const token = language.trim().toLowerCase();
-  if (token && lowlight.registered(token)) return token;
+  if (token && token !== DIAGRAM_LANGUAGE && lowlight.registered(token)) return token;
   const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
   if (name === "dockerfile") return lowlight.registered("dockerfile") ? "dockerfile" : null;
   if (name === "makefile") return lowlight.registered("makefile") ? "makefile" : null;

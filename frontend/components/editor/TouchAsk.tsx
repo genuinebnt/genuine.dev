@@ -10,13 +10,13 @@ const CHIP_GAP = 12;
 const CHIP_INSET = 18;
 
 /** A sheet from the bottom of a phone, over a scrim that closes it. */
-export function AskSheet({ session, selection, root, onClose }: { session: EditorSession; selection: AskTarget; root: HTMLElement; onClose: () => void }) {
+export function AskSheet({ session, selection, root, onClose, onAsked }: { session: EditorSession; selection: AskTarget; root: HTMLElement; onClose: () => void; onAsked?: () => void }) {
   return createPortal(
     <>
       <div className="ed-ssc" onClick={onClose} />
       <div className="ed-ssh" role="dialog" aria-label={selection.block ? "Ask about the block" : "Ask about the selection"}>
         <div className="grab" />
-        <AskList session={session} selection={selection} onClose={onClose} />
+        <AskList session={session} selection={selection} onClose={onClose} onAsked={onAsked} />
       </div>
     </>,
     root,
