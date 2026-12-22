@@ -35,7 +35,7 @@ const ARTICLES: [Article; 12] = [
         topic: "systems",
         tags: &["compilers"],
         glyph: "x3 = φ(x1, x2)",
-        days_ago: 1,
+        days_ago: 2,
     },
     Article {
         slug: "how-a-compiler-runs-out-of-registers",
