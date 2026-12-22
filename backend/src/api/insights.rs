@@ -17,8 +17,8 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::insights::pack::{RHYTHM_MIN_POSTS, detectors};
-use crate::infra::insights::run;
 use crate::infra::insights::store::{InsightRow, PgInsightStore};
+use crate::infra::insights::{owner_clock, run};
 use crate::infra::system_metrics::SystemMetrics;
 
 /// Cards one surface shows at once: quiet by design.
@@ -49,6 +49,8 @@ pub struct SurfaceQuery {
     /// Narrows the list to one thing: the kind (`post`, `day`) and which one. Both or neither.
     subject_kind: Option<String>,
     subject_id: Option<String>,
+    /// The browser's zone, which times are written in while Settings names none.
+    tz: Option<String>,
 }
 
 impl SurfaceQuery {
@@ -194,8 +196,16 @@ fn pick(
 pub async fn list(
     _user: AuthUser,
     AxumState(pool): AxumState<PgPool>,
+    AxumState(content): AxumState<SharedContentRepo>,
+    AxumState(metrics): AxumState<SystemMetrics>,
     Query(query): Query<SurfaceQuery>,
 ) -> Result<Json<InsightsOut>, ApiError> {
+    if let Some(zone) = &query.tz {
+        owner_clock::remember_browser_zone(&pool, zone).await?;
+    }
+    if owner_clock::is_outdated(&pool).await? {
+        run::refresh(&pool, &content, &metrics).await?;
+    }
     let store = PgInsightStore::new(pool);
     let now = OffsetDateTime::now_utc();
     let weights = learned_weights(&store, now).await?;
@@ -226,6 +236,9 @@ pub async fn refresh(
     AxumState(metrics): AxumState<SystemMetrics>,
     Query(query): Query<SurfaceQuery>,
 ) -> Result<Json<InsightsOut>, ApiError> {
+    if let Some(zone) = &query.tz {
+        owner_clock::remember_browser_zone(&pool, zone).await?;
+    }
     let input = run::gather(&pool, &content, &metrics).await?;
     let store = PgInsightStore::new(pool.clone());
     let now = OffsetDateTime::now_utc();

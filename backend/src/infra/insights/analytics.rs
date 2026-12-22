@@ -7,7 +7,7 @@
 //! source of readers accounts for most of the change.
 
 use agent_insights::{Action, Ask, Detector, Fact, Finding, Severity, Subject};
-use time::{Date, Duration, OffsetDateTime, Weekday};
+use time::{Date, Duration, OffsetDateTime};
 
 use super::pack::{ANALYTICS, InsightInput, median, open_post};
 use crate::domain::{DepthCounts, HourlyViews, best_slots};
@@ -101,7 +101,7 @@ pub struct AnalyticsFacts {
     pub day_hosts: Vec<DaySource>,
     pub posts: Vec<PostTraffic>,
     pub new_sources: Vec<NewSource>,
-    /// Views per weekday and hour (UTC), the last 90 days.
+    /// Views per weekday and hour of the owner's zone, the last 90 days.
     pub reading_hours: Vec<HourlyViews>,
     pub series: Vec<SeriesTraffic>,
     pub depth: Vec<PostDepth>,
@@ -129,10 +129,6 @@ fn weekday_name(weekday: u8) -> &'static str {
         6 => "Saturday",
         _ => "Sunday",
     }
-}
-
-fn weekday_number(weekday: Weekday) -> u8 {
-    weekday.number_from_monday()
 }
 
 fn views_on(daily: &[DayViews], day: Date) -> i64 {
@@ -603,10 +599,6 @@ const SLOT_MATCH_SHARE: f64 = 0.25;
 /// Weekdays of the busiest slots compared.
 const SLOT_COUNT: usize = 2;
 
-fn hour_label(hour: u8) -> String {
-    format!("{hour:02}:00")
-}
-
 impl Detector<InsightInput> for BestSlot {
     fn id(&self) -> &'static str {
         "best_slot"
@@ -635,8 +627,8 @@ impl Detector<InsightInput> for BestSlot {
         let on_best = dates
             .iter()
             .filter(|date| {
-                best.iter()
-                    .any(|slot| slot.weekday == weekday_number(date.weekday()))
+                let weekday = input.clock.wall(**date).weekday();
+                best.iter().any(|slot| slot.weekday == weekday)
             })
             .count();
         if on_best as f64 >= SLOT_MATCH_SHARE * dates.len() as f64 {
@@ -656,11 +648,11 @@ impl Detector<InsightInput> for BestSlot {
                 Fact::new(
                     "busiest reading weekdays",
                     days.clone(),
-                    "page_views by weekday and hour, UTC, 90 days",
+                    "page_views by weekday and hour in your time zone, 90 days",
                 ),
                 Fact::new(
-                    "busiest hour (UTC)",
-                    hour_label(top.hour),
+                    "busiest hour",
+                    input.clock.hour(top.hour),
                     "page_views by hour on the busiest weekday",
                 ),
                 Fact::new(
@@ -681,13 +673,13 @@ impl Detector<InsightInput> for BestSlot {
             ],
             headline: format!("Readers read most on {days}"),
             body: format!(
-                "{on_best} of your last {} posts went out on those days; the busiest hour is {} UTC.",
+                "{on_best} of your last {} posts went out on those days; the busiest hour is {}.",
                 dates.len(),
-                hour_label(top.hour)
+                input.clock.hour(top.hour)
             ),
             action: Some(Action {
-                label: "Open the calendar".to_owned(),
-                href: "/admin/calendar".to_owned(),
+                label: "Show the busy hours".to_owned(),
+                href: "/admin/calendar?view=week".to_owned(),
             }),
             ask: None,
             surfaces: ["articles", "analytics", "calendar"]

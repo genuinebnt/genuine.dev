@@ -224,7 +224,7 @@
   button { height: 28px; padding: 0 13px; border: 0; border-radius: 8px; background: none; font: 700 12px var(--sans); color: var(--dim); cursor: pointer; }
   button.on { background: var(--raise); color: var(--fg); }
 }
-.c-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: stretch; }
+.c-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: stretch; scroll-margin-top: calc(var(--nav-h) + 14px); }
 .c-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .c-grid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .c-row { display: grid; grid-template-columns: 50px repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -522,7 +522,8 @@
   box-shadow: 0 18px 40px -18px #000; pointer-events: none;
   b { font: 700 13.5px var(--sans); color: var(--fg); }
 }
-.c-pv-cover { height: 96px; border-radius: 8px; overflow: hidden; background: var(--inset); }
+// Positioned, because the drawing fills its nearest positioned box; no badge sits over it, so it takes the whole height.
+.c-pv-cover { position: relative; height: 96px; border-radius: 8px; overflow: hidden; background: var(--inset); .cva svg { inset-block: 8px; height: calc(100% - 16px); } }
 .c-pv-k { font: 600 11px var(--mono); color: var(--mut); &.warn { color: var(--warn); } &.ok { color: var(--grn); } }
 .c-chk { font: 700 11px var(--mono); color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 5px; align-self: flex-start; white-space: nowrap; }
 .c-blk .c-blk-chk { color: var(--warn); }
@@ -572,6 +573,7 @@
   &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
 }
 .c-ag-band { border: 1px dashed var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10px var(--mono); padding: 6px 8px; }
+.c-ag-ghost { border: 1.5px dashed var(--acc); background: transparent; color: var(--acc); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; text-align: left; cursor: pointer; }
 .c-ag-mail { border: 1px solid var(--grn); background: var(--grn-bg); color: var(--grn); border-radius: 7px; font: 700 10.5px var(--mono); padding: 6px 8px; }
 
 // Board 32 M331: the calendar feed.
