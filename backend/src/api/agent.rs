@@ -503,7 +503,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             }
             Err(error) => {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
-                run_index::finish(pool, id, "interrupted").await?;
+                run_index::finish(pool, id, "interrupted", None).await?;
                 threads::end_turn(pool, id, "", Ending::Stopped, &[]).await?;
             }
         }

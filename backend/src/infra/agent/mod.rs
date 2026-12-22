@@ -20,6 +20,8 @@ pub mod docs_pack;
 pub mod domains;
 pub mod drafts_pack;
 pub mod editor_pack;
+pub mod eval_cases;
+pub mod failure_causes;
 pub mod findings;
 pub mod first_run;
 pub mod frame_log;

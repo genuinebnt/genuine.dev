@@ -14,6 +14,7 @@ use super::{assistant, calendar, community, contradictions, graph, operations};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
+use crate::infra::agent::eval_cases;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::health::{PgContentHealth, images_without_alt};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
@@ -75,6 +76,20 @@ fn or_empty<T: Default>(group: &str, read: Result<T, AppError>) -> T {
     })
 }
 
+/// Drafts a test case for each cluster of failed runs big enough to be a pattern. Idempotent: a cause that has a case keeps it.
+/// It is a write beside the reads because both callers gather first, and a case that failed to draft is retried next time.
+async fn draft_cases_for_clusters(pool: &PgPool, facts: &assistant::AssistantFacts) {
+    for cluster in facts
+        .failure_clusters
+        .iter()
+        .filter(|cluster| cluster.runs >= assistant::CLUSTER_MIN_RUNS)
+    {
+        if let Err(error) = eval_cases::draft_for(pool, &cluster.cause).await {
+            tracing::warn!(%error, cause = %cluster.cause, "a test case could not be drafted");
+        }
+    }
+}
+
 /// Reads everything the detectors ask about, once.
 pub async fn gather(
     pool: &PgPool,
@@ -96,6 +111,8 @@ pub async fn gather(
         .max();
     let features = ai_usage::load_features(pool).await;
     let now = OffsetDateTime::now_utc();
+    let assistant = or_empty("assistant", assistant::gather(pool, now).await);
+    draft_cases_for_clusters(pool, &assistant).await;
     Ok(InsightInput {
         documents,
         orphans,
@@ -110,7 +127,7 @@ pub async fn gather(
         links: or_empty("links", graph::gather(pool).await),
         operations: or_empty("operations", operations::gather(pool, metrics, now).await),
         community: or_empty("community", community::gather(pool, now).await),
-        assistant: or_empty("assistant", assistant::gather(pool, now).await),
+        assistant,
         calendar: or_empty("calendar", calendar::gather(pool, now).await),
         claims: or_empty("claims", contradictions::gather(pool).await),
     })

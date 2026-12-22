@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Failure clusters and drafted test cases</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A14 · Failure clusters: runs that end the same way, and the test case drafted for each (H3, §38, §14)</h1>
+<p class="ab-note">Every run that ends badly now records <b>why</b>, in a small fixed list: the model provider failed or refused, a limit was reached (steps, time, tokens, cost), tool calls failed one after another, the run went in circles, or the model said it could not do the task. Your own Stop is not a fault and is not counted. When <b>three or more</b> of your runs in a month end the same way, an insight says so, and <b>one test case</b> is drafted from your newest question that ended that way. Nothing runs and nothing is kept until you say.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">The insight <span>shown where insights are shown: Library, Home. A note at 3 runs, a warning from 6</span></div>
+  <div class="ab-g">
+    <div class="ab-tile"><div class="ab-tag"><b>Insight card</b></div><div class="ab-st">
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip w r">Note</span><span class="ab-m">Assistant</span></div>
+      <div class="ab-q"><b>4 assistant runs ended the same way: it used every step it was allowed</b></div>
+      <span class="ab-m">A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Quality.</span>
+      <div class="ab-btns"><span class="ab-btn sm pri">See the test case</span><span class="ab-btn sm">Dismiss</span></div></div>
+    </div><small>Evidence (one click) shows the count and where it was read from. Works with the assistant off: the sentence is fixed.</small></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Settings → AI → Quality, under the accepted rates <span>drafted test cases, proposed ones first</span></div>
+  <div class="ab-g">
+    <div class="ab-tile"><div class="ab-tag"><b>Test cases</b> · 2 proposed · 1 kept</div><div class="ab-st">
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip v">proposed</span><span class="ab-m">it used every step it was allowed</span></div>
+        <span class="ab-k">Your question</span><div class="ab-q">Rewrite the introduction of every post in the Rust series to match the new style sheet</div>
+        <span class="ab-k">What the test checks</span><div class="ab-q">The run does not end because it used every step it was allowed.</div>
+        <div class="ab-btns"><span class="ab-btn sm pri">Keep</span><span class="ab-btn sm">Dismiss</span></div></div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip g r">kept</span><span class="ab-m">it called the same tool with the same input again and again</span></div>
+        <div class="ab-q">Find posts that mention hazard pointers</div><div class="ab-btns"><span class="ab-btn sm">Dismiss</span></div></div>
+    </div><small>Kept cases wait for the replay runner (plan §14); until it exists they are a list, not a gate. A dismissed case is never drafted again for the same cause, and you can take a dismissal back. Cases come only from your own runs, never from a guest's.</small></div>
+  </div>
+</section>
+</div>
+</x-dc>
+</body>
+</html>
