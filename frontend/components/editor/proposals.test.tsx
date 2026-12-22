@@ -31,6 +31,7 @@ const renderer = {
   serialize: (doc: { textBetween: (from: number, to: number, separator: string) => string; content: { size: number } }) => doc.textBetween(0, doc.content.size, "\n\n"),
   render: () => ({ diagnostics: [], directives: [] }),
   accessIssues: () => [],
+  proposalProblems: (markdown: string): string[] => (markdown.includes("<script") ? ["a `<script>` element"] : []),
 };
 
 const FIRST = "The first paragraph is long.";
@@ -436,6 +437,12 @@ describe("a composed block whose answer arrives after the draft changed", () => 
     await act(async () => void editor.commands.insertContentAt(1, "Typed above. "));
     await act(async () => composer.accept());
     expect(blocks().slice(0, 3)).toEqual([`Typed above. ${FIRST}`, "A new block.", SECOND]);
+  });
+
+  it("is never offered when it would run script", async () => {
+    await ask(() => ({ mode: "insert", from: afterFirst(), to: afterFirst() }));
+    await act(async () => answer("<script>x()</script>"));
+    expect(composer.state).toMatchObject({ phase: "failed", message: expect.stringContaining("a `<script>` element") });
   });
 
   it("is not written over words that changed while the model wrote", async () => {
