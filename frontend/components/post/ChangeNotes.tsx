@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react";
 import { Slider } from "../ui/Slider";
-import { changeDay, diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
+import { changeDay, diffPieces, diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
 import { useHighlights } from "../../lib/highlights";
 
 export function ChangeNoteText({ note }: { note: string }) {
@@ -23,10 +23,11 @@ const HUNK_CLASS: Record<DiffHunk["kind"], string> = { changed: "ch", added: "ad
 function HunkView({ hunk, flagged }: { hunk: DiffHunk; flagged: boolean }) {
   return (
     <div className={`hk ${HUNK_CLASS[hunk.kind]}`}>
-      {hunk.segments.map((segment, i) => {
-        if (segment.edit === "removed") return <span key={i} className="ai-del">{segment.text}</span>;
-        if (segment.edit === "added") return <span key={i} className="ai-ins">{segment.text}</span>;
-        return <Fragment key={i}>{segment.text}</Fragment>;
+      {diffPieces(hunk).map(({ edit, text, code }, i) => {
+        const words = code ? <code>{text}</code> : text;
+        if (edit === "removed") return <span key={i} className="ai-del">{words}</span>;
+        if (edit === "added") return <span key={i} className="ai-ins">{words}</span>;
+        return <Fragment key={i}>{words}</Fragment>;
       })}
       {flagged && <span className="flag">you highlighted this</span>}
     </div>

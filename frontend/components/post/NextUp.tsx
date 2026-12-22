@@ -30,7 +30,7 @@ export function NextUp({ doc, posts, series }: { doc: PostDetail; posts: PostIte
           <b>{series.name}</b>
         </Link>
         {next && (
-          <Link className="upn-nx" href={postPath(next.slug)}>
+          <Link className="upn-nx" href={postPath(next.slug)} data-vt-series={series.name}>
             <small>
               Up next · Part {next.part} of {series.parts.length} · {next.reading_min} min →
             </small>
