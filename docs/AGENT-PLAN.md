@@ -803,7 +803,7 @@ agent yield. Details in AGENT-ARCHITECTURE.md §11.
 **Lives in.** `frontend/lib/agent/presence.ts` (queue, dwell, ring, cursor), `components/editor/agent/Presence*.tsx`,
 styles in `_motion.scss` and `_editor.scss` using existing tokens, announcements through the existing live-region helper.
 
-- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building
+- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building (drawn 2026-12-22 in `redesign/AgentMotion.dc.html`, with the Undo run states; awaiting the owner's approval and six choices listed on it)
 - [ ] P1 Banner with Pause, Stop; target ring; streamed `.ai-ins` and `.ai-del`; reduced-motion path; live-region announcements
 - [ ] P2 Undo run animation; yield-on-owner-input
 - [ ] P3 Ghost cursor, block insert, delete and FLIP move, explorer row animations, preference bump, action queue with dwell and batching, **Fast** setting
