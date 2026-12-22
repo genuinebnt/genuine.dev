@@ -1,0 +1,2 @@
+## Board 50: three bolder Topics page directions with large index numbers
+- `docs/redesign/Refresh50-Topics-bold.dc.html` draws the owner's ask for a bolder /topics: A the index (outlined numerals, activity bars), B the area map (tiles sized by post count), C colour blocks (ghost numerals, patterns, Just in strip). Each has five-topic, 24-topic and phone frames. Nothing is built until one is picked.
