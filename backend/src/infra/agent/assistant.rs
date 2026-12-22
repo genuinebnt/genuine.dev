@@ -32,21 +32,26 @@ use crate::infra::ai_usage::{self, CallKind};
 /// Verbs no tool name may start with: the app never gives the assistant these (docs/AGENT-COMPANION.md §8).
 pub const RESERVED_VERBS: &[&str] = &["publish", "schedule", "delete", "send", "deploy"];
 
-/// Who is asking (docs/AGENT-PLAN.md §42.1). There is one signed-in owner and everyone else, so there are two audiences;
-/// a request is mapped to one of them once, at the edge.
+/// Whose tools a run has (docs/AGENT-PLAN.md §42.1). A request is the owner's or anyone else's, mapped once, at the edge.
+/// The third is nobody's request: the helper that reads the web, kept apart so that nothing of the owner's is within its
+/// reach.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Audience {
     /// The signed-in owner.
     Admin,
     /// Anyone else reading the site.
     Guest,
+    /// The owner's helper that reads the web (`web.research`).
+    Researcher,
 }
 
 impl Audience {
+    pub const ALL: [Audience; 3] = [Audience::Admin, Audience::Guest, Audience::Researcher];
+
     /// The switch and monthly cap this audience's runs answer to.
     pub fn feature(self) -> AiFeature {
         match self {
-            Audience::Admin => AiFeature::Agent,
+            Audience::Admin | Audience::Researcher => AiFeature::Agent,
             Audience::Guest => AiFeature::Companion,
         }
     }
@@ -56,6 +61,7 @@ impl Audience {
         match self {
             Audience::Admin => "admin",
             Audience::Guest => "guest",
+            Audience::Researcher => "researcher",
         }
     }
 
@@ -64,6 +70,7 @@ impl Audience {
         match self {
             Audience::Admin => "assistant",
             Audience::Guest => "reader",
+            Audience::Researcher => "researcher",
         }
     }
 }
@@ -298,7 +305,7 @@ pub async fn assemble(
     .guarded(governor.breakers().clone());
     // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
-        Audience::Admin => super::route_choice::load(pool).await,
+        Audience::Admin | Audience::Researcher => super::route_choice::load(pool).await,
         Audience::Guest => Default::default(),
     };
     let offered: Vec<&str> = models.names().collect();
@@ -351,7 +358,8 @@ pub async fn assemble(
             &offered,
             &routes_off,
         ))) as Arc<dyn agent_ports::Verifier>),
-        Audience::Guest => None,
+        // Neither can propose anything, so there is nothing to check.
+        Audience::Guest | Audience::Researcher => None,
     };
     let mut tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
@@ -380,10 +388,10 @@ pub async fn assemble(
         .map_err(|error| config_error("packs", error))?;
     let quota = roster.quota;
     let compiled = roster.agent;
-    // The owner's own agents may have been given other limits in Settings; visitors' agents keep what their contract says.
+    // The owner's own agents may have been given other limits in Settings; the others keep what their contract says.
     let limits = match audience {
         Audience::Admin => super::run_limits::load(pool).await.over(compiled.limits),
-        Audience::Guest => compiled.limits,
+        Audience::Guest | Audience::Researcher => compiled.limits,
     };
 
     let config = Config {

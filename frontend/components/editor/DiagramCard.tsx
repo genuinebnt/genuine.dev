@@ -23,7 +23,7 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
   useEffect(() => {
     let cancelled = false;
     setState({ name: "writing" });
-    writeDiagram(session.ask, renderer, source, "", () => cancelled)
+    writeDiagram(session.ask, renderer, source, () => cancelled)
       .then((written) => !cancelled && setState({ name: "done", written }))
       .catch((error) => {
         if (cancelled) return;

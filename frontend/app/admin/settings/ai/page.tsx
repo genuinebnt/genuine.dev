@@ -50,7 +50,7 @@ import {
   type ReferenceSearchView,
 } from "../../../../lib/admin/client";
 import { refreshAiGate } from "../../../../lib/ai/useAiGate";
-import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
+import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, monthName, parseWholeIn, testFailureReason } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { formatTime } from "../../../../lib/dates";
 
@@ -429,16 +429,19 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
   );
 }
 
-/** The optional web-search provider for "Suggest more": official documentation and talks that the public indexes do not list. Off until a provider and its key are saved; the key never comes back. */
+/** What the assistant's research and "Suggest more" may search: the public indexes always, the whole web once a provider and its key are saved (the key never comes back), and never the sites listed here. */
 function ReferenceSearchPanel() {
   const [saved, setSaved] = useState<ReferenceSearchView | null>(null);
   const [provider, setProvider] = useState<ReferenceSearchProvider>("off");
   const [error, setError] = useState<string | null>(null);
+  const [sites, setSites] = useState("");
+  const [sitesError, setSitesError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const view = await adminGetReferenceSearch();
     setSaved(view);
     setProvider(view.provider);
+    setSites(view.skipped_sites.join(", "));
   }, []);
 
   useEffect(() => {
@@ -456,6 +459,18 @@ function ReferenceSearchPanel() {
     }
   }
 
+  async function saveSites() {
+    const next = sites.split(/[\s,]+/).filter(Boolean);
+    if (!saved || next.join() === saved.skipped_sites.join()) return;
+    setSitesError(null);
+    try {
+      await adminPutReferenceSearch({ skipped_sites: next });
+      await load();
+    } catch {
+      setSitesError("Couldn't save. Write each site as a name, such as example.com.");
+    }
+  }
+
   function choose(next: ReferenceSearchProvider) {
     setProvider(next);
     // Without a stored key a provider cannot be switched on yet: the key field below saves both.
@@ -465,13 +480,13 @@ function ReferenceSearchPanel() {
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
-        <span>Web search for references</span>
-        <span className="set-sub">{saved?.provider && saved.provider !== "off" ? "On" : "Off"}</span>
+        <span>Web search</span>
+        <span className="set-sub">{saved?.provider && saved.provider !== "off" ? "Whole web" : "Free sources"}</span>
       </h5>
       <SettingField
         id="ref-search-provider"
         label="Provider"
-        help="Suggest more already searches papers, RFCs, MDN, docs.rs and conference talks without a key. A provider adds other documentation and talks (YouTube has no keyless search). Results are still opened and checked."
+        help="Your assistant's research and Suggest more look through papers, RFCs, MDN, docs.rs, Wikipedia and Hacker News without a key. A provider lets them search the whole web. Tavily has 1,000 free searches a month and asks for no card; Brave gives $5 of free credit a month."
         error={error}
       >
         <Segmented label="Search provider" value={provider} options={SEARCH_PROVIDERS} onChange={choose} color="var(--vio)" />
@@ -485,6 +500,24 @@ function ReferenceSearchPanel() {
           onSave={(key) => save(provider, key)}
         />
       )}
+      <SettingField
+        id="ref-search-skipped"
+        label="Sites to skip"
+        labelFor="ref-search-skipped-input"
+        help="Never searched or opened, their subdomains included. Separate them with commas."
+        error={sitesError}
+      >
+        <input
+          id="ref-search-skipped-input"
+          {...fieldProps("code")}
+          className={`k-inp${sitesError ? " err" : ""}`}
+          placeholder="example.com, another.org"
+          value={sites}
+          onChange={(e) => setSites(e.target.value)}
+          onBlur={() => void saveSites()}
+          onKeyDown={(e) => e.key === "Enter" && void saveSites()}
+        />
+      </SettingField>
     </section>
   );
 }
@@ -572,6 +605,12 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
     if (searchLimit !== null && searchLimit !== features.reference_searches_per_day) void save({ ...features, reference_searches_per_day: searchLimit });
   }
 
+  const [webSearches, setWebSearches] = useState(String(features.web_searches_per_day));
+  const webLimit = parseWholeIn(webSearches, 1, MAX_WEB_SEARCHES_PER_DAY);
+  function commitWebSearches() {
+    if (webLimit !== null && webLimit !== features.web_searches_per_day) void save({ ...features, web_searches_per_day: webLimit });
+  }
+
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
@@ -613,6 +652,23 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
           onChange={(e) => setSearches(e.target.value)}
           onBlur={commitSearches}
           onKeyDown={(e) => e.key === "Enter" && commitSearches()}
+        />
+      </SettingField>
+      <SettingField
+        id="ai-web-searches"
+        label="Web searches per day"
+        labelFor="ai-web-searches-input"
+        help="A quick look uses up to 2, a thorough one up to 6. Research stops here and says so; what the model reads spends from the monthly cap."
+        error={webLimit === null ? `Enter a whole number from 1 to ${MAX_WEB_SEARCHES_PER_DAY}.` : null}
+      >
+        <input
+          id="ai-web-searches-input"
+          {...fieldProps("number")}
+          className={`k-inp mono num${webLimit === null ? " err" : ""}`}
+          value={webSearches}
+          onChange={(e) => setWebSearches(e.target.value)}
+          onBlur={commitWebSearches}
+          onKeyDown={(e) => e.key === "Enter" && commitWebSearches()}
         />
       </SettingField>
       <SettingField id="ai-selection-only" label="Drafts" help="Send only the selected block, not the whole draft.">
@@ -684,5 +740,6 @@ function usageLabel(kind: string): string {
   if (kind === "test") return "Connection tests";
   if (kind === "ask") return "Ask (older chat)";
   if (kind === "reference-search") return "Reference searches";
+  if (kind === "web-search") return "Web searches";
   return kind;
 }

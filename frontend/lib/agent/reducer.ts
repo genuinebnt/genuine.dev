@@ -56,7 +56,7 @@ export type RunView = {
 };
 
 /** A result found early: what it is and the lines found so far. */
-export type PartialCard = { title: string; items: { label: string; detail?: string }[] };
+export type PartialCard = { title: string; items: { label: string; detail?: string; href?: string }[] };
 
 /** Reads a partial frame's content as a card; anything that is not a title with lines is not one. */
 export function asPartialCard(content: unknown): PartialCard | null {
@@ -64,8 +64,11 @@ export function asPartialCard(content: unknown): PartialCard | null {
   const { title, items } = content as { title?: unknown; items?: unknown };
   if (typeof title !== "string" || !Array.isArray(items)) return null;
   const lines = items.flatMap((item): PartialCard["items"] => {
-    const { label, detail } = (item ?? {}) as { label?: unknown; detail?: unknown };
-    return typeof label === "string" ? [{ label, detail: typeof detail === "string" ? detail : undefined }] : [];
+    const { label, detail, href } = (item ?? {}) as { label?: unknown; detail?: unknown; href?: unknown };
+    if (typeof label !== "string") return [];
+    // The address of a page on the web: anything else (a script, a path of this site) is not made into a link.
+    const page = typeof href === "string" && /^https?:\/\//i.test(href) ? href : undefined;
+    return [{ label, detail: typeof detail === "string" ? detail : undefined, ...(page && { href: page }) }];
   });
   return lines.length > 0 ? { title, items: lines } : null;
 }

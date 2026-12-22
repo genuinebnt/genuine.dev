@@ -107,6 +107,14 @@ pub const MAX_SETTING_CHANGES_PER_DAY: u32 = 500;
 pub const DEFAULT_REFERENCE_SEARCHES_PER_DAY: u32 = 20;
 pub const MAX_REFERENCE_SEARCHES_PER_DAY: u32 = 200;
 
+/// How many searches the assistant's web research may run in a day. A search provider's free tier is about a thousand a month.
+pub const DEFAULT_WEB_SEARCHES_PER_DAY: u32 = 40;
+pub const MAX_WEB_SEARCHES_PER_DAY: u32 = 500;
+
+fn default_web_searches_per_day() -> u32 {
+    DEFAULT_WEB_SEARCHES_PER_DAY
+}
+
 fn default_reference_searches_per_day() -> u32 {
     DEFAULT_REFERENCE_SEARCHES_PER_DAY
 }
@@ -154,6 +162,9 @@ pub struct AiFeatures {
     /// The most "Suggest more" searches of outside indexes in a UTC day.
     #[serde(default = "default_reference_searches_per_day")]
     pub reference_searches_per_day: u32,
+    /// The most web searches the assistant's research may run in a UTC day.
+    #[serde(default = "default_web_searches_per_day")]
+    pub web_searches_per_day: u32,
 }
 
 impl Default for AiFeatures {
@@ -168,6 +179,7 @@ impl Default for AiFeatures {
             setting_changes_per_day: DEFAULT_SETTING_CHANGES_PER_DAY,
             settings_without_card: false,
             reference_searches_per_day: DEFAULT_REFERENCE_SEARCHES_PER_DAY,
+            web_searches_per_day: DEFAULT_WEB_SEARCHES_PER_DAY,
         }
     }
 }
@@ -217,6 +229,11 @@ impl AiFeatures {
         if !(1..=MAX_REFERENCE_SEARCHES_PER_DAY).contains(&self.reference_searches_per_day) {
             return Err(DomainError::Validation(format!(
                 "reference searches can be limited to between 1 and {MAX_REFERENCE_SEARCHES_PER_DAY} a day"
+            )));
+        }
+        if !(1..=MAX_WEB_SEARCHES_PER_DAY).contains(&self.web_searches_per_day) {
+            return Err(DomainError::Validation(format!(
+                "web searches can be limited to between 1 and {MAX_WEB_SEARCHES_PER_DAY} a day"
             )));
         }
         Ok(())

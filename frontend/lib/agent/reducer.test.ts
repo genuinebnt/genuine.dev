@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { say } from "./messages";
-import { emptyView, isGoing, reduce, type Action, type RunView } from "./reducer";
+import { asPartialCard, emptyView, isGoing, reduce, type Action, type RunView } from "./reducer";
 import type { Run, ToolCall } from "./wire";
 
 const call = (id: string): ToolCall => ({ id, tool: "ui.open", args: {} });
@@ -250,6 +250,12 @@ describe("long work", () => {
     ]);
 
     expect(view.partials).toEqual({ c1: more });
+  });
+
+  it("links a line of a partial result to a web page and to nothing else", () => {
+    const item = (href: string) => ({ label: "A page", href });
+    const card = asPartialCard({ title: "Read so far", items: [item("https://example.org/a"), item("javascript:alert(1)"), item("/admin")] });
+    expect(card?.items.map((line) => line.href)).toEqual(["https://example.org/a", undefined, undefined]);
   });
 
   it("sets aside a partial result that is not a title with lines", () => {

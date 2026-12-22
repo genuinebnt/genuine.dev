@@ -48,6 +48,7 @@
           "admin",
           "editor",
           "research",
+          "web",
           "lookup",
           "journal",
           "code",
@@ -121,6 +122,35 @@
       }
     },
     {
+      "audience": "researcher",
+      "spec": {
+        "name": "researcher",
+        "version": 1,
+        "role": "researcher",
+        "route": {
+          "primary": "balanced",
+          "fallback": [
+            "fast"
+          ]
+        },
+        "packs": [
+          "web"
+        ],
+        "tier_ceiling": "T0",
+        "limits": {
+          "steps": 24,
+          "tokens": 400000,
+          "cost_cents": 30,
+          "wall_seconds": 240
+        },
+        "stop": [
+          "budget",
+          "stagnation",
+          "owner_cancel"
+        ]
+      }
+    },
+    {
       "audience": "admin",
       "spec": {
         "name": "writer",
@@ -137,6 +167,7 @@
           "admin",
           "editor",
           "research",
+          "web",
           "lookup",
           "code",
           "run",
@@ -180,6 +211,7 @@
           "admin",
           "editor",
           "research",
+          "web",
           "lookup",
           "run",
           "ui",
