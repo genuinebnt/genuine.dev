@@ -349,7 +349,7 @@
   .xt-search { inline-size: 100%; margin: 0; input.k-inp { block-size: 42px; } kbd { display: none; } }
 
   .gl-ruler { flex-basis: 100%; }
-  .gl-ruler-row { justify-content: flex-start; gap: 4px; button { inline-size: 44px; block-size: 44px; } }
+  .gl-ruler-row { justify-content: flex-start; gap: 4px; button { flex: none; inline-size: 44px; block-size: 44px; } }
   .gl-group { display: block; }
   .gl-letter { padding: 9px 16px; border-block-end: 1px solid var(--line2); background: var(--bg); font-size: 30px; }
   .gl-entry {
