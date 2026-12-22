@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use agent_core::{Effect, ErrorClass};
+use agent_core::{Effect, ErrorClass, Message, Part, Role};
 use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
 use serde_json::Value;
 
@@ -73,6 +73,67 @@ impl Chain {
     /// A chain from models in order of preference. An empty list is a chain that always fails.
     pub fn of(links: Vec<Arc<dyn ModelPort>>) -> Self {
         Self { links }
+    }
+}
+
+/// A chain that asks a stronger one for a step when the run's tools have just failed twice in a row, and goes back to the usual
+/// one as soon as a tool works again (plan §18, §69: "escalate one tier when a check fails twice"). The check here is the one
+/// the run already has: a tool result that is an error. With no stronger chain it is the usual one and nothing else.
+pub struct Escalating {
+    usual: Chain,
+    stronger: Option<Chain>,
+    after: usize,
+}
+
+impl Escalating {
+    /// `usual` answers, except when the last `after` tool results in a row were errors and a `stronger` chain exists.
+    pub fn new(usual: Chain, stronger: Option<Chain>, after: usize) -> Self {
+        Self {
+            usual,
+            stronger,
+            after,
+        }
+    }
+}
+
+/// How many tool results at the end of the conversation are errors, without a success between them.
+fn trailing_tool_failures(messages: &[Message]) -> usize {
+    let mut failures = 0;
+    for message in messages.iter().rev() {
+        match message.role {
+            Role::Tool => {
+                for part in message.parts.iter().rev() {
+                    match part {
+                        Part::ToolResult { is_error: true, .. } => failures += 1,
+                        Part::ToolResult { .. } => return failures,
+                        _ => {}
+                    }
+                }
+            }
+            // The model's own request for the calls that failed sits between two rounds of results.
+            Role::Assistant => {}
+            Role::User | Role::System => return failures,
+        }
+    }
+    failures
+}
+
+impl ModelPort for Escalating {
+    fn complete<'a>(
+        &'a self,
+        request: ModelRequest,
+        sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        let stronger = self
+            .stronger
+            .as_ref()
+            .filter(|_| trailing_tool_failures(&request.messages) >= self.after);
+        if stronger.is_some() {
+            tracing::info!(
+                "the tools failed twice in a row; asking the next size up for this step"
+            );
+        }
+        stronger.unwrap_or(&self.usual).complete(request, sink)
     }
 }
 
@@ -299,5 +360,82 @@ mod tests {
             .expect("unknown route");
 
         assert_eq!(error, UnknownRoute("balnced".to_owned()));
+    }
+
+    fn tool_results(errors: &[bool]) -> Message {
+        Message {
+            role: Role::Tool,
+            parts: errors
+                .iter()
+                .enumerate()
+                .map(|(n, is_error)| Part::ToolResult {
+                    call: agent_core::CallId::new(format!("c{n}")).expect("id"),
+                    content: serde_json::json!({}),
+                    is_error: *is_error,
+                    provenance: None,
+                })
+                .collect(),
+        }
+    }
+
+    fn asked() -> Message {
+        Message::text(Role::Assistant, "calling a tool")
+    }
+
+    #[test]
+    fn failures_count_only_back_to_the_last_tool_that_worked() {
+        let messages = [
+            Message::text(Role::User, "go"),
+            asked(),
+            tool_results(&[true]),
+            asked(),
+            tool_results(&[false]),
+            asked(),
+            tool_results(&[true]),
+            asked(),
+            tool_results(&[true, true]),
+        ];
+        assert_eq!(trailing_tool_failures(&messages), 3);
+        assert_eq!(trailing_tool_failures(&messages[..5]), 0);
+        assert_eq!(trailing_tool_failures(&messages[..3]), 1);
+    }
+
+    #[tokio::test]
+    async fn the_stronger_chain_answers_only_while_the_tools_keep_failing() {
+        let usual = Chain::of(vec![model(vec![answer("usual"), answer("usual again")])]);
+        let stronger = Chain::of(vec![model(vec![answer("stronger")])]);
+        let escalating = Escalating::new(usual, Some(stronger), 2);
+        let ask = |messages: Vec<Message>| ModelRequest {
+            step: 1,
+            messages,
+            tools: vec![],
+        };
+        let failing = vec![
+            Message::text(Role::User, "go"),
+            asked(),
+            tool_results(&[true]),
+            asked(),
+            tool_results(&[true]),
+        ];
+        let mut recovered = failing.clone();
+        recovered.push(asked());
+        recovered.push(tool_results(&[false]));
+
+        let one_failure = escalating
+            .complete(ask(failing[..3].to_vec()), &mut NullSink)
+            .await
+            .expect("answers");
+        let two_failures = escalating
+            .complete(ask(failing), &mut NullSink)
+            .await
+            .expect("answers");
+        let after_a_success = escalating
+            .complete(ask(recovered), &mut NullSink)
+            .await
+            .expect("answers");
+
+        assert_eq!(one_failure.text, "usual");
+        assert_eq!(two_failures.text, "stronger");
+        assert_eq!(after_a_success.text, "usual again");
     }
 }

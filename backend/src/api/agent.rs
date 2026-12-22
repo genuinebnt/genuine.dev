@@ -32,6 +32,7 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
+use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
@@ -94,6 +95,7 @@ const SKILL_ITEM: &str = "/admin/agent/skills/{name}";
 const SKILL_SWITCH: &str = "/admin/agent/skills/{name}/switch";
 const TOOL_SWITCH: &str = "/admin/agent/tools/{name}/switch";
 const ROUTE_SWITCH: &str = "/admin/agent/routes/{name}/switch";
+const MODELS_AVAILABLE: &str = "/admin/agent/models/available";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
 const RUN_LIMITS: &str = "/admin/agent/limits";
@@ -140,6 +142,7 @@ pub fn routes() -> Router<AppState> {
         .route(SKILLS_CHECK, post(check_skills))
         .route(SKILLS, get(list_skills))
         .route(PACKS_RELOAD, post(reload_packs))
+        .route(MODELS_AVAILABLE, post(available_models))
         .route(SKILLS_IMPORT, post(import_skills))
         .route(SKILL_ITEM, axum::routing::delete(remove_skill))
         .route(SKILL_SWITCH, post(switch_skill))
@@ -1333,6 +1336,28 @@ pub struct SwitchReq {
     on: bool,
 }
 
+/// A tool's or model's switch, with the share of runs it is on for when it is on.
+#[derive(Deserialize)]
+pub struct ShareReq {
+    on: bool,
+    /// How many runs in a hundred it is on for, 1 to 100. Left out means all of them.
+    #[serde(default)]
+    percent: Option<u8>,
+}
+
+impl ShareReq {
+    /// The share, or a sentence about why it cannot be one.
+    fn share(&self) -> Result<u8, ApiError> {
+        match self.percent {
+            None => Ok(100),
+            Some(percent @ 1..=100) => Ok(percent),
+            Some(_) => Err(ApiError::BadRequest(
+                "percent: a share of runs is from 1 to 100".into(),
+            )),
+        }
+    }
+}
+
 /// Switches a pack on or off for the owner's assistant; the next run is built without its tools.
 pub async fn switch_pack(
     _user: AuthUser,
@@ -1549,6 +1574,42 @@ pub async fn reload_packs(
     Ok(Json(report))
 }
 
+#[derive(Deserialize)]
+pub struct AvailableModelsReq {
+    provider: crate::domain::AiProviderKind,
+    #[serde(default)]
+    base_url: Option<String>,
+    /// The key typed in the form. Left out, the key stored for `route` is used.
+    #[serde(default)]
+    api_key: Option<String>,
+    /// An extra model already saved, whose own key may be used.
+    #[serde(default)]
+    route: Option<String>,
+}
+
+/// The model names a provider offers for a key, for the picker in Settings. The key is used for this one request and not kept.
+pub async fn available_models(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<AvailableModelsReq>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    let typed = req.api_key.filter(|key| !key.trim().is_empty());
+    let key = match (typed, req.route) {
+        (Some(key), _) => key,
+        (None, Some(route)) => crate::infra::ai::load_extra_models(&pool)
+            .await?
+            .into_iter()
+            .find(|extra| extra.route == route)
+            .and_then(|extra| extra.api_key)
+            .ok_or_else(|| ApiError::BadRequest("api_key: that model has no key saved".into()))?,
+        (None, None) => return Err(ApiError::BadRequest("api_key: enter the key first".into())),
+    };
+    crate::infra::ai::model_list::available(req.provider, req.base_url.as_deref(), key.trim())
+        .await
+        .map(Json)
+        .map_err(ApiError::BadRequest)
+}
+
 /// Turns an imported skill on or off for the owner's assistant. It applies from the next run.
 pub async fn switch_skill(
     _user: AuthUser,
@@ -1632,17 +1693,24 @@ pub async fn switch_tool(
     _user: AuthUser,
     State(state): State<AppState>,
     Path(name): Path<String>,
-    Json(req): Json<SwitchReq>,
+    Json(req): Json<ShareReq>,
 ) -> Result<StatusCode, ApiError> {
     if !state.agent_domains.declares_tool(&name) {
         return Err(ApiError::NotFound);
     }
-    state
-        .agent_domains
-        .kill_switches()
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
         .set_tool(&state.pool, &name, !req.on)
         .await
         .map_err(crate::error::AppError::from)?;
+    // Switching on sets the share (all runs when none is given); switching off leaves the share as it was.
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Tool, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1651,17 +1719,23 @@ pub async fn switch_route(
     _user: AuthUser,
     State(state): State<AppState>,
     Path(name): Path<String>,
-    Json(req): Json<SwitchReq>,
+    Json(req): Json<ShareReq>,
 ) -> Result<StatusCode, ApiError> {
     if !routes_view(&state).await?.routes.contains(&name) {
         return Err(ApiError::NotFound);
     }
-    state
-        .agent_domains
-        .kill_switches()
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
         .set_route(&state.pool, &name, !req.on)
         .await
         .map_err(crate::error::AppError::from)?;
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Route, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1723,6 +1797,10 @@ pub struct RoutesView {
     routes: Vec<String>,
     /// The routes the owner switched off.
     off: Vec<String>,
+    /// The agents that ask the next size up for a step when their tools have failed twice in a row.
+    escalate: Vec<String>,
+    /// The models that are on for only some runs: how many in a hundred.
+    shares: std::collections::BTreeMap<String, u8>,
 }
 
 async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
@@ -1736,6 +1814,8 @@ async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
     Ok(RoutesView {
         choices: saved.models,
         fallbacks: saved.fallbacks,
+        escalate: saved.escalate.into_iter().collect(),
+        shares: state.agent_domains.kill_switches().shares().routes,
         agents: state.agent_domains.agent_names(Audience::Admin),
         routes,
         off: state
@@ -1761,15 +1841,25 @@ pub struct RoutesReq {
     /// Absent from a client that predates fallbacks; read as none chosen.
     #[serde(default)]
     fallbacks: std::collections::BTreeMap<String, String>,
+    /// Absent from a client that predates escalation; read as none.
+    #[serde(default)]
+    escalate: std::collections::BTreeSet<String>,
 }
 
-/// Replaces the owner's choices and fallbacks. An agent or route that does not exist is refused. Applies from the next run.
+/// Replaces the owner's choices, fallbacks and escalations. An agent or route that does not exist is refused. Applies from the next run.
 pub async fn put_routes(
     _user: AuthUser,
     State(state): State<AppState>,
     Json(req): Json<RoutesReq>,
 ) -> Result<Json<RoutesView>, ApiError> {
     let view = routes_view(&state).await?;
+    for agent in &req.escalate {
+        if !view.agents.contains(agent) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no agent called `{agent}`"
+            )));
+        }
+    }
     for (agent, route) in req.choices.iter().chain(&req.fallbacks) {
         if !view.agents.contains(agent) {
             return Err(ApiError::BadRequest(format!(
@@ -1785,6 +1875,7 @@ pub async fn put_routes(
     let chosen = crate::infra::agent::route_choice::Choices {
         models: req.choices,
         fallbacks: req.fallbacks,
+        escalate: req.escalate,
     };
     crate::infra::agent::route_choice::save(&state.pool, &chosen)
         .await
@@ -1883,6 +1974,7 @@ mod tests {
             (Method::GET, FRAMES),
             (Method::GET, SKILLS),
             (Method::POST, PACKS_RELOAD),
+            (Method::POST, MODELS_AVAILABLE),
             (Method::GET, SKILL_EXPORT),
             (Method::GET, SKILLS_EXPORT),
             (Method::GET, SWARM),

@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
+import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 
 /** The board's switch (`.sw`), as a real `role="switch"` button. */
@@ -32,6 +33,29 @@ export function Switch({
       <span className="k-track" />
       {children}
     </button>
+  );
+}
+
+/** The shares of runs a tool or a model may be put on for: all of them, or a gradual rollout. */
+export const SHARES = [100, 50, 25, 10];
+
+/** How a share reads. */
+export const shareWords = (percent: number) => (percent >= 100 ? "All runs" : `${percent}% of runs`);
+
+/** Which share of runs a tool or model is on for, beside its switch. A share the owner set some other way is listed as itself. */
+export function ShareSelect({ percent, label, onChange, disabled }: { percent: number | null; label: string; onChange: (percent: number) => void; disabled?: boolean }) {
+  const current = percent ?? 100;
+  const shares = SHARES.includes(current) ? SHARES : [current, ...SHARES].sort((a, b) => b - a);
+  return (
+    <Select
+      className="pk-share"
+      ariaLabel={label}
+      mono
+      value={String(current)}
+      disabled={disabled}
+      options={shares.map((share) => ({ value: String(share), label: shareWords(share) }))}
+      onChange={(value) => onChange(Number(value))}
+    />
   );
 }
 

@@ -46,6 +46,8 @@ pub struct ToolRow {
     pub requires_owner: bool,
     /// Whether calls to it are allowed; the owner may switch a misbehaving tool off for everyone.
     pub on: bool,
+    /// When it is on for only some runs: how many in a hundred.
+    pub share: Option<u8>,
     /// For a tool the browser runs: the action in the browser's registry. The run's frame names only the tool, so the browser
     /// finds the action here.
     pub client_action: Option<String>,
@@ -138,6 +140,12 @@ fn state_words(condition: &Condition) -> (&'static str, Vec<String>) {
     }
 }
 
+/// What the owner set for individual tools: the ones switched off, and the share of runs the others are on for.
+pub struct ToolStates<'a> {
+    pub off: &'a BTreeSet<String>,
+    pub shares: &'a BTreeMap<String, u8>,
+}
+
 /// The first `built_in` contracts are the ones that ship; any after them came from the owner's folder.
 pub fn build(
     contracts: &[Loaded],
@@ -146,7 +154,7 @@ pub fn build(
     conditions: &[(String, String, Condition)],
     changes: &[(String, String, Vec<ToolChange>)],
     off: &BTreeSet<String>,
-    tools_off: &BTreeSet<String>,
+    tools: &ToolStates<'_>,
 ) -> Catalogue {
     let mut packs = Vec::new();
     let mut agents = Vec::new();
@@ -169,7 +177,8 @@ pub fn build(
                     effect: tool.effect,
                     audiences: tool.audiences.clone(),
                     requires_owner: tool.requires_owner,
-                    on: !tools_off.contains(tool.name.as_str()),
+                    on: !tools.off.contains(tool.name.as_str()),
+                    share: tools.shares.get(tool.name.as_str()).copied(),
                     client_action: match &tool.bind {
                         Binding::Client { action } => Some(action.clone()),
                         _ => None,

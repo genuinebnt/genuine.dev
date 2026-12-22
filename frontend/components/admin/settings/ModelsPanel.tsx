@@ -2,10 +2,12 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
+import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
-import { Segmented, Switch } from "./controls";
+import { Segmented, ShareSelect, Switch } from "./controls";
 import {
   adminAgentRoutes,
+  adminAvailableModels,
   adminExtraModels,
   adminPutAgentRoutes,
   adminPutExtraModels,
@@ -17,12 +19,13 @@ import {
   routeProblem,
   sizeNeedsMoreModels,
   withChoice,
+  withEscalation,
   type AgentRoutes,
   type ExtraModelView,
   type ModelTier,
   type Swarm,
 } from "../../../lib/admin/models";
-import type { AiProviderKind } from "../../../lib/admin/client";
+import { failureReason, type AiProviderKind } from "../../../lib/admin/client";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -83,12 +86,15 @@ export function ModelsPanel() {
     run(() => adminPutExtraModels(keepAll((models ?? []).filter((m) => m.route !== route))), "That model couldn't be removed.");
 
   const chooseRoute = (agent: string, route: string | null) =>
-    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route), agentRoutes?.fallbacks ?? {})), "That choice couldn't be saved.");
+    run(async () => void (await adminPutAgentRoutes(withChoice(agentRoutes?.choices ?? {}, agent, route), agentRoutes?.fallbacks ?? {}, agentRoutes?.escalate ?? [])), "That choice couldn't be saved.");
 
   const chooseFallback = (agent: string, route: string | null) =>
-    run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, withChoice(agentRoutes?.fallbacks ?? {}, agent, route))), "That choice couldn't be saved.");
+    run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, withChoice(agentRoutes?.fallbacks ?? {}, agent, route), agentRoutes?.escalate ?? [])), "That choice couldn't be saved.");
 
-  const switchRoute = (route: string, on: boolean) => run(() => adminSwitchRoute(route, on), "That switch couldn't be saved.");
+  const chooseEscalation = (agent: string, on: boolean) =>
+    run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, agentRoutes?.fallbacks ?? {}, withEscalation(agentRoutes?.escalate ?? [], agent, on))), "That choice couldn't be saved.");
+
+  const switchRoute = (route: string, on: boolean, percent?: number) => run(() => adminSwitchRoute(route, on, percent), "That switch couldn't be saved.");
 
   const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
 
@@ -145,6 +151,13 @@ export function ModelsPanel() {
                   color="var(--vio)"
                 />
               </SettingField>
+              <SettingField
+                id={`agent-escalate-${agent}`}
+                label={`${agent}: move up a size`}
+                help="Off keeps one size throughout. On, when its tools fail twice in a row the next step asks the next size up, and it goes back down as soon as a tool works."
+              >
+                <Switch on={agentRoutes.escalate.includes(agent)} label={`Let ${agent} move up a size when its tools keep failing`} disabled={busy} onChange={(on) => void chooseEscalation(agent, on)} />
+              </SettingField>
             </Fragment>
           ))}
         </>
@@ -157,9 +170,12 @@ export function ModelsPanel() {
               key={route}
               id={`route-switch-${route}`}
               label={route}
-              help={agentRoutes.off.includes(route) ? "Off for every agent. Each uses the next model behind it; one with none left cannot start." : "On. Turn it off if this model is misbehaving; no deploy needed."}
+              help={agentRoutes.off.includes(route) ? "Off for every agent. Each uses the next model behind it; one with none left cannot start." : agentRoutes.shares[route] ? `On for ${agentRoutes.shares[route]}% of runs; the rest use the next model behind it. Decided once when a run starts.` : "On for every run. Turn it off if this model is misbehaving, or put it on for a share of runs first; no deploy needed."}
             >
-              <Switch on={!agentRoutes.off.includes(route)} label={`Allow agents to use ${route}`} disabled={busy} onChange={(on) => void switchRoute(route, on)} />
+              {!agentRoutes.off.includes(route) && (
+                <ShareSelect percent={agentRoutes.shares[route] ?? null} label={`Share of runs that may use ${route}`} disabled={busy} onChange={(percent) => void switchRoute(route, true, percent)} />
+              )}
+              <Switch on={!agentRoutes.off.includes(route)} label={`Allow agents to use ${route}`} disabled={busy} onChange={(on) => void switchRoute(route, on, agentRoutes.shares[route])} />
             </SettingField>
           ))}
         </>
@@ -199,6 +215,9 @@ function AddModel({
   const [baseUrl, setBaseUrl] = useState("");
   const [key, setKey] = useState("");
   const [open, setOpen] = useState(false);
+  const [offered, setOffered] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [offeredError, setOfferedError] = useState<string | null>(null);
 
   const fallback = defaultModel(provider, tier);
   const problem = route === "" ? null : routeProblem(route, taken);
@@ -212,6 +231,19 @@ function AddModel({
         Add a model
       </button>
     );
+  }
+
+  async function loadOffered() {
+    setLoading(true);
+    setOfferedError(null);
+    try {
+      setOffered(await adminAvailableModels({ provider, base_url: provider === "openai-compatible" ? baseUrl.trim() : null, api_key: key.trim() }));
+    } catch (err) {
+      setOffered(null);
+      setOfferedError(failureReason(err, "The provider's list couldn't be loaded."));
+    } finally {
+      setLoading(false);
+    }
   }
 
   function save() {
@@ -239,15 +271,6 @@ function AddModel({
       <SettingField id="model-tier" label="Size" help="Fast for quick small jobs, Deep for hard problems and for judging a panel.">
         <Segmented label="Size" value={tier} options={TIERS} onChange={setTier} color="var(--vio)" />
       </SettingField>
-      <SettingField
-        id="model-name"
-        label="Model name"
-        labelFor="model-name-input"
-        wide
-        help={fallback ? "Optional: left empty, this provider's own choice for the size is used." : "This provider has no default, so name the model."}
-      >
-        <input {...fieldProps("code")} id="model-name-input" className="k-inp mono" value={model} placeholder={fallback ?? "Required"} onChange={(e) => setModel(e.target.value)} />
-      </SettingField>
       {provider === "openai-compatible" && (
         <SettingField id="model-base" label="Base URL" labelFor="model-base-input" wide>
           <input {...fieldProps("url")} id="model-base-input" className="k-inp mono" value={baseUrl} placeholder="https://your-server/v1" onChange={(e) => setBaseUrl(e.target.value)} />
@@ -255,6 +278,32 @@ function AddModel({
       )}
       <SettingField id="model-key" label="API key" labelFor="model-key-input" wide>
         <input {...fieldProps("secret")} id="model-key-input" type="password" className="k-inp mono" value={key} placeholder="sk-…" onChange={(e) => setKey(e.target.value)} />
+      </SettingField>
+      <SettingField
+        id="model-name"
+        label="Model name"
+        labelFor="model-name-input"
+        wide
+        help={(fallback ? "Optional: left empty, this provider's own choice for the size is used." : "This provider has no default, so name the model.") + " With the key above entered, Load models lists what the provider offers; the key is used for that one request and not kept."}
+      >
+        <Select
+          creatable
+          mono
+          id="model-name-input"
+          ariaLabel="Model name"
+          value={model}
+          placeholder={fallback ?? "Required"}
+          options={[...(fallback ? [{ value: "", label: `The provider's own choice (${fallback})` }] : []), ...(offered ?? []).map((name) => ({ value: name, label: name }))]}
+          onChange={setModel}
+        />
+        <button type="button" className="set-btn" disabled={loading || key.trim() === "" || (provider === "openai-compatible" && baseUrl.trim() === "")} onClick={() => void loadOffered()}>
+          {loading ? "Loading…" : offered ? `Reload (${offered.length})` : "Load models"}
+        </button>
+        {offeredError && (
+          <span className="pk-error" role="alert">
+            {offeredError}
+          </span>
+        )}
       </SettingField>
       <div className="pk-add-actions">
         <button type="button" className="k-btn" disabled={!ready || busy} onClick={() => void save()}>

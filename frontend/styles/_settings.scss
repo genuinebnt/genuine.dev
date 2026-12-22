@@ -580,3 +580,6 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   b { font-weight: 700; color: var(--fg); }
   .ins-acts { margin-block-start: 0; }
 }
+
+/* The share of runs a tool or model is on for, beside its switch. */
+.pk-share { inline-size: 124px; flex: none; }
