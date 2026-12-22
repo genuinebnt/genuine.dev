@@ -1250,7 +1250,7 @@ export const TILES = [
         await page.addStyleTag({ content: "[data-tile=start-post-entry]{width:573px!important;box-sizing:border-box}" });
       },
     },
-    // The board draws its button as a span, so it becomes a button here to be paired with the app's. The board says the card returns "under ⋯ → Start a post"; the editor has no such menu, so the subbar carries the button (noted in the PR).
+    // The board draws its button as a span, so it becomes a button here to be paired with the app's.
     text: "ignore",
     ignoreExtra: true,
     ignoreStyle: ["textAlign"], // the stand-in button made from the board's span has no text-align of its own

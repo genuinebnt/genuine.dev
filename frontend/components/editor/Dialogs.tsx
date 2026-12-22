@@ -122,7 +122,7 @@ const SHORTCUTS: [string, string[]][] = [
   ["Find in this document", ["⌘F"]],
   ["Toggle left / right panel", ["⌘\\", "⌥⌘\\"]],
   ["Right panel tab: Block, Document, Checks, AI, Tools", ["⌘⌥1", "…", "⌘⌥5"]],
-  ["Zen", ["⌘."]],
+  ["Zen, only the page", ["⌘."]],
   ["Typewriter mode", ["⌘K → typewriter"]],
   ["Visual / Markdown", ["⌘⇧M"]],
   ["Move block", ["⌥↑", "⌥↓"]],

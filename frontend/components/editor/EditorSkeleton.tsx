@@ -13,7 +13,7 @@ const bars = (widths: number[], height: number, delayStep = 70) =>
 
 /**
  * The editor's own frame with shimmer where its content will be, so the screen does not change shape when the document
- * arrives. It reuses the workspace classes (`.vtabs`, `.subbar`, `.tstrip`, `.vs`, `.statusb`), which are what keep
+ * arrives. It reuses the workspace classes (`.vtabs`, `.tstrip`, `.vs`, `.statusb`), which are what keep
  * the geometry identical, and the phone's CSS already hides the parts a phone does not have.
  */
 export function EditorSkeleton({ waitingFor }: { waitingFor: EditorWait }) {
@@ -23,13 +23,10 @@ export function EditorSkeleton({ waitingFor }: { waitingFor: EditorWait }) {
         <div className="scroll">
           <span className="ed-sk-tab"><Bar width="110px" height={10} /></span>
         </div>
-      </div>
-      <div className="subbar">
-        <Bar width="150px" height={9} />
-        <Bar width="260px" height={16} radius={8} delay={80} />
-        <span className="sp" />
-        <Bar width="76px" height={28} radius={9} delay={160} />
-        <Bar width="76px" height={28} radius={9} delay={240} />
+        <div className="lay">
+          <Bar width="76px" height={28} radius={9} delay={160} />
+          <Bar width="76px" height={28} radius={9} delay={240} />
+        </div>
       </div>
       <div className="tstrip">
         {Array.from({ length: 9 }, (_, index) => (

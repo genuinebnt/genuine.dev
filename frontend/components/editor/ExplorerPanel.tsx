@@ -12,7 +12,7 @@ import { pathPrefix } from "./DocumentTab";
 import { useFold } from "./Fold";
 import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
-import { useNow } from "./WorkspaceChrome";
+import { useNowEvery } from "../../hooks/useNowEvery";
 import { formatDay, formatWeekday } from "../../lib/dates";
 
 function since(iso: string | null, now: number): string {
@@ -66,7 +66,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
   const { docs, tab, save } = session;
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
-  const now = useNow(60_000);
+  const now = useNowEvery(60_000);
   const suggestions = useMemo(() => docs.map((doc) => ({ value: doc.title, detail: doc.kind, keywords: [doc.slug] })), [docs]);
   const query = filter.trim().toLowerCase();
   const shown = docs.filter((doc) => !query || doc.slug.includes(query) || doc.title.toLowerCase().includes(query));
