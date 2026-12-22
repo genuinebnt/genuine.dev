@@ -84,6 +84,10 @@ describe("describeCall", () => {
   });
 
   it("words the draft-making tools for the Allow card", () => {
+    expect(describeCall({ id: "c13b", tool: "docs.start_draft", args: { title: "How vacuum works", kind: "wiki", tags: ["postgres"], body: "Dead rows stay." } })).toMatchObject({
+      title: "Start a wiki page as a draft",
+      detail: "Title: How vacuum works\nTags: postgres\n\nDead rows stay.",
+    });
     expect(describeCall({ id: "c14", tool: "docs.duplicate", args: { slug: "wal" } })).toMatchObject({ allow: "Make the copy", detail: "Copy: wal" });
     expect(describeCall({ id: "c15", tool: "series.from_template", args: { template: "deep-dive", name: "Inside" } })).toMatchObject({ allow: "Start the series", detail: "Name: Inside\nTemplate: deep-dive" });
   });

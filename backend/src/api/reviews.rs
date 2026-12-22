@@ -106,6 +106,83 @@ pub async fn list_links(
     ))
 }
 
+#[derive(Serialize)]
+pub struct QuotedOut {
+    id: Uuid,
+    anchor: String,
+    body: String,
+    author: String,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    /// Which paragraph of the draft it is about; null for the whole draft or words that are gone.
+    paragraph: Option<usize>,
+}
+
+#[derive(Serialize)]
+pub struct RequestOut {
+    token: String,
+    slug: String,
+    title: String,
+    views: i64,
+    #[serde(with = "time::serde::rfc3339")]
+    expires_at: OffsetDateTime,
+    comments: i64,
+    /// Comments neither resolved nor answered.
+    waiting: i64,
+    /// The newest one waiting, else the newest one.
+    comment: Option<QuotedOut>,
+}
+
+/// Every open review link on any draft, those with comments to answer first.
+pub async fn requests(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<RequestOut>>, ApiError> {
+    let open = PgReviewLinks::new(pool)
+        .open_requests(OffsetDateTime::now_utc())
+        .await?;
+    Ok(Json(
+        open.into_iter()
+            .map(|request| {
+                let paragraph = request.paragraph;
+                RequestOut {
+                    token: request.token,
+                    slug: request.slug,
+                    title: request.title,
+                    views: request.views,
+                    expires_at: request.expires_at,
+                    comments: request.comments,
+                    waiting: request.waiting,
+                    comment: request.comment.map(|comment| QuotedOut {
+                        id: comment.id,
+                        anchor: comment.anchor,
+                        body: comment.body,
+                        author: comment.author,
+                        created_at: comment.created_at,
+                        paragraph,
+                    }),
+                }
+            })
+            .collect(),
+    ))
+}
+
+/// Keeps an open link open a week longer.
+pub async fn extend_link(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    if PgReviewLinks::new(pool)
+        .extend(&token, OffsetDateTime::now_utc())
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
 #[derive(Deserialize)]
 pub struct CreateLink {
     expires: ReviewExpiry,
@@ -148,7 +225,7 @@ pub async fn revoke_link(
     }
 }
 
-/// Opens a link that was closed early again. The Undo of revoking one; the page has no button for it.
+/// Opens a link that was closed early again: the Undo of revoking one.
 pub async fn reopen_link(
     _user: AuthUser,
     State(pool): State<PgPool>,

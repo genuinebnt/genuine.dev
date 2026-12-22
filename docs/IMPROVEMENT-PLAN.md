@@ -364,7 +364,7 @@ styles. "Today" is what master has now (checked by search, not by memory); "none
 | Item | Today | Anneal precedent | Size |
 |---|---|---|---|
 | Breadcrumbs (topic > series > post; book > page) | none | `PageHero.tsx` for the header slot | S |
-| Scroll memory (back returns to where you were, lists and posts) | none (no scroll restoration code found); Next restores some, not inside custom scroll roots (`scrollRoot.ts`) | to read | M |
+| Scroll memory (back returns to where you were, lists and posts) | none (no scroll restoration code found); Next restores some | to read | M |
 | Recents in ⌘K, plus actions ("new post", "run backup check") | palette exists (`search/SearchPalette.tsx`, typeahead); no recents or actions | `Palette.tsx` | M |
 | Jump to heading in ⌘K | none | `Palette.tsx` | S |
 | Per-page shortcut help (`?`) | `lib/shortcuts.ts` + `KeyboardShortcuts.tsx` exist; make help page-aware | `ShortcutHelp.tsx` | S |

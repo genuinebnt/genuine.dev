@@ -29,6 +29,7 @@ mod content_backup;
 mod cuttings;
 mod deploy;
 pub mod discussions;
+mod edit_many;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -44,6 +45,7 @@ mod import;
 mod insights;
 mod jobs;
 mod library;
+mod missing_pages;
 mod navigation;
 mod newsletter;
 mod notifications;
@@ -346,6 +348,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/discussions/check", post(discussions::check))
         .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
+        .route("/admin/edit-many", post(edit_many::edit))
+        .route("/admin/edit-many/undo", post(edit_many::undo))
+        .route("/admin/find-in-writing", post(edit_many::find))
+        .route("/admin/replace-in-writing", post(edit_many::replace))
         .route(
             "/admin/docs/{slug}/lifecycle",
             put(library::change_lifecycle),
@@ -413,6 +419,8 @@ fn api_routes() -> Router<AppState> {
                 .put(redirects::put)
                 .delete(redirects::delete),
         )
+        .route("/admin/missing-pages", get(missing_pages::list))
+        .route("/admin/missing-pages/ignored", put(missing_pages::ignore))
         .route(
             "/admin/library/views",
             get(saved_views::list).post(saved_views::save),
@@ -539,7 +547,12 @@ fn api_routes() -> Router<AppState> {
             "/admin/docs/{slug}/review-links",
             get(reviews::list_links).post(reviews::create_link),
         )
+        .route("/admin/review-requests", get(reviews::requests))
         .route("/admin/review-links/{token}", delete(reviews::revoke_link))
+        .route(
+            "/admin/review-links/{token}/extend",
+            post(reviews::extend_link),
+        )
         .route(
             "/admin/review-links/{token}/reopen",
             post(reviews::reopen_link),

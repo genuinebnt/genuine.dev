@@ -71,7 +71,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Images", "/admin/images", ["media library", "pictures", "uploads", "unused", "photos"]],
   ["Trash", "/admin/trash", ["deleted", "restore", "undo", "bin", "recycle", "library"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
-  ["Author tools", "/admin/tools", ["import", "review links", "social card", "goals"]],
+  ["Author tools", "/admin/tools", ["import", "review links", "social card", "goals", "find and replace"]],
   ["Extend", "/admin/extend", ["ladder", "change brief", "pull request", "workflow", "skill", "tool"]],
   ["Screens", "/admin/screens", ["review", "screenshots", "layout", "findings", "overflow"]],
   ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],

@@ -14,36 +14,65 @@ export function hiddenEdges(offset: number, visible: number, content: number): {
   return { start: scrolled > SLACK_PX, end: content - visible - scrolled > SLACK_PX };
 }
 
-/** Keeps `element`'s fades in step with its scroll position and size until the returned function is called. */
-export function fadeEdges(element: HTMLElement, axis: FadeAxis): () => void {
-  const sync = () => {
-    const edges =
-      axis === "x"
-        ? hiddenEdges(element.scrollLeft, element.clientWidth, element.scrollWidth)
-        : hiddenEdges(element.scrollTop, element.clientHeight, element.scrollHeight);
+type Strip = { element: HTMLElement; axis: FadeAxis };
+
+const edgesOf = ({ element, axis }: Strip) =>
+  axis === "x"
+    ? hiddenEdges(element.scrollLeft, element.clientWidth, element.scrollWidth)
+    : hiddenEdges(element.scrollTop, element.clientHeight, element.scrollHeight);
+
+/** Reads every strip before it marks one: marking first makes the browser lay the page out again for the next one it reads. */
+function sync(strips: Iterable<Strip>) {
+  const read = [...strips].map((strip) => ({ element: strip.element, edges: edgesOf(strip) }));
+  for (const { element, edges } of read) {
     element.toggleAttribute("data-fade-start", edges.start);
     element.toggleAttribute("data-fade-end", edges.end);
-  };
+  }
+}
+
+/** The strips whose fades depend on the size of a box: its own and its parent's. */
+const dependents = new WeakMap<Element, Set<Strip>>();
+let sizes: ResizeObserver | undefined;
+
+/** One observer for the whole page, so a long post's many strips are told of their sizes together. It also reports each box once at the start. */
+function watchSize(box: Element, strip: Strip) {
+  sizes ??= new ResizeObserver((entries) => sync(new Set(entries.flatMap(({ target }) => [...(dependents.get(target) ?? [])]))));
+  const strips = dependents.get(box) ?? new Set();
+  dependents.set(box, strips.add(strip));
+  sizes.observe(box);
+}
+
+function unwatchSize(box: Element, strip: Strip) {
+  const strips = dependents.get(box);
+  strips?.delete(strip);
+  if (strips?.size === 0) sizes?.unobserve(box);
+}
+
+/** Keeps `element`'s fades in step with its scroll position and size until the returned function is called. */
+export function fadeEdges(element: HTMLElement, axis: FadeAxis): () => void {
+  const strip: Strip = { element, axis };
+  const syncThis = () => sync([strip]);
   element.dataset.fade = axis;
-  sync();
   // The element's own box and its children's: either one growing changes what is hidden. Children that arrive later (a panel
   // that swaps its sections) are watched from then on.
-  const resized = new ResizeObserver(sync);
-  resized.observe(element);
-  for (const child of element.children) resized.observe(child);
-  const added = new MutationObserver((records) => {
-    for (const record of records) for (const node of record.addedNodes) if (node instanceof Element) resized.observe(node);
-    sync();
+  watchSize(element, strip);
+  for (const child of element.children) watchSize(child, strip);
+  const swapped = new MutationObserver((records) => {
+    for (const { addedNodes, removedNodes } of records) {
+      for (const node of removedNodes) if (node instanceof Element) unwatchSize(node, strip);
+      for (const node of addedNodes) if (node instanceof Element) watchSize(node, strip);
+    }
+    syncThis();
   });
-  added.observe(element, { childList: true });
-  element.addEventListener("scroll", sync, { passive: true });
+  swapped.observe(element, { childList: true });
+  element.addEventListener("scroll", syncThis, { passive: true });
   // A child that slides into place overflows until it arrives, which changes no box's size.
-  element.addEventListener("animationend", sync);
+  element.addEventListener("animationend", syncThis);
   return () => {
-    resized.disconnect();
-    added.disconnect();
-    element.removeEventListener("scroll", sync);
-    element.removeEventListener("animationend", sync);
+    swapped.disconnect();
+    for (const box of [element, ...element.children]) unwatchSize(box, strip);
+    element.removeEventListener("scroll", syncThis);
+    element.removeEventListener("animationend", syncThis);
     delete element.dataset.fade;
     element.removeAttribute("data-fade-start");
     element.removeAttribute("data-fade-end");

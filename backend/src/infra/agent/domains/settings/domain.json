@@ -111,6 +111,30 @@
       "bind": {
         "kind": "host"
       }
+    },
+    {
+      "name": "settings.set_notice",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "settings.set_search",
+      "tier": "T2",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
     }
   ]
 }

@@ -279,11 +279,11 @@
     padding-block: 0 14px; // The panel's own gap is the other 14px.
     > small { grid-column: 1 / -1; }
     > .c { grid-row: auto; grid-column: 1 / -1; flex-wrap: wrap; margin-block-start: 6px; }
-    &:has(> .c > .k-switch) > .c {
-      display: contents;
-      > * { grid-column: 1 / -1; justify-self: start; margin-block-start: 6px; }
-      > .k-switch { grid-row: 1; grid-column: 2; margin-block-start: 0; }
-    }
+    > .c > .k-switch { grid-row: 1; grid-column: 2; }
+    // Said of what stands beside a switch, not from the row that has one: `:has() > *` would make the browser restyle the whole page, any page,
+    // each time an element is added to it (`lib/stylesheet.test.ts`).
+    > .c > :is(.k-switch ~ *, :has(~ .k-switch)) { grid-column: 1 / -1; justify-self: start; margin-block-start: 6px; }
+    &:has(> .c > .k-switch) > .c { display: contents; }
   }
 }
 .set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
