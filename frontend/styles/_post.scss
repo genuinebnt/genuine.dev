@@ -1006,8 +1006,57 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
-figure.diagram-wrap { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+figure.diagram-wrap, figure.chart { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+// `:::chart`: columns where there is room, bars across where there is not (`.chart-rows` when the numbers need it at any width).
+figure.chart { container: chart / inline-size; margin-block: 26px; }
+.chart-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-block-end: 10px; }
+.chart-title { font: 700 14px var(--sans); color: var(--fg); }
+.chart-note { color: var(--dim); }
+ul.chart-legend, ul.chart-groups { margin: 0; padding: 0; list-style: none; li { margin: 0; &::marker { content: none; } } }
+ul.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--mut); li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--c); print-color-adjust: exact; } }
+@for $n from 1 through 8 { .chart .s#{$n} { --c: var(--series-#{$n}); } }
+.chart-plot { --h: 200px; --axis: 48px; position: relative; padding-block-start: 24px; }
+.chart-axis {
+  position: absolute; inset-inline: 0; inset-block-start: 24px; block-size: var(--h); color: var(--dim);
+  span {
+    position: absolute; inset-inline: 0; inset-block-end: calc(var(--at) * var(--h)); block-size: 0; display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); align-content: center; align-items: center; justify-items: end;
+    &::after { content: ""; justify-self: stretch; margin-inline-start: 8px; border-block-start: 1px solid var(--line2); }
+  }
+}
+ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(var(--axis) + 8px); }
+.chart-group { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.chart-label { order: 1; margin-block-start: 8px; color: var(--mut); text-align: center; overflow-wrap: anywhere; }
+.chart-bars { display: flex; justify-content: center; align-items: flex-end; gap: 2px; inline-size: 100%; block-size: var(--h); }
+.chart-bar {
+  position: relative; flex: 0 1 34px; block-size: calc(var(--v) * var(--h)); min-block-size: 1px; border-radius: 4px 4px 0 0; background: var(--c); print-color-adjust: exact;
+  b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; font-weight: 600; color: var(--fg); white-space: nowrap; &:dir(rtl) { translate: 50% 0; } }
+}
+.chart-said { @include spoken-only; }
+.fig-data {
+  margin-block-start: 14px;
+  summary { width: fit-content; color: var(--dim); cursor: pointer; }
+  table { display: block; margin: 10px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-collapse: collapse; }
+  th, td { padding: 5px 14px 5px 0; border-block-end: 1px solid var(--line2); text-align: start; white-space: nowrap; }
+}
+@mixin chart-across {
+  .chart-plot { padding-block-start: 12px; }
+  .chart-axis { display: none; }
+  ul.chart-groups { flex-direction: column; gap: 14px; margin-inline-start: 0; }
+  .chart-group { flex: none; align-items: stretch; }
+  .chart-label { order: 0; margin: 0 0 4px; color: var(--fg); font-weight: 600; text-align: start; }
+  .chart-bars { flex-direction: column; align-items: flex-start; block-size: auto; }
+  .chart-bar {
+    flex: none; inline-size: calc(var(--v) * (100% - var(--chars) * 1ch - 12px)); min-inline-size: 1px; block-size: 16px; border-radius: 0 4px 4px 0;
+    &:dir(rtl) { border-radius: 4px 0 0 4px; }
+    b { inset-block-end: auto; inset-block-start: 50%; inset-inline-start: calc(100% + 8px); translate: 0 -50%; &:dir(rtl) { translate: 0 -50%; } }
+  }
+}
+figure.chart.chart-rows { @include chart-across; }
+@container chart (max-width: 520px) { @include chart-across; }
+
 .px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
+.hc-dg:empty { display: none; }
 .hc-fig {
   width: 220px;
   .hc-dg { display: grid; place-items: center; padding: 6px; border-radius: 7px; background: var(--bg); border: 1px solid var(--line2); svg { max-width: 100%; max-height: 120px; height: auto; } }

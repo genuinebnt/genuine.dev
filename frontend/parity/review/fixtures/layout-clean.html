@@ -11,6 +11,8 @@
   .rows > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
   .full { border: 1px solid #888; height: 200px; padding: 8px; }
   .stack > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
+  .flowing { overflow: auto; height: 780px; margin-top: 24px; border: 1px solid #888; padding: 8px; }
+  .clamp { width: 90px; line-height: 20px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 </style></head>
 <body>
   <section id="flow"><button class="btn">First action</button><button class="btn">Second action</button></section>
@@ -20,4 +22,6 @@
   <section class="rows"><div>one</div><div>two</div><div>three</div><div>four</div></section>
   <section><div class="full"><p>Fills most of its box.</p><p>Second line.</p><p>Third line.</p><p>Fourth line.</p><p>Fifth line.</p></div></section>
   <section class="stack"><div>one</div><div>two</div><div>three</div></section>
+  <section><p class="clamp">Showing real terminaloutputnotparaphrased from a long title that runs on</p></section>
+  <aside class="flowing">A panel in the page's own flow: scrolling the page shows its end.</aside>
 </body></html>

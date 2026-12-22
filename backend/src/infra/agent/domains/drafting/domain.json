@@ -1,0 +1,30 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "drafting",
+  "version": 1,
+  "description": "Hand a whole article, series or set of wiki pages to the drafting job, and pass the owner's suggestions to it",
+  "tools": [
+    {
+      "name": "drafting.offer",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "drafting.suggest",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ]
+}

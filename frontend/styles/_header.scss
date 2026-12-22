@@ -134,6 +134,8 @@ html.focus-mode .hd-prog { opacity: 0; }
   flex: 1; min-width: 0; max-width: 440px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px;
   padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); color: var(--dim);
   font: 500 12px var(--mono); text-align: left; transition: border-color 0.2s, color 0.2s;
+  // Squeezed by a docked panel, the key hint gives way before it pokes out of the button.
+  container-type: inline-size;
   @include lit { border-color: var(--line); color: var(--mut); }
   svg { width: 15px; height: 15px; flex: none; }
   span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -141,6 +143,7 @@ html.focus-mode .hd-prog { opacity: 0; }
     font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
     background: var(--inset); color: var(--dim);
   }
+  @container (max-width: 90px) { kbd { display: none; } }
 }
 
 .hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -173,6 +176,9 @@ html.focus-mode .hd-prog { opacity: 0; }
 
 // ── theme and accent picker ─────────────────────────────────────────────────
 .thp-wrap { position: relative; }
+.thp-body { display: grid; gap: 14px; }
+// The header resets its own buttons; in a sheet the same controls stand on the body, so they are reset here too.
+:where(.thp-body) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .thp-pop {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(420px, calc(100vw - 24px)); padding: 16px;
   // Taller than a short window once Comfort grew: scroll inside rather than push controls off-screen.
@@ -234,6 +240,15 @@ html.focus-mode .hd-prog { opacity: 0; }
 .thp-custom {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px;
   small { font: 500 10px var(--mono); color: var(--dim); text-align: right; }
+}
+// In a bottom sheet the same controls are sized for a thumb, and no text is under 11px.
+.k-sheet .thp-body {
+  .k-lab, .thc small, .thp-custom small { font-size: 11px; }
+  .thp-seg button { height: 40px; }
+  .thp-acs { gap: 14px 12px; padding-block: 3px; padding-inline: 4px; button { width: 36px; height: 36px; } }
+  .thp-custom .k-swatch { height: 40px; }
+  .thc b { display: grid; gap: 2px; justify-content: start; font-size: 12.5px; }
+  .k-switch { min-height: 44px; }
 }
 
 // The editor's own row stands where tier two would (EditorRoom board).
@@ -388,13 +403,13 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
     span, kbd { display: none; }
   }
   // The board keeps search and mode; the rest is on the dock, the footer or the reading pill.
-  .hdr-r .hd-widget, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
+  .hdr-r .hd-widget, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
   // Admin follows board 7 (option 1): the page's name, "Site" (the way back to the blog), the bell and "+ New".
   // Search and the mode switch don't fit beside them at 390, so the admin top bar leaves them to the desktop header.
   .k-logo b, .hd-scope, .hdr-r > span.k-av { display: none; }
   .hdr.admin {
-    .hd-srch, .hdr-r > .thp-wrap, .hdr-r > button.hd-ib:not(.ag-ask) { display: none; }
+    .hd-srch, .hdr-r > button.hd-ib:not(.ag-ask) { display: none; }
     .hd-long { display: none; }
     .hdr-r > .hd-cta.go { border-radius: 4px; font: 700 13px var(--sans); }
   }

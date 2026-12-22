@@ -1,10 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
 import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
+import DraftingCard from "./drafting/DraftingCard";
+import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import { nowDoing } from "./RunLine";
@@ -43,7 +46,7 @@ function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
   );
 }
 
-function Bot({ turn, number, last, actions, steps, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, actions, steps, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
@@ -73,6 +76,7 @@ function Bot({ turn, number, last, actions, steps, onStop, onRetry, onDecide, on
           <ProposalCard key={item.call.id} call={item.call} findings={view.checks?.[item.call.id]} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
         ))}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
+      {drafting}
       {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
       {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={steps} />}
@@ -113,6 +117,7 @@ export default function Transcript({
   nextSteps?: (prompt: string) => Steps;
 }) {
   const lastBot = turns.findLast((turn) => turn.role === "bot");
+  const drafting = useDraftingJobs(turns);
   let runNumber = 0;
   return (
     <div className="ag-tr">
@@ -140,6 +145,8 @@ export default function Transcript({
             onDecide={(call, approve) => onDecide(turn.id, call, approve)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}
             onRunPlan={onRunPlan}
+            // `onRetry` sends a prompt; a card's suggestion is one.
+            drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={onRetry} />)}
           />
         );
       })}

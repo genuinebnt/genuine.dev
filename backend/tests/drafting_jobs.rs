@@ -7,12 +7,14 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use agent_ports::BoxFuture;
+use agent_core::{CallId, RunId};
+use agent_ports::{BoxFuture, ToolContext};
 use genuine_dev::api::AppState;
 use genuine_dev::api::auth::encode_jwt;
 use genuine_dev::app::ports::{AiRequest, Role};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::admin_pack::AdminDispatch;
+use genuine_dev::infra::agent::drafting_pack;
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::router_port::RouterPort;
 use genuine_dev::infra::agent::undo::{Undo, undo};
@@ -260,6 +262,54 @@ async fn part_one_alone_is_written_first_and_the_rest_takes_the_owners_suggestio
     let asked = app.model.asked.lock().expect("lock");
     assert!(
         asked.iter().all(|ask| ask.contains("less history")),
+        "{asked:?}"
+    );
+}
+
+#[tokio::test]
+async fn an_offered_piece_asks_first_and_is_planned_from_the_answers() {
+    let app = app().await;
+    let run = Uuid::now_v7();
+    let tools = drafting_pack::tools(app.owner.clone()).expect("tools");
+    let context = || ToolContext::detached(RunId(run), CallId::new("c1").expect("id"), "k".into());
+    tools[0]
+        .call(
+            context(),
+            json!({ "idea": "write-ahead logging", "audiences": ["Backend developers"] }),
+        )
+        .await
+        .expect("offered");
+
+    let (_, offered) = app
+        .get(&format!("/api/admin/drafting/jobs?runs={run}"))
+        .await;
+    assert_eq!(offered[0]["state"], "asking", "{offered}");
+    let id = offered[0]["id"].as_str().expect("id").to_owned();
+    assert_eq!(
+        app.job(&id).await["audiences"],
+        json!(["Backend developers"])
+    );
+    assert!(
+        app.model.asked.lock().expect("lock").is_empty(),
+        "nothing is spent before the answers"
+    );
+
+    app.post(
+        &format!("jobs/{id}/brief"),
+        json!({ "make": "series", "audience": "New to databases", "depth": "short" }),
+    )
+    .await;
+    let job = app.job(&id).await;
+    assert_eq!(job["state"], "planned", "{job}");
+    assert_eq!(job["title"], "Write-ahead logging");
+
+    tools[1]
+        .call(context(), json!({ "text": "drop the history" }))
+        .await
+        .expect("reworked");
+    let asked = app.model.asked.lock().expect("lock");
+    assert!(
+        asked.last().expect("asked").contains("drop the history"),
         "{asked:?}"
     );
 }

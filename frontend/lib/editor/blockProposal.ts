@@ -8,7 +8,7 @@ import type { Renderer } from "./renderWasm";
  * outside a choice or a missing required one cannot reach the document. A refusal goes back to the model with its reason.
  */
 
-type ArgKind = "word" | "quoted" | "number" | { choice: string[] } | { flag: string };
+type ArgKind = "word" | "quoted" | "number" | "text" | { choice: string[] } | { flag: string };
 type Entry = { name: string; content: boolean; summary: string; syntax: string; example: string; args: { name: string; kind: ArgKind; required: boolean }[] };
 
 const ENTRIES = (registry as { directives: Entry[] }).directives;
@@ -19,7 +19,7 @@ export function proposableEntry(name: string): Entry | undefined {
 }
 
 function describeArg(arg: Entry["args"][number]): string {
-  const kind = typeof arg.kind === "string" ? (arg.kind === "number" ? "a whole number" : arg.kind === "quoted" ? "text" : "one word") : "choice" in arg.kind ? `one of ${arg.kind.choice.join(", ")}` : "true or false";
+  const kind = typeof arg.kind === "string" ? (arg.kind === "number" ? "a whole number" : arg.kind === "quoted" || arg.kind === "text" ? "text" : "one word") : "choice" in arg.kind ? `one of ${arg.kind.choice.join(", ")}` : "true or false";
   return `"${arg.name}" (${arg.required ? "required" : "optional"}, ${kind})`;
 }
 

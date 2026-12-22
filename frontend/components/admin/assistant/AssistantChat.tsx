@@ -22,6 +22,8 @@ import PlanCard from "./PlanCard";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
 import { say } from "../../../lib/agent/messages";
+import DraftingCard from "./drafting/DraftingCard";
+import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
@@ -60,6 +62,7 @@ function Bot({
   onRetry,
   onEdit,
   onDecide,
+  drafting,
 }: {
   turn: BotTurn;
   last: boolean;
@@ -69,6 +72,8 @@ function Bot({
   onRetry: () => void;
   onEdit: () => void;
   onDecide: (call: string, approve: boolean) => void;
+  /** The cards of the drafting jobs this answer offered. */
+  drafting?: ReactNode;
 }) {
   const { view } = turn;
   const { stop, keepWaiting, send } = useAssistantThread();
@@ -136,6 +141,7 @@ function Bot({
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}
+        {drafting}
         {view.runId && !streaming && <Changes run={view.runId} />}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
         {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, stop, ...steps }} />}
@@ -171,6 +177,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   const { turns, busy, restoring, decide, historyOpen, openThread, thread, newChat, stop, armSmallModel } = useAssistantThread();
   const { width } = useViewport();
   const composer = useRef<ComposerHandle>(null);
+  const drafting = useDraftingJobs(turns);
   const feed = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -299,6 +306,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                         onRetry={() => composer.current?.submit(turn.prompt)}
                         onEdit={() => lastAsked?.role === "me" && composer.current?.setDraft(lastAsked.text)}
                         onDecide={(call, approve) => decide(turn.id, call, approve)}
+                        drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={(text) => composer.current?.submit(text)} />)}
                       />
                     )}
                   </Fragment>

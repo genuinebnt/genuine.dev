@@ -12,6 +12,7 @@ import { attachCodeToggles } from "../lib/codeToggles";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
 import { fitFormulas } from "../lib/formulaFit";
 import { drawMermaid } from "../lib/mermaidBlocks";
+import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
 import { activateTraceBlocks } from "../lib/traceBlock";
 
@@ -190,6 +191,10 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.querySelectorAll<HTMLElement>("pre:not(.mermaid)").forEach((block) => {
     block.tabIndex = 0;
   });
+  // A style rule cannot stop SMIL, so a reader who asked for less motion has each drawing held where it starts.
+  if (motionIsReduced()) {
+    root.querySelectorAll("svg").forEach((drawing) => drawing.pauseAnimations?.());
+  }
   const stopFades = [...root.querySelectorAll<HTMLElement>(SIDEWAYS)].map((block) => fadeEdges(block, "x"));
   const copyBtns = root.querySelectorAll<HTMLButtonElement>(".cb-cp[data-copy]");
   const handleCopy = async (e: Event) => {

@@ -160,6 +160,8 @@ pub enum Fallback {
     List,
     /// The body is already a Markdown table.
     Table,
+    /// The chart's title, then its numbers as a Markdown table.
+    Numbers,
     /// A heading or bold name per child, then its text.
     Headings,
     /// The body, without the block around it.
@@ -182,6 +184,8 @@ pub enum ArgKind {
     Choice(&'static [&'static str]),
     /// This word, present or absent.
     Flag(&'static str),
+    /// The rest of the line, as words without quotes. Only the last argument can be one.
+    Text,
 }
 
 /// One argument on a directive's opening line.
@@ -350,7 +354,11 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         children: &[],
         since: 1,
         fallback: Fallback::Label,
-        args: &[],
+        args: &[ArgSpec {
+            name: "label",
+            kind: ArgKind::Text,
+            required: true,
+        }],
         a11y: "",
         animates: false,
         example: ":::section system architecture\n:::",
@@ -496,6 +504,51 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, _| html::render_mermaid(&block.body),
+    },
+    DirectiveSpec {
+        name: "chart",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A bar chart drawn from a table of numbers.",
+        when_to_use: "Benchmarks and measurements compared across a few cases. Only numbers that were measured or given, never made up.",
+        syntax: "`:::chart \"What is measured\" [unit] [lower|higher]` (which way is better); body is one line naming the categories and each series, then one line per category, cells separated by `|`. Numbers are zero or more; up to 8 series and 24 lines.",
+        children: &[],
+        since: 27,
+        fallback: Fallback::Numbers,
+        args: &[
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+            ArgSpec {
+                name: "unit",
+                kind: ArgKind::Word,
+                required: false,
+            },
+            ArgSpec {
+                name: "better",
+                kind: ArgKind::Choice(&["lower", "higher"]),
+                required: false,
+            },
+        ],
+        a11y: "Every bar says its series and value in text, and the numbers are also a table under the chart.",
+        animates: false,
+        example: ":::chart \"p99 latency\" ms lower\nqueue | 8 threads | 32 threads\nMutex | 104 | 410\nLock-free | 38 | 71\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Chart",
+            code: "CH",
+            label: "Chart",
+            hint: "bars from a table of numbers",
+            keywords: "bar graph benchmark latency throughput measurements",
+            icon: "▥",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, problems| crate::chart::render(block, problems),
     },
     DirectiveSpec {
         name: "math",
