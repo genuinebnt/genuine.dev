@@ -68,6 +68,10 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   };
   /** Visually hidden on purpose (screen-reader-only text): clipped to a pixel or a clip rect. */
   const screenReaderOnly = (element, rect, style) => (style.position === "absolute" && rect.width <= 1 && rect.height <= 1) || /rect\(0(px)?, ?0(px)?, ?0(px)?, ?0(px)?\)|inset\(50%\)/.test(style.clip + style.clipPath);
+  /** Line numbers beside a code field: clipped, and moved along when the field beside them is scrolled. */
+  const followsAScroller = (element) =>
+    element.closest("[aria-hidden=true]") !== null &&
+    [...element.parentElement.querySelectorAll("*")].some((beside) => beside !== element && /(auto|scroll)/.test(styleOf(beside).overflowY) && Math.abs(beside.scrollHeight - element.scrollHeight) <= 2);
   const own = (element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
 
   const all = [...document.body.querySelectorAll("*")].filter((element) => !element.closest("svg") || element.tagName === "svg");
@@ -99,7 +103,7 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     if (own(element) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && !clamped && element.scrollWidth > element.clientWidth + 1) {
       add("clipped-text", "warn", element, "Text is cut off with no ellipsis", { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth });
     }
-    if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box") {
+    if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box" && !followsAScroller(element)) {
       add("clipped-text", "warn", element, "Text is cut off at the bottom", { scrollHeight: element.scrollHeight, clientHeight: element.clientHeight });
     }
 

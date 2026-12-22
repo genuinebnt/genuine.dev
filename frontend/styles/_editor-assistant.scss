@@ -485,7 +485,7 @@
   .sub { line-height: 1.5; }
   .k-ai-acts button { text-align: start; }
   .ed-part {
-    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2);
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2);
     border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--fg);
     .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
     .t { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
@@ -495,7 +495,7 @@
     .rc { grid-column: 2 / 4; font-size: 12px; color: var(--mut); line-height: 1.5; }
   }
   .ed-part-name {
-    display: grid; gap: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
+    display: grid; gap: 6px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
     input { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
   }
   .ed-part-err { color: var(--bad); }

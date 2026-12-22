@@ -66,8 +66,9 @@ const COMPOSE = [
   [/^The picture is a drawing in an article|^The first picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
   [/one drawing of boxes and arrows/, (recipe) => {
     const [, id, label] = /^(\S+) \w+: (.+)$/m.exec(recipe) ?? [];
-    return JSON.stringify({ answer: id ? "" : WHY, changes: id ? [{ do: "rename", id, label: `${label.slice(0, 20)}, again` }] : [] });
+    return JSON.stringify({ answer: id ? "" : WHY, changes: id ? [{ do: "rename", id, label: `${label.slice(0, 20)}, again` }, { do: "colour", id, tone: "warn" }] : [] });
   }],
+  [/code between two fences/, () => JSON.stringify({ answer: "", changes: [{ words: "Say what the first line is for", edits: [{ do: "after", line: 1, text: "// What to look at first" }] }, { words: "Close it with a note", edits: [{ do: "after", line: 2, text: "// and what follows from it" }] }] })],
   [/one block of it|one drawing in it/, () => JSON.stringify({ answer: WHY, changes: [] })],
   [/one step at a time, to explain/, (_text, instruction) => {
     const ids = /only these ids: ([^;]+);/.exec(instruction)?.[1].split(", ") ?? [];

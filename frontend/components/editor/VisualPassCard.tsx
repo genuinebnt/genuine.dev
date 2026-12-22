@@ -142,8 +142,8 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
                   <button type="button" onClick={() => visualPass.skip(place.id)}>
                     Skip
                   </button>
-                  <button type="button" onClick={() => visualPass.never(place.id)}>
-                    Never suggest this
+                  <button type="button" onClick={() => visualPass.never(place.id)} data-tip="Never suggest this one">
+                    Never
                   </button>
                 </div>
               )}

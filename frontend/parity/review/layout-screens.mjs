@@ -392,7 +392,6 @@ export const SCREENS = [
   }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
-    explore: true,
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
       "/api/admin/ai/compose": { markdown: DRAWING_ANSWER, diagnostics: [], attempts: 1 },
