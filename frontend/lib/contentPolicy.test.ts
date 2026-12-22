@@ -13,6 +13,11 @@ describe("contentPolicy", () => {
     expect(scripts).not.toContain("strict-dynamic");
   });
 
+  it("allows another site's script only for the one Cloudflare adds to live pages", () => {
+    const elsewhere = directive(contentPolicy("/", "abc", live), "script-src")?.split(" ").filter((source) => source.startsWith("http"));
+    expect(elsewhere).toEqual(["https://static.cloudflareinsights.com/beacon.min.js/"]);
+  });
+
   it("lets only the site itself frame the draft preview, and nothing frame another page", () => {
     expect(directive(contentPolicy("/draft-preview", "abc", live), "frame-ancestors")).toBe("frame-ancestors 'self'");
     expect(directive(contentPolicy("/writing/a", "abc", live), "frame-ancestors")).toBe("frame-ancestors 'none'");
