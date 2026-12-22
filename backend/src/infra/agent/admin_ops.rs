@@ -610,6 +610,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/docs/{slug}/working-copy",
+        "the owner's pending changes on a live post, read by the editor when it opens that post; the assistant stages its own edits for a live post",
+    ),
+    (
+        "PUT",
+        "/admin/docs/{slug}/working-copy",
+        "the editor's autosave of a live post; the assistant never writes a live post's pending text, it stages an edit for the owner to apply",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/working-copy",
+        "the owner's Discard changes press",
+    ),
+    (
+        "GET",
         "/admin/docs/{slug}/version",
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
     ),
