@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { missingOfDoc } from "../../../../lib/calendarChecks";
 import { clock, minutesOf } from "../../../../lib/calendarWeek";
 import type { AdminItem, EditDoc } from "../../../../lib/admin/types";
@@ -34,7 +34,7 @@ export default function HoverPreview({ target, doc, reach }: { target: PreviewTa
   const top = Math.max(8, Math.min(at.top, (typeof window === "undefined" ? 800 : window.innerHeight) - 260));
 
   return (
-    <div className="c-pv" role="tooltip" style={{ left, top, width: WIDTH, borderTopColor: topicColor(topic) }}>
+    <div className="c-pv" role="tooltip" style={{ left, top, width: WIDTH, borderTopColor: topicColor(topic), "--c": topicColor(topic) } as CSSProperties}>
       <div className="c-pv-cover" aria-hidden="true">
         {cover && <CoverArt spec={cover} />}
       </div>

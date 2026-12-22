@@ -3,9 +3,9 @@
 
 use agent_insights::{Action, Ask, Detector, Fact, Finding, Severity, Subject};
 use sqlx::PgPool;
-use time::{Date, Duration, OffsetDateTime, Time};
+use time::format_description::well_known::Rfc3339;
+use time::{Duration, OffsetDateTime, UtcOffset};
 
-use super::analytics::day_label;
 use super::pack::{DocFact, InsightInput, RHYTHM_MIN_POSTS, median, posts};
 use crate::domain::{DigestSettings, Status, best_slots};
 use crate::error::AppError;
@@ -26,30 +26,27 @@ const GAP_TAKEOVER_FACTOR: f64 = 2.0;
 const GAP_FLOOR_DAYS: f64 = 14.0;
 const RHYTHM_WINDOW: usize = 10;
 const SCHEDULED_HORIZON_DAYS: i64 = 14;
-const DEFAULT_HOUR_UTC: u8 = 9;
+/// The hour a slot takes while there is too little reading to rank hours by.
+const DEFAULT_HOUR: u8 = 9;
 /// A draft this long is worth suggesting for a slot.
 const SUGGEST_MIN_WORDS: usize = 300;
 
-/// The first moment at or after `from` that falls on `weekday` (1 = Monday) at `hour` UTC.
-fn next_on(from: OffsetDateTime, weekday: u8, hour: u8) -> OffsetDateTime {
-    let mut day: Date = from.date();
-    loop {
-        let at = day
-            .with_time(Time::from_hms(hour, 0, 0).unwrap_or(Time::MIDNIGHT))
-            .assume_utc();
-        if day.weekday().number_from_monday() == weekday && at >= from {
-            return at;
-        }
-        day = day.next_day().unwrap_or(day);
-    }
-}
-
-fn slot_label(at: OffsetDateTime) -> String {
-    format!("{}, {:02}:00 UTC", day_label(at.date()), at.hour())
-}
-
+/// The slot's UTC minute, which is what makes it the same finding from one run to the next.
 fn slot_id(at: OffsetDateTime) -> String {
-    format!("{}T{:02}:00", at.date(), at.hour())
+    let at = at.to_offset(UtcOffset::UTC);
+    format!("{}T{:02}:{:02}", at.date(), at.hour(), at.minute())
+}
+
+/// The calendar opened on the week and day of one moment.
+fn show_on_calendar(label: &str, at: OffsetDateTime) -> Action {
+    let at = at.to_offset(UtcOffset::UTC).format(&Rfc3339);
+    Action {
+        label: label.to_owned(),
+        href: at.map_or_else(
+            |_| "/admin/calendar".to_owned(),
+            |at| format!("/admin/calendar?at={at}"),
+        ),
+    }
 }
 
 /// The draft most worth putting in a slot: one with a summary first, then the most recently touched.
@@ -112,12 +109,13 @@ impl Detector<InsightInput> for CalendarGap {
         let due = last + Duration::seconds_f64(usual * 86_400.0);
         let (weekday, hour) = best_slots(&input.analytics.reading_hours, 1)
             .first()
-            .map_or(
-                (due.date().weekday().number_from_monday(), DEFAULT_HOUR_UTC),
-                |slot| (slot.weekday, slot.hour),
-            );
-        let at = next_on(due.max(now + Duration::hours(1)), weekday, hour);
-        let label = slot_label(at);
+            .map_or((input.clock.wall(due).weekday(), DEFAULT_HOUR), |slot| {
+                (slot.weekday, slot.hour)
+            });
+        let at = input
+            .clock
+            .next_on(due.max(now + Duration::hours(1)), weekday, hour);
+        let label = input.clock.when(at);
         let mut facts = vec![
             Fact::new(
                 "slot",
@@ -147,8 +145,9 @@ impl Detector<InsightInput> for CalendarGap {
                     Some(Ask {
                         label: "Prepare the schedule".to_owned(),
                         prompt: format!(
-                            "Prepare scheduling “{}” for {label}: check its summary, cover and links, and list what is missing. Do not schedule it.",
-                            doc.title
+                            "Prepare scheduling “{}” for {label} ({}): check its summary, cover and links, and list what is missing. Do not schedule it.",
+                            doc.title,
+                            input.clock.zone_name()
                         ),
                     }),
                 )
@@ -162,10 +161,7 @@ impl Detector<InsightInput> for CalendarGap {
             facts,
             headline: format!("A post is due around {label}"),
             body,
-            action: Some(Action {
-                label: "Open the calendar".to_owned(),
-                href: "/admin/calendar".to_owned(),
-            }),
+            action: Some(show_on_calendar("Show the slot", at)),
             ask,
             surfaces: CALENDAR.iter().map(|screen| (*screen).to_owned()).collect(),
             value: 0.5,
@@ -206,23 +202,24 @@ impl Detector<InsightInput> for EmailClash {
                 severity: Severity::Note,
                 facts: vec![
                     Fact::new("title", doc.title.clone(), "documents.title"),
-                    Fact::new("post goes out", slot_label(at), "the post's scheduled time"),
+                    Fact::new(
+                        "post goes out",
+                        input.clock.when(at),
+                        "the post's scheduled time",
+                    ),
                     Fact::new(
                         "digest goes out",
-                        slot_label(digest),
+                        input.clock.when(digest),
                         "the weekly digest slot",
                     ),
                 ],
                 headline: format!("“{}” goes out beside the digest", doc.title),
                 body: format!(
                     "Subscribers get the post at {} and the digest at {}; move one by a few hours.",
-                    slot_label(at),
-                    slot_label(digest)
+                    input.clock.when(at),
+                    input.clock.when(digest)
                 ),
-                action: Some(Action {
-                    label: "Open the calendar".to_owned(),
-                    href: "/admin/calendar".to_owned(),
-                }),
+                action: Some(show_on_calendar("Show the post", at)),
                 ask: None,
                 surfaces: CALENDAR.iter().map(|screen| (*screen).to_owned()).collect(),
                 value: 0.45,

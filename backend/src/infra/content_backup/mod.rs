@@ -128,16 +128,7 @@ pub async fn save_settings(
     stored.schedule = schedule;
     if let Some(token) = new_token.map(str::trim).filter(|token| !token.is_empty()) {
         stored.sealed_token = Some(secret_box::seal(token)?);
-        stored.token_hint = Some(
-            token
-                .chars()
-                .rev()
-                .take(4)
-                .collect::<Vec<_>>()
-                .into_iter()
-                .rev()
-                .collect(),
-        );
+        stored.token_hint = Some(secret_box::hint(token));
     }
     sqlx::query(
         "insert into site_settings (key, value) values ($1, $2) \

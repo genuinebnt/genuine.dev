@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOUR_PX, clock, ghostSlots, laneLayout, liftAt, minutesAt, offsetOf, slotBands, timeOnDayAt } from "./calendarWeek";
+import { HOUR_PX, agendaHours, calendarLink, clock, drawnMinutes, ghostSlots, hours, laneLayout, liftAt, minutesAt, offsetOf, slotBands, timeOnDayAt } from "./calendarWeek";
 
 // Local-time slot: UTC hours shift with the machine's zone, so the tests build slots from local time.
 const localSlotFor = (weekday: number, hour: number) => {
@@ -63,10 +63,32 @@ describe("ghost slots from the engine", () => {
     expect(ghostSlots([finding("slot", utcId), finding("post", "raft")], [key])).toEqual([{ key, minutes: 10 * 60, headline: "A post is due" }]);
   });
 
-  it("leaves out a slot outside the shown week or the drawn hours", () => {
-    const night = new Date(2026, 11, 29, 3);
-    const utcId = `${night.toISOString().slice(0, 13)}:00`;
-    expect(ghostSlots([finding("slot", utcId)], ["2026-12-29"])).toEqual([]);
+  it("keeps a slot outside the drawn hours, which the grid shows at its edge", () => {
+    const night = new Date(2026, 11, 29, 23, 30);
+    const utcId = night.toISOString().slice(0, 16);
+    expect(ghostSlots([finding("slot", utcId)], ["2026-12-29"])).toEqual([{ key: "2026-12-29", minutes: 23 * 60 + 30, headline: "A post is due" }]);
+    expect(drawnMinutes(23 * 60 + 30)).toBe(20 * 60);
+    expect(drawnMinutes(5 * 60)).toBe(7 * 60);
+  });
+
+  it("leaves out a slot outside the shown week", () => {
     expect(ghostSlots([finding("slot", "2026-12-29T10:00")], ["2027-01-05"])).toEqual([]);
+  });
+});
+
+describe("the hours a day's agenda lists", () => {
+  it("adds an hour outside the grid only when something is in it", () => {
+    expect(agendaHours([])).toEqual(hours());
+    expect(agendaHours([22, 5, 9])).toEqual([5, ...hours(), 22]);
+  });
+});
+
+describe("a link into the Calendar", () => {
+  it("asks for the week, on the local day of the moment it names", () => {
+    const at = new Date(2026, 11, 24, 22, 30);
+    expect(calendarLink(new URLSearchParams({ at: at.toISOString() }))).toEqual({ day: "2026-12-24" });
+    expect(calendarLink(new URLSearchParams("view=week"))).toEqual({ day: null });
+    expect(calendarLink(new URLSearchParams("at=never"))).toBeNull();
+    expect(calendarLink(new URLSearchParams())).toBeNull();
   });
 });

@@ -79,6 +79,8 @@ thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["serde", "v4", "v7"] }
+# The zones behind the owner's wall-clock times, bundled so the slim runtime image needs no tzdata.
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
 # `serde-well-known` powers `#[serde(with = "time::serde::rfc3339")]`. It arrives
 # transitively today; declare it so a dependency bump can't silently break the build.
 time = { version = "0.3", features = [

@@ -17,6 +17,7 @@ import {
   minutesAt,
   minutesOf,
   offsetOf,
+  drawnMinutes,
   slotBands,
   timeOnDayAt,
 } from "../../../../lib/calendarWeek";
@@ -166,7 +167,7 @@ export default function WeekView({
   /** The preview of where a drop would land: the block being dragged here, or the pointer's time for a draft. */
   const preview = moving ?? (externalDrag && hover ? { ...hover, slug: "", title: "", fromKey: "", valid: !isPast(hover.key, hover.minutes) } : null);
 
-  if (phone) return <WeekAgenda days={days} slots={slots} selected={selected} digest={digest} routines={routines} checks={checks} onPick={onPick} />;
+  if (phone) return <WeekAgenda days={days} slots={slots} ghosts={ghosts} selected={selected} digest={digest} routines={routines} checks={checks} onPick={onPick} />;
 
   return (
     <div className="c-wkgrid" role="group" aria-label="Week with hours">
@@ -227,16 +228,22 @@ export default function WeekView({
           {hours().map((hour) => (
             <i key={hour} className="c-hl" style={{ top: (hour - 7) * HOUR_PX }} />
           ))}
-          {bands.map((band) => (
-            <i
-              key={`${band.column}-${band.hour}`}
-              className="c-band"
-              style={{ left: `calc(${band.column} * (100% / 7))`, top: offsetOf(band.hour * 60), height: HOUR_PX }}
-              data-tip={`Readers peak here: ${band.lift}% above your usual`}
-            >
-              <b>+{band.lift}%</b>
-            </i>
-          ))}
+          {bands.map((band) => {
+            const time = clock(band.hour * 60);
+            const outside = drawnMinutes(band.hour * 60) !== band.hour * 60;
+            return (
+              <i
+                key={`${band.column}-${band.hour}`}
+                className="c-band"
+                style={{ left: `calc(${band.column} * (100% / 7))`, top: offsetOf(drawnMinutes(band.hour * 60)), height: HOUR_PX }}
+                data-tip={`Readers peak at ${time}: ${band.lift}% above your usual`}
+              >
+                <b>
+                  +{band.lift}%{outside && ` · ${time}`}
+                </b>
+              </i>
+            );
+          })}
           {nowKey && nowMinutes >= 7 * 60 && nowMinutes <= 21 * 60 && (
             <i
               className="c-now"
@@ -311,7 +318,7 @@ export default function WeekView({
                 key={`${ghost.key}-${ghost.minutes}`}
                 type="button"
                 className="c-blk suggested"
-                style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(ghost.minutes), height: HOUR_PX }}
+                style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(drawnMinutes(ghost.minutes)), height: HOUR_PX }}
                 aria-label={`Suggested time ${clock(ghost.minutes)}: ${ghost.headline}`}
                 data-tip={ghost.headline}
                 onClick={(e) => onPick(ghost.key, e.currentTarget.getBoundingClientRect())}

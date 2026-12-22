@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   adminChangeLifecycle,
   adminRestoreLifecycle,
@@ -60,8 +60,9 @@ import WeekView from "./calendar/WeekView";
 import { InsightLines } from "../InsightLines";
 import LoadError from "../LoadError";
 import { useLoadError } from "../../../hooks/useLoadError";
+import { motionIsReduced } from "../../../lib/motion";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
-import { ghostSlots } from "../../../lib/calendarWeek";
+import { calendarLink, ghostSlots } from "../../../lib/calendarWeek";
 import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
 import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
@@ -118,6 +119,9 @@ export default function PublishingCalendar() {
   const [runs, setRuns] = useState<RoutineRun[]>([]);
   const [reach, setReach] = useState<Map<string, number> | null>(null);
   const previewTimer = useRef<number | undefined>(undefined);
+  const search = useSearchParams();
+  const layout = useRef<HTMLDivElement>(null);
+  const [reveal, setReveal] = useState(false);
   const { docOf, ensure } = useDocs(items);
 
   const load = useCallback(() => {
@@ -378,6 +382,25 @@ export default function PublishingCalendar() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // A tip's button links here with a week or a moment to show.
+  useEffect(() => {
+    const link = calendarLink(search);
+    if (!link) return;
+    setView("week");
+    if (link.day) show(link.day);
+    setReveal(true);
+    // Spent, so the same link works again.
+    router.replace("/admin/calendar", { scroll: false });
+  }, [search, router]);
+
+  // The tips sit above the grid, so the scroll waits for them as well as the posts.
+  const settled = items !== null && insights.state.mode !== "checking";
+  useEffect(() => {
+    if (!reveal || !settled) return;
+    layout.current?.scrollIntoView({ block: "start", behavior: motionIsReduced() ? "auto" : "smooth" });
+    setReveal(false);
+  }, [reveal, settled]);
+
   if (items === null && loadError) {
     return (
       <div className="c-page">
@@ -517,7 +540,7 @@ export default function PublishingCalendar() {
         {error && <p className="lb-err" role="alert">{error}</p>}
         <InsightLines insights={insights} />
 
-        <div className="c-layout">
+        <div className="c-layout" ref={layout}>
           <div className="c-main">
             {view === "list" ? (
               <MonthList weeks={weeks} onPick={show} />
