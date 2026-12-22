@@ -366,7 +366,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         )?,
         operation(
             ANIMATE,
-            "Turns the `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step. The figure's caption is not carried over, so give each step one.",
+            "Turns the `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before). The figure's caption is not carried over, so give each step one.",
             generated::animation_properties(&slug, &quote),
             &["slug", "quote", "steps"],
             Operation::Animate,
