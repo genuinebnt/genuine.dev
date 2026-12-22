@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Heading, PostNavItem } from "../lib/api";
-import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { getNavigation, type Heading, type PostNavItem } from "../lib/api";
+import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, parseNavigation } from "../lib/navigation";
 import { jumpToHeading, jumpToHighlight, leaveSheetFor } from "../lib/jumpTo";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useReadingBar } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
+import { AppearancePanel } from "./header/AppearancePanel";
 import { ReadingPresets } from "./post/ReadingPresets";
 import { ContentsLeft, ContentsOutline, type SeriesPlace, type SheetTool } from "./post/ContentsOutline";
 import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
@@ -239,10 +240,11 @@ function leaveZen() {
   writeReadingPrefs({ focusMode: false });
 }
 
-type PanelName = "settings" | "highlights" | "companion" | "listen";
+type PanelName = "settings" | "appearance" | "highlights" | "companion" | "listen";
 
 const PANEL_TITLES: Record<PanelName, string> = {
   settings: "Reading settings",
+  appearance: "Appearance",
   highlights: "My highlights",
   companion: "Reading companion",
   listen: "Listen",
@@ -298,6 +300,15 @@ export function ReadingTools({
   const wrapRef = useRef<HTMLDivElement>(null);
   const placement = usePlacement(wrapRef, `${open}:${panel}`);
   const selection = useArticleSelection();
+  // A reading page on a phone has no header button for the look, so the sheet has it, unless the owner switched it off.
+  const [appearance, setAppearance] = useState(false);
+  useEffect(() => {
+    if (!outline) return;
+    getNavigation().then(
+      (value) => setAppearance(parseNavigation(value).widgets.theme),
+      () => setAppearance(true),
+    );
+  }, [outline]);
   // Lives here, above the panel, so the voice keeps going when the panel is closed.
   const listen = useReadAloud();
   useReadingPace(slug, readingMin);
@@ -383,6 +394,7 @@ export function ReadingTools({
   };
   const sheetTools: SheetTool[] = [
     { id: "settings", label: "Settings", name: PANEL_TITLES.settings, icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openFromContents("settings") },
+    ...(appearance ? [{ id: "appearance", label: "Appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFromContents("appearance") }] : []),
     { id: "highlights", label: "Highlights", name: PANEL_TITLES.highlights, icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFromContents("highlights") },
     ...(listen.supported ? [{ id: "listen", label: "Listen", name: PANEL_TITLES.listen, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFromContents("listen") }] : []),
     { id: "companion", label: "Companion", name: PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFromContents("companion") },
@@ -396,6 +408,12 @@ export function ReadingTools({
     switch (name) {
       case "settings":
         return <ReadingSettings prefs={prefs} position={position} className={shell} />;
+      case "appearance":
+        return (
+          <div className={shell}>
+            <AppearancePanel />
+          </div>
+        );
       case "companion":
         return (
           <CompanionPanel
