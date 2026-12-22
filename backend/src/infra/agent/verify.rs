@@ -12,6 +12,8 @@ use agent_ports::{BoxFuture, ModelPort, ModelRequest, NullSink, Proposed, Verifi
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::infra::cpu;
+
 /// The agent whose model route the critic uses, so the owner picks its model in the same table as every other agent's.
 pub const AGENT: &str = "verifier";
 
@@ -175,6 +177,14 @@ pub(super) fn document_findings(before: &str, after: &str) -> Vec<Finding> {
             )
         });
     blocks.chain(reading).take(MAX_FINDINGS).collect()
+}
+
+/// [`document_findings`] off the async workers, for a whole document. Nothing found when it could not be done: a check that
+/// did not run is no reason to hold a change back.
+pub(super) async fn findings_of_change(before: String, after: String) -> Vec<Finding> {
+    cpu::run(move || document_findings(&before, &after))
+        .await
+        .unwrap_or_default()
 }
 
 /// Whether `text` has a line that opens a `:::` block. A fragment with only a closer or a body belongs to a block outside

@@ -25,8 +25,10 @@ use crate::app::code_check::{
 use crate::app::code_tools::{BenchReport, CheckKind, CheckReport, ToolError, bench, check};
 use crate::app::ports::CodeRunError;
 use crate::domain::AiFeature;
+use crate::error::AppError;
 use crate::infra::agent::router_port::ASSISTANT_RUN_HEADER;
 use crate::infra::ai::model::MeteredModel;
+use crate::infra::cpu;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::runner::RunnerClient;
 
@@ -97,13 +99,18 @@ pub async fn test(
     )?;
     check_max_len("document", &request.document, MAX_DRAFT_CHARS)?;
     let runner = runner_or_unavailable(runner)?;
-    let entry = runnable_entries(&request.document)
-        .into_iter()
-        .nth(request.block)
-        .ok_or_else(|| ApiError::BadRequest("that block is no longer in the draft".to_owned()))?;
+    let entry = runnable_block(request.document, request.block).await?;
     Ok(Json(
         test_block(&runner, request.block, &entry, BUSY_STEP).await,
     ))
+}
+
+/// The draft's runnable block of that number.
+async fn runnable_block(document: String, block: usize) -> Result<render::RunnableEntry, ApiError> {
+    cpu::run(move || runnable_entries(&document).into_iter().nth(block))
+        .await
+        .map_err(AppError::from)?
+        .ok_or_else(|| ApiError::BadRequest("that block is no longer in the draft".to_owned()))
 }
 
 #[derive(Deserialize)]
@@ -260,10 +267,7 @@ pub async fn fix(
         return Err(ApiError::BadRequest("too many earlier attempts".to_owned()));
     }
     let runner = runner_or_unavailable(runner)?;
-    let entry = runnable_entries(&request.document)
-        .into_iter()
-        .nth(request.block)
-        .ok_or_else(|| ApiError::BadRequest("that block is no longer in the draft".to_owned()))?;
+    let entry = runnable_block(request.document, request.block).await?;
     let settings = Arc::new(load(&pool).await?);
     let model = MeteredModel::admitted(&pool, settings, AiFeature::Rewrite, "fix code block")
         .await

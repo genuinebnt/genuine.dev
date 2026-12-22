@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
+use crate::infra::cpu;
 
 pub const TOOL_NAME: &str = "editor.run_tool";
 pub const DESCRIBE_TOOL_NAME: &str = "editor.describe_directive";
@@ -439,7 +440,10 @@ impl Tool for AuditAccess {
                 .get("body_markdown")
                 .and_then(Value::as_str)
                 .ok_or_else(|| failed("the draft came back without its text"))?;
-            let issues = render::access::audit(body);
+            let body = body.to_owned();
+            let issues = cpu::run(move || render::access::audit(&body))
+                .await
+                .map_err(|error| failed(error.to_string()))?;
             let next = if issues.is_empty() {
                 "Nothing to report: say so plainly."
             } else {

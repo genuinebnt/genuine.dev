@@ -10,8 +10,9 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::error::AppError;
-use crate::infra::grammar::{GrammarIssue, HarperChecker, rule_descriptions};
+use crate::infra::grammar::GrammarIssue;
 use crate::infra::grammar_settings::PgGrammarSettings;
+use crate::infra::grammar_worker;
 
 #[derive(Deserialize)]
 pub struct GrammarCheckReq {
@@ -19,18 +20,14 @@ pub struct GrammarCheckReq {
 }
 
 /// Checks arbitrary prose for grammar/spelling issues with the owner's words and rule
-/// switches applied. Harper is CPU-bound, so it runs off the async workers.
+/// switches applied.
 pub async fn check(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(req): Json<GrammarCheckReq>,
 ) -> Result<Json<Vec<GrammarIssue>>, ApiError> {
     let profile = PgGrammarSettings::new(pool).profile().await?;
-    let issues =
-        tokio::task::spawn_blocking(move || HarperChecker::check_with(&req.text, &profile))
-            .await
-            .map_err(|_| AppError::Validation("grammar check was interrupted".to_owned()))?;
-    Ok(Json(issues))
+    Ok(Json(grammar_worker::check_prose(req.text, profile).await?))
 }
 
 #[derive(Serialize)]
@@ -53,9 +50,8 @@ pub async fn settings(
 ) -> Result<Json<GrammarSettingsOut>, ApiError> {
     let store = PgGrammarSettings::new(pool);
     let disabled = store.disabled_rules().await?;
-    let rules = tokio::task::spawn_blocking(rule_descriptions)
-        .await
-        .map_err(|_| AppError::Validation("grammar settings were interrupted".to_owned()))?
+    let rules = grammar_worker::rules()
+        .await?
         .into_iter()
         .map(|(name, description)| RuleOut {
             enabled: !disabled.contains(&name),

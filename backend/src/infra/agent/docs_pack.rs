@@ -20,7 +20,7 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
 use super::undo::Reversal;
-use super::verify::document_findings;
+use super::verify::findings_of_change;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
@@ -753,7 +753,8 @@ impl Tool for AppendText {
             let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
                 return Vec::new();
             };
-            document_findings(&body, &appended(&body, &args.markdown).0)
+            let after = appended(&body, &args.markdown).0;
+            findings_of_change(body, after).await
         })
     }
 
@@ -820,7 +821,8 @@ impl Tool for ReplaceText {
             let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
                 return Vec::new();
             };
-            document_findings(&body, &body.replacen(&args.quote, &args.replacement, 1))
+            let after = body.replacen(&args.quote, &args.replacement, 1);
+            findings_of_change(body, after).await
         })
     }
 

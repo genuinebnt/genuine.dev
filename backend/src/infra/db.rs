@@ -30,6 +30,7 @@ pub fn for_runs(pages: &PgPool) -> PgPool {
     PgPoolOptions::new()
         .max_connections(connections("AGENT_DB_MAX_CONNECTIONS", RUN_CONNECTIONS))
         .idle_timeout(RUN_IDLE)
+        .acquire_timeout(pages.options().get_acquire_timeout())
         .connect_lazy_with((*pages.connect_options()).clone())
 }
 

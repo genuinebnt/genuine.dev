@@ -1,5 +1,5 @@
-//! Local grammar/spell checking via `harper-core` — runs entirely in-process,
-//! no network call and no AI spend, so it can stay always-on in the editor.
+//! Local grammar/spell checking via `harper-core` — no network call and
+//! no AI spend, so it can stay always-on in the editor. The server runs it through [`super::grammar_worker`].
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -15,7 +15,7 @@ use render::prose_only::blank_directives;
 /// Offsets are **Unicode-scalar-value (`char`) counts**, matching how
 /// harper-core spans text — not byte offsets. The frontend mapper walks
 /// `getText()` with the same counting convention so the two stay aligned.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct GrammarIssue {
     pub start: usize,
     pub end: usize,
@@ -31,7 +31,7 @@ pub struct GrammarIssue {
 }
 
 /// What the owner tuned: extra known words and rules switched off.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CheckProfile {
     pub extra_words: Vec<String>,
     pub disabled_rules: HashSet<String>,

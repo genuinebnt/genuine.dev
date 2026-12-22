@@ -46,6 +46,10 @@ pub enum AppError {
         current: crate::domain::DocumentVersion,
     },
 
+    /// The server has too much of this kind of work already, or lost it half-way: asking again later may work.
+    #[error("{0}")]
+    Busy(String),
+
     /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
     #[error("invalid input: {0}")]
     Validation(String),

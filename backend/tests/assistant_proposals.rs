@@ -151,13 +151,38 @@ async fn accepting_saves_the_change_and_records_the_journal_row_and_the_revision
         "an outside client's change is attributed to the proposal"
     );
     assert_eq!(entry.after, json!({ "text": "new words" }));
+}
+
+#[tokio::test]
+async fn an_answer_sent_twice_is_one_answer_and_a_different_one_is_refused() {
+    let pool = fresh_database().await;
+    let desk = desk(&pool, "draft", "the old words stand, and more old text");
+    let taken = propose(&pool, "old words", "new words").await;
+    let declined = propose(&pool, "old text", "new text").await;
+
+    let first = proposals::accept(&pool, &desk, taken.id)
+        .await
+        .expect("accepted");
+    let again = proposals::accept(&pool, &desk, taken.id)
+        .await
+        .expect("the same answer");
+    assert_eq!(again.journal_id, first.journal_id, "one change, not two");
+    assert!(!proposals::reject(&pool, taken.id).await.expect("asked"));
+
     assert!(
-        matches!(
-            proposals::accept(&pool, &desk, proposal.id).await,
-            Err(AcceptError::NotWaiting(_))
-        ),
-        "a second press changes nothing"
+        proposals::reject(&pool, declined.id)
+            .await
+            .expect("declined")
     );
+    assert!(
+        proposals::reject(&pool, declined.id)
+            .await
+            .expect("the same answer")
+    );
+    assert!(matches!(
+        proposals::accept(&pool, &desk, declined.id).await,
+        Err(AcceptError::NotWaiting(_))
+    ));
 }
 
 #[tokio::test]

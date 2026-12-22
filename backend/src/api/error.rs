@@ -159,6 +159,7 @@ impl From<AppError> for ApiError {
                 ApiError::AiRateLimited(message)
             }
             AppError::AiPaused(message) => ApiError::AiPaused(message),
+            AppError::Busy(message) => ApiError::Unavailable(message),
             AppError::EditedElsewhere { current } => ApiError::EditedElsewhere { current },
             _ => {
                 tracing::error!(error = %err, "internal error");

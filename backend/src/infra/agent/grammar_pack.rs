@@ -17,8 +17,8 @@ use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{asks_words, made_note, send, take_back, with_note, within_daily_limit};
-use crate::infra::grammar::HarperChecker;
 use crate::infra::grammar_settings::PgGrammarSettings;
+use crate::infra::grammar_worker;
 
 pub const ADD_WORD: &str = "grammar.add_word";
 pub const REMOVE_WORD: &str = "grammar.remove_word";
@@ -326,7 +326,7 @@ const CHECK_MAX_ISSUES: usize = 40;
 
 /// `grammar.check` (T0, read-only): runs the writing checker, with the owner's dictionary and switched-off rules, on a
 /// passage and lists what it finds with each span's text and its suggested fix, so a fix can be proposed with
-/// `docs.replace_text`. Local and free: Harper runs in-process.
+/// `docs.replace_text`. Local and free.
 struct Check {
     descriptor: ToolDescriptor,
     pool: PgPool,
@@ -362,12 +362,9 @@ impl Tool for Check {
                 .profile()
                 .await
                 .map_err(|error| failed(error.to_string()))?;
-            let checked = text.clone();
-            let issues = tokio::task::spawn_blocking(move || {
-                HarperChecker::check_markdown(&checked, &profile)
-            })
-            .await
-            .map_err(|_| failed("the check was interrupted"))?;
+            let issues = grammar_worker::check_markdown(text.clone(), profile)
+                .await
+                .map_err(|error| failed(error.to_string()))?;
             let listed: Vec<Value> = issues
                 .iter()
                 .take(CHECK_MAX_ISSUES)

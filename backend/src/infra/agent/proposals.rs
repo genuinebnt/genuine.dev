@@ -67,6 +67,16 @@ pub struct Proposal {
     pub decided_at: Option<OffsetDateTime>,
 }
 
+impl Proposal {
+    /// Whether accepting it is over and done: it names what it saved, or says why there was nothing to save.
+    fn was_applied(&self) -> bool {
+        self.state == "accepted"
+            && (self.journal_id.is_some()
+                || self.applied_revision_id.is_some()
+                || self.reason.is_some())
+    }
+}
+
 /// The columns of a [`Proposal`]; a macro because sqlx only takes SQL that is known at compile time.
 macro_rules! columns {
     () => {
@@ -350,10 +360,10 @@ pub async fn release(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The owner turns a proposal down. `false` when it was not waiting.
+/// The owner turns a proposal down; turning it down again changes nothing. `false` when it was answered another way.
 pub async fn reject(pool: &PgPool, id: Uuid) -> Result<bool, AppError> {
     Ok(sqlx::query(
-        "update agent_proposals set state = 'rejected', decided_at = now() where id = $1 and state in ('pending', 'stale')",
+        "update agent_proposals set state = 'rejected', decided_at = coalesce(decided_at, now()) where id = $1 and state in ('pending', 'stale', 'rejected')",
     )
     .bind(id)
     .execute(pool)
@@ -493,14 +503,18 @@ async fn define(
     })
 }
 
-/// Makes the change `id` asks for, as the owner on behalf of the assistant. One press wins: a second, or a proposal already
-/// answered, is [`AcceptError::NotWaiting`] and changes nothing.
+/// Makes the change `id` asks for, as the owner on behalf of the assistant. One press wins. Accepting what was accepted (the
+/// first reply was lost) says what that press made and changes nothing; a press while the first is still at work, or on a
+/// proposal answered another way, is [`AcceptError::NotWaiting`].
 pub async fn accept(
     pool: &PgPool,
     dispatch: &dyn AdminDispatch,
     id: Uuid,
 ) -> Result<Proposal, AcceptError> {
     let proposal = get(pool, id).await?.ok_or(AcceptError::NotFound)?;
+    if proposal.was_applied() {
+        return Ok(proposal);
+    }
     if proposal.state != "pending" {
         return Err(AcceptError::NotWaiting(format!(
             "that proposal is {}, not waiting",

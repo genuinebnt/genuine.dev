@@ -33,6 +33,7 @@ pub async fn run() -> Result<(), BoxError> {
     restore_revoked_sessions(&pool).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
 
+    crate::infra::grammar_worker::use_program(std::env::current_exe()?);
     let state = AppState::new(pool);
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(

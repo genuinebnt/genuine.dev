@@ -74,11 +74,13 @@ flowchart LR
         storage[StorageBackend → local disk]
         discussions[DiscussionHost → GitHub GraphQL]
         books[BookShelf → crates/book: rendered HTML → EPUB]
+        checker[grammar_worker → a second copy of this program, ends when unused]
     end
     spa -->|/api| web
     spa -. admin editor loads .-> wasm[crates/render-wasm: same crate, no syntect]
     web --> app
     web -->|/epub| books
+    web -->|/admin/grammar-check| checker
     app --> domain
     app -. ports .-> repo
     app -. ports .-> render
