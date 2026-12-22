@@ -20,6 +20,9 @@
 .book li a:hover{background:var(--raise);color:var(--fg)}
 .book li a::before{counter-increment:ch;content:counter(ch);width:16px;font:600 11px var(--mono);color:var(--dim)}
 .book li a.read{color:var(--fg)}.book li a.read::after{content:"✓";margin-left:auto;color:var(--grn);font-size:12px}
+.qbox{display:flex;align-items:center;gap:12px;height:58px;padding:0 10px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 0 0 4px var(--grn-bg)}
+.qbox svg{width:18px;height:18px;color:var(--grn);flex:none}
+.qbox .inp{flex:1;border:0;box-shadow:none;background:transparent;height:54px;font-size:16px;padding:0}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -29,7 +32,7 @@
     <div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Wiki</span></div><h1 class="ly-h1">The <em class="rgb">shelf.</em></h1></div>
     <div class="ly-tiles"><div class="ly-tl"><em>Books</em><strong>3</strong></div><div class="ly-tl"><em>Pages</em><strong>14</strong></div><div class="ly-tl hot" style="--c: var(--grn)"><em>You've read</em><strong>7</strong></div></div>
   </div>
-  <div class="kbar" style="margin-bottom: 14px"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find a page in any book…</span><kbd style="margin-left: auto">/</kbd></div><div class="seg"><button type="button" class="on">Books</button><button type="button">A–Z</button><button type="button">Recently changed</button></div></div>
+  <div class="qbox" style="margin-bottom: 14px"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><input class="inp" placeholder="Find a page in any book…" aria-label="Find a page in any book"><kbd>/</kbd><button class="btn go sm" type="button">Find</button></div>
   <div class="g3 stag">
     <div class="book lift" style="--c: var(--grn); --i: 0"><span class="ix" aria-hidden="true">01</span><div><div class="tp" style="--c: var(--grn)">Databases</div><h3 style="margin-top: 8px"><a href="Wiki.dc.html">Postgres notes</a></h3></div><ol><li><a class="read" href="Wiki.dc.html">Reading EXPLAIN</a></li><li><a class="read" href="Wiki.dc.html">Job queues in Postgres</a></li><li><a href="Wiki.dc.html">Atomics cheat sheet</a></li><li><a href="Wiki.dc.html">Advisory locks</a></li></ol><div class="rdbar" style="--c: var(--grn)"><div class="t"><span>2 of 4 read</span><b>updated Oct 12</b></div><i><u style="width: 50%"></u></i></div></div>
     <div class="book lift" style="--c: var(--acc); --i: 1"><span class="ix" aria-hidden="true">02</span><div><div class="tp" style="--c: var(--acc)">Rust</div><h3 style="margin-top: 8px"><a href="Wiki.dc.html">Rust interview prep</a></h3></div><ol><li><a class="read" href="Wiki.dc.html">Ownership, borrowing and lifetimes</a></li><li><a class="read" href="Wiki.dc.html">Traits, generics and trait objects</a></li><li><a class="read" href="Wiki.dc.html">Concurrency: Send, Sync, async</a></li><li><a class="read" href="Wiki.dc.html">Common interview questions</a></li><li><a class="read" href="Wiki.dc.html">Rust interview prep</a></li></ol><div class="rdbar" style="--c: var(--acc)"><div class="t"><span>5 of 5 read</span><b>complete</b></div><i><u style="width: 100%"></u></i></div></div>

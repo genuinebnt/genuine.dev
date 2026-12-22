@@ -1,14 +1,10 @@
 @use "tokens" as *;
 
 // The Wiki and WikiIndex boards' own pieces (docs/redesign/Wiki*.dc.html). The frame, rail,
-// filter bar and panels are the shared reading kit (_reading-kit.scss).
+// search panel, rail and panels are shared (_kit.scss, _reading-kit.scss).
 
 // ── WikiIndex ───────────────────────────────────────────────────────────────
-.wiki-kbar {
-  // The find field alone: it is its own box.
-  margin-bottom: 14px; padding: 0; border: 0; background: none;
-  kbd { margin-left: auto; font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
-}
+.wiki-find { margin-bottom: 14px; }
 
 // A book card (board `.book`): topic, title, numbered pages, read bar.
 .wiki-book {
