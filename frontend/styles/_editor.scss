@@ -15,7 +15,6 @@
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); background: var(--panel); }
   .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
   .cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
-  .hd-n { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--raise); color: var(--mut); }
   .sp { flex: 1; }
 }
 
@@ -279,6 +278,7 @@
   // With what each section is for (EditorRoom board, section 4): the promise on top, then a heading and its line as one block.
   .ed-prom {
     display: grid; gap: 4px; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; background: var(--acc-bg);
+    > .lab:has(+ .k-inp) { margin-block-end: 4px; }
     > button { text-align: start; font: 500 13.5px/1.5 var(--sans); color: var(--fg); }
     em { font-style: normal; color: var(--grn); }
     small { font: 400 12px/1.45 var(--sans); color: var(--warn); }
@@ -303,7 +303,7 @@
   textarea.k-inp { field-sizing: content; }
   :is(.ed-prom, .why) button:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; border-radius: 4px; }
   .mk { font: 600 12px var(--mono); font-style: normal; &.ok { color: var(--grn); } &.no { color: var(--warn); } &.v { color: var(--vio); } }
-  .k-ai-acts { margin-top: 10px; .vio { color: var(--vio); } }
+  .k-ai-acts { display: grid; margin-top: 10px; .vio { color: var(--vio); } }
 }
 .ed-ws .ed-ol-drop { position: absolute; inset-inline: 0; height: 2px; border-radius: 1px; background: var(--acc); pointer-events: none; z-index: 3; }
 .ed-ws .ed-ol-hint { margin: 6px 0 0; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
@@ -354,7 +354,7 @@
   .k-ai-acts button:hover:not(:disabled) { border-color: var(--acc); }
   .k-ai-acts button.go { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
 }
-.ed-ws .diff, .ed-dialog .diff {
+.ed-diff {
   padding: 10px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--inset); font: 400 12px/1.7 var(--mono-code);
   overflow-x: auto; overscroll-behavior: contain; max-height: 320px; overflow-y: auto;
   div { padding: 0 12px; white-space: pre; }
@@ -578,7 +578,7 @@
   .cb-body { display: flex; }
   .cb-gutter { flex: none; padding: 14px 0; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
-  .cb-gutter span.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
+  .cb-gutter span.lit { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
   pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }
@@ -938,7 +938,7 @@
     // The board draws 34px buttons in a 44px bar; the touch target fills the bar without changing the look.
     position: relative;
     &::before { content: ""; position: absolute; inset: -5px -2px; }
-    &.callout { color: var(--warn); }
+    &.warn { color: var(--warn); }
     &.ai { color: var(--vio); }
     &:disabled { opacity: 0.4; }
     i { font-family: Georgia, serif; }
@@ -1011,7 +1011,7 @@
 @media (prefers-reduced-motion: reduce) { .ed-ws.typewriter .px-body > * { transition: none; } }
 
 // ── More like this (docs/redesign/SearchInPost.dc.html) ─────────────────────
-.ed-more {
+.ed-alike {
   display: grid; gap: 4px;
   .row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; &:hover { background: var(--hover); } }
   .row div { flex: 1; min-width: 0; }

@@ -136,6 +136,7 @@
     &:first-child { border-block-start: 0; }
     b { color: var(--fg); font-weight: 600; }
     small { display: block; font: 500 11.5px var(--mono); color: var(--dim); margin-block-start: 2px; overflow-wrap: anywhere; }
+    small > .k-btn { margin-block-start: 4px; }
     button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; &:hover { border-color: var(--vio); } }
     .ag-pair { display: flex; gap: 6px; }
   }
@@ -559,4 +560,4 @@
   button { flex: none; block-size: 26px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
   .ag-cnt { flex: none; white-space: nowrap; }
 }
-.ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }
+.ed-ws .ag-cardx .rp-notes { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

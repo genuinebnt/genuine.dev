@@ -22,7 +22,7 @@ export default function TopicTags({ tags, hrefOf, lit, onPoint }: { tags: TagCou
     onBlur: () => onPoint(null),
   });
   return (
-    <div className="tg" onPointerLeave={() => onPoint(null)}>
+    <div className="topic-tags" onPointerLeave={() => onPoint(null)}>
       {bars.length > 0 && (
         <ul className="tg-bars">
           {bars.map(({ tag, count }) => (

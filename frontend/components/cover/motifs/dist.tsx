@@ -91,7 +91,7 @@ export const distClocks: MotifDraw = ({ int, secs }) => {
       ))}
       {range(lanes - 1).map((lane) => {
         const x = int(40, 150);
-        return <line key={lane} className="trace a-draw" pathLength={1} x1={x} y1={laneY(lane)} x2={x + int(20, 50)} y2={laneY(lane + 1)} style={{ ...secs(3, 5), animationDelay: `${lane * 0.8}s` }} />;
+        return <line key={lane} className="run a-draw" pathLength={1} x1={x} y1={laneY(lane)} x2={x + int(20, 50)} y2={laneY(lane + 1)} style={{ ...secs(3, 5), animationDelay: `${lane * 0.8}s` }} />;
       })}
       <rect className="band a-sweepx" x={14} y={14} width={3} height={122} style={secs(4, 7)} />
     </>

@@ -43,12 +43,16 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
 
   useEffect(() => {
     if (!open) return;
+    // A popover opened from inside this one (the calendar of a date field) is portalled, so it is outside in the markup: a press on
+    // it, or the Escape that closes it, is its own.
+    const holdsOpenPopover = () => Boolean(menuRef.current?.querySelector("[aria-haspopup][aria-expanded=true]"));
     const onPointerDown = (event: MouseEvent) => {
+      if (holdsOpenPopover()) return;
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) onCloseRef.current(false);
     };
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || holdsOpenPopover()) return;
       event.stopPropagation();
       onCloseRef.current(true);
     };

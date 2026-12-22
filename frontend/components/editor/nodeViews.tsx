@@ -190,7 +190,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
         {lineNumbers && (
           <div className="cb-gutter" contentEditable={false} aria-hidden="true">
             {Array.from({ length: lines }, (_, index) => (
-              <span key={index} className={lit.has(index + 1) ? "hl" : undefined}>
+              <span key={index} className={lit.has(index + 1) ? "lit" : undefined}>
                 {index + 1}
               </span>
             ))}

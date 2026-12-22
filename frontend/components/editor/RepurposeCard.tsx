@@ -139,7 +139,7 @@ export function RepurposeCard({ session }: { session: EditorSession }) {
             </div>
           ))}
           {result.notes.length > 0 && (
-            <ul className="nt">
+            <ul className="rp-notes">
               {result.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}

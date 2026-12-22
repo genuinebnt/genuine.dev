@@ -106,6 +106,8 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
                 {button.label}
               </button>
             ))}
+          </div>
+          <div className="ab-btns">
             {now.total > 1 && (
               <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "next" })}>
                 Next item

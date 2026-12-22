@@ -17,7 +17,7 @@ export const sysInode: MotifDraw = ({ int, secs }) => {
       {blockY.map((y, i) => box(176, y, 44, 20, "fl", `b${i}`))}
       <path className="ln faint dash" d={`M136 ${fieldY(3) + 8} L156 112`} />
       {range(3).map((i) => box(158 + i * 21, 108, 18, 18, "fl dashbox", `i${i}`))}
-      <path className="trace a-draw" pathLength={1} d={`M62 ${entryY(chosen) + 8} L96 ${fieldY(1) + 8} L136 ${fieldY(1) + 8} L176 ${blockY[1] + 10}`} style={secs(3.5, 4.5)} />
+      <path className="run a-draw" pathLength={1} d={`M62 ${entryY(chosen) + 8} L96 ${fieldY(1) + 8} L136 ${fieldY(1) + 8} L176 ${blockY[1] + 10}`} style={secs(3.5, 4.5)} />
     </>
   );
 };
@@ -92,7 +92,7 @@ export const sysClockReplacement: MotifDraw = ({ int, secs }) => {
       })}
       <rect className="band a-flag" x={CX + Math.cos(victimAngle) * 38 - 14} y={CY + Math.sin(victimAngle) * 38 - 12} width={28} height={24} rx={7} style={timing} />
       <g className="a-spin" style={{ ...timing, animationTimingFunction: `steps(${frames}, jump-none)` }}>
-        <line className="trace" x1={CX} y1={CY} x2={CX} y2={CY - 30} />
+        <line className="run" x1={CX} y1={CY} x2={CX} y2={CY - 30} />
       </g>
       <circle className="hot" cx={CX} cy={CY} r={3} />
     </>
@@ -112,7 +112,7 @@ export const sysLinker: MotifDraw = ({ int, secs }) => {
             {box(18, y, 62, rowHeight - 10, "fl", "object")}
             {box(24, y + 6, 22, rowHeight - 22, "fl lit", "defined")}
             {box(52, y + 6, 22, rowHeight - 22, "fl dashbox", "unresolved")}
-            <path className="trace a-draw" pathLength={1} d={`M80 ${y + (rowHeight - 10) / 2} L150 ${CY}`} style={{ ...secs(4, 4), animationDelay: `${i * 0.5}s` }} />
+            <path className="run a-draw" pathLength={1} d={`M80 ${y + (rowHeight - 10) / 2} L150 ${CY}`} style={{ ...secs(4, 4), animationDelay: `${i * 0.5}s` }} />
           </g>
         );
       })}
@@ -144,7 +144,7 @@ export const sysPacketLoss: MotifDraw = ({ int, float }) => {
       <line className="ln faint" x1={50} y1={CY - 4} x2={190} y2={CY - 4} />
       {range(packets).map((i) => packet(leaves(i), `p${i}`, i === lost ? 0.5 : 1))}
       {packet(resend, "again")}
-      <path className="trace a-s" d={`M${from + reach / 2 + 1} ${y - 18} l10 12 m0 -12 l-10 12`} {...script.play(during(leaves(lost) + flight / 2, resend), { rest: 0 })} />
+      <path className="run a-s" d={`M${from + reach / 2 + 1} ${y - 18} l10 12 m0 -12 l-10 12`} {...script.play(during(leaves(lost) + flight / 2, resend), { rest: 0 })} />
       {range(packets).map((i) => <rect key={`slot${i}`} className="fl" x={50 + i * 28} y={112} width={22} height={10} rx={3} />)}
       {range(packets).map((i) => <rect key={`got${i}`} className="hot a-s" x={50 + i * 28} y={112} width={22} height={10} rx={3} {...script.play(staysFrom((i === lost ? resend : leaves(i)) + flight), { rest: 0.92 })} />)}
     </>

@@ -145,7 +145,7 @@
   }
   .k-cal-foot {
     display: flex; align-items: flex-end; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2);
-    label { flex: 1; display: grid; gap: 4px; } .k-inp { width: 100%; height: 30px; }
+    label { flex: 1; display: grid; gap: 6px; } .k-inp { width: 100%; height: 30px; }
   }
 }
 // The date and time field (components/ui/DateTimeField.tsx, board 33 M353): a field to type in, the chosen value as a chip, the zone, presets.
@@ -585,6 +585,7 @@ textarea.k-inp {
   transition: translate 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s, background 0.2s;
   &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   p { margin: 0; font-size: 12.5px; color: var(--mut); }
+  @media (prefers-reduced-motion: reduce) { transition: border-color 0.2s; &:hover { translate: none; } }
 }
 .k-itt {
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;

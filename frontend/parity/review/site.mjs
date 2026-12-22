@@ -1,0 +1,98 @@
+/** What the layout check and the click-through check share: signing in, opening a screen, waiting for it, judging it. */
+import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
+
+const args = process.argv.slice(2);
+export const option = (name, fallback) => {
+  const at = args.indexOf(`--${name}`);
+  return at >= 0 ? args[at + 1] : fallback;
+};
+export const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
+export const api = option("api", process.env.PARITY_API ?? "http://localhost:3001");
+
+/**
+ * The detectors exact enough to block on. The others (almost-aligned stacks, loose gaps, tap targets, …) stay in the
+ * review report, where a person weighs them.
+ */
+const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text", "overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"]);
+/** A layered box over another (a badge, a floating bar) is allowed to overlap, so those stay warnings. */
+const blocks = (finding) => GATED.has(finding.detector) && (finding.severity === "error" || finding.detector === "clipped-text");
+
+export async function login() {
+  const passphrase = process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD;
+  const response = passphrase && (await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) }));
+  if (!response?.ok) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
+  return (await response.json()).token;
+}
+
+/** A page of its own for one screen at one width, signed in when `token` is given. */
+export async function openPage(browser, screen, width, token) {
+  const phone = width <= TOUCH_MAX_WIDTH;
+  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
+  await context.addInitScript(({ jwt, storage }) => {
+    localStorage.setItem("folio-mode", "light");
+    if (jwt) localStorage.setItem("folio_token", jwt);
+    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+  }, { jwt: token, storage: screen.storage ?? {} });
+  for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  return { context, page };
+}
+
+/** Loads a screen and waits until it can be measured. */
+export async function visit(page, route) {
+  const response = await page.goto(base + route, { waitUntil: "load" });
+  if (!response?.ok()) throw new Error(`${route} answered ${response?.status()}`);
+  await settle(page);
+}
+
+/** Loads a screen that has been measured before: its fonts and code are cached, so only its data has to arrive. */
+export async function revisit(page, route) {
+  await page.goto(base + route, { waitUntil: "load" });
+  await quiet(page, 400, 4000);
+}
+
+/** Waits until the page has stopped changing enough to measure: fonts, requests, lazy blocks and entrances. */
+export async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => {});
+  await quiet(page, 500, 8000);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** Data that arrives late redraws the page: waits for `still` ms with no change and no skeleton, `limit` at most. */
+export const quiet = (page, still, limit) =>
+  page.evaluate(
+    ([stillMs, limitMs]) =>
+      new Promise((done) => {
+        const finish = () => {
+          observer.disconnect();
+          done();
+        };
+        const check = () => (document.querySelector("main [aria-busy=true], .k-sk-live") ? restart() : finish());
+        let timer;
+        const restart = () => {
+          clearTimeout(timer);
+          timer = setTimeout(check, stillMs);
+        };
+        const observer = new MutationObserver(restart);
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+        restart();
+        setTimeout(finish, limitMs);
+      }),
+    [still, limit],
+  );
+
+/** The layout problems on the page as it is now. */
+export async function layoutFindings(page) {
+  // Every size here depends on the text's width, so a run on the fallback font would report other things.
+  if (!(await page.evaluate(() => [...document.fonts].some((face) => face.status === "loaded")))) throw new Error("the web fonts did not load");
+  return (await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH })).filter(blocks);
+}
+
+/** Runs `work` on every item, `jobs` at a time. */
+export async function inParallel(items, jobs, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let item = queue.shift(); item; item = queue.shift()) await work(item);
+  }));
+}
