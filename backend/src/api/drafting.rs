@@ -58,6 +58,7 @@ pub fn worker(state: &AppState) -> Worker {
         pool: state.pool.clone(),
         desk: state.drafting.desk.clone(),
         writer: state.drafting.writer.clone(),
+        reader: state.drafting.reader.clone(),
         ports: Arc::new(OwnerPorts(state.agent_domains.clone())),
     }
 }

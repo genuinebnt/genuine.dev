@@ -193,7 +193,7 @@ erDiagram
     agent_runs ||--o{ agent_runs : "a child run names its parent in parent_run_id (ADR-163, migration 0093)"
     agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095)"
     agent_runs ||--o{ agent_artifacts : "a result too long to show the model, kept for the run that made it and read back in pieces (migration 20261221115139)"
-    drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made; ADR 2026-12-22-drafting-from-an-idea)"
+    drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made, and what was found on the web for it; ADR 2026-12-22-drafting-from-an-idea)"
     drafting_parts ||--o{ drafting_sections : "waiting | writing | done | failed, written one at a time"
     drafting_jobs ||--o{ action_journal : "the job's id is the run id of every section and draft it wrote, so one Undo takes the run back"
     insights ||--o{ insight_events : "raised, shown, acted, snoozed, dismissed, resolved: what the acted-on rate counts (ADR-178, migration 0097)"
