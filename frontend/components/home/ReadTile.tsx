@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
+import RollIn from "../ui/RollIn";
 
 /** "You've read 5 of 14": this reader's share of the posts, kept in their own browser. */
 export function ReadTile({ slugs }: { slugs: string[] }) {
@@ -16,7 +17,7 @@ export function ReadTile({ slugs }: { slugs: string[] }) {
       <span>
         <em>You&apos;ve read</em>
         <strong>
-          {read} of {slugs.length}
+          <RollIn value={read} /> of {slugs.length}
         </strong>
         <small>on this device</small>
       </span>

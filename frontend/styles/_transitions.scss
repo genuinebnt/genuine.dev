@@ -24,6 +24,11 @@
 // The two titles differ in size: each is fitted to the moving box from its top left, so the text scales and never stretches.
 ::view-transition-old(vt-title), ::view-transition-new(vt-title) { height: 100%; width: 100%; object-fit: contain; object-position: left top; }
 
+// ── Filtered and sorted lists (M73, `Reflow`) ────────────────────────────────
+::view-transition-group(.item-move) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
+::view-transition-old(.item-out) { animation: vt-fade-out var(--dur-fast) ease-in both; }
+::view-transition-new(.item-in) { animation: vt-fade-in var(--dur-slow) var(--ease) var(--dur-fast) both; }
+
 // ── A page that is slow to arrive (M163) ─────────────────────────────────────
 .nav-line {
   position: fixed; inset-block-start: 0; inset-inline: 0; height: 2px; z-index: 200; pointer-events: none;
@@ -59,3 +64,17 @@ html[data-reveal]::view-transition-new(root) { mix-blend-mode: normal; animation
   }
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
+
+// Blocks held back until scrolled to (`ScrollReveal`) still print.
+@media print { section, .ly-pn { opacity: 1 !important; } }
+
+// ── Tile numbers roll up (M114) ──────────────────────────────────────────────
+.roll-in {
+  user-select: none;
+  .reel-strip { animation: k-reel-in calc(var(--dur-slow) * 3) var(--ease) backwards; animation-delay: calc(var(--reel) * var(--stagger)); }
+}
+@keyframes k-reel-in { from { translate: 0 0; } }
+
+// ── The publishing year fills in, week by week (M116) ────────────────────────
+.wri-heat-wk i { animation: k-cell-in var(--dur) var(--ease) backwards; animation-delay: calc(var(--wk, 0) * var(--stagger) / 4); }
+@keyframes k-cell-in { from { opacity: 0; transform: scale(0.4); } }
