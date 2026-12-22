@@ -108,6 +108,16 @@ const gridTrackCanShrink = rule(
   },
 );
 
-const plugins = [oneFilePerSelector, pageWideClass, gridTrackCanShrink];
+const containerQueryVariables = rule(
+  "container-query-variables",
+  (params) => `"@container ${params}": Sass leaves a bare variable here as text, so the query never matches; write #{$name}`,
+  (root, report) => {
+    root.walkAtRules("container", (atRule) => {
+      if (atRule.params.replace(/#\{[^}]*\}/g, "").includes("$")) report(atRule, atRule.params);
+    });
+  },
+);
+
+const plugins = [oneFilePerSelector, pageWideClass, gridTrackCanShrink, containerQueryVariables];
 
 export default plugins;
