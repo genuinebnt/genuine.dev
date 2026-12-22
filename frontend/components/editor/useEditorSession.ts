@@ -66,6 +66,7 @@ import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
+import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -297,8 +298,8 @@ export function useEditorSession(initial: EditDoc) {
         if (next.view === "markdown") {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
-          // Refilling isn't an edit: the text already counted as one when it was typed.
-          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          // The text already counted as an edit when it was typed.
+          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
           setMarkdownText(null);
         }
       }

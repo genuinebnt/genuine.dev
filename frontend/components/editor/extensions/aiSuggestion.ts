@@ -113,7 +113,9 @@ export function carried(rewrite: Rewrite, tr: Transaction): Rewrite | null {
     to = map.map(to, 1);
   }
   const { doc } = tr;
-  if (to <= from || !doc.resolve(from).sameParent(doc.resolve(to))) return null;
+  // Replacing the whole draft collapses a range to the document level: its words are gone, and there is no block to put a card after.
+  const $from = to > from ? doc.resolve(from) : null;
+  if (!$from?.parent.isTextblock || !$from.sameParent(doc.resolve(to))) return null;
   const current = doc.textBetween(from, to);
   const stale = current !== rewrite.original;
   return { ...rewrite, from, to, stale, ops: stale ? diffWords(current, rewrite.text) : rewrite.ops };

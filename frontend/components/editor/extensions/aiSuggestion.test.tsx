@@ -85,6 +85,14 @@ describe("carried", () => {
     expect(restored?.stale).toBe(false);
   });
 
+  it.each([
+    ["selecting all and deleting", (state: EditorState) => state.tr.delete(0, state.doc.content.size)],
+    ["refilling the whole draft", (state: EditorState) => state.tr.replaceWith(0, state.doc.content.size, schema.nodes.paragraph.create(null, schema.text("Other.")))],
+  ])("drops the proposal after %s, which leaves no block to hold its card", (_, replace) => {
+    const { state, rewrite } = proposal();
+    expect(carried(rewrite, replace(state))).toBeNull();
+  });
+
   it("drops the proposal when the block's text is deleted", () => {
     const { state, rewrite } = proposal();
     expect(carried(rewrite, state.tr.delete(rewrite.from, rewrite.to))).toBeNull();
