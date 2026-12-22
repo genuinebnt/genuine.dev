@@ -96,7 +96,10 @@ export function DocRow({
   const pending = live ? workingCopy.pending : null;
   // With many documents open the row scrolls, and the open one must not be the tab that is out of sight.
   const currentTab = useRef<HTMLAnchorElement>(null);
-  useEffect(() => currentTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" }), [tab, openTabs.length]);
+  useEffect(() => {
+    // A block body on purpose: Chrome's scrollIntoView returns a promise, which React would call as the cleanup.
+    currentTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, openTabs.length]);
   return (
     <div className="vtabs">
       <div className="scroll">
