@@ -39,11 +39,10 @@ too when the VM serves them.
 Create `~/genuine.dev/.env` (mode 600). The names are in `.env.example` and `docs/DEPLOY.md`:
 
 - `DOMAIN`, `SITE_URL`, `POSTGRES_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (any new values are fine).
-- `JWT_SECRET`: use the **old** one if you have it. Sign-in tokens survive, and the GitHub token sealed in
-  Settings → Backup stays readable (it is keyed by `SETTINGS_SECRET_KEY`, or by `JWT_SECRET` when that is unset).
-  With a new one, you sign in again and paste the GitHub token again.
-- `OPS_TOKEN` (16+ random characters) so the backup scripts can report; optional `SMTP_*`, `MAIL_FROM`,
-  `GITHUB_DISCUSSIONS_TOKEN`, and `COMPOSE_PROFILES=runner` with `RUNNER_TOKEN` and `DOCKER_GID` for runnable code.
+- `JWT_SECRET`: use the **old** one if you have it. Sign-in tokens survive, and the tokens sealed in Settings
+  (Backup, Publish, Site) stay readable (they are keyed by `SETTINGS_SECRET_KEY`, or by `JWT_SECRET` when that is unset).
+  With a new one, you sign in again and paste them again.
+- `OPS_TOKEN` (16+ random characters) so the backup scripts can report; optional `SMTP_*`, `MAIL_FROM`, and `COMPOSE_PROFILES=runner` with `RUNNER_TOKEN` and `DOCKER_GID` for runnable code.
 
 ## 4. Restore the database (from a dump)
 

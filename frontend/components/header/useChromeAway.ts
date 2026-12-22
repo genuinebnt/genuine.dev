@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { stepChromeAway } from "../../lib/chromeAway";
+import { slideUnderHeader } from "../../lib/slideUnderHeader";
 import type { ScrollDirection } from "../../lib/scrollDirection";
 
 /** How long the bars may keep a compositor layer after they move: the slide, plus a frame. */
@@ -33,8 +34,10 @@ export function useChromeAway(active: boolean) {
       root.dataset.chromeMoving = "true";
       window.clearTimeout(settle);
       settle = window.setTimeout(() => delete root.dataset.chromeMoving, SETTLE_MS);
-      if (step.away) root.dataset.chrome = "away";
-      else delete root.dataset.chrome;
+      slideUnderHeader(() => {
+        if (step.away) root.dataset.chrome = "away";
+        else delete root.dataset.chrome;
+      });
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(sample);

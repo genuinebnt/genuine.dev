@@ -84,6 +84,8 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 
 @media (max-width: $phone-max) {
   .st-frame { grid-template-columns: minmax(0, 1fr); padding: 28px 20px; min-height: 0; }
+  // Stretched to the window, its rows would share the spare height and part the number from its message.
+  .st-frame:not(.st-centre) { align-content: start; }
   .st-code { order: -1; text-align: left; font-size: 84px; }
   .st-centre h1 { font-size: 28px; }
 }

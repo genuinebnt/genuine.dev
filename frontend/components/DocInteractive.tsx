@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
+import { fadeEdges } from "../lib/edgeFade";
 import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
@@ -344,6 +345,9 @@ export function highlightCodeLineFromHash() {
   line.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
+/** What scrolls sideways inside an article when it is wider than the column: code, tables, display maths. */
+const SIDEWAYS = ".cb pre, .tbl-x, .comm-matrix-wrap, .math-block";
+
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
  * mermaid diagrams, KaTeX math, notes beside their references, code copy buttons,
@@ -358,6 +362,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.querySelectorAll<HTMLElement>("pre:not(.mermaid)").forEach((block) => {
     block.tabIndex = 0;
   });
+  const stopFades = [...root.querySelectorAll<HTMLElement>(SIDEWAYS)].map((block) => fadeEdges(block, "x"));
   const copyBtns = root.querySelectorAll<HTMLButtonElement>(".cb-cp[data-copy]");
   const handleCopy = async (e: Event) => {
     const btn = e.currentTarget as HTMLButtonElement;
@@ -447,6 +452,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   void renderMathBlocks(root);
 
   return () => {
+    stopFades.forEach((stop) => stop());
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
     deactivateCodeProjects();

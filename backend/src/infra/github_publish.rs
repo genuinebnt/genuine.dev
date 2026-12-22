@@ -155,17 +155,10 @@ impl PublishSettings {
         let (token_sealed, token_hint) = match update.token.as_deref().map(str::trim) {
             None => (self.token_sealed.clone(), self.token_hint.clone()),
             Some("") => (None, None),
-            Some(token) => {
-                let hint: String = token
-                    .chars()
-                    .rev()
-                    .take(4)
-                    .collect::<Vec<_>>()
-                    .into_iter()
-                    .rev()
-                    .collect();
-                (Some(secret_box::seal(token)?), Some(hint))
-            }
+            Some(token) => (
+                Some(secret_box::seal(token)?),
+                Some(secret_box::hint(token)),
+            ),
         };
         Ok(Self {
             repo,

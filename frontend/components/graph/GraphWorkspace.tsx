@@ -494,7 +494,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </label>
       </div>
 
-      <div className="ly-pbar">
+      <div className="ly-pbar" data-under-header>
         <button type="button" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <rect x="1.5" y="2.5" width="13" height="11" rx="2" />

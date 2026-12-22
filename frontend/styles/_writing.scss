@@ -121,7 +121,7 @@
 }
 .wri-chiprow {
   display: flex; align-items: center; gap: 8px;
-  .wri-chips { display: flex; flex: 1; min-width: 0; gap: 8px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  .k-scroll { flex: 1; }
 }
 .wri-fbtn {
   position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line2); border-radius: 12px;
@@ -132,7 +132,7 @@
 .wri-months-ph { display: grid; gap: 12px; }
 .wri-mb { display: grid; gap: 8px; }
 .wri-mh {
-  position: sticky; top: var(--nav-h); z-index: 2; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 5px 4px; margin-inline: -3px;
+  position: sticky; top: var(--stick-top, var(--nav-h)); z-index: 2; display: flex; justify-content: space-between; align-items: baseline; padding: 6px 5px 4px; margin-inline: -3px;
   background: var(--bg); font: 800 11.5px/15px var(--mono); letter-spacing: 0.14em; color: var(--fg);
   span { font-weight: 600; letter-spacing: 0.04em; color: var(--dim); }
 }
@@ -145,6 +145,8 @@
   .pb { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) var(--w), var(--line2) 0); }
 }
 .wri-showing { margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); }
+// The same width as the list it adds to.
+.wri-more { inline-size: 100%; block-size: 48px; border-radius: 14px; border-color: var(--line2); background: var(--panel); font-weight: 600; span { font: 500 11.5px var(--mono); color: var(--dim); } }
 .wri-yr {
   display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
   .h { display: flex; justify-content: space-between; font: 600 11px/16px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }

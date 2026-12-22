@@ -96,14 +96,6 @@ pub fn agent_domain_settings() -> crate::infra::agent::domains::DomainSettings {
     }
 }
 
-/// A read-only GitHub token for the Library's Discussions panel. GitHub serves Discussions
-/// only through its GraphQL API, which answers no anonymous request.
-pub fn github_discussions_token() -> Option<String> {
-    std::env::var("GITHUB_DISCUSSIONS_TOKEN")
-        .ok()
-        .filter(|token| !token.trim().is_empty())
-}
-
 /// Where the sandbox runner listens and the secret it expects. Both must be set for runnable
 /// code blocks to work; without them the Run button answers that the runner is not set up.
 pub fn runner_endpoint() -> Option<(String, String)> {

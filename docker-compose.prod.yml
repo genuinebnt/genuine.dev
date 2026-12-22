@@ -46,8 +46,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # Library Discussions panel: a read-only GitHub token; blank leaves the panel unconfigured.
-      GITHUB_DISCUSSIONS_TOKEN: ${GITHUB_DISCUSSIONS_TOKEN:-}
       # Runnable code blocks: both must be set (and the `runner` profile enabled) for the Run
       # button to work; unset, it answers that running code isn't set up.
       RUNNER_URL: http://runner:3002

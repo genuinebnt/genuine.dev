@@ -28,6 +28,13 @@ pub fn open(sealed: &str) -> Result<String, AppError> {
     open_with(&server_key(), sealed)
 }
 
+/// The last four characters of a credential, which Settings shows so the owner can tell
+/// which one is saved.
+pub fn hint(plaintext: &str) -> String {
+    let skip = plaintext.chars().count().saturating_sub(4);
+    plaintext.chars().skip(skip).collect()
+}
+
 /// `SETTINGS_SECRET_KEY` when set, otherwise the JWT secret, so existing
 /// installs encrypt without any new configuration. Rotating the key makes
 /// stored credentials unreadable; the owner then types them again.
@@ -76,6 +83,12 @@ mod tests {
 
     fn key(seed: u8) -> Key {
         Key::from([seed; 32])
+    }
+
+    #[test]
+    fn hint_shows_only_the_last_four_characters() {
+        assert_eq!(hint("github_pat_secret"), "cret");
+        assert_eq!(hint("ab"), "ab");
     }
 
     #[test]

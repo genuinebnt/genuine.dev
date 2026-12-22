@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { monthName } from "../../lib/home";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
@@ -56,7 +57,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
           </span>
           <span className="bd">
             {meta(lead)}
-            <h3>{lead.post.title}</h3>
+            <h3>{displayTitle(lead.post.title)}</h3>
             {lead.post.summary && <p>{lead.post.summary}</p>}
             <span className="bar" />
           </span>
@@ -72,7 +73,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
                   <b aria-label={`Number ${entry.item.rank}`}>{entry.item.rank}</b>
                 </span>
                 <span className="bd">
-                  <h4>{entry.post.title}</h4>
+                  <h4>{displayTitle(entry.post.title)}</h4>
                   {meta(entry)}
                   <span className="bar" />
                 </span>

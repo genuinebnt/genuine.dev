@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import Link from "next/link";
 import Meter from "../ui/Meter";
 import NumberReels from "../ui/NumberReels";
+import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { motionIsReduced } from "../../lib/motion";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
@@ -88,7 +89,7 @@ function TopicBand({ topic, index, open, onOpen }: { topic: RankedTopic; index: 
         {newest && (
           <span className="ts-latest">
             <small>{shortDate(newest.date)}</small>
-            <b>{newest.title}</b>
+            <b>{displayTitle(newest.title)}</b>
           </span>
         )}
         <span className="ts-count">
@@ -107,7 +108,7 @@ function TopicBand({ topic, index, open, onOpen }: { topic: RankedTopic; index: 
           {newest && (
             <Link className="ts-newest" href={postPath(newest.slug)}>
               <small>Newest · {newest.readingMin} min</small>
-              <b>{newest.title}</b>
+              <b>{displayTitle(newest.title)}</b>
               {newest.summary && <span>{newest.summary}</span>}
             </Link>
           )}
@@ -116,7 +117,7 @@ function TopicBand({ topic, index, open, onOpen }: { topic: RankedTopic; index: 
               {next.map((post) => (
                 <li key={post.slug}>
                   <Link href={postPath(post.slug)}>
-                    <b>{post.title}</b>
+                    <b>{displayTitle(post.title)}</b>
                     <small>{post.readingMin} min</small>
                   </Link>
                 </li>
