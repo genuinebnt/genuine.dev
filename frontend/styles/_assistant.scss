@@ -672,10 +672,13 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 /* The progress card (components/admin/assistant/Progress.tsx): what it is doing wraps rather than being cut off while it is live,
    a share of a known whole fills the bar, and a job's sections sit under their part. */
 .ag-run .rh b { white-space: nowrap; }
-/* Live, the words wrap and grow; where the row is too narrow the usual range and the clock drop under them. */
+/* Live, the state and the clock keep the first row and the words get a row of their own, so a narrow dock does not
+   squeeze them into a column between the two. */
 .ag-run.live .rh { flex-wrap: wrap; row-gap: 4px; }
-.ag-run.live .rh .what { flex: 1 1 16ch; white-space: normal; line-height: 1.45; }
+.ag-run.live .rh .what { order: 1; flex: 1 0 100%; white-space: normal; line-height: 1.45; }
 .ag-run.live .rh .sp { display: none; }
+.ag-run .rh .clock { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; min-inline-size: 0; }
+.ag-run.live .rh .clock { flex: 1 1 0; }
 .ag-run .rh .count { color: var(--dim); }
 .ag-run .rh .usually, .ag-run .rh .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ag-run .bar.of::after { content: none; }

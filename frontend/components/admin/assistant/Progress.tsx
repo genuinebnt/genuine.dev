@@ -62,8 +62,13 @@ export default function Progress({
         </span>
         <span className="sp" />
         {/* The counting parts change every second, which a screen reader must not be told. */}
-        {time && <span className="time" aria-hidden={live}>{time}</span>}
-        {usually && <span className="usually" aria-hidden="true">· {usually}</span>}
+        {(live || time) && (
+          // One box, so a long head wraps the range under the clock and leaves the chevron where it is.
+          <span className="clock">
+            {time && <span className="time" aria-hidden={live}>{time}{usually && " ·"}</span>}
+            {usually && <span className="usually" aria-hidden="true">{usually}</span>}
+          </span>
+        )}
         {!live && status.costMicros !== undefined && <span>{cents(status.costMicros)}</span>}
         {status.steps.length > 0 && (
           <svg className="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
