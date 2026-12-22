@@ -112,4 +112,4 @@ a.ab-btn { text-decoration: none; }
 .ab-code .ab-add{color:var(--grn)}.ab-code .ab-del{color:var(--bad)}
 .ab-toml{min-height:260px;resize:vertical;font:500 12px/1.65 var(--code);overscroll-behavior:contain}
 // A field's name in a form stands off its field as the kit's labels do.
-.ab-st label > .ab-k:first-child, .ab-st .ab-k:has(+ .ab-chips), .ab-st .ab-k:has(+ .k-seg) { display: block; margin-block-end: 8px; }
+.ab-st label > .ab-k:first-child, .ab-st .ab-k:has(+ .ab-chips), .ab-st .ab-k:has(+ :is(.k-seg, .k-scroll)) { display: block; margin-block-end: 8px; }
