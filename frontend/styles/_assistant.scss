@@ -383,6 +383,14 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .meta button:hover{color:var(--fg)}
 .ag-mem .meta button.go{color:var(--vio)}
 .ag-mem .meta .tp{padding:1px 7px;border:1px solid var(--line2);border-radius:999px;font:600 10.5px var(--mono);color:var(--c)}
+.ag-part{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-part b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-part ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;overscroll-behavior:contain;overflow:auto;max-block-size:132px}
+.ag-part small{color:var(--dim)}
+.ag-plan{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-plan .m{flex:1;min-inline-size:0}
+.ag-run .rh .usually{color:var(--dim)}
+.cz .tb .k-btn.on{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
 .ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
 .ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
 .ag-find .r{font-weight:600;color:var(--fg)}

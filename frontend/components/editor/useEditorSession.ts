@@ -31,13 +31,14 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { currentAttached, useAttached } from "../../lib/agent/attached";
 import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
-import { DRAFT_CHIP, editorContext } from "../../lib/agent/editorContext";
+import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
@@ -69,6 +70,7 @@ import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
+import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -244,6 +246,22 @@ export function useEditorSession(initial: EditDoc) {
     [renderer, editor],
   );
 
+  /** Where the caret or selection is, as the assistant is told it. */
+  const placeInEditor = useCallback((): EditorPlace | null => {
+    const { doc, selection } = editor.state;
+    const first = selection.$from;
+    if (first.depth === 0) return null;
+    const topLevel = first.node(1);
+    return {
+      from: selection.from,
+      to: selection.to,
+      selected: doc.textBetween(selection.from, selection.to, "\n"),
+      block: topLevel.textContent,
+      blockNumber: first.index(0) + 1,
+      blockCount: doc.childCount,
+    };
+  }, [editor]);
+
   /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
     const current = fieldsRef.current;
@@ -297,8 +315,8 @@ export function useEditorSession(initial: EditDoc) {
         if (next.view === "markdown") {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
-          // Refilling isn't an edit: the text already counted as one when it was typed.
-          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          // The text already counted as an edit when it was typed.
+          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
           setMarkdownText(null);
         }
       }
@@ -390,6 +408,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
       savingByItself.current = false;
       try {
@@ -408,6 +427,7 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
+        settleStaged();
         adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
@@ -435,7 +455,7 @@ export function useEditorSession(initial: EditDoc) {
         saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
+    [markdown, editor, renderer, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
@@ -673,14 +693,10 @@ export function useEditorSession(initial: EditDoc) {
   useEffect(() => {
     const off = provideContext(() => {
       const current = fieldsRef.current;
-      const { selection, doc } = editor.state;
-      const selected =
-        selection.empty || currentAttached()
-          ? null
-          : { from: selection.from, to: selection.to, paragraph: selection.$from.index(0) + 1, text: doc.textBetween(selection.from, selection.to, "\n") };
       return editorContext(
         { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
-        selected,
+        // Words quoted by "Ask about this" already have their own chip and sentence.
+        () => (currentAttached() ? null : placeInEditor()),
       );
     });
     editor.on("selectionUpdate", refreshContext);
@@ -688,7 +704,7 @@ export function useEditorSession(initial: EditDoc) {
       editor.off("selectionUpdate", refreshContext);
       off();
     };
-  }, [editor, markdown]);
+  }, [editor, markdown, placeInEditor]);
   useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what

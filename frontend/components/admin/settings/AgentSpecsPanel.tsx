@@ -8,6 +8,9 @@ import {
   adminReadSpec,
   adminRenderSpec,
   adminSaveSpec,
+  adminSpecsOn,
+  adminTurnOffSpec,
+  adminTurnOnSpec,
   adminSpecVersions,
   formFromSpec,
   lineDiff,
@@ -31,8 +34,8 @@ const GLYPH: Record<string, string> = { pass: "✓", fail: "×", note: "!" };
 /**
  * Settings → Agent specs (board A11): the form and the TOML show the same spec and either can be edited. Every draft is
  * checked by the server against the installed packs and the host's caps; a spec can lower its own power, never raise it, so
- * there is no control for the ceiling above the host's. A saved spec is a draft: the assistant runs the agents its contracts
- * declare, and nothing here turns a stored spec on.
+ * there is no control for the ceiling above the host's. A saved spec is a draft until a version is turned on; then it is an agent
+ * under its own name, compiled by the same rules as the ones the contracts declare.
  */
 export function AgentSpecsPanel() {
   const [stored, setStored] = useState<StoredVersion[]>([]);
@@ -42,6 +45,7 @@ export function AgentSpecsPanel() {
   const [form, setForm] = useState<SpecForm | null>(null);
   const [note, setNote] = useState("");
   const [diffWith, setDiffWith] = useState<{ version: number; toml: string } | null>(null);
+  const [on, setOn] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fromForm = useRef(false);
@@ -50,6 +54,7 @@ export function AgentSpecsPanel() {
   const reload = useCallback(() => adminSpecVersions().then(setStored, () => setError("Couldn't load the stored specs.")), []);
   useEffect(() => {
     void reload();
+    adminSpecsOn().then(setOn, () => undefined);
     adminPacks().then((catalogue) => setPackNames(catalogue.packs.map((pack) => pack.name)), () => undefined);
   }, [reload]);
 
@@ -123,6 +128,32 @@ export function AgentSpecsPanel() {
     }
   };
 
+  const turnOn = async (version: number) => {
+    if (!name) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setOn(await adminTurnOnSpec(name, version));
+      showToast({ text: `${name} v${version} is on` });
+    } catch (failure) {
+      setError(failureReason(failure, "Couldn't turn it on."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const turnOff = async () => {
+    if (!name) return;
+    setBusy(true);
+    try {
+      setOn(await adminTurnOffSpec(name));
+      showToast({ text: `${name} is off` });
+    } catch (failure) {
+      setError(failureReason(failure, "Couldn't turn it off."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const copy = () => {
     void navigator.clipboard?.writeText(text).then(() => showToast({ text: "TOML copied" }), () => setError("The browser did not allow copying; select the text instead."));
   };
@@ -151,7 +182,7 @@ export function AgentSpecsPanel() {
         </button>
       </h5>
       <p className="k-cap">
-        A spec says what an agent asks for; the host decides what it gets. The ceiling is not a control here: it can only be raised as a host setting. A saved spec is a draft, and nothing turns it on yet.
+        A spec says what an agent asks for; the host decides what it gets. The ceiling is not a control here: it can only be raised as a host setting. A saved spec is a draft until you turn a version on; then routines and workflows can ask for it by name.
       </p>
       {namesOf(stored).length > 0 && (
         <div className="ab-chips" role="group" aria-label="Stored specs">
@@ -268,11 +299,16 @@ export function AgentSpecsPanel() {
               <div className="ab-list" aria-label={`Versions of ${name}`}>
                 {versions.map((version) => (
                   <div key={version.version}>
-                    <span className="ab-chip">v{version.version}</span>
+                    <span className={`ab-chip${on[version.name] === version.version ? " g" : ""}`}>v{version.version}{on[version.name] === version.version ? " · on" : ""}</span>
                     <span>{version.note || version.content_hash}</span>
                     <span className="ab-btns r">
                       <button type="button" className="ab-btn sm ghost" onClick={() => void compare(version.version)}>Diff</button>
                       <button type="button" className="ab-btn sm ghost" onClick={() => void open(version.name, version.version)}>Open</button>
+                      {on[version.name] === version.version ? (
+                        <button type="button" className="ab-btn sm ghost" disabled={busy} onClick={() => void turnOff()}>Turn off</button>
+                      ) : (
+                        <button type="button" className="ab-btn sm ghost" disabled={busy} onClick={() => void turnOn(version.version)}>Turn on</button>
+                      )}
                     </span>
                   </div>
                 ))}

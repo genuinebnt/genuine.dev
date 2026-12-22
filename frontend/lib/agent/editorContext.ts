@@ -18,16 +18,26 @@ export type OpenDraft = {
   markdown: () => string;
 };
 
-export type Selected = {
+/** Where the owner is in the text. A selection of nothing is a caret. */
+export type EditorPlace = {
   from: number;
   to: number;
-  /** The top-level block the selection starts in, counted from 1. */
-  paragraph: number;
-  text: string;
+  /** The selected words, empty for a caret. */
+  selected: string;
+  /** The block the caret or the start of the selection is in. */
+  block: string;
+  /** Which top-level block that is, counting from 1, and how many the draft has. */
+  blockNumber: number;
+  blockCount: number;
 };
 
 /** The chips of an open draft share this prefix, so an ask about the draft can put them back. */
 export const DRAFT_CHIP = "draft:";
+
+/** A longer block is cut: the whole draft is sent anyway, so the caret's place only has to be findable in it. */
+const BLOCK_CHARS = 400;
+
+const cut = (text: string, limit: number) => (text.length > limit ? `${text.slice(0, limit)}…` : text);
 
 /** "¶ 4 · 2 sentences": how a selection is named on its chip and on "Ask about this". */
 export function selectionLabel(paragraph: number, text: string): string {
@@ -35,12 +45,19 @@ export function selectionLabel(paragraph: number, text: string): string {
   return `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`;
 }
 
-/** The draft as the assistant is given it: what it is, then its Markdown. */
-export function draftText(draft: OpenDraft): string {
+/** Where the caret is, so that "here" means something; a selection has its own chip. */
+function caretLine(place: EditorPlace): string {
+  const where = `block ${place.blockNumber} of ${place.blockCount}`;
+  const block = cut(place.block.trim(), BLOCK_CHARS);
+  return block ? `Cursor is in ${where}: "${block}"` : `Cursor is in ${where}, an empty block`;
+}
+
+/** The draft as the assistant is given it: what it is, where the caret stands, then its Markdown. */
+export function draftText(draft: OpenDraft, place: EditorPlace | null = null): string {
   const series = draft.seriesName.trim() && `${draft.seriesName.trim()}${draft.seriesPart.trim() ? `, part ${draft.seriesPart.trim()}` : ""}`;
   const facts = [
     ["Title", draft.title],
-    ["Address", draft.slug],
+    ["Address", draft.slug || "not saved yet, no slug"],
     ["Status", draft.status],
     ["Kind", draft.kind],
     ["Tags", draft.tags],
@@ -49,25 +66,28 @@ export function draftText(draft: OpenDraft): string {
   ]
     .filter(([, value]) => value && value.trim())
     .map(([name, value]) => `${name}: ${value}`);
+  if (place && !place.selected.trim()) facts.push(caretLine(place));
   return `The draft open in the editor:\n${facts.join("\n")}\n\n${draft.markdown()}`;
 }
 
-export function editorContext(draft: OpenDraft, selected: Selected | null): ContextItem[] {
+/** `place` is asked again when a message is sent, so the caret is where it is then. */
+export function editorContext(draft: OpenDraft, place: () => EditorPlace | null): ContextItem[] {
   const items: ContextItem[] = [
     {
       id: `${DRAFT_CHIP}${draft.slug}`,
       label: `Draft · ${draft.title.trim() || "Untitled"}`,
       tip: `The whole draft and its title, tags and summary go with each message. Past ${CONTEXT_BUDGET_CHARS / 1000}k characters its start, headings and end go.`,
-      text: () => draftText(draft),
+      text: () => draftText(draft, place()),
     },
   ];
-  if (selected && selected.text.trim()) {
-    const cut = selected.text.length > QUOTE_CHARS ? `${selected.text.slice(0, QUOTE_CHARS)}…` : selected.text;
+  const now = place();
+  if (now && now.selected.trim()) {
+    const words = cut(now.selected, QUOTE_CHARS);
     items.push({
-      id: `selection:${selected.from}-${selected.to}`,
-      label: selectionLabel(selected.paragraph, selected.text),
+      id: `selection:${now.from}-${now.to}`,
+      label: selectionLabel(now.blockNumber, now.selected),
       tip: "The words selected in the draft",
-      text: () => `The words selected in the draft (paragraph ${selected.paragraph}):\n"""\n${cut}\n"""`,
+      text: () => `The words selected in the draft (block ${now.blockNumber} of ${now.blockCount}):\n"""\n${words}\n"""`,
     });
   }
   return items;

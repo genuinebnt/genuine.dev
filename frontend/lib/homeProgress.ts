@@ -71,3 +71,17 @@ export function continueItems(
   }
   return items.slice(0, limit);
 }
+
+export type TrackStop = { slug: string; filled: number; read: boolean; here: boolean };
+
+/**
+ * One stop per published part of a series, filled by what the reader actually read: a part counts
+ * as read at `READ_PERCENT`, and earlier parts are never assumed read.
+ */
+export function trackStops(parts: { slug: string }[], percentOf: (slug: string) => number | null, hereSlug: string): TrackStop[] {
+  return parts.map((part) => {
+    const percent = percentOf(part.slug) ?? 0;
+    const read = percent >= READ_PERCENT;
+    return { slug: part.slug, filled: read ? 100 : percent, read, here: part.slug === hereSlug };
+  });
+}

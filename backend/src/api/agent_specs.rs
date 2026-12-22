@@ -1,7 +1,8 @@
 //! The Agent specs editor's routes (docs/redesign board A11, docs/AGENT-PLAN.md §36): check a draft against the installed packs
 //! and the host's caps, turn a form's spec into TOML, and keep versions of the text.
 //!
-//! A stored spec is a draft. The assistant runs the agents its contracts declare; nothing here turns a stored spec on.
+//! A stored spec is a draft until the owner turns a version on; then it is an agent under its own name, compiled by the same
+//! rules and under the same ceiling as the ones the contracts declare (docs/AGENT-PLAN.md §60 P4).
 
 use std::collections::BTreeSet;
 
@@ -9,7 +10,7 @@ use agent_pack::HostCaps;
 use agent_pack::spec_check::{self, SpecReport, Stored};
 use agent_spec::AgentSpec;
 use axum::extract::{Path, State};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +24,8 @@ pub(super) const SPECS: &str = "/admin/agent/specs";
 pub(super) const CHECK: &str = "/admin/agent/specs/check";
 pub(super) const RENDER: &str = "/admin/agent/specs/render";
 pub(super) const ONE: &str = "/admin/agent/specs/{name}/{version}";
+pub(super) const ON: &str = "/admin/agent/spec-agents";
+pub(super) const ON_ONE: &str = "/admin/agent/spec-agents/{name}";
 
 /// The spec routes.
 pub fn routes() -> Router<AppState> {
@@ -31,6 +34,8 @@ pub fn routes() -> Router<AppState> {
         .route(CHECK, post(check))
         .route(RENDER, post(render))
         .route(ONE, get(read))
+        .route(ON, get(turned_on))
+        .route(ON_ONE, put(turn_on).delete(turn_off))
 }
 
 /// What the owner's assistant may be given is the ceiling for any spec.
@@ -55,9 +60,10 @@ async fn report_for(
         .await
         .settings_without_card;
     let roster = domains.owner_roster(&state.pool, domains.owner_port(token), None, cardless)?;
+    // A turned-on spec of the same name is not in the way: saving its next version is how it changes.
     let taken: BTreeSet<String> = [Audience::Admin, Audience::Guest]
         .into_iter()
-        .flat_map(|audience| domains.agent_names(audience))
+        .flat_map(|audience| domains.declared_agent_names(audience))
         .collect();
     // The version rule needs the newest stored version of whichever name the draft carries, so it is read first.
     let (latest, stored) = match AgentSpec::from_toml(text) {
@@ -206,4 +212,86 @@ async fn read(
         .await?
         .map(Json)
         .ok_or(ApiError::NotFound)
+}
+
+/// The versions that are turned on, by spec name.
+async fn turned_on(
+    _owner: AuthUser,
+    State(state): State<AppState>,
+) -> Json<std::collections::BTreeMap<String, i32>> {
+    Json(
+        state
+            .agent_domains
+            .spec_agents()
+            .all()
+            .into_iter()
+            .map(|(name, on)| (name, on.version))
+            .collect(),
+    )
+}
+
+#[derive(Deserialize)]
+struct TurnOn {
+    version: i32,
+}
+
+/// Turns a stored version on as an agent of the owner's assistant. Every check must pass, as they do when the agent is
+/// compiled; the version that was on under the name is replaced, and runs already going keep what they started with.
+async fn turn_on(
+    owner: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(request): Json<TurnOn>,
+) -> Result<Json<std::collections::BTreeMap<String, i32>>, ApiError> {
+    let stored = agent_specs::get(&state.pool, &name, request.version)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let (report, _) = report_for(&state, &owner, &stored.toml).await?;
+    let spec = match report.spec.clone().filter(|_| report.ok) {
+        Some(spec) => spec,
+        None => {
+            let failed: Vec<&str> = report
+                .checks
+                .iter()
+                .filter(|check| check.state == spec_check::CheckState::Fail)
+                .map(|check| check.text.as_str())
+                .collect();
+            return Err(ApiError::Conflict(format!(
+                "`{name}` version {} cannot be turned on: {}",
+                request.version,
+                failed.join("; ")
+            )));
+        }
+    };
+    let routes = crate::api::agent::route_names(&state).await?;
+    for route in std::iter::once(&spec.route.primary).chain(&spec.route.fallback) {
+        if !routes.contains(route) {
+            return Err(ApiError::Conflict(format!(
+                "`{name}` asks for the model `{route}`, which this site does not have"
+            )));
+        }
+    }
+    state
+        .agent_domains
+        .spec_agents()
+        .turn_on(&state.pool, request.version, spec)
+        .await?;
+    Ok(turned_on(owner, State(state)).await)
+}
+
+/// Turns the agent off. Its stored versions stay.
+async fn turn_off(
+    owner: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<Json<std::collections::BTreeMap<String, i32>>, ApiError> {
+    if !state
+        .agent_domains
+        .spec_agents()
+        .turn_off(&state.pool, &name)
+        .await?
+    {
+        return Err(ApiError::NotFound);
+    }
+    Ok(turned_on(owner, State(state)).await)
 }
