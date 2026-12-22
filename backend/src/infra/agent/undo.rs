@@ -137,7 +137,8 @@ pub async fn undo(
         series_pack::CREATE | series_pack::UPDATE | series_pack::SET_PARTS => {
             series_pack::reverse(dispatch, entry, key).await?
         }
-        drafts_pack::DUPLICATE
+        drafts_pack::START_DRAFT
+        | drafts_pack::DUPLICATE
         | drafts_pack::MAKE_DRAFT
         | drafts_pack::FROM_TEMPLATE
         | drafts_pack::SPLIT => drafts_pack::reverse(dispatch, entry, key).await?,

@@ -50,6 +50,7 @@ import { useCuttings } from "./useCuttings";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
 import { usePurposeCheck } from "./usePurposeCheck";
 import { useKeptRewrites } from "./useKeptRewrites";
+import { AnswerCard } from "./AnswerCard";
 import { useShowPlace } from "./useShowPlace";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
@@ -473,6 +474,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <section className="pane c">
           <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={compare} />
+          <AnswerCard session={session} />
           {/* After the notices, so the banner never covers their buttons. */}
           <PresenceLayer session={session} phone={onPhone} />
           {preview ? (

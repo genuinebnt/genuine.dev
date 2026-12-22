@@ -173,6 +173,12 @@ pub fn classify_referrer(referrer: Option<&str>) -> (String, Option<String>) {
     (class.to_owned(), Some(host))
 }
 
+/// Whether readers from `host` (as [`classify_referrer`] stores it) came from a search.
+pub fn is_search_engine(host: &str) -> bool {
+    let (class, _) = classify_referrer(Some(host));
+    matches!(class.as_str(), "google" | "bing" | "duckduckgo")
+}
+
 fn referrer_host(referrer: &str) -> Option<String> {
     let after_scheme = referrer.split("://").nth(1).unwrap_or(referrer);
     let host = after_scheme.split('/').next()?;

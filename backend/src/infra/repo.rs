@@ -1451,6 +1451,17 @@ impl RevisionRepository for PgRevisionRepository {
         Ok(Some(id))
     }
 
+    async fn latest(&self, slug: &str) -> Result<Option<Uuid>, AppError> {
+        Ok(sqlx::query_scalar(
+            "select id from document_revisions \
+             where document_id = (select id from documents where slug = $1) \
+             order by created_at desc limit 1",
+        )
+        .bind(slug)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError> {
         let rows = sqlx::query_as::<_, RevisionRow>(concat!(
             "select ",

@@ -11,6 +11,7 @@ use time::{Date, Duration, OffsetDateTime};
 
 use super::pack::{ANALYTICS, InsightInput, median, open_post};
 use crate::domain::{DepthCounts, HourlyViews, best_slots};
+use crate::infra::missing_pages::MissingPage;
 
 /// Views on one UTC day.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,15 +78,6 @@ pub struct PostDepth {
 pub struct EmptySearch {
     pub query: String,
     pub asked: i64,
-}
-
-/// An address under the writing path that no post lives at and no redirect covers, which readers still opened.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MissingPage {
-    pub path: String,
-    pub views: i64,
-    /// The host most of them came from, when there is one.
-    pub from_host: Option<String>,
 }
 
 /// What the analytics detectors read, gathered once per run from rollups and indexes (never a request path).
@@ -943,7 +935,7 @@ impl Detector<InsightInput> for EmptySearches {
 /// Readers keep opening an address that leads nowhere.
 pub struct MissingPages;
 
-const MISSING_MIN_VIEWS: i64 = 3;
+pub const MISSING_MIN_VIEWS: i64 = 3;
 const MISSING_SHOWN: usize = 3;
 
 impl Detector<InsightInput> for MissingPages {
