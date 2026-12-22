@@ -290,12 +290,12 @@ save (ADR-026/027). Changes, all driven by evals not taste:
 
 **Lives in.** `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs` (extended), `infra/agent/tools/retrieval.rs`.
 
-- [ ] P2 Retrieval tool with scope filter and heading anchors
+- [ ] P2 Retrieval tool with scope filter and heading anchors — partial, not ticked (2026-12-22: the scope filter is in the by-meaning query (`Scope`); the agent-facing retrieval tool and heading anchors are not built)
 - [ ] (partial 2026-12-21: built for the memories corpus only, `memory::fuse` over a words ranking and a vector ranking, tested on Postgres with a stand-in embedder; NOT the eval on recorded owner questions, and not for posts) P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions
 - [ ] (partial 2026-12-21: memories are embedded and recalled by meaning (migration 0106); past runs are not) P2 Corpora: memories, past runs
 - [ ] P3 Corpora: cover catalogue, UI manifest
 - [x] P2 Reader helper retrieval over published posts (Companion "Not built" item) *Checked against master 2026-12-22: the guests' reader spec holds the `site` pack, whose `site.search` reads published posts only.*
-- [ ] P2 Test: draft text never appears in a public retrieval
+- [x] P2 Test: draft text never appears in a public retrieval (2026-12-22: `tests/public_retrieval.rs` asks full-text, code, close-match, by-slug, the index, the recent list and the by-meaning search for a word only a draft and a scheduled post hold; the by-meaning search now filters in the query with `Scope`, it used to cut drafts after retrieval)
 
 ## 10. Multi-type LLM agents
 
