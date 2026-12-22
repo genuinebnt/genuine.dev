@@ -98,6 +98,52 @@ pub fn reader_text(html: &str) -> String {
     collapsed(&text)
 }
 
+/// The page's running text one paragraph or list item at a time, headings, tables and the fact
+/// pills (`.meta-row`) left out: what a quoted sentence may come from.
+pub fn reader_paragraphs(html: &str) -> Vec<String> {
+    let fragment = Html::parse_fragment(html);
+    let mut paragraphs = vec![String::new()];
+    collect_paragraphs(fragment.root_element(), &mut paragraphs);
+    paragraphs
+        .into_iter()
+        .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|text| !text.is_empty())
+        .collect()
+}
+
+fn collect_paragraphs(element: ElementRef<'_>, paragraphs: &mut Vec<String>) {
+    for child in element.children() {
+        match child.value() {
+            Node::Text(words) => {
+                if let Some(current) = paragraphs.last_mut() {
+                    current.push_str(words);
+                }
+            }
+            Node::Element(_) => {
+                let Some(child) = ElementRef::wrap(child) else {
+                    continue;
+                };
+                let name = child.value().name();
+                if is_not_prose(&child)
+                    || matches!(name, "table" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
+                    || child.value().classes().any(|class| class == "meta-row")
+                {
+                    continue;
+                }
+                let block = is_block(&child);
+                if block {
+                    paragraphs.push(String::new());
+                }
+                collect_paragraphs(child, paragraphs);
+                if block {
+                    paragraphs.push(String::new());
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 fn collect(element: ElementRef<'_>, text: &mut String) {
     for child in element.children() {
         match child.value() {
@@ -168,6 +214,18 @@ fn is_block(element: &ElementRef<'_>) -> bool {
             | "details"
             | "summary"
     )
+}
+
+#[cfg(test)]
+mod paragraph_tests {
+    use super::reader_paragraphs;
+
+    #[test]
+    fn paragraphs_split_at_blocks_and_leave_headings_tables_and_code_out() {
+        let html = "<h2>Title</h2><p>One <em>two</em>.</p><div class=\"cb\"><pre>let x;</pre></div>\
+                    <ul><li>Three</li></ul><table><tr><td>cell</td></tr></table>";
+        assert_eq!(reader_paragraphs(html), ["One two.", "Three"]);
+    }
 }
 
 #[cfg(test)]

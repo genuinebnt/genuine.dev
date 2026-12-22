@@ -71,11 +71,14 @@ export function RestoreDrillPanel({
   overview,
   error,
   starting,
+  imagesCopied,
   onStart,
 }: {
   overview: DrillOverview | null;
   error: string | null;
   starting: boolean;
+  /** Whether the GitHub backup holds the image files too. */
+  imagesCopied: boolean;
   onStart: () => void;
 }) {
   const now = new Date();
@@ -134,7 +137,12 @@ export function RestoreDrillPanel({
       })}
       <div className="callout callout-note">
         <div className="ctitle">images</div>
-        <p>The GitHub backup lists images but does not copy them. Keep the uploads folder in your own backups; the drill fails when a post points at an image that is gone.</p>
+        <p>
+          {imagesCopied
+            ? "The GitHub backup holds the images too, and an import brings back the ones this server lacks."
+            : "The GitHub backup lists images but does not copy them. Turn on the copy above, or keep the uploads folder in your own backups."}{" "}
+          The drill fails when a post points at an image that is gone.
+        </p>
       </div>
     </section>
   );

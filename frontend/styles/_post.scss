@@ -395,13 +395,13 @@ html[data-notes="hover"] .px {
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
-  &.pl-wide { max-width: none; }
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
+// Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
 .pl-h {
-  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line2);
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; padding-inline: 16px 4px; border-bottom: 1px solid var(--line2);
   b { font-size: 14px; font-weight: 700; color: var(--fg); }
-  .lab { margin-left: auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
+  .lab { margin-inline: 0 auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
 }
 .pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); &.solo { grid-template-columns: minmax(0, 1fr); } }
 .pl-stage {
@@ -461,10 +461,6 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
   .pl-keys { padding: 4px 16px 14px 0; }
-}
-@media (max-width: $phone-max), (pointer: coarse) {
-  // The button that opens the drawing larger ends the line, as it does under every other drawing.
-  .pl-h { flex-direction: row-reverse; padding-block: 0; padding-inline-end: 4px; .lab { margin-inline: 0 auto; } }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }
@@ -737,14 +733,34 @@ html.ambient:not([data-contrast="high"]) {
   .flag { display: block; margin-top: 6px; font: 600 10.5px var(--mono); color: var(--warn); }
   .gap { font: 500 11px var(--mono); color: var(--dim); text-align: center; }
 }
-.post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
+// The post's GitHub Discussion (the Post board's comment list): read by anyone, written to after signing in with GitHub.
+.post-comments {
+  margin-top: 48px;
+  // The source stays in the heading on a phone, where other headings drop their side note.
+  .k-sech { margin-bottom: 16px; .c { display: block; } }
+  > .cm-form { margin: 10px 0 16px; textarea { min-height: 76px; } }
+  > .cm-note { display: block; margin-bottom: 14px; }
+}
+.cm-in { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.cm-me {
+  display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mut);
+  b { color: var(--fg); font-weight: 600; }
+  button { margin-inline-start: auto; padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px var(--mono); color: var(--dim); &:hover { color: var(--fg); } }
+}
 .cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
 .cm {
   display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-top: 1px solid var(--line2);
   &:first-child { border-top: 0; }
-  .avi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: var(--on-acc); background: var(--c, var(--dim)); }
+  > p.cm-b { margin: 0; align-self: center; }
 }
-.cm-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; b { color: var(--fg); font-weight: 600; } time { font: 500 11px var(--mono); color: var(--dim); } }
+.cm .avi, .cm-me .avi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: var(--on-acc); background: var(--c, var(--line)); }
+.cm-me .avi { width: 28px; height: 28px; font-size: 10px; }
+.cm-h {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px;
+  b { color: var(--fg); font-weight: 600; }
+  b a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 2px; } }
+  time { font: 500 11px var(--mono); color: var(--dim); }
+}
 .cm-b {
   margin: 6px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--mut); overflow-wrap: anywhere;
   // The server renders a comment's Markdown (M247): paragraphs, inline code and the post's own code block.
@@ -760,40 +776,54 @@ html.ambient:not([data-contrast="high"]) {
 }
 .cm-own { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--acc); }
 .cm .avi.own { background: none; color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
-.cm.held { opacity: 0.55; }
 // A reply sits under its parent, behind a line in the accent (M246).
 .cm-replies { margin-inline-start: 50px; padding-inline-start: 14px; border-inline-start: 2px solid color-mix(in oklab, var(--acc) 55%, transparent); }
 .cm-replies .cm { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding-block: 12px; .avi { width: 28px; height: 28px; font-size: 10px; } }
-.cm-ac { display: flex; gap: 10px; margin-top: 6px; button { padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px var(--mono); color: var(--dim); &.on { color: var(--acc); } &:hover { color: var(--fg); } } }
+// Reactions, upvotes and what this reader may do, on one line under a comment.
+.cm-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.cm-rx {
+  display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 999px;
+  background: none; cursor: pointer; font: 500 11.5px var(--mono); color: var(--mut); text-decoration: none;
+  &.on { border-color: var(--acc); color: var(--acc); background: color-mix(in oklab, var(--acc) 12%, transparent); }
+  &.add { color: var(--dim); }
+  @include lit { border-color: var(--mut); }
+}
+.k-menu.cm-picker {
+  display: flex; gap: 2px; overflow: visible;
+  button { width: 34px; height: 34px; border: 0; border-radius: 7px; background: none; cursor: pointer; font-size: 16px; &:hover, &:focus-visible { background: var(--raise); } }
+}
+.cm-up { margin-inline-start: 4px; font: 500 11.5px var(--mono); color: var(--dim); }
+.cm-ac {
+  display: flex; gap: 10px; margin-inline-start: 6px;
+  :is(a, button) { padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px var(--mono); color: var(--dim); text-decoration: none; &.on { color: var(--acc); } &:hover { color: var(--fg); } }
+}
 .cm-thread + .cm-thread { border-top: 1px solid var(--line2); }
 .cm-thread > .cm:first-child { border-top: 0; }
 .cm-wait { display: grid; gap: 10px; padding: 18px 0; }
 .cm-form {
   display: grid; gap: 10px; margin-top: 14px;
-  input, textarea {
-    width: 100%; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 400 14px var(--sans);
+  textarea {
+    width: 100%; min-height: 60px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 400 14px var(--sans); resize: vertical;
     &:focus { outline: none; border-color: var(--acc); }
   }
-  textarea { min-height: 96px; resize: vertical; }
-  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  .cm-err { font-size: 13px; color: var(--bad); }
   .k-btn { justify-self: start; }
-  &.re { margin-block: 8px 14px; }
 }
+.cm-replies .cm-form { margin-block: 8px 14px; }
 .cm-tabs { justify-self: start; }
-.cm-send { display: flex; gap: 8px; flex-wrap: wrap; }
+.cm-send { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cm-note { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
-// A saved comment that waits for the owner: said in place, never a silent disappearance (M248).
-.cm-waitnote {
-  display: grid; gap: 3px; padding: 10px 12px; border: 1px dashed color-mix(in oklab, var(--warn) 60%, transparent); border-radius: 9px;
-  background: color-mix(in oklab, var(--warn) 8%, transparent);
-  b { font: 600 13px var(--sans); color: var(--fg); }
-  span { font: 400 12.5px/1.4 var(--sans); color: var(--mut); }
-}
+.cm-err { margin: 6px 0 0; font-size: 13px; color: var(--bad); }
 .cm-pv {
   border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--panel); min-height: 96px;
   .h { height: 24px; padding-inline: 12px; display: flex; align-items: center; border-bottom: 1px solid var(--line2); font: 600 10px var(--mono); letter-spacing: 0.08em; color: var(--dim); }
   .cm-b { padding: 10px 12px; margin: 0; }
+}
+.cm-foot { margin-top: 14px; }
+@media (max-width: $phone-max) {
+  .cm-list { padding: 2px 14px; }
+  .cm-replies { margin-inline-start: 10px; padding-inline-start: 12px; }
+  .cm-rx { height: 32px; }
+  .cm-ac { flex-basis: 100%; margin: 4px 0 0; gap: 16px; :is(a, button) { min-height: 32px; display: inline-flex; align-items: center; } }
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────
@@ -838,7 +868,7 @@ html.ambient:not([data-contrast="high"]) {
 .rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
   position: absolute; left: var(--pnl-l, 0px); top: var(--pnl-t, auto); bottom: var(--pnl-b, calc(100% + 12px));
-  width: 286px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
+  width: 296px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
   // One column that may shrink below its widest row; the implicit `auto` column grew to the longest unwrapped line
   // (a switch's caption) and pushed every row past the panel's right edge.
   padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border: 1px solid var(--line);
@@ -846,9 +876,10 @@ html.ambient:not([data-contrast="high"]) {
   box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 .rdl-row, .ls-row {
-  display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; align-items: center;
+  display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
-  .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
+  // Four code themes have to fit the column as equal segments.
+  .k-seg button { padding: 0 2px; height: 28px; font-size: 11.5px; }
   .k-lay { justify-self: start; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
 }
 // Aa > Font (board 33, M345): four face cards, then letter and word spacing as two small three-way switches.
@@ -856,13 +887,14 @@ html.ambient:not([data-contrast="high"]) {
 .rdl-fonts {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
   button {
-    display: grid; gap: 1px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); text-align: start; cursor: pointer;
+    display: grid; align-content: start; gap: 1px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); text-align: start; cursor: pointer;
     b { font-size: 17px; line-height: 1.1; font-weight: 600; color: var(--fg); }
     span { font: 500 9.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
     &.on { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 10%, transparent); }
   }
 }
-.rdl-spacing { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; .k-lab { font: 600 10px var(--mono); letter-spacing: 0.06em; } }
+// The two pairs run out to the font cards' edges, each label close to its own switch.
+.rdl-spacing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; align-items: center; .k-lab { font: 600 10px var(--mono); letter-spacing: 0.06em; } }
 .rdl-pair { display: inline-flex; gap: 6px; align-items: center; }
 .rdl-gl {
   display: inline-flex; border: 1px solid var(--line); border-radius: 8px;
@@ -914,7 +946,8 @@ html.ambient:not([data-contrast="high"]) {
 }
 
 // Reading presets (board 29, M296): the board's `.mx8-chip`, with a dashed one to save the current look.
-.rdl-presets { align-items: flex-start; }
+// The label sits on the first chip's line, however many lines the chips take.
+.rdl-presets { align-items: baseline; }
 .rdl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .rdl-chip, .rdl-chip-in {
   height: 24px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; display: inline-flex; align-items: center; gap: 5px;
@@ -1116,7 +1149,6 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   > :is(.k-lab, .k-sech):first-child { display: none; }
   :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
   :is(.rdl-row, .ls-row) { grid-template-columns: 96px minmax(0, 1fr); .k-seg button { height: 40px; } }
-  .rdl-presets { align-items: center; }
   :is(.rdl-chip, .rdl-chip-in) { height: 36px; padding-inline: 12px; font-size: 12.5px; }
   .rdl-chip button.x { min-inline-size: 28px; justify-content: center; margin-inline-end: -8px; }
   .rdl-font { gap: 8px; padding-block: 8px; }
@@ -1198,13 +1230,3 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .pbar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
-
-// The changelog page (ReaderPlus board): notes under their day.
-.cl-list { padding: 8px 18px; }
-.cl-day { margin-top: 10px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-.cl-row {
-  display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
-  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
-  small { font: 500 11px var(--mono); color: var(--dim); }
-}
-.cl-day + .cl-row { border-top: 0; }

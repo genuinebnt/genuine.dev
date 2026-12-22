@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
+import { getToken } from "../../../lib/auth/session";
+import { rememberedThread, rememberThread } from "../../../lib/agent/currentThread";
+import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { loadEstimate } from "../../../lib/agent/estimate";
@@ -33,6 +36,8 @@ export function useAssistant() {
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** The conversation left open before a reload is still being loaded; a message typed meanwhile waits for it. */
+  const [restoring, setRestoring] = useState(false);
   const [mode, setModeState] = useState<ChatMode>("edit");
   const modeNow = useRef<ChatMode>("edit");
   /** The next message asks for a plan first; it is for one message, so it clears when that is sent. */
@@ -146,6 +151,7 @@ export function useAssistant() {
             planFirst: planned,
             onThread: (id) => {
               threadId.current = id;
+              rememberThread(id);
               setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false });
               setListVersion((n) => n + 1);
             },
@@ -210,6 +216,7 @@ export function useAssistant() {
     if (active.current) return;
     asked.current += 1;
     threadId.current = null;
+    rememberThread(null);
     setThread(null);
     setTurns([]);
   }, []);
@@ -223,6 +230,7 @@ export function useAssistant() {
     if (mine !== asked.current) return;
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
+    rememberThread(detail.id);
     setThread({ id: detail.id, title: detail.title, pinned: detail.pinned });
     const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
       const me = nextId.current++;
@@ -247,6 +255,19 @@ export function useAssistant() {
     });
   }, [follow]);
 
+  // A reload comes back to the conversation that was open, and joins its answer if it is still being written.
+  useEffect(() => {
+    const id = rememberedThread();
+    // A hand-off link names its own conversation.
+    if (!id || !getToken() || threadFromSearch(window.location.search)) return;
+    setRestoring(true);
+    void openThread(id)
+      .catch((error: unknown) => {
+        if (error instanceof AgentRefused && error.status === 404) rememberThread(null);
+      })
+      .finally(() => setRestoring(false));
+  }, [openThread]);
+
   /** The open conversation was renamed, archived or removed elsewhere (the list). */
   const changed = useCallback((id: string, title?: string, gone?: boolean) => {
     if (threadId.current === id) {
@@ -255,6 +276,7 @@ export function useAssistant() {
         abort.current?.abort();
         active.current = null;
         threadId.current = null;
+        rememberThread(null);
         setThread(null);
         setTurns([]);
       } else if (title) setThread((current) => ({ id, title, pinned: current?.pinned ?? false }));
@@ -302,5 +324,5 @@ export function useAssistant() {
   }, [thread?.pinned]);
 
   const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
-  return { turns, busy, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

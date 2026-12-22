@@ -1,0 +1,177 @@
+// The assistant's presence in the editor, from the board "Assistant: motion and presence" (docs/redesign/AgentMotion.dc.html).
+// Violet is the assistant. Every movement changes only `transform` and `opacity`, takes its time from the motion tokens, and
+// its resting style is the end state, so a reader who asked for reduced motion sees where things ended up.
+
+// ── the banner ──
+// Where the banner hangs from: below any notice above the page, taking no room of its own.
+.ed-ws .pr-slot { position: relative; block-size: 0; flex: none; }
+.ed-ws .pr-ban {
+  position: absolute; inset-inline: 0; margin-inline: auto; top: 14px; z-index: 12; inline-size: fit-content; max-inline-size: calc(100% - 24px);
+  display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 5px 8px 5px 14px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--panel); box-shadow: 0 18px 44px -18px var(--shadow); font-size: 13px; color: var(--mut); white-space: nowrap;
+  animation: pr-rise var(--dur) var(--ease) both;
+  .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  b { color: var(--fg); font-weight: 600; }
+  .sp { width: 1px; height: 18px; background: var(--line2); flex: none; }
+  .bt {
+    flex: none; height: 28px; padding: 0 10px; border-radius: 8px; font: 600 12px var(--sans); color: var(--mut);
+    &:hover { background: var(--raise); color: var(--fg); }
+    &.bad { color: var(--bad); }
+    .k-hint { margin-inline-start: 4px; font-size: 10px; }
+  }
+}
+.ed-ws .pr-dot, .ed-ws .pr-tag::before {
+  position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--vio); flex: none;
+}
+.ed-ws .pr-dot {
+  &.run::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--vio); opacity: 0; animation: pr-ping 1.6s var(--ease) infinite; /* motion: loop */ }
+  &.paused { background: var(--warn); }
+  &.done { background: var(--grn); }
+  &.stopped { background: var(--dim); }
+}
+@keyframes pr-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes pr-rise { from { opacity: 0; transform: translateY(8px); } }
+.pr-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// ── the ring: the outline is still, only the halo breathes ──
+.ed-ws .pr-ring {
+  // Stood off the text, which sits at the block's edge.
+  outline: 2px solid var(--vio); outline-offset: 4px;
+  box-shadow: 0 0 0 10px color-mix(in oklab, var(--vio) 14%, transparent) !important;
+  border-radius: 8px;
+  &::after {
+    content: ""; position: absolute; inset: -10px; border: 3px solid color-mix(in oklab, var(--vio) 30%, transparent); border-radius: 12px;
+    opacity: 0; pointer-events: none; animation: pr-halo 1.6s var(--ease) infinite; /* motion: loop */
+    background: none; display: block; width: auto; height: auto; padding: 0;
+  }
+}
+.ed-ws .pr-group { position: absolute; inset-inline: 0; pointer-events: none; }
+// A control is small: the ring hugs it and takes its own corners.
+.ed-ws .pr-ring-el {
+  position: relative; outline-offset: 0;
+  box-shadow: 0 0 0 7px color-mix(in oklab, var(--vio) 16%, transparent) !important;
+  &::after { inset: -6px; }
+}
+@keyframes pr-halo { 0% { opacity: 0.9; transform: scale(0.995); } 100% { opacity: 0; transform: scale(1.025, 1.12); } }
+.ed-ws .pr-tagw { position: relative !important; height: 0; z-index: 3; margin: 0 !important; }
+.ed-ws .pr-tag {
+  position: absolute; inset-inline-end: 8px; top: -2px; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px;
+  background: var(--vio); color: var(--on-acc); font: 600 10.5px/22px var(--mono); white-space: nowrap; pointer-events: none;
+  animation: pr-in var(--dur-fast) var(--ease) both;
+  &::before { content: ""; background: var(--on-acc); }
+}
+@keyframes pr-in { from { opacity: 0; } }
+
+// ── the pointer ──
+.pr-cur {
+  position: fixed; left: 0; top: 0; z-index: 75; pointer-events: none; color: var(--vio); opacity: 0; transition: opacity var(--dur-fast) linear; /* physical: placed from measured screen coordinates */
+  &[data-on] { opacity: 1; }
+  svg { display: block; width: 18px; height: 18px; filter: drop-shadow(0 4px 8px var(--shadow)); }
+  span {
+    position: absolute; left: 18px; top: 14px; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 6px 10px 10px 10px; /* physical: beside the arrow's tail */
+    background: var(--vio); color: var(--on-acc); font: 600 10.5px var(--mono); white-space: nowrap;
+  }
+}
+
+// ── text ──
+.ed-ws .ProseMirror {
+  .pr-w { animation: pr-word var(--dur-fast) linear both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+  // The struck words sit in the line; the new ones follow them.
+  span.ai-del { text-decoration: line-through; }
+  .ai-ins .pr-w { white-space: pre-wrap; }
+}
+@keyframes pr-word { from { opacity: 0; } }
+.ed-ws .pr-acts {
+  margin-block: 2px 8px;
+  .pr-kbd { margin-inline-start: 6px; font: 500 11px var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+  @media (pointer: coarse) { button { min-height: 44px; } .pr-kbd { display: none; } }
+}
+.ed-ws .pr-old { background: var(--bad-bg); text-decoration: line-through; color: var(--mut); }
+.ed-ws .pr-after { margin-block: 4px 8px; line-height: 1.7; }
+.ed-ws .pr-stale {
+  display: grid; gap: 8px; margin-block: 6px 12px; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); font-family: var(--sans);
+  .ph { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .sp { flex: 1; }
+  .tp { color: var(--warn); }
+  p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
+}
+
+// ── blocks ──
+.ed-ws .ProseMirror > .pr-new {
+  border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line2)); border-radius: 12px; padding: 30px 14px 12px; position: relative;
+  background: color-mix(in oklab, var(--vio) 7%, var(--bg));
+  animation: pr-rise var(--dur-slow) var(--ease) both;
+  &::before {
+    content: attr(data-pr-label); position: absolute; top: 9px; inset-inline-start: 14px; width: auto; height: auto; color: var(--vio); background: none;
+    font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none;
+  }
+}
+.ed-ws .pr-gone {
+  position: relative; margin-block: 0 8px; padding: 10px 14px; border: 1px dashed color-mix(in oklab, var(--bad) 45%, var(--line)); border-radius: 12px;
+  color: var(--dim); text-decoration: line-through; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transform-origin: top; opacity: 0; pointer-events: none;
+  animation: pr-shrink var(--dur) var(--ease) both;
+  &.leave { animation: pr-leave var(--dur-slow) var(--ease) both; }
+}
+// The line closes its own gap, so what follows rises with it instead of jumping when the line is taken out.
+@keyframes pr-shrink { from { opacity: 0.8; transform: none; max-height: 48px; } to { opacity: 0; transform: scaleY(0); max-height: 0; margin-block: 0; padding-block: 0; border-width: 0; } }
+@keyframes pr-leave { from { opacity: 1; transform: none; max-height: 48px; } to { opacity: 0; transform: scaleY(0.2); max-height: 0; margin-block: 0; padding-block: 0; border-width: 0; } }
+
+// ── one flash: what was accepted, what an undo put back ──
+.ed-ws .pr-flash {
+  position: relative;
+  &::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 10px; opacity: 0; pointer-events: none; display: block; width: auto; height: auto; padding: 0;
+    animation: pr-flash var(--dur-slow) var(--ease) var(--d, 0ms);
+  }
+  &.undo::after { border: 2px solid var(--warn); background: var(--warn-bg); }
+  &.accept::after { border: 0; background: var(--grn-bg); animation-duration: var(--dur); }
+  // Reduced motion: no flash, a plain outline for the moment it is shown.
+  &.outline { outline: 2px solid var(--vio); outline-offset: 2px; &::after { display: none; } }
+}
+@keyframes pr-flash { 0% { opacity: 0; } 20% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+.ed-ws .pr-named { outline: 2px solid var(--vio); outline-offset: 2px; border-radius: 4px; }
+
+// ── the explorer's rows ──
+.ed-ws .ed-fr {
+  &.pr-made { animation: pr-rise var(--dur-slow) var(--ease) both; }
+  &.pr-made .it, &.pr-renamed .it, &.pr-moved .it { position: relative; box-shadow: inset 2px 0 0 var(--vio); }
+  &.pr-made .it::before, &.pr-renamed .it::before, &.pr-moved .it::before {
+    content: ""; position: absolute; inset: 0; border-radius: 6px; background: var(--vio); opacity: 0; pointer-events: none;
+    animation: pr-row calc(var(--dur-slow) * 2.15) var(--ease);
+  }
+  &.pr-renamed .t { animation: pr-in var(--dur-slow) linear both; }
+}
+@keyframes pr-row { 0% { opacity: 0; } 25% { opacity: 0.34; } 100% { opacity: 0; } }
+
+// ── the two switches under the conversation ──
+.pr-set { display: grid; justify-items: start; gap: 10px; padding-block: 4px; }
+@media (pointer: coarse) { .pr-set .k-switch { min-height: 44px; } .pr-set .pr-pointer { display: none; } }
+
+// ── phone: the banner docks at the bottom, above the bars and the keyboard ──
+@media (max-width: 560px) {
+  .ed-ws .pr-ban {
+    position: fixed; inset-inline: 10px; top: auto; inline-size: auto; max-inline-size: none; z-index: 45; flex-wrap: wrap; gap: 8px; padding: 10px 12px; white-space: normal;
+    bottom: calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 100dvh) + 104px);
+    .tx { flex: 1 1 100%; padding-inline-start: 16px; }
+    .pr-dot { position: absolute; inset-inline-start: 12px; top: 15px; }
+    .sp { display: none; }
+    .bt { flex: 1; height: 44px; border: 1px solid var(--line); font-size: 13px; .k-hint { display: none; } }
+  }
+  .pr-cur { display: none; }
+  // An open sheet and the banner are one surface: the sheet ends above it, so the banner hides none of it.
+  .ed-ws:has(.pr-ban) .ed-msh { padding-bottom: 112px; }
+  // Toasts keep clear of the banner.
+  .ed-ws:has(.pr-ban) .ed-toasts { bottom: calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 100dvh) + 232px); }
+}
+
+// ── reduced motion: no movement, a 2 px outline ──
+@mixin pr-still {
+  .ed-ws .pr-ring { box-shadow: none !important; outline: 2px solid var(--vio); &::after { display: none; } }
+  .ed-ws .pr-dot::after { display: none; }
+  .ed-ws .pr-ban, .ed-ws .pr-w, .ed-ws .ProseMirror > .pr-new, .ed-ws .ed-fr, .ed-ws .ed-fr::before, .ed-ws .ed-fr .t { animation: none !important; }
+  .ed-ws .pr-gone { display: none; }
+  .pr-cur { display: none; }
+}
+html[data-motion="reduce"] { @include pr-still; }
+@media (prefers-reduced-motion: reduce) { html { @include pr-still; } }

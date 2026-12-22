@@ -558,13 +558,13 @@ Everything is time-based (the repo rule, so 60, 120 and 144 Hz agree), uses the 
 |---|---|---|
 | **Free, from the same handlers** | A panel slides, a tab switches, a toast appears, a changed value bumps, exactly as when the owner clicks | The agent calls the same action as a button, so the existing animations run |
 | **Presence banner** | In the editor chrome: "Assistant is editing, step label, Pause, Stop, Undo run"; a pinging dot while it runs. In the reader: "Showing you …" | `.k-ping`, `.k-halo`, a board to be drawn |
-| **Target ring** | Before each action, the target gets an accent ring for about 300 ms and scrolls into view if off screen | `.k-halo` on `--acc`, the browser's smooth scroll |
-| **Ghost cursor** | A small accent pointer glides between targets in about 320 ms (same timing as the Companion dock slide). Setting, default on; off under reduced motion | Web Animations API, `--ease` |
+| **Target ring** | Before each action, the target gets a violet ring for about 300 ms and scrolls into view if off screen (violet, because the accent already means your own selection and focus) | `--vio` halo, the browser's smooth scroll |
+| **Ghost cursor** | A small violet pointer glides between targets in about 320 ms (same timing as the Companion dock slide). Setting, default on; off under reduced motion | Web Animations API, `--ease` |
 | **Text edits** | The Editor board's `.ai-ins` grows as the model streams, `.ai-del` shows struck text; on Accept the marks resolve with a short fade | Existing board classes, streamed arguments |
 | **Block edits** | Insert rises (`.k-rv`); delete collapses its height; move is a FLIP animation so the reorder is legible | `.k-rv`, FLIP |
 | **Explorer and project** | A new file's row appears and flashes in the accent; rename and move animate the row to its place | Same row animations as the user's |
 | **Preferences** | The old and new values show, the changed value bumps; theme changes use the existing cross-fade | `.k-bump`, existing view transition |
-| **Undo run** | Changes flash the reverse way, then settle; a toast confirms | `.k-halo` |
+| **Undo run** | Changes flash the reverse way, newest first; the banner confirms, with a toast only if the banner is out of view | One warm flash per block |
 
 **Pacing.** Agent actions go through one queue with a short dwell per kind (time-based, longer for moves than for a panel
 toggle). If many actions are queued they are batched into one highlight, so the animation never makes the agent slower than the
@@ -581,9 +581,9 @@ is not moved unless the owner asked. Under reduced motion there is no cursor and
 with a limit on dropped frames and on layout work. Animations must not slow the owner's own Accept click, which keeps its
 one-frame target.
 
-**Needs a board first.** None of the presence states exist on a board today. P1 starts by drawing them (banner running, paused,
-stopped; target ring; cursor; the text, block, explorer and preference states; light and dark; 390 px) and gets approval, then
-ports them 1-1 with the parity harness.
+**Board.** The states are drawn in `redesign/AgentMotion.dc.html` and approved (2026-12-22): resuming after you type is manual,
+the pointer is on by default on desktop, marks and the Done banner stay until dismissed, and Undo run does not confirm.
+How it is wired: ADR 2026-12-22-assistant-presence.
 
 ## 12. How the listed features map to this design
 

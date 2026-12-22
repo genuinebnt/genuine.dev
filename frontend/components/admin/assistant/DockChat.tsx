@@ -10,6 +10,7 @@ import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
+import { PresenceSettingsSwitches } from "../../editor/agent/PresenceSettingsSwitches";
 import ContextChips from "./ContextChips";
 import JobsChip from "./JobsChip";
 import Transcript from "./Transcript";
@@ -30,7 +31,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, stop, decide, openThread } = useAssistantThread();
+  const { turns, busy, restoring, stop, decide, openThread } = useAssistantThread();
   const { jobs } = useJobs();
   const request = useDockRequest();
   const [contextOff, setContextOff] = useState(false);
@@ -92,7 +93,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
     refreshJobs();
   };
 
-  const empty = turns.length === 0 && elsewhere.length === 0 && !attached;
+  const empty = !restoring && turns.length === 0 && elsewhere.length === 0 && !attached;
 
   return (
     <div className="ag-dk-main">
@@ -132,6 +133,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
         {elsewhere.map((job) => (
           <ProposalCard key={job.call} call={{ id: job.call, tool: job.tool, args: job.args }} onAllow={() => void answerElsewhere(job.run, job.call, true)} onRefuse={() => void answerElsewhere(job.run, job.call, false)} />
         ))}
+        {/* Watching it work is a thing of the editor. */}
+        {pathname.startsWith("/admin/edit/") && <PresenceSettingsSwitches />}
       </div>
       <div className="ag-cp">
         {!phone && !empty && (

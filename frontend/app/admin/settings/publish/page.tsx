@@ -108,13 +108,12 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
   const [mode, setMode] = useState(saved.mode);
   const [license, setLicense] = useState(saved.license);
   const [autoSync, setAutoSync] = useState(saved.auto_sync);
-  const [discussions, setDiscussions] = useState(saved.discussions);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sync, setSync] = useState<{ busy: boolean; ok: string | null; failed: string | null }>({ busy: false, ok: null, failed: null });
 
-  const draft = { repo: repo.trim(), mode, license, auto_sync: autoSync, discussions };
-  const savedDraft = { repo: saved.repo, mode: saved.mode, license: saved.license, auto_sync: saved.auto_sync, discussions: saved.discussions };
+  const draft = { repo: repo.trim(), mode, license, auto_sync: autoSync };
+  const savedDraft = { repo: saved.repo, mode: saved.mode, license: saved.license, auto_sync: saved.auto_sync };
   const dirty = countChanges(savedDraft, draft) > 0;
 
   async function save(token?: string) {
@@ -153,7 +152,6 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
       setMode(saved.mode);
       setLicense(saved.license);
       setAutoSync(saved.auto_sync);
-      setDiscussions(saved.discussions);
     },
   });
   const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
@@ -181,7 +179,7 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
         label="Token"
         masked={saved.token_hint ? `••••••••••••••••${saved.token_hint}` : null}
         placeholder="github_pat_…"
-        help="Fine-grained token for this repository only: Contents and Discussions, read and write."
+        help="Fine-grained token for this repository only: Contents, read and write."
         onSave={(token) => save(token)}
       />
       <SettingField
@@ -194,9 +192,6 @@ function RepositoryPanel({ saved, onChanged }: { saved: PublishSettingsView; onC
       </SettingField>
       <SettingField id="pub-license" label="License" {...field("license", () => setLicense(saved.license))}>
         <Segmented label="License" value={license} options={LICENSES} onChange={setLicense} color="var(--grn)" />
-      </SettingField>
-      <SettingField id="pub-discussions" label="One GitHub Discussion per post" {...field("discussions", () => setDiscussions(saved.discussions))}>
-        <Switch on={discussions} label="One GitHub Discussion per post" onChange={setDiscussions} />
       </SettingField>
       <SettingField id="pub-auto-sync" label="Sync automatically on every publish" {...field("auto_sync", () => setAutoSync(saved.auto_sync))}>
         <Switch on={autoSync} label="Sync automatically on every publish" onChange={setAutoSync} />

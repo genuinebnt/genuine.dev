@@ -10,8 +10,8 @@ use comrak::{Arena, Options, format_html, parse_document};
 use crate::html::{MarkdownRenderer, parse_code_fence};
 
 /// A comment longer than this is cut before parsing, so a megabyte of nesting cannot be the cost
-/// of a preview request. The API already limits what it stores; this guards the preview.
-const MAX_COMMENT_BYTES: usize = 8_000;
+/// of rendering one. It is GitHub's own limit, so a comment written there is shown whole.
+const MAX_COMMENT_BYTES: usize = 65_536;
 
 impl MarkdownRenderer {
     /// The comment's Markdown as safe HTML; see the module comment for what is left out.

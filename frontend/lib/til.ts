@@ -1,9 +1,8 @@
 import { API, type PostItem, type PostNavItem } from "./api";
 import { deriveTopic } from "./topic";
-import { formatDay } from "./dates";
 
-/** A note, and the post that links to it with `[[slug]]` when it grew into one. */
-export type TilNote = PostItem & { grew_into: PostNavItem | null };
+/** A note with its rendered text, and the post that links to it with `[[slug]]` when it grew into one. */
+export type TilNote = PostItem & { grew_into: PostNavItem | null; body_html: string };
 
 /** Every published TIL, newest first (`GET /api/til`); empty when the API is unreachable. */
 export async function fetchTils(): Promise<TilNote[]> {
@@ -16,16 +15,32 @@ export async function fetchTils(): Promise<TilNote[]> {
   }
 }
 
-/** "30 Oct", the day a note shows under. */
-export function tilDay(date: string | null): string {
-  if (!date) return "";
-  return formatDay(date);
+/** Seven days, `from` to `to` inclusive (`YYYY-MM-DD`), and how many notes are dated in them. */
+export type NoteWeek = { from: string; to: string; count: number };
+
+const DAY_MS = 86_400_000;
+const dayNumber = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`) / DAY_MS;
+const dayText = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+/** The last `weeks` weeks, oldest first, the newest ending on `today`. */
+export function noteWeeks(notes: Pick<PostItem, "date">[], today: string, weeks = 26): NoteWeek[] {
+  const last = dayNumber(today);
+  const counts = new Array<number>(weeks).fill(0);
+  for (const note of notes) {
+    if (!note.date) continue;
+    const age = Math.floor((last - dayNumber(note.date)) / 7);
+    if (age >= 0 && age < weeks) counts[weeks - 1 - age] += 1;
+  }
+  return counts.map((count, index) => {
+    const to = last - (weeks - 1 - index) * 7;
+    return { from: dayText(to - 6), to: dayText(to), count };
+  });
 }
 
-/** The small line under a note's title: what it says in a few words, then its topic. */
-export function tilDetail(note: Pick<PostItem, "summary" | "metadata">, topicName: string | null): string {
-  const topic = deriveTopic(note.metadata) ? topicName : null;
-  return [note.summary, topic].filter(Boolean).join(" · ");
+/** Whether a note's date falls in the week. */
+export function inWeek(date: string | null, week: NoteWeek): boolean {
+  const day = date?.slice(0, 10);
+  return !!day && day >= week.from && day <= week.to;
 }
 
 /** The topics that have at least one note, most notes first, so the chips never offer an empty result. */

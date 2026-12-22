@@ -13,6 +13,7 @@ import { CodeResults } from "./codeResults";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { Presence } from "./presence";
 import { SmartQuotes } from "./smartQuotes";
 import { Typewriter } from "./typewriter";
 import { SlashTrigger, WikilinkTrigger, type TriggerOptions } from "./suggestions";
@@ -58,6 +59,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     TextMarks,
     Bridge,
     CodeResults,
+    Presence,
     Grammar.configure(options.grammar),
     SlashTrigger.configure(options.slash),
     WikilinkTrigger.configure(options.wikilink),

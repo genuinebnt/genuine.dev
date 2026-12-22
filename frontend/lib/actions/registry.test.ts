@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { uiContract } from "./contract";
-import { isAdminPath } from "./app";
 import { ACTIONS, runAgentAction } from "./registry";
 import { registerSurface } from "./surfaces";
 import { AGENT_TIERS } from "./types";
@@ -69,13 +68,11 @@ describe("what the assistant may run", () => {
 });
 
 describe("the addresses the assistant may open", () => {
-  it("allows admin pages and refuses anything that leaves the admin", () => {
-    expect(isAdminPath("/admin")).toBe(true);
-    expect(isAdminPath("/admin/settings/workflows")).toBe(true);
-    expect(isAdminPath("/admin/library?tab=drafts")).toBe(true);
-    for (const bad of ["/", "/blog", "https://evil.example/admin", "//evil.example", "/admin/../login", "/administrator", "/admin\\x", 7, null]) {
-      expect(isAdminPath(bad)).toBe(false);
-    }
+  it("does not move to an admin address no page answers", () => {
+    const { navigate, release } = page();
+    expect(runAgentAction("ui.open_page", { path: "/admin/ideas" }).ok).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    release();
   });
 
   it("does not move for a page outside the admin", () => {

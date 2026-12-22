@@ -176,7 +176,7 @@ A backtrace shows exactly which rules are active.
 Here is `let x = 1 + 2;` from the first token to the finished node. Watch the stack
 grow on the way down and the tree fill in on the way back up.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "program loops over statements. statement peeks at the first token, sees let, and picks let_decl without consuming anything."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Recursive descent step 1">
 <defs><marker id="cprd-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

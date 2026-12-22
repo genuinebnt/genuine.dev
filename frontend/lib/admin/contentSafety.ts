@@ -44,6 +44,12 @@ export interface BackupRun {
   commit_sha: string | null;
   commit_url: string | null;
   error: string | null;
+  /** The image copy that follows the writing; all null when the run did not copy images. */
+  images_total: number | null;
+  images_new: number | null;
+  images_there: number | null;
+  images_done_at: string | null;
+  images_error: string | null;
 }
 
 export interface BackupSettings {
@@ -52,6 +58,10 @@ export interface BackupSettings {
   /** The last characters of the stored token; the token itself never leaves the server. */
   token_hint: string | null;
   schedule: BackupSchedule;
+  copy_images: boolean;
+  /** A backup, or the image copy that follows one, is going on now. */
+  running: boolean;
+  sizes: { images: number; image_bytes: number; writing_bytes: number };
   runs: BackupRun[];
 }
 
@@ -68,13 +78,15 @@ export interface BackupImportReport {
   differing_documents: string[];
   replaced_sample_documents: string[];
   new_collection_rows: number;
+  /** Images the backup holds that this server does not; they arrive after the rest. */
+  new_images: number;
   problems: string[];
 }
 
 export const getBackup = async (): Promise<BackupSettings> => (await authed("/api/admin/backup")).json();
 
 /** A blank or omitted `token` keeps the stored one. */
-export const saveBackup = async (settings: { repo: string; token?: string; schedule: BackupSchedule }): Promise<BackupSettings> =>
+export const saveBackup = async (settings: { repo: string; token?: string; schedule: BackupSchedule; copy_images: boolean }): Promise<BackupSettings> =>
   (await authed("/api/admin/backup", { method: "PUT", body: JSON.stringify(settings) })).json();
 
 export const testBackupConnection = async (): Promise<BackupConnection> =>
@@ -96,9 +108,22 @@ export const resetSettingsSection = async (section: ResettableSection): Promise<
   await authed("/api/admin/settings/reset", { method: "POST", body: JSON.stringify({ section }) });
 };
 
+/** What became of a run's image copy, in one line, and whether it went well (`null` while it is going on). */
+export function imageCopyOutcome(run: BackupRun, running: boolean): { text: string; ok: boolean | null } | null {
+  if (run.images_total === null) return null;
+  const total = run.images_total.toLocaleString("en");
+  const there = (run.images_there ?? 0).toLocaleString("en");
+  if (run.images_error) return { text: `${run.images_error}. ${there} of ${total} are in the repository`, ok: false };
+  if (run.images_done_at === null) {
+    return running ? { text: `Copying, ${there} of ${total} so far`, ok: null } : { text: `Stopped at ${there} of ${total}. The next backup goes on from there`, ok: false };
+  }
+  const fresh = run.images_new ? `${run.images_new.toLocaleString("en")} new ${run.images_new === 1 ? "image" : "images"}` : "no new images";
+  return { text: there === total ? `${fresh}, all ${total} there` : `${fresh}, ${there} of ${total} there. The next backup sends more`, ok: true };
+}
+
 /** Hands the browser the whole-site export (`GET /api/admin/backup/download`) as a file; the route needs the sign-in header, so a plain link cannot fetch it. */
-export async function downloadExport(): Promise<void> {
-  saveFile(await (await authed("/api/admin/backup/download")).blob(), `genuine-dev-export-${new Date().toISOString().slice(0, 10)}.zip`);
+export async function downloadExport(withImages: boolean): Promise<void> {
+  saveFile(await (await authed(`/api/admin/backup/download${withImages ? "?images=true" : ""}`)).blob(), `genuine-dev-export-${new Date().toISOString().slice(0, 10)}.zip`);
 }
 
 export const getSettingsHistory = async (): Promise<SettingsChange[]> =>

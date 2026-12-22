@@ -39,7 +39,7 @@ export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
   writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
   wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
-  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
+  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover", "/glossary", "/guestbook", "/til", "/changelog"] },
 };
 
 export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
@@ -195,6 +195,11 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       return [
         { label: "Graph", href: "/graph" },
         { label: "Discover", href: "/discover" },
+        // A switched-off one of these is hidden by `_features.scss`.
+        { label: "Glossary", href: "/glossary" },
+        { label: word("guestbook"), href: "/guestbook" },
+        { label: word("til"), href: "/til" },
+        { label: "Changelog", href: "/changelog" },
       ];
     case "library":
       return [

@@ -34,12 +34,6 @@ pub async fn run() -> Result<(), BoxError> {
     crate::infra::rerender::spawn_refresh(pool.clone());
 
     let state = AppState::new(pool);
-    crate::infra::scheduler::spawn_scheduled_publish_worker(
-        state.pool.clone(),
-        state.content_repo.clone(),
-        state.notifications.clone(),
-    );
-    crate::api::spawn_pinned_cards_worker(state.pool.clone());
     state.github_publisher.spawn_worker();
     crate::infra::content_backup::spawn_scheduled_worker(
         state.pool.clone(),
@@ -50,10 +44,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.notifications.clone(),
         crate::config::upload_dir(),
     );
-    crate::infra::outbox::spawn_outbox_worker(state.pool.clone(), state.notifications.clone());
-    crate::infra::agent::journal::spawn_compaction(state.pool.clone());
-    crate::infra::trash::spawn_emptying(state.pool.clone());
-    crate::infra::agent::retention::spawn_trimming(state.pool.clone());
+    crate::infra::scheduler::spawn_clock(state.pool.clone(), state.notifications.clone());
     crate::infra::events::spawn(
         state.pool.clone(),
         crate::infra::agent::run_notices::RunNotices::new(
@@ -69,18 +60,6 @@ pub async fn run() -> Result<(), BoxError> {
         state.pool.clone(),
         crate::infra::agent::publish_links::PublishLinks::new(state.pool.clone()),
     );
-    crate::infra::events::spawn_trimming(state.pool.clone());
-    crate::infra::insights::run::spawn(
-        state.pool.clone(),
-        state.content_repo.clone(),
-        state.system_metrics.clone(),
-        state.notifications.clone(),
-    );
-    crate::infra::health::spawn_health_checks(
-        state.pool.clone(),
-        state.link_checker.clone(),
-        state.notifications.clone(),
-    );
 
     // Ensure the uploads dir exists so `ServeDir` and the upload handler agree.
     let upload_dir = crate::config::upload_dir();
@@ -95,7 +74,7 @@ pub async fn run() -> Result<(), BoxError> {
         .await;
     // Runs a stop cut off carry on from their logs (plan §62 B3); the hub refuses nothing yet, so this can start at once.
     tokio::spawn(crate::api::resume_unfinished(state.clone()));
-    crate::api::spawn_workflow_worker(state.clone());
+    crate::api::start_jobs(&state).await;
     let hubs = (
         state.agent_hub.clone(),
         state.guest_hub.0.clone(),

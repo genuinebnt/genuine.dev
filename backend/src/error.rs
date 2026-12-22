@@ -51,6 +51,16 @@ pub enum AppError {
     Validation(String),
 }
 
+impl AppError {
+    /// What went wrong, for a page that already says what it was about: the message without its category in front.
+    pub fn reason(&self) -> String {
+        match self {
+            Self::Validation(message) => message.clone(),
+            other => other.to_string(),
+        }
+    }
+}
+
 /// `domain` has no `sqlx`/IO dependency of its own (see `DomainError`'s own
 /// doc comment) — this is the one place that dependency gets introduced,
 /// at the boundary where `app`/`infra` propagate a domain validation

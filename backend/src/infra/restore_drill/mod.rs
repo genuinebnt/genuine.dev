@@ -18,6 +18,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::infra::content_backup::{self, Schedule};
+use crate::infra::jobs::{JobRow, OwnRun};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 
 use self::assess::{Alert, Evidence, FinishedDrill, assess};
@@ -368,6 +369,28 @@ fn latest_monthly_slot(now: OffsetDateTime) -> OffsetDateTime {
 
 fn is_due(last_scheduled: Option<OffsetDateTime>, now: OffsetDateTime) -> bool {
     last_scheduled.is_none_or(|last| last < latest_monthly_slot(now))
+}
+
+/// The monthly drill among the background jobs: the newest one of either kind, started by hand or not.
+pub async fn as_job(pool: &PgPool, now: OffsetDateTime) -> Result<JobRow, AppError> {
+    let last: Option<OwnRun> = sqlx::query_as(
+        "select coalesce(started_at, requested_at), finished_at, \
+                case when ok = false then coalesce(error, 'a check failed') end \
+         from restore_drills where state = 'done' order by finished_at desc limit 1",
+    )
+    .fetch_optional(pool)
+    .await?;
+    // Any day 32 days after a first is in the following month.
+    let next = latest_monthly_slot(latest_monthly_slot(now) + time::Duration::days(32));
+    Ok(JobRow {
+        next_at: Some(next),
+        ..JobRow::own(
+            "restore_drill",
+            "Prove the backups restore",
+            "monthly",
+            last,
+        )
+    })
 }
 
 /// Checks every ten minutes whether this month's drill is owed. A failed drill counts as the
