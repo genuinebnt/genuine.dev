@@ -26,6 +26,16 @@ export function minutesOf(iso: string): number {
   return at.getHours() * 60 + at.getMinutes();
 }
 
+/** Where a mark at `minutes` is drawn: its own place, or the first or last row when the grid does not reach it. */
+export function drawnMinutes(minutes: number): number {
+  return Math.min(Math.max(minutes, MINUTES_FIRST), LAST_HOUR * 60);
+}
+
+/** The hours a day's agenda lists: the grid's, plus any other that holds something. */
+export function agendaHours(occupied: number[]): number[] {
+  return [...new Set([...hours(), ...occupied])].sort((a, b) => a - b);
+}
+
 /** Pixels from the top of the column; times before the first hour or after the last sit at the edge. */
 export function offsetOf(minutes: number): number {
   const clamped = Math.min(Math.max(minutes, MINUTES_FIRST), (LAST_HOUR + 1) * 60);
@@ -56,8 +66,7 @@ export type SlotBand = { column: number; hour: number; lift: number };
 export function slotBands(slots: PublishingSlot[]): SlotBand[] {
   return slots
     .map(localSlot)
-    .map((local, index) => ({ column: weekColumn(local.weekday % 7), hour: local.hour, lift: slots[index].lift_percent }))
-    .filter((band) => band.hour >= FIRST_HOUR && band.hour <= LAST_HOUR);
+    .map((local, index) => ({ column: weekColumn(local.weekday % 7), hour: local.hour, lift: slots[index].lift_percent }));
 }
 
 /** How much better than usual a post at this time on this day does, when it lands in a best-slot hour. */
@@ -103,7 +112,7 @@ export type GhostSlot = { key: string; minutes: number; headline: string };
 
 /**
  * The engine names a slot by its UTC hour (`2026-12-29T18:00`); the grid is in local time, so the hour is converted
- * before it is matched to a day. Slots outside the shown week or the grid's hours are not drawn.
+ * before it is matched to a day. Slots outside the shown week are left out.
  */
 export function ghostSlots(findings: { subject: { kind: string; id: string }; headline: string }[], dayKeys: string[]): GhostSlot[] {
   const placed: GhostSlot[] = [];
@@ -112,9 +121,18 @@ export function ghostSlots(findings: { subject: { kind: string; id: string }; he
     const at = new Date(`${finding.subject.id}:00Z`);
     if (Number.isNaN(at.getTime())) continue;
     const key = dayKey(at);
-    const hour = at.getHours();
-    if (!dayKeys.includes(key) || hour < FIRST_HOUR || hour > LAST_HOUR) continue;
-    placed.push({ key, minutes: hour * 60 + at.getMinutes(), headline: finding.headline });
+    if (!dayKeys.includes(key)) continue;
+    placed.push({ key, minutes: at.getHours() * 60 + at.getMinutes(), headline: finding.headline });
   }
   return placed;
+}
+
+/**
+ * What a link into the Calendar asks to see (`?at=` a moment, `?view=week`): the week view, on that moment's local day
+ * when one is named. `null` for a plain visit.
+ */
+export function calendarLink(params: URLSearchParams): { day: string | null } | null {
+  const at = new Date(params.get("at") ?? "");
+  if (!Number.isNaN(at.getTime())) return { day: dayKey(at) };
+  return params.get("view") === "week" ? { day: null } : null;
 }

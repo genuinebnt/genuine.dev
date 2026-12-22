@@ -10,7 +10,7 @@ use time::OffsetDateTime;
 use super::pack::{DocFact, InsightInput, detectors};
 use super::shape::shape;
 use super::store::PgInsightStore;
-use super::{assistant, calendar, community, contradictions, graph, operations};
+use super::{assistant, calendar, community, contradictions, graph, operations, owner_clock};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Document, Kind};
 use crate::error::AppError;
@@ -113,6 +113,7 @@ pub async fn gather(
     let now = OffsetDateTime::now_utc();
     let assistant = or_empty("assistant", assistant::gather(pool, now).await);
     draft_cases_for_clusters(pool, &assistant).await;
+    let clock = owner_clock::load(pool).await?;
     Ok(InsightInput {
         documents,
         orphans,
@@ -122,7 +123,7 @@ pub async fn gather(
         ai_cap_usd: f64::from(features.monthly_cap_cents) / 100.0,
         analytics: or_empty(
             "analytics",
-            super::gather_analytics::analytics(pool, now).await,
+            super::gather_analytics::analytics(pool, now, &clock).await,
         ),
         links: or_empty("links", graph::gather(pool).await),
         operations: or_empty("operations", operations::gather(pool, metrics, now).await),
@@ -130,6 +131,7 @@ pub async fn gather(
         assistant,
         calendar: or_empty("calendar", calendar::gather(pool, now).await),
         claims: or_empty("claims", contradictions::gather(pool).await),
+        clock,
     })
 }
 
@@ -160,6 +162,7 @@ pub async fn detect_and_store(
         now,
     );
     store.apply(&plan, now).await?;
+    owner_clock::record_written(store.pool(), &input.clock).await?;
     Ok(Outcome {
         found: found.len(),
         inserted: plan.insert.len(),
