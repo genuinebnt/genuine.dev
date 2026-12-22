@@ -414,21 +414,22 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             </div>
             <div className="lb-bar-row">
             <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
-            <span style={{ flex: 1 }} />
-            <RefreshButton onRefresh={load} />
-            <Select
-              className="lb-sort"
-              ariaLabel="Sort by"
-              value={sort}
-              onChange={(key) => setSort(key as SortKey)}
-              options={(Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ value: key, label: SORT_LABELS[key] }))}
-            />
-            <div className="k-seg">
-              {(["list", "board"] as View[]).map((v) => (
-                <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>
-                  {v === "list" ? "List" : "Board"}
-                </button>
-              ))}
+            <div className="lb-bar-end">
+              <RefreshButton onRefresh={load} />
+              <Select
+                className="lb-sort"
+                ariaLabel="Sort by"
+                value={sort}
+                onChange={(key) => setSort(key as SortKey)}
+                options={(Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ value: key, label: SORT_LABELS[key] }))}
+              />
+              <div className="k-seg">
+                {(["list", "board"] as View[]).map((v) => (
+                  <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>
+                    {v === "list" ? "List" : "Board"}
+                  </button>
+                ))}
+              </div>
             </div>
             </div>
           </div>
