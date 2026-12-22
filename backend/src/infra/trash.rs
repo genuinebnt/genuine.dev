@@ -27,6 +27,7 @@ pub const WITH_A_DOCUMENT: &[(&str, &str)] = &[
     ("document_working_copies", "document_id = $1"),
     ("reactions", "document_id = $1"),
     ("comments", "document_id = $1"),
+    ("comment_threads", "document_id = $1"),
     ("review_links", "document_id = $1"),
     (
         "review_comments",

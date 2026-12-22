@@ -974,13 +974,18 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/publish/settings", "sets the GitHub token"),
     (
         "GET",
-        "/admin/library/discussions/token",
-        "carries the Discussions token, even masked",
+        "/admin/discussions/app",
+        "carries the GitHub App's secrets, even masked",
     ),
     (
         "PUT",
-        "/admin/library/discussions/token",
-        "sets the Discussions token",
+        "/admin/discussions/app",
+        "sets the GitHub App's secrets",
+    ),
+    (
+        "POST",
+        "/admin/discussions/check",
+        "the owner's own test of the GitHub App",
     ),
     (
         "POST",

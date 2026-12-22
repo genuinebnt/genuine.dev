@@ -44,6 +44,7 @@ async fn full_post(pool: &PgPool, slug: &str) -> Uuid {
         "insert into comments (id, document_id, name, body, parent_id)
          select gen_random_uuid(), $1, 'Ana', 'So they are', id from comments where document_id = $1",
         "insert into reactions (document_id, kind, reactor) values ($1, 'like', 'r1')",
+        "insert into comment_threads (document_id, repo, node_id, url) values ($1, 'me/comments', 'D_1', 'https://github.com/me/comments/discussions/1')",
         "insert into review_links (id, token, document_id, can_comment, expires_at)
          values (gen_random_uuid(), 'secret', $1, true, now() + interval '7 days')",
         "insert into document_links (from_document_id, to_slug, label) values ($1, 'other', 'Other')",
