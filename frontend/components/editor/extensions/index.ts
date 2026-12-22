@@ -18,6 +18,7 @@ import { TableLines } from "./tableLines";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { PastedLink } from "./pastedLink";
 import { Presence } from "./presence";
 import { SmartQuotes } from "./smartQuotes";
 import { Typewriter } from "./typewriter";
@@ -79,6 +80,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     Grammar.configure(options.grammar),
     SlashTrigger.configure(options.slash),
     WikilinkTrigger.configure(options.wikilink),
+    PastedLink,
     MarkdownPaste.configure(options.paste),
     ImageUpload.configure(options.images),
   ];

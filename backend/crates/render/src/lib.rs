@@ -16,6 +16,7 @@ mod explore;
 pub mod fallback;
 mod highlight;
 mod html;
+mod linked;
 pub mod lint;
 mod memory;
 mod page;

@@ -641,6 +641,9 @@
   &:focus { color: var(--fg); }
   &::placeholder { color: var(--dim); }
 }
+// An address waiting for its page to say what it is called.
+.ed-ws .ed-asking { animation: ed-asking var(--dur-pulse) ease-in-out infinite; }
+@keyframes ed-asking { 50% { opacity: 0.45; } }
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 // A table's handles (EditorParts board, "Table · handles"): one on the edge over the column, one beside the row, and a strip at each end that adds one more.
 .ed-ws .ed-tbl { position: absolute; z-index: 4; pointer-events: none; button { pointer-events: auto; } }
@@ -666,7 +669,8 @@
     &:last-child { inset-block: 0; inset-inline-start: calc(100% + 4px); inline-size: 18px; block-size: auto; }
   }
 }
-.ed-tbl-sheet { display: grid; gap: 1px;
+// A menu's rows in a phone's sheet.
+.ed-sheet-rows { display: grid; gap: 1px;
   .k-seg { margin-block-end: 6px; button { block-size: 44px; font-size: 13px; } }
   > button { min-block-size: 48px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: 500 15.5px var(--sans); color: var(--fg); text-align: start; &:active { background: var(--raise); } &.bad { color: var(--bad); } }
 }
@@ -726,7 +730,8 @@
   .ed-slash .ed-foot button.all::before { content: "Show "; }
 }
 .ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; grid-auto-rows: max-content; gap: 1px;
-  > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
+  > [role="listbox"] { display: grid; gap: 1px; }
+  > button, > [role="listbox"] > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
     @media (pointer: coarse) { min-height: 44px; }
     &:hover, &.on, &:focus-visible { background: var(--raise); color: var(--fg); }
     kbd { margin-inline-start: auto; }

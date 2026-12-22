@@ -24,6 +24,33 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
+/** Pastes text into the editor, as a real clipboard would. */
+const paste = (p, text) =>
+  p.locator(".ed-ws .ProseMirror").evaluate((dom, pasted) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", pasted);
+    dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+const LINKED_BLOCKS = `:::compare
+:::side "Before"
+\`\`\`rust highlight="1"
+let page = self.pages.get(&id).expect("the page is resident").write();
+\`\`\`
+:::
+:::side "After"
+Readers share the page, **writers** still wait.
+:::
+:::
+
+:::link-card "https://www.postgresql.org/docs/current/btree.html" "PostgreSQL: B-Tree Indexes, their structure and their implementation"
+How Postgres lays out B-tree pages, splits them and removes duplicates.
+:::
+
+:::video "https://www.youtube.com/watch?v=dQw4w9WgXcQ" "B-tree splits, drawn by hand, one page at a time"
+A channel
+:::
+`;
+
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
 
@@ -240,6 +267,35 @@ export const SCREENS = [
       await p.locator(".fa-in button.go").click();
       await p.locator(".fa-ticks").waitFor();
       await p.locator(".fa-ticks .k-check").first().click();
+    },
+  }),
+  // Two sides, a link card and a video, with the choices a pasted address gets under them.
+  admin("editor-pasted-link", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, LINKED_BLOCKS);
+      await p.locator(".ed-ws .video").waitFor();
+      await p.keyboard.press("Enter");
+      await paste(p, "https://www.postgresql.org/docs/current/btree.html");
+      await p.getByRole("listbox", { name: "Paste as" }).waitFor();
+    },
+  }),
+  // An image with the caption field a selected one shows. It is a low one: over a tall block the bar follows the scroll on purpose.
+  admin("editor-image-caption", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "# A page\n\n![A page split](/icons/icon-192.png)\n\nAfter it.");
+      await p.locator(".nv-img img").click();
+      await p.locator(".nv-cap").waitFor();
+    },
+  }),
+  admin("editor-table-menu", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "| Page | Keys before | Keys after |\n|---|---:|---:|\n| Left | 367 | 184 |\n| Right | 0 | 184 |");
+      await p.locator(".ed-ws .ProseMirror td").first().click();
+      await p.locator(".ed-tblh.col").click();
+      await p.getByRole("menu").waitFor();
     },
   }),
 ];

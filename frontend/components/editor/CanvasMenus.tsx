@@ -35,7 +35,7 @@ export function Marked({ text, mark }: { text: string; mark: [number, number] | 
 }
 
 /** Arrow keys, Enter and Tab for a menu that lives over the editor; the editor keeps focus. */
-function useMenuKeys(
+export function useMenuKeys(
   keys: TriggerStorage | undefined,
   count: number,
   choose: (index: number) => void,
@@ -74,7 +74,7 @@ function useMenuKeys(
  * Tells a screen reader about a menu that leaves focus in the editor: while it is open the editor names the
  * list it controls and the option the arrow keys are on.
  */
-function useActiveDescendant(editor: Editor | null, listId: string, activeId: string | null) {
+export function useActiveDescendant(editor: Editor | null, listId: string, activeId: string | null) {
   useEffect(() => {
     const dom = editor?.view.dom;
     if (!dom || !activeId) return;
@@ -103,7 +103,7 @@ function triggerRange(session: EditorSession, range: Range): Range {
 }
 
 /** Where `pos` is on screen right now, so a menu typed there stays with it as the page scrolls. */
-function caretRect(editor: Editor, pos: number): DOMRect {
+export function caretRect(editor: Editor, pos: number): DOMRect {
   const box = editor.view.coordsAtPos(Math.min(pos, editor.state.doc.content.size));
   return new DOMRect(box.left, box.top, 0, box.bottom - box.top);
 }

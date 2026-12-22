@@ -718,6 +718,92 @@
       "whenToUse": "Alternatives of the same thing (per language, per approach) or a concept split into facets."
     },
     {
+      "a11y": "The title says where the link goes.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "address",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": true
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::link-card \"https://www.postgresql.org/docs/current/btree.html\" \"PostgreSQL: B-Tree Indexes\"\nHow Postgres lays out B-tree pages, splits them and removes duplicates.\n:::",
+      "fallback": "link",
+      "menu": {
+        "code": "LNK",
+        "group": "Media",
+        "hint": "a link with its title and a line about it",
+        "icon": "↗",
+        "keywords": "bookmark link card url preview",
+        "label": "Link card",
+        "picker": null,
+        "title": "Link card",
+        "tone": null
+      },
+      "name": "link-card",
+      "since": 35,
+      "summary": "One link as a card: its title, a line about it and its site.",
+      "syntax": "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there, or empty.",
+      "whenToUse": "A source or tool worth stopping for, on a line of its own. A link inside a sentence stays a link."
+    },
+    {
+      "a11y": "The title names the play button.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "address",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": true
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::video \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\" \"What the video shows\"\nWho made it\n:::",
+      "fallback": "link",
+      "menu": {
+        "code": "VID",
+        "group": "Media",
+        "hint": "a YouTube video, loaded when played",
+        "icon": "▶",
+        "keywords": "youtube embed video talk",
+        "label": "Video",
+        "picker": null,
+        "title": "Video",
+        "tone": null
+      },
+      "name": "video",
+      "since": 35,
+      "summary": "A YouTube video, loaded only when the reader presses play.",
+      "syntax": "`:::video \"https://www.youtube.com/watch?v=…\" \"Title\"`. Body is who made it, or empty. Only YouTube plays in the page.",
+      "whenToUse": "A talk or demonstration the post builds on."
+    },
+    {
       "a11y": "Every side needs a label that says what it is.",
       "aiActions": [
         "improve_inside",

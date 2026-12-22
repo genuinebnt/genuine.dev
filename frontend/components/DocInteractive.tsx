@@ -11,6 +11,7 @@ import { attachCodeToggles } from "../lib/codeToggles";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
+import { attachVideos } from "../lib/videoBlocks";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
@@ -310,7 +311,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.addEventListener("keydown", handleDirectiveKeydown);
 
   const detachCodeToggles = attachCodeToggles(root);
-  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow].map((attach) => attach(root));
+  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);

@@ -118,6 +118,18 @@
       "content": true
     },
     {
+      "name": "link-card",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "video",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "compare",
       "aliases": [],
       "children": [

@@ -179,6 +179,7 @@ fn convert(block: &Block) -> String {
             .join("\n"),
         Fallback::Table => block.body.trim().to_owned(),
         Fallback::Headings => headings(block),
+        Fallback::Link => crate::linked::to_markdown(block),
         Fallback::Body => inner(&block.body),
         Fallback::Drop => String::new(),
     }

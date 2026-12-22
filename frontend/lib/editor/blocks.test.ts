@@ -23,8 +23,8 @@ describe("INSERT_ITEMS", () => {
     expect(item[0].insert.kind).toBe("trace");
   });
 
-  it("keeps the board's Media order: image, equation, code block, then the pickers", () => {
-    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Code block", "Recorded run", "Code project"]);
+  it("keeps the board's Media order: image, what is written straight in, code block, then the pickers", () => {
+    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Link card", "Video", "Code block", "Recorded run", "Code project"]);
   });
 
   it("never offers a page-only directive", () => {

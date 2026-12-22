@@ -18,6 +18,10 @@ describe("contentPolicy", () => {
     expect(directive(contentPolicy("/writing/a", "abc", live), "frame-ancestors")).toBe("frame-ancestors 'none'");
   });
 
+  it("frames nothing but the site itself and the video player", () => {
+    expect(directive(contentPolicy("/", "abc", live), "frame-src")).toBe("frame-src 'self' https://www.youtube-nocookie.com");
+  });
+
   it("connects to the site alone when live, and to the API's own port in development", () => {
     expect(directive(contentPolicy("/", "abc", live), "connect-src")).toBe("connect-src 'self' wss://blog.example");
     const local = { dev: true, site: "http://localhost:3107", api: "http://localhost:3001" };

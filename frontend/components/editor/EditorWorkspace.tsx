@@ -25,6 +25,7 @@ import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
+import { PasteAsMenu } from "./PasteAsMenu";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { TraceDialog } from "./TraceDialog";
 import { SavedElsewhere } from "./SavedElsewhere";
@@ -518,6 +519,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
 
       {visual && !preview && <SlashMenu session={session} />}
       {visual && !preview && <WikilinkMenu session={session} />}
+      {visual && !preview && session.editor && <PasteAsMenu session={session} editor={session.editor} />}
       {overlay?.kind === "link" && <LinkPopover session={session} anchor={overlay.anchor} onClose={close} />}
       {overlay?.kind === "insert" && <InsertMenu anchor={overlay.anchor} onInsert={(item) => void runAction("editor.insertItem", { item: item.id })} onDescribe={describeBlock} onClose={close} />}
       {overlay?.kind === "new" && <NewDocumentMenu session={session} anchor={overlay.anchor} onClose={close} onFromNotes={() => setOverlay({ kind: "fromNotes" })} />}

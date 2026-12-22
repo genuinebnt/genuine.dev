@@ -167,7 +167,7 @@ const CODE_ITEM: InsertItem = {
 
 /**
  * Every item the Insert and slash menus offer: the registry's directives, plus the two blocks that are not directives. The
- * board's Media column reads Image, Equation, Code block, then the blocks that open a picker.
+ * board's Media column reads Image, what is written straight in, Code block, then the blocks that open a picker.
  */
 export const INSERT_ITEMS: InsertItem[] = [
   ...DIRECTIVE_ITEMS.filter((item) => item.group !== "Media"),

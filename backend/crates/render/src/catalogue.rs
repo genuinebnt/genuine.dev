@@ -8,6 +8,7 @@
 
 use crate::directive::Block;
 use crate::html::{self, DocumentFence, MarkdownRenderer};
+use crate::linked;
 use crate::types::Diagnostic;
 
 mod ai_actions;
@@ -184,6 +185,8 @@ pub enum Fallback {
     Layout,
     /// The sliders' starting values and what follows from them, as words.
     Values,
+    /// The title as a link, then what is said about it.
+    Link,
     /// A heading or bold name per child, then its text.
     Headings,
     /// What the drawing shows in words, then one bullet per arrow.
@@ -832,6 +835,86 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, problems| html::render_tabs(block, problems),
+    },
+    DirectiveSpec {
+        name: "link-card",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "One link as a card: its title, a line about it and its site.",
+        when_to_use: "A source or tool worth stopping for, on a line of its own. A link inside a sentence stays a link.",
+        syntax: "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there, or empty.",
+        children: &[],
+        since: 35,
+        fallback: Fallback::Link,
+        args: &[
+            ArgSpec {
+                name: "address",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+        ],
+        a11y: "The title says where the link goes.",
+        animates: false,
+        example: ":::link-card \"https://www.postgresql.org/docs/current/btree.html\" \"PostgreSQL: B-Tree Indexes\"\nHow Postgres lays out B-tree pages, splits them and removes duplicates.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Link card",
+            code: "LNK",
+            label: "Link card",
+            hint: "a link with its title and a line about it",
+            keywords: "bookmark link card url preview",
+            icon: "↗",
+            tone: None,
+            group: MenuGroup::Media,
+            picker: None,
+        }),
+        render: |_, block, _, problems| linked::render_link_card(block, problems),
+    },
+    DirectiveSpec {
+        name: "video",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A YouTube video, loaded only when the reader presses play.",
+        when_to_use: "A talk or demonstration the post builds on.",
+        syntax: "`:::video \"https://www.youtube.com/watch?v=…\" \"Title\"`. Body is who made it, or empty. Only YouTube plays in the page.",
+        children: &[],
+        since: 35,
+        fallback: Fallback::Link,
+        args: &[
+            ArgSpec {
+                name: "address",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+            ArgSpec {
+                name: "title",
+                kind: ArgKind::Quoted,
+                required: true,
+            },
+        ],
+        a11y: "The title names the play button.",
+        animates: false,
+        example: ":::video \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\" \"What the video shows\"\nWho made it\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Video",
+            code: "VID",
+            label: "Video",
+            hint: "a YouTube video, loaded when played",
+            keywords: "youtube embed video talk",
+            icon: "▶",
+            tone: None,
+            group: MenuGroup::Media,
+            picker: None,
+        }),
+        render: |_, block, _, problems| linked::render_video(block, problems),
     },
     DirectiveSpec {
         name: "compare",

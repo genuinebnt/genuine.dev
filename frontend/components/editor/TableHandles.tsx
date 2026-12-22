@@ -176,7 +176,7 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
       </div>
       {phone ? (
         <Sheet open={open !== null} onClose={() => setOpen(null)} title={name}>
-          <div className="ed-tbl-sheet" role="menu" aria-label={name}>
+          <div className="ed-sheet-rows" role="menu" aria-label={name}>
             {menu}
           </div>
         </Sheet>
