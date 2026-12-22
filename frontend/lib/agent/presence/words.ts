@@ -96,6 +96,8 @@ export function doingWords(call: { tool: string; args?: unknown }): string | nul
     case "docs.get":
     case "docs.rendered":
       return "Reading your draft";
+    case "docs.append_text":
+      return "Writing in your draft";
     case "docs.replace_text":
       return "Changing your draft";
     case "ui.snapshot":
