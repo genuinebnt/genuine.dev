@@ -76,7 +76,10 @@ fn typical_run() -> Vec<Event> {
         },
     };
     vec![
-        Event::Start { now_ms: 0 },
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
         Event::ModelFinished {
             now_ms: 10,
             usage: Usage::default(),

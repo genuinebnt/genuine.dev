@@ -33,7 +33,8 @@ use super::ai::load;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
-use crate::infra::agent::assistant::{self, Audience};
+use crate::infra::agent::assistant::{self, Audience, Opening};
+use crate::infra::agent::findings::TookIn;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_stats;
@@ -623,10 +624,17 @@ pub(crate) async fn tick(state: &AppState) -> JobOutcome {
     })
 }
 
+/// What a run last said.
+struct Said {
+    text: String,
+    /// Whether it may repeat text people outside wrote.
+    outside_text: bool,
+}
+
 /// How a run came out of its steps.
 enum Run {
     /// Every step is done. `result` is what the last step said, for a routine that follows this one.
-    Finished { note: String, result: String },
+    Finished { note: String, result: Said },
     /// It is asleep in a `wait` step (or was stopped meanwhile): the slot is not finished.
     Parked,
 }
@@ -649,9 +657,15 @@ async fn execute(state: AppState, start: Start) {
             .and_then(|event| event.get("depth"))
             .and_then(Value::as_u64)
             .unwrap_or(0);
-        if let Err(error) =
-            workflows::make_chained_slots(&state.pool, &start.stored, start.slot, depth, &result)
-                .await
+        if let Err(error) = workflows::make_chained_slots(
+            &state.pool,
+            &start.stored,
+            start.slot,
+            depth,
+            &result.text,
+            result.outside_text,
+        )
+        .await
         {
             tracing::warn!(%error, "the routines that follow a finished routine could not be started");
         }
@@ -678,6 +692,8 @@ async fn tell_disabled(state: &AppState, stored: &Stored, reason: &str) {
 struct Ran {
     answer: String,
     cost_micros: u64,
+    /// Whether the run held text people outside wrote, which its answer may repeat.
+    outside_text: bool,
 }
 
 /// Why a step failed, and whether a second try may mend it.
@@ -734,18 +750,23 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
         }
     }
     let owner = owner_id(pool).await?;
-    let (mut progress, thread, mut spent, mut waiting) = match &start.resume {
+    let (mut progress, thread, mut spent, mut waiting, mut outside_text) = match &start.resume {
         Some(resume) => (
             resume.progress.clone(),
             resume.thread,
             resume.spent,
             resume.waiting,
+            resume.outside_text,
         ),
         None => {
             let thread = threads::create(pool, &format!("Workflow: {}", workflow.name))
                 .await
                 .map_err(|error| error.to_string())?;
-            (Progress::default(), thread, 0, false)
+            let outside_text = start
+                .event
+                .as_ref()
+                .is_some_and(workflows::event_holds_outside_text);
+            (Progress::default(), thread, 0, false, outside_text)
         }
     };
     let context = Context {
@@ -781,6 +802,7 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
                 thread,
                 spent,
                 waiting,
+                outside_text,
             };
             workflows::sleep(pool, start.slot, wake_at, &resume)
                 .await
@@ -801,7 +823,15 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
         let step = atom.step;
         let item = atom.item.clone();
         let attempted = run_atom(
-            state, start, thread, owner, &context, &progress, &atom, spent,
+            state,
+            start,
+            thread,
+            owner,
+            &context,
+            &progress,
+            &atom,
+            spent,
+            outside_text,
         )
         .await;
         let (outcome, cost, answer, detail) = match attempted {
@@ -811,6 +841,7 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
                     .await
                     .map_err(|e| e.to_string())?;
                 waiting |= ran.answer.is_empty();
+                outside_text |= ran.outside_text;
                 let kept = ran.answer.clone();
                 (
                     Outcome::Answered(ran.answer),
@@ -871,7 +902,10 @@ async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
         } else {
             String::new()
         },
-        result: progress.previous,
+        result: Said {
+            text: progress.previous,
+            outside_text,
+        },
     })
 }
 
@@ -913,6 +947,7 @@ async fn run_atom(
     progress: &Progress,
     atom: &agent_workflow::Atom<'_>,
     spent: u64,
+    outside_text: bool,
 ) -> Result<Done, Failure> {
     let pool = &state.pool;
     let item = atom.item.as_deref();
@@ -930,7 +965,11 @@ async fn run_atom(
                     .into());
             }
             let prompt = context.fill(prompt, &progress.previous, item);
-            run_agent(state, start, thread, owner, agent.as_deref(), &prompt, cap)
+            let prompt = Prompt {
+                text: &prompt,
+                outside_text,
+            };
+            run_agent(state, start, thread, owner, agent.as_deref(), prompt, cap)
                 .await
                 .map(Done::Answer)
         }
@@ -1118,13 +1157,21 @@ pub async fn dry_run(
     Ok(Json(rehearse(&pool, &workflow).await?))
 }
 
+/// What an agent step is asked: the routine's own words, filled in with what set it off and what the last step said.
+#[derive(Clone, Copy)]
+struct Prompt<'a> {
+    text: &'a str,
+    /// Whether what was filled in may be text people outside wrote.
+    outside_text: bool,
+}
+
 async fn run_agent(
     state: &AppState,
     start: &Start,
     thread: Uuid,
     owner: Uuid,
     agent: Option<&str>,
-    prompt: &str,
+    prompt: Prompt<'_>,
     cost_cap: Option<u64>,
 ) -> Result<Ran, Failure> {
     let pool = &state.pool;
@@ -1162,7 +1209,7 @@ async fn run_agent(
     run_index::register(pool, run.0, run_index::Audience::Admin, Some(owner), agent)
         .await
         .map_err(|error| error.to_string())?;
-    threads::begin_turn(pool, thread, run.0, prompt)
+    threads::begin_turn(pool, thread, run.0, prompt.text)
         .await
         .map_err(|error| error.to_string())?;
     workflows::attach(pool, start.slot, thread, run.0)
@@ -1174,7 +1221,15 @@ async fn run_agent(
             assistant.class,
             assistant.runtime.clone(),
             run,
-            assistant.opening(Some(Provenance::Owner), None, None, &[], prompt),
+            assistant.opening(Opening {
+                asker: Some(if prompt.outside_text {
+                    Provenance::Outside
+                } else {
+                    Provenance::Owner
+                }),
+                prompt: prompt.text,
+                ..Opening::default()
+            }),
             assistant.config.clone(),
             |fault| tracing::error!(error = %fault, "a workflow run could not be driven"),
         );
@@ -1202,9 +1257,15 @@ async fn run_agent(
             run_index::finish(pool, run.0, "interrupted", None)
                 .await
                 .map_err(|error| error.to_string())?;
-            threads::end_turn(pool, run.0, "", threads::Ending::Stopped, &[])
-                .await
-                .map_err(|error| error.to_string())?;
+            threads::end_turn(
+                pool,
+                run.0,
+                "",
+                threads::Ending::Stopped,
+                &TookIn::default(),
+            )
+            .await
+            .map_err(|error| error.to_string())?;
             return Err(failure);
         }
     };
@@ -1222,6 +1283,8 @@ async fn run_agent(
                     cost_micros: run_stats::cost_so_far(pool, run.0)
                         .await
                         .map_err(|error| error.to_string())?,
+                    // It says nothing yet, and it goes on under its own mark.
+                    outside_text: prompt.outside_text,
                 });
             }
             // A routine reports what stopped it and runs again on its next day; it does not hold on for budget.
@@ -1239,6 +1302,7 @@ async fn run_agent(
                     RunState::Done => Ok(Ran {
                         answer,
                         cost_micros,
+                        outside_text: finished.outside_text,
                     }),
                     RunState::Cancelled => Err("the run was stopped".to_owned().into()),
                     other => Err(format!("the run ended without an answer ({other:?})").into()),

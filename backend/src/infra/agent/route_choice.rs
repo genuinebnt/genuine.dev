@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sqlx::PgPool;
 
-use crate::domain::ModelTier;
+use crate::domain::{AiSettings, ExtraModel, ModelTier};
 
 /// Where the model choices are kept in `site_settings`: a map from agent name to route name.
 pub const KEY: &str = "ai_agent_routes";
@@ -128,6 +128,23 @@ pub fn effective(
         }
     }
     (primary, fallback)
+}
+
+/// The model `agent` runs on as the owner has it set up: the extra model they chose for it, else the main one.
+pub fn model_of(
+    agent: &str,
+    choices: &Choices,
+    main: &AiSettings,
+    extras: &[ExtraModel],
+) -> AiSettings {
+    match choices.models.get(agent).map(String::as_str) {
+        Some("fast") => main.clone().fast_route(),
+        Some(route) => extras
+            .iter()
+            .find(|extra| extra.route == route)
+            .map_or_else(|| main.clone(), crate::infra::ai::extra_as_settings),
+        None => main.clone(),
+    }
 }
 
 /// The route one size up from `route`: `fast` then `balanced` then `deep`, an extra model counting as its own size. None when

@@ -234,7 +234,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 | Copy-code buttons | ✅ | `DocInteractive.tsx` (`navigator.clipboard.writeText`) |
 | Callouts / asides / timeline | ✅ | Directives + TipTap insert bar |
 | **Mermaid** diagrams | ✅ | `:::mermaid` directive → client-rendered via the `mermaid` package |
-| **KaTeX** math | ✅ | `:::math` directive → `.math-block[data-math]`, client-rendered via `katex` |
+| **KaTeX** math | ✅ | `:::math` directive → `.math-block[data-math]`, `$…$` in a sentence → `[data-math-style]`; client-rendered via `katex` |
 | Footnotes as Tufte sidenotes | ✅ | comrak `footnotes` extension + `.sidenote`/`.sn-toggle` CSS |
 | Code filename + line highlight | ✅ | syntect classed-span pipeline sets `.code-line`/`.ln`/filename metadata (see ADR-020) |
 | Real terminal output (`​```ansi`/`​```terminal`) | ✅ | Real SGR parsing (`ansi-to-html`), colors resolve through theme tokens — see 2026-07-20 changelog entry |

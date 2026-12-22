@@ -44,10 +44,11 @@ export function useSplit(deps: {
   editor: Editor | null;
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
+  holdsForeignWords: () => boolean;
   notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
-  const { editor, renderer, fields, notify, aiFailed } = deps;
+  const { editor, renderer, fields, holdsForeignWords, notify, aiFailed } = deps;
   const [state, setState] = useState<SplitState>({ phase: "idle" });
   const latest = useRef(0);
 
@@ -104,12 +105,13 @@ export function useSplit(deps: {
         name: state.seriesName.trim() || defaultSeriesName(title),
         description: "",
         parts: state.parts.map((part, index) => ({ title: part.title.trim() || fallbackTitle(part, title, index), recap: part.recap, body: part.markdown })),
+        outside: holdsForeignWords(),
       });
       setState({ phase: "made", seriesName: made.series.name, count: state.parts.length, journal: made.journal, undone: false });
     } catch (error) {
       change(() => ({ saving: false, error: aiErrorMessage(error) }));
     }
-  }, [editor, renderer, fields, state, change]);
+  }, [editor, renderer, fields, holdsForeignWords, state, change]);
 
   const undo = useCallback(async () => {
     if (state.phase !== "made" || !state.journal || state.undone) return;

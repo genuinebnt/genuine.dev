@@ -40,17 +40,30 @@ impl DirectiveSpec {
     /// Whether the body is something other than sentences (a drawing, a table, numbers, source text), so a check on
     /// wording has nothing to read in it. A code project holds files.
     pub fn body_is_data(&self) -> bool {
-        self.name == "codebase"
-            || matches!(
-                self.fallback,
-                Fallback::Figure
-                    | Fallback::Steps
-                    | Fallback::Fence(_)
-                    | Fallback::Table
-                    | Fallback::Numbers
-                    | Fallback::Layout
-                    | Fallback::Values
-            )
+        if self.name == "codebase" {
+            return true;
+        }
+        // No catch-all, so a new kind of block has to say which it is.
+        match self.fallback {
+            Fallback::Figure
+            | Fallback::Steps
+            | Fallback::Fence(_)
+            | Fallback::Table
+            | Fallback::Numbers
+            | Fallback::Layout
+            | Fallback::Values
+            | Fallback::Arrows => true,
+            Fallback::Callout
+            | Fallback::Aside
+            | Fallback::Quote
+            | Fallback::Details
+            | Fallback::Label
+            | Fallback::List
+            | Fallback::Headings
+            | Fallback::Link
+            | Fallback::Body
+            | Fallback::Drop => false,
+        }
     }
 }
 
@@ -410,7 +423,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         scope: Scope::Content,
         summary: "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
         when_to_use: "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture.",
-        syntax: "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
+        syntax: "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. `@step queue, queue -> worker: A worker takes the next job.` is one step a reader can play through, up to 12: what it lights, then a sentence. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
         children: &[],
         since: 32,
         fallback: Fallback::Arrows,
@@ -844,7 +857,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A source or tool worth stopping for, on a line of its own. A link inside a sentence stays a link.",
         syntax: "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there, or empty.",
         children: &[],
-        since: 35,
+        since: 36,
         fallback: Fallback::Link,
         args: &[
             ArgSpec {
@@ -884,7 +897,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A talk or demonstration the post builds on.",
         syntax: "`:::video \"https://www.youtube.com/watch?v=…\" \"Title\"`. Body is who made it, or empty. Only YouTube plays in the page.",
         children: &[],
-        since: 35,
+        since: 36,
         fallback: Fallback::Link,
         args: &[
             ArgSpec {
@@ -924,7 +937,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Code before and after a change, or two ways of doing one thing, where the reader looks from one to the other. Keep code lines short: each side is half a column.",
         syntax: "`:::compare` containing two `:::side \"Label\"` children. A side's body is Markdown; one code fence on its own takes the label as its name. Mark changed lines with `highlight=\"1\"` on the fence.",
         children: &["side"],
-        since: 34,
+        since: 36,
         fallback: Fallback::Headings,
         args: &[],
         a11y: "Every side needs a label that says what it is.",

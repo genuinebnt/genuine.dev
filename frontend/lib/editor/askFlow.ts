@@ -1,4 +1,5 @@
 import { parseJsonObject, askUntilRight, type Ask } from "./repairLoop";
+import type { Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import type { FlowEdit, FlowEdited, FlowSpec, FlowTone, Renderer } from "./renderWasm";
 
@@ -23,15 +24,6 @@ export function flowParts(spec: FlowSpec, edges: string[]): FlowPart[] {
 
 const labels = (spec: FlowSpec) => (id: string) => spec.nodes.find((node) => node.id === id)?.label ?? id;
 
-export type FlowSuggestion = {
-  /** What is asked, and what the button says. */
-  ask: string;
-  /** What in the drawing led to it. */
-  why: string | null;
-  /** The part it is about, which is picked when it is tapped. */
-  part: string;
-};
-
 const QUEUE = /queue|buffer|channel|topic|inbox|backlog|stream/i;
 const STORE = /\b(db|database|postgres\w*|mysql|sqlite|redis|cache|store|storage|disk|bucket|s3)\b/i;
 const WORKER = /worker|consumer|processor|runner|handler|job\b/i;
@@ -43,18 +35,20 @@ const LIMIT = /\d|max|limit|bounded|unbounded/i;
  * What is worth asking about a drawing, read from the drawing itself: no model call. With `picked` only that part is looked at, and the
  * questions say "it"; without, the ones across the drawing name their box.
  */
-export function flowSuggestions(spec: FlowSpec, parts: FlowPart[], picked: string | null): FlowSuggestion[] {
+export function flowSuggestions(spec: FlowSpec, parts: FlowPart[], picked: string | null): Suggestion[] {
   const found = parts.flatMap((part) => (picked !== null && part.id !== picked ? [] : part.kind === "box" ? aboutBox(spec, part, picked !== null) : aboutArrow(part, picked !== null)));
-  return found.slice(0, picked === null ? 2 : 3);
+  if (picked !== null) return found.slice(0, 3);
+  const tellable = spec.steps.length === 0 && spec.edges.length >= 2;
+  return [...found.slice(0, 2), ...(tellable ? [{ ask: "Play it step by step", why: "Steps that follow your text, with a Play button for readers", part: null }] : [])];
 }
 
-function aboutBox(spec: FlowSpec, part: Extract<FlowPart, { kind: "box" }>, picked: boolean): FlowSuggestion[] {
+function aboutBox(spec: FlowSpec, part: Extract<FlowPart, { kind: "box" }>, picked: boolean): Suggestion[] {
   const { box, name, id } = part;
   const out = spec.edges.filter((edge) => edge.from === box);
   const into = spec.edges.filter((edge) => edge.to === box);
   const label = labels(spec);
   const it = picked ? "it" : `“${name}”`;
-  const found: FlowSuggestion[] = [];
+  const found: Suggestion[] = [];
   const add = (ask: string, why: string | null) => found.push({ ask, why, part: id });
 
   if (out.length + into.length === 0) add(`How does ${it} connect to the rest?`, "No arrow touches it");
@@ -69,7 +63,7 @@ function aboutBox(spec: FlowSpec, part: Extract<FlowPart, { kind: "box" }>, pick
   return found;
 }
 
-function aboutArrow(part: Extract<FlowPart, { kind: "arrow" }>, picked: boolean): FlowSuggestion[] {
+function aboutArrow(part: Extract<FlowPart, { kind: "arrow" }>, picked: boolean): Suggestion[] {
   if (!picked) return [];
   const unnamed = part.name.includes(" → ");
   return [
@@ -104,6 +98,8 @@ export function describeEdit(edit: FlowEdit, before: FlowSpec, after: FlowSpec):
       return "Describe the change for a reader who cannot see it";
     case "direction":
       return edit.direction === "down" ? "Lay it out from top to bottom" : "Lay it out from left to right";
+    case "steps":
+      return edit.steps.length === 0 ? "Take its steps away" : edit.steps.length === 1 ? "Tell it in one step" : `Tell it in ${edit.steps.length} steps, with a Play button`;
   }
 }
 
@@ -151,8 +147,10 @@ A change is one of:
 {"do":"disconnect","from":"api","to":"queue"}
 {"do":"relabel","from":"api","to":"queue","label":"push"}
 {"do":"direction","direction":"down"}
+{"do":"steps","steps":[{"parts":["api","api -> queue"],"text":"The API pushes a job and answers at once."}]}
 {"do":"about","text":"One or two sentences that describe the drawing after the changes, for a reader who cannot see it"}
-Rules: at most five changes, and one "about" with them. Use the ids in the recipe; a new id is lower case with hyphens. Labels have at most 32 characters. Tones are acc, fnc, vio, grn, warn, bad and dim; "bad" is for failure. Dashed arrows are for what happens only sometimes. Use names and numbers from the text around the drawing where it has them, and never state a number it does not give. Do not change what was not asked about.`;
+Rules: at most five changes, and one "about" with them. Use the ids in the recipe; a new id is lower case with hyphens. Labels have at most 32 characters. Tones are acc, fnc, vio, grn, warn, bad and dim; "bad" is for failure. Dashed arrows are for what happens only sometimes. Use names and numbers from the text around the drawing where it has them, and never state a number it does not give. Do not change what was not asked about.
+Steps let a reader play the drawing, so only send them when asked to tell or play it: three to eight, in the order and the words of the text around the drawing. Each names the boxes and arrows it lights and says one sentence of at most 160 characters. They replace the ones there are.`;
 
 /** What the author pointed at, for the model. */
 function pointedAt(part: FlowPart | null): string {

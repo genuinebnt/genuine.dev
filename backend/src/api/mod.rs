@@ -14,12 +14,14 @@ pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
+mod agent_files;
 mod agent_guest;
 mod agent_specs;
 mod ai;
 mod analytics;
 mod analytics_live;
 pub mod auth;
+mod books;
 mod calendar_feed;
 mod changes;
 mod claims;
@@ -190,6 +192,7 @@ fn api_routes() -> Router<AppState> {
         .route("/changes/{id}/diff", get(changes::diff))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
+        .route("/posts/{slug}/epub", get(books::article))
         .route("/posts/{slug}/github", get(publish::post_links))
         .route("/posts/{slug}/markdown", get(content::get_post_markdown))
         .route("/til", get(content::list_til))
@@ -202,7 +205,7 @@ fn api_routes() -> Router<AppState> {
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
         .route("/series/{slug}", get(series::get))
-        .route("/series/{slug}/epub", get(series::epub))
+        .route("/series/{slug}/epub", get(books::series))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
@@ -283,7 +286,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/embedding-settings",
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
-        .route("/admin/ai/compose", post(ai::compose))
+        .route(
+            "/admin/ai/compose",
+            post(ai::compose).layer(DefaultBodyLimit::max(ai::COMPOSE_BODY_LIMIT)),
+        )
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
@@ -688,6 +694,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_proposals::routes())
         .merge(mcp::routes())
         .merge(agent_eval_cases::routes())
+        .merge(agent_files::routes())
         .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
         .merge(drafting::routes())

@@ -14,6 +14,17 @@ describe("describeCall", () => {
     expect(described.allow).toBe("Change the draft");
   });
 
+  it("shows what would leave the site when a call waits because the run read someone else's words", () => {
+    const search = describeCall({ id: "c7", tool: "web.research", args: { question: "Is MySecretDraft out yet?" } });
+    expect(search).toMatchObject({ title: "Search the web for this", allow: "Search" });
+    expect(search.detail).toContain("Is MySecretDraft out yet?");
+    expect(search.detail).toContain("text you did not write");
+  });
+
+  it("never asks for a yes to a name alone: a call it has no words for shows its arguments", () => {
+    expect(describeCall({ id: "c8", tool: "notes.archive", args: { id: 7, reason: "old" } }).detail).toBe("notes.archive\nid: 7\nreason: old");
+  });
+
   it("shows the whole text an append would write, so nothing is allowed unseen", () => {
     const described = describeCall({ id: "c6", tool: "docs.append_text", args: { slug: "wal", markdown: "## The log\n\nIt is written first.\n" } });
     expect(described).toMatchObject({ title: "Write into “wal”", detail: "## The log\n\nIt is written first.", allow: "Add the text", refuse: "Leave it" });
@@ -167,6 +178,12 @@ describe("describeCall for media", () => {
     const removal = describeCall({ id: "c1", tool: "media.delete", args: { url: "/uploads/a-1000x500.png" } } as Parameters<typeof describeCall>[0]);
     expect(removal).toMatchObject({ title: "Delete a file from the library", allow: "Remove the file" });
     expect(removal.detail).toContain("File: /uploads/a-1000x500.png");
+  });
+
+  it("says that an attached picture stops being private", () => {
+    const adding = describeCall({ id: "c1", tool: "media.add_attached", args: { file: "f1", name: "Whiteboard.jpg" } } as Parameters<typeof describeCall>[0]);
+    expect(adding).toMatchObject({ allow: "Add the picture", refuse: "Keep it private" });
+    expect(adding.detail).toContain("Picture: Whiteboard.jpg\nIt can then stand in a post, and anyone with its address can open it.");
   });
 });
 

@@ -11,7 +11,7 @@ import { placeCard } from "../../lib/placement";
 const OPEN_DELAY_MS = 280;
 const CLOSE_DELAY_MS = 160;
 /** Prose only: code, links, headings and the reader's own marks are left as they are. */
-const SKIP = "a, code, pre, button, script, style, h1, h2, h3, h4, h5, h6, .hl, .gl-term, svg, math";
+const SKIP = "a, code, pre, button, script, style, h1, h2, h3, h4, h5, h6, .hl, .gl-term, .dw, svg, math";
 
 /** Wraps the first appearance of each term in `root` in a `.gl-term` span; returns how to undo it. */
 function markTerms(root: HTMLElement, terms: GlossaryTerm[]): () => void {

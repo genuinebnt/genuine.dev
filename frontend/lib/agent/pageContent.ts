@@ -4,7 +4,11 @@
  * page is read from what is on screen. Pages are never scraped beyond that, and the owner can remove the "Looking at" chip to send
  * none of it.
  */
-export type PageContent = { text: string };
+export type PageContent = {
+  text: string;
+  /** Whether some of it may be words the owner did not write, such as a reader's comment or an imported draft. */
+  outside: boolean;
+};
 
 const providers: { id: symbol; read: () => PageContent }[] = [];
 
@@ -24,9 +28,10 @@ export function visibleText(root: Element | null): string {
   return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/** What the page says about itself now: its own account when it gave one, else what its main area shows. */
-export function readPageContent(): string {
-  const own = providers.at(-1)?.read().text;
-  if (own !== undefined) return own;
-  return typeof document === "undefined" ? "" : visibleText(document.querySelector("main"));
+/**
+ * What the page says about itself now: its own account when it gave one, else what its main area shows. That can be anyone's
+ * words (a comment, a referrer, a guestbook note), so it counts as outside.
+ */
+export function readPageContent(): PageContent {
+  return providers.at(-1)?.read() ?? { text: typeof document === "undefined" ? "" : visibleText(document.querySelector("main")), outside: true };
 }

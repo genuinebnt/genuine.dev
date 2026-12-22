@@ -558,19 +558,21 @@
 .ed-ws .ed-barlane { position: absolute; inset-inline: 0; z-index: 8; display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
 .ed-ws .ed-bar {
   position: relative; &.holds { position: sticky; top: 8px; }
-  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; max-width: 100%; padding: 5px;
+  display: flex; justify-content: flex-end; align-items: center; gap: 4px; max-width: 100%; padding: 5px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
   font-size: 13px; line-height: 1; pointer-events: auto; animation: nt-in var(--dur) var(--ease) both;
   .lab { padding: 0 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  // Always one row: where the page is narrow the name is what gives way, never a button.
+  .lab { min-width: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; }
   .tones { display: flex; gap: 2px; }
-  .k-btn { white-space: nowrap; }
+  .k-btn { flex: none; white-space: nowrap; }
   .k-btn.ask { color: var(--vio); }
   .k-btn.del { color: var(--bad); gap: 6px; svg { width: 14px; height: 14px; } }
   i.vr { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
-  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } }
+  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } .tones { flex: 0 1000 auto; min-width: 178px; } .tone { flex: 0 1 40px; min-width: 28px; } .k-btn.del span { display: none; } }
   // A phone gives the name a line of its own, so the actions keep their size and share one row; Delete is its icon at the far end.
   @media (max-width: 560px) {
-    width: 100%; justify-content: flex-start; gap: 0;
+    width: 100%; flex-wrap: wrap; justify-content: flex-start; gap: 0;
     .lab { flex: 1; padding-block: 8px; }
     .lab:has(+ :not(.tones)) { flex-basis: 100%; }
     .k-btn { padding-inline: 8px; }
@@ -626,6 +628,7 @@
 .ed-ws .nv-dir {
   position: relative; margin: 22px 0;
   .nv-render { pointer-events: none; &.live { pointer-events: auto; } > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
+  .nv-withheld { padding: 2px 6px; border: 1px dashed var(--line); border-radius: 6px; color: var(--dim); font: 500 12px var(--mono); }
   .nv-render.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--dim); font: 500 12px var(--mono); }
   textarea {
     display: block; width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
@@ -644,6 +647,18 @@
 // An address waiting for its page to say what it is called.
 .ed-ws .ed-asking { animation: ed-asking var(--dur-pulse) ease-in-out infinite; }
 @keyframes ed-asking { 50% { opacity: 0.45; } }
+// Opens the block's code in a window: in a code block's header, and in the corner of a source box.
+.ed-ws .nv-expand {
+  position: relative; inline-size: 26px; block-size: 26px; flex: none; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 4px; background: none; color: var(--mut); transition: color var(--dur-fast), border-color var(--dur-fast);
+  svg { inline-size: 14px; block-size: 14px; }
+  &:hover { color: var(--fg); border-color: var(--line); }
+  @media (pointer: coarse) { inline-size: 44px; block-size: 44px; }
+}
+.ed-ws .nv-src {
+  position: relative; margin-block-start: 10px;
+  textarea { padding-inline-end: 48px; }
+  .nv-expand { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; border-radius: 8px; background: var(--panel); }
+}
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 // A table's handles (EditorParts board, "Table · handles"): one on the edge over the column, one beside the row, and a strip at each end that adds one more.
 .ed-ws .ed-tbl { position: absolute; z-index: 4; pointer-events: none; button { pointer-events: auto; } }
@@ -1117,6 +1132,8 @@
   .cp-h { gap: 10px; }
   .cpe-acts { flex: none; display: flex; align-items: center; gap: 6px; margin-inline-start: 2px; }
   .cp-grp .k-btn { block-size: 28px; }
+}
+.ed-ws :is(.nv-codebase .cpe, .ed-cw) {
   textarea.cpe-ta {
     display: block; flex: 1; min-inline-size: 0; min-block-size: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; border: 0; border-radius: 0;
     background: none; outline: 0; resize: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4; caret-color: var(--acc);
@@ -1131,13 +1148,13 @@
   flex: none; padding: 3px 9px; border: 1px solid var(--line); border-radius: 7px; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
   &.run { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line)); max-inline-size: 40%; overflow: hidden; text-overflow: ellipsis; }
 }
-.ed-ws .nv-codebase .cpe-code {
+.ed-ws :is(.nv-codebase, .ed-cw) .cpe-code {
   position: relative; flex: 1; min-block-size: 0; display: flex; font: 400 var(--code-size) / var(--code-lh) var(--mono-code);
   &:has(.cpe-ta:focus-visible)::after { content: ""; position: absolute; inset: 0; border: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); pointer-events: none; }
   // The touch rule keeps every text area at 16px so iOS does not zoom; the highlighted layer and the gutter behind it must match or the lines double.
   @media (pointer: coarse) { --code-size: 16px; }
 }
-.ed-ws .nv-codebase .cpe-gutter {
+.ed-ws :is(.nv-codebase, .ed-cw) .cpe-gutter {
   flex: none; inline-size: 46px; margin: 0; padding-block: 2px 14px; padding-inline-end: 16px; overflow: hidden; text-align: end; user-select: none;
   font: inherit; color: var(--dim); opacity: 0.9;
 }
@@ -1351,7 +1368,7 @@
 @media (max-width: 640px) { .ed-dialog .cpe-tpl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 // The code area draws the renderer's highlighted lines behind a transparent text area, so what is typed is what readers see.
-.ed-ws .nv-codebase .cpe {
+.ed-ws :is(.nv-codebase .cpe, .ed-cw) {
   .cpe-stack { position: relative; flex: 1; min-inline-size: 0; min-block-size: 0; display: flex; }
   .cpe-hl {
     position: absolute; inset: 0; margin: 0; padding-block: 2px 14px; padding-inline: 0 20px; overflow: hidden; pointer-events: none; font: inherit; color: var(--fg); white-space: pre; tab-size: 4;
@@ -1466,14 +1483,14 @@
 @media (prefers-reduced-motion: reduce) { .ed-dialog .cpe-imp-meter .bar u { transition: none; } }
 
 // The bubble over a selection in the code area: add a step on the lines, or light them.
-.ed-ws .nv-codebase .cpe .cpe-bub {
+.ed-ws :is(.nv-codebase .cpe, .ed-cw) .cpe-bub {
   position: absolute; z-index: 3; inset-inline-start: 56px; display: flex; align-items: center; block-size: 34px; padding-inline: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow);
   button { block-size: 26px; padding-inline: 9px; border-radius: 8px; white-space: nowrap; font: 600 12px var(--sans); color: var(--fg); &:hover { background: var(--raise); } &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; } }
   i { inline-size: 1px; block-size: 16px; background: var(--line); }
   button.ai { color: var(--vio); }
 }
 // "Fix this error" under the bubble: the pasted error, one line.
-.ed-ws .nv-codebase .cpe .cpe-err {
+.ed-ws :is(.nv-codebase .cpe, .ed-cw) .cpe-err {
   position: absolute; z-index: 3; inset-inline-start: 56px; inline-size: min(440px, calc(100% - 72px)); display: flex; align-items: center; gap: 8px; block-size: 36px; padding-inline: 10px;
   border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line)); border-radius: 12px; background: var(--panel); box-shadow: 0 24px 60px -20px var(--shadow);
   input { flex: 1; min-inline-size: 0; border: 0; background: none; outline: 0; font: 400 12.5px var(--mono); color: var(--fg); }
@@ -1483,7 +1500,7 @@
 .ed-ws .mdsrc .md-tip { position: absolute; z-index: 4; inset-inline-start: 56px; }
 .ed-ws .mdsrc .md-assist-slot { position: absolute; z-index: 4; inset-inline: 56px 16px; max-inline-size: 680px; .md-assist { margin: 0; } }
 // The assistant's proposal for the selected lines: a diff card under the file, with Accept (board "Editor · select anything, states and places").
-.ed-ws .nv-codebase .cpe .cpe-assist,
+.ed-ws :is(.nv-codebase .cpe, .ed-cw) .cpe-assist,
 .ed-ws .mdsrc-wrap .md-assist {
   flex: none; display: grid; gap: 8px; margin: 8px 12px; padding: 10px 12px; max-block-size: 50%; overflow: hidden;
   border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); box-shadow: 0 24px 60px -20px var(--shadow);

@@ -243,7 +243,7 @@
       "name": "flow",
       "since": 32,
       "summary": "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
-      "syntax": "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
+      "syntax": "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. `@step queue, queue -> worker: A worker takes the next job.` is one step a reader can play through, up to 12: what it lights, then a sentence. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
       "whenToUse": "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture."
     },
     {
@@ -755,7 +755,7 @@
         "tone": null
       },
       "name": "link-card",
-      "since": 35,
+      "since": 36,
       "summary": "One link as a card: its title, a line about it and its site.",
       "syntax": "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there, or empty.",
       "whenToUse": "A source or tool worth stopping for, on a line of its own. A link inside a sentence stays a link."
@@ -798,7 +798,7 @@
         "tone": null
       },
       "name": "video",
-      "since": 35,
+      "since": 36,
       "summary": "A YouTube video, loaded only when the reader presses play.",
       "syntax": "`:::video \"https://www.youtube.com/watch?v=…\" \"Title\"`. Body is who made it, or empty. Only YouTube plays in the page.",
       "whenToUse": "A talk or demonstration the post builds on."
@@ -834,7 +834,7 @@
         "tone": null
       },
       "name": "compare",
-      "since": 34,
+      "since": 36,
       "summary": "Two versions of the same thing, side by side.",
       "syntax": "`:::compare` containing two `:::side \"Label\"` children. A side's body is Markdown; one code fence on its own takes the label as its name. Mark changed lines with `highlight=\"1\"` on the fence.",
       "whenToUse": "Code before and after a change, or two ways of doing one thing, where the reader looks from one to the other. Keep code lines short: each side is half a column."

@@ -14,6 +14,8 @@ export type OpenDraft = {
   tags: string;
   seriesName: string;
   seriesPart: string;
+  /** Whether it was imported and not published since, so its words may be someone else's. */
+  outside: () => boolean;
   /** Read when a message is sent, so it is the draft as it is then. */
   markdown: () => string;
 };
@@ -78,6 +80,7 @@ export function editorContext(draft: OpenDraft, place: () => EditorPlace | null)
       label: `Draft · ${draft.title.trim() || "Untitled"}`,
       tip: `The whole draft and its title, tags and summary go with each message. Past ${CONTEXT_BUDGET_CHARS / 1000}k characters its start, headings and end go.`,
       text: () => draftText(draft, place()),
+      outside: draft.outside,
     },
   ];
   const now = place();
@@ -87,6 +90,7 @@ export function editorContext(draft: OpenDraft, place: () => EditorPlace | null)
       id: `selection:${now.from}-${now.to}`,
       label: selectionLabel(now.blockNumber, now.selected),
       tip: "The words selected in the draft",
+      outside: draft.outside,
       text: () => `The words selected in the draft (block ${now.blockNumber} of ${now.blockCount}):\n"""\n${words}\n"""`,
     });
   }

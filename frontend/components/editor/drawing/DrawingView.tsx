@@ -1,8 +1,14 @@
 "use client";
 
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
-import { useCallback, useMemo } from "react";
-import { flowParts } from "../../../lib/editor/askFlow";
+import type { Node as ProseNode } from "@tiptap/pm/model";
+import { useCallback, useMemo, useState } from "react";
+import type { AskedPart } from "../../../lib/editor/askBlock";
+import { flowParts, flowSuggestions } from "../../../lib/editor/askFlow";
+import { askNoun, askPrompt, isAskedByLine, lineSuggestions, type Suggestion } from "../../../lib/editor/askKinds";
+import type { LinePart } from "../../../lib/editor/askLines";
+import { isFlowchart } from "../../../lib/editor/drawingRecipe";
+import { drawingDrift } from "../../../lib/editor/drawingDrift";
 import { describeBlock } from "../../../lib/editor/blocks";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawingAskAt } from "../extensions/drawingAsk";
@@ -11,11 +17,12 @@ import { Rendered } from "../Rendered";
 import { SourceBox } from "../SourceBox";
 import { DrawingAskBox } from "./DrawingAskBox";
 import { FlowFigure } from "./FlowFigure";
+import { LinesFigure } from "./LinesFigure";
 import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
 
 /**
- * A `:::flow`, or a `:::diagram` stored as a picture: shown as the site draws it, with its ask box under it. Tapping a box or an arrow
- * asks about that part, and a proposal is drawn in place until it is kept or thrown away.
+ * A visual block shown as the site draws it, with its ask box under it: a `:::flow`, a `:::diagram` stored as a picture, or one written as
+ * lines (a chart, a struct, sliders, Mermaid…). Tapping a part asks about it, and a proposal is drawn in place until it is kept or thrown away.
  */
 export function DrawingView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const drawing: DrawingSource = useMemo(() => ({ name: String(node.attrs.name ?? ""), source: String(node.attrs.source ?? "") }), [node.attrs.name, node.attrs.source]);
@@ -25,20 +32,32 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
       const pos = getPos();
       const asking = drawingAskAt(e.state);
       const open = asking !== null && asking.pos === pos;
-      return { sourceOpen: openSourceAt(e.state) === pos, open, part: open ? asking.part : null };
+      const around = pos === undefined ? "" : runningTextAround(e.state.doc, pos);
+      return { around, sourceOpen: openSourceAt(e.state) === pos, open, part: open ? asking.part : null };
     },
   });
   const ask = useDrawingAsk({ editor, getPos, drawing, write: updateAttributes });
   const { phase, preview } = ask;
   const proposed = preview && !(phase.name === "ready" && phase.before) ? preview : null;
-  const shown = proposed?.edited.block ?? drawing.source;
+  const shown = proposed?.block ?? drawing.source;
+  const noun = askNoun(drawing.name);
+  const byLine = isAskedByLine(drawing.name);
 
   const flow = useMemo(() => {
     if (drawing.name !== "flow") return null;
     const read = loadedRenderer().editFlow(shown);
     return "ok" in read ? { spec: read.ok.spec, parts: flowParts(read.ok.spec, read.ok.drawn.wide.edges) } : null;
   }, [drawing.name, shown]);
-  const part = flow?.parts.find((candidate) => candidate.id === state.part) ?? null;
+  // The parts of a block written as lines are known once it is drawn; `null` when it cannot be.
+  const [drawn, setDrawn] = useState<LinePart[] | null>(NOTHING);
+  const parts: readonly AskedPart[] = flow?.parts ?? drawn ?? NOTHING;
+  const part = parts.find((candidate) => candidate.id === state.part) ?? null;
+  const suggestions = useMemo((): Suggestion[] => {
+    if (flow) return flowSuggestions(flow.spec, flow.parts, state.part);
+    return byLine ? lineSuggestions(drawing.name, drawing.source, state.around, part && "line" in part ? part : null) : NOTHING;
+  }, [flow, byLine, drawing, state.around, state.part, part]);
+
+  const drift = useMemo(() => (flow ? drawingDrift(flow.spec, state.around) : null), [flow, state.around]);
 
   const pick = useCallback(
     (id: string | null) => {
@@ -61,7 +80,7 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
     act();
     pick(null);
   };
-  const fresh = proposed?.fresh ?? NOTHING;
+  const fresh = proposed?.fresh ?? NOTHING_NEW;
 
   return (
     <NodeViewWrapper className="nv-dir nv-drawing">
@@ -78,15 +97,37 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
             </div>
           ) : flow ? (
             <FlowFigure markdown={shown} parts={flow.parts} picked={state.part} fresh={fresh} onPick={tap} />
+          ) : byLine ? (
+            <LinesFigure directive={drawing.name} markdown={shown} picked={state.part} fresh={fresh} onDrawn={setDrawn} onPick={tap} />
           ) : (
             <Rendered markdown={drawing.source} />
           )}
         </div>
+        {drift && phase.name === "idle" && (
+          <div className="fa-drift" role="status">
+            <p>
+              The text says {drift.text}. The drawing still says {drift.drawing}.
+            </p>
+            <button
+              type="button"
+              className="k-btn"
+              onClick={() => {
+                ask.apply(drift.edits, `The drawing now says ${drift.text} too.`);
+                pick(null);
+              }}
+            >
+              Update the drawing
+            </button>
+          </div>
+        )}
         {(state.open || phase.name !== "idle") && (
           <DrawingAskBox
-            ask={{ ...ask, keep: settle(ask.keep), useNew: settle(ask.useNew), discard: settle(ask.discard), stop: settle(ask.stop) }}
-            flow={flow?.spec ?? null}
-            parts={flow?.parts ?? NOTHING}
+            ask={{ ...ask, preview: drawn ? preview : null, keep: settle(ask.keep), useNew: settle(ask.useNew), discard: settle(ask.discard), stop: settle(ask.stop) }}
+            noun={noun}
+            prompt={byLine ? askPrompt(drawing.name) : flow ? "Tap a box, or ask" : "Ask, or say what to change"}
+            suggestions={suggestions}
+            recipe={recipeOffer(drawing)}
+            parts={parts}
             part={part}
             source={drawing.source}
             onPick={pick}
@@ -107,6 +148,8 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
               editor.commands.closeSource();
               editor.view.focus();
             }}
+            editor={editor}
+            getPos={getPos}
           />
         )}
       </div>
@@ -115,3 +158,41 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
 }
 
 const NOTHING: never[] = [];
+const NOTHING_NEW: ReadonlySet<never> = new Set();
+
+/** What is offered for a drawing that could be stored as its boxes and arrows, and is not. */
+function recipeOffer({ name, source }: DrawingSource) {
+  if (name === "diagram")
+    return {
+      label: "Make each box tappable",
+      why: "Writes down its boxes and arrows, and shows both versions",
+      explain: "To change single boxes, a drawing needs its list of boxes and arrows. This one had none, so I wrote it down and drew it again.",
+    };
+  if (name === "mermaid" && isFlowchart(source))
+    return {
+      label: "Turn it into a drawing I can animate",
+      why: "Same boxes and arrows, and you compare both first",
+      explain: "Here it is as a list of boxes and arrows. Drawn this way it can play step by step, link to your words, and get its own layout on a phone.",
+    };
+  return null;
+}
+
+/** How many blocks on either side are about the drawing, when no heading comes first. */
+const NEARBY = 6;
+const RUNNING = new Set(["paragraph", "bulletList", "orderedList", "blockquote"]);
+
+/** The running text on either side of the block at `pos`, one block to a line, up to the next heading. */
+function runningTextAround(doc: ProseNode, pos: number): string {
+  const at = doc.resolve(pos);
+  const index = at.index(0);
+  const side = (step: 1 | -1) => {
+    const found: string[] = [];
+    for (let n = 1; n <= NEARBY; n += 1) {
+      const block = doc.maybeChild(index + n * step);
+      if (!block || block.type.name === "heading") break;
+      if (RUNNING.has(block.type.name)) found.push(block.textBetween(0, block.content.size, "\n"));
+    }
+    return found;
+  };
+  return [...side(-1).reverse(), ...side(1)].join("\n");
+}

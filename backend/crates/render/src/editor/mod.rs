@@ -277,6 +277,36 @@ mod tests {
     }
 
     #[test]
+    fn a_formula_in_a_sentence_is_saved_as_it_was_typed() {
+        for markdown in [
+            "Sorting takes $O(n\\,\\log_2 n_1)$ steps, or $a^*b^*$.\n",
+            "Loss $$\\sum_i [x_i]$$ and **$\\_a$**.\n",
+            "| a |\n| --- |\n| $\\|x\\|$ |\n",
+        ] {
+            assert_eq!(round_trip(markdown), markdown);
+        }
+        let typed = EditorNode::Doc {
+            content: vec![EditorNode::Paragraph {
+                content: vec![EditorNode::Text {
+                    text: r"Now $n\,_1$ and US$5.".into(),
+                    marks: vec![],
+                }],
+            }],
+        };
+        assert_eq!(to_markdown(&typed), "Now $n\\,_1$ and US$5.\n");
+    }
+
+    #[test]
+    fn dollars_of_prices_and_variables_are_saved_as_they_are() {
+        let markdown = "It costs $5 and $10, stored in $HOME:$PATH.\n";
+        assert_eq!(round_trip(markdown), markdown);
+        let cell = "| a |\n| --- |\n| a $x<br>b$ |\n";
+        assert_eq!(round_trip(cell), cell);
+        let hash = "Kept as $argon2id$v=19$m=65536,t=3,p=4$salt$hash here.\n";
+        assert_eq!(round_trip(hash), hash);
+    }
+
+    #[test]
     fn nested_marks_open_once_per_run() {
         let markdown = "**bold *both* bold**\n";
         assert_eq!(round_trip(markdown), markdown);

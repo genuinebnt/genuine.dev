@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
 import { drawDiagramsOnView } from "../../lib/drawDiagrams";
 import { playFigureEntrances } from "../../lib/figureEntrances";
+import { linkDrawings } from "../../lib/linkDrawings";
 import { codeParts } from "../../lib/inlineCode";
 import { CitationMarks } from "./CitationMarks";
 import { FigureRefs } from "./FigureRefs";
@@ -42,6 +43,7 @@ export function PostBody({
     const root = ref.current;
     if (!root) return;
     const deactivate = activateRenderedDoc(root, { runSlug: page?.slug });
+    const unlinkDrawings = linkDrawings(root);
     // Here and not in `activateRenderedDoc`: the editor redraws its preview on every change.
     const stopDrawing = drawDiagramsOnView(root);
     const stopEntrances = playFigureEntrances(root);
@@ -49,6 +51,7 @@ export function PostBody({
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
     return () => {
+      unlinkDrawings();
       deactivate();
       stopDrawing();
       stopEntrances();

@@ -6,7 +6,7 @@
   container: drawing / inline-size;
   .fa-figure .fig-strip svg { cursor: default; }
   // A tap asks about a part here, so the drawing does not open larger.
-  .fa-figure figure > button { display: none; }
+  .fa-figure :is(figure, .mermaid-wrap, .pl-h) > button { display: none; }
 }
 .ed-ws .fa-drawing { scroll-margin-block: 16px; }
 .ed-ws .fa-part {
@@ -17,6 +17,25 @@
   &:focus-visible { .fa-halo { stroke: var(--acc); } .fa-reach { stroke: color-mix(in oklab, var(--acc) 40%, transparent); } }
   &.on { .fa-halo { stroke: var(--vio); fill: color-mix(in oklab, var(--vio) 12%, transparent); } .fa-reach { stroke: color-mix(in oklab, var(--vio) 32%, transparent); } }
   &.fresh { .fa-halo { stroke: var(--grn); stroke-dasharray: 5 4; } .fa-reach { stroke: color-mix(in oklab, var(--grn) 28%, transparent); } }
+}
+// A block written as lines: its parts are the site's own elements, so what marks them is drawn around them.
+.ed-ws .fa-lines {
+  position: relative;
+  // Drawn out of sight at the width it will have.
+  .fa-next { position: absolute; inset-inline: 0; inset-block-start: 0; visibility: hidden; pointer-events: none; }
+  // A slider's row has no box of its own on the site.
+  .fa-tap:has(> .k-rng) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+  .k-rng { pointer-events: none; }
+  .fa-tap { --mark: transparent; cursor: pointer; border-radius: 6px; outline: 2px solid var(--mark); outline-offset: 3px; transition: outline-color var(--dur-fast), background var(--dur-fast); @include lit { --mark: var(--line); } &:focus-visible { --mark: var(--acc); } }
+  .fa-tap.on { --mark: var(--vio); }
+  .fa-tap.fresh { --mark: var(--grn); outline-style: dashed; }
+  // These touch their neighbours, so the mark goes inside.
+  :is(td, th, .tl-item, .tab, .mem-cell).fa-tap { outline-offset: -2px; }
+  // Mermaid styles its shapes by the drawing's own id, which outranks any class.
+  svg .fa-tap { outline: 0; :is(rect, polygon, circle, ellipse, path) { stroke-width: 2px !important; } }
+  svg .fa-tap:is(:hover, :focus-visible, .on, .fresh) :is(rect, polygon, circle, ellipse, path) { stroke: var(--mark) !important; }
+  svg .fa-tap.fresh :is(rect, polygon, circle, ellipse, path) { stroke-dasharray: 5 4 !important; }
+  svg text.fa-tap:is(:hover, :focus-visible, .on, .fresh) { fill: var(--mark) !important; }
 }
 .ed-ws .fa-pair {
   display: grid; gap: 18px; padding: 12px;
@@ -64,6 +83,12 @@
     :is(.k-ai-acts button, .fa-sug, .k-check, .fa-kept .k-btn) { min-height: 44px; }
     .fa-in { .go { width: 44px; height: 44px; } input { height: 44px; } button.fa-tok { min-height: 44px; } }
   }
+}
+// The text and the drawing no longer say the same number.
+.ed-ws .fa-drift {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block-start: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--fg); font: 400 15px/1.5 var(--sans);
+  p { flex: 1 1 220px; margin: 0; font: inherit; color: inherit; }
+  @media (pointer: coarse) { .k-btn { min-height: 44px; } }
 }
 @keyframes fa-pulse { to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .fa-box { animation: none; .fa-now i { animation: none; } } }

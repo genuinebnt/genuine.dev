@@ -7,6 +7,7 @@ import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
+import { ExpandButton } from "./ExpandIcon";
 import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
 import { DrawingView } from "./drawing/DrawingView";
@@ -150,7 +151,7 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
 }
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
-export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
+export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
@@ -202,6 +203,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
         <button type="button" className="cb-cp" onClick={() => editor.storage.bridge.explainCode(node.textContent, language)}>
           ✦ explain
         </button>
+        <ExpandButton editor={editor} getPos={getPos} />
       </div>
       <div className="cb-body">
         {lineNumbers && (
@@ -263,7 +265,7 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
           </>
         )}
         <Rendered markdown={source} />
-        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} />}
+        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} editor={editor} getPos={getPos} />}
       </div>
     </NodeViewWrapper>
   );

@@ -28,7 +28,8 @@ export function navigatesInPlace(
   return to.origin === here.origin && to.pathname !== here.pathname;
 }
 
-export type PendingHeadline = { path: string; title: string };
+/** `series` is the name of the series a post is a part of, when the pressed link says so (`data-vt-series`): it stands above the headline. */
+export type PendingHeadline = { path: string; title: string; series: string | null };
 
 let pending: PendingHeadline | null = null;
 const listeners = new Set<() => void>();

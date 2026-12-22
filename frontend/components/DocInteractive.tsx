@@ -7,12 +7,15 @@ import { shownDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
+import { attachCodeEnds } from "../lib/codeEnd";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { openTab } from "../lib/docTabs";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
 import { attachVideos } from "../lib/videoBlocks";
-import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
+import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
+import { fitFormulas } from "../lib/formulaFit";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -44,44 +47,17 @@ async function loadKatex(): Promise<typeof import("katex")["default"]> {
   return (await import("katex")).default;
 }
 
-async function renderMathBlocks(root: ParentNode) {
-  const blocks = Array.from(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
-  const paragraphs = Array.from(root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p")).filter(
-    (p) => !p.querySelector(".katex") && (p.innerHTML.includes("$$") || /(?<!\$)\$(?!\$)/.test(p.innerHTML)),
-  );
-  if (blocks.length === 0 && paragraphs.length === 0) return;
+/** Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. */
+export async function renderMath(root: ParentNode) {
+  const formulas = root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]");
+  if (formulas.length === 0) return;
   const katex = await loadKatex();
-
-  blocks.forEach((el) => {
-    if (el.dataset.rendered) return;
-    const tex = el.textContent?.trim() ?? "";
-    if (!tex) return;
-    try {
-      katex.render(tex, el, { displayMode: true, throwOnError: false });
-      el.dataset.rendered = "1";
-    } catch {
-      /* keep raw text */
-    }
+  formulas.forEach((formula) => {
+    const tex = formula.textContent?.trim();
+    if (!tex || formula.querySelector(".katex")) return;
+    katex.render(tex, formula, { displayMode: formula.dataset.mathStyle !== "inline", throwOnError: false });
   });
-
-  paragraphs.forEach((p) => {
-    const html = p.innerHTML;
-    let next = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex: string) => {
-      try {
-        return katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
-      } catch {
-        return `$$${tex}$$`;
-      }
-    });
-    next = next.replace(/(?<!\$)\$([^$\n]+?)\$(?!\$)/g, (_, tex: string) => {
-      try {
-        return katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false });
-      } catch {
-        return `$${tex}$`;
-      }
-    });
-    if (next !== html) p.innerHTML = next;
-  });
+  await fitFormulas(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
 }
 
 /**
@@ -171,20 +147,21 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
-/** A figure's drawing, whole or a player's current step. It opens larger in the viewer. */
-const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl";
+/** A drawing on its own, or on the stage of a player. It opens larger in the viewer. */
+const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap";
 
-/** Opens the drawing when `target` is its button or the drawing itself. A player opens at its step, paused, with all its steps. */
-function openFigureAt(target: HTMLElement, players: ReturnType<typeof playerControls>): boolean {
-  const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
+/** Opens the drawing when `target` is its button or the drawing itself. A player with a drawing per step opens at its step, paused, with them all. */
+function openFigureAt(target: HTMLElement): boolean {
+  const figure = target.closest<HTMLElement>(".pl") ?? target.closest<HTMLElement>(DRAWN_FIGURES);
   if (!figure || target.closest("a")) return false;
   const drawing = shownDrawing(figure);
   if (!drawing || !(target.closest(".fig-open") || drawing.contains(target))) return false;
-  if (!figure.matches(".pl")) {
+  if (!figure.querySelector(".pl-step")) {
+    if (figure.matches(".pl")) stopPlayer(figure);
     openDrawings([{ svg: drawing, caption: figure.querySelector("figcaption")?.textContent?.trim() ?? "" }], 0);
     return true;
   }
-  players.stop(figure);
+  stopPlayer(figure);
   const captions = figure.querySelectorAll(".pl-line > span");
   const steps = [...figure.querySelectorAll(".pl-step")].flatMap((step, at) => {
     const svg = step.querySelector("svg");
@@ -206,8 +183,8 @@ export function highlightCodeLineFromHash() {
   line.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths. */
-const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .math-block";
+/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths, a row of tabs. */
+const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .fig-table, .comm-matrix-wrap, .math-block, .tabs-wrap > .tabs";
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
@@ -248,45 +225,16 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const deactivateCodeProjects = activateCodeProjectsOnDemand(root);
   const deactivateTraces = activateTraceBlocks(root);
 
-  const players = playerControls();
+  const detachPlayers = attachPlayers(root);
 
-  // Delegated interactivity for directive blocks (concept tabs, players).
+  // Delegated interactivity for directive blocks (concept tabs, drawings).
   // One listener on the root survives async render, and stays isolated from any
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
     const target = e.target as HTMLElement | null;
-    if (!target || openFigureAt(target, players)) return;
+    if (!target || e.defaultPrevented || openFigureAt(target)) return;
     const tab = target.closest<HTMLElement>(".tab");
-    if (tab) {
-      const wrap = tab.closest(".tabs-wrap");
-      if (!wrap) return;
-      const allTabs = Array.from(wrap.querySelectorAll<HTMLElement>(".tab"));
-      const index = allTabs.indexOf(tab);
-      if (index === -1) return;
-      allTabs.forEach((t) => {
-        t.classList.toggle("active", t === tab);
-        t.setAttribute("aria-selected", String(t === tab));
-        t.tabIndex = t === tab ? 0 : -1;
-      });
-      const panels = wrap.querySelectorAll(".tab-panel");
-      panels.forEach((p) => p.classList.remove("active"));
-      panels[index]?.classList.add("active");
-      return;
-    }
-    const control = target.closest<HTMLElement>(".pl-back, .pl-next, .pl-play, .pl-restart, .pl-tick");
-    const player = control?.closest<HTMLElement>(".pl");
-    if (control && player) {
-      if (control.classList.contains("pl-play")) {
-        players.toggle(player);
-        return;
-      }
-      players.stop(player);
-      const at = playerStep(player);
-      if (control.classList.contains("pl-back")) showPlayerStep(player, at - 1);
-      else if (control.classList.contains("pl-next")) showPlayerStep(player, at + 1);
-      else if (control.classList.contains("pl-restart")) showPlayerStep(player, 0);
-      else showPlayerStep(player, Number(control.dataset.index));
-    }
+    if (tab) openTab(tab);
   };
   root.addEventListener("click", handleDirectiveClick);
 
@@ -294,22 +242,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const handleTabKey = (e: KeyboardEvent) => onTabListKey(e as KeyboardEvent & { currentTarget: HTMLElement });
   tabLists.forEach((list) => list.addEventListener("keydown", handleTabKey));
 
-  // Keys for a focused player — scoped to the figure itself (tabindex="0" on the
-  // server-rendered markup) so they never fire from a key pressed anywhere else.
-  const handleDirectiveKeydown = (e: KeyboardEvent) => {
-    const player = (e.target as HTMLElement | null)?.closest<HTMLElement>(".pl");
-    if (!player || e.target !== player) return;
-    if (e.key === " ") {
-      e.preventDefault();
-      players.toggle(player);
-      return;
-    }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    players.stop(player);
-    showPlayerStep(player, playerStep(player) + (e.key === "ArrowRight" ? 1 : -1));
-  };
-  root.addEventListener("keydown", handleDirectiveKeydown);
-
+  const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
   const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos].map((attach) => attach(root));
   attachNoteBodies(root);
@@ -317,7 +250,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   attachHeadingAnchors(root);
   attachImageLightbox(root);
   const stopMermaid = drawMermaid(root);
-  void renderMathBlocks(root);
+  void renderMath(root);
 
   return () => {
     stopFades.forEach((stop) => stop());
@@ -325,13 +258,13 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     deactivateRunnable();
     deactivateCodeProjects();
     deactivateTraces();
+    detachCodeEnds();
     detachCodeToggles();
     detachDataBlocks.forEach((detach) => detach());
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
-    root.removeEventListener("keydown", handleDirectiveKeydown);
     tabLists.forEach((list) => list.removeEventListener("keydown", handleTabKey));
-    players.stopAll();
+    detachPlayers();
     stopMermaid();
   };
 }

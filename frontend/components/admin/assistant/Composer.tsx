@@ -2,33 +2,38 @@
 
 import { areaProps } from "@/lib/fieldKinds";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
-import { adminGet, adminList, uploadImage } from "../../../lib/admin/client";
+import { adminGet, adminList } from "../../../lib/admin/client";
 import {
   MODES,
   applyChoice,
   attachedChars,
   contextFor,
-  fileAttachment,
   filterCommands,
   filterPosts,
-  imageAttachment,
-  isImageFile,
   mentionedSlugs,
   meterText,
   overBudget,
   postAttachment,
-  refuseFile,
   triggerAt,
-  type Attachment,
   type Command,
+  type PostAttachment,
   type PostChoice,
   type Trigger,
 } from "../../../lib/agent/composer";
+import type { Background } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import { ACCEPT, unreadWarning, type SentFile } from "../../../lib/agent/files";
+import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
+import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
+import { holdsImportedWords } from "../../../lib/imported";
 import { KeyHint } from "../../KeyHint";
-import { Icon } from "./icons";
 import { useAssistantThread } from "./AssistantProvider";
+import { FileCard } from "./FileCard";
+import { Icon } from "./icons";
+import { useAttachedFiles } from "./useAttachedFiles";
+import { useDictation } from "./useDictation";
+import VoiceBar from "./VoiceBar";
 
 const DRAFT_KEY = "genuine:assistant.draft";
 const MAX_HEIGHT = 200;
@@ -40,7 +45,10 @@ export type ComposerHandle = {
   focus: () => void;
 };
 
-type Waiting = { text: string; context?: string; attached: string[] };
+type Waiting = { text: string; context?: Background; posts: PostAttachment[]; files: SentFile[] };
+
+/** What is asked when files are sent with no words. */
+const WORDLESS = "Take a look at this.";
 
 type Props = {
   /** `page` sends on ⌘↵, `dock` and `phone` on Enter; the phone drops what a thumb does not need. */
@@ -49,7 +57,7 @@ type Props = {
   placeholder?: string;
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
-  background?: () => string | undefined;
+  background?: () => Background | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
   /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
@@ -67,17 +75,19 @@ type Props = {
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
   const { turns, busy, restoring, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
-  const files = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachedPosts, setAttachedPosts] = useState<PostAttachment[]>([]);
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [posts, setPosts] = useState<PostChoice[] | null>(null);
-  const [working, setWorking] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const { files, uploading, add: addFiles, remove: removeFile, release: releaseFiles, putBack } = useAttachedFiles(setNotice);
+  const gate = useAiGate("agent");
+  const unread = unreadWarning(files, gate.reads);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
 
   // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
@@ -118,45 +128,19 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const menuSize = menu?.items.length ?? 0;
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
 
-  const chars = attachedChars(attachments);
+  const chars = attachedChars(attachedPosts);
   const full = overBudget(chars);
 
-  const addFiles = useCallback(
-    async (list: File[]) => {
-      setNotice(null);
-      let count = attachments.length;
-      for (const file of list) {
-        const refused = refuseFile(file, count);
-        if (refused) {
-          setNotice(refused);
-          continue;
-        }
-        count += 1;
-        const id = `${file.name}:${file.size}:${file.lastModified}`;
-        setWorking((n) => n + 1);
-        try {
-          const item = isImageFile(file) ? imageAttachment(id, file.name, await uploadImage(file)) : fileAttachment(id, file.name, await file.text());
-          setAttachments((all) => (all.some((other) => other.id === id) ? all : [...all, item]));
-        } catch {
-          setNotice(`${file.name} could not be attached. Try again.`);
-        } finally {
-          setWorking((n) => n - 1);
-        }
-      }
-    },
-    [attachments.length],
-  );
-
   /** `current` with the post `slug` added, read as it is saved now. */
-  const withPost = useCallback(async (current: Attachment[], slug: string): Promise<Attachment[]> => {
+  const withPost = useCallback(async (current: PostAttachment[], slug: string): Promise<PostAttachment[]> => {
     if (current.some((item) => item.id === `post:${slug}`)) return current;
     const doc = await adminGet(slug);
-    return [...current, postAttachment(slug, doc.title, doc.status, doc.body_markdown)];
+    return [...current, postAttachment(slug, doc.title, doc.status, doc.body_markdown, holdsImportedWords(doc))];
   }, []);
 
   const dispatch = useCallback(
     (message: Waiting) => {
-      void send(message.text, message.context, undefined, message.attached);
+      void send(message.text, message.context, undefined, { posts: message.posts.map((post) => post.slug), files: message.files.length ? message.files : undefined });
       onSent?.();
     },
     [onSent, send],
@@ -164,28 +148,29 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   const submit = useCallback(
     async (typed: string, how: "steer" | "queue" = "steer") => {
-      const text = typed.trim();
+      const text = typed.trim() || (files.length > 0 ? WORDLESS : "");
       if (!text) return;
+      if (uploading) return setNotice("A file is still on its way up. Send when it is in.");
       setNotice(null);
-      let carried = attachments;
+      let carried = attachedPosts;
       try {
         for (const slug of mentionedSlugs(text, (posts ?? []).map((post) => post.slug))) carried = await withPost(carried, slug);
       } catch {
         setNotice("A post you mentioned could not be read. Send again, or remove the mention.");
         return;
       }
-      const message: Waiting = { text, context: contextFor(carried, background?.()), attached: carried.map((item) => item.name) };
+      const message: Waiting = { text, context: contextFor(carried, background?.()), posts: carried, files: releaseFiles() };
       setDraft("");
-      setAttachments([]);
+      setAttachedPosts([]);
       if (!busy && !restoring) {
         dispatch(message);
         return;
       }
       // Words go into the run that is going; files cannot, so a message that carries some waits for the run to end instead.
-      if (!restoring && how === "steer" && carried.length === 0 && (await steer(message.text))) return;
+      if (!restoring && how === "steer" && carried.length === 0 && message.files.length === 0 && (await steer(message.text))) return;
       setWaiting(message);
     },
-    [attachments, withPost, background, busy, restoring, dispatch, posts, steer],
+    [attachedPosts, files.length, uploading, releaseFiles, withPost, background, busy, restoring, dispatch, posts, steer],
   );
 
   // What was queued goes once the run before it ends.
@@ -205,14 +190,55 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     focus: () => box.current?.focus(),
   }));
 
+  /** Brings the message waiting behind a run back to the box, with what goes with it. */
+  const unqueue = useCallback(() => {
+    if (!waiting) return;
+    setDraft(waiting.text);
+    setAttachedPosts(waiting.posts);
+    putBack(waiting.files);
+    setWaiting(null);
+  }, [putBack, waiting]);
+
   // Stopping is a decision about the run, not about the message waiting behind it: that comes back to the box.
   const halt = useCallback(() => {
-    if (waiting) {
-      setDraft(waiting.text);
-      setWaiting(null);
-    }
+    unqueue();
     stop();
-  }, [stop, waiting]);
+  }, [stop, unqueue]);
+
+  // What was said goes in where the caret is, for the owner to read before it is sent.
+  const takeWords = useCallback(
+    (words: string) => {
+      const next = insertWords(draft, box.current?.selectionStart ?? draft.length, words);
+      setDraft(next.text);
+      requestAnimationFrame(() => {
+        box.current?.focus();
+        box.current?.setSelectionRange(next.caret, next.caret);
+        setCaret(next.caret);
+      });
+    },
+    [draft],
+  );
+  const { state: voice, start: listen, finish, cancel: cancelVoice, retry: writeAgain, refuse } = useDictation(takeWords);
+  const speaking = voice.phase === "opening" || voice.phase === "listening" || voice.phase === "writing";
+  const speak = () => {
+    setNotice(null);
+    if (gate.listener === null) refuse(NO_LISTENER);
+    else void listen();
+  };
+
+  // Escape gives up the recording before it means anything else (closing the pane, stopping a run).
+  useEffect(() => {
+    if (!speaking) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      cancelVoice();
+      box.current?.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [speaking, cancelVoice]);
 
   useEffect(() => {
     if (!globalKeys) return;
@@ -254,7 +280,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     finishChoice(command.does === "mode" ? (command.text ?? "") : "", trigger);
     if (command.does === "call") command.run();
     else if (command.does === "mode") setMode(command.mode);
-    else if (command.action === "attach") files.current?.click();
+    else if (command.action === "attach") picker.current?.click();
+    else if (command.action === "speak") speak();
     else if (command.action === "pin") togglePin();
     else if (command.action === "new") newChat();
     else downloadConversation(thread?.title ?? "New chat", turns);
@@ -312,6 +339,28 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const hint = busy ? (draft.trim() ? `${sendKey} steers · ⌥↵ queues · esc stops` : "esc stops") : `${sendKey} send`;
   const modeNote = MODES.find((item) => item.id === mode)?.hint;
 
+  /** The microphone and Send: at the end of the controls, and on a phone beside the words, in reach of a thumb. */
+  const speakOrSend = (
+    <div className="go">
+      <button type="button" className="cz-round" aria-label="Speak your message" data-tip="Speak: you check the words before they are sent" disabled={disabled} onClick={speak}>
+        <Icon name="mic" size={16} />
+      </button>
+      {busy ? (
+        <button className="send stop" type="button" aria-label="Stop" onClick={halt}>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
+          </svg>
+        </button>
+      ) : (
+        <button className="send" type="button" aria-label="Send" disabled={disabled || uploading || (!draft.trim() && files.length === 0)} onClick={() => void submit(draft)}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div
       className={`cz ${variant}${over ? " over" : ""}`}
@@ -348,128 +397,129 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         <div className="att" role="status">
           <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
           <span className="q">“{waiting.text}”</span>
-          <button
-            className="k-btn xs ghost"
-            type="button"
-            onClick={() => {
-              setDraft(waiting.text);
-              setWaiting(null);
-            }}
-          >
+          <button className="k-btn xs ghost" type="button" onClick={unqueue}>
             Cancel
           </button>
         </div>
       )}
-      {(attachments.length > 0 || working > 0) && (
+      {(files.length > 0 || attachedPosts.length > 0) && (
         <div className="atch">
-          {attachments.map((item) => (
-            <span className={`chip ${item.kind}`} key={item.id} data-tip={item.note}>
-              <span className="nm">{item.kind === "post" ? `@${item.name}` : item.name}</span>
-              <button type="button" aria-label={`Remove ${item.name}`} onClick={() => setAttachments((all) => all.filter((other) => other.id !== item.id))}>
+          {files.map((file) => (
+            <FileCard key={file.key} file={{ name: file.name, media_type: file.type, bytes: file.bytes }} picture={file.picture} sent={file.sent} onRemove={() => removeFile(file.key)} />
+          ))}
+          {attachedPosts.map((post) => (
+            <span className="chip post" key={post.id}>
+              <span className="nm">@{post.slug}</span>
+              <button type="button" aria-label={`Remove ${post.slug}`} onClick={() => setAttachedPosts((all) => all.filter((other) => other.id !== post.id))}>
                 ×
               </button>
             </span>
           ))}
-          {working > 0 && <span className="chip working">Reading…</span>}
         </div>
       )}
-      <textarea
-        {...areaProps("chat")}
-        ref={box}
-        aria-label="Message"
-        autoFocus={autoFocus}
-        disabled={disabled}
-        placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
-        value={draft}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          setCaret(event.target.selectionStart);
-        }}
-        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-        onKeyDown={onKeyDown}
-        onPaste={(event) => {
-          const pasted = [...event.clipboardData.files];
-          if (pasted.length === 0) return;
-          event.preventDefault();
-          void addFiles(pasted);
-        }}
-      />
+      {unread && <p className="cz-say warn">{unread}</p>}
+      <div className="wr">
+        <textarea
+          {...areaProps("chat")}
+          ref={box}
+          aria-label="Message"
+          autoFocus={autoFocus}
+          disabled={disabled}
+          placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setCaret(event.target.selectionStart);
+          }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+          onKeyDown={onKeyDown}
+          onPaste={(event) => {
+            const pasted = [...event.clipboardData.files];
+            if (pasted.length === 0) return;
+            event.preventDefault();
+            void addFiles(pasted);
+          }}
+        />
+        {variant === "phone" && !speaking && speakOrSend}
+      </div>
       {notice && (
         <p className="cz-note" role="alert">
           {notice}
         </p>
       )}
-      <div className="tb">
-        <button type="button" className="k-btn xs ghost" aria-label="Attach a file or an image" data-tip="Attach an image or a text file" onClick={() => files.current?.click()}>
-          {variant === "page" ? (
-            <>
-              ＋<span className="lb"> Attach</span>
-            </>
-          ) : (
-            <Icon name="clip" />
+      {voice.phase === "failed" && (
+        <p className="cz-say warn" role="alert">
+          {voice.reason}{" "}
+          {voice.again && (
+            <button type="button" className="k-btn xs" onClick={() => void writeAgain()}>
+              Try again
+            </button>
           )}
-        </button>
-        <button type="button" className="k-btn xs ghost" aria-label="Mention a post" data-tip="Mention a post" onClick={() => {
-          setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
-          box.current?.focus();
-          requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
-        }}>
-          @
-        </button>
-        <button type="button" className="k-btn xs ghost" aria-label="Commands" data-tip="Commands" onClick={() => {
-          setDraft((text) => (text === "" || text.endsWith("\n") ? `${text}/` : `${text}\n/`));
-          box.current?.focus();
-          requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
-        }}>
-          /
-        </button>
-        <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
-          {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
-            <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => setMode(item.id)}>
-              {item.label}
-            </button>
-          ))}
+        </p>
+      )}
+      {speaking ? (
+        <VoiceBar state={voice} listener={gate.listener ?? "your model"} onDone={finish} onCancel={cancelVoice} />
+      ) : (
+        <div className="tb">
+          <button type="button" className="k-btn xs ghost" aria-label="Attach a file" data-tip="Attach a picture, a PDF or a text file" onClick={() => picker.current?.click()}>
+            {variant === "page" ? (
+              <>
+                ＋<span className="lb"> Attach</span>
+              </>
+            ) : (
+              <Icon name="clip" />
+            )}
+          </button>
+          <button type="button" className="k-btn xs ghost" aria-label="Mention a post" data-tip="Mention a post" onClick={() => {
+            setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
+            box.current?.focus();
+            requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
+          }}>
+            @
+          </button>
+          <button type="button" className="k-btn xs ghost" aria-label="Commands" data-tip="Commands" onClick={() => {
+            setDraft((text) => (text === "" || text.endsWith("\n") ? `${text}/` : `${text}\n/`));
+            box.current?.focus();
+            requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
+          }}>
+            /
+          </button>
+          <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
+            {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
+              <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => setMode(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
+            Plan first
+          </button>
+          {chars > 0 && (
+            <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
+              {meterText(chars)}
+            </span>
+          )}
+          <span className="sp" />
+          {(variant === "page" || (variant === "dock" && busy)) && <KeyHint as="span">{hint}</KeyHint>}
+          {busy && draft.trim() && (
+            <>
+              <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>
+                Steer
+              </button>
+              <button className="k-btn xs ghost" type="button" data-tip="Sends your message when the run ends" onClick={() => void submit(draft, "queue")}>
+                Queue
+              </button>
+            </>
+          )}
+          {variant !== "phone" && speakOrSend}
         </div>
-        <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
-          Plan first
-        </button>
-        {chars > 0 && (
-          <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
-            {meterText(chars)}
-          </span>
-        )}
-        <span className="sp" />
-        {(variant === "page" || (variant === "dock" && busy)) && <KeyHint as="span">{hint}</KeyHint>}
-        {busy && draft.trim() && (
-          <>
-            <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>
-              Steer
-            </button>
-            <button className="k-btn xs ghost" type="button" data-tip="Sends your message when the run ends" onClick={() => void submit(draft, "queue")}>
-              Queue
-            </button>
-          </>
-        )}
-        {busy ? (
-          <button className="send stop" type="button" aria-label="Stop" onClick={halt}>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="9" height="9" rx="2" />
-            </svg>
-          </button>
-        ) : (
-          <button className="send" type="button" aria-label="Send" disabled={disabled || !draft.trim()} onClick={() => void submit(draft)}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
-            </svg>
-          </button>
-        )}
-      </div>
+      )}
       <input
-        ref={files}
+        ref={picker}
         type="file"
         hidden
         multiple
-        accept="image/*,text/*,.md,.csv,.tsv,.json,.yml,.yaml,.toml,.log,.rs,.ts,.tsx,.js,.jsx,.py,.go,.sql,.sh"
+        accept={ACCEPT}
         onChange={(event) => {
           void addFiles([...(event.target.files ?? [])]);
           event.target.value = "";

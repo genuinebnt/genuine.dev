@@ -240,7 +240,10 @@ mod tests {
         let auto = BTreeSet::from([applied.clone()]);
         let call = CallId::new("c1").expect("id");
         let log = [
-            Event::Start { now_ms: 0 },
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
             Event::ModelFinished {
                 now_ms: 1,
                 usage: Usage::default(),

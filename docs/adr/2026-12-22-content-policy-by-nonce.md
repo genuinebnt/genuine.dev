@@ -19,6 +19,8 @@ Reports still arrive at `/api/csp-report` and show in Settings, Security, now as
 - Anything new that loads from another site, or an inline script, needs a line in `lib/contentPolicy.ts` or the nonce.
 - `NEXT_PUBLIC_SITE_URL` must be the address in use, for the sockets.
 
+- Cloudflare adds its Web Analytics script to live pages at its edge. It reads the policy and puts the page's nonce on that script itself, so it needs no entry. It shows only on the live site, so check there, in a real browser, after changing the policy.
+
 ## Rejected
 - Hashes of the inline scripts: the theme script holds the owner's settings and Next's hold the page's data, so they differ on every page.
 - `'strict-dynamic'`: it trusts any script element the site's own code adds, and in testing it ran a script put back into the page from injected markup. All script files come from the site itself, so `'self'` is enough.

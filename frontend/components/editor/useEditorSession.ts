@@ -46,7 +46,7 @@ import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { currentAttached, useAttached } from "../../lib/agent/attached";
-import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { pageContext, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
 import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { purposesOf, storedPurposes, withPurposes, withStoredPurposes, type PurposeLine } from "../../lib/editor/purposes";
@@ -69,6 +69,7 @@ import {
 } from "../../lib/editor/layout";
 import { moveFlow } from "../../lib/editor/startPost/flow";
 import { NEW_DOCUMENT_TAB, readOpenTabs, renameTab, withTab, writeOpenTabs } from "../../lib/editor/openTabs";
+import { holdsImportedWords } from "../../lib/imported";
 import { titleFromSlug } from "../../lib/editor/publishing";
 import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
 import { INITIAL_SAVE_STATE, hasUnsavedChanges, isRetryableStatus, retryDelay, saveReducer, type SaveEvent, type SaveState } from "../../lib/editor/saveState";
@@ -288,12 +289,25 @@ export function useEditorSession(initial: EditDoc) {
     };
   }, [editor]);
 
+  /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
+  const metadataBase = useRef(initial.metadata ?? {});
+  const importedHere = useRef(false);
+  /** Whether the draft may hold words the owner did not write: it was imported, or code was imported into it just now. */
+  const holdsForeignWords = useCallback(() => importedHere.current || holdsImportedWords({ status: fieldsRef.current.status, metadata: metadataBase.current }), []);
+  useEffect(() => {
+    const onImport = () => {
+      importedHere.current = true;
+    };
+    editor.on("filesImported", onImport);
+    return () => void editor.off("filesImported", onImport);
+  }, [editor]);
   /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
     const current = fieldsRef.current;
     return {
       title: current.title,
       body: markdown(),
+      outside: holdsForeignWords(),
       kind: current.kind,
       status: current.status,
       tags: current.tags,
@@ -301,7 +315,7 @@ export function useEditorSession(initial: EditDoc) {
       series_part: current.seriesPart,
       wiki_book: current.wikiBook,
     };
-  }, [markdown]);
+  }, [markdown, holdsForeignWords]);
 
   // ── fields ──
   const setField = useCallback(<K extends keyof EditorFields>(key: K, value: EditorFields[K]) => {
@@ -456,12 +470,10 @@ export function useEditorSession(initial: EditDoc) {
   const guard = useSessionGuard();
   const { markRefused } = guard;
   const { held: heldVersion, elsewhere: liveElsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
-  /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
-  const metadataBase = useRef(initial.metadata ?? {});
   /** The form's metadata and the purpose lines, as they are stored with the document. */
   const metadataNow = useCallback(() => {
     const doc = markdownRef.current === null ? editor.state.doc : createDocument(readBody(markdownRef.current), editor.schema);
-    return withStoredPurposes(buildDocMetadata(metadataBase.current, fieldsRef.current), doc);
+    return withStoredPurposes(buildDocMetadata(importedHere.current ? { ...metadataBase.current, imported: true } : metadataBase.current, fieldsRef.current), doc);
   }, [editor, readBody]);
   /** The title, summary and body the server last had as far as this editor knows: the base a save made elsewhere is merged against. */
   const syncedParts = useRef<Parts>({ title: initial.title, summary: initial.summary ?? "", body: initial.body_markdown });
@@ -944,7 +956,7 @@ export function useEditorSession(initial: EditDoc) {
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
   const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
-  const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
+  const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, holdsForeignWords, notify, aiFailed });
   const [startOpen, setStartOpen] = useState(false);
   // Beginning the flow opens its tab; ending it closes the tab, and the panel falls back to the document's.
   const wasStarted = useRef(false);
@@ -968,7 +980,7 @@ export function useEditorSession(initial: EditDoc) {
     const off = provideContext(() => {
       const current = fieldsRef.current;
       return editorContext(
-        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
+        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, outside: holdsForeignWords, markdown },
         // Words quoted by "Ask about this" already have their own chip and sentence.
         () => (currentAttached() ? null : placeInEditor()),
       );
@@ -978,7 +990,7 @@ export function useEditorSession(initial: EditDoc) {
       editor.off("selectionUpdate", refreshContext);
       off();
     };
-  }, [editor, markdown, placeInEditor]);
+  }, [editor, markdown, placeInEditor, holdsForeignWords]);
   useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
@@ -988,7 +1000,7 @@ export function useEditorSession(initial: EditDoc) {
   const sendChat = useCallback(
     (message: string, shown: string = message) => {
       restoreContext(DRAFT_CHIP);
-      return sendAssistant(message, contextText(), shown);
+      return sendAssistant(message, pageContext(), shown);
     },
     [sendAssistant],
   );
@@ -1159,6 +1171,7 @@ export function useEditorSession(initial: EditDoc) {
     tab,
     duplicate,
     unpublish,
+    holdsForeignWords,
     createStub,
     ask,
     composer,

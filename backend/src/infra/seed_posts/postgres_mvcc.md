@@ -347,19 +347,24 @@ IDs between the two that were still running.
 <svg viewBox="0 0 640 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Transaction IDs 860 to 866 marked as finished, running or future for snapshot 863:865:863">
 <text x="20" y="20" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">R holds snapshot 863:865:863</text>
 <line x1="30" y1="92" x2="615" y2="92" stroke="var(--line)" stroke-width="1.5"/>
+<rect x="34" y="78" width="52" height="28" rx="6" fill="var(--bg)"/>
 <rect x="34" y="78" width="52" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="60" y="96" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">860</text>
+<rect x="120" y="78" width="52" height="28" rx="6" fill="var(--bg)"/>
 <rect x="120" y="78" width="52" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="146" y="96" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">861</text>
+<rect x="206" y="78" width="52" height="28" rx="6" fill="var(--bg)"/>
 <rect x="206" y="78" width="52" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="232" y="96" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">862</text>
+<rect x="292" y="78" width="52" height="28" rx="6" fill="var(--bg)"/>
 <rect x="292" y="78" width="52" height="28" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="318" y="96" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">863</text>
+<rect x="378" y="78" width="52" height="28" rx="6" fill="var(--bg)"/>
 <rect x="378" y="78" width="52" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="404" y="96" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">864</text>
-<rect x="464" y="78" width="52" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
+<rect x="464" y="78" width="52" height="28" rx="6" fill="var(--bg)" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <text x="490" y="96" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">865</text>
-<rect x="550" y="78" width="52" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
+<rect x="550" y="78" width="52" height="28" rx="6" fill="var(--bg)" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
 <text x="576" y="96" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">866</text>
 <line x1="318" y1="46" x2="318" y2="74" stroke="var(--fnc)" stroke-width="1.5"/>
 <text x="318" y="38" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11">xmin = 863</text>

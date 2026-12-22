@@ -199,6 +199,15 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     window.history.replaceState(window.history.state, "", url);
   }, [initial.slug]);
 
+  // "Preview" in the library's row menu: a draft has no public address to open.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("preview")) return;
+    setPreview(true);
+    url.searchParams.delete("preview");
+    window.history.replaceState(window.history.state, "", url);
+  }, [initial.slug]);
+
   // Code blocks' "✦ explain" asks in the AI tab.
   useEffect(() => {
     if (!editor) return;
@@ -389,8 +398,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   useEffect(
     () =>
       registerPageContent(() => {
-        const { fields, markdown } = latest.current;
-        return { text: [`Title: ${fields.title}`, `Status: ${fields.status}`, "", markdown()].join("\n") };
+        const { fields, markdown, holdsForeignWords } = latest.current;
+        return { text: [`Title: ${fields.title}`, `Status: ${fields.status}`, "", markdown()].join("\n"), outside: holdsForeignWords() };
       }),
     [],
   );

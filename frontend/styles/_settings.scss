@@ -367,6 +367,10 @@
 @media (max-width: 640px) {
   .set-li:has(> .r > .k-cap) { flex-wrap: wrap; padding-block: 8px; > .set-name { flex-basis: 100%; } }
 }
+// A row with a choice of its own (Home's card style): on the narrowest phones the choice goes under the name, which would be cut beside it.
+@media (max-width: 360px) {
+  .set-li:has(> .k-scroll) { flex-wrap: wrap; padding-block-end: 8px; > .h { min-block-size: 44px; } > .k-scroll { order: 1; flex: 1 0 100%; } }
+}
 // A slider with its value beside it.
 .set-range {
   display: flex; align-items: center; gap: 12px; max-inline-size: 440px;
@@ -444,6 +448,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .set-save { height: 52px; }
   .set-li { min-height: 44px; }
   .set-li .h { align-self: stretch; min-inline-size: 44px; margin-inline-start: -8px; }
+  .set-colour { padding-block: 0; .name { padding-block: 12px; } }
 }
 
 // Settings → Layout (board 17): the fields on the left, the three page frames drawn live on the right.
@@ -589,6 +594,8 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .rc-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line2); i { display: block; height: 100%; } }
 .rc-tb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rc-tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 600 11.5px var(--mono); color: var(--dim); cursor: pointer; &.on { background: color-mix(in oklab, var(--vio) 12%, transparent); color: var(--vio); } } }
+// The strip clips what its tabs draw outside themselves, the 44px target included.
+@media (pointer: coarse) { .rc-tabs { padding-block: 8px; margin-block: -8px; } }
 .rc-in { flex: 1; min-width: 180px; }
 // `max-content` rows: in a box with a height limit a grid would otherwise squeeze every row to its minimum and print them over each other.
 .rc-ls { display: grid; grid-auto-rows: max-content; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
