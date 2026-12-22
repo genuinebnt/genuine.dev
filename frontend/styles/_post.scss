@@ -393,13 +393,13 @@ html[data-notes="hover"] .px {
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
-  &.pl-wide { max-width: none; }
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
+// Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
 .pl-h {
-  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line2);
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; padding-inline: 16px 4px; border-bottom: 1px solid var(--line2);
   b { font-size: 14px; font-weight: 700; color: var(--fg); }
-  .lab { margin-left: auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
+  .lab { margin-inline: 0 auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
 }
 .pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); &.solo { grid-template-columns: minmax(0, 1fr); } }
 .pl-stage {
@@ -457,10 +457,6 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
   .pl-keys { padding: 4px 16px 14px 0; }
-}
-@media (max-width: $phone-max), (pointer: coarse) {
-  // The button that opens the drawing larger ends the line, as it does under every other drawing.
-  .pl-h { flex-direction: row-reverse; padding-block: 0; padding-inline-end: 4px; .lab { margin-inline: 0 auto; } }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }

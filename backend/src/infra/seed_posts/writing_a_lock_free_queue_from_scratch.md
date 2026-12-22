@@ -78,7 +78,7 @@ nothing validates.
 The name describes the history of the location as seen by a slow thread: it held `A`, then something
 else, then `A` again. To a comparison of values, that history is invisible. Step through it below.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Thread 1 reads head = A and next = B, then is paused"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
 <title>Thread 1 reads head = A and next = B, then is paused</title>

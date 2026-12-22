@@ -57,7 +57,7 @@ Here is an insert with PostgreSQL's layout: a 24-byte header, 4-byte slots (Post
 
 Step through it first.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Before. The page holds keys 10 and 30. Slots grow from the front, items from the back, and the gap between them is the free space."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 1">
 <defs><marker id="bw1-1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -767,7 +767,7 @@ P7 reached the disk after the checkpoint, so the checkpoint still lists it as di
 
 Now step through all three passes.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The crash. P5 was written with LSN 10 and P7 with LSN 20. P9 never reached the disk."
 <svg viewBox="0 0 640 266" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 1">
 <defs><marker id="bw2-1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

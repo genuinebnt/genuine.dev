@@ -64,7 +64,7 @@ Each node periodically picks a random peer and sends a **ping**. No ack within t
 **Indirect probe**: ask other nodes to ping the target. Still silent? Mark **suspect**,
 then propagate via infection-style gossip.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "One protocol period starts. A picks a member, B, and pings it directly."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 1">
 <defs><marker id="sw-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

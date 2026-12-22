@@ -94,7 +94,7 @@ reads that a gift card has 50 left, decides 50 is enough, and writes the new bal
 of the handler can both read 50 before either writes. Each decision was correct about what it
 saw, and the card paid twice.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Two purchases of 50 arrive almost together for a card holding 50."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="lbc-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

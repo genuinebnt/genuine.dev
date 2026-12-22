@@ -95,7 +95,7 @@ message waiting never has to yield on its own.
 
 Two workers, a handful of tasks, one of them greedy. Step through it.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Healthy. Worker 1 polls task A, which soon returns Pending, and the queue moves. Worker 2 is busy with its own work."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 1">
 <defs><marker id="tcs-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
