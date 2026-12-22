@@ -218,7 +218,10 @@
   > .k-inp, .ed-ff .k-inp { height: 28px; }
   .ed-ff { position: relative; .k-inp { width: 100%; box-sizing: border-box; padding-inline-end: 96px; } .meta { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); pointer-events: none; } }
   .ed-fg { display: grid; gap: 2px; .ed-fk { margin: 4px 0 2px; } }
-  .it { font: 400 11.5px var(--sans); }
+  // The room below keeps a row stepped to from hiding behind the buttons at the foot.
+  .it { font: 400 11.5px var(--sans); scroll-margin-block-end: 48px; }
+  .ed-fres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; &:empty { display: none; } }
+  .cap.bad { color: var(--bad); }
   .old { color: var(--bad); text-decoration: line-through; }
   .new { color: var(--grn); }
   // Kept in view under a long list of results.
@@ -283,6 +286,33 @@
   .g::before { content: ""; position: absolute; inset: -7px -3px; }
   .it:hover .g { color: var(--mut); }
   .ring { flex: none; }
+  // With what each section is for (EditorRoom board, section 4): the promise on top, then a heading and its line as one block.
+  .ed-prom {
+    display: grid; gap: 4px; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; background: var(--acc-bg);
+    > button { text-align: start; font: 500 13.5px/1.5 var(--sans); color: var(--fg); }
+    em { font-style: normal; color: var(--grn); }
+    small { font: 400 12px/1.45 var(--sans); color: var(--warn); }
+    &.w { background: var(--warn-bg); }
+    mark { background: none; color: inherit; text-decoration: underline wavy var(--warn) 1px; text-underline-offset: 4px; }
+  }
+  .ed-sec {
+    display: grid; gap: 1px; padding: 4px 0 7px; border-radius: 8px;
+    &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); }
+    &.sub { padding-inline-start: 14px; }
+    .it.hd { grid-template-columns: 12px minmax(0, 1fr) auto; padding-inline-start: 6px; font: 600 13px var(--sans); color: var(--fg); &.on:not(.drag) { background: none; &::before { content: none; } } }
+    > .k-inp { margin-inline: 18px 6px; width: auto; }
+  }
+  .why {
+    display: grid; padding-inline: 24px 8px; font: 400 12.5px/1.45 var(--sans); color: var(--mut);
+    > button { text-align: start; font: inherit; color: inherit; &:hover:not(:disabled) { color: var(--fg); } }
+    small { font: 400 12px/1.45 var(--sans); color: var(--warn); button { font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; } }
+    &.sg { color: var(--vio); small { display: flex; gap: 10px; color: var(--vio); } }
+  }
+  i { font-style: normal; color: var(--dim); }
+  .k-inp { height: auto; min-height: 32px; padding: 6px 8px; resize: none; overflow: hidden; font: 400 12.5px/1.45 var(--sans); }
+  :is(.ed-prom, .why) button:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; border-radius: 4px; }
+  .mk { font: 600 12px var(--mono); font-style: normal; &.ok { color: var(--grn); } &.no { color: var(--warn); } &.v { color: var(--vio); } }
+  .k-ai-acts { margin-top: 10px; .vio { color: var(--vio); } }
 }
 .ed-ws .ed-ol-drop { position: absolute; inset-inline: 0; height: 2px; border-radius: 1px; background: var(--acc); pointer-events: none; z-index: 3; }
 .ed-ws .ed-ol-hint { margin: 6px 0 0; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); }
@@ -1391,7 +1421,8 @@
   small { font: 500 12px var(--mono); color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .ed-ws .ed-mhd { display: flex; align-items: center; min-height: 30px; margin: 4px 12px 6px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-.ed-ws .ed-msh .ed-cut .k-ai-acts button { height: 44px; padding: 0 14px; }
+.ed-ws .ed-msh :is(.ed-cut, .ed-ol) .k-ai-acts button { height: 44px; padding: 0 14px; }
+.ed-ws .ed-msh .ed-ol.lines { .it { height: 40px; } :is(.ed-prom, .why) > button { min-height: 32px; } .k-inp { font-size: 16px; } }
 // The way back stays in reach however far the form under it is scrolled.
 .ed-ws .ed-mback { position: sticky; inset-block-start: 0; z-index: 3; display: flex; align-items: center; width: 100%; min-height: 44px; padding-inline: 12px; background: var(--panel); font: 600 13px var(--sans); color: var(--mut); }
 @media (min-width: 561px) { .ed-ws :is(.ed-mbar, .ed-msh) { display: none; } }

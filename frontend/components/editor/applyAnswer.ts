@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { withPurposes, type PurposeLine } from "../../lib/editor/purposes";
 import type { ComposeTarget } from "./useComposer";
 
 /** The top-level blocks a replacement covers, when the answer is more than inline text. */
@@ -14,10 +15,10 @@ export function blockSpan(doc: Node, target: ComposeTarget): [number, number] {
 /**
  * Writes an accepted answer into the draft. A replacement inside one block that is answered with one paragraph swaps
  * only the words; anything else replaces the whole blocks the target touches. `below` keeps the target and puts the
- * answer after its block. One call is one undo step.
+ * answer after its block. `purposes` are lines for the headings the answer brings. One call is one undo step.
  */
-export function applyAnswer(editor: Editor, renderer: MarkdownRenderer, target: ComposeTarget, markdown: string, where: "here" | "below" = "here"): void {
-  const content = renderer.parse(markdown).content ?? [];
+export function applyAnswer(editor: Editor, renderer: MarkdownRenderer, target: ComposeTarget, markdown: string, where: "here" | "below" = "here", purposes: PurposeLine[] = []): void {
+  const content = withPurposes(renderer.parse(markdown), purposes).content ?? [];
   const doc = editor.state.doc;
   const range = { from: target.from, to: target.to };
   if (target.mode === "replace" && where === "below") {

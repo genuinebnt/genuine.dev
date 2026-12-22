@@ -15,6 +15,7 @@ mod highlight;
 mod html;
 pub mod lint;
 pub mod project;
+pub mod proposal;
 pub mod svg;
 mod types;
 pub mod uploads;

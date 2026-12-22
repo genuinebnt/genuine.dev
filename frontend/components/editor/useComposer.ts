@@ -155,6 +155,9 @@ export function useComposer(deps: {
           ? { markdown: structured.markdown, diagnostics: [], attempts: structured.tries, directives: [options.block ?? ""] }
           : await adminAiCompose(request);
         if (ticket !== latest.current) return;
+        // Before anything previews it: an answer that would run or call out is not shown at all.
+        const refused = renderer.proposalProblems(result.markdown, asked.selection);
+        if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
         setState({
           phase: "ready",
           asked,

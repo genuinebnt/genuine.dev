@@ -7,6 +7,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { factsIn, factsKept } from "./clarity";
 import { MAX_REWRITE_BLOCKS } from "./rewriteTargets";
 import type { FlaggedBlock } from "./flaggedPass";
+import { jsonArray } from "./jsonAnswer";
 
 const READING_WPM = 230;
 /** A paragraph shorter than this has little to give. */
@@ -111,21 +112,10 @@ export const cutInstruction = () =>
 
 export type CutProposal = { block: FlaggedBlock; text: string; saved: number; /** Keep-list items the cut would drop. */ drops: string[] };
 
-function jsonArray(answer: string): unknown {
-  const start = answer.indexOf("[");
-  const end = answer.lastIndexOf("]");
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(answer.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
 /** Reads the answer: only a paragraph that really got shorter is a proposal, and each carries what it would drop from the keep list. */
 export function parseCutAnswer(answer: string, blocks: FlaggedBlock[], markdownOf: (block: FlaggedBlock) => string): { proposals: CutProposal[]; unreadable: boolean } {
   const list = jsonArray(answer);
-  if (!Array.isArray(list)) return { proposals: [], unreadable: true };
+  if (!list) return { proposals: [], unreadable: true };
   const proposals: CutProposal[] = [];
   const answered = new Set<string>();
   for (const item of list) {

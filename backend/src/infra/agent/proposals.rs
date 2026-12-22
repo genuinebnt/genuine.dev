@@ -366,7 +366,7 @@ pub async fn accept(
         &replacement,
         attributed_to.to_string(),
         Some(note),
-        true,
+        docs_pack::Writer::Assistant,
     )
     .await;
     match outcome {

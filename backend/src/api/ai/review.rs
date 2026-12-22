@@ -439,7 +439,8 @@ fn parse_findings(answer: &str, section: &str) -> Option<Vec<Finding>> {
         let replacement = item
             .replacement
             .map(|r| r.trim_end().to_owned())
-            .filter(|r| r.trim() != quote);
+            .filter(|r| r.trim() != quote)
+            .filter(|r| render::proposal::problems(&quote, r).is_empty());
         if findings
             .iter()
             .any(|f| f.quote == quote && f.replacement == replacement)

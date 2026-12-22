@@ -6,6 +6,7 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { factsKept } from "./clarity";
 import { MAX_REWRITE_BLOCKS } from "./rewriteTargets";
+import { jsonArray } from "./jsonAnswer";
 
 /** A problem a rule found, at positions in the document. */
 export interface FlaggedSpot {
@@ -63,17 +64,6 @@ export interface PassRejection {
 /** A rewrite more than this many times the length of the paragraph is not a fix. */
 const MAX_GROWTH = 2.5;
 
-function jsonArray(answer: string): unknown {
-  const start = answer.indexOf("[");
-  const end = answer.lastIndexOf("]");
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(answer.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Reads the model's answer against what was sent. A paragraph it did not return, returned unchanged, or
  * returned for an id that was never asked is skipped; one that lost a fact or grew out of proportion is
@@ -81,7 +71,7 @@ function jsonArray(answer: string): unknown {
  */
 export function parsePassAnswer(answer: string, blocks: FlaggedBlock[], markdownOf: (block: FlaggedBlock) => string): { proposals: PassProposal[]; rejections: PassRejection[]; unreadable: boolean } {
   const list = jsonArray(answer);
-  if (!Array.isArray(list)) return { proposals: [], rejections: [], unreadable: true };
+  if (!list) return { proposals: [], rejections: [], unreadable: true };
   const proposals: PassProposal[] = [];
   const rejections: PassRejection[] = [];
   const answered = new Set<string>();
