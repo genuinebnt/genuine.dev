@@ -40,6 +40,7 @@ use super::journal_pack;
 use super::kill_switches::KillSwitches;
 use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
+use super::passages_pack;
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
@@ -1112,7 +1113,10 @@ fn host_bindings(
             })
             .collect()
     };
-    let site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let mut site = site_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    site.extend(passages_pack::public_tools(pool).map_err(|error| config_error("tools", error))?);
+    let own_passages =
+        passages_pack::owner_tools(pool).map_err(|error| config_error("tools", error))?;
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1195,6 +1199,7 @@ fn host_bindings(
         coded(artifacts, Tier::T0, &["admin", "guest"]),
         coded(skills, Tier::T0, &["admin"]),
         coded(site, Tier::T0, &["admin", "guest"]),
+        coded(own_passages, Tier::T0, &["admin"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(recall, Tier::T0, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
@@ -1492,6 +1497,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.insert_diagram",
                 "docs.move_block",
                 "docs.outline",
+                "docs.passages",
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
@@ -1557,6 +1563,7 @@ stop = ["budget", "owner_cancel"]
                 "settings.set_topic",
                 "settings.set_writing_goal",
                 "site.list_recent",
+                "site.passages",
                 "site.search",
                 "skills.load",
                 "tags.merge",
@@ -1578,7 +1585,12 @@ stop = ["budget", "owner_cancel"]
         guest_tools.sort_unstable();
         assert_eq!(
             guest_tools,
-            ["artifacts.read", "site.list_recent", "site.search"]
+            [
+                "artifacts.read",
+                "site.list_recent",
+                "site.passages",
+                "site.search"
+            ]
         );
         // What is registered for a hub is the same list, so a guest hub holds nothing it could be asked for by name.
         let registered = |roster: &Roster| {
@@ -1590,10 +1602,15 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 97);
+        assert_eq!(registered(&admin).len(), 99);
         assert_eq!(
             registered(&guest),
-            ["artifacts.read", "site.list_recent", "site.search"]
+            [
+                "artifacts.read",
+                "site.list_recent",
+                "site.passages",
+                "site.search"
+            ]
         );
     }
 
@@ -1930,7 +1947,7 @@ stop = ["budget", "owner_cancel"]
             .map(|tool| tool.as_str())
             .collect();
         tools.sort_unstable();
-        assert_eq!(tools, ["site.list_recent", "site.search"]);
+        assert_eq!(tools, ["site.list_recent", "site.passages", "site.search"]);
     }
 
     #[tokio::test]

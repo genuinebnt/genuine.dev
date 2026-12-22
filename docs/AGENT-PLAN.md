@@ -270,7 +270,7 @@ exported through the existing Prometheus metrics (`axum-prometheus`, Grafana in 
 - [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log
 - [ ] P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics, as per-stage spans and histograms; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [x] P1 Static prefix ordering and cache-hit recording (2026-12-22: tools, system prompt, style sheet, then memories and history; a run's requests carry cache markers, which Anthropic and OpenAI's own GPT-5.6 models use while other providers cache on their own, a mid-run note no longer rewrites the system prompt, each step keeps cache read and write tokens, `ai_calls` stores them and the run card shows the share. Recalled memories change with the question and share the system block, so between runs only the tool prefix is sure to be reused. Not measured against a live provider)
-- [ ] P2 B4 with the index-vs-exact decision recorded; query-embedding cache; early embed
+- [ ] P2 B4 with the index-vs-exact decision recorded; query-embedding cache; early embed — partial, not ticked (2026-12-22: B4 is run and the decision recorded, exact scan, [perf/retrieval-b4.md](perf/retrieval-b4.md), on synthetic vectors and pgvector 0.6.0; no query-embedding cache and no early embed)
 - [ ] P3 B6 (sanitizer and diff, native vs WASM vs JS) and B7 (accept-to-paint); streamed-argument proposal cards
 - [ ] P4 B9, B10; ghost-text latency class; routing and prefetch re-measured; results recorded in this file
 
@@ -290,8 +290,8 @@ save (ADR-026/027). Changes, all driven by evals not taste:
 
 **Lives in.** `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs` (extended), `infra/agent/tools/retrieval.rs`.
 
-- [ ] P2 Retrieval tool with scope filter and heading anchors — partial, not ticked (2026-12-22: the scope filter is in the by-meaning query (`Scope`); the agent-facing retrieval tool and heading anchors are not built)
-- [ ] (partial 2026-12-21: built for the memories corpus only, `memory::fuse` over a words ranking and a vector ranking, tested on Postgres with a stand-in embedder; NOT the eval on recorded owner questions, and not for posts) P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions
+- [x] P2 Retrieval tool with scope filter and heading anchors (2026-12-22: `site.passages` for published pages and `docs.passages` for the owner's, the scope fixed per tool and in every query; one passage per page with its heading's anchor; `tests/hybrid_retrieval.rs`. No live model has called them. ADR 2026-12-22-hybrid-retrieval-exact-scan)
+- [ ] P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions — partial, not ticked (2026-12-22: built for posts (`infra::retrieval`, words and vectors at once, `domain::retrieval::fuse`, words alone when embeddings are off or fail) and for memories (2026-12-21), tested with stand-in embedders. The eval is NOT done: there are no recorded owner questions and no live embedding key. Only the word-only fallback was measured, on questions written by the builder ([perf/retrieval-b4.md](perf/retrieval-b4.md)))
 - [ ] (partial 2026-12-21: memories are embedded and recalled by meaning (migration 0106); past runs are not) P2 Corpora: memories, past runs
 - [ ] P3 Corpora: cover catalogue, UI manifest
 - [x] P2 Reader helper retrieval over published posts (Companion "Not built" item) *Checked against master 2026-12-22: the guests' reader spec holds the `site` pack, whose `site.search` reads published posts only.*
@@ -683,7 +683,7 @@ Tick items here as threads finish them; the sections above are the detail.
 **P2 Context, memory, RAG**
 - [ ] Context assembler and compaction (§11)
 - [ ] Memories with approval; style sheet; recall; run search (§5)
-- [ ] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9)
+- [x] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9) (2026-12-22: the visitors' agent holds `site.passages`; see §9)
 - [x] Public helper global cap (§23)
 - [x] Auto-apply mode with run snapshot and Undo run (§31) (2026-12-22: see §31)
 - [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)

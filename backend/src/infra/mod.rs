@@ -67,6 +67,7 @@ pub mod repo;
 pub mod rerender;
 pub mod restore_drill;
 pub mod restored;
+pub mod retrieval;
 pub mod reviews;
 pub mod runner;
 pub mod saved_views;
