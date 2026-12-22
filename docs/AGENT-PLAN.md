@@ -633,7 +633,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-22:** the sections hold 526 checkboxes, 253 ticked and 273 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 526 checkboxes, 255 ticked and 271 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -660,7 +660,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [x] `voice` and `editor-review` skills (§3) (2026-12-21: see §3)
 - [x] Parallel read-only tool calls (§19) (2026-12-21: see §19; `server_tools_in_one_step_run_side_by_side`)
 - [x] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31) (2026-12-22: see §31)
-- [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32)
+- [ ] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32) (partial 2026-12-22: all but edits streamed as the model writes them, see §32)
 - [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
 - [ ] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
 - [ ] Extension ladder (§58): rungs 1 to 9 with approval and undo, change brief and validator, web vetting pipeline, sandboxed tools (adopted, early); admin-only edits (§58.5)
@@ -703,7 +703,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Cover, block, SVG and setting proposals with handles (§2, §12)
 - [ ] Deterministic verifier set (§16)
 - [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
-- [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32)
+- [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32) (partial 2026-12-22: all but the B7 case, see §32)
 - [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
 - [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
 - [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0, §34.0.1)
@@ -800,13 +800,14 @@ and `.ai-del`, block insert and delete and FLIP moves, explorer row animations, 
 dwell** paces it and batches when long; a **Fast** setting skips it. The owner can always pause, and typing in an area makes the
 agent yield. Details in AGENT-ARCHITECTURE.md §11.
 
-**Lives in.** `frontend/lib/agent/presence.ts` (queue, dwell, ring, cursor), `components/editor/agent/Presence*.tsx`,
-styles in `_motion.scss` and `_editor.scss` using existing tokens, announcements through the existing live-region helper.
+**Lives in.** `frontend/lib/agent/presence/` (queue, diff, wording, stage), `components/editor/agent/` (banner, pointer,
+`usePresence.ts`), `components/editor/extensions/presence.ts` (marks and ring), styles in `_presence.scss` using the motion
+tokens. ADR 2026-12-22-assistant-presence.
 
-- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building (drawn 2026-12-22 in `redesign/AgentMotion.dc.html`, with the Undo run states; awaiting the owner's approval and six choices listed on it)
-- [ ] P1 Banner with Pause, Stop; target ring; streamed `.ai-ins` and `.ai-del`; reduced-motion path; live-region announcements
-- [ ] P2 Undo run animation; yield-on-owner-input
-- [ ] P3 Ghost cursor, block insert, delete and FLIP move, explorer row animations, preference bump, action queue with dwell and batching, **Fast** setting
+- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building (2026-12-22: `redesign/AgentMotion.dc.html`, with the Undo run states; owner: build as drawn, the six recommended choices)
+- [ ] P1 Banner with Pause, Stop; target ring; streamed `.ai-ins` and `.ai-del`; reduced-motion path; live-region announcements (partial 2026-12-22, not ticked: all built and checked in a browser at 1440 and 390 px with a scripted model, except streaming: the words fade in when the save lands, not as the model writes them)
+- [x] P2 Undo run animation; yield-on-owner-input (2026-12-22: undo, redo and a partly kept undo, and pause on typing in the ringed block, checked in a browser with a scripted model)
+- [ ] P3 Ghost cursor, block insert, delete and FLIP move, explorer row animations, preference bump, action queue with dwell and batching, **Fast** setting (partial 2026-12-22, not ticked: pointer, insert, delete, move, new-draft row, queue, batching and Fast checked; the preference bump is built and not checked; no tool renames or moves explorer files, so those rows are not exercised; theme and reader preferences have no motion yet)
 - [ ] P3 B7 case: recorded 30-action sequence at 60, 120 and 144 Hz with a dropped-frame limit
 - [ ] P3 Parity harness entries for the new states
 
@@ -1878,7 +1879,7 @@ possible; the design is at-least-once starts with idempotent slots and a ledger,
 steps: an agent step can still be wrong, which is why its output is a proposal.
 
 - [x] P0 Read `infra/scheduler.rs`, `outbox.rs` and `api/calendar` to reuse the claim pattern and list what the Calendar shows today (done 2026-12-21: the slot claim follows the outbox's `for update skip locked`)
-- [ ] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
+- [x] P1 Board: schedule picker with next five run times, runs calendar, dry-run result, run history, failure and auto-disabled states (light, dark, 390 px)
 - [x] P1 `agent-workflow` crate: definition types, validation (DAG, caps, tier ceilings, cycle check), predicate language, next-step reducer, table tests (done 2026-12-21: definition, validation (a bounded tree: arms of at most 4 leaf steps, a map capped at 20 items, a run capped at 40 actions, a chain of at most 2 hops with a cycle check), predicates over facts, the serialisable next-step reducer and a dry run, 59 table tests; a step names no tool, so there is no tier ceiling to raise)
 - [x] P1 Schedule maths: cron plus IANA zone, DST spring and autumn cases, missed-slot, overlap and jitter policies, property tests against a fake clock (partial 2026-12-21: five-field cron in an IANA zone, spring-forward and fall-back tested, missed and overlap policies tested; jitter built 2026-12-21: a steady 0 to 45 s offset from the slot key, tested against the database; property tests built 2026-12-21: `crates/agent-workflow/tests/schedule_properties.rs`, a fake clock is a number, daylight-saving edges are targeted: firings only move forward, a daily rule fires once a day and keeps its wall-clock time, and a missed-run decision never runs more than its cap)
 - [x] P2 Migration: `workflows`, `workflow_versions`, `workflow_slots`, `workflow_timers`, `workflow_runs`; slot claim with `SKIP LOCKED` and a unique key; durable timers; restart and duplicate-claim tests (partial 2026-12-21: migration 0098 has `agent_workflows`, `agent_workflow_versions`, `agent_workflow_slots`, claimed with `for update skip locked` and a unique key, and 9 database tests; durable timers: migration 0109 `agent_workflow_timers`, restart and double-wake tested, 2026-12-21)

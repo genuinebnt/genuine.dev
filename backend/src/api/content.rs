@@ -251,6 +251,8 @@ pub struct TilItem {
     #[serde(flatten)]
     note: PostItem,
     grew_into: Option<PostNavItem>,
+    /// The note itself: the list opens one in place.
+    body_html: String,
 }
 
 /// Every published TIL, newest first. A note that a published post links to with `[[slug]]`
@@ -273,6 +275,7 @@ pub async fn list_til(
                     .remove(&note.slug.to_string())
                     .map(|(slug, title)| PostNavItem { slug, title });
                 TilItem {
+                    body_html: note.body_html.clone(),
                     note: item(note),
                     grew_into,
                 }

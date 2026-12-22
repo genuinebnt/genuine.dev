@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostBody } from "../../../components/post/PostBody";
 import { getDoc } from "../../../lib/api";
+import { formatDay } from "../../../lib/dates";
 import { fetchSiteFeatures, fetchSiteWords } from "../../../lib/siteTheme";
-import { tilDay } from "../../../lib/til";
+import { fetchTils } from "../../../lib/til";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +22,35 @@ export default async function TilNote({ params }: Params) {
   const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
   const note = features.til ? await getDoc("til", slug) : null;
   if (!note) notFound();
+  const notes = await fetchTils();
+  const at = notes.findIndex((entry) => entry.slug === slug);
+  // The list is newest first, so the note before this one in time is the one after it in the list.
+  const [previous, next] = at < 0 ? [] : [notes[at + 1], notes[at - 1]];
   return (
     <div className="ly-page">
-      <article className="fd til-note">
-        <Link className="k-cap" href="/til">
+      <article className="sn-one">
+        <Link className="k-btn ghost xs" href="/til">
           ← {words.til}
         </Link>
         <h1>{note.title}</h1>
-        <span className="k-cap">{tilDay(note.date)}</span>
+        {note.date && <p className="xt-meta">{formatDay(note.date)}</p>}
         <PostBody lede={null} html={note.body_html} />
+        {(previous || next) && (
+          <nav className="sn-around" aria-label="Other notes">
+            {previous && (
+              <Link href={`/til/${previous.slug}`} rel="prev">
+                <small>Previous note</small>
+                {previous.title}
+              </Link>
+            )}
+            {next && (
+              <Link href={`/til/${next.slug}`} rel="next">
+                <small>Next note</small>
+                {next.title}
+              </Link>
+            )}
+          </nav>
+        )}
       </article>
     </div>
   );

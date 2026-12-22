@@ -1,15 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { fetchChangelog, groupByDay, type ChangelogPage } from "../../lib/changelog";
-import { changeDay } from "../../lib/changes";
+import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { fetchChangelog, newSince, previousVisit, recordVisit, type ChangelogPage, type ChangelogVisit } from "../../lib/changelog";
+import { formatDay, monthName } from "../../lib/dates";
+import { ExtrasNumeralView } from "../extras/ExtrasNumeralView";
 import { ChangeNoteText } from "../post/ChangeNotes";
+import { labelFor, type TopicLabel } from "../series/topicLabel";
 
-/** Notes grouped by day, with "Load older" fetching the next page. `topic` is the active filter, if any. */
-export function ChangelogList({ first, topic }: { first: ChangelogPage; topic?: string }) {
+const never = () => () => {};
+/** The last visit, unknown while the server draws the page. */
+const useLastVisit = (): ChangelogVisit | null => useSyncExternalStore(never, previousVisit, () => null);
+
+/** The number beside the title: what is new since the last visit, or everything on a first one. */
+export function ChangelogNumeral({ items, total }: { items: ChangelogPage["items"]; total: number }) {
+  const visit = useLastVisit();
+  if (!visit) return <ExtrasNumeralView value={total} unit={total === 1 ? "change" : "changes"} />;
+  return <ExtrasNumeralView value={newSince(items, visit)} unit="new since your last visit" />;
+}
+
+/**
+ * The notes as a timeline, one day's number beside its first note, with a line where the last
+ * visit ended. `record` marks this as a visit; a filtered view is not one.
+ */
+export function ChangelogList({
+  first,
+  topic,
+  topics,
+  today,
+  record,
+}: {
+  first: ChangelogPage;
+  topic?: string;
+  topics: Record<string, TopicLabel>;
+  today: string;
+  record: boolean;
+}) {
   const [page, setPage] = useState(first);
   const [loading, setLoading] = useState(false);
+  const visit = useLastVisit();
+  const fresh = visit ? newSince(page.items, visit) : 0;
+
+  useEffect(() => {
+    if (record && first.items[0]) recordVisit({ day: today, top: first.items[0].id });
+  }, [record, first, today]);
+
   const loadOlder = async () => {
     if (!page.next_cursor) return;
     setLoading(true);
@@ -17,31 +52,50 @@ export function ChangelogList({ first, topic }: { first: ChangelogPage; topic?: 
     setPage({ items: [...page.items, ...next.items], next_cursor: next.next_cursor });
     setLoading(false);
   };
+
   return (
-    <>
-      <div className="ly-pn cl-list">
-        {groupByDay(page.items).map((day) => (
-          <section key={day.date}>
-            <div className="cl-day">{changeDay(day.date)}</div>
-            {day.items.map((item) => (
-              <div key={item.id} className="cl-row">
-                <Link href={`${item.path}#changes`}>
-                  <b>{item.title}</b>
-                </Link>
-                <span>
-                  <ChangeNoteText note={item.note} />
-                </span>
-                {item.topic && <small>{item.topic}</small>}
+    <div className="xt-panel">
+      {page.items.map((item, index) => {
+        const since = visit !== null && fresh > 0 && index === fresh;
+        const [, month, day] = item.date.slice(0, 10).split("-").map(Number);
+        const newDay = since || index === 0 || page.items[index - 1].date !== item.date;
+        const label = item.topic ? labelFor(topics, item.topic) : null;
+        return (
+          <Fragment key={item.id}>
+            {since && <p className="chg-since">You were last here on {formatDay(visit.day)}</p>}
+            <article className="chg-row" style={{ "--t": label?.color } as CSSProperties}>
+              <p className="chg-day">
+                {newDay && (
+                  <>
+                    <b>{day}</b> <span>{monthName(month, "short")}</span>
+                  </>
+                )}
+              </p>
+              <div className="chg-rail" aria-hidden>
+                <i />
               </div>
-            ))}
-          </section>
-        ))}
-      </div>
+              <div className="chg-entry">
+                <header>
+                  <h2>
+                    <Link href={`${item.path}#changes`}>{item.title}</Link>
+                  </h2>
+                  {label && <span className="xt-meta">{label.label}</span>}
+                </header>
+                <p>
+                  <ChangeNoteText note={item.note} />
+                </p>
+              </div>
+            </article>
+          </Fragment>
+        );
+      })}
       {page.next_cursor && (
-        <button className="k-btn sm" type="button" disabled={loading} onClick={() => void loadOlder()}>
-          {loading ? "Loading…" : "Load older"}
-        </button>
+        <div className="chg-more">
+          <button className="k-btn sm" type="button" disabled={loading} onClick={() => void loadOlder()}>
+            {loading ? "Loading…" : "Load older"}
+          </button>
+        </div>
       )}
-    </>
+    </div>
   );
 }

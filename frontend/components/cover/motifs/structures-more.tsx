@@ -560,9 +560,9 @@ export const dsSparseTable: MotifDraw = ({ int, float }) => {
     <>
       {script.sheet()}
       {range(size).map((i) => box(x(i) + 1, 26, pitch - 2, 20, { key: i }))}
-      {range(4).flatMap((lv) => range(size - 2 ** lv + 1).map((i) => box(x(i) + 3, 54 + lv * 16, 2 ** lv * pitch - 6, 10, { key: `${lv}-${i}`, cls: "fl dashbox" })))}
+      {range(level + 1).flatMap((lv) => range(size / 2 ** lv).map((i) => box(x(i * 2 ** lv) + 3, 52 + lv * 14, 2 ** lv * pitch - 6, 9, { key: `${lv}-${i}`, cls: "fl dashbox" })))}
       {range(span).map((i) => box(x(from + i) + 1, 26, pitch - 2, 20, { key: i, cls: "band", play: script.play(glow(0.14, 0.93), { rest: 0.9 }) }))}
-      {blocks.map((start, k) => box(x(start) + 3, 54 + level * 16, block * pitch - 6, 10, { key: k, cls: "fl lit", play: script.play(glow(0.34 + k * 0.16, 0.93), { rest: 0.9 }) }))}
+      {blocks.map((start, k) => box(x(start) + 3, 100 + k * 14, block * pitch - 6, 10, { key: k, cls: "fl lit", play: script.play(glow(0.34 + k * 0.16, 0.93), { rest: 0.9 }) }))}
     </>
   );
 };

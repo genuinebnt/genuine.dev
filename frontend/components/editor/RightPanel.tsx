@@ -256,6 +256,7 @@ export function PanelRail({ session }: { session: EditorSession }) {
           <button
             key={id}
             type="button"
+            data-presence={`panel-${id}`}
             className={`${on ? "on " : ""}${id}`.trim()}
             aria-label={tab.name}
             aria-pressed={on}
@@ -333,6 +334,7 @@ export function RightPanel({
                   key={id}
                   type="button"
                   role="tab"
+                  data-presence={`panel-${id}`}
                   aria-selected={on}
                   tabIndex={on ? 0 : -1}
                   aria-label={tab.name}
