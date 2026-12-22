@@ -583,7 +583,7 @@ function PostTable({
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
         <Link className="pt" href={postPath(post.slug)}>
-          {post.title}
+          <span data-vt-title>{post.title}</span>
           {post.summary && <small>{post.summary}</small>}
         </Link>
         <span>{topic && <TopicPill label={topic.label} color={topic.color} />}</span>
@@ -735,7 +735,7 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
           <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
             <span>
               <SeenGlyph state="updated" />
-              <span className="wri-tl-t">{post.title}</span>
+              <span className="wri-tl-t" data-vt-title>{post.title}</span>
             </span>
             <span>{post.reading_min} min</span>
           </Link>

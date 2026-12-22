@@ -89,7 +89,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           <i>/</i>
           <span>{topic.label}</span>
         </div>
-        <h1 className="h-hero">
+        <h1 className="h-hero vt-headline">
           <em className="rgb">{topic.label}.</em>
         </h1>
         {topic.description && <p className="k-lede">{topic.description}</p>}
@@ -140,7 +140,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                     <Link className={cls} href={postPath(post.slug)} {...hoverPost(post)}>
                       <span className="topic-no">{index + 1}</span>
                       <span className="topic-step-body">
-                        <b>{post.title}</b>
+                        <b data-vt-title>{post.title}</b>
                         {post.summary && <small>{post.summary}</small>}
                         <span className="topic-cap">
                           {post.readingMin} min{state === "read" ? " · read" : state === "started" ? " · in progress" : ""}
@@ -262,7 +262,7 @@ function ListedPost({ post, title, state, lead, hover, children }: { post: Topic
       <Link className={lead ? "tl-row tl-top" : "tl-row"} href={postPath(post.slug)} {...hover}>
         {children}
         <span className="tl-body">
-          <b>{title}</b>
+          <b data-vt-title>{title}</b>
           {lead && post.summary && <small>{post.summary}</small>}
         </span>
         <span className="tl-end">
