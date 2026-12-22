@@ -5,8 +5,10 @@ import { adminVerifyClaim } from "../../lib/admin/client";
 import { blockOfClaim, CLAIM_LABEL } from "../../lib/editor/claims";
 import { hostOf, NO_SOURCE_CHIP, VERDICT_CHIP, VERDICT_RANK, verdictLine, type ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { ExtractedClaim } from "../../lib/editor/renderWasm";
+import { CODE_CLAIMS_PROMPT } from "../../lib/editor/tools";
 import { blankReference, REFERENCE_LIMITS } from "../../lib/references";
 import { QUOTE_LIMITS } from "../../lib/textQuote";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 /** Whether the server can read something for this claim: a web page or one of your own posts. */
@@ -17,8 +19,8 @@ const hasPage = (claim: ExtractedClaim) => claim.cited.some((address) => /^https
  * and, once you press Check, what each cited page says about it, shown as the page's own sentence. Only addresses the
  * draft already links are read. Verdicts stay in Checks as notes on their blocks; nothing is edited here.
  */
-export function ClaimsCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
-  const { editor, rendered, claimVerdicts, setClaimVerdicts } = session;
+export function ClaimsCard({ session }: { session: EditorSession }) {
+  const { editor, rendered, claimVerdicts, setClaimVerdicts, assistant, sendChat } = session;
   const claims = rendered?.claims ?? [];
   const [running, setRunning] = useState<{ done: number; total: number; host: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -67,11 +69,9 @@ export function ClaimsCard({ session, onClose }: { session: EditorSession; onClo
 
   return (
     <div className="ag-cardx" role="group" aria-label="Claims and sources">
-      <div className="ph">
-        <span>✦ Claims · {claims.length} found</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Claims · ${claims.length} found`} line={running ? `reading ${running.done + 1} of ${running.total}` : unsourced.length ? `${unsourced.length} without a source` : claims.length ? "every claim names a source" : "nothing to check"} finished={!running && unsourced.length === 0 && readable.every((claim) => claimVerdicts[claim.id])}>
         {checked > 0 && <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>{checked} read</span>}
-      </div>
+      </ResultHead>
       {claims.length === 0 ? (
         <p className="sub">No figure, date, version, quote or “studies show” in this draft, so there is nothing to check.</p>
       ) : (
@@ -146,8 +146,8 @@ export function ClaimsCard({ session, onClose }: { session: EditorSession; onClo
             {checked > 0 ? "Check again" : `Check ${readable.length} cited page${readable.length === 1 ? "" : "s"}`}
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
+        <button type="button" disabled={!session.aiModel || assistant.busy} data-tip="The model reads the claims against your code and answers in the conversation below" onClick={() => void sendChat(CODE_CLAIMS_PROMPT.prompt, CODE_CLAIMS_PROMPT.label)}>
+          ✦ Read the code too
         </button>
       </div>
     </div>

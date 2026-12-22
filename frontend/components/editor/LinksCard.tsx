@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PhraseLink } from "../../lib/editor/linkSuggestions";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { linkRange, suggestLinks } from "./aiTasks";
+import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Row = PhraseLink & { id: number; state: "open" | "linked" | "skipped" | "failed" };
@@ -13,7 +14,7 @@ type Row = PhraseLink & { id: number; state: "open" | "linked" | "skipped" | "fa
  * phrases that could link to one. Only phrases really in the draft, in plain prose, are shown; nothing is written
  * until Link.
  */
-export function LinksCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function LinksCard({ session }: { session: EditorSession }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const reported = useRef(false);
 
@@ -48,11 +49,9 @@ export function LinksCard({ session, onClose }: { session: EditorSession; onClos
 
   return (
     <div className="ag-cardx" role="group" aria-label="Links to your other posts">
-      <div className="ph">
-        <span>✦ Links{rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Links${rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}`} line={rows ? leftOf(open.length, rows.length, "links") : "reading"} finished={rows !== null && open.length === 0}>
         {session.aiModel && <span className="cap">{session.aiModel}</span>}
-      </div>
+      </ResultHead>
       {!rows && (
         <>
           <p className="sub" role="status">
@@ -100,9 +99,6 @@ export function LinksCard({ session, onClose }: { session: EditorSession; onClos
             Link all ({open.length})
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );
