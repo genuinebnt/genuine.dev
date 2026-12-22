@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_SAVE_STATE, describeSaveState, hasUnsavedChanges, saveReducer, type SaveEvent, type SaveState } from "./saveState";
+import { INITIAL_SAVE_STATE, describeSaveState, hasUnsavedChanges, isRetryableStatus, retryDelay, saveReducer, type SaveEvent, type SaveState } from "./saveState";
 
 const run = (events: SaveEvent[], from: SaveState = INITIAL_SAVE_STATE) => events.reduce(saveReducer, from);
 
@@ -17,7 +17,7 @@ describe("saveReducer", () => {
 
   it("keeps the edit unsaved when the save fails", () => {
     const state = run([{ type: "edited" }, { type: "saveStarted" }, { type: "saveFailed", message: "offline" }]);
-    expect(state).toEqual({ kind: "failed", message: "offline" });
+    expect(state).toEqual({ kind: "failed", message: "offline", retry: false });
     expect(hasUnsavedChanges(state)).toBe(true);
   });
 
@@ -36,5 +36,18 @@ describe("describeSaveState", () => {
   it("says how long ago the save was", () => {
     expect(describeSaveState({ kind: "saved", at: 0 }, 4_000)).toBe("Saved 4 s ago");
     expect(describeSaveState({ kind: "saved", at: 0 }, 180_000)).toBe("Saved 3 min ago");
+  });
+});
+
+describe("retrying a failed save", () => {
+  it("sends again after an outage but not after a refusal", () => {
+    expect([500, 503, 429, 408].every(isRetryableStatus)).toBe(true);
+    expect([400, 401, 409, 422].some(isRetryableStatus)).toBe(false);
+  });
+
+  it("waits longer each time and never stops at a gap over a minute", () => {
+    const gaps = [0, 1, 2, 3, 4, 50].map(retryDelay);
+    expect(gaps).toEqual([...gaps].sort((a, b) => a - b));
+    expect(gaps.at(-1)).toBe(60_000);
   });
 });

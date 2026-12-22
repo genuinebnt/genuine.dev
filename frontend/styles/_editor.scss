@@ -142,9 +142,15 @@
   &:hover { color: var(--fg); }
   &.on { color: var(--fg); border-bottom-color: var(--acc); }
   .gl { display: none; }
+  min-width: 0;
+  .tx { overflow: hidden; text-overflow: ellipsis; }
   em { font: 700 10px var(--mono); font-style: normal; padding: 1px 5px; border-radius: 7px; background: var(--line2); color: var(--fg); &.w { background: var(--warn-bg); color: var(--warn); } }
 }
-// Under 300px the five tabs shrink to their glyphs; the key and the name are in the tooltip, the counts stay (M311).
+// Without room for every name, only the open tab keeps its own.
+@container ed-pr (max-width: 359px) {
+  .ed-ws .ed-pt:not(.on) { .gl { display: inline; } .tx { display: none; } &.ai .gl { color: var(--vio); } }
+}
+// Narrower still, the tabs shrink to their glyphs; the key and the name are in the tooltip, the counts stay (M311).
 @container ed-pr (max-width: 299px) {
   .ed-ws .ed-ph.right { padding: 0 8px; }
   .ed-ws .ed-pts { flex: 1; justify-content: space-between; }

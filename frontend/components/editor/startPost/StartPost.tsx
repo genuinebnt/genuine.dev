@@ -155,7 +155,7 @@ export function PromiseBar({ session }: { session: EditorSession }) {
         <span className="sp-k">Promise</span>
         <span>{flow.promise}</span>
         {seeds && (
-          <button type="button" className="sp-btn ghost sm" onClick={() => session.setField("summary", summary)}>
+          <button type="button" className="sp-btn ghost sm" onClick={() => session.takeFields({ summary }, { text: "Summary set" })}>
             Use as summary
           </button>
         )}
