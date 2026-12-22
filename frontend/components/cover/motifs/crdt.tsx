@@ -150,7 +150,7 @@ export const crdtVectorClocks: MotifDraw = ({ int, float }) => {
       {script.sheet()}
       {lanes.map((y) => <line key={y} className="ln faint" x1={20} y1={y} x2={222} y2={y} />)}
       {links.map(({ from, to }, k) => <line key={k} className="ln dash" x1={from.x} y1={lanes[from.lane]} x2={to.x} y2={lanes[to.lane]} />)}
-      {links.filter(({ from }) => caused.has(from)).map(({ from, to }, k) => <line key={k} className="trace a-s" x1={from.x} y1={lanes[from.lane]} x2={to.x} y2={lanes[to.lane]} {...script.play(staysFrom(at(from)))} />)}
+      {links.filter(({ from }) => caused.has(from)).map(({ from, to }, k) => <line key={k} className="run a-s" x1={from.x} y1={lanes[from.lane]} x2={to.x} y2={lanes[to.lane]} {...script.play(staysFrom(at(from)))} />)}
       {events.map((event) => <circle key={`${event.lane}-${event.index}`} className="fl" cx={event.x} cy={lanes[event.lane]} r={6} />)}
       {events.filter((event) => caused.has(event)).map((event) => <circle key={`${event.lane}-${event.index}`} className="fl lit a-s" cx={event.x} cy={lanes[event.lane]} r={6} {...script.play(staysFrom(at(event)))} />)}
       <circle className="hot" cx={origin.x} cy={lanes[0]} r={3.2} />

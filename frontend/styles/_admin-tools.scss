@@ -76,7 +76,7 @@
 .ad-name > span { text-transform: none; overflow-wrap: anywhere; }
 .ad-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block-start: 10px; border-block-start: 1px solid var(--line2); font-size: 12.5px; color: var(--mut); }
 // One change to every selected document, opened from the Library's selection bar.
-.lb-menu.ad-pop { inset-inline: 12px auto; inset-block-start: calc(100% + 6px); inline-size: min(340px, calc(100% - 24px)); gap: 12px; padding: 14px; }
+.lb-menu.ad-pop { inline-size: min(340px, calc(100% - 24px)); gap: 12px; padding: 14px; }
 // Find and replace: each hit in its sentence, ticked to be changed.
 .ad-find {
   margin-block-start: 20px;

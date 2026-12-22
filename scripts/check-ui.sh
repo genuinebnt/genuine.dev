@@ -38,6 +38,7 @@ if curl -fsS -o /dev/null "$site"; then
     if command -v apt-get >/dev/null && [[ -z ${UI_BASE:-} ]]; then eval "$(scripts/sandbox.sh env)"; fi
     run "Layout detectors still catch the known bugs" node frontend/parity/review/selftest.mjs
     run "Layout of every page and panel" node frontend/parity/review/gate.mjs --base "$site" ${UI_API:+--api "$UI_API"}
+    run "Layout of what opens on a press" node frontend/parity/review/explore.mjs --base "$site" ${UI_API:+--api "$UI_API"}
 else
     failed+=("Layout (no site at $site: start it, e.g. \`just dev\`, and set UI_BASE)")
 fi

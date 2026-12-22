@@ -5,7 +5,13 @@ import { writeFileSync } from "node:fs";
 export async function cropWithBox(page, box, file) {
   const pad = 40;
   const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(box.width + pad * 2, 1200), height: Math.min(box.height + pad * 2, 700) };
-  const png = PNG.sync.read(await page.screenshot({ fullPage: true, clip, animations: "disabled" }));
+  // A full-page screenshot resizes the window, which moves everything in a pane sized to it: only for what is off screen.
+  const view = await page.evaluate(() => ({ x: scrollX, y: scrollY, width: innerWidth, height: innerHeight }));
+  const onScreen = clip.x >= view.x && clip.y >= view.y && box.x + box.width <= view.x + view.width && box.y + box.height <= view.y + view.height;
+  const shot = onScreen
+    ? { clip: { ...clip, x: clip.x - view.x, y: clip.y - view.y, width: Math.min(clip.width, view.x + view.width - clip.x), height: Math.min(clip.height, view.y + view.height - clip.y) } }
+    : { fullPage: true, clip };
+  const png = PNG.sync.read(await page.screenshot({ ...shot, animations: "disabled" }));
   const left = Math.round(box.x - clip.x);
   const top = Math.round(box.y - clip.y);
   const right = Math.min(png.width - 1, left + Math.max(box.width, 2));

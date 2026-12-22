@@ -11,65 +11,17 @@ import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { enterAs, signIn } from "../owner.mjs";
-import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { causeSelector } from "./findings.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { SCREENS, WIDTHS } from "./layout-screens.mjs";
+import { inParallel, layoutFindings, login, openPage, option, refusals, settle, visit } from "./site.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const option = (name, fallback) => {
-  const at = args.indexOf(`--${name}`);
-  return at >= 0 ? args[at + 1] : fallback;
-};
-const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
-const api = option("api", process.env.PARITY_API ?? "http://localhost:3001");
 const only = option("only", "").split(",").filter(Boolean);
 const jobs = Number(option("jobs", "4"));
-const update = args.includes("--update");
+const update = process.argv.includes("--update");
 const knownPath = join(here, "known-layout.txt");
 const outDir = join(here, "..", "layout-out");
-
-/**
- * The detectors exact enough to block on. The others (almost-aligned stacks, loose gaps, tap targets, …) stay in the
- * review report, where a person weighs them.
- */
-const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text", "overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"]);
-/** A layered box over another (a badge, a floating bar) is allowed to overlap, so those stay warnings. */
-const blocks = (finding) => GATED.has(finding.detector) && (finding.severity === "error" || finding.detector === "clipped-text");
-
-async function login() {
-  const owner = await signIn(api, process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD);
-  if (!owner) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
-  return owner;
-}
-
-/** Waits until the page has stopped changing enough to measure: fonts, requests, lazy blocks and entrances. */
-async function settle(page) {
-  await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => {});
-  // Data that arrives late redraws the page: wait for half a second with no change and no skeleton, eight at most.
-  await page.evaluate(
-    () =>
-      new Promise((done) => {
-        const finish = () => {
-          observer.disconnect();
-          done();
-        };
-        const quiet = () => (document.querySelector("main [aria-busy=true], .k-sk-live") ? restart() : finish());
-        let timer;
-        const restart = () => {
-          clearTimeout(timer);
-          timer = setTimeout(quiet, 500);
-        };
-        const observer = new MutationObserver(restart);
-        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-        restart();
-        setTimeout(finish, 8000);
-      }),
-  );
-  await page.evaluate(() => document.fonts.ready);
-}
 
 const screens = SCREENS.filter((screen) => only.length === 0 || only.includes(screen.name));
 if (screens.length === 0) throw new Error(`no screen called ${only.join(", ")}`);
@@ -89,32 +41,16 @@ const browser = await chromium.launch({
 });
 
 async function check({ screen, width }) {
-  const phone = width <= TOUCH_MAX_WIDTH;
-  const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
-  if (screen.auth) await enterAs(context, owner, base);
-  await context.addInitScript((storage) => {
-    localStorage.setItem("folio-mode", "light");
-    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
-  }, screen.storage ?? {});
-  for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
-  const blocked = new Set();
-  await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));
-  await context.addInitScript(() => addEventListener("securitypolicyviolation", (event) => window.reportBlocked(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile ?? ""}:${event.lineNumber}`)));
-  const page = await context.newPage();
-  page.setDefaultTimeout(15_000);
+  const { context, page, blocked } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
   try {
-    const response = await page.goto(base + screen.route, { waitUntil: "load" });
-    if (!response?.ok()) throw new Error(`${screen.route} answered ${response?.status()}`);
-    await settle(page);
+    await visit(page, screen.route);
     if (screen.open) {
       await screen.open(page);
       await settle(page);
     }
-    if (blocked.size) throw new Error(`the page's own content policy (lib/contentPolicy.ts) blocked ${[...blocked].join(", ")}`);
-    // Every size here depends on the text's width, so a run on the fallback font would report other things.
-    if (!(await page.evaluate(() => [...document.fonts].some((face) => face.status === "loaded")))) throw new Error("the web fonts did not load");
-    const findings = (await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH })).filter(blocks);
+    if (blocked.size) throw new Error(refusals(blocked));
+    const findings = await layoutFindings(page);
     let crops = 0;
     for (const finding of findings) {
       const key = `${screen.name}|${width}|${finding.detector}|${causeSelector(finding.selector)}`;
@@ -132,10 +68,7 @@ async function check({ screen, width }) {
   }
 }
 
-const queue = [...cells];
-await Promise.all(Array.from({ length: jobs }, async () => {
-  for (let cell = queue.shift(); cell; cell = queue.shift()) await check(cell);
-}));
+await inParallel(cells, jobs, check);
 await browser.close();
 
 /** A run judges only the screens and widths it looked at, so `--only` cannot drop the rest of the list. */

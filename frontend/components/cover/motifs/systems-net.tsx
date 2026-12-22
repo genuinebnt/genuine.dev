@@ -56,7 +56,7 @@ export const sysCongestionControl: MotifDraw = ({ int, float }) => {
       <path className="ln faint" d="M24 18 V120 H224" />
       <line className="ln dash faint" x1={24} y1={72} x2={224} y2={72} />
       <path className="ln faint" d={path} />
-      <path className="trace a-draw" pathLength={1} d={path} style={cycle(5.5)} />
+      <path className="run a-draw" pathLength={1} d={path} style={cycle(5.5)} />
     </>
   );
 };
@@ -91,8 +91,8 @@ export const sysTlsHandshake: MotifDraw = () => {
       {messages.map(([from, to], i) => <g key={i}><line className="ln faint" x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />{travel(from, to, seconds, i * 0.9, 3.5)}</g>)}
       <rect className="hot a-fadein" x={CX - 12} y={110} width={24} height={18} rx={4} style={cycle(seconds)} />
       <path className="ln wide a-fadein" d={`M${CX - 7} 110 v-6 a7 7 0 0 1 14 0 v6`} style={cycle(seconds)} />
-      <line className="trace a-fadein" x1={LEFT} y1={119} x2={CX - 16} y2={119} style={cycle(seconds)} />
-      <line className="trace a-fadein" x1={CX + 16} y1={119} x2={RIGHT} y2={119} style={cycle(seconds)} />
+      <line className="run a-fadein" x1={LEFT} y1={119} x2={CX - 16} y2={119} style={cycle(seconds)} />
+      <line className="run a-fadein" x1={CX + 16} y1={119} x2={RIGHT} y2={119} style={cycle(seconds)} />
     </>
   );
 };
@@ -132,7 +132,7 @@ export const sysRouting: MotifDraw = ({ int, float }) => {
   return (
     <>
       {links.map(([from, to], i) => <line key={i} className="ln faint" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />)}
-      <path className="trace a-draw" pathLength={1} d={d} style={cycle(4.5)} />
+      <path className="run a-draw" pathLength={1} d={d} style={cycle(4.5)} />
       {layers.flatMap((layer, column) => layer.map((point, i) => <circle key={`${column}-${i}`} className={route[column] === i ? "fl lit" : "fl"} cx={point.x} cy={point.y} r={7} />))}
       {path.slice(0, -1).map((point, i) => travel([point.x, point.y], [path[i + 1].x, path[i + 1].y], 4.5, i * 0.6, 3, `hop${i}`))}
     </>

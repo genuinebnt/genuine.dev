@@ -73,7 +73,7 @@ export default function ReachPanel() {
                 </button>
               ))}
             </div>
-            <Typeahead className="k-inp rc-in" aria-label="Search by name or path" placeholder="Search by name or path" value={query} onChange={setQuery} items={names} recentScope="assistant-reach" />
+            <Typeahead listsMatches className="k-inp rc-in" aria-label="Search by name or path" placeholder="Search by name or path" value={query} onChange={setQuery} items={names} recentScope="assistant-reach" />
           </div>
           <div className="rc-ls">
             <div className="rc-r th">

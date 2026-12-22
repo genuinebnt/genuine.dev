@@ -148,7 +148,7 @@ export default function ImagesBoard() {
                     <circle cx="7" cy="7" r="4.5" />
                     <path d="M10.5 10.5 14 14" />
                   </svg>
-                  <Typeahead value={query} onChange={setQuery} items={names} placeholder="Find an image…" aria-label="Find an image" />
+                  <Typeahead listsMatches value={query} onChange={setQuery} items={names} placeholder="Find an image…" aria-label="Find an image" />
                 </label>
                 <Segmented
                   label="Show"

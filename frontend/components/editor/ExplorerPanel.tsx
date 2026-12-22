@@ -133,7 +133,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
   return (
     <>
       <div className="ed-fx">
-        <Typeahead className="k-inp" placeholder="Filter files…" aria-label="Filter files" value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
+        <Typeahead listsMatches className="k-inp" placeholder="Filter files…" aria-label="Filter files" value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
         {docs.length > 0 && <span className="meta">{query ? `${shown.length} of ${docs.length}` : `${docs.length} files`}</span>}
       </div>
       <div className="tree" ref={tree} onKeyDown={walkTree}>

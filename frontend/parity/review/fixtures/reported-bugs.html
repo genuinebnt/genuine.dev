@@ -27,6 +27,8 @@
   /* A caption crammed under a search box. */
   .search { display: block; width: 300px; height: 40px; border: 1px solid #888; }
   .search input { border: 0; height: 36px; width: 280px; }
+  /* A search field right under a card, with no gap. */
+  .stacked > * { display: block; box-sizing: border-box; width: 300px; height: 40px; border: 1px solid #888; border-radius: 8px; }
   /* A wide figure that reaches into the sticky rails beside it. */
   .cols { display: grid; grid-template-columns: 200px 400px 200px; gap: 20px; }
   .rail nav { position: sticky; top: 10px; }
@@ -45,5 +47,6 @@
     <button class="narrow" id="two-lines">Path from here</button></section>
   <section><div class="seg" id="width"><button>Std</button><button class="on">Wide reading column</button></div></section>
   <section><label class="search" id="find"><input aria-label="Find a topic"></label><span id="count">41 posts · 3 series</span></section>
+  <section class="stacked"><div>Edit with AI</div><input id="against" aria-label="Search the sections"></section>
   <section class="cols"><div class="rail"><nav>On this page</nav></div><div><figure id="wide">diagram</figure><p>Text.</p></div><div class="rail"><nav>Related</nav></div></section>
 </body></html>

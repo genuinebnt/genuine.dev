@@ -69,6 +69,18 @@ export default function LibraryKanban({
               <span>{cards.length}</span>
             </div>
             {over === column.status && dragging && <div className="lb-drop" />}
+            {column.status === "scheduled" && scheduling && (
+              <SchedulePrompt
+                key={scheduling.slug}
+                label={scheduling.title}
+                initial={null}
+                onCancel={() => setScheduling(null)}
+                onSchedule={(at) => {
+                  onMove(scheduling.slug, "scheduled", at);
+                  setScheduling(null);
+                }}
+              />
+            )}
             {cards.slice(0, CARDS_PER_COLUMN).map((row) => {
               const topic = topicOf(row);
               return (
@@ -106,17 +118,6 @@ export default function LibraryKanban({
           </div>
         );
       })}
-      {scheduling && (
-        <SchedulePrompt
-          label={scheduling.title}
-          initial={null}
-          onCancel={() => setScheduling(null)}
-          onSchedule={(at) => {
-            onMove(scheduling.slug, "scheduled", at);
-            setScheduling(null);
-          }}
-        />
-      )}
     </div>
   );
 }

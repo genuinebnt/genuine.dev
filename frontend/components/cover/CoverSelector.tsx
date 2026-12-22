@@ -200,7 +200,7 @@ export function CoverSelector({ session }: { session: EditorSession }) {
 
       <span className="k-fld-l">All animations</span>
       <div className="cva-filter">
-        <Typeahead className="k-inp" placeholder="Search by idea, e.g. heap, raft, rsa" aria-label="Search animations" value={query} onChange={setQuery} items={searchTerms} />
+        <Typeahead listsMatches className="k-inp" placeholder="Search by idea, e.g. heap, raft, rsa" aria-label="Search animations" value={query} onChange={setQuery} items={searchTerms} />
         <Select ariaLabel="Animation group" value={group} onChange={setGroup} options={groupOptions} />
       </div>
       <div className="cva-scroll">

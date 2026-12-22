@@ -92,7 +92,7 @@ export function ToolsTab({ session }: { session: EditorSession }) {
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        <Typeahead value={query} onChange={setQuery} items={TOOL_SUGGESTIONS} placeholder="Find a tool…" aria-label="Find a tool" />
+        <Typeahead listsMatches value={query} onChange={setQuery} items={TOOL_SUGGESTIONS} placeholder="Find a tool…" aria-label="Find a tool" />
       </label>
       {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
       {here.length > 0 && <div className="ed-tools-group">{heading}</div>}
