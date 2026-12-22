@@ -11,6 +11,7 @@ use time::{Duration, OffsetDateTime};
 
 use super::pack::InsightInput;
 use crate::error::AppError;
+use crate::infra::agent::failure_causes::describe;
 
 /// One feature's share of this month's AI spend.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,6 +34,16 @@ pub struct AssistantFacts {
     /// Runs that ended in the last 14 days, and how many of them failed.
     pub runs_ended: i64,
     pub runs_failed: i64,
+    /// The owner's runs of the last 30 days that ended badly, grouped by why, most common first.
+    pub failure_clusters: Vec<FailureCluster>,
+}
+
+/// Runs that ended badly for the same reason (docs/AGENT-PLAN.md §63 H3).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailureCluster {
+    /// The stored cause, see `infra::agent::failure_causes`.
+    pub cause: String,
+    pub runs: i64,
 }
 
 const SCREENS: [&str; 2] = ["articles", "home"];
@@ -242,12 +253,68 @@ impl Detector<InsightInput> for RunFailures {
     }
 }
 
+/// Runs that keep ending the same way.
+pub struct FailureClusters;
+
+/// Fewer than this is bad luck, not a pattern; a personal assistant runs a handful of times a day.
+pub const CLUSTER_MIN_RUNS: i64 = 3;
+const CLUSTER_WARN_RUNS: i64 = 6;
+
+impl Detector<InsightInput> for FailureClusters {
+    fn id(&self) -> &'static str {
+        "failure_clusters"
+    }
+
+    fn describes(&self) -> &'static str {
+        "Three or more of your assistant runs in a month ended for the same reason; a test case is drafted for each."
+    }
+
+    fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
+        input
+            .assistant
+            .failure_clusters
+            .iter()
+            .filter(|cluster| cluster.runs >= CLUSTER_MIN_RUNS)
+            .map(|cluster| Finding {
+                detector: self.id().to_owned(),
+                subject: Subject::new("failure-cluster", cluster.cause.clone()),
+                severity: if cluster.runs >= CLUSTER_WARN_RUNS {
+                    Severity::Warn
+                } else {
+                    Severity::Note
+                },
+                facts: vec![Fact::new(
+                    "runs that ended this way",
+                    cluster.runs,
+                    "agent_runs.cause, 30 days, your own runs",
+                )],
+                headline: format!(
+                    "{} assistant runs ended the same way: {}",
+                    cluster.runs,
+                    describe(&cluster.cause)
+                ),
+                body: "A test case was drafted from your newest question that ended this way. Keep it or dismiss it under Settings, AI, Quality.".to_owned(),
+                action: Some(Action {
+                    label: "See the test case".to_owned(),
+                    href: "/admin/settings/ai#quality".to_owned(),
+                }),
+                ask: None,
+                surfaces: screens(),
+                value: 0.5,
+                confidence: 0.9,
+                valid_until: None,
+            })
+            .collect()
+    }
+}
+
 /// The assistant detectors, in the order the settings screen lists them.
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     vec![
         Box::new(CostFocus),
         Box::new(MemoriesWaiting),
         Box::new(RunFailures),
+        Box::new(FailureClusters),
     ]
 }
 
@@ -282,7 +349,19 @@ pub async fn gather(pool: &PgPool, now: OffsetDateTime) -> Result<AssistantFacts
     .bind(since)
     .fetch_one(pool)
     .await?;
+    let clusters: Vec<(String, i64)> = sqlx::query_as(
+        "select cause, count(*)::int8 from agent_runs \
+         where audience = 'admin' and cause is not null and created_at >= $1 \
+         group by cause order by 2 desc, cause",
+    )
+    .bind(now - Duration::days(30))
+    .fetch_all(pool)
+    .await?;
     Ok(AssistantFacts {
+        failure_clusters: clusters
+            .into_iter()
+            .map(|(cause, runs)| FailureCluster { cause, runs })
+            .collect(),
         feature_costs: costs
             .into_iter()
             .map(|(feature, usd)| FeatureCost { feature, usd })
@@ -402,5 +481,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn cluster(cause: &str, runs: i64) -> FailureCluster {
+        FailureCluster {
+            cause: cause.into(),
+            runs,
+        }
+    }
+
+    #[test]
+    fn two_runs_ending_the_same_way_are_luck_and_three_are_a_pattern_to_read() {
+        let few = AssistantFacts {
+            failure_clusters: vec![cluster("budget:steps", 2)],
+            ..AssistantFacts::default()
+        };
+        assert!(FailureClusters.detect(&with(few), NOW).is_empty());
+
+        let some = AssistantFacts {
+            failure_clusters: vec![cluster("budget:steps", 3)],
+            ..AssistantFacts::default()
+        };
+        let found = FailureClusters.detect(&with(some), NOW);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].severity, Severity::Note);
+        assert_eq!(
+            found[0].headline,
+            "3 assistant runs ended the same way: it used every step it was allowed"
+        );
+    }
+
+    #[test]
+    fn a_cluster_that_keeps_growing_is_worth_a_notification() {
+        let many = AssistantFacts {
+            failure_clusters: vec![cluster("model:rate_limited", 7)],
+            ..AssistantFacts::default()
+        };
+        let found = FailureClusters.detect(&with(many), NOW);
+        assert_eq!(found[0].severity, Severity::Warn);
     }
 }

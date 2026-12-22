@@ -9,6 +9,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::error::AppError;
+use crate::infra::agent::failure_causes::FailureCause;
 use crate::infra::events;
 
 /// Events the index appends to `domain_events` (plan §62 C4). The payload always carries `audience` so a consumer that
@@ -113,15 +114,22 @@ async fn insert(
     Ok(())
 }
 
-/// Records how a run ended. A run that already ended keeps its first ending.
-pub async fn finish(pool: &PgPool, run: Uuid, ending: &str) -> Result<(), AppError> {
+/// Records how a run ended, and why when it ended badly (`cause`, see [`FailureCause`]). A run that already ended keeps its
+/// first ending.
+pub async fn finish(
+    pool: &PgPool,
+    run: Uuid,
+    ending: &str,
+    cause: Option<&str>,
+) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
     let audience: Option<Option<String>> = sqlx::query_scalar(
-        "update agent_runs set state = $2, ended_at = now() where id = $1 and state = 'running'
+        "update agent_runs set state = $2, ended_at = now(), cause = $3 where id = $1 and state = 'running'
          returning audience",
     )
     .bind(run)
     .bind(ending)
+    .bind(cause)
     .fetch_optional(&mut *tx)
     .await?;
     // Only the call that ended the run tells the world, so a second `finish` leaves one event, not two.
@@ -142,9 +150,12 @@ pub async fn finish(pool: &PgPool, run: Uuid, ending: &str) -> Result<(), AppErr
 /// if the process stops first: the run stays `running` in the index, which is what lets the next start carry it on.
 pub async fn follow(pool: PgPool, audience: Audience, mut watch: Watch, run: Uuid) {
     while let Some(frame) = watch.next().await {
-        let ending = match &frame {
-            Frame::Finished { run } => ending_of(&run.state),
-            Frame::Failed { .. } => "failed",
+        let (ending, cause) = match &frame {
+            Frame::Finished { run } => (
+                ending_of(&run.state),
+                FailureCause::of(&run.state).map(FailureCause::key),
+            ),
+            Frame::Failed { .. } => ("failed", None),
             Frame::Effect {
                 effect: Effect::RequestOwner { call },
             } => {
@@ -157,7 +168,7 @@ pub async fn follow(pool: PgPool, audience: Audience, mut watch: Watch, run: Uui
             }
             _ => continue,
         };
-        if let Err(error) = finish(&pool, run, ending).await {
+        if let Err(error) = finish(&pool, run, ending, cause.as_deref()).await {
             tracing::error!(%error, "a run's ending could not be recorded");
         }
         return;
