@@ -26,14 +26,24 @@ export function fadeEdges(element: HTMLElement, axis: FadeAxis): () => void {
   };
   element.dataset.fade = axis;
   sync();
-  // The element's own box and its children's: either one growing changes what is hidden.
+  // The element's own box and its children's: either one growing changes what is hidden. Children that arrive later (a panel
+  // that swaps its sections) are watched from then on.
   const resized = new ResizeObserver(sync);
   resized.observe(element);
   for (const child of element.children) resized.observe(child);
+  const added = new MutationObserver((records) => {
+    for (const record of records) for (const node of record.addedNodes) if (node instanceof Element) resized.observe(node);
+    sync();
+  });
+  added.observe(element, { childList: true });
   element.addEventListener("scroll", sync, { passive: true });
+  // A child that slides into place overflows until it arrives, which changes no box's size.
+  element.addEventListener("animationend", sync);
   return () => {
     resized.disconnect();
+    added.disconnect();
     element.removeEventListener("scroll", sync);
+    element.removeEventListener("animationend", sync);
     delete element.dataset.fade;
     element.removeAttribute("data-fade-start");
     element.removeAttribute("data-fade-end");
