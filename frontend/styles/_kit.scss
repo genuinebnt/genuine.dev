@@ -593,6 +593,18 @@ textarea.k-inp {
 }
 .k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
 
+// ── Several things picked at once: how many, and what to do with them all ────
+.k-bulk {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px 8px 16px;
+  border: 1px solid color-mix(in oklab, var(--acc) 45%, var(--line)); border-radius: 12px;
+  background: color-mix(in oklab, var(--acc) 8%, var(--panel)); animation: k-up var(--dur) var(--ease);
+  b { font: 600 12.5px var(--mono); color: var(--acc); }
+  // The last two stay together at the end, also when the bar is too narrow for one line.
+  .end { display: flex; gap: 8px; margin-inline-start: auto; }
+  .k-btn.bad { border-color: color-mix(in oklab, var(--bad) 55%, var(--line)); color: var(--bad); &:hover { background: var(--bad-bg); } }
+}
+@media (prefers-reduced-motion: reduce) { .k-bulk { animation: none; } }
+
 // ── AI, when enabled: one violet voice ──────────────────────────────────────
 .k-spark { display: inline-block; width: 14px; height: 14px; color: var(--vio); }
 .k-shim { animation: k-shim 1.8s linear infinite; }
@@ -600,7 +612,7 @@ textarea.k-inp {
   display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
   background: color-mix(in oklab, var(--vio) 6%, var(--panel));
   .h { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--vio); }
-  p, .k-ai-body { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
+  p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
 .k-ai-acts {
   display: flex; gap: 6px; flex-wrap: wrap;
@@ -999,3 +1011,25 @@ html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
 }
 .k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; }
 .k-disc-end { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; align-items: center; block-size: 52px; }
+
+// ── accent swatches (Themes board `.thp-acs`) ───────────────────────────────
+// The round accent choices of the header's Appearance menu and of Settings → Appearance.
+.k-accents {
+  display: flex; flex-wrap: wrap; gap: 10px 7px;
+  button {
+    flex: none; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); cursor: pointer;
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, #000 18%, transparent);
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur);
+    @include lit { transform: scale(1.12); }
+    &.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sw); }
+  }
+}
+.k-accent-custom {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: 8px;
+  small { font: 500 10px var(--mono); color: var(--dim); text-align: end; }
+}
+// On a phone they are sized for a thumb, and no text is under 11px.
+@media (max-width: $phone-max) {
+  .k-accents { gap: 14px 12px; padding-block: 3px; padding-inline: 4px; button { inline-size: 36px; block-size: 36px; } }
+  .k-accent-custom { small { font-size: 11px; } .k-swatch { height: 40px; } }
+}

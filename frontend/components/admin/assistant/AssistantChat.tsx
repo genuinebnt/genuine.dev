@@ -25,6 +25,8 @@ import PanelBanner from "./PanelBanner";
 import { say } from "../../../lib/agent/messages";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
+import { useHandedRequest } from "./useHandedRequest";
+import { showToast } from "../../../lib/toast";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
@@ -166,6 +168,8 @@ function Recent({ open }: { open: (id: string) => void }) {
   );
 }
 
+const sayProblem = (text: string | null) => void (text && showToast({ tone: "error", text }));
+
 /**
  * The transcript and the composer of the one assistant thread, shared by the Assistant page and the docked panel. `header`
  * is the page's title bar; the panel brings its own and passes none.
@@ -210,6 +214,8 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   useEffect(() => {
     if (stick.current && turns.length > 0) scrollToEnd();
   }, [turns, scrollToEnd]);
+
+  useHandedRequest(composer, openThread, sayProblem);
 
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;
   const lastBot = turns.findLast((turn) => turn.role === "bot");

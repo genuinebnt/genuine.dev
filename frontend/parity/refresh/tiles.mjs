@@ -16,6 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { compareTiles, measureInPage, STYLE_PROPS } from "./measure.mjs";
+import { enterAs, signIn } from "../owner.mjs";
 
 export const here = dirname(fileURLToPath(import.meta.url));
 const boardsDir = resolve(here, "../../../docs/redesign");
@@ -38,11 +39,12 @@ async function boardRoot(page, spec) {
   return root;
 }
 
-async function loadSide(browser, { url, viewport, theme, token, setup, root, boardTile }) {
+async function loadSide(browser, { url, viewport, theme, owner, setup, root, boardTile }) {
   const context = await browser.newContext({ viewport, colorScheme: theme, deviceScaleFactor: 1, hasTouch: viewport.width <= 820, isMobile: false });
-  await context.addInitScript(([mode, jwt]) => {
-    try { localStorage.setItem("folio-mode", mode); if (jwt) localStorage.setItem("folio_token", jwt); } catch { /* a page without storage */ }
-  }, [theme, token ?? null]);
+  await context.addInitScript((mode) => {
+    try { localStorage.setItem("folio-mode", mode); } catch { /* a page without storage */ }
+  }, theme);
+  if (owner) await enterAs(context, owner, url);
   const page = await context.newPage();
   await page.goto(url, { waitUntil: "load" });
   await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}" });
@@ -87,13 +89,13 @@ export function pixelDiff(boardPng, appPng) {
   return { ratio: different / (width * height), diff, board: a, app: b };
 }
 
-export async function runSpec(browser, spec, { base, token, outDir, theme }) {
+export async function runSpec(browser, spec, { base, owner, outDir, theme }) {
   const viewport = spec.viewport ?? { width: 1440, height: 900 };
   const boardUrl = pathToFileURL(join(boardsDir, `${spec.board}.dc.html`)).href;
   const appUrl = spec.app.url ?? `${base}${spec.app.route}`;
   const [boardSide, appSide] = await Promise.all([
     loadSide(browser, { url: boardUrl, viewport: { width: 1504, height: 900 }, theme, boardTile: spec, setup: spec.board_setup }),
-    loadSide(browser, { url: appUrl, viewport, theme, token: spec.app.auth ? token : null, setup: spec.app.setup, root: spec.app.root }),
+    loadSide(browser, { url: appUrl, viewport, theme, owner: spec.app.auth ? owner : null, setup: spec.app.setup, root: spec.app.root }),
   ]);
   const textMode = spec.text ?? "exact";
   const [boardData, appData] = [await measure(boardSide.handle, { withText: textMode === "exact" }), await measure(appSide.handle, { withText: textMode === "exact" })];
@@ -119,17 +121,13 @@ async function main() {
   const api = option("api", process.env.PARITY_API ?? "http://127.0.0.1:3001");
   const outDir = resolve(option("out", join(here, "..", "tiles-out")));
   const { TILES } = await import("./specs.mjs");
-  let token = null;
-  if (process.env.PARITY_PASSPHRASE) {
-    const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: process.env.PARITY_PASSPHRASE }) });
-    if (response.ok) token = (await response.json()).token;
-  }
+  const owner = await signIn(api, process.env.PARITY_PASSPHRASE);
   const specs = TILES.filter((spec) => only.length === 0 || only.includes(spec.id));
   if (specs.length === 0) { console.log("No tile specs selected (add them in parity/refresh/specs.mjs)."); return; }
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const results = [];
   for (const spec of specs) for (const theme of themes) {
-    try { results.push(await runSpec(browser, spec, { base, token, outDir, theme })); }
+    try { results.push(await runSpec(browser, spec, { base, owner, outDir, theme })); }
     catch (error) { results.push({ id: spec.id, name: spec.name, theme, ratio: 1, differences: [{ kind: "run", severity: "error", message: String(error.message ?? error).split("\n")[0] }] }); }
   }
   await browser.close();

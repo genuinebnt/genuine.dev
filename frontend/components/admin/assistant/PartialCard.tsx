@@ -12,7 +12,13 @@ export default function PartialCard({ cards }: { cards: Record<string, Card> | u
           <ul>
             {card.items.map((item, index) => (
               <li key={index}>
-                {item.label}
+                {item.href ? (
+                  <a href={item.href} target="_blank" rel="noopener noreferrer nofollow">
+                    {item.label}
+                  </a>
+                ) : (
+                  item.label
+                )}
                 {item.detail && <small> · {item.detail}</small>}
               </li>
             ))}

@@ -6,6 +6,7 @@ import { useEditorState } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
 import { describeBlock, soleImage } from "../../lib/editor/blocks";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
+import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
 import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
@@ -62,10 +63,20 @@ export function BlockTab({ session }: { session: EditorSession }) {
     // Nodes are persistent: an untouched block keeps its object, so identity is enough.
     equalityFn: (a, b) => a?.node === b?.node && a?.pos === b?.pos && a?.count === b?.count,
   });
+  const together = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const run = e && blockRunOf(e.state.selection);
+      return run ? countOf(run) : 0;
+    },
+  });
   const [altBusy, setAltBusy] = useState(false);
 
   if (!editor || !selected) {
     return <p className="cap">Put the cursor in a block to see its settings.</p>;
+  }
+  if (together !== null && together > 1) {
+    return <p className="cap">{blocksLabel(together)} selected. Click one to see its settings.</p>;
   }
   const { node, pos } = selected;
   const description = describeBlock(node);
@@ -294,7 +305,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
         <div>
           <span>Delete</span>
-          <b>{blockKey("Delete the block", "⌫", "✕", () => void runAction("editor.deleteBlock"))}</b>
+          <b>{blockKey("Delete the block", "⌫", "Delete", () => void runAction("editor.deleteBlock"))}</b>
         </div>
       </div>
     </div>

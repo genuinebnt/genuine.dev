@@ -475,10 +475,7 @@
   outline: 0; position: relative;
   > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
   > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
-  > .ed-selb[data-kind]::after {
-    content: attr(data-kind); position: absolute; right: 8px; top: -11px; z-index: 2; display: flex; align-items: center; height: 22px; padding: 0 8px;
-    border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 var(--fs-lab)/22px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;
-  }
+  > .ed-selr { box-shadow: 0 0 0 4px var(--acc-bg); background: var(--acc-bg); }
   p.is-empty:first-child:last-child::before, p.is-empty.has-focus::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
   }
@@ -496,12 +493,10 @@
   td, th { position: relative; vertical-align: top; p { margin: 0; } }
   .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
   .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
-  // The table is fixed-layout and as wide as the column, so nothing here scrolls sideways; the wrapper must not clip, or the
-  // selected block's kind tag (`.ed-selb::after`, above the top edge) is cut off. Corners are rounded on the cells instead.
-  .tableWrapper { overflow: visible; }
+  .tableWrapper { scrollbar-width: none; }
   .tableWrapper table { border-collapse: separate; border-spacing: 0; }
-  .tableWrapper th:first-child { border-start-start-radius: 7px; }
-  .tableWrapper th:last-child { border-start-end-radius: 7px; }
+  // An empty table shows its cells while the cursor is in it; a shadow, so that nothing moves when it goes.
+  .ed-tbl-on :is(th, td):not(:last-child) { box-shadow: inset -1px 0 var(--line2); }
   .tableWrapper td code { white-space: normal; }
 }
 .ed-ws .ProseMirror-dropcursor {
@@ -522,6 +517,28 @@
   button[draggable] { cursor: grab; }
   svg { width: 14px; height: 14px; }
 }
+// Selecting blocks: the rectangle drawn from the margin, and the bar for what it caught, held at the foot of the page.
+.ed-ws .ed-marking { user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.ed-ws .ed-marquee { position: absolute; z-index: 5; pointer-events: none; border: 1px solid var(--acc); border-radius: 3px; background: var(--acc-bg); }
+.ed-ws .ed-run {
+  position: sticky; inset-block-end: 16px; z-index: 7; block-size: 0; display: grid; align-content: end; justify-items: center; padding-inline: 12px;
+  > * { max-inline-size: 100%; box-sizing: border-box; box-shadow: 0 18px 44px -22px var(--shadow); }
+}
+.ed-ws .ed-run-hint { display: none; }
+.ed-ws .ed-marking .ed-run { pointer-events: none; }
+@media (pointer: coarse) { .ed-ws .ed-run button { min-inline-size: 44px; block-size: 44px; } }
+// On a phone: how many and Clear on the first line, what to do with them on the second.
+@media (max-width: 560px) {
+  .ed-ws .ed-run {
+    > * { gap: 6px; inline-size: 100%; padding: 6px 8px; }
+    .k-vr { display: none; }
+    b { padding-inline-start: 8px; }
+    .ed-run-hint { display: block; flex: 1 0 calc(100% - 166px); font: 400 12px var(--sans); color: var(--dim); }
+    .end { display: contents; }
+    button { order: 2; flex: 1 0 auto; }
+    .ed-run-clear { order: 1; flex: none; }
+  }
+}
 .ed-ws .grammar-issue { text-decoration: underline wavy var(--warn); text-underline-offset: 4px; text-decoration-skip-ink: none; cursor: pointer; }
 .ed-ws .grammar-issue.grammar-spelling { text-decoration-color: var(--bad); }
 
@@ -534,12 +551,31 @@
 .ed-ws .k-ai-acts button.go, .ed-dialog .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 .ed-ws .k-ai-acts kbd { background: none; border-color: currentColor; color: inherit; }
 
-// NodeViews: the selected block's toolbar, code blocks, directives.
-.ed-ws .nv-bar {
-  position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
+// The one bar above the selected block. Its lane runs from just above the block to the block's end, so the bar stays in
+// view while any of a tall block is.
+.ed-ws .ed-barlane { position: absolute; inset-inline: 0; z-index: 8; display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
+.ed-ws .ed-bar {
+  position: relative; &.holds { position: sticky; top: 8px; }
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; max-width: 100%; padding: 5px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
-  font-size: 13px; line-height: 1;
-  .lab { padding: 0 6px; }
+  font-size: 13px; line-height: 1; pointer-events: auto; animation: nt-in var(--dur) var(--ease) both;
+  .lab { padding: 0 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  .tones { display: flex; gap: 2px; }
+  .k-btn { white-space: nowrap; }
+  .k-btn.ask { color: var(--vio); }
+  .k-btn.del { color: var(--bad); gap: 6px; svg { width: 14px; height: 14px; } }
+  i.vr { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
+  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } }
+  // A phone gives the name a line of its own, so the actions keep their size and share one row; Delete is its icon at the far end.
+  @media (max-width: 560px) {
+    width: 100%; justify-content: flex-start; gap: 0;
+    .lab { flex: 1; padding-block: 8px; }
+    .lab:has(+ :not(.tones)) { flex-basis: 100%; }
+    .k-btn { padding-inline: 8px; }
+    .tones + .k-btn { margin-inline-start: 0; }
+    i.vr { flex: 1; margin: 0; background: none; }
+    .k-btn.del span { display: none; }
+  }
 }
 .ed-ws .tone {
   width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid transparent;
@@ -547,7 +583,6 @@
   &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
   @media (pointer: coarse) { width: 40px; height: 44px; }
 }
-@media (pointer: coarse) { .ed-ws .nv-bar .k-btn { min-width: 44px; min-height: 44px; } }
 // Six tones do not fit the panel on one line.
 .ed-ws .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-ws .nv-callout .ctitle input {
@@ -597,7 +632,7 @@
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 .ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }
 // The table with the cursor in it makes room for its row of buttons, which would otherwise lie over the next block.
-.ed-ws .ProseMirror > .tableWrapper.ed-selb { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
+.ed-ws .ProseMirror .tableWrapper.ed-tbl-on { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {
@@ -929,7 +964,8 @@
   .hd-ib { font-size: 18px; text-decoration: none; }
 }
 .ed-ws .ed-mtool {
-  flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-top: 1px solid var(--line2); background: var(--panel);
+  // No gaps, so that Undo at the end stays on a 390px screen.
+  flex: none; align-items: center; height: 44px; padding: 0 4px; border-top: 1px solid var(--line2); background: var(--panel);
   overflow-x: auto; overscroll-behavior-x: contain;
   button {
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
@@ -938,7 +974,7 @@
     // The board draws 34px buttons in a 44px bar; the touch target fills the bar without changing the look.
     position: relative;
     &::before { content: ""; position: absolute; inset: -5px -2px; }
-    &.callout { color: var(--warn); }
+    &.callout { color: var(--warn); padding-inline: 4px; }
     &.ai { color: var(--vio); }
     &:disabled { opacity: 0.4; }
     i { font-family: Georgia, serif; }
@@ -1040,7 +1076,7 @@
     &::-webkit-scrollbar { display: none; }
   }
 }
-// The editor's selection ring and kind tag (.ed-selb) are drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
+// The editor's selection ring (.ed-selb) is drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
 .ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { box-shadow: none; border-radius: 16px; }
 .cpe-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-ws .nv-codebase .cpe-pill {

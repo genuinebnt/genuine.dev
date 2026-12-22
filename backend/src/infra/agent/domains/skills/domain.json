@@ -31,6 +31,12 @@
         ]
       },
       {
+        "path": "line-edit.md",
+        "audiences": [
+          "admin"
+        ]
+      },
+      {
         "path": "article-blocks.md",
         "audiences": [
           "admin"

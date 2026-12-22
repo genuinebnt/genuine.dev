@@ -6,14 +6,16 @@ use std::sync::{Arc, LazyLock, RwLock};
 
 use axum::Json;
 use axum::extract::{FromRequestParts, State};
-use axum::http::HeaderMap;
+use axum::http::header::{CACHE_CONTROL, SET_COOKIE};
 use axum::http::request::Parts;
+use axum::http::{HeaderMap, HeaderValue};
+use axum::response::{IntoResponse, Response};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::api::ApiError;
+use crate::api::{ApiError, owner_cookie};
 use crate::domain::LoginGate;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::ratelimit::client_ip;
@@ -74,19 +76,27 @@ fn issued_after_cutoff(issued_at: i64, cutoff: i64) -> bool {
 /// not cut off; a token that has ended cannot be renewed, only signed in again.
 const TOKEN_LIFETIME: time::Duration = time::Duration::days(1);
 
+/// A token and the unix second it stops working.
+struct IssuedToken {
+    jwt: String,
+    ends_at: i64,
+}
+
+/// A token for the server's own calls to itself on the owner's behalf; it belongs to no sign-in.
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
     encode_jwt_issued_at(
         user_id,
         time::OffsetDateTime::now_utc().unix_timestamp(),
         None,
     )
+    .map(|token| token.jwt)
 }
 
 /// A token for a recorded sign-in.
-pub fn encode_session_jwt(
+fn encode_session_jwt(
     user_id: Uuid,
     session_id: Uuid,
-) -> Result<String, jsonwebtoken::errors::Error> {
+) -> Result<IssuedToken, jsonwebtoken::errors::Error> {
     encode_jwt_issued_at(
         user_id,
         time::OffsetDateTime::now_utc().unix_timestamp(),
@@ -98,19 +108,20 @@ fn encode_jwt_issued_at(
     user_id: Uuid,
     issued_at: i64,
     session_id: Option<Uuid>,
-) -> Result<String, jsonwebtoken::errors::Error> {
-    let exp = (time::OffsetDateTime::now_utc() + TOKEN_LIFETIME).unix_timestamp() as usize;
+) -> Result<IssuedToken, jsonwebtoken::errors::Error> {
+    let ends_at = (time::OffsetDateTime::now_utc() + TOKEN_LIFETIME).unix_timestamp();
     let claims = Claims {
         sub: user_id.to_string(),
-        exp,
+        exp: ends_at as usize,
         iat: issued_at,
         sid: session_id,
     };
-    encode(
+    let jwt = encode(
         &Header::default(),
         &claims,
         &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
-    )
+    )?;
+    Ok(IssuedToken { jwt, ends_at })
 }
 
 /// Who a valid token is for, and which recorded sign-in it belongs to.
@@ -135,12 +146,12 @@ pub fn session_id_from_token(token: &str) -> Option<Uuid> {
     decode_jwt(token)?.1
 }
 
-/// Validates a raw JWT string (query param or Bearer prefix stripped by caller).
+/// Who a raw token belongs to, when it is still valid.
 pub fn user_id_from_token(token: &str) -> Option<Uuid> {
     decode_jwt(token).map(|(user_id, _)| user_id)
 }
 
-/// Extractor that requires a valid `Authorization: Bearer <jwt>`.
+/// Extractor that requires the owner's sign-in: the cookie on a request from this site's pages, or a bearer token.
 pub struct AuthUser {
     pub user_id: Uuid,
     /// The sign-in this request came from; `None` for a token from before sessions were recorded.
@@ -151,12 +162,8 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, ApiError> {
-        let token = parts
-            .headers
-            .get(axum::http::header::AUTHORIZATION)
-            .and_then(|h| h.to_str().ok())
-            .and_then(|h| h.strip_prefix("Bearer "))
-            .ok_or(ApiError::Unauthorized)?;
+        let token =
+            owner_cookie::token(&parts.method, &parts.headers).ok_or(ApiError::Unauthorized)?;
         let (user_id, session_id) = decode_jwt(token).ok_or(ApiError::Unauthorized)?;
         Ok(AuthUser {
             user_id,
@@ -170,9 +177,28 @@ pub struct LoginReq {
     pub passphrase: String,
 }
 
-#[derive(Serialize)]
-pub struct TokenResp {
-    pub token: String,
+/// A sign-in handed to a browser. The token goes only into the cookie; the page is told when it ends, so it can offer
+/// to renew, and nothing it could copy elsewhere.
+pub struct SignedIn {
+    token: IssuedToken,
+}
+
+impl IntoResponse for SignedIn {
+    fn into_response(self) -> Response {
+        let ends_at = self.token.ends_at;
+        let cookie = match owner_cookie::sign_in(&self.token.jwt, TOKEN_LIFETIME.whole_seconds()) {
+            Ok(cookie) => cookie,
+            Err(error) => return error.into_response(),
+        };
+        (
+            [
+                (SET_COOKIE, cookie),
+                (CACHE_CONTROL, HeaderValue::from_static("no-store")),
+            ],
+            Json(serde_json::json!({ "ends_at": ends_at })),
+        )
+            .into_response()
+    }
 }
 
 pub async fn login(
@@ -180,7 +206,7 @@ pub async fn login(
     State(guard): State<Arc<LoginGuard>>,
     headers: HeaderMap,
     Json(body): Json<LoginReq>,
-) -> Result<Json<TokenResp>, ApiError> {
+) -> Result<SignedIn, ApiError> {
     let client = client_ip(&headers);
     if let LoginGate::Locked { retry_after } = guard.gate(&client) {
         return Err(ApiError::LoginLocked { retry_after });
@@ -206,8 +232,7 @@ pub async fn login(
         });
     };
     guard.succeed(&client);
-    let token = open_session(&pool, &headers, id, Method::Passphrase).await?;
-    Ok(Json(TokenResp { token }))
+    open_session(&pool, &headers, id, Method::Passphrase).await
 }
 
 fn user_agent_of(headers: &HeaderMap) -> &str {
@@ -217,17 +242,18 @@ fn user_agent_of(headers: &HeaderMap) -> &str {
         .unwrap_or_default()
 }
 
-/// Records a sign-in and returns the token that belongs to it.
+/// Records a sign-in and hands it to the browser.
 pub(crate) async fn open_session(
     pool: &PgPool,
     headers: &HeaderMap,
     user_id: Uuid,
     method: Method,
-) -> Result<String, ApiError> {
+) -> Result<SignedIn, ApiError> {
     let session_id = PgSessionRepository::new(pool.clone())
         .open(user_id, method, user_agent_of(headers), &client_ip(headers))
         .await?;
-    encode_session_jwt(user_id, session_id).map_err(|_| ApiError::Internal)
+    let token = encode_session_jwt(user_id, session_id).map_err(|_| ApiError::Internal)?;
+    Ok(SignedIn { token })
 }
 
 /// Hands a signed-in owner a fresh token before the current one ends ("Stay signed in" in the editor).
@@ -237,16 +263,17 @@ pub async fn renew(
     user: AuthUser,
     State(pool): State<PgPool>,
     headers: HeaderMap,
-) -> Result<Json<TokenResp>, ApiError> {
-    let token = match user.session_id {
+) -> Result<SignedIn, ApiError> {
+    match user.session_id {
         Some(session_id) => {
             PgSessionRepository::new(pool).touch(session_id).await?;
-            encode_session_jwt(user.user_id, session_id).map_err(|_| ApiError::Internal)?
+            let token =
+                encode_session_jwt(user.user_id, session_id).map_err(|_| ApiError::Internal)?;
+            Ok(SignedIn { token })
         }
         // A token from before sessions were recorded joins the list the first time it renews.
-        None => open_session(&pool, &headers, user.user_id, Method::Earlier).await?,
-    };
-    Ok(Json(TokenResp { token }))
+        None => open_session(&pool, &headers, user.user_id, Method::Earlier).await,
+    }
 }
 
 /// Asks the signed-in owner for their passphrase again before an action that is hard to undo. A stolen but still
@@ -284,7 +311,7 @@ pub struct SignOutEverywhereReq {
     pub passphrase: String,
 }
 
-/// Ends every session, this one included, and hands back a fresh token for this browser. The cutoff is
+/// Ends every session, this one included, and hands this browser a fresh one. The cutoff is
 /// one second ahead and the new token is stamped with it, because tokens only carry whole seconds: any
 /// token issued up to now is older than the cutoff, and the new one is not.
 pub async fn sign_out_everywhere(
@@ -294,7 +321,7 @@ pub async fn sign_out_everywhere(
     State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
     headers: HeaderMap,
     Json(body): Json<SignOutEverywhereReq>,
-) -> Result<Json<TokenResp>, ApiError> {
+) -> Result<SignedIn, ApiError> {
     use crate::app::ports::SiteSettingsRepository;
 
     confirm_passphrase(&pool, &guard, &headers, &user, &body.passphrase).await?;
@@ -315,7 +342,7 @@ pub async fn sign_out_everywhere(
         .await?;
     let token = encode_jwt_issued_at(user.user_id, cutoff, Some(session_id))
         .map_err(|_| ApiError::Internal)?;
-    Ok(Json(TokenResp { token }))
+    Ok(SignedIn { token })
 }
 
 #[derive(Deserialize)]
@@ -352,6 +379,26 @@ pub async fn change_password(
 mod tests {
     use super::*;
 
+    /// A script on the page can read a response body, so the token may be in the cookie only.
+    #[tokio::test]
+    async fn a_sign_in_puts_the_token_in_a_cookie_scripts_cannot_read_and_nowhere_else() {
+        let token = encode_session_jwt(Uuid::now_v7(), Uuid::now_v7()).unwrap();
+        let (jwt, ends_at) = (token.jwt.clone(), token.ends_at);
+
+        let response = SignedIn { token }.into_response();
+
+        let cookie = response.headers()[SET_COOKIE].to_str().unwrap().to_owned();
+        assert!(cookie.contains(&jwt), "{cookie}");
+        assert!(cookie.contains("; HttpOnly; SameSite=Strict"), "{cookie}");
+        let body = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
+            serde_json::json!({ "ends_at": ends_at })
+        );
+    }
+
     #[test]
     fn encode_then_decode_round_trips_the_user_id() {
         let user_id = Uuid::now_v7();
@@ -363,8 +410,8 @@ mod tests {
     fn a_session_the_owner_ended_is_refused_while_its_neighbours_still_work() {
         let user_id = Uuid::now_v7();
         let (ended, kept) = (Uuid::now_v7(), Uuid::now_v7());
-        let ended_token = encode_session_jwt(user_id, ended).unwrap();
-        let kept_token = encode_session_jwt(user_id, kept).unwrap();
+        let ended_token = encode_session_jwt(user_id, ended).unwrap().jwt;
+        let kept_token = encode_session_jwt(user_id, kept).unwrap().jwt;
         refuse_session(ended);
         assert_eq!(decode_jwt(&ended_token), None);
         assert_eq!(decode_jwt(&kept_token), Some((user_id, Some(kept))));

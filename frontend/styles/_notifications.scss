@@ -13,8 +13,13 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 28px 70px -22px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 4%, transparent);
   transform-origin: top right; animation: nt-in 0.28s var(--ease) both;
-  font-family: var(--sans); color: var(--fg); text-align: left;
+  font-family: var(--sans); color: var(--fg); text-align: start; transition: width var(--dur) var(--ease);
   &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  // A whole body is for reading: more room, and the way back stays in reach.
+  &.reading {
+    width: min(640px, calc(100vw - 32px));
+    .nt-head { position: sticky; top: -16px; z-index: 1; margin: -16px -16px 0; padding: 16px 16px 8px; background: var(--panel); }
+  }
 }
 // Everything under the title, in the panel on a wide screen and in the sheet on a phone.
 .nt-body {
@@ -33,12 +38,16 @@ body:has(.nt-pop) {
   b { font: 700 17px var(--sans); letter-spacing: -0.01em; }
   time { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
-.nt-head .nt-gear, .nt-head .nt-close, .nt-aside .nt-gear {
+.nt-head .nt-gear, .nt-head .nt-close, .nt-head .nt-back, .nt-aside .nt-gear {
   flex: none; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 9px; display: grid; place-items: center; background: none; color: var(--dim); cursor: pointer; text-decoration: none;
   transition: background 0.15s, color 0.15s, transform 0.2s var(--ease);
   &:hover { background: var(--raise); color: var(--fg); }
 }
 .nt-head .nt-gear { margin-inline-start: auto; }
+.nt-head .nt-back {
+  margin-inline: -6px -4px;
+  svg { width: 14px; height: 14px; }
+}
 .nt-gear svg { width: 14px; height: 14px; }
 .nt-head .nt-close {
   margin-inline-start: -6px;
@@ -54,6 +63,10 @@ body:has(.nt-pop) {
   time { margin-inline-start: auto; color: var(--mut); }
   &:hover { border-color: var(--line); }
   &.warn i { color: var(--warn); }
+}
+.nt-recap {
+  margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut);
+  b { font-weight: 600; color: var(--fg); }
 }
 .nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 .nt-body .nt-clear {
@@ -88,8 +101,9 @@ body:has(.nt-pop) {
 }
 .nt-tx {
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--fg); overflow-wrap: anywhere;
-  small { font-size: 12px; color: var(--dim); }
+  small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-size: 12px; color: var(--dim); }
 }
+.nt-tx .nt-more { align-self: flex-start; font: 600 11px var(--mono); font-style: normal; color: var(--acc); }
 .nt-top {
   display: flex; align-items: baseline; gap: 6px;
   > :first-child { flex: 1; min-width: 0; }
@@ -137,7 +151,7 @@ body:has(.nt-pop) {
 }
 .nt-note {
   position: relative; border-radius: 10px; transition: background var(--dur-fast);
-  > a, > div { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px 7px 0; }
+  > a, > div, > button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 7px 4px 7px 0; text-align: start; }
   &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
   time { flex: none; font: 500 11px var(--mono); color: var(--dim); padding-top: 2px; }
   &.ok .nt-ico { background: color-mix(in oklab, var(--grn) 14%, var(--panel)); color: var(--grn); }
@@ -150,6 +164,18 @@ body:has(.nt-pop) {
 }
 .nt-body > * { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 1.5) * var(--stagger)); }
 .nt-item { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
+// One notification shown whole, in place of the list.
+.nt-read {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; font-size: 13.5px; line-height: 1.6; color: var(--mut);
+  h3 { margin: 0; font: 700 16px/1.35 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
+  > time { margin-top: -6px; font: 500 11px var(--mono); color: var(--dim); }
+}
+.nt-full {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ask-ai { justify-self: start; }
+}
+.nt-raw { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 // The sheet's title row also carries the date and the way to the settings.
 .nt-aside {
   flex: none; display: flex; align-items: center; gap: 6px;

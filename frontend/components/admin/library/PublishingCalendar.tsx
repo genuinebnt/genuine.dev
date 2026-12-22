@@ -16,7 +16,7 @@ import {
 } from "../../../lib/admin/client";
 import type { AdminItem, PublishingSlot } from "../../../lib/admin/types";
 import { writingStats } from "../../../lib/admin/authorTools";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import type { DocStatus } from "../../../lib/lifecycle";
 import { shiftDate, shiftMonth as shiftIsoMonth } from "../../../lib/dateTime";
 import { clock, liftAt, minutesOf, slotBands, timeOnDayAt } from "../../../lib/calendarWeek";
@@ -145,7 +145,7 @@ export default function PublishingCalendar() {
   useSiteChanges(["documents", "ideas", "series", "settings"], load);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

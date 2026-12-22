@@ -1,8 +1,10 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
+import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
-import { SLASH_ITEMS } from "../editor/blocks";
+import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
+import { afterTableAt } from "../editor/tables";
 import { findMatches, replaceMatches } from "../editor/find";
 import type { EditorFields } from "../editor/formState";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
@@ -47,6 +49,8 @@ export type EditorSurface = {
   closeTab: (tab: string) => void;
   /** Says what the assistant changed, with a button that puts it back. */
   announce: (text: string, undo: () => void) => void;
+  /** Says a block was deleted, with a button that brings it back. */
+  removed: (name: string, undo: () => void) => void;
 };
 
 export const PANELS = ["files", "outline", "find", "history", "block", "document", "checks", "ai", "tools", "start"] as const;
@@ -68,6 +72,13 @@ const schema = (properties: Schema["properties"], required: readonly string[] = 
 
 /** Formatting and blocks act on the visual document; in the Markdown view the text is the body and you type the syntax. */
 const visual = (surface: EditorSurface) => (surface.layout.view === "visual" ? true : "Switch to the visual view first.");
+
+/** Headings, quotes, code and lists: a table cell holds none of them. */
+const inText = (surface: EditorSurface) => {
+  const view = visual(surface);
+  if (view !== true) return view;
+  return afterTableAt(surface.editor.state.selection.$from) === null ? true : "A table cell holds text only.";
+};
 
 const onBlock = (surface: EditorSurface) => {
   const view = visual(surface);
@@ -351,7 +362,7 @@ const setBlockStyle: EditorAction<{ style: BlockStyle }> = {
   id: "editor.setBlockStyle",
   tier: "T1",
   input: schema({ style: { type: "string", enum: BLOCK_STYLES } }, ["style"]),
-  enabled: visual,
+  enabled: inText,
   run: ({ editor }, { style }) => {
     const chain = editor.chain().focus();
     if (style === "paragraph") chain.setParagraph().run();
@@ -382,7 +393,7 @@ const toggleList: EditorAction<{ list: (typeof LISTS)[number] }> = {
   id: "editor.toggleList",
   tier: "T1",
   input: schema({ list: { type: "string", enum: LISTS } }, ["list"]),
-  enabled: visual,
+  enabled: inText,
   run: ({ editor }, { list }) => {
     const chain = editor.chain().focus();
     if (list === "bullet") chain.toggleBulletList().run();
@@ -452,12 +463,33 @@ const insertBlockBelow: EditorAction<{ pos: number }> = {
   },
 };
 
+/**
+ * Where an action on whole blocks starts. Acting on one block puts the caret back in it; several blocks selected together
+ * have no caret, and focusing them would raise a touch screen's keyboard over them.
+ */
+const blockChain = (editor: EditorSurface["editor"]) => (blockRunOf(editor.state.selection) ? editor.chain().scrollIntoView() : editor.chain().focus());
+
+const startSelecting: EditorAction<None> = {
+  id: "editor.selectBlocks",
+  tier: "T1",
+  input: NOTHING,
+  enabled: visual,
+  run: ({ editor }) => {
+    const { state, view } = editor;
+    const at = blockOnScreen(view);
+    view.dispatch(state.tr.setSelection(blockRunOf(state.selection) ? Selection.near(state.selection.$from) : selectBlocks(state.doc, at, at)));
+    // Nothing is typed while blocks are picked, so a phone's keyboard gives the page its room back.
+    if (window.matchMedia("(pointer: coarse)").matches) view.dom.blur();
+    return done();
+  },
+};
+
 const moveBlock: EditorAction<{ direction: "up" | "down" }> = {
   id: "editor.moveBlock",
   tier: "T1",
   input: schema({ direction: { type: "string", enum: ["up", "down"] } }, ["direction"]),
   enabled: onBlock,
-  run: ({ editor }, { direction }) => (editor.chain().focus().moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
+  run: ({ editor }, { direction }) => (blockChain(editor).moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
 };
 
 const duplicateBlock: EditorAction<None> = {
@@ -465,7 +497,7 @@ const duplicateBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().duplicateBlock().run(), done()),
+  run: ({ editor }) => (blockChain(editor).duplicateBlock().run(), done()),
 };
 
 const deleteBlock: EditorAction<None> = {
@@ -473,7 +505,21 @@ const deleteBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().deleteBlock().run(), done()),
+  run: ({ editor, removed }) => {
+    const run = targetBlocks(editor.state);
+    if (!run) return refused("No block is selected.");
+    const count = countOf(run);
+    const name = count === 1 ? describeBlock(editor.state.doc.child(run.first)).name : blocksLabel(count);
+    const deleted = editor.state.doc.slice(run.from, run.to).content;
+    blockChain(editor).deleteBlock().run();
+    const after = editor.state.doc;
+    removed(name, () => {
+      // Untouched since, the history takes it back whole; typed past, only what was deleted returns, where it was.
+      if (editor.state.doc === after) editor.chain().focus().undo().run();
+      else editor.chain().focus().insertContentAt(Math.min(run.from, editor.state.doc.content.size), deleted.toJSON()).run();
+    });
+    return done();
+  },
 };
 
 const moveOutlineSection: EditorAction<{ from: number; slot: number }> = {
@@ -608,6 +654,7 @@ export const EDITOR_ACTIONS = {
   moveBlock,
   duplicateBlock,
   deleteBlock,
+  selectBlocks: startSelecting,
   moveSection: moveOutlineSection,
   replace,
   undo,

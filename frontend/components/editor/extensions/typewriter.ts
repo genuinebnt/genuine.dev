@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { selectedBlock } from "./blockFocus";
+import { blocksIn, targetBlocks } from "../../../lib/editor/blockRange";
 
 const key = new PluginKey("typewriter");
 
@@ -24,10 +24,9 @@ export const Typewriter = Extension.create({
         props: {
           decorations(state) {
             if (!storage.enabled) return null;
-            const block = selectedBlock(state);
-            if (!block) return null;
-            const node = state.doc.child(block.index);
-            return DecorationSet.create(state.doc, [Decoration.node(block.pos, block.pos + node.nodeSize, { class: "ed-here" })]);
+            const run = targetBlocks(state);
+            if (!run) return null;
+            return DecorationSet.create(state.doc, blocksIn(state.doc, run).map(({ from, to }) => Decoration.node(from, to, { class: "ed-here" })));
           },
         },
         view: () => ({

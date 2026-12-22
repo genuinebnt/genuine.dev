@@ -65,6 +65,7 @@ pub mod site_features;
 pub mod site_health;
 pub mod site_layout;
 pub mod site_notice;
+mod site_path;
 pub mod site_reading;
 mod slug;
 mod social;
@@ -83,8 +84,8 @@ pub mod writing_defaults;
 pub use ai_features::{
     AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,
     DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
-    MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
-    MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY,
+    DEFAULT_WEB_SEARCHES_PER_DAY, MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
+    MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY,
 };
 pub use ai_models::{
     ExtraModel, ExtraModelView, MAX_EXTRA_MODELS, ModelTier, RESERVED_ROUTES, default_model,
@@ -160,6 +161,7 @@ pub use series::{
 };
 pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, template_by_key};
 pub use site_layout::{PostRails, SiteLayout};
+pub use site_path::is_site_path;
 pub use site_reading::SiteReading;
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};

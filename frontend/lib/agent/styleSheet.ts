@@ -1,11 +1,10 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 
 /** The longest the sheet may be, in bytes; the server holds the same number. */
 export const MAX_SHEET_BYTES = 2048;
 
-const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+const headers = { "content-type": "application/json" };
 
 async function check(res: Response, failure: string): Promise<Response> {
   if (res.ok) return res;
@@ -14,12 +13,12 @@ async function check(res: Response, failure: string): Promise<Response> {
 }
 
 export async function loadStyleSheet(signal?: AbortSignal): Promise<string> {
-  const res = await check(await fetch(`${API}/api/admin/agent/style-sheet`, { headers: headers(), cache: "no-store", signal }), "The style sheet couldn’t be loaded. Try again in a moment.");
+  const res = await check(await ownerFetch("/api/admin/agent/style-sheet", { headers, cache: "no-store", signal }), "The style sheet couldn’t be loaded. Try again in a moment.");
   return ((await res.json()) as { text: string }).text;
 }
 
 export async function saveStyleSheet(text: string): Promise<string> {
-  const res = await check(await fetch(`${API}/api/admin/agent/style-sheet`, { method: "PUT", headers: headers(), body: JSON.stringify({ text }) }), "The style sheet didn’t save. Try again in a moment.");
+  const res = await check(await ownerFetch("/api/admin/agent/style-sheet", { method: "PUT", headers, body: JSON.stringify({ text }) }), "The style sheet didn’t save. Try again in a moment.");
   return ((await res.json()) as { text: string }).text;
 }
 
@@ -41,7 +40,7 @@ export type Voice = {
 };
 
 export async function readVoice(): Promise<{ voice: Voice; sheet: string }> {
-  const res = await check(await fetch(`${API}/api/admin/agent/voice/read`, { method: "POST", headers: headers() }), "Your posts couldn’t be read. Try again in a moment.");
+  const res = await check(await ownerFetch("/api/admin/agent/voice/read", { method: "POST", headers }), "Your posts couldn’t be read. Try again in a moment.");
   return (await res.json()) as { voice: Voice; sheet: string };
 }
 

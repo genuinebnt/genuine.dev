@@ -6,6 +6,7 @@ import { useNow } from "../../../hooks/useNow";
 import { usualRange } from "../../../lib/agent/estimate";
 import { clockText, headWord, progressBar, progressNote, stalledFor, type ProgressStatus, type ProgressStep } from "../../../lib/agent/progress";
 import { cents, took } from "../../../lib/agent/steps";
+import Chevron from "./Chevron";
 
 /** Finished steps beyond this many fold into one line, so a long run does not push the answer off the screen. */
 const SHOWN_DONE = 5;
@@ -23,6 +24,7 @@ export default function Progress({
   onStop,
   onPause,
   onResume,
+  actions,
   children,
 }: {
   status: ProgressStatus;
@@ -34,6 +36,8 @@ export default function Progress({
   onStop?: () => void;
   onPause?: () => void;
   onResume?: () => void;
+  /** What only this kind of work can be told to do, in the same row as Pause and Stop. */
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const [toggled, setToggled] = useState<boolean | null>(null);
@@ -53,7 +57,7 @@ export default function Progress({
   const stuck = stalled !== null && (onKeepWaiting || onRetry);
 
   return (
-    <div className={`ag-run${status.state === "working" ? " live" : ""}${stalled !== null ? " stalled" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
+    <div className={`ag-run${status.state === "done" ? "" : " unfinished"}${stalled !== null ? " stalled" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
       <button type="button" className="rh" aria-expanded={open} disabled={status.steps.length === 0} onClick={() => setToggled(!open)}>
         <b>{label ? `${label} · ${word.toLowerCase()}` : word}</b>
         <span className="what">
@@ -69,12 +73,8 @@ export default function Progress({
             {usually && <span className="usually" aria-hidden="true">{usually}</span>}
           </span>
         )}
-        {!live && status.costMicros !== undefined && <span>{cents(status.costMicros)}</span>}
-        {status.steps.length > 0 && (
-          <svg className="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M2 3.5 5 6.5 8 3.5" />
-          </svg>
-        )}
+        {!live && status.costMicros !== undefined && <span className="cost">{cents(status.costMicros)}</span>}
+        {status.steps.length > 0 && <Chevron />}
       </button>
       {bar === "sliding" && <span className="bar" aria-hidden="true" />}
       {bar && bar !== "sliding" && (
@@ -89,7 +89,7 @@ export default function Progress({
           {word}: {stalled !== null ? "no progress" : status.doing}
         </span>
       )}
-      {(stuck || resumable || (live && onPause)) && (
+      {(stuck || resumable || (live && onPause) || actions) && (
         <div className="choices" role="group" aria-label={stuck ? "The run has gone quiet" : "Run controls"}>
           {stalled !== null && onKeepWaiting && <button type="button" className="k-btn xs" onClick={onKeepWaiting}>Keep waiting</button>}
           {stalled !== null && onRetry && <button type="button" className="k-btn xs" onClick={onRetry}>Retry this step</button>}
@@ -97,6 +97,7 @@ export default function Progress({
             <button type="button" className="k-btn xs ghost" onClick={() => setToggled(true)}>See the trace</button>
           )}
           {resumable && <button type="button" className="k-btn xs" onClick={onResume}>Resume</button>}
+          {actions}
           {status.state === "working" && onPause && <button type="button" className="k-btn xs ghost" onClick={onPause}>Pause</button>}
           {onStop && <button type="button" className="k-btn xs ghost" onClick={onStop}>Stop</button>}
         </div>
@@ -136,7 +137,7 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
         return (
           <div className="part" key={step.id}>
             <Row step={step} measure={sections.length > 0 ? `${sectionsDone} of ${sections.length}` : undefined} />
-            {!complete && sections.map((section) => <Row key={section.id} step={section} section />)}
+            {!complete && !step.folded && sections.map((section) => <Row key={section.id} step={section} section />)}
           </div>
         );
       })}
@@ -147,7 +148,7 @@ function Steps({ steps }: { steps: ProgressStep[] }) {
 function Row({ step, measure, section }: { step: ProgressStep; measure?: string; section?: boolean }) {
   const { mark, class: tone, said } = MARKS[step.state];
   const counted = measure ?? (step.state === "running" && step.total ? `${step.done ?? 0} of ${step.total}` : step.ms !== undefined ? took(step.ms) : "");
-  return (
+  const row = (
     <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}`}>
       <i className={tone} aria-hidden="true">{mark}</i>
       <span>
@@ -157,6 +158,13 @@ function Row({ step, measure, section }: { step: ProgressStep; measure?: string;
       </span>
       <small>{counted}</small>
     </div>
+  );
+  if (!step.live) return row;
+  return (
+    <>
+      {row}
+      <div className="said-now">{step.live}</div>
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import type { SvgCleaned } from "./renderWasm";
+import type { Renderer, SvgCleaned } from "./renderWasm";
 
 /** The first `<svg>…</svg>` in a block's Markdown (inside a `:::svg` block, a code fence or bare), with where it sits. */
 export function extractSvg(markdown: string): { start: number; end: number; svg: string } | null {
@@ -8,6 +8,16 @@ export function extractSvg(markdown: string): { start: number; end: number; svg:
   if (close < start) return null;
   const end = close + "</svg>".length;
   return { start, end, svg: markdown.slice(start, end) };
+}
+
+/** The picture a `:::flow` or `:::diagram` block draws, or `null` for any other block and for one that cannot be drawn. */
+export function drawnSvg(markdown: string, renderer: Pick<Renderer, "editFlow">): string | null {
+  const name = /^:::(\S+)/.exec(markdown)?.[1];
+  if (name === "flow") {
+    const read = renderer.editFlow(markdown);
+    return "ok" in read ? read.ok.drawn.wide.svg : null;
+  }
+  return name === "diagram" ? (extractSvg(markdown)?.svg ?? null) : null;
 }
 
 /** The block's Markdown with its SVG swapped for the cleaned one, so the `:::svg` line, the caption and the fence stay as they were. */

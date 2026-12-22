@@ -144,3 +144,32 @@ async fn the_next_post_out_is_the_soonest_one_still_waiting() {
     let next = repo.next_scheduled().await.expect("next").expect("one");
     assert_eq!(next.slug, "sooner");
 }
+
+#[tokio::test]
+async fn a_snoozed_notification_is_out_of_the_bell_until_its_time() {
+    let pool = fresh_database().await;
+    let repo = PgNotificationRepository::new(pool.clone());
+    let id = repo
+        .insert("backup_failed", "a", "x", None, None)
+        .await
+        .expect("insert");
+    let tomorrow = time::OffsetDateTime::now_utc() + time::Duration::days(1);
+
+    repo.snooze(&[id], Some(tomorrow)).await.expect("snooze");
+    assert_eq!(repo.count_unread().await.expect("count"), 0);
+    assert!(repo.list(10).await.expect("list").is_empty());
+    repo.mark_all_read().await.expect("clear");
+    assert!(!repo.wake_snoozed().await.expect("too early"));
+
+    sqlx::query("update notifications set snoozed_until = now() - interval '1 second'")
+        .execute(&pool)
+        .await
+        .expect("time passes");
+    assert_eq!(
+        repo.count_unread().await.expect("count"),
+        1,
+        "back, and still unread"
+    );
+    assert!(repo.wake_snoozed().await.expect("woken"));
+    assert!(!repo.wake_snoozed().await.expect("once"));
+}

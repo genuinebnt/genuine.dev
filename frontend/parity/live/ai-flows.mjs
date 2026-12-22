@@ -6,13 +6,14 @@
 // ONLY="<words in a step name>" runs just those steps.
 // Use `localhost`, not 127.0.0.1: `next dev` blocks its client scripts for another origin and the page never hydrates.
 import { createRequire } from "node:module";
+import { signIn } from "../owner.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE = process.env.BASE ?? "http://localhost:3107";
 // The API itself, for reading a draft back; `next dev` does not proxy every /api route.
-const API = process.env.API ?? "http://127.0.0.1:3001";
+const API = process.env.API ?? "http://localhost:3001";
 const PASSPHRASE = process.env.PASSPHRASE ?? "";
 const SLUG = process.env.SLUG ?? "";
 const POST_SLUG = process.env.POST_SLUG ?? "";
@@ -98,11 +99,10 @@ await step("AI tab: Review the whole draft", async () => {
 });
 
 await step("Review: a misspelt directive name comes back with its fix (no model)", async () => {
-  // Sent from the page so the response is counted like every other call.
-  const out = await owner.evaluate(async ({ document, pass, api }) => {
-    const login = await (await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: pass }) })).json();
-    return (await fetch(`${api}/api/admin/ai/review/sections`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ document }) })).json();
-  }, { api: API, pass: PASSPHRASE, document: "# T\n\nHello.\n\n:::callou note\nBody here.\n:::\n" });
+  // Sent from the page so the response is counted like every other call, with the page's own sign-in cookie.
+  const out = await owner.evaluate(async ({ document, api }) => {
+    return (await fetch(`${api}/api/admin/ai/review/sections`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ document }) })).json();
+  }, { api: API, document: "# T\n\nHello.\n\n:::callou note\nBody here.\n:::\n" });
   const found = out.sections.flatMap((section) => section.checks).find((check) => check.kind === "directive");
   if (!found || found.replacement !== ":::callout note") throw new Error(`expected the fix ":::callout note", got ${JSON.stringify(found)}`);
 });
@@ -192,7 +192,7 @@ await step("assistant page: short question", async () => {
 await step("assistant page: change a draft passage, Allow card is the press", async () => {
   const quote = process.env.EDIT_QUOTE ?? "Instead of flushing every modified page to disk";
   const replacement = process.env.EDIT_REPLACEMENT ?? "Rather than flushing each changed page to disk";
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const read = async () => (await (await fetch(`${API}/api/admin/docs/${SLUG}`, { headers: { authorization: `Bearer ${login.token}` } })).json()).body_markdown;
   if (!(await read()).includes(quote)) throw new Error("the draft does not contain EDIT_QUOTE; set EDIT_QUOTE to a sentence of it");
   await owner.goto(`${BASE}/admin/assistant`);
@@ -216,7 +216,7 @@ await step("assistant page: change a draft passage, Allow card is the press", as
 });
 await step("assistant page: add an idea, Allow, then Undo", async () => {
   const title = `Lock-free queue idea ${Date.now() % 100000}`;
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const titles = async () => ((await (await fetch(`${API}/api/admin/ideas`, { headers: { authorization: `Bearer ${login.token}` } })).json()).ideas ?? []).map((idea) => idea.title);
   await owner.goto(`${BASE}/admin/assistant`);
   await owner.locator("textarea").first().fill(`Add an idea to my ideas lane titled "${title}" with the note "Start with the ABA problem". Use ideas.add.`);
@@ -261,7 +261,7 @@ await step("assistant page: define a glossary term, Allow, Undo, Redo", async ()
   });
 });
 await step("assistant page: set a redirect, Allow, Undo, Redo", async () => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const from = `/old-notes-${Date.now() % 100000}`;
   await allowThenUndo({
     ask: `Redirect ${from} to /writing. Use redirects.set.`,
@@ -270,7 +270,7 @@ await step("assistant page: set a redirect, Allow, Undo, Redo", async () => {
   });
 });
 await step("assistant page: rename a tag, Allow, Undo, Redo", async () => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const overview = async () => (await (await fetch(`${API}/api/admin/tags`, { headers: { authorization: `Bearer ${login.token}` } })).json()).tags.map((use) => use.tag);
   const old = (await overview())[0];
   if (!old) throw new Error("the sandbox has no tag in use to rename");
@@ -283,7 +283,7 @@ await step("assistant page: rename a tag, Allow, Undo, Redo", async () => {
 });
 const seriesName = `Live check ${Date.now() % 100000}`;
 const seriesList = async () => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   return (await (await fetch(`${API}/api/admin/series`, { headers: { authorization: `Bearer ${login.token}` } })).json()) ?? [];
 };
 await step("assistant page: start a series, Allow, Undo, Redo", async () => {
@@ -303,7 +303,7 @@ await step("assistant page: choose a series' parts, Allow, Undo, Redo", async ()
   });
 });
 const ownerGet = async (path) => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   return (await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${login.token}` } })).json();
 };
 await step("assistant page: add a change note to a published post, Allow, Undo, Redo", async () => {
@@ -332,7 +332,7 @@ await step("assistant page: change the writing goal, Allow, Undo, Redo", async (
   });
 });
 await step("assistant page: with 'turn on and tell me' on, a setting is applied with no card and Undo takes it back", async () => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const headers = { "content-type": "application/json", authorization: `Bearer ${login.token}` };
   const features = await (await fetch(`${API}/api/admin/ai/features`, { headers })).json();
   const put = (next) => fetch(`${API}/api/admin/ai/features`, { method: "PUT", headers, body: JSON.stringify(next) });
@@ -412,11 +412,11 @@ await step("inbox: a change left waiting is listed and Accept applies it", async
   await owner.waitForFunction(() => !document.querySelector(".ag-inbox li:not(.none) .acts"), null, { timeout: 60_000 });
   if ((await goal()) !== target) throw new Error("Accept did not apply the change");
   // Put the goal back for the next run.
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   await fetch(`${API}/api/admin/writing/goal`, { method: "PUT", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ posts_per_month: was }) });
 });
 const ownerCall = async (method, path, body) => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const res = await fetch(`${API}${path}`, { method, headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: body ? JSON.stringify(body) : undefined });
   return res;
 };
@@ -566,7 +566,7 @@ await step("assistant page: copy a document into a draft, Allow, Undo, Redo", as
   });
 });
 await step("assistant page: turn an idea into a draft, Allow, Undo, Redo", async () => {
-  const login = await (await fetch(`${API}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: PASSPHRASE }) })).json();
+  const login = await signIn(API, PASSPHRASE);
   const title = `Live check idea ${Date.now() % 100000}`;
   const made = await (await fetch(`${API}/api/admin/ideas`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${login.token}` }, body: JSON.stringify({ title, note: "" }) })).json();
   const onLane = async () => ((await ownerGet("/api/admin/ideas")).ideas ?? []).some((idea) => idea.id === made.id);

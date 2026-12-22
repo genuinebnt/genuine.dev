@@ -3,6 +3,7 @@
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
+import { shownDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
@@ -109,7 +110,10 @@ function attachNoteBodies(root: HTMLElement) {
     const note = document.createElement("span");
     note.className = "sidenote";
     note.setAttribute("role", "note");
-    note.innerHTML = `<b>${link.textContent ?? ""}</b>${body}`;
+    note.innerHTML = body;
+    const mark = document.createElement("b");
+    mark.textContent = link.textContent;
+    note.prepend(mark);
     sup.after(note);
   });
   root.classList.add("has-notes");
@@ -173,7 +177,7 @@ const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl";
 function openFigureAt(target: HTMLElement, players: ReturnType<typeof playerControls>): boolean {
   const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
   if (!figure || target.closest("a")) return false;
-  const drawing = figure.querySelector<SVGSVGElement>(".pl-step.on svg, .fig-strip > svg, .mermaid svg");
+  const drawing = shownDrawing(figure);
   if (!drawing || !(target.closest(".fig-open") || drawing.contains(target))) return false;
   if (!figure.matches(".pl")) {
     openDrawings([{ svg: drawing, caption: figure.querySelector("figcaption")?.textContent?.trim() ?? "" }], 0);

@@ -1,7 +1,8 @@
 "use client";
 
 import { leaveMotion } from "@/lib/leaveMotion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { onOutsidePress } from "../../lib/outsidePress";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
 
 /** What a button in the menu does. `glyph` is the board's one-character mark. */
@@ -37,6 +38,11 @@ interface SelectionMenuProps {
  */
 export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above", children }: SelectionMenuProps) {
   const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!more) return;
+    return onOutsidePress((target) => Boolean(moreRef.current?.contains(target)), () => setMore(false));
+  }, [more]);
   const { bar, overflow } = arrangeActions(actions);
   const hasMore = overflow.length > 0 || extras.length > 0;
   /** A choice from "⋯" closes the list, so what it opens (a card, a submenu) is not covered by it. */
@@ -60,7 +66,7 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
         </button>
       ))}
       {hasMore && (
-        <div className="sel-more-wrap">
+        <div ref={moreRef} className="sel-more-wrap">
           <button type="button" className="more" aria-label="More" aria-haspopup="menu" aria-expanded={more} onClick={() => setMore((open) => !open)}>
             ⋯
           </button>

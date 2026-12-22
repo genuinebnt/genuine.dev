@@ -5,8 +5,10 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use harper_core::linting::{LintGroup, LintKind, Suggestion};
+use harper_core::parsers::{Markdown, Parser, PlainEnglish};
 use harper_core::spell::{FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, NounData};
+use render::prose_only::blank_directives;
 
 /// One grammar/spelling issue found in a piece of text.
 ///
@@ -83,8 +85,9 @@ pub fn rule_descriptions() -> BTreeMap<String, String> {
 }
 
 /// Checks English prose for grammar and spelling issues using harper-core's
-/// curated rule set. The caller sends prose only: the editor has already
-/// replaced code and other embeds with placeholders (see `grammarMap.ts`).
+/// curated rule set. The editor sends prose only, with code and other embeds
+/// already replaced by placeholders (see `grammarMap.ts`); the assistant sends
+/// Markdown, through [`HarperChecker::check_markdown`].
 pub struct HarperChecker;
 
 impl HarperChecker {
@@ -93,6 +96,16 @@ impl HarperChecker {
     }
 
     pub fn check_with(text: &str, profile: &CheckProfile) -> Vec<GrammarIssue> {
+        Self::lint(text, &PlainEnglish, profile)
+    }
+
+    /// Checks a passage of a draft as it is written: code, tables, addresses and the data in `:::` blocks are not read,
+    /// and the offsets are those of `markdown` itself.
+    pub fn check_markdown(markdown: &str, profile: &CheckProfile) -> Vec<GrammarIssue> {
+        Self::lint(&blank_directives(markdown), &Markdown::default(), profile)
+    }
+
+    fn lint(text: &str, parser: &impl Parser, profile: &CheckProfile) -> Vec<GrammarIssue> {
         let mut cached = shared_group()
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -113,7 +126,7 @@ impl HarperChecker {
         else {
             return Vec::new();
         };
-        let document = Document::new_plain_english(text, dictionary.as_ref());
+        let document = Document::new(text, parser, dictionary.as_ref());
 
         group
             .organized_lints(&document)
@@ -216,6 +229,24 @@ mod tests {
                 .all(|i| !matches!(i.kind.as_str(), "Spelling")),
             "expected no spelling flags on acronyms/identifiers, got: {flagged:?}"
         );
+    }
+
+    #[test]
+    fn a_markdown_passage_is_checked_without_its_code_or_block_data() {
+        let draft = "We recieved it.\n\n```rust\nlet mut rng = thread_rng();\n    fn nxt() {}\n```\n\n\
+                     :::chart \"Latncy\" ms lower\nqueue | 8 threads\nMutx | 104\n:::\n\n\
+                     Call `nxt_dely` twice. It definately works.\n";
+        let quotes: Vec<String> = HarperChecker::check_markdown(draft, &CheckProfile::default())
+            .iter()
+            .map(|issue| {
+                draft
+                    .chars()
+                    .skip(issue.start)
+                    .take(issue.end - issue.start)
+                    .collect()
+            })
+            .collect();
+        assert_eq!(quotes, ["recieved", "definately"]);
     }
 
     /// The editor turns each inline code span into the word `thing`

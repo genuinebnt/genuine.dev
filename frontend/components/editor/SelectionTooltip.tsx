@@ -9,12 +9,11 @@ import { requestEdit, requestRewrite } from "./aiTasks";
 import { askAboutSelection } from "./askAbout";
 import { errorDigest } from "../../lib/runnerReport";
 import { runnerErrorAt } from "./blockAssist";
-import { BlockActions, type BlockMode } from "./BlockActions";
-import { addColumnInstruction } from "../../lib/editor/blockActions";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { selectionInfo, type SelectionKind } from "../../lib/editor/selectionActions";
+import { TextSelection } from "@tiptap/pm/state";
 import { toolById, toolsFor } from "../../lib/editor/tools";
 import { runTool } from "./runTool";
 import { ProactiveChip } from "./ProactiveChip";
@@ -22,7 +21,9 @@ import { TouchAsk } from "./TouchAsk";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import { afterTableAt } from "../../lib/editor/tables";
 import { runAction } from "../../lib/actions/registry";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 const GAP = 10;
 
@@ -41,7 +42,7 @@ function FormatMenu({ editor }: { editor: Editor }) {
         ...emphasis(editor),
         { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
       ]}
-      extras={[
+      extras={afterTableAt(editor.state.selection.$from) !== null ? [] : [
         { id: "paragraph", label: "Text", glyph: "¶", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
         { id: "h2", label: "Heading 2", glyph: "H2", onSelect: () => void runAction("editor.setBlockStyle", { style: "h2" }) },
         { id: "h3", label: "Heading 3", glyph: "H3", onSelect: () => void runAction("editor.setBlockStyle", { style: "h3" }) },
@@ -53,19 +54,17 @@ function FormatMenu({ editor }: { editor: Editor }) {
   );
 }
 
-type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert" | BlockMode;
+type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert";
 /** The modes whose bar is one input row. */
-const INPUT_MODES: Mode[] = ["ask", "about", "error", "column"];
+const INPUT_MODES: Mode[] = ["ask", "about", "error"];
 
 const INPUT_PLACEHOLDER: Partial<Record<Mode, string>> = {
   about: "Ask about this, without changing it…",
   error: "Paste the compiler or runtime error",
-  column: "What should the new column hold?",
 };
 const INPUT_LABEL: Partial<Record<Mode, string>> = {
   about: "Ask the assistant about the selection",
   error: "The error to fix",
-  column: "What the new column should hold",
 };
 
 const Spark = () => (
@@ -75,8 +74,8 @@ const Spark = () => (
 );
 
 /**
- * The tooltip that floats over a selection (Agent board "Editor · selection tooltip and block composer", EditorAssist
- * "select anything"). What it offers follows what is selected: words get Ask, the strip's four rewrites, Suggest, Ask about
+ * The tooltip that floats over selected text (Agent board "Editor · selection tooltip and block composer", EditorAssist
+ * "select anything"). A whole block has its own bar (`BlockBar`) instead. What it offers follows what is selected: words get Ask, the strip's four rewrites, Suggest, Ask about
  * this, Make block and Tools; code gets Explain, Add comments, Add a test, Tighten, Convert and Fix this error. It only
  * appears once the mouse is up, while the editor has the focus, and never while the assistant already has a card open.
  * ⌘J opens it from the keyboard. With the assistant off it keeps what needs none: bold, italic, link and turn into.
@@ -97,7 +96,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const selection = useEditorState({
     editor,
     selector: ({ editor: e }) => {
-      if (!e) return null;
+      // A whole block, or table cells, belong to the block's bar.
+      if (!e || !(e.state.selection instanceof TextSelection)) return null;
       const info = selectionInfo(e.state.doc, e.state.selection);
       return info && { ...info, focused: e.isFocused, place: caretKind(e.state.doc, info.from), text: info.kind === "text" ? e.state.doc.textBetween(info.from, info.to, " ") : "" };
     },
@@ -169,6 +169,13 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setPlace({ top: start.top - columnBox.top - bar.offsetHeight - GAP, left });
   }, [open, editor, column, from, to, mode]);
 
+  // A press anywhere else closes what the bar has open. A row the author has typed into stays, so the words are not lost.
+  const submenu = !phone && mode !== "bar" && !(INPUT_MODES.includes(mode) && question.trim() !== "");
+  useEffect(() => {
+    if (!submenu) return;
+    return onOutsidePress((target) => Boolean(barRef.current?.contains(target)), () => setMode("bar"));
+  }, [submenu]);
+
   const kindNow = selection?.kind;
   const report = kindNow === "code" && from !== undefined && editor ? runnerErrorAt(session, from) : null;
 
@@ -210,10 +217,6 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     if (mode === "about") askAbout(question);
     else if (mode === "error") {
       if (question.trim()) edit({ kind: "Fix this error", instruction: fixErrorInstruction(question) });
-    } else if (mode === "column") {
-      if (!question.trim()) return;
-      void composer.run(addColumnInstruction(question), target, { keepsWords: true });
-      setMode("bar");
     } else ask();
   };
   // Tab and Shift+Tab go round the actions; Esc gives the focus back to the text with the selection kept.
@@ -344,7 +347,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   // The chip waits while the bar is in use: a menu open, the focus inside it, or the author already past it.
   const chip = <ProactiveChip session={session} column={column} selection={{ kind, from: range.from, to: range.to, text: selection.text }} ready={mode === "bar" && !pinned} />;
   const barStyle = { position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties;
-  if (!INPUT_MODES.includes(mode) && kind !== "image" && kind !== "table" && kind !== "directive") {
+  if (!INPUT_MODES.includes(mode)) {
     return (
       <>
         <div ref={barRef} className="ag-sel" style={barStyle} onMouseDown={keepSelection} onKeyDown={onBarKey}>
@@ -358,40 +361,26 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
 
   return (
     <>
-      <div
-        ref={barRef}
-        className={`ag-tip${INPUT_MODES.includes(mode) ? " ask" : ""}`}
-        style={barStyle}
-        role="toolbar"
-        aria-label="Assistant actions for the selection"
-        onMouseDown={INPUT_MODES.includes(mode) ? undefined : keepSelection}
-        onKeyDown={onBarKey}
-      >
-        {INPUT_MODES.includes(mode) ? (
-          <>
-            <Spark />
-            <input {...fieldProps("chat")}
-              autoFocus
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
-              aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
-                  event.preventDefault();
-                  submit();
-                } else if (event.key === "Escape") {
-                  event.preventDefault();
-                  closeBar();
-                }
-              }}
-            />
-            <kbd>↵</kbd>
-            <kbd>esc</kbd>
-          </>
-        ) : (
-          <BlockActions session={session} kind={kind as "image" | "table" | "directive"} range={range} mode={mode} toggle={(next) => toggle(next)} close={() => setMode("bar")} openInput={(next) => setMode(next)} />
-        )}
+      <div ref={barRef} className="ag-tip ask" style={barStyle} role="toolbar" aria-label="Assistant actions for the selection" onKeyDown={onBarKey}>
+        <Spark />
+        <input {...fieldProps("chat")}
+          autoFocus
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          placeholder={INPUT_PLACEHOLDER[mode] ?? "Tell it what to change…"}
+          aria-label={INPUT_LABEL[mode] ?? "Tell the assistant what to do with the selection"}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !(mode === "error" && event.shiftKey)) {
+              event.preventDefault();
+              submit();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              closeBar();
+            }
+          }}
+        />
+        <kbd>↵</kbd>
+        <kbd>esc</kbd>
       </div>
       {chip}
     </>

@@ -12,14 +12,12 @@ export {
   adminDuplicate,
   adminGet,
   adminList,
-  adminPreview,
   adminReorderBook,
   adminRevision,
   adminRevisions,
   adminSave,
   uploadImage,
 } from "./admin/client";
-export type { RenderDiagnostic } from "./admin/client";
 
-export { clearToken, getToken, login, logout, renewToken, setToken } from "./auth/session";
+export { hasSession, login } from "./auth/session";
 export type { LoginResult } from "./auth/session";

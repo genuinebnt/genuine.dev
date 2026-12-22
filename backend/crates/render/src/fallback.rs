@@ -154,6 +154,9 @@ fn convert(block: &Block) -> String {
             crate::explore::to_markdown(args_of(block).quoted(0).unwrap_or_default(), &block.body)
                 .unwrap_or_else(|| inner(&block.body))
         }
+        Fallback::Arrows => {
+            crate::diagram::to_markdown(block).unwrap_or_else(|| inner(&block.body))
+        }
         Fallback::Steps => block
             .children_named("step")
             .enumerate()

@@ -39,6 +39,23 @@ const beside = (name, route) =>
     }),
   );
 
+/** The bell with an assistant's long answer and a long error in it, which a seeded site does not have. */
+const LONG_ANSWER = "Here are **two** series.\n\n---\n\n### Series 1: Distributed storage and database internals\n\n* **Why:** the posts `how-a-b-tree-survives-a-crash` and `postgres-mvcc-dead-tuples-and-vacuum` belong together.\n\n1. Connection pooling\n2. Write-ahead logging\n\n| Part | Gap |\n|---|---|\n| 4 | WAL |\n\n```rust\nfn sync(file: &File) -> io::Result<()> { file.sync_data() }\n```";
+const LONG_ERROR = "/api/posts/{slug}/comments: error returned from database: column \"reader_id\" of relation \"comments\" does not exist at character 214 while inserting a row";
+const notice = (id, kind, title, body) => ({ id, kind, title, body, href: "/admin/assistant", document_slug: null, subject_id: kind === "workflow_notice" ? "0190aaaa-0000-7000-8000-000000000001" : null, quote: null, read_at: null, resolved_at: null, created_at: new Date().toISOString() });
+const BELL = {
+  "/api/admin/ai/availability": { model: "m", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "agent", state: "ready" }] },
+  "/api/admin/notifications?limit=20": {
+    items: [notice("n1", "workflow_notice", "A series plan", LONG_ANSWER), notice("n2", "error_new", "New error on the site", LONG_ERROR), notice("n3", "backup_failed", "Backup failed", "disk full")],
+    unread: 3,
+    next_scheduled: null,
+  },
+};
+const openBell = async (p) => {
+  await p.locator(".hd-bell").first().click();
+  await p.getByRole("button", { name: /A series plan/ }).waitFor();
+};
+
 export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
@@ -130,6 +147,15 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Follow series" }).waitFor();
     },
   }),
+  admin("notifications", "/admin", { mock: BELL, open: openBell }),
+  admin("notification-whole", "/admin", {
+    mock: BELL,
+    open: async (p) => {
+      await openBell(p);
+      await p.getByRole("button", { name: /A series plan/ }).click();
+      await p.locator(".nt-read .ag-ans").first().waitFor();
+    },
+  }),
   admin("series-row-menu", "/admin/series", {
     widths: [PHONE],
     open: async (p) => {
@@ -165,10 +191,32 @@ export const SCREENS = [
       await p.locator(".ed-fold-h", { hasText: "References" }).click();
     },
   }),
+  admin("editor-blocks-selected", EDITOR, {
+    // Dragged from the margin into the second block, which leaves the bar for several blocks up.
+    open: async (p) => {
+      const second = p.locator(".ed-ws .ProseMirror > *").nth(1);
+      await second.scrollIntoViewIfNeeded();
+      const box = await second.boundingBox();
+      await p.mouse.move(box.x - 8, box.y - 40);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 60, box.y + 20, { steps: 4 });
+      await p.getByRole("toolbar", { name: "Selected blocks" }).waitFor();
+      await p.mouse.up();
+    },
+  }),
   admin("editor-ai", EDITOR, {
     widths: [DESKTOP],
     open: async (p) => {
       await p.getByRole("tab", { name: /^AI/ }).click();
+    },
+  }),
+  // The bar over a selected block, with the box its ✦ Ask opens; a seeded site has no model, so its answer is mocked.
+  admin("editor-block-bar", `/admin/edit/${MVCC.split("/").pop()}`, {
+    mock: { "/api/admin/ai/availability": { model: "test", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "rewrite", state: "ready" }] } },
+    open: async (p) => {
+      await p.locator(".nv-dir").first().click();
+      await p.locator(".ed-bar button.ask").click();
+      await p.locator(".ed-askpop, .ed-ssh").waitFor();
     },
   }),
 ];

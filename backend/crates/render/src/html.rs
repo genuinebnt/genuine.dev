@@ -22,6 +22,7 @@
 //! instead of being tokenized as a language — see `render_ansi_block`.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
@@ -30,22 +31,35 @@ use crate::catalogue;
 use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
+use crate::page;
 use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 30;
+pub const RENDERER_VERSION: i64 = 32;
 
 pub struct MarkdownRenderer {
-    highlighter: Highlighter,
+    highlighter: Arc<Highlighter>,
+    /// Off only for [`MarkdownRenderer::as_written`].
+    makes_safe: bool,
 }
 
 impl MarkdownRenderer {
     pub fn new() -> Self {
         Self {
-            highlighter: Highlighter::new(),
+            highlighter: Arc::new(Highlighter::new()),
+            makes_safe: true,
+        }
+    }
+
+    /// The same renderer with nothing taken out, for judging what a text would have put on the page
+    /// ([`crate::proposal`]). Its HTML is never shown.
+    pub(crate) fn as_written(&self) -> Self {
+        Self {
+            highlighter: Arc::clone(&self.highlighter),
+            makes_safe: false,
         }
     }
 }
@@ -96,14 +110,33 @@ impl Renderer for MarkdownRenderer {
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
+        let mut html = name_task_boxes(&crate::uploads::enhance_upload_images(&html));
+        if self.makes_safe {
+            let (safe, stopped) = page::make_safe(&html);
+            html = safe;
+            diagnostics.extend(stopped.into_iter().map(|stop| Diagnostic {
+                line: line_of(markdown, &stop.found_by),
+                message: stop.message,
+            }));
+        }
+
         Rendered {
-            html: name_task_boxes(&crate::uploads::enhance_upload_images(&html)),
+            html,
             reading_min: reading_time(markdown),
             diagnostics,
             links,
             code_blocks,
         }
     }
+}
+
+/// The first line of `markdown` that holds `what`, however its letters are cased; the first line when none does.
+fn line_of(markdown: &str, what: &str) -> usize {
+    let what = what.to_ascii_lowercase();
+    markdown
+        .lines()
+        .position(|line| line.to_ascii_lowercase().contains(&what))
+        .map_or(1, |index| index + 1)
 }
 
 /// A task's box says whether the task is done: comrak writes it with nothing a screen reader could name it by.
@@ -598,7 +631,7 @@ pub(crate) fn render_eyebrow(text: &str) -> String {
 
 /// Opens a figure in the viewer. It is in the markup, beside the drawing and never over it, so the page does not move when
 /// `DocInteractive` wires it; the stylesheet shows it on a phone.
-const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
+pub(crate) const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 
 pub(crate) fn render_mermaid(source: &str) -> String {
     format!(
@@ -614,13 +647,8 @@ pub(crate) fn render_math(source: &str) -> String {
     )
 }
 
-/// Strips blank lines from hand-authored SVG so comrak keeps it as a single
-/// raw-HTML block (a blank line would otherwise terminate the block and
-/// mangle the rest). Content is owner-authored — the same trust level as the
-/// raw HTML the renderer already passes through — so it's not otherwise altered.
-fn compact_svg(body: &str) -> String {
-    body.trim()
-        .lines()
+pub(crate) fn without_blank_lines(svg: &str) -> String {
+    svg.lines()
         .filter(|line| !line.trim().is_empty())
         .collect::<Vec<_>>()
         .join("\n")
@@ -634,17 +662,117 @@ fn figure_strip(sizes: &[Measure], drawings: &str) -> String {
     )
 }
 
-/// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
-/// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
-/// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
-///
-/// A caption (`:::diagram "The CAS loop"`) makes it a numbered figure: the page numbers
-/// the captioned diagrams in order and turns "Figure 3" in the text into a link to it.
-pub(crate) fn render_diagram(arg: &str, body: &str) -> String {
+impl MarkdownRenderer {
+    /// The drawing of a block, made safe to publish ([`crate::svg::publishable`]) and with no blank line, which would end the raw
+    /// HTML block it travels in. What was taken out is reported on the block's line; a body that cannot be read shows nothing.
+    fn published_drawing(
+        &self,
+        block: &Block,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> Option<String> {
+        if !self.makes_safe {
+            return Some(without_blank_lines(&block.body));
+        }
+        let mut report = |message: String| {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: format!("`:::{}`: {message}", block.name),
+            });
+        };
+        match crate::svg::publishable(&block.body) {
+            Ok(drawing) => {
+                drawing.problems.into_iter().for_each(&mut report);
+                Some(without_blank_lines(&drawing.svg))
+            }
+            Err(error) => {
+                report(error.to_string());
+                None
+            }
+        }
+    }
+
+    /// `:::diagram` / `:::svg` — hand-authored inline SVG, framed like the other block figures. Authors use CSS
+    /// vars (`var(--acc)`, `var(--mono)`, …), which resolve inside SVG presentation attributes, so diagrams are
+    /// theme-adaptive.
+    ///
+    /// A caption (`:::diagram "The CAS loop"`) makes it a numbered figure: the page numbers
+    /// the captioned diagrams in order and turns "Figure 3" in the text into a link to it.
+    pub(crate) fn render_diagram(
+        &self,
+        block: &Block,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        self.published_drawing(block, diagnostics)
+            .map(|drawing| frame_drawing(&block.arg, &drawing))
+            .unwrap_or_default()
+    }
+
+    /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
+    /// steps through, drawn as the player block: a stage, a line saying what the
+    /// current step shows, Back / Next / Play / Restart, and a tick per step. No
+    /// inline JS handlers; `DocInteractive` wires the controls by class, same
+    /// approach as `render_tabs`.
+    pub(crate) fn render_diagram_sequence(
+        &self,
+        block: &Block,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        block.diagnose_unexpected_children(&["step"], diagnostics);
+        let steps: Vec<&Block> = block.children_named("step").collect();
+        if steps.is_empty() {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: "diagram-sequence needs at least one :::step".to_owned(),
+            });
+            return String::new();
+        }
+        let count = steps.len();
+
+        let mut stage = String::new();
+        let mut captions = String::new();
+        let mut ticks = String::new();
+        let mut sizes = Vec::new();
+        for (i, step) in steps.iter().enumerate() {
+            let args = Args::parse(&step.arg, step.line, diagnostics);
+            let caption = inline_label(args.text(0));
+            let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+            let n = i + 1;
+            let drawing = self
+                .published_drawing(step, diagnostics)
+                .unwrap_or_default();
+            sizes.extend(figure::measure(&drawing));
+            // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
+            let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing));
+            stage.push_str(&format!(
+                r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
+                figure::scope_ids(&drawing, &scope),
+            ));
+            captions.push_str(&format!(
+                r#"<div class="pl-line{on_class}"><b>STEP {n}</b><span>{caption}</span></div>"#
+            ));
+            ticks.push_str(&format!(
+            r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
+        ));
+        }
+
+        format!(
+            r#"<figure class="pl" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
+<div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
+<div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
+<div class="pl-say" aria-live="polite">{captions}</div>
+<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{STEP_BACK}</button><button type="button" class="pl-next"{next_disabled}>{STEP_NEXT}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">{STEP_RESTART}</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
+</figure>"#,
+            strip = figure_strip(&sizes, &stage),
+            next_disabled = if count == 1 { " disabled" } else { "" },
+        )
+    }
+}
+
+fn frame_drawing(arg: &str, drawing: &str) -> String {
     let caption = arg.trim().trim_matches('"').trim();
     let strip = figure_strip(
-        &figure::measure(body).into_iter().collect::<Vec<_>>(),
-        &compact_svg(body),
+        &figure::measure(drawing).into_iter().collect::<Vec<_>>(),
+        drawing,
     );
     if caption.is_empty() {
         return format!(r#"<div class="diagram-wrap">{strip}{OPEN_FIGURE}</div>"#);
@@ -667,7 +795,7 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
     match crate::svg::sanitize(&block.body) {
         Ok(drawing) => {
             drawing.problems.into_iter().for_each(&mut report);
-            render_diagram(&block.arg, &drawing.svg)
+            frame_drawing(&block.arg, &without_blank_lines(&drawing.svg))
         }
         Err(error) => {
             report(error.to_string());
@@ -681,60 +809,6 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
 pub(crate) const STEP_BACK: &str = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg><span>Back</span>"#;
 pub(crate) const STEP_NEXT: &str = r#"<span>Next</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#;
 pub(crate) const STEP_RESTART: &str = r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M4.6 1.6v2.7h2.7"/></svg><span>Restart</span>"#;
-
-/// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
-/// steps through, drawn as the player block: a stage, a line saying what the
-/// current step shows, Back / Next / Play / Restart, and a tick per step. No
-/// inline JS handlers; `DocInteractive` wires the controls by class, same
-/// approach as `render_tabs`.
-pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    block.diagnose_unexpected_children(&["step"], diagnostics);
-    let steps: Vec<&Block> = block.children_named("step").collect();
-    if steps.is_empty() {
-        diagnostics.push(Diagnostic {
-            line: block.line,
-            message: "diagram-sequence needs at least one :::step".to_owned(),
-        });
-        return String::new();
-    }
-    let count = steps.len();
-
-    let mut stage = String::new();
-    let mut captions = String::new();
-    let mut ticks = String::new();
-    let mut sizes = Vec::new();
-    for (i, step) in steps.iter().enumerate() {
-        let args = Args::parse(&step.arg, step.line, diagnostics);
-        let caption = inline_label(args.text(0));
-        let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
-        let n = i + 1;
-        sizes.extend(figure::measure(&step.body));
-        // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
-        let drawing = compact_svg(&step.body);
-        let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing));
-        stage.push_str(&format!(
-            r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
-            figure::scope_ids(&drawing, &scope),
-        ));
-        captions.push_str(&format!(
-            r#"<div class="pl-line{on_class}"><b>STEP {n}</b><span>{caption}</span></div>"#
-        ));
-        ticks.push_str(&format!(
-            r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
-        ));
-    }
-
-    format!(
-        r#"<figure class="pl" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
-<div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
-<div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
-<div class="pl-say" aria-live="polite">{captions}</div>
-<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{STEP_BACK}</button><button type="button" class="pl-next"{next_disabled}>{STEP_NEXT}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">{STEP_RESTART}</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
-</figure>"#,
-        strip = figure_strip(&sizes, &stage),
-        next_disabled = if count == 1 { " disabled" } else { "" },
-    )
-}
 
 /// `:::stack` — tech-stack grid (reuses the portfolio `.stack-grid` styling).
 /// Body lines: `name | role`.

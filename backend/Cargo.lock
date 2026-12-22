@@ -3550,6 +3550,7 @@ dependencies = [
  "ansi-to-html",
  "comrak 0.59.0",
  "proptest",
+ "scraper",
  "serde",
  "serde_json",
  "strip-ansi-escapes",

@@ -16,13 +16,18 @@ import {
   saveSiteLayout,
 } from "../../../../lib/siteTheme";
 import {
-  ACCENT_PRESETS,
   SITE_THEME_FALLBACK,
   THEME_FAMILIES,
+  currentTheme,
+  familyOfVariant,
   isLightTheme,
+  keepLook,
   persistSiteTheme,
+  pickableFamilies,
+  type ReaderLook,
   type SiteTheme,
 } from "../../../../lib/theme";
+import { AccentSwatches } from "../../../../components/appearance/AccentSwatches";
 import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
@@ -183,53 +188,76 @@ function AppearancePanel() {
   );
 }
 
-/** The default theme drawn as a post, so a choice is seen before it is saved. Mode and accent are try-outs only. */
-function PreviewPanel({ family }: { family: string }) {
-  const [mode, setMode] = useState<"dark" | "light">("dark");
-  const [accent, setAccent] = useState("theme");
+/** The look this browser shows the site in now, kept in step with the header's Appearance menu and `T`. */
+function useOwnLook(): ReaderLook {
+  const [own, setOwn] = useState<ReaderLook>({ family: SITE_THEME_FALLBACK.theme, light: false, accent: "" });
+  useEffect(() => {
+    const sync = () => {
+      const { theme, accent } = currentTheme();
+      setOwn({ family: familyOfVariant(theme), light: isLightTheme(), accent: accent ?? "" });
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
+    return () => observer.disconnect();
+  }, []);
+  return own;
+}
 
-  useEffect(() => setMode(isLightTheme() ? "light" : "dark"), []);
+/**
+ * The default theme drawn as a post, so a choice is seen before it is saved. Visitors get that theme in its own accent and
+ * their device's light or dark; the mode and accent tried here are only ever the owner's own, kept with the button.
+ */
+function PreviewPanel({ family }: { family: string }) {
+  const own = useOwnLook();
+  const [tried, setTried] = useState<Partial<Omit<ReaderLook, "family">>>({});
+  const look: ReaderLook = { family, light: tried.light ?? own.light, accent: tried.accent ?? own.accent };
+  const isOwn = look.family === own.family && look.light === own.light && look.accent === own.accent;
+  // A family readers are not offered yet can't be anyone's own look until it is saved.
+  const offered = pickableFamilies().some((f) => f.key === family);
 
   return (
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Preview</span>
       </h5>
-      <SettingField id="preview-mode" label="Mode" help="A try-out; it is not saved.">
+      <SettingField id="preview-mode" label="Mode" help="Visitors get their device's light or dark.">
         <Segmented
           label="Preview mode"
-          value={mode}
+          value={look.light ? "light" : "dark"}
           options={[
             { value: "dark", label: "Dark" },
             { value: "light", label: "Light" },
           ]}
-          onChange={setMode}
+          onChange={(mode) => setTried((prev) => ({ ...prev, light: mode === "light" }))}
         />
       </SettingField>
-      <SettingField id="preview-accent" label="Accent" help="A try-out; it is not saved." wide>
-        <div className="thp-acs" role="group" aria-label="Preview accent">
-          <button
-            type="button"
-            className={accent === "theme" ? "on" : ""}
-            style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
-            aria-label="Theme default"
-            aria-pressed={accent === "theme"}
-            onClick={() => setAccent("theme")}
-          />
-          {ACCENT_PRESETS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              data-accent-swatch={name}
-              className={accent === name ? "on" : ""}
-              aria-label={name}
-              aria-pressed={accent === name}
-              onClick={() => setAccent(name)}
-            />
-          ))}
-        </div>
+      <SettingField
+        id="preview-accent"
+        label="Accent"
+        help="Visitors get the theme's own, the first one. On an article, the topic's colour takes its place, and a custom colour's too."
+        wide
+      >
+        <AccentSwatches label="Preview accent" accent={look.accent} onChange={(accent) => setTried((prev) => ({ ...prev, accent }))} />
       </SettingField>
-      <ThemePreview family={family} light={mode === "light"} accent={accent} />
+      <SettingField
+        id="own-look"
+        label="Your own look"
+        help={offered ? "Keeps this theme, mode and accent for you, in this browser. Visitors see no change." : "Save the default theme first, then you can use it yourself."}
+      >
+        <button
+          type="button"
+          className="k-btn"
+          disabled={isOwn || !offered}
+          onClick={() => {
+            keepLook(look);
+            setTried({});
+          }}
+        >
+          {isOwn ? "In use here" : "Use on this device"}
+        </button>
+      </SettingField>
+      <ThemePreview {...look} />
     </section>
   );
 }

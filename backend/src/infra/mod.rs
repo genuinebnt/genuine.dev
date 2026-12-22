@@ -100,6 +100,7 @@ pub mod system_metrics;
 pub mod topics;
 pub mod trash;
 pub mod wayback;
+pub mod web;
 pub mod webauthn;
 pub mod working_copies;
 pub mod writing;

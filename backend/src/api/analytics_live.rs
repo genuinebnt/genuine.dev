@@ -1,20 +1,19 @@
 //! The Analytics board's live socket: a snapshot of who is reading and the last half
-//! hour of views, then each reader event as it happens. The owner's JWT rides the
-//! query string because browsers cannot set headers on a WebSocket.
+//! hour of views, then each reader event as it happens.
 
 use std::time::Duration;
 
+use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Query, State};
 use axum::response::IntoResponse;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use tokio::sync::broadcast;
 
 use crate::api::ApiError;
 use crate::api::analytics::{OPEN_FOR, OpenPageOut, PageIndex, reading_now};
-use crate::api::auth::user_id_from_token;
+use crate::api::auth::AuthUser;
 use crate::app::ports::AnalyticsRepository;
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
@@ -25,11 +24,6 @@ const SPARK_MINUTES: i64 = 30;
 /// Events trigger a fresh snapshot at most this often; with none, one still goes out every `IDLE_SNAPSHOT`.
 const SNAPSHOT_DEBOUNCE: Duration = Duration::from_secs(2);
 const IDLE_SNAPSHOT: Duration = Duration::from_secs(15);
-
-#[derive(Deserialize)]
-pub struct LiveQuery {
-    token: String,
-}
 
 /// What the socket sends: the current picture, or one thing that just happened.
 #[derive(Serialize)]
@@ -55,17 +49,14 @@ enum Frame {
 }
 
 pub async fn live(
+    _user: AuthUser,
     ws: WebSocketUpgrade,
-    Query(query): Query<LiveQuery>,
     State(hub): State<LiveHub>,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-) -> Result<impl IntoResponse, ApiError> {
-    if user_id_from_token(&query.token).is_none() {
-        return Err(ApiError::Unauthorized);
-    }
+) -> impl IntoResponse {
     let events = hub.subscribe();
-    Ok(ws.on_upgrade(move |socket| serve(socket, events, pool, content_repo)))
+    ws.on_upgrade(move |socket| serve(socket, events, pool, content_repo))
 }
 
 async fn serve(

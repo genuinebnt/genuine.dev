@@ -423,6 +423,52 @@ mod tests {
         assert_eq!(blocks(&again), parsed);
     }
 
+    fn one_cell_table(content: Vec<EditorNode>) -> EditorNode {
+        EditorNode::Doc {
+            content: vec![EditorNode::Table {
+                attrs: TableAttrs { alignments: vec![] },
+                content: vec![EditorNode::TableRow {
+                    content: vec![EditorNode::TableHeader { content }],
+                }],
+            }],
+        }
+    }
+
+    #[test]
+    fn a_pipe_in_a_cell_stays_in_its_cell_whatever_it_is_part_of() {
+        let markdown = "| How | Where |\n| --- | --- |\n| `a \\| b` and x \\| y | [[queues\\|Queues]] |\n| [up](/a\\|b) | \\\\\\| |\n";
+        assert_eq!(round_trip(markdown), markdown);
+        assert_eq!(blocks(&round_trip(markdown)), blocks(markdown));
+    }
+
+    #[test]
+    fn lines_in_a_cell_stay_lines() {
+        let line = |text: &str| EditorNode::Paragraph {
+            content: vec![EditorNode::Text {
+                text: text.into(),
+                marks: vec![],
+            }],
+        };
+        let markdown = to_markdown(&one_cell_table(vec![line("one"), line("two")]));
+        assert_eq!(markdown, "| one<br>two |\n| --- |\n");
+        assert_eq!(round_trip(&markdown), markdown);
+        let EditorNode::Table { content: rows, .. } = &blocks(&markdown)[0] else {
+            panic!();
+        };
+        assert!(format!("{rows:?}").contains("HardBreak"), "{rows:?}");
+    }
+
+    #[test]
+    fn blocks_a_cell_cannot_hold_keep_their_words() {
+        let nested = blocks(
+            "| in | side |\n| --- | --- |\n| x | y |\n\n- one\n- two\n\n```rust\nlet a;\nlet b;\n```\n",
+        );
+        assert_eq!(
+            to_markdown(&one_cell_table(nested)),
+            "| in<br>side<br>x<br>y<br>one<br>two<br>let a;<br>let b; |\n| --- |\n"
+        );
+    }
+
     #[test]
     fn task_lists_round_trip() {
         let markdown = "- [x] done\n- [ ] todo\n";

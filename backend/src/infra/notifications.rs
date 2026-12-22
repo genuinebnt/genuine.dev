@@ -31,6 +31,13 @@ macro_rules! select_rows {
     };
 }
 
+/// An unread notification the owner has not put off until later.
+macro_rules! waiting {
+    () => {
+        "n.read_at is null and (n.snoozed_until is null or n.snoozed_until <= now())"
+    };
+}
+
 /// One rule per kind that can be dealt with somewhere else. A kind with no rule stays until the owner dismisses it.
 const SETTLE: &str = "\
     update notifications n set read_at = coalesce(n.read_at, now()), resolved_at = now() \
@@ -223,7 +230,9 @@ impl NotificationRepository for PgNotificationRepository {
         Ok(sqlx::query_as::<_, NotificationRow>(concat!(
             "(",
             select_rows!(),
-            "where n.read_at is null order by n.created_at desc limit $1) union all (",
+            "where ",
+            waiting!(),
+            " order by n.created_at desc limit $1) union all (",
             select_rows!(),
             "where n.read_at is not null order by n.created_at desc limit $2) \
              order by created_at desc"
@@ -257,10 +266,12 @@ impl NotificationRepository for PgNotificationRepository {
     }
 
     async fn count_unread(&self) -> Result<i64, AppError> {
-        let row: (i64,) =
-            sqlx::query_as("select count(*) from notifications where read_at is null")
-                .fetch_one(&self.pool)
-                .await?;
+        let row: (i64,) = sqlx::query_as(concat!(
+            "select count(*) from notifications n where ",
+            waiting!()
+        ))
+        .fetch_one(&self.pool)
+        .await?;
         Ok(row.0)
     }
 
@@ -276,9 +287,12 @@ impl NotificationRepository for PgNotificationRepository {
     }
 
     async fn mark_all_read(&self) -> Result<(), AppError> {
-        sqlx::query("update notifications set read_at = now() where read_at is null")
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(concat!(
+            "update notifications n set read_at = now() where ",
+            waiting!()
+        ))
+        .execute(&self.pool)
+        .await?;
         Ok(())
     }
 
@@ -292,6 +306,25 @@ impl NotificationRepository for PgNotificationRepository {
         .execute(&mut *tx)
         .await?;
         crate::infra::agent::journal::commit_noted(tx, note).await
+    }
+
+    async fn snooze(&self, ids: &[Uuid], until: Option<OffsetDateTime>) -> Result<(), AppError> {
+        sqlx::query("update notifications set snoozed_until = $2 where id = any($1)")
+            .bind(ids)
+            .bind(until)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    async fn wake_snoozed(&self) -> Result<bool, AppError> {
+        let woken = sqlx::query(
+            "update notifications set snoozed_until = null where snoozed_until <= now()",
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        Ok(woken > 0)
     }
 
     async fn alert_routing(&self) -> Result<OwnerAlerts, AppError> {
@@ -360,7 +393,17 @@ pub async fn insert_notification(
     deliver(repo, hub, None, kind, title, body, href, document_slug).await
 }
 
-/// [`insert_notification`] for one comment or guestbook note, which the bell then quotes and lets the owner answer.
+/// Shows the owner again what they put off until now. The list does so by itself on its next read; this tells an open page.
+pub async fn wake_snoozed(pool: &PgPool, hub: &NotificationHub) -> Result<(), AppError> {
+    let repo = PgNotificationRepository::new(pool.clone());
+    if repo.wake_snoozed().await? {
+        emit_refresh(&repo, hub).await?;
+    }
+    Ok(())
+}
+
+/// [`insert_notification`] for one thing the bell can act on: a comment or guestbook note, which it quotes and lets the owner
+/// answer, or the conversation a routine's notice came from, which it opens.
 #[allow(clippy::too_many_arguments)]
 pub async fn insert_notification_about(
     repo: &impl NotificationRepository,
@@ -451,12 +494,28 @@ fn digest_email(site_url: &str, held: &[HeldNotification]) -> Option<(String, St
     );
     let mut text = String::new();
     for note in held {
-        text.push_str(&format!("- {}: {}\n", note.title, note.body));
+        text.push_str(&format!("- {}: {}\n", note.title, digest_line(&note.body)));
         if let Some(path) = &note.href {
             text.push_str(&format!("  {site_url}{path}\n"));
         }
     }
     Some((subject, text))
+}
+
+/// The longest a body runs in the digest, which is a list: the linked page has the rest.
+const DIGEST_LINE_CHARS: usize = 200;
+
+/// A body as one plain line. An assistant's answer is Markdown and pages long, so only its opening paragraph is kept.
+fn digest_line(body: &str) -> String {
+    let prose = render::claims::plain_text(body);
+    let line = [prose.as_str(), body]
+        .into_iter()
+        .find_map(|text| text.lines().find(|line| !line.trim().is_empty()))
+        .unwrap_or_default();
+    match line.char_indices().nth(DIGEST_LINE_CHARS) {
+        Some((end, _)) => format!("{}…", line[..end].trim_end()),
+        None => line.to_owned(),
+    }
 }
 
 #[derive(sqlx::FromRow)]
@@ -545,6 +604,19 @@ mod tests {
         assert_eq!(subject, "Your week: 2 things");
         assert!(text.contains("- A new subscriber confirmed: Someone confirmed\n  https://x.dev/admin/settings/newsletter\n"));
         assert!(text.contains("- A deploy failed: Build 3f9c1a\n"));
+    }
+
+    #[test]
+    fn the_digest_keeps_only_the_opening_words_of_a_long_answer() {
+        let answer = format!(
+            "Here are **three** series.\n\n### Series 1\n\n{}",
+            "word ".repeat(100)
+        );
+        assert_eq!(digest_line(&answer), "Here are three series.");
+        assert_eq!(
+            digest_line(&"a".repeat(300)).chars().count(),
+            DIGEST_LINE_CHARS + 1
+        );
     }
 
     #[test]

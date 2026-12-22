@@ -7,12 +7,12 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::api::auth::{AuthUser, user_id_from_token};
+use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::NotificationRepository;
 use crate::infra::notifications::{
@@ -65,9 +65,15 @@ pub struct MarkReadReq {
 }
 
 #[derive(Deserialize)]
-pub struct WsQuery {
-    token: String,
+pub struct SnoozeReq {
+    ids: Vec<Uuid>,
+    /// When they come back; left out, they come back now.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    until: Option<OffsetDateTime>,
 }
+
+/// The longest a notification may be put off, so none is hidden for good by a wrong date.
+const LONGEST_SNOOZE: Duration = Duration::days(30);
 
 pub async fn list(
     _user: AuthUser,
@@ -149,6 +155,28 @@ pub async fn mark_unread_handler(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// "Remind me tomorrow", and its Undo.
+pub async fn snooze_handler(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
+    Json(req): Json<SnoozeReq>,
+) -> Result<StatusCode, ApiError> {
+    let now = OffsetDateTime::now_utc();
+    if req
+        .until
+        .is_some_and(|until| until <= now || until > now + LONGEST_SNOOZE)
+    {
+        return Err(ApiError::BadRequest(
+            "a reminder must be within the next 30 days".to_owned(),
+        ));
+    }
+    let repo = PgNotificationRepository::new(pool);
+    repo.snooze(&req.ids, req.until).await?;
+    emit_refresh(&repo, &hub).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn mark_all_read_handler(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -161,15 +189,12 @@ pub async fn mark_all_read_handler(
 }
 
 pub async fn ws(
+    _user: AuthUser,
     ws: WebSocketUpgrade,
-    Query(query): Query<WsQuery>,
     State(hub): State<NotificationHub>,
-) -> Result<impl IntoResponse, ApiError> {
-    if user_id_from_token(&query.token).is_none() {
-        return Err(ApiError::Unauthorized);
-    }
+) -> impl IntoResponse {
     let rx = hub.subscribe();
-    Ok(ws.on_upgrade(move |socket| handle_ws(socket, rx)))
+    ws.on_upgrade(move |socket| handle_ws(socket, rx))
 }
 
 async fn handle_ws(mut socket: WebSocket, mut rx: broadcast::Receiver<NotificationEvent>) {

@@ -2,18 +2,12 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
-import { customAccent } from "../../lib/accentCustom";
-import { ColorField } from "../ui/ColorField";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
-  ACCENT_PRESETS,
   currentTheme,
   familyOfVariant,
-  isAccentPreset,
-  isCustomAccent,
   isLightTheme,
   pickableFamilies,
-  readThemePrefs,
   readerMode,
   setReaderAccent,
   setReaderFamily,
@@ -22,18 +16,7 @@ import {
   type ThemeMode,
 } from "../../lib/theme";
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
-
-const ACCENT_LABELS: Record<(typeof ACCENT_PRESETS)[number], string> = {
-  red: "Red",
-  teal: "Teal",
-  orange: "Orange",
-  blue: "Blue",
-  purple: "Purple",
-  yellow: "Yellow",
-  copper: "Copper",
-  rose: "Rose",
-  sky: "Sky",
-};
+import { AccentSwatches } from "../appearance/AccentSwatches";
 
 const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "system", label: "System" },
@@ -41,35 +24,18 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; customHex: string | null; motion: MotionPrefs; comfort: ComfortPrefs };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
 
 function readLook(): Look {
-  const { accent } = readThemePrefs();
+  const { theme, accent } = currentTheme();
   return {
     mode: readerMode(),
     light: isLightTheme(),
-    family: familyOfVariant(currentTheme().theme),
-    accent: isAccentPreset(accent) ? accent : isCustomAccent(accent) ? "custom" : "theme",
-    customHex: isCustomAccent(accent) ? accent : null,
+    family: familyOfVariant(theme),
+    accent: accent ?? "",
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
   };
-}
-
-const STARTER_CUSTOM_ACCENT = "#4f8cff";
-
-/** The custom colour's field, with what contrast it ended up at so an adjusted pick is never a surprise. */
-function CustomAccentRow({ hex }: { hex: string }) {
-  const { dark, light } = customAccent(hex);
-  const adjusted = dark.adjusted || light.adjusted;
-  return (
-    <div className="thp-custom">
-      <ColorField value={hex} onChange={setReaderAccent} ariaLabel="Custom accent colour" />
-      <small className="mono">
-        Dark {dark.ratio.toFixed(1)}:1 · Light {light.ratio.toFixed(1)}:1{adjusted ? " · adjusted to read" : ""}
-      </small>
-    </div>
-  );
 }
 
 /**
@@ -140,37 +106,7 @@ export function AppearancePanel() {
       </div>
       <div className="thp-fld">
         <span className="k-lab">Accent</span>
-        <div className="thp-acs" role="group" aria-label="Accent">
-          <button
-            type="button"
-            className={look.accent === "theme" ? "on" : ""}
-            style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
-            aria-label="Theme default"
-            aria-pressed={look.accent === "theme"}
-            onClick={() => setReaderAccent("")}
-          />
-          {ACCENT_PRESETS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              data-accent-swatch={name}
-              className={look.accent === name ? "on" : ""}
-              aria-label={ACCENT_LABELS[name]}
-              aria-pressed={look.accent === name}
-              onClick={() => setReaderAccent(name)}
-            />
-          ))}
-          <button
-            type="button"
-            data-accent-swatch="custom"
-            className={look.accent === "custom" ? "on" : ""}
-            style={look.customHex ? ({ "--sw": look.customHex } as CSSProperties) : undefined}
-            aria-label="Custom colour"
-            aria-pressed={look.accent === "custom"}
-            onClick={() => setReaderAccent(look.customHex ?? STARTER_CUSTOM_ACCENT)}
-          />
-        </div>
-        {look.customHex && <CustomAccentRow hex={look.customHex} />}
+        <AccentSwatches label="Accent" accent={look.accent} onChange={setReaderAccent} />
       </div>
       <div className="thp-fld">
         <span className="k-lab">Motion</span>

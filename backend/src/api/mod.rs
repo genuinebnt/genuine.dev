@@ -27,6 +27,7 @@ mod claims;
 mod code;
 mod content;
 mod content_backup;
+pub(crate) mod cookies;
 mod cuttings;
 mod deploy;
 pub mod discussions;
@@ -52,6 +53,7 @@ mod navigation;
 mod newsletter;
 mod notifications;
 mod ops;
+pub(crate) mod owner_cookie;
 mod passkeys;
 mod pins;
 mod popular;
@@ -657,6 +659,10 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/notifications/unread",
             post(notifications::mark_unread_handler),
+        )
+        .route(
+            "/admin/notifications/snooze",
+            post(notifications::snooze_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
