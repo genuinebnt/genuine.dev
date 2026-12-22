@@ -718,6 +718,42 @@
       "whenToUse": "Alternatives of the same thing (per language, per approach) or a concept split into facets."
     },
     {
+      "a11y": "Every side needs a label that says what it is.",
+      "aiActions": [
+        "improve_inside",
+        "add_part:side",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "side"
+      ],
+      "content": true,
+      "example": ":::compare\n:::side \"Before\"\n```rust highlight=\"1\"\nlet page = lock.write();\nlet row = page.find(key);\n```\n:::\n:::side \"After\"\n```rust highlight=\"1\"\nlet page = lock.read();\nlet row = page.find(key);\n```\n:::\n:::",
+      "fallback": "headings",
+      "menu": {
+        "code": "SBS",
+        "group": "Structure",
+        "hint": "before and after, or two ways",
+        "icon": "◫",
+        "keywords": "compare columns before after versus two",
+        "label": "Side by side",
+        "picker": null,
+        "title": "Side by side",
+        "tone": null
+      },
+      "name": "compare",
+      "since": 34,
+      "summary": "Two versions of the same thing, side by side.",
+      "syntax": "`:::compare` containing two `:::side \"Label\"` children. A side's body is Markdown; one code fence on its own takes the label as its name. Mark changed lines with `highlight=\"1\"` on the fence.",
+      "whenToUse": "Code before and after a change, or two ways of doing one thing, where the reader looks from one to the other. Keep code lines short: each side is half a column."
+    },
+    {
       "a11y": "",
       "aiActions": [
         "improve_inside",

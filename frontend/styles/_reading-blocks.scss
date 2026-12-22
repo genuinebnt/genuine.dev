@@ -87,6 +87,14 @@
 .phase-body .decision-grid { margin: 0; }
 
 // ── tabs ────────────────────────────────────────────────────────────────────
+// `:::compare`: two sides, one above the other where half the width is too little to read code in.
+.compare {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; margin: 24px 0;
+  > figure.cb { margin: 0; min-inline-size: 0; }
+  > .side { min-inline-size: 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--panel); }
+  .side-h { padding: 10px 16px; border-block-end: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--fg); }
+  .side-body { padding: 14px 16px; > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
+}
 .tabs-wrap { margin: 24px 0; }
 .tabs-wrap .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); }
 .tabs-wrap .tab {

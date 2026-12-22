@@ -118,6 +118,14 @@
       "content": true
     },
     {
+      "name": "compare",
+      "aliases": [],
+      "children": [
+        "side"
+      ],
+      "content": true
+    },
+    {
       "name": "accordion",
       "aliases": [],
       "children": [

@@ -6,7 +6,7 @@
 //! unchanged, so the conversion is safe to run on a whole post.
 
 use crate::catalogue::{Fallback, find};
-use crate::directive::{self, Args, Block, FencedCode, Node};
+use crate::directive::{self, Args, Block, Node};
 
 /// `markdown` with every directive block replaced by its fallback form.
 pub fn plain_markdown(markdown: &str) -> String {
@@ -286,6 +286,7 @@ fn entry(child: &Block) -> Option<String> {
     let name = match child.name.as_str() {
         // `:::concept <domain> "Name"` and `:::card <colour> "Name" "owns: …"` carry a quoted name; the rest use the bare line.
         "concept" | "card" => quoted_all(&args).first().copied().unwrap_or("").to_owned(),
+        "side" => args.text(0).to_owned(),
         _ => child.arg.trim().to_owned(),
     };
     let owns = (child.name == "card")
@@ -296,27 +297,29 @@ fn entry(child: &Block) -> Option<String> {
         None => format!("**{name}**"),
     };
     let body = inner(&child.body);
-    let code: Vec<String> = child.code.iter().map(code_text).collect();
     let mut text = heading;
     if !body.is_empty() {
         text.push_str("\n\n");
         text.push_str(&body);
     }
-    for block in code {
-        text.push_str("\n\n");
-        text.push_str(block.trim_end());
-    }
     Some(text)
-}
-
-fn code_text(code: &FencedCode) -> String {
-    fence(&code.info, &code.body)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::catalogue::DIRECTIVES;
+
+    #[test]
+    fn a_side_reads_as_its_label_then_its_code_once() {
+        let md = ":::compare\n:::side \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::side \"After\"\nWords.\n:::\n:::";
+        let plain = plain_markdown(md);
+        assert!(
+            plain.contains("**Before**") && plain.contains("**After**"),
+            "{plain}"
+        );
+        assert_eq!(plain.matches("let a = 1;").count(), 1, "{plain}");
+    }
 
     fn plain(markdown: &str) -> String {
         plain_markdown(markdown)

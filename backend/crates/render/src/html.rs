@@ -38,7 +38,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 33;
+pub const RENDERER_VERSION: i64 = 34;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -466,12 +466,16 @@ fn document_code(nodes: &[Node]) -> Vec<DocumentFence<'_>> {
         for node in nodes {
             match node {
                 Node::Code(fenced) => out.push((fenced, None)),
-                Node::Directive(block) => {
-                    let project = (block.name == "codebase").then_some(block);
-                    out.extend(block.code.iter().map(|fenced| (fenced, project)));
-                }
+                Node::Directive(block) => collect_block(block, out),
                 Node::Text(_) => {}
             }
+        }
+    }
+    fn collect_block<'a>(block: &'a Block, out: &mut Vec<(&'a FencedCode, Option<&'a Block>)>) {
+        let project = (block.name == "codebase").then_some(block);
+        out.extend(block.code.iter().map(|fenced| (fenced, project)));
+        for child in &block.children {
+            collect_block(child, out);
         }
     }
     let mut fences = Vec::new();
@@ -652,6 +656,63 @@ impl MarkdownRenderer {
         format!(
             r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
             inline_label(summary)
+        )
+    }
+
+    /// `:::compare`: two `:::side "Label"` blocks next to each other, one above the other where there is no room.
+    pub(crate) fn render_compare(
+        &self,
+        block: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        block.diagnose_unexpected_children(&["side"], diagnostics);
+        let sides: Vec<&Block> = block.children_named("side").collect();
+        if sides.len() != 2 {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: format!(
+                    "`:::compare` takes two `:::side \"Label\"` blocks, this one has {}",
+                    sides.len()
+                ),
+            });
+        }
+        let drawn: String = sides
+            .into_iter()
+            .map(|side| self.render_side(side, code, diagnostics))
+            .collect();
+        format!(r#"<div class="compare">{drawn}</div>"#)
+    }
+
+    /// A side that is one unnamed piece of code is that code block with the label for its name; anything else stands under
+    /// the label. Half a column has no width for line numbers.
+    fn render_side(
+        &self,
+        side: &Block,
+        code: &[DocumentFence<'_>],
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> String {
+        let args = Args::parse(&side.arg, side.line, diagnostics);
+        let label = args.text(0);
+        if let [fenced] = side.code.as_slice()
+            && side.children.is_empty()
+            && side.loose_text.trim().is_empty()
+        {
+            let mut fence = parse_code_fence(&fenced.info);
+            if fence.filename.is_none() {
+                let run_index = code
+                    .iter()
+                    .find(|f| f.fenced.line == fenced.line)
+                    .and_then(|f| f.run_index);
+                fence.filename = Some(claims::plain_text(label).trim().to_owned());
+                fence.line_numbers = false;
+                return self.render_code_block(fence, &fenced.body, run_index);
+            }
+        }
+        format!(
+            r#"<div class="side"><div class="side-h">{}</div><div class="side-body">{}</div></div>"#,
+            inline_label(label),
+            self.render_markdown_body(side, code, diagnostics),
         )
     }
 }
@@ -2393,6 +2454,33 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```", &NoLinkTargets);
         assert!(plain.html.contains(r#"class="cb""#));
         assert!(!plain.html.contains("nolines"));
+    }
+
+    #[test]
+    fn a_compare_side_that_is_only_code_takes_the_label_as_its_name() {
+        let md = ":::compare\n:::side \"Before\"\n```rust\nlet a = 1;\n```\n:::\n:::side \"After\"\nJust **words**.\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert!(out.html.contains(r#"<figure class="cb nolines""#));
+        assert!(out.html.contains(r#"<span class="fn">Before</span>"#));
+        assert!(out.html.contains(r#"<div class="side-h">After</div>"#));
+        assert!(out.html.contains("<strong>words</strong>"));
+    }
+
+    #[test]
+    fn a_compare_without_two_sides_says_so() {
+        let md = ":::compare\n:::side \"Before\"\nOne.\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.diagnostics.len(), 1);
+        assert!(out.diagnostics[0].message.contains("this one has 1"));
+    }
+
+    #[test]
+    fn runnable_code_two_blocks_deep_has_a_button_and_a_source() {
+        let md = "```py run=\"true\"\nprint(0)\n```\n\n:::compare\n:::side \"Before\"\n```py run=\"true\"\nprint(1)\n```\n:::\n:::side \"After\"\n```py run=\"true\"\nprint(2)\n```\n:::\n:::";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        assert!(html.contains(r#"data-run="1""#) && html.contains(r#"data-run="2""#));
+        assert_eq!(runnable_sources(md).len(), 3);
     }
 
     #[test]

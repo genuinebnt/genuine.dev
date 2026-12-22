@@ -595,7 +595,8 @@
   width: 100%; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0; text-align: inherit;
 }
 .ed-ws .nv-aside .avatar input { text-align: center; }
-.ed-ws .cb {
+// The code being written. Code inside a drawn block looks as it does on the page (`_post.scss`).
+.ed-ws .cb:where([data-node-view-wrapper]) {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset); line-height: 1;
   .cb-h {
     display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; height: auto; min-height: 38px; padding-block: 4px; padding-inline: 16px 8px; border-bottom: 1px solid var(--line2); background: var(--panel);
