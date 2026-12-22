@@ -191,6 +191,19 @@ export const SCREENS = [
       await p.locator(".ed-fold-h", { hasText: "References" }).click();
     },
   }),
+  admin("editor-blocks-selected", EDITOR, {
+    // Dragged from the margin into the second block, which leaves the bar for several blocks up.
+    open: async (p) => {
+      const second = p.locator(".ed-ws .ProseMirror > *").nth(1);
+      await second.scrollIntoViewIfNeeded();
+      const box = await second.boundingBox();
+      await p.mouse.move(box.x - 8, box.y - 40);
+      await p.mouse.down();
+      await p.mouse.move(box.x + 60, box.y + 20, { steps: 4 });
+      await p.getByRole("toolbar", { name: "Selected blocks" }).waitFor();
+      await p.mouse.up();
+    },
+  }),
   admin("editor-ai", EDITOR, {
     widths: [DESKTOP],
     open: async (p) => {

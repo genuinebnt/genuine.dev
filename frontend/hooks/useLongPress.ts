@@ -3,9 +3,9 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 
 /** A press this long is held on purpose; Android and iOS open their own menus at about the same time. */
-const HOLD_MS = 450;
+export const HOLD_MS = 450;
 /** A finger that moves further than this is scrolling or dragging. */
-const SLIP_PX = 8;
+export const SLIP_PX = 8;
 
 /** Handlers that call `onHold` when a finger rests on the element. The tap that would follow is swallowed; a mouse is left alone. */
 export function useLongPress(onHold: (element: HTMLElement) => void) {

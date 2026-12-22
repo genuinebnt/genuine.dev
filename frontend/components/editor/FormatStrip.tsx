@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type MouseEvent } from "react";
 import { useEditorState } from "@tiptap/react";
 import { runAction } from "../../lib/actions/registry";
 import type { BlockStyle } from "../../lib/actions/editor";
+import { blockRunOf } from "../../lib/editor/blockRange";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import { Popover } from "./Popover";
@@ -198,14 +199,14 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
 
 /**
  * The phone's formatting toolbar, pinned above the keyboard (Mobile board, `.mtool`): insert,
- * bold, italic, inline code, wikilink, callout, ✦ continue writing, undo.
+ * bold, italic, inline code, wikilink, callout, select blocks, ✦ continue writing, undo.
  */
 export function PhoneToolbar({ session, onContinue }: { session: EditorSession; onContinue: () => void }) {
   const { editor } = session;
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) =>
-      e ? { bold: e.isActive("bold"), italic: e.isActive("italic"), code: e.isActive("code"), wikilink: e.isActive("wikilink"), canUndo: e.can().undo() } : null,
+      e ? { bold: e.isActive("bold"), italic: e.isActive("italic"), code: e.isActive("code"), wikilink: e.isActive("wikilink"), canUndo: e.can().undo(), blocks: blockRunOf(e.state.selection) !== null } : null,
   });
   if (!editor || !state) return null;
   // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
@@ -228,6 +229,12 @@ export function PhoneToolbar({ session, onContinue }: { session: EditorSession; 
       </button>
       <button type="button" className="mono callout" onClick={() => void runAction("editor.insertItem", { item: "callout" })}>
         ::callout
+      </button>
+      <button type="button" className={state.blocks ? "on" : ""} aria-label="Select blocks" aria-pressed={state.blocks} onClick={() => void runAction("editor.selectBlocks")}>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="4.5" rx="1.2" />
+          <path d="M2 11h5M2 13.8h3.5M9 12l1.8 1.8L14 10.2" />
+        </svg>
       </button>
       <button type="button" className="ai" aria-label="Continue writing" onClick={onContinue}>
         ✦
