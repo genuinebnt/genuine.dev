@@ -363,10 +363,11 @@ impl Tool for Check {
                 .await
                 .map_err(|error| failed(error.to_string()))?;
             let checked = text.clone();
-            let issues =
-                tokio::task::spawn_blocking(move || HarperChecker::check_with(&checked, &profile))
-                    .await
-                    .map_err(|_| failed("the check was interrupted"))?;
+            let issues = tokio::task::spawn_blocking(move || {
+                HarperChecker::check_markdown(&checked, &profile)
+            })
+            .await
+            .map_err(|_| failed("the check was interrupted"))?;
             let listed: Vec<Value> = issues
                 .iter()
                 .take(CHECK_MAX_ISSUES)
@@ -410,7 +411,7 @@ pub fn read_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
                 .to_owned(),
             input_schema: json!({
                 "type": "object",
-                "properties": { "text": { "type": "string", "description": "The passage to check, plain text" } },
+                "properties": { "text": { "type": "string", "description": "The passage to check, copied from the draft as Markdown; code, tables and the data in ::: blocks are skipped" } },
                 "required": ["text"]
             }),
             effect: EffectClass::Read,
