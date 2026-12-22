@@ -10,9 +10,10 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{Frame, Provenance, RunId, RunState};
+use agent_core::{Effect, Frame, Provenance, RunId, RunState};
+use agent_ports::Inbound;
 use agent_runtime::capacity::Class;
-use agent_runtime::hub::LaunchError;
+use agent_runtime::hub::{Hub as AgentHub, LaunchError, Watch};
 use axum::Json;
 use axum::Router;
 use axum::body::{Body, Bytes};
@@ -110,10 +111,6 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         Frame::Text { text } => Some(json!({ "t": "text", "text": text })),
         Frame::Finished { run } => Some(match &run.state {
             RunState::Done => json!({ "t": "done" }),
-            RunState::BudgetStopped => json!({
-                "t": "error",
-                "message": "The helper is resting for now. The posts are all still there to read."
-            }),
             _ => json!({
                 "t": "error",
                 "message": "I could not finish that. Try asking in a different way."
@@ -122,6 +119,12 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         Frame::Failed { .. } => Some(json!({
             "t": "error",
             "message": "The helper did not answer. Try again in a moment."
+        })),
+        Frame::Effect {
+            effect: Effect::Suspend,
+        } => Some(json!({
+            "t": "error",
+            "message": "The helper is resting for now. The posts are all still there to read."
         })),
         // A guest run has no client tools and nothing to approve; the id is for a client that can cancel.
         // What a tool is doing is the owner's to see; a visitor is only told the answer.
@@ -133,6 +136,36 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         | Frame::Checking { .. }
         | Frame::Checked { .. }
         | Frame::ToolDone { .. } => None,
+    }
+}
+
+/// Whether nothing more is said to the visitor after this frame. A run the budget stopped is not waited for: the visitor is
+/// told, and the run is ended ([`end_when_out_of_budget`]).
+fn is_last(frame: &Frame) -> bool {
+    matches!(
+        frame,
+        Frame::Finished { .. }
+            | Frame::Failed { .. }
+            | Frame::Effect {
+                effect: Effect::Suspend
+            }
+    )
+}
+
+/// Ends a visitor's run when the budget stops it, whether or not the visitor is still there: nobody will be reading by the
+/// time there is budget again.
+async fn end_when_out_of_budget(hub: AgentHub, mut watch: Watch) {
+    while let Some(frame) = watch.next().await {
+        if matches!(
+            frame,
+            Frame::Effect {
+                effect: Effect::Suspend
+            }
+        ) {
+            // Not live any more means it ended by itself.
+            let _ = hub.deliver(watch.run(), Inbound::Cancel);
+            return;
+        }
     }
 }
 
@@ -345,11 +378,14 @@ pub async fn ask(
             run.0,
         ));
     }
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(end_when_out_of_budget(hub.clone(), tap));
+    }
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;
         loop {
             let frame = watch.next().await?;
-            let last = matches!(frame, Frame::Finished { .. } | Frame::Failed { .. });
+            let last = is_last(&frame);
             if let Some(event) = guest_event(&frame) {
                 return Some((
                     Ok::<_, Infallible>(event_line(&event)),
@@ -376,7 +412,7 @@ pub async fn ask(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use agent_core::{Effect, Run};
+    use agent_core::Run;
     use axum::http::{Request, StatusCode};
     use tower::ServiceExt;
 
@@ -410,8 +446,12 @@ mod tests {
 
     #[test]
     fn a_run_that_ended_badly_is_reported_in_plain_words_without_details() {
-        for state in [RunState::BudgetStopped, RunState::Cancelled] {
-            let line = guest_event(&finished(state)).expect("an event").to_string();
+        let out_of_budget = Frame::Effect {
+            effect: Effect::Suspend,
+        };
+        for frame in [finished(RunState::Cancelled), out_of_budget] {
+            assert!(is_last(&frame), "the visitor is not left waiting");
+            let line = guest_event(&frame).expect("an event").to_string();
             assert!(line.contains("\"t\":\"error\""), "{line}");
             assert!(!line.contains("usage") && !line.contains("cost"), "{line}");
         }

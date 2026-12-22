@@ -221,7 +221,11 @@ async fn a_run_keeps_going_when_its_watcher_goes_away_and_a_new_watcher_reads_it
 
     drop(watch);
     tokio::time::sleep(Duration::from_millis(20)).await;
-    assert_eq!(hub.live_runs(), 1, "the run did not stop with its watcher");
+    assert_eq!(
+        hub.working_runs(),
+        1,
+        "the run did not stop with its watcher"
+    );
     answer_client(&hub, id(3));
 
     let mut late = hub
@@ -246,7 +250,7 @@ async fn a_run_keeps_going_when_its_watcher_goes_away_and_a_new_watcher_reads_it
         next_within(&mut whole).await,
         Some(Frame::Started { .. })
     ));
-    assert_eq!(hub.live_runs(), 0);
+    assert_eq!(hub.working_runs(), 0);
 
     let events: Vec<_> = store
         .load(id(3))
@@ -294,7 +298,7 @@ async fn a_full_hub_refuses_a_launch_until_a_run_ends() {
     hub.deliver(id(5), Inbound::Cancel).expect("live");
     while next_within(&mut first).await.is_some() {}
     for _ in 0..200 {
-        if hub.live_runs() == 0 {
+        if hub.working_runs() == 0 {
             break;
         }
         tokio::time::sleep(Duration::from_millis(5)).await;
@@ -736,6 +740,28 @@ async fn a_class_stops_at_its_own_limit_while_others_still_start() {
         .await
         .expect("an edit still starts");
     assert_eq!(hub.load().live, [0, 1, 2, 0]);
+}
+
+#[tokio::test]
+async fn a_run_that_stands_still_takes_no_slot_until_it_goes_on() {
+    let hub = Hub::with_limit(1);
+    let mut first = launch_waiting(&hub, Class::Interactive, 1)
+        .await
+        .expect("room for one");
+    assert!(launch_waiting(&hub, Class::Interactive, 2).await.is_err());
+
+    hub.deliver(id(1), Inbound::Pause).expect("live");
+    until_effect(&mut first).await;
+    assert_eq!(hub.working_runs(), 0);
+    let mut second = launch_waiting(&hub, Class::Interactive, 3)
+        .await
+        .expect("the paused run gave its slot up");
+    hub.deliver(id(3), Inbound::Cancel).expect("live");
+    while next_within(&mut second).await.is_some() {}
+
+    hub.deliver(id(1), Inbound::Resume).expect("live");
+    until_effect(&mut first).await;
+    assert_eq!(hub.working_runs(), 1);
 }
 
 #[tokio::test]

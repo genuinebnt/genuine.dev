@@ -67,7 +67,8 @@ export default function Inbox() {
   // opened once the edit is there (the run records the answer a moment after it is sent).
   const stage = async (row: InboxRow) => {
     const slug = typeof row.args.slug === "string" ? row.args.slug : "";
-    await answer(row, true);
+    // Refused: the row is back with the reason, so stay here where it can be read.
+    if (!(await answer(row, true))) return;
     for (let tried = 0; tried < 12 && slug; tried += 1) {
       const waiting = await listStaged(slug).catch(() => []);
       if (waiting.length > 0) break;

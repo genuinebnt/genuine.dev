@@ -29,11 +29,13 @@ function schedule() {
 
 async function load() {
   controller?.abort();
-  controller = new AbortController();
+  const mine = new AbortController();
+  controller = mine;
   try {
-    snapshot = { jobs: await getJobs(controller.signal), failed: false, loaded: true };
+    snapshot = { jobs: await getJobs(mine.signal), failed: false, loaded: true };
   } catch {
-    if (controller.signal.aborted) return;
+    // A newer ask took this one's place and brings the list.
+    if (mine.signal.aborted) return;
     // The last list stays, marked as stale, so a tray can say so instead of looking empty.
     snapshot = { ...snapshot, failed: true };
   }

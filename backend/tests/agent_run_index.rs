@@ -4,6 +4,7 @@
 
 mod support;
 
+use genuine_dev::infra::agent::chat_mode::ChatMode;
 use genuine_dev::infra::agent::run_index::{self, Audience, MAX_RESUMES};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -65,6 +66,25 @@ async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_
         assert_eq!(state(&pool, run).await, "interrupted");
     }
     assert_eq!(state(&pool, done).await, "finished");
+}
+
+#[tokio::test]
+async fn a_chat_is_carried_on_in_its_mode_and_a_run_that_goes_on_well_is_not_given_up() {
+    let pool = fresh_database().await;
+    let run = Uuid::now_v7();
+    run_index::register_chat(&pool, run, Uuid::now_v7(), None, ChatMode::Auto)
+        .await
+        .expect("register");
+    step(&pool, run).await;
+
+    // More restarts than a run may fail: each time it was still waiting for the owner, and well.
+    for _ in 0..=MAX_RESUMES {
+        let found = run_index::unfinished(&pool).await.expect("unfinished");
+        assert_eq!(found[0].mode.as_deref(), Some("auto"));
+        assert!(run_index::claim(&pool, &found[0]).await.expect("claim"));
+        run_index::carried_on_well(&pool, run).await.expect("well");
+    }
+    assert_eq!(state(&pool, run).await, "running");
 }
 
 #[tokio::test]

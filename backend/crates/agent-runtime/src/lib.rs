@@ -238,6 +238,9 @@ where
         let mut run = Run::new(id);
         let mut messages = Vec::new();
         let mut last_model_call = None;
+        if let Some(last) = records.last() {
+            self.clock.carry_on_from(last.at_ms);
+        }
         for (index, record) in records.iter().enumerate() {
             let (event, recorded) = record.decode()?;
             let stepped = step(run, event, config)
@@ -416,6 +419,7 @@ where
                     _ = beat.tick(), if !running.is_empty() => Wake::Beat,
                     inbound = inbox.next() => Wake::Inbound(inbound),
                     () = wall_clock_wait(config, &state.run, self.clock.now_ms()) => Wake::Tick,
+                    () = self.budget_back(&state.run) => Wake::BudgetBack,
                 }
             };
             let now_ms = self.clock.now_ms();
@@ -441,6 +445,7 @@ where
                     tool_event(now_ms, &call.id, result)
                 }
                 Wake::Tick => (Event::Tick { now_ms }, Vec::new()),
+                Wake::BudgetBack => (Event::BudgetRaised { now_ms }, Vec::new()),
                 Wake::Inbound(None | Some(Inbound::Cancel)) => {
                     (Event::Cancel { now_ms }, Vec::new())
                 }
@@ -454,9 +459,6 @@ where
                 ),
                 Wake::Inbound(Some(Inbound::ClientToolResult { call, result })) => {
                     tool_event(now_ms, &call, result)
-                }
-                Wake::Inbound(Some(Inbound::BudgetRaised)) => {
-                    (Event::BudgetRaised { now_ms }, Vec::new())
                 }
                 Wake::Inbound(Some(Inbound::Pause)) => (Event::Pause { now_ms }, Vec::new()),
                 Wake::Inbound(Some(Inbound::Resume)) => (Event::Resume { now_ms }, Vec::new()),
@@ -476,6 +478,20 @@ where
             run: state.run,
             messages: state.messages,
         })
+    }
+
+    /// Resolves once the budget that stopped the run lets it go on; never while the run is not stopped by it. Nothing tells
+    /// the run that the cap was raised or that a new month began, so it asks.
+    async fn budget_back(&self, run: &Run) {
+        if run.state != RunState::BudgetStopped {
+            std::future::pending::<()>().await;
+        }
+        loop {
+            tokio::time::sleep(BUDGET_RECHECK_EVERY).await;
+            if self.admission.admit(run.id, run.steps + 1).await == Admit::Allowed {
+                return;
+            }
+        }
     }
 
     /// The tools the model is shown: those its role may call.
@@ -947,6 +963,7 @@ enum Wake {
     Tool(ToolCall, Result<ToolOutput, ToolError>),
     Inbound(Option<Inbound>),
     Tick,
+    BudgetBack,
 }
 
 /// A tool result as the event the state machine needs and the message the model reads.
@@ -1143,12 +1160,15 @@ fn retries_for(class: ErrorClass, asked_ms: Option<u64>) -> u32 {
     }
 }
 
-/// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
-/// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
-/// (plan §59 D2). It is far above a healthy run, which makes one call per step.
 /// The most conversation one model call is sent, about 50 thousand tokens: older tool results are left out past it.
 const CONTEXT_BUDGET_BYTES: usize = 200_000;
 
+/// How often a run the budget stopped asks whether it may go on.
+const BUDGET_RECHECK_EVERY: Duration = Duration::from_secs(20);
+
+/// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
+/// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
+/// (plan §59 D2). It is far above a healthy run, which makes one call per step.
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 const MODEL_RETRIES: u32 = 2;
 const RATE_LIMIT_RETRIES: u32 = 4;
@@ -1193,11 +1213,7 @@ async fn wait_or_cancel(
 
 /// Resolves when the run has used its wall-clock time; never resolves while nothing can run out of it.
 async fn wall_clock_wait(config: &Config, run: &Run, now_ms: u64) {
-    // A paused run's clock stands still, so it cannot run out of time.
-    if matches!(
-        run.state,
-        RunState::Queued | RunState::BudgetStopped | RunState::Paused
-    ) {
+    if run.state == RunState::Queued || run.stands_still() {
         std::future::pending::<()>().await;
         return;
     }

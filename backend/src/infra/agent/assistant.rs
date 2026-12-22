@@ -1,6 +1,7 @@
 //! The assistant as this app assembles it: tools, spec, budget gate and model, behind one call.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use agent_core::{Config, DetectorConfig, Message, Policy, Provenance, Role};
@@ -67,18 +68,30 @@ impl Audience {
     }
 }
 
-/// Time on a clock that never goes backwards, counted from when the process asked for it.
-pub struct MonotonicClock(Instant);
+/// Time on a clock that never goes backwards, counted from when the process asked for it, or, for a run carried on after a
+/// restart, from where its log stopped.
+pub struct MonotonicClock {
+    started: Instant,
+    before_ms: AtomicU64,
+}
 
 impl MonotonicClock {
     fn new() -> Self {
-        Self(Instant::now())
+        Self {
+            started: Instant::now(),
+            before_ms: AtomicU64::new(0),
+        }
     }
 }
 
 impl Clock for MonotonicClock {
     fn now_ms(&self) -> u64 {
-        u64::try_from(self.0.elapsed().as_millis()).unwrap_or(u64::MAX)
+        let here = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        self.before_ms.load(Ordering::Relaxed).saturating_add(here)
+    }
+
+    fn carry_on_from(&self, at_ms: u64) {
+        self.before_ms.store(at_ms, Ordering::Relaxed);
     }
 }
 

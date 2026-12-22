@@ -12,13 +12,6 @@ export function describePending(pending: Pending, now: number): string {
   return `Pending changes · autosaved ${ago(now - pending.at)}`;
 }
 
-/** The pending state a post opens in: pending when the server's working copy was laid over it. */
-export function pendingOnOpen(workingCopyAt: string | undefined): Pending | null {
-  if (!workingCopyAt) return null;
-  const at = Date.parse(workingCopyAt);
-  return Number.isNaN(at) ? { at: Date.now() } : { at };
-}
-
 /**
  * Whether saving now would show readers something they do not have yet: a live post with pending or unsaved changes. A save
  * already on its way, with nothing typed since, was asked about when it started.

@@ -12,11 +12,12 @@ function cents(micros: number): string {
   return value < 0.1 && micros > 0 ? "<0.1 ¢" : `${value.toFixed(value < 10 ? 1 : 0)} ¢`;
 }
 
-/** What the run is doing right now, in words: its running step, else that it is writing, else that it is thinking. */
+/** What the run is doing right now, in words: its running step, else what it waits for, else that it is writing or thinking. */
 export function nowDoing(view: RunView): string {
   const running = view.steps.findLast((step) => step.state === "running");
   if (running) return stepLabel(running.call);
   if (view.checking) return view.checking;
+  if (view.pending.some((item) => item.kind === "owner")) return "Waiting for your yes";
   return view.text ? "Writing the answer" : "Thinking";
 }
 
