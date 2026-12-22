@@ -1403,6 +1403,41 @@ stop = ["budget", "owner_cancel"]
         assert!(has_view(&domains));
     }
 
+    fn named_roster(agent: &str) -> Roster {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        domains
+            .owner_roster(
+                &lazy_pool(),
+                domains.owner_port("token".to_owned()),
+                Some(agent),
+                false,
+            )
+            .expect("the contracts are accepted")
+    }
+
+    #[tokio::test]
+    async fn the_writer_edits_drafts_but_cannot_publish_or_delete_and_the_reviewer_only_reads() {
+        let writer = named_roster("writer");
+        let writer_tools = allowed(&writer);
+        assert!(writer_tools.contains(&"docs.replace_text"));
+        assert!(writer_tools.contains(&"editor.run_tool"));
+        assert!(!writer_tools.contains(&"docs.set_status"));
+        assert!(!writer_tools.contains(&"docs.delete"));
+        assert!(!writer_tools.contains(&"settings.set_theme"));
+        assert!(!writer_tools.contains(&"backup.run"));
+
+        let reviewer = named_roster("reviewer");
+        let reviewer_tools = allowed(&reviewer);
+        assert!(reviewer_tools.contains(&"admin.read"));
+        assert!(
+            !reviewer_tools
+                .iter()
+                .any(|tool| tool.starts_with("docs.") && *tool != "docs.outline"),
+            "a reviewer proposes nothing: {reviewer_tools:?}"
+        );
+    }
+
     #[tokio::test]
     async fn each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages() {
         let admin = roster(Audience::Admin);
