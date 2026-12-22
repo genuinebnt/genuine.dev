@@ -84,6 +84,13 @@ export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
+  // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
+  page("post-drawing-steps", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      await p.locator(".pl:has(.flow) .pl-next").first().click();
+      await p.locator(".pl:has(.flow) [data-lit]").filter({ visible: true }).first().waitFor();
+    },
+  }),
   page("post-code-project", "/writing/a-ring-buffer-file-by-file"),
   page("post-series-part", "/writing/lru-cache-arena-not-rc-refcell"),
   page("post-terminal", "/writing/real-terminal-output-not-paraphrased"),

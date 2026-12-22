@@ -2971,9 +2971,9 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] A drawing stored as an SVG gets its recipe the first time it is asked about, with both versions shown side by side (browser-checked with scripted answers; no live model run yet)
 
 **70.2 Play it, and words linked to boxes**
-- [ ] Steps in the recipe that follow the text's sentences; Play, Back and Next for readers, still under reduced motion
-- [ ] A word in the text lights its box, and a box lights its words
-- [ ] "The text says five. The drawing still says 3": found by comparison, no model call
+- [x] Steps in the recipe that follow the text's sentences (`@step`); Play, Back and Next for readers, still under reduced motion; "Play it step by step" in the editor writes them (browser-checked with a scripted answer; no live model run yet)
+- [x] A word in the text lights its box, and a box lights its words
+- [x] "The text says five. The drawing still says 3": found by comparison, no model call
 
 **70.3 The same ask box on every block**
 - [ ] Charts, structs, sliders and Mermaid

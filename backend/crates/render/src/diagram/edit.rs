@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Direction, EdgeSpec, NodeSpec, Spec, Tone, edge_ids};
+use super::{Direction, EdgeSpec, NodeSpec, Spec, StepSpec, Tone, edge_ids, steps};
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "do", rename_all = "lowercase")]
@@ -52,6 +52,10 @@ pub enum Edit {
     },
     Direction {
         direction: Direction,
+    },
+    /// The order the drawing is told in; an empty list takes the steps away.
+    Steps {
+        steps: Vec<StepSpec>,
     },
 }
 
@@ -111,6 +115,7 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
             node(spec, id)?;
             spec.nodes.retain(|node| node.id != *id);
             spec.edges.retain(|edge| edge.from != *id && edge.to != *id);
+            steps::forget_missing(spec);
         }
         Edit::Connect {
             from,
@@ -139,6 +144,7 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
             edge(spec, from, to)?;
             spec.edges
                 .retain(|edge| edge.from != *from || edge.to != *to);
+            steps::forget_missing(spec);
         }
         Edit::Relabel { from, to, label } => {
             edge(spec, from, to)?.label =
@@ -146,6 +152,16 @@ fn make(spec: &mut Spec, edit: &Edit) -> Result<(), String> {
         }
         Edit::About { text } => spec.desc = Some(text.clone()),
         Edit::Direction { direction } => spec.direction = *direction,
+        Edit::Steps { steps } => {
+            let told = Spec {
+                steps: steps.clone(),
+                ..spec.clone()
+            };
+            if let Some(problem) = steps::problems(&told).into_iter().next() {
+                return Err(problem);
+            }
+            *spec = told;
+        }
     }
     Ok(())
 }
@@ -189,6 +205,7 @@ fn parts(spec: &Spec, edit: &Edit) -> Vec<String> {
         Edit::Remove { .. }
         | Edit::Disconnect { .. }
         | Edit::About { .. }
-        | Edit::Direction { .. } => Vec::new(),
+        | Edit::Direction { .. }
+        | Edit::Steps { .. } => Vec::new(),
     }
 }
