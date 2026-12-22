@@ -1,7 +1,0 @@
-@use "tokens" as *;
-@use "base" as *;
-.toc-link { display: block; font-size: var(--panel-rail-link); color: var(--mut); padding: 5px 0 5px 10px; border-left: 2px solid var(--line2); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
-.toc-link:hover { color: var(--fg); border-left-color: var(--line); }
-.toc-link.toc-cur, .toc-link.cur { color: var(--acc); border-left-color: var(--acc); }
-
-.article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }

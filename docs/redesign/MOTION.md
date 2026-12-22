@@ -12,6 +12,11 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Route change (M126) | React `ViewTransition` keyed by path; header stays still | `components/motion/PageTransition.tsx`, `_transitions.scss` |
 | Title glides into the page (M68) | `.vt-headline` on destinations, `data-vt-title` on titles | `components/motion/NavigationMotion.tsx`, `PendingHeadline.tsx`, `lib/navMotion.ts` |
 | Light and dark circle (M80), loading line (M163), header edge (M167), accordions (M139) | | `lib/motion.ts` (`revealChange`), `_transitions.scss` |
+| A block below the fold rises in when scrolled to | `section`, `.ly-pn` (never the article, dialogs or the editor) | `components/motion/ScrollReveal.tsx`, `lib/reveal.ts` |
+| Tile numbers roll up (M114), heatmap fills by week (M116) | `ui/RollIn`, `.wri-heat-wk i` | `_transitions.scss` |
+| Rings and bars grow from empty | `%bar-grows` with `--grow` | `_motion.scss` |
+| Diagrams draw when first read | `.diagram-wrap` in a post | `lib/drawDiagrams.ts` |
+| Rows move, enter and leave on filter and sort (M73) | `motion/Reflow` | `_transitions.scss` |
 | Panel/tile rise stagger (`ly-rise`), `s-rise`, `cat-rise` | `.ly-page` stagger, `.k-rv`, `.k-stag` | `_reading-kit.scss`, `_motion.scss` |
 | CTA shine, `.shine` | `.k-shine`, `.k-btn.go` | `_motion.scss`, `_kit.scss` |
 | Text sheen | `.k-sheen` | `_motion.scss` |

@@ -38,19 +38,3 @@ export function findScrollRoot(el: HTMLElement): HTMLElement | Window {
   }
   return window;
 }
-
-/** Scroll a hash target into view inside a panel scroll column (not the window). */
-export function scrollToHashTarget(
-  scrollRoot: HTMLElement | Window,
-  target: HTMLElement,
-  offset = 12,
-): void {
-  if (scrollRoot === window) {
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
-
-  const container = scrollRoot as HTMLElement;
-  const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
-  container.scrollTo({ top: Math.max(0, top - offset), behavior: "smooth" });
-}

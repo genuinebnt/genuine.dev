@@ -48,13 +48,6 @@ article h1 { margin-bottom: 12px; }
 .chip { font-size: 12.5px; padding: 6px 13px; border-radius: 8px; background: transparent; border: 1px solid var(--line2); color: var(--mut); }
 .chip.active { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 38%, transparent); color: var(--acc); }
 .chip.clickable { cursor: pointer; }
-// No-TOC articles (e.g. About) keep a readable measure instead of spanning the full shell.
-// Self-scrolling: `.panel-fullbleed`/`.panel-stage` clip their content to viewport
-// height on purpose (every other page here — .post-shell, .now-shell, etc. — owns
-// an internal `overflow-y: auto` column), so this fallback needs one too or a
-// post with no headings (the only case that reaches it) has no way to scroll.
-.article-solo { max-width: var(--read-w); margin: 0 auto; width: 100%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 40px; }
-.article-solo .article { min-width: 0; width: 100%; }
 .article { min-width: 0; }
 .article p.dim { color: var(--mut); }
 
