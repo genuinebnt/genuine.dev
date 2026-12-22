@@ -299,7 +299,7 @@ export function parseTopicSort(value: string | string[] | undefined): TopicSort 
   return TOPIC_SORTS.find((sort) => sort === raw) ?? "posts";
 }
 
-/** What a topic's card on Home and its band on the Topics page say about it (boards 47 and 51). */
+/** What a topic's row on Home and on the Topics page says about it (board 51). */
 export type TopicCard = {
   key: string;
   label: string;
@@ -317,7 +317,7 @@ export type TopicCard = {
   slugs: string[];
 };
 
-/** How many of a topic's newest posts a card carries: the lead post, then the rows a regular card (two) or a lead card (three) lists. */
+/** How many of a topic's newest posts a card carries: the newest, then the three an open row lists beside it. */
 export const CARD_POSTS = 4;
 
 export type TopicCardPost = Pick<TopicPost, "slug" | "title" | "summary" | "date" | "readingMin">;
@@ -345,16 +345,6 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
   return cards;
 }
 
-/** The most topics a row of cards holds; rows are balanced under it so the last one is never a lone card (board 48). */
-const MAX_PER_ROW = 4;
-
-/** Cards per row for up to eight cards: as few rows as fit, each as even as possible, e.g. 5 -> 3 + 2, 7 -> 4 + 3. */
-export function topicRowSize(count: number): number {
-  if (count <= 0) return 1;
-  const rows = Math.ceil(count / MAX_PER_ROW);
-  return Math.ceil(count / rows);
-}
-
 /** Weeks of posting history a topic's band is textured with, the current week last (board 51). */
 export const PULSE_WEEKS = 52;
 
@@ -372,7 +362,7 @@ export function weeklyPosts(dates: (string | null)[], today: Date, weeks = PULSE
   return counts;
 }
 
-/** A topic as the Topics page draws it: its card, its place in the chosen sort (from 1) and its posting history. */
+/** A topic as the stack draws it: its card, its place in the chosen sort (from 1) and its posting history. */
 export type RankedTopic = TopicCard & { rank: number; weeks: number[] };
 
 /** Numbers `cards` in the order given; a search later narrows the list without renumbering it. */

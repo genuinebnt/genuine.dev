@@ -19,7 +19,7 @@ const NEXT_POSTS = 3;
 const countLabel = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
 
 /**
- * The Topics page's stack (board 51): numbered rows of which exactly one is open, showing the topic's newest posts and a
+ * The numbered stack of the Topics page and Home (board 51): numbered rows of which exactly one is open, showing the topic's newest posts and a
  * year of its posting history. Every row opens to the same height, so the stack never changes size and the pointer
  * stays on the row it opened. Resting a mouse on a row opens it, a first tap opens it on a touch screen, and a second
  * press goes to the topic; the arrow keys move between rows.

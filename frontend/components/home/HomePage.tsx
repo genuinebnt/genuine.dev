@@ -11,12 +11,12 @@ import { ContinueStrip } from "./ContinueStrip";
 import { Featured } from "./Featured";
 import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
+import { HomeTopics } from "./HomeTopics";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
 import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
-import { TopicCards } from "./TopicCards";
 import { lookOf, topicLooks, type TopicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
@@ -109,7 +109,7 @@ export function HomePage({
           <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts, looks)} />
         </section>
       ) : null,
-    topics: counts.length > 0 ? <TopicCards posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
+    topics: counts.length > 0 ? <HomeTopics posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
     month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
   };
 
