@@ -32,7 +32,7 @@
 
 .xt-panel { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: clip; }
 .xt-tools {
-  display: flex; align-items: center; gap: 14px; margin-block-end: 14px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-block-end: 14px;
 }
 .xt-search {
   position: relative; flex: none; inline-size: 250px; margin-inline-start: auto;
@@ -67,11 +67,12 @@
 }
 
 // ── glossary ────────────────────────────────────────────────────────────────
-.gl-ruler { flex: 1; min-inline-size: 0; }
+// The letters take a line of their own before they are pushed under the search box, and narrow before they scroll.
+.gl-ruler { flex: 1 1 560px; min-inline-size: 0; }
 .gl-ruler-row {
   gap: 2px; justify-content: space-between;
   button {
-    flex: none; inline-size: 26px; block-size: 30px; border: 0; border-radius: 7px; background: none; color: var(--fg);
+    flex: 0 1 26px; min-inline-size: 20px; block-size: 30px; border: 0; border-radius: 7px; background: none; color: var(--fg);
     font: 600 12.5px var(--mono); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
     &:hover:not(:disabled) { background: var(--raise); }
     &:disabled { color: var(--dim); opacity: 0.35; cursor: default; }
@@ -348,7 +349,7 @@
   .xt-search { inline-size: 100%; margin: 0; input.k-inp { block-size: 42px; } kbd { display: none; } }
 
   .gl-ruler { flex-basis: 100%; }
-  .gl-ruler-row { justify-content: flex-start; gap: 4px; button { inline-size: 44px; block-size: 44px; } }
+  .gl-ruler-row { justify-content: flex-start; gap: 4px; button { flex: none; inline-size: 44px; block-size: 44px; } }
   .gl-group { display: block; }
   .gl-letter { padding: 9px 16px; border-block-end: 1px solid var(--line2); background: var(--bg); font-size: 30px; }
   .gl-entry {

@@ -58,6 +58,7 @@ import {
   DEFAULT_LAYOUT,
   LAYOUT_STORAGE_KEY,
   NARROW_LAYOUT_QUERY,
+  NARROW_ROOM_PX,
   layoutReducer,
   openingLayout,
   parseLayout,
@@ -92,6 +93,8 @@ import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 import { runAction } from "../../lib/actions/registry";
 import { followsDraft } from "../../lib/agent/presence/bus";
+import { roomWidth } from "../../lib/room";
+import { useRoomWidth } from "../../hooks/useRoomWidth";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
 
 declare global {
@@ -314,9 +317,15 @@ export function useEditorSession(initial: EditDoc) {
     } catch {
       // Blocked storage: the default layout stands.
     }
-    dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches) });
+    dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches || roomWidth() < NARROW_ROOM_PX) });
     setLayoutRestored(true);
   }, []);
+  // A docked assistant can take the room after the editor is up (it mounts late on a full load, or the owner docks it then):
+  // panels that would now lie on the text close, and their buttons bring them back.
+  const cramped = useRoomWidth() < NARROW_ROOM_PX;
+  useEffect(() => {
+    if (cramped) dispatchLayoutState({ type: "closePanels" });
+  }, [cramped]);
   useEffect(() => {
     if (!layoutRestored) return;
     try {

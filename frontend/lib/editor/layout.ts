@@ -165,6 +165,8 @@ export const LAYOUT_STORAGE_KEY = "editor-layout";
 
 /** Matches the stylesheet's breakpoint (`_editor.scss`) below which the panels float over the page instead of pushing it (Refresh30, M316). */
 export const NARROW_LAYOUT_QUERY = "(max-width: 1200px)";
+/** The stylesheet's other reason to float them: a docked side panel has left no room for one beside the page. */
+export const NARROW_ROOM_PX = 900;
 
 /** The layout a session opens with: the stored one, except that on a narrow screen, where an
  *  open panel covers the canvas, both panels start closed so the document is what you see first. */

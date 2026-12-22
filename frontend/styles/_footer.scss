@@ -130,7 +130,7 @@
 }
 
 
-@media (max-width: 900px) {
+@container room (max-width: 900px) {
   .ft2 { margin-top: 64px; }
   .ft2-top { grid-template-columns: minmax(0, 1fr); }
   .ft2-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }

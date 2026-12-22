@@ -468,7 +468,7 @@ textarea.k-inp {
 .k-ly-dotp { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--vio)); animation: k-pulse 2s infinite; }
 @keyframes k-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--c, var(--vio)) 18%, transparent); } }
 .k-ly-lay {
-  display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px); gap: 20px; align-items: start;
+  display: grid; grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px); gap: 20px; align-items: start;
 }
 .k-ly-lp, .k-ly-rp {
   position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
@@ -483,9 +483,9 @@ textarea.k-inp {
 }
 @keyframes k-rise { from { opacity: 0; transform: translateY(14px); } }
 // The board is drawn at 1440; narrower, the side columns stack under the content.
-@media (max-width: 1100px) {
+@container room (max-width: 1100px) {
   .k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  .k-ly-lp, .k-ly-rp { position: static; }
+  .k-ly-lp, .k-ly-rp { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: $phone-max) {
   .k-ly-page { padding: 14px 16px 72px; }
@@ -662,7 +662,7 @@ textarea.k-inp {
   small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
 }
 .k-ly-lay {
-  display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px);
+  display: grid; grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px);
   gap: 20px; align-items: start;
 }
 .k-ly-lp, .k-ly-rp {
@@ -675,9 +675,9 @@ textarea.k-inp {
 .k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(3) { animation-delay: 140ms; }
 .k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(n + 4) { animation-delay: 200ms; }
 @keyframes k-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (max-width: 1100px) {
+@container room (max-width: 1100px) {
   .k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  .k-ly-lp, .k-ly-rp { position: static; }
+  .k-ly-lp, .k-ly-rp { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: 640px) {
   .k-ly-page { padding: 14px 16px 72px; }
@@ -797,7 +797,7 @@ textarea.k-inp {
 
 // Agent insight card controls (Refresh board 41, A): the action as a button, then Why, Snooze and Dismiss as icon buttons.
 .ins-acts {
-  display: flex; align-items: center; gap: 8px; margin-block-start: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 6px;
   .sp { flex: 1; }
 }
 .ins-acts .ins-go {
@@ -826,7 +826,7 @@ textarea.k-inp {
   .what b { font-weight: 700; color: var(--fg); }
   &.warn { --c: var(--warn); }
   &.act { --c: var(--bad); }
-  .ins-acts { margin-block-start: 0; flex-wrap: wrap; }
+  .ins-acts { margin-block-start: 0; }
   .why-facts { margin: 0; display: grid; gap: 4px; font: 500 11px/16px var(--mono); color: var(--mut); dt { color: var(--fg); } dd { margin: 0; color: var(--dim); } }
 }
 // A touch screen gets the 44 px hit area around the same drawing.
