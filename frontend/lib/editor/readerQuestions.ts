@@ -4,6 +4,7 @@
  * the model phrases what the answer says, and the card shows the author's own line beside it.
  */
 import type { Node as ProseNode } from "@tiptap/pm/model";
+import { jsonArray } from "./jsonAnswer";
 
 const MAX_QUESTIONS = 5;
 const MAX_QUESTION_CHARS = 180;
@@ -43,17 +44,6 @@ export const questionInstruction = () =>
 
 export type ReaderQuestion = { id: string; sectionId: string; heading: string; question: string; end: number };
 
-function jsonArray(answer: string): unknown {
-  const start = answer.indexOf("[");
-  const end = answer.lastIndexOf("]");
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(answer.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
 const normal = (question: string) => question.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
 
 /** `Why not …?` and `Why does …?` are one kind; "Never ask this kind" matches on the first two words. */
@@ -84,7 +74,7 @@ export function alreadyAnswered(question: string, sections: QuestionSection[], o
  */
 export function readQuestions(answer: string, sections: QuestionSection[], filter: { dismissed: Set<string>; neverKinds: Set<string> }): { questions: ReaderQuestion[]; unreadable: boolean } {
   const list = jsonArray(answer);
-  if (!Array.isArray(list)) return { questions: [], unreadable: true };
+  if (!list) return { questions: [], unreadable: true };
   const questions: ReaderQuestion[] = [];
   const seen = new Set<string>();
   for (const item of list) {

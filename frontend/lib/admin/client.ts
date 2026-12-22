@@ -517,7 +517,7 @@ export async function adminStartQuestion(req: StartContext & { asked: { question
 
 export interface StartShape {
   name: string;
-  sections: { title: string; fact_ids: string[] }[];
+  sections: { title: string; fact_ids: string[]; /** What the section is for; empty when there is none worth keeping. */ purpose: string }[];
   leaves_out: string;
 }
 

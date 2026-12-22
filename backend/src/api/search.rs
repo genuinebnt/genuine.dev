@@ -13,6 +13,7 @@ use std::sync::Arc;
 
 use crate::api::error::ApiError;
 use crate::api::site_blob;
+use crate::domain::metadata_registry::for_readers;
 use crate::domain::search::{fuzzy_phrase, guess_from_path, prefix_tsquery_with};
 use crate::domain::search_settings::SearchSettings;
 use crate::domain::{Kind, public_path};
@@ -203,7 +204,7 @@ fn text_item(hit: search::TextHit) -> Option<TextItem> {
         summary: hit.summary,
         reading_min: hit.reading_min,
         date: hit.published_at.map(|t| t.date().to_string()),
-        metadata: hit.metadata,
+        metadata: for_readers(hit.metadata),
         title_match: hit.title_match,
         snippet: hit.snippet,
     })
