@@ -18,6 +18,8 @@ use std::time::Duration;
 use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
 use render::catalogue;
 use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
 use serde::{Deserialize, Serialize};
@@ -30,8 +32,9 @@ use super::{
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
-use crate::domain::AiFeature;
+use crate::app::ports::{AiFile, AiMessage, AiRequest, AiUsage, Role};
+use crate::domain::attached_file::FileKind;
+use crate::domain::{AiFeature, AiSettings};
 use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
@@ -78,6 +81,56 @@ pub struct ComposeReq {
     /// Mermaid parser is the reader's, and a demo is run in the sandbox after the answer is made).
     #[serde(default)]
     previous: Option<Previous>,
+    /// Pictures the instruction is about, base64: a photo to redraw, or how the answer so far looks. They go to the model
+    /// and nowhere else. Ask `GET /admin/ai/availability` first whether the model reads pictures.
+    #[serde(default)]
+    pictures: Vec<String>,
+}
+
+/// The most pictures one request carries.
+pub(super) const MAX_PICTURES: usize = 2;
+const MAX_PICTURE_BYTES: usize = 4 * 1024 * 1024;
+/// Room for the draft and two pictures in base64.
+pub(in crate::api) const BODY_LIMIT: usize = 14 * 1024 * 1024;
+
+/// The pictures of a request, each checked by its bytes, for a model that reads them.
+fn checked_pictures(encoded: &[String], settings: &AiSettings) -> Result<Vec<AiFile>, ApiError> {
+    if encoded.is_empty() {
+        return Ok(Vec::new());
+    }
+    if encoded.len() > MAX_PICTURES {
+        return Err(ApiError::BadRequest(format!(
+            "send at most {MAX_PICTURES} pictures"
+        )));
+    }
+    if !ai::senses::of(settings).reads.images {
+        return Err(ApiError::BadRequest(format!(
+            "{} does not read pictures. Choose another model in Settings → AI",
+            settings.model
+        )));
+    }
+    encoded
+        .iter()
+        .map(|text| {
+            let content = BASE64_STANDARD
+                .decode(text)
+                .map_err(|_| ApiError::BadRequest("a picture is not valid base64".to_owned()))?;
+            if content.len() > MAX_PICTURE_BYTES {
+                return Err(ApiError::BadRequest(
+                    "a picture is larger than 4 MB".to_owned(),
+                ));
+            }
+            FileKind::sniff(&content)
+                .filter(|kind| kind.is_picture())
+                .map(|kind| AiFile {
+                    media_type: kind.media_type(),
+                    content,
+                })
+                .ok_or_else(|| {
+                    ApiError::BadRequest("a picture is PNG, JPEG, WebP or GIF".to_owned())
+                })
+        })
+        .collect()
 }
 
 #[derive(Deserialize)]
@@ -120,6 +173,7 @@ pub async fn compose(
         return Err(ApiError::BadRequest("describe what to write".to_owned()));
     }
     let settings = load(&pool).await?;
+    let pictures = checked_pictures(&req.pictures, &settings)?;
     let feature = if req.selection.trim().is_empty() {
         AiFeature::Continue
     } else {
@@ -147,19 +201,25 @@ pub async fn compose(
     }
 
     if req.text_only {
-        return text_task(&pool, &settings, feature, selection_only, &style, req).await;
+        let about = AboutTask {
+            feature,
+            selection_only,
+            style: &style,
+        };
+        return text_task(&pool, &settings, about, req, pictures).await;
     }
     let settings = Arc::new(settings);
     let replaced = req.selection;
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         compose_rounds(&replaced, first, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
+            let pictures = pictures.clone();
             Box::pin(async move {
                 let request = AiRequest {
                     messages,
                     max_tokens: MAX_TOKENS,
                 };
-                Ok(ai::complete(&settings, request).await?)
+                Ok(ai::complete_with(&settings, request, pictures).await?)
             })
         })
         .await
@@ -191,15 +251,25 @@ const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical b
 /// Room for a first draft from notes; short answers use a fraction of it.
 const TEXT_TASK_MAX_TOKENS: u32 = 8192;
 
+/// How a plain-text task runs: what it counts as, what may leave with it, and the house style.
+struct AboutTask<'a> {
+    feature: AiFeature,
+    selection_only: bool,
+    style: &'a str,
+}
+
 /// One answer to a plain-text instruction. Shares compose's admission, privacy setting and usage
 /// log; skips retrieval and the renderer check, which only blocks need.
 async fn text_task(
     pool: &PgPool,
-    settings: &crate::domain::AiSettings,
-    feature: AiFeature,
-    selection_only: bool,
-    style: &str,
+    settings: &AiSettings,
+    AboutTask {
+        feature,
+        selection_only,
+        style,
+    }: AboutTask<'_>,
     req: ComposeReq,
+    pictures: Vec<AiFile>,
 ) -> Result<Json<ComposeOut>, ApiError> {
     let user = text_task_prompt(&req, selection_only);
     let request = AiRequest {
@@ -216,7 +286,7 @@ async fn text_task(
         max_tokens: TEXT_TASK_MAX_TOKENS,
     };
     let completed = super::within_budget(super::REQUEST_BUDGET, async {
-        Ok(ai::complete(settings, request).await?)
+        Ok(ai::complete_with(settings, request, pictures).await?)
     })
     .await?;
     let label = format!(
@@ -548,6 +618,24 @@ mod tests {
 
     type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
 
+    #[test]
+    fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
+        let model = |name: &str| AiSettings {
+            provider: crate::domain::AiProviderKind::OpenAi,
+            model: name.to_owned(),
+            ..AiSettings::default_unconfigured()
+        };
+        let png = BASE64_STANDARD.encode(b"\x89PNG\r\n\x1a\nrest");
+        let sees = model("a-model-of-tomorrow");
+        let sent = checked_pictures(std::slice::from_ref(&png), &sees).expect("a picture");
+        assert_eq!(sent[0].media_type, "image/png");
+
+        let words = BASE64_STANDARD.encode("just words");
+        assert!(checked_pictures(&[words], &sees).is_err());
+        assert!(checked_pictures(&vec![png.clone(); MAX_PICTURES + 1], &sees).is_err());
+        assert!(checked_pictures(&[png], &model("gpt-5.3-codex-spark")).is_err());
+    }
+
     fn scripted(answers: Vec<&'static str>) -> (SeenPrompts, impl FnMut(Vec<AiMessage>) -> Asked) {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let log = Arc::clone(&seen);
@@ -689,6 +777,7 @@ mod tests {
             },
             text_only: false,
             previous: None,
+            pictures: Vec::new(),
         };
         let prompt = user_prompt(&req);
         for expected in [
@@ -717,6 +806,7 @@ mod tests {
             meta: PostBrief::default(),
             text_only: false,
             previous: None,
+            pictures: Vec::new(),
         };
         let prompt = user_prompt(&req);
         assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
@@ -734,6 +824,7 @@ mod tests {
             meta: PostBrief::default(),
             text_only: false,
             previous: None,
+            pictures: Vec::new(),
         });
         assert!(req.before.ends_with("near") && !req.before.contains("far"));
         assert!(req.after.starts_with("near") && !req.after.contains("far"));
@@ -753,6 +844,7 @@ mod tests {
             },
             text_only: false,
             previous: None,
+            pictures: Vec::new(),
         };
         let prompt = user_prompt(&without_the_draft(req));
         assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
@@ -770,6 +862,7 @@ mod tests {
             meta: PostBrief::default(),
             text_only: true,
             previous: None,
+            pictures: Vec::new(),
         };
         let open = text_task_prompt(&req, false);
         assert!(open.contains("# Caches") && open.contains("Material:\nImage file: /u/cache.png"));
@@ -793,6 +886,7 @@ mod tests {
             },
             text_only: true,
             previous: None,
+            pictures: Vec::new(),
         };
         let open = text_task_prompt(&req, false);
         assert!(open.contains("just before the material") && open.contains("The block above."));
@@ -813,6 +907,7 @@ mod tests {
             meta: PostBrief::default(),
             text_only: false,
             previous: None,
+            pictures: Vec::new(),
         };
         let prompt = user_prompt(&req);
         assert!(

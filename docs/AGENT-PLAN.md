@@ -1544,7 +1544,7 @@ uses an index, not a scan.
 - [x] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export — partial, not ticked (2026-12-18): history list with search (title, question or answer, `ilike`, not full-text), pin, rename, archive with Undo and an Archived tab, built on the page and in the panel (board section 38); a follow-up remembers the thread's finished turns (last 12, ≤24 000 characters). NOT built: delete (Trash, §54), export, filter by post or series, paging past 200, full-text index *Checked against master 2026-12-22: delete with Undo and export were added after the note above; `tests/agent_threads.rs`.*
 - [ ] P2 Edit and resend, regenerate, branch navigator; context drawer with removable items and token meter
 - [x] P2 ⌘K quick ask promoted to a thread; legacy conversations shown read-only in the list (2026-12-21: ⌘K Ask runs as an assistant turn and returns its thread (`InlineAnswer`, "Open in panel →"); the old conversations were copied into threads by migration 0086 and are listed with the rest (as ordinary threads, not read-only))
-- [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate (2026-12-21: slash commands from a fixed list, attachments, `@` posts and "This was wrong" stored on the turn are built; commands from the action registry and the eval candidate are not)
+- [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate (2026-12-21: slash commands from a fixed list, attachments, `@` posts and "This was wrong" stored on the turn are built; commands from the action registry and the eval candidate are not; 2026-12-22: the model sees attached pictures and PDFs, ADR 2026-12-22-assistant-files-and-voice)
 - *Dropped by the owner 2026-12-22:* P3 Virtualised transcript benchmark; announcements and keyboard map checked with the keyboard and reduced-motion audits
 - [ ] P4 Start a draft from a thread; add to ideas; branches compared side by side
 
@@ -1757,7 +1757,7 @@ pick. Effort is S (days), M (weeks), L (a quarter of evenings). **Star = I would
 
 ### 44.4 What I would not do, and why
 
-- **Anything spoken or listened to** (voice input, dictation, audio editions, read-aloud). Ruled out by the owner (2026-12-17).
+- **Audio editions and read-aloud.** Ruled out by the owner (2026-12-17). Speaking a message was ruled out with them; the owner asked for it on 2026-12-22 and it is built (ADR 2026-12-22-assistant-files-and-voice).
 - **Per-visit AI personalisation** for readers: no identity, a recurring bill, and the static layers give most of the value.
 - **A recommendation model**: the corpus is small; the graph and series already answer "what next".
 - **An agent that publishes on a schedule by itself**: breaks the prepare-only rule that makes the rest safe.
@@ -2013,7 +2013,7 @@ The owner must be able to run and extend this cold (CLAUDE.md documentation disc
 
 ## 51. More features the owner can pick
 
-Extra capabilities from the "what else" pass (2026-12-17). Each builds on something that exists. Nothing involves voice, dictation or listening (ruled out).
+Extra capabilities from the "what else" pass (2026-12-17). Each builds on something that exists. Nothing involves audio (ruled out; speaking a message was allowed later, 2026-12-22).
 
 | # | Feature | What it does | Builds on | Tier | Phase |
 |---|---|---|---|---|---|
@@ -2041,7 +2041,7 @@ Asked on 2026-12-18: a chat screen like a chatbot, and a floating panel that is 
 
 **One chat, three ways in** (answer to "⌘K or separate"): the **Assistant page** is the real chat; **⌘K** stays the one-question path with "Open as thread"; the **floating panel** and the editor tab show the same thread beside your work. One thread model, one transcript component, one composer.
 
-**Chat screen.** One centred column (720 px max), your message right in a soft bubble, the assistant left with no bubble, steps as one collapsed line, proposals as cards, code blocks with Copy, source chips. Composer: attach (images, text, CSV), `@`, `/`, mode, quality and cost estimate, Send that turns into Stop while running. States drawn: empty (greeting and four starters, recents), streaming, queued, stopped, error with Retry, cap reached, offline. No voice (ruled out).
+**Chat screen.** One centred column (720 px max), your message right in a soft bubble, the assistant left with no bubble, steps as one collapsed line, proposals as cards, code blocks with Copy, source chips. Composer: attach (images, text, CSV), `@`, `/`, mode, quality and cost estimate, Send that turns into Stop while running. States drawn: empty (greeting and four starters, recents), streaming, queued, stopped, error with Retry, cap reached, offline. Files and the microphone: board `AssistantFiles` (2026-12-22).
 
 **Panel shell.** A single component mounted in the admin app shell (so it survives route changes), not in any page.
 
@@ -2494,7 +2494,7 @@ The standing decision (2026-12-13) was that publish, schedule, delete and send a
 7. **Metadata care**: tags, summaries, cover choice, redirects after a rename, in one reviewable batch.
 8. **"Do this for me" macros**: a saved sequence of tool calls (§45 workflows) such as publish checklist.
 9. **Explain and audit**: why a setting does what it does, what changed this week, what the assistant did (from the journal).
-Voice, dictation and listening stay out of scope.
+Audio editions and read-aloud stay out of scope (speaking a message to the assistant is built, 2026-12-22).
 
 **Checklist**
 - [x] P3 Admin operation catalogue in the host with the router test (every `/admin` route covered or excluded with a reason) — `infra/agent/admin_ops.rs`, 2026-12-19: 52 reads, 66 planned writes with their tier, 21 excluded with reasons (22 after merging master: the GitHub zip import); the test parses the router's source (axum cannot list routes) and fails on an unclassified or stale entry
@@ -2634,7 +2634,7 @@ Hooks around tools (built; model hooks §62 C3), prompt registry and typed promp
 
 ### 63.3 Left out, and why
 
-- Voice pair-reading and any audio or sound: the owner ruled out anything spoken or listened to.
+- Voice pair-reading and any audio or sound: the owner ruled out anything listened to (2026-12-17; speaking a message to the assistant was allowed on 2026-12-22).
 - A shared blackboard and multi-agent locking: one author, no parallel writing agents yet; revisit with child runs (§62 C1).
 - Workspace provisioning: the runner already gives each run a clean sandbox.
 - A client-side agent sandbox with the reader's own key or an in-browser model: a public cost and key-handling risk; the trace block replays recorded runs instead.

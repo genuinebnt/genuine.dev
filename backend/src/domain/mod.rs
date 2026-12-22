@@ -5,6 +5,7 @@ mod ai_models;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod attached_file;
 pub mod block_ops;
 pub mod bulk_change;
 pub mod calendar_feed;
@@ -78,6 +79,7 @@ mod theme;
 pub mod time_settings;
 mod topic;
 pub mod trash;
+pub mod voice_clip;
 mod wiki;
 pub mod writing_defaults;
 

@@ -8,6 +8,7 @@ import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
+import { SentWith } from "./FileCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
@@ -131,6 +132,7 @@ export default function Transcript({
         if (turn.role === "me") {
           return (
             <div className="msg me" key={turn.id}>
+              <SentWith files={turn.files} posts={turn.posts} />
               {turn.text}
             </div>
           );

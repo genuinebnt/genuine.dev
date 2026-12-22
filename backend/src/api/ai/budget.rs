@@ -15,8 +15,8 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository};
 use crate::domain::{
-    AiAvailability, AiFeature, AiFeatures, DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS,
-    DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
+    AiAvailability, AiFeature, AiFeatures, AiSettings, DEFAULT_GUEST_PER_HOUR,
+    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
 };
 
 fn default_guest_per_hour() -> u32 {
@@ -34,6 +34,8 @@ fn default_setting_changes_per_day() -> u32 {
 fn default_reference_searches_per_day() -> u32 {
     DEFAULT_REFERENCE_SEARCHES_PER_DAY
 }
+use crate::infra::agent::assistant::Audience;
+use crate::infra::agent::route_choice;
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind, UsageSummary};
 use crate::infra::ratelimit::RateLimiter;
@@ -183,6 +185,23 @@ pub struct FeatureAvailability {
     state: AiAvailability,
 }
 
+/// The kinds of file a model is shown; any other is only named to it.
+#[derive(Serialize)]
+pub struct ReadsView {
+    pictures: bool,
+    pdf: bool,
+}
+
+impl ReadsView {
+    fn of(settings: &AiSettings) -> Self {
+        let reads = ai::senses::of(settings).reads;
+        Self {
+            pictures: reads.images,
+            pdf: reads.pdf,
+        }
+    }
+}
+
 /// What every "Ask AI" control reads: whether each feature can run right now, with the
 /// model and the month's cap and spend for the cost hint.
 #[derive(Serialize)]
@@ -193,6 +212,12 @@ pub struct AiAvailabilityView {
     /// The owner's privacy setting, so a control can say it writes without the draft.
     selection_only: bool,
     features: Vec<FeatureAvailability>,
+    /// What the model reads besides text.
+    reads: ReadsView,
+    /// The same for the model the assistant's chat runs on, which the owner may have chosen apart from it.
+    assistant_reads: ReadsView,
+    /// Who writes down the owner's speech; none when no model that is set up hears.
+    listener: Option<&'static str>,
 }
 
 pub async fn availability(
@@ -203,7 +228,14 @@ pub async fn availability(
     let features = ai_usage::load_features(&pool).await;
     let spent_usd = ai_usage::month_spend(&pool).await?;
     let key_present = ai::resolve_api_key(&settings).is_some();
+    let extras = ai::load_extra_models(&pool).await?;
+    let choices = route_choice::load(&pool).await;
+    let chat = route_choice::model_of(Audience::Admin.agent_name(), &choices, &settings, &extras);
     Ok(Json(AiAvailabilityView {
+        reads: ReadsView::of(&settings),
+        assistant_reads: ReadsView::of(&chat),
+        listener: ai::hearing::listener(&settings, &extras)
+            .map(|listener| ai::hearing::provider_name(&listener)),
         model: settings.model,
         monthly_cap_cents: features.monthly_cap_cents,
         spent_cents: (spent_usd * 100.0).round() as u32,

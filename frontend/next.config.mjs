@@ -62,7 +62,8 @@ const nextConfig = {
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
       // Google Fonts serves the stylesheet and the font files the layout loads.
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: https:",
+      // `blob:` is a picture the owner attached to a message, which only their signed-in browser may read.
+      "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       `connect-src 'self' ws: wss:${dev ? " http://localhost:3001 ws://localhost:3001" : ""}`,
       `frame-ancestors ${frameAncestors}`,
@@ -82,7 +83,10 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // The microphone is for speaking to the assistant. It is allowed on every page because a browser keeps the policy of
+          // the page the owner first opened while they move about the site; frames from elsewhere still cannot use it, and the
+          // browser still asks the owner.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
         ],
       },
       // The editor's preview frames this one route; the rest of the site stays unframeable.

@@ -1,5 +1,6 @@
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
+import type { SentFile } from "./files";
 import type { RunView } from "./reducer";
 
 /** A conversation as the history list shows it. */
@@ -20,7 +21,7 @@ export type ThreadSummary = {
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; files?: SentFile[] };
 
 export type ThreadDetail = ThreadSummary & { turns_list: StoredTurn[] };
 

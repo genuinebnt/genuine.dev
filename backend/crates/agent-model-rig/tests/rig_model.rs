@@ -1,12 +1,14 @@
 //! The adapter against rig's scripted model: what it sends, what it reads back, how failures are classified.
-#![allow(clippy::expect_used)]
+#![allow(clippy::expect_used, clippy::panic)]
+
+use std::sync::Arc;
 
 use agent_core::{
-    CallId, EffectClass, ErrorClass, Idempotency, Message, Part, Role, Site, ToolCall,
+    CallId, EffectClass, ErrorClass, FileRef, Idempotency, Message, Part, Role, Site, ToolCall,
     ToolDescriptor, ToolName,
 };
-use agent_model_rig::{Pricing, RigModel};
-use agent_ports::{ModelPort, ModelRequest};
+use agent_model_rig::{Pricing, Reads, RigModel};
+use agent_ports::{BoxFuture, FileSource, ModelPort, ModelRequest};
 use agent_testkit::RecordingSink;
 use rig_core::completion::{CachePoint, Usage};
 use rig_core::message::{Message as RigMessage, UserContent};
@@ -281,5 +283,73 @@ async fn failures_are_classified_so_the_harness_knows_whether_to_wait_retry_or_s
             .expect_err("the provider failed");
 
         assert_eq!(error.class, expected, "status {status}");
+    }
+}
+
+/// Holds one file, `f1`.
+struct OneFile;
+
+impl FileSource for OneFile {
+    fn read<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<Option<Vec<u8>>, String>> {
+        Box::pin(async move { Ok((id == "f1").then(|| vec![1, 2, 3])) })
+    }
+}
+
+/// What the provider is sent for a question about a file of `media_type` with the id `id`, by a model that reads `reads`.
+async fn sent_with_file(id: &str, media_type: &str, reads: Reads) -> Vec<UserContent> {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::text("done"),
+        MockStreamEvent::final_response(usage(1, 1)),
+    ]]);
+    let model = RigModel::new(mock.clone().into()).with_files(Arc::new(OneFile), reads);
+    let mut question = Message::text(Role::User, "what is this?");
+    question.parts.push(Part::File {
+        file: FileRef {
+            id: id.into(),
+            name: "board".into(),
+            media_type: media_type.into(),
+        },
+        provenance: None,
+    });
+    model
+        .complete(request(vec![question], vec![]), &mut agent_ports::NullSink)
+        .await
+        .expect("the step succeeds");
+    let sent = mock.requests().pop().expect("one request was sent");
+    let RigMessage::User { content } = &**sent.chat_history.last().expect("a prompt") else {
+        panic!("the question is the user's");
+    };
+    content.clone()
+}
+
+fn words(content: &UserContent) -> &str {
+    match content {
+        UserContent::Text(text) => &text.text,
+        other => panic!("expected words, got {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn a_picture_is_shown_ahead_of_the_question_about_it() {
+    let sees = Reads {
+        images: true,
+        pdf: false,
+    };
+    let content = sent_with_file("f1", "image/png", sees).await;
+
+    assert!(matches!(content[1], UserContent::Image(_)), "{content:?}");
+    assert_eq!(words(&content[2]), "what is this?");
+}
+
+#[tokio::test]
+async fn a_file_the_model_cannot_be_shown_is_named_and_never_passed_over_in_silence() {
+    let sees = Reads {
+        images: true,
+        pdf: false,
+    };
+    for (id, media_type) in [("f1", "application/pdf"), ("gone", "image/png")] {
+        let content = sent_with_file(id, media_type, sees).await;
+        assert_eq!(content.len(), 2, "{content:?}");
+        assert!(words(&content[0]).contains("is not shown"));
     }
 }
