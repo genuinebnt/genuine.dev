@@ -39,6 +39,12 @@
       "content": true
     },
     {
+      "name": "safe-svg",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "diagram-sequence",
       "aliases": [],
       "children": [
