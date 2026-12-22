@@ -3,6 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import type { Heading, PostNavItem } from "../../lib/api";
 import type { AnswerState } from "../../lib/companion/answer";
 import { fetchCompanionState, type CompanionState } from "../../lib/companion/client";
@@ -314,7 +315,7 @@ export function CompanionPanel({
       {seriesNext && (
         <Link className="cmp-next" href={postPath(seriesNext.slug)}>
           <small>Next in the series →</small>
-          <b>{seriesNext.title}</b>
+          <b>{displayTitle(seriesNext.title)}</b>
         </Link>
       )}
     </div>

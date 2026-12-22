@@ -134,7 +134,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   flex: 1; min-width: 0; max-width: 440px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px;
   padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); color: var(--dim);
   font: 500 12px var(--mono); text-align: left; transition: border-color 0.2s, color 0.2s;
-  &:hover { border-color: var(--line); color: var(--mut); }
+  @include lit { border-color: var(--line); color: var(--mut); }
   svg { width: 15px; height: 15px; flex: none; }
   span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   kbd {
@@ -373,6 +373,8 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
     transform: translateY(-100%);
     .hd-prog { bottom: auto; top: calc(100% + 1px); }
   }
+  // What sticks under the header sticks to the screen's top while the header is away.
+  html[data-chrome="away"] { --stick-top: var(--safe-top); }
   html[data-chrome="away"] .dock:not(:has(:focus-visible, [aria-expanded="true"])) { transform: translateY(100%); }
 
   .hd-t1 { height: 52px; gap: 10px; padding: 0 14px; }

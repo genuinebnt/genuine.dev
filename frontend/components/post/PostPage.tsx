@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PersonalReadingTime } from "./PersonalReadingTime";
+import { displayTitle } from "../../lib/displayTitle";
 import type { Backlink, PostDetail, PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { postCtf, postTags } from "../../lib/metadata";
@@ -107,7 +108,7 @@ function LinkedHere({ backlinks }: { backlinks: Backlink[] }) {
           <li key={b.href}>
             <Link href={b.href}>
               <i style={{ background: KIND_COLORS[b.kind] ?? "var(--dim)" }} />
-              <span>{b.title}</span>
+              <span>{displayTitle(b.title)}</span>
               <em>{b.kind}</em>
             </Link>
           </li>
@@ -130,7 +131,7 @@ function Related({ slug, related }: { slug: string; related: RelatedPost[] }) {
           return (
             <Link key={post.slug} className="ly-it" href={postPath(post.slug)} style={{ "--c": color } as React.CSSProperties}>
               <div className="ly-itt">
-                <h5>{post.title}</h5>
+                <h5>{displayTitle(post.title)}</h5>
                 <span>{post.reading_min}m</span>
               </div>
               <div className="ly-itm">
@@ -168,7 +169,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
             <small>
               Up next · Part {next.part} of {series.parts.length} · {next.reading_min} min →
             </small>
-            <b>{next.title}</b>
+            <b>{displayTitle(next.title)}</b>
           </Link>
         )}
       </nav>
@@ -180,7 +181,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.prev ? (
         <Link href={postPath(doc.prev.slug)}>
           <small>← Previous</small>
-          <b data-vt-title>{doc.prev.title}</b>
+          <b data-vt-title>{displayTitle(doc.prev.title)}</b>
         </Link>
       ) : (
         <span />
@@ -188,7 +189,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.next && (
         <Link href={postPath(doc.next.slug)}>
           <small>Next →</small>
-          <b data-vt-title>{doc.next.title}</b>
+          <b data-vt-title>{displayTitle(doc.next.title)}</b>
         </Link>
       )}
     </nav>
@@ -270,7 +271,7 @@ export function PostPage({
             </div>
           )}
           <FindInPost />
-          <h1 className="h-hero vt-headline">{doc.title}</h1>
+          <h1 className="h-hero vt-headline">{displayTitle(doc.title)}</h1>
           <div className="post-meta lt-meta">
             {topic && (
               <TopicPill label={topic} color={topicClr} />

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { minutesLeft, trackStops, type ContinueItem } from "../../lib/homeProgress";
 import { READ_PERCENT } from "../../lib/readHistory";
@@ -48,7 +49,7 @@ export function ContinueCard({
           <span className="kind">{peeked ? `Part ${peeked.part} of ${series?.parts.length}` : kind}</span>
           <h5>
             <Link className="cr-title" href={postPath(item.slug)}>
-              {peeked ? peeked.title : post.title}
+              {displayTitle(peeked ? peeked.title : post.title)}
             </Link>
           </h5>
           {series ? (

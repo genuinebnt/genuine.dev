@@ -2,7 +2,7 @@
 
 import { SmoothFill } from "../SmoothFill";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
 import { useReadSlugs } from "../../lib/readHistory";
@@ -16,7 +16,6 @@ import {
   pagesByTitle,
   parseShelfView,
   readCount,
-  shelfViewHref,
   shortDay,
   wikiPagePath,
   type ShelfView,
@@ -25,12 +24,8 @@ import {
 import { KeyHint } from "../KeyHint";
 import SeenGlyph from "../ui/SeenGlyph";
 
-/** Each view's label on the page's segmented control and on its header tab. */
-const VIEWS: { view: ShelfView; label: string; tab: string }[] = [
-  { view: "books", label: "Books", tab: "Books" },
-  { view: "a-z", label: "A–Z", tab: "Index A–Z" },
-  { view: "recent", label: "Recently changed", tab: "Recently changed" },
-];
+/** The header tab each view is under; the tabs are how a reader changes view. */
+const TABS: Record<ShelfView, string> = { books: "Books", "a-z": "Index A–Z", recent: "Recently changed" };
 
 /** The wiki index (board `WikiIndex`): every book on the shelf, or every page by title or recency. */
 export default function WikiShelf({
@@ -39,7 +34,6 @@ export default function WikiShelf({
   books: WikiBook[];
 }) {
   const read = useReadSlugs();
-  const router = useRouter();
   const view = parseShelfView(useSearchParams().get("view"));
   const [query, setQuery] = useState("");
 
@@ -51,7 +45,7 @@ export default function WikiShelf({
 
   return (
     <div className="ly-page">
-      <HeaderPlace tab={VIEWS.find((v) => v.view === view)?.tab} />
+      <HeaderPlace tab={TABS[view]} />
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb" style={{ "--c": "var(--grn)" } as CSSProperties}>
@@ -94,13 +88,6 @@ export default function WikiShelf({
           />
           <KeyHint>/</KeyHint>
         </label>
-        <div className="k-seg" role="group" aria-label="List by">
-          {VIEWS.map(({ view: v, label }) => (
-            <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => router.replace(shelfViewHref(v), { scroll: false })}>
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {shown.length === 0 ? (

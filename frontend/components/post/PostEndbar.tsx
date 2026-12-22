@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { displayTitle } from "../../lib/displayTitle";
 import { COPIED_MS } from "../../lib/copyCheck";
 import CheckMark from "../ui/CheckMark";
 import { postPath } from "../../lib/cmsPages";
@@ -11,7 +12,7 @@ import { CiteMenu } from "./CiteMenu";
 import { LikeButton, ReactionPicks } from "./Like";
 import type { RelatedPost } from "./PostPage";
 
-/** The bar under the article: like, the three picks, copy the link and the system share sheet where there is one, then Cite (link, BibTeX, APA, Markdown), then a "Keep reading" row of related posts. */
+/** The bar under the article: like, the three picks, copy the link and the system share sheet where there is one, then Cite (BibTeX, APA, Markdown), then a "Keep reading" row of related posts. */
 export function PostEndbar({ title, slug, citation, related }: { title: string; slug: string; citation: CitationSource; related: RelatedPost[] }) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -63,7 +64,7 @@ export function PostEndbar({ title, slug, citation, related }: { title: string; 
           {related.slice(0, 3).map(({ post, reason }) => (
             <li key={post.slug} style={{ "--c": topicColor(deriveTopic(post.metadata)) } as React.CSSProperties}>
               <Link href={postPath(post.slug)}>
-                <b data-vt-title>{post.title}</b>
+                <b data-vt-title>{displayTitle(post.title)}</b>
                 <small>
                   {reason} · {post.reading_min} min
                 </small>

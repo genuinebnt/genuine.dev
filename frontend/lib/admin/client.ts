@@ -367,6 +367,14 @@ export interface DiscussionsPanelData {
   discussions: GithubDiscussion[];
 }
 
+/** The last four characters of the saved Discussions token, or null when none is saved. */
+export const adminDiscussionsTokenHint = async (): Promise<string | null> =>
+  ((await (await authed("/api/admin/library/discussions/token")).json()) as { hint: string | null }).hint;
+
+export async function adminPutDiscussionsToken(token: string): Promise<void> {
+  await authed("/api/admin/library/discussions/token", { method: "PUT", body: JSON.stringify({ token }) });
+}
+
 export const adminLibraryDiscussions = async (): Promise<DiscussionsPanelData> =>
   (await authed("/api/admin/library/discussions")).json();
 

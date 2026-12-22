@@ -111,6 +111,9 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   em { color: var(--fg); }
   h2 { position: relative; margin: 56px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
   h3 { position: relative; margin: 38px 0 0; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
+  // The label over a heading takes the heading's space above it and stays with it.
+  .section-label { margin: 56px 0 0; }
+  .section-label + :is(h2, h3) { margin-block-start: 8px; }
   // comrak's own anchor inside each heading carries the id; the visible `#` is the copy button.
   :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
   .heading-anchor {
@@ -216,7 +219,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     flex: none; height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); white-space: nowrap;
     border-radius: 4px; background: none; font: 500 11px var(--mono); color: var(--dim); cursor: pointer;
     transition: color 0.15s, border-color 0.15s;
-    &:hover { color: var(--fg); border-color: var(--line); }
+    @include lit { color: var(--fg); border-color: var(--line); }
     &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
   .cb-h .k-btn { height: 26px; }

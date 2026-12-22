@@ -12,6 +12,16 @@ $tablet-max: 1100px;
 $tablet: "(min-width: #{$phone-max + 1px}) and (max-width: #{$tablet-max})";
 $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer: coarse)";
 
+// A page's title.
+@mixin page-title { font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; }
+
+// How a control answers a pointer. A finger leaves `:hover` on what it tapped until the next tap somewhere else, so on touch the
+// same look answers the press and lets go with it.
+@mixin lit {
+  @media (hover: hover) { &:hover { @content; } }
+  @media (hover: none) { &:active { @content; } }
+}
+
 @function a($c, $alpha) {
   @return color.change($c, $alpha: $alpha);
 }

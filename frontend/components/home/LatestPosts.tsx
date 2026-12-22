@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { filterPosts, isNewPost, POST_SORTS, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
@@ -17,6 +18,7 @@ import { postSuggestions } from "@/lib/search/suggestSources";
 import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
 import SeenGlyph from "../ui/SeenGlyph";
+import ScrollStrip from "../ui/ScrollStrip";
 import TopicChip from "../ui/TopicChip";
 import TopicPill from "../ui/TopicPill";
 import { postStatus } from "../../lib/statusLabel";
@@ -109,7 +111,7 @@ export function LatestPosts({
           />
           <KeyHint>/</KeyHint>
         </label>
-        <div className="k-chips">
+        <ScrollStrip label="Topic" selected={topic}>
           <TopicChip label="All" color="var(--fg)" count={posts.length} selected={topic === null} onClick={() => setTopic(null)} />
           {topics.map((t) => {
             const look = looks[t.key];
@@ -124,7 +126,7 @@ export function LatestPosts({
               />
             );
           })}
-        </div>
+        </ScrollStrip>
         <span className="k-vr" />
         <Select
           ariaLabel="Sort"
@@ -167,11 +169,11 @@ export function LatestPosts({
                   <div className="m">
                     <TopicPill label={look.label} color={look.color} />
                     <span>{post.reading_min} min</span>
-                    <span>{shortDate(post.date)}</span>
+                    <span className="dt">{shortDate(post.date)}</span>
                     {status && <StatusLabel {...status} />}
                   </div>
                   <h3>
-                    <Link href={postPath(post.slug)}>{post.title}</Link>
+                    <Link href={postPath(post.slug)}>{displayTitle(post.title)}</Link>
                   </h3>
                   <p>{post.summary}</p>
                   <div className="ft">
@@ -220,7 +222,7 @@ export function LatestPosts({
                 <SeenGlyph state={state} />
                 <span className="num">{shortDate(post.date)}</span>
                 <span className="pt">
-                  {post.title}
+                  {displayTitle(post.title)}
                   <small>{post.summary}</small>
                 </span>
                 <TopicPill label={look.label} color={look.color} />

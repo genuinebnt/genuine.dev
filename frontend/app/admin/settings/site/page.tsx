@@ -7,9 +7,17 @@ import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
-import { Switch } from "../../../../components/admin/settings/controls";
+import { SecretField, Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
-import { adminBackups, adminList, failureReason, uploadImage, type BackupRun } from "../../../../lib/admin/client";
+import {
+  adminBackups,
+  adminDiscussionsTokenHint,
+  adminList,
+  adminPutDiscussionsToken,
+  failureReason,
+  uploadImage,
+  type BackupRun,
+} from "../../../../lib/admin/client";
 import { summariseBackups } from "../../../../lib/admin/backups";
 import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
@@ -140,7 +148,7 @@ export default function SiteSettingsPage() {
           id="discussions-repo"
           label="GitHub Discussions"
           labelFor="discussions-repo-input"
-          help="Lists its latest threads in the Library. Needs GITHUB_DISCUSSIONS_TOKEN on the server."
+          help="Lists its latest threads in the Library."
           wide
           {...field("discussions_repo")}
         >
@@ -152,6 +160,7 @@ export default function SiteSettingsPage() {
             onChange={(e) => set("discussions_repo", e.target.value.trim() || null)}
           />
         </SettingField>
+        <DiscussionsToken />
       </section>
 
       <BackupsPanel />
@@ -159,6 +168,30 @@ export default function SiteSettingsPage() {
       <ErrorsPanel />
 
     </SettingsFrame>
+  );
+}
+
+/** Saves on its own, so the token is sent once and stays out of the profile, which is public. */
+function DiscussionsToken() {
+  const [hint, setHint] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    void adminDiscussionsTokenHint().then(setHint, () => {});
+  }, []);
+
+  if (hint === undefined) return null;
+  return (
+    <SecretField
+      id="discussions-token"
+      label="Discussions token"
+      masked={hint ? `••••••••••••••••${hint}` : null}
+      placeholder="github_pat_…"
+      help="A fine-grained token for that repository only, with Discussions: read-only."
+      onSave={async (token) => {
+        await adminPutDiscussionsToken(token);
+        setHint(await adminDiscussionsTokenHint());
+      }}
+    />
   );
 }
 

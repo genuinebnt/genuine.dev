@@ -13,11 +13,10 @@ export type CitationSource = {
   site: string;
 };
 
-export const CITE_ACTIONS = ["link", "bibtex", "apa", "markdownLink", "postMarkdown"] as const;
+export const CITE_ACTIONS = ["bibtex", "apa", "markdownLink", "postMarkdown"] as const;
 export type CiteAction = (typeof CITE_ACTIONS)[number];
 
 export const CITE_LABELS: Record<CiteAction, string> = {
-  link: "Copy link",
   bibtex: "Copy as BibTeX",
   apa: "Copy as APA",
   markdownLink: "Copy Markdown link",
@@ -75,11 +74,9 @@ export function markdownLink(source: CitationSource): string {
   return `[${title}](${source.url})`;
 }
 
-/** The text for an action that formats a citation; the two that copy the page itself are handled by their caller. */
+/** The text for an action that formats a citation; copying the page itself is handled by its caller. */
 export function citationText(action: Exclude<CiteAction, "postMarkdown">, source: CitationSource, accessed: Date): string {
   switch (action) {
-    case "link":
-      return source.url;
     case "bibtex":
       return bibtex(source, accessed);
     case "apa":
