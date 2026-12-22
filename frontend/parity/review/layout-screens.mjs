@@ -40,13 +40,14 @@ const beside = (name, route) =>
   );
 
 /** The bell with an assistant's long answer and a long error in it, which a seeded site does not have. */
-const LONG_ANSWER = "Here are **three** series.\n\n---\n\n### Series 1: Distributed storage and database internals\n\n* **Why:** the posts `how-a-b-tree-survives-a-crash` and `postgres-mvcc-dead-tuples-and-vacuum` belong together.\n\n1. Connection pooling\n2. Write-ahead logging\n\n| Part | Gap |\n|---|---|\n| 4 | WAL |\n\n```rust\nfn sync(file: &File) -> io::Result<()> { file.sync_data() }\n```";
+const LONG_ANSWER = "Here are **two** series.\n\n---\n\n### Series 1: Distributed storage and database internals\n\n* **Why:** the posts `how-a-b-tree-survives-a-crash` and `postgres-mvcc-dead-tuples-and-vacuum` belong together.\n\n1. Connection pooling\n2. Write-ahead logging\n\n| Part | Gap |\n|---|---|\n| 4 | WAL |\n\n```rust\nfn sync(file: &File) -> io::Result<()> { file.sync_data() }\n```";
 const LONG_ERROR = "/api/posts/{slug}/comments: error returned from database: column \"reader_id\" of relation \"comments\" does not exist at character 214 while inserting a row";
-const notice = (id, kind, title, body) => ({ id, kind, title, body, href: "/admin/assistant", document_slug: null, subject_id: null, quote: null, read_at: null, resolved_at: null, created_at: "2026-12-22T09:00:00Z" });
+const notice = (id, kind, title, body) => ({ id, kind, title, body, href: "/admin/assistant", document_slug: null, subject_id: kind === "workflow_notice" ? "0190aaaa-0000-7000-8000-000000000001" : null, quote: null, read_at: null, resolved_at: null, created_at: new Date().toISOString() });
 const BELL = {
+  "/api/admin/ai/availability": { model: "m", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "agent", state: "ready" }] },
   "/api/admin/notifications?limit=20": {
-    items: [notice("n1", "workflow_notice", "A series plan", LONG_ANSWER), notice("n2", "error_new", "New error on the site", LONG_ERROR)],
-    unread: 2,
+    items: [notice("n1", "workflow_notice", "A series plan", LONG_ANSWER), notice("n2", "error_new", "New error on the site", LONG_ERROR), notice("n3", "backup_failed", "Backup failed", "disk full")],
+    unread: 3,
     next_scheduled: null,
   },
 };
@@ -152,7 +153,7 @@ export const SCREENS = [
     open: async (p) => {
       await openBell(p);
       await p.getByRole("button", { name: /A series plan/ }).click();
-      await p.locator(".nt-read .ag-ans").waitFor();
+      await p.locator(".nt-read .ag-ans").first().waitFor();
     },
   }),
   admin("series-row-menu", "/admin/series", {

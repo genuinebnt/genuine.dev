@@ -274,7 +274,7 @@ pub fn starters() -> Vec<Starter> {
                     agent(
                         "plan",
                         &format!(
-                            "Look at the published posts and the drafts and suggest series the owner could make: which pieces belong together, the order of the parts, the gaps worth filling and a realistic publishing cadence for the owner's recent pace. {PROPOSE_ONLY}"
+                            "Look at the published posts and the drafts and suggest series the owner could make: which pieces belong together, the order of the parts, the gaps worth filling and a realistic publishing cadence for the owner's recent pace. Start each series with a heading of the form `### Series: its name`. {PROPOSE_ONLY}"
                         ),
                     ),
                     notify("tell", "A series plan", "{{previous}}", "/admin/assistant"),

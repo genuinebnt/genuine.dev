@@ -7,7 +7,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
@@ -63,6 +63,17 @@ fn default_limit() -> i64 {
 pub struct MarkReadReq {
     ids: Vec<String>,
 }
+
+#[derive(Deserialize)]
+pub struct SnoozeReq {
+    ids: Vec<Uuid>,
+    /// When they come back; left out, they come back now.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    until: Option<OffsetDateTime>,
+}
+
+/// The longest a notification may be put off, so none is hidden for good by a wrong date.
+const LONGEST_SNOOZE: Duration = Duration::days(30);
 
 #[derive(Deserialize)]
 pub struct WsQuery {
@@ -145,6 +156,28 @@ pub async fn mark_unread_handler(
         .collect();
     let repo = PgNotificationRepository::new(pool);
     repo.mark_unread(&ids, note.as_ref()).await?;
+    emit_refresh(&repo, &hub).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// "Remind me tomorrow", and its Undo.
+pub async fn snooze_handler(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
+    Json(req): Json<SnoozeReq>,
+) -> Result<StatusCode, ApiError> {
+    let now = OffsetDateTime::now_utc();
+    if req
+        .until
+        .is_some_and(|until| until <= now || until > now + LONGEST_SNOOZE)
+    {
+        return Err(ApiError::BadRequest(
+            "a reminder must be within the next 30 days".to_owned(),
+        ));
+    }
+    let repo = PgNotificationRepository::new(pool);
+    repo.snooze(&req.ids, req.until).await?;
     emit_refresh(&repo, &hub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
