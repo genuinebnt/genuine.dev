@@ -3,15 +3,19 @@ import { Extension } from "@tiptap/core";
 /** What NodeViews ask of the workspace around them; the workspace fills these in. */
 export type EditorBridge = {
   explainCode: (code: string, language: string) => void;
-  /** The assistant, for code project files, whose text area has no editor session of its own. */
-  codeAssist: CodeAssistHandle;
+  /** The assistant, for blocks that ask from inside themselves: code project files and drawings. */
+  assist: AssistHandle;
+  /** Asks for the whole block at `pos` to be written again; the answer comes as a card to accept. */
+  rewriteBlock: (pos: number, instruction: string) => void;
   /** Escape in the text when nothing else wanted it; says whether it did anything (Zen ends on it). */
   escape: () => boolean;
 };
 
-export type CodeAssistHandle = {
-  /** One plain-text answer for `instruction` about `text`; rejects when the model or the budget refuses. */
-  ask: (instruction: string, text: string) => Promise<string>;
+export type AssistHandle = {
+  /** Why nothing can be asked now (no model, budget spent), or `null`. */
+  unavailable: string | null;
+  /** One plain-text answer for `instruction` about `text`, with the text `around` it for context; rejects when the model or the budget refuses. */
+  ask: (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal) => Promise<string>;
   /** Says an ask failed, the way the rest of the editor does. */
   failed: (error: unknown) => void;
 };
@@ -30,7 +34,7 @@ export const Bridge = Extension.create<Record<string, never>, EditorBridge>({
   // Below every other extension, so a waiting suggestion or ghost text takes Escape first.
   priority: 1,
   addStorage() {
-    return { explainCode: () => {}, codeAssist: { ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
+    return { explainCode: () => {}, assist: { unavailable: "The assistant is not ready", ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, rewriteBlock: () => {}, escape: () => false };
   },
   addKeyboardShortcuts() {
     return { Escape: () => this.storage.escape() };

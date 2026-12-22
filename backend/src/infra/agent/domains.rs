@@ -460,6 +460,11 @@ impl AgentDomains {
             .map(|helpers| helpers.hub().clone())
     }
 
+    /// Research on the web, for work of the owner's that is not a chat.
+    pub fn web_research(&self) -> &web_pack::Research {
+        &self.shared.web
+    }
+
     /// The port of one owner's run: the router with that owner's token.
     pub fn owner_port(&self, token: String) -> Arc<RouterPort> {
         Arc::new(RouterPort::owner(self.router.clone(), token))

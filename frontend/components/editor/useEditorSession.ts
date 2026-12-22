@@ -26,6 +26,8 @@ import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
+import { pageAt } from "../../lib/editor/clipboard";
+import { SITE_URL } from "../../lib/site";
 import { postBrief } from "../../lib/editor/postBrief";
 import { withResult, type AiResult, type AiResultRequest } from "./aiResults";
 import { useComposer } from "./useComposer";
@@ -244,6 +246,10 @@ export function useEditorSession(initial: EditDoc) {
       scheduleRender(() => renderer.serialize(changed.state.doc));
     },
   });
+
+  useEffect(() => {
+    editor.storage.markdownPaste.pageAt = (url) => pageAt(url, [window.location.origin, new URL(SITE_URL).origin], docs);
+  }, [editor, docs]);
 
   // Callbacks run in events and timers, after this: they see the latest render's values.
   useLayoutEffect(() => {

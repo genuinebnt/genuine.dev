@@ -30,11 +30,14 @@ export default function ThemeBootScript({
   fonts = DEFAULT_FONT_SETTINGS,
   layout = DEFAULT_SITE_LAYOUT,
   reading = DEFAULT_SITE_READING,
+  nonce,
 }: {
   siteTheme: SiteTheme;
   fonts?: FontSettings;
   layout?: SiteLayout;
   reading?: SiteReading;
+  /** The page's nonce, without which the browser refuses an inline script (`lib/contentPolicy.ts`). */
+  nonce?: string;
 }) {
   const inserted = useRef(false);
   useServerInsertedHTML(() => {
@@ -43,6 +46,7 @@ export default function ThemeBootScript({
     return (
       <script
         id="theme-boot"
+        nonce={nonce}
         dangerouslySetInnerHTML={{
           __html: themeBootScript(siteTheme, fonts, layout, reading),
         }}

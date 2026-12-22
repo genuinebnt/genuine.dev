@@ -296,10 +296,10 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 
 - **Privacy-first analytics** ✅ — self-hosted, no cookies: `request_logs` +
   `page_views` tables, `AnalyticsDashboard.tsx` (~870 LOC) in admin.
-- **Security hardening** ✅ (mostly) — CSP Report-Only + `/api/csp-report`
+- **Security hardening** ✅ (mostly) — an enforced, nonce-based CSP + `/api/csp-report`
   endpoint, `security.txt`, rate limiting (`infra/ratelimit.rs`), `cargo audit`
   in CI, release-mode `JWT_SECRET` guard, origin-scoped CORS. Still ⬜: signed
-  images, enforcing CSP (currently Report-Only, not blocking), a trusted-proxy
+  images, a trusted-proxy
   IP allowlist for the rate limiter (see `docs/ARCHITECTURE.md` §13 "Known gap").
 - **OpenTelemetry → Prometheus** ✅ — `/metrics` (axum-prometheus) + OTLP/gRPC
   trace export (`OTEL_EXPORTER_OTLP_ENDPOINT`, no-op if unset); JSON logs in

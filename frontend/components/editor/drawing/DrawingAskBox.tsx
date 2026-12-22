@@ -1,0 +1,208 @@
+"use client";
+
+import { fieldProps } from "@/lib/fieldKinds";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { flowSuggestions, QUESTION_LIMIT, type FlowPart } from "../../../lib/editor/askFlow";
+import type { FlowSpec } from "../../../lib/editor/renderWasm";
+import { Checkbox } from "../../ui/Checkbox";
+import { InlineMarkdown } from "../Rendered";
+import type { useDrawingAsk } from "./useDrawingAsk";
+
+const toneOf = (part: FlowPart) => ({ "--c": `var(--${part.tone})` }) as CSSProperties;
+
+/**
+ * The ask box under a drawing (board AskDrawing.html): what is asked, how far it is, and the changes to keep, each with its tick.
+ * `flow` is what the drawing says, or `null` for one stored as a picture.
+ */
+export function DrawingAskBox({ ask, flow, parts, part, source, onPick, onClose, onWhole }: {
+  ask: ReturnType<typeof useDrawingAsk>;
+  flow: FlowSpec | null;
+  parts: FlowPart[];
+  part: FlowPart | null;
+  source: string;
+  onPick: (id: string | null) => void;
+  onClose: () => void;
+  /** Has the whole block drawn again, for a picture that has no boxes to change. */
+  onWhole: (question: string) => void;
+}) {
+  const { phase, preview } = ask;
+  const [question, setQuestion] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+
+  // A step that replaces the button just pressed would drop the focus to the page; the box takes it instead.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (phase.name !== "show" && (active === null || active === document.body)) box.current?.focus({ preventScroll: true });
+  }, [phase.name]);
+  // The drawing is what changes, so it stays in view; the box gets what is left, with its buttons held at the screen's edge.
+  const shown = phase.name === "show" ? phase.shown : 0;
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+    box.current?.previousElementSibling?.scrollIntoView({ block: "nearest" });
+  }, [phase.name, shown]);
+
+  const send = (words: string, about: FlowPart | null) => {
+    if (!words.trim()) return;
+    setQuestion("");
+    void ask.run(words.trim(), about);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    if (phase.name === "work") ask.stop();
+    else if (phase.name === "idle") onClose();
+  };
+
+  return (
+    <div ref={box} className="fa-box" role="group" aria-label="Ask about this drawing" tabIndex={-1} onKeyDown={onKeyDown}>
+      {(phase.name === "work" || phase.name === "show") && (
+        <>
+          <div className="fa-now" role="status">
+            <i aria-hidden="true" />
+            <span>{phase.name === "work" ? phase.now : (phase.proposal.changes[phase.shown - 1]?.words ?? "Drawing the changes")}</span>
+          </div>
+          {phase.name === "work" && (
+            <div className="k-ai-acts">
+              <button type="button" onClick={ask.stop}>
+                Stop
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {phase.name === "ready" && (
+        <>
+          <div className="fa-asked">
+            {part && (
+              <span className="fa-tok" style={toneOf(part)}>
+                {part.name}
+              </span>
+            )}
+            <b>{phase.proposal.question}</b>
+          </div>
+          {phase.proposal.answer && (
+            <p className="fa-say">
+              <InlineMarkdown markdown={phase.proposal.answer} />
+            </p>
+          )}
+          <div className="fa-ticks">
+            {phase.proposal.changes.map((change, index) => {
+              const held = preview?.held.has(index) ?? false;
+              return (
+                <Checkbox key={index} checked={phase.ticked.has(index) && !held} disabled={held || phase.before} onChange={(on) => ask.tick(index, on)}>
+                  <span>
+                    {change.words}
+                    {held && <small>needs one that is not ticked</small>}
+                  </span>
+                </Checkbox>
+              );
+            })}
+          </div>
+          <p className="fa-note" role="status">
+            {preview ? "Untick what you don't want. The rest of the drawing stays as it is." : "What is left cannot be drawn. Tick one of them again."}
+          </p>
+          <div className="k-ai-acts">
+            <button type="button" className="go" disabled={!preview || preview.made === 0 || phase.before} onClick={ask.keep}>
+              {keepLabel(preview?.made ?? 0, phase.proposal.changes.length)}
+            </button>
+            <button type="button" aria-pressed={phase.before} onClick={ask.peek}>
+              Before
+            </button>
+            <button type="button" onClick={ask.discard}>
+              Discard
+            </button>
+          </div>
+        </>
+      )}
+      {phase.name === "compare" && (
+        <>
+          <p className="fa-say">To change single boxes, a drawing needs its list of boxes and arrows. This one had none, so I wrote it down and drew it again.</p>
+          {phase.missing.length > 0 && <p className="fa-note">Not in the new one: {phase.missing.map((word) => `“${word}”`).join(", ")}.</p>}
+          <div className="k-ai-acts">
+            <button type="button" className="go" onClick={ask.useNew}>
+              {phase.question ? "Use the new one and go on" : "Use the new one"}
+            </button>
+            <button type="button" onClick={ask.discard}>
+              Keep the old one
+            </button>
+          </div>
+        </>
+      )}
+      {phase.name === "idle" && (
+        <>
+          {phase.say && (
+            <p className="fa-say" role="status">
+              <InlineMarkdown markdown={phase.say} />
+            </p>
+          )}
+          {phase.note && (
+            <div className="fa-kept" role="status">
+              <span>{phase.note}</span>
+              {phase.undo?.after === source && (
+                <button type="button" className="k-btn xs ghost" onClick={ask.undo}>
+                  Undo
+                </button>
+              )}
+              {phase.whole && (
+                <button type="button" className="k-btn xs" onClick={() => onWhole(phase.whole ?? "")}>
+                  Draw it again
+                </button>
+              )}
+            </div>
+          )}
+          <form
+            className="fa-in"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send(question, part);
+            }}
+          >
+            {part && (
+              <button type="button" className="fa-tok" style={toneOf(part)} aria-label={`Stop asking about ${part.name}`} onClick={() => onPick(null)}>
+                <span>{part.name}</span> ×
+              </button>
+            )}
+            <input {...fieldProps("chat")}
+              value={question}
+              maxLength={QUESTION_LIMIT}
+              aria-label={part ? `Ask about ${part.name}` : "Ask about this drawing"}
+              placeholder={part ? "What should change?" : flow ? "Tap a box, or ask" : "Ask, or say what to change"}
+              onChange={(event) => setQuestion(event.target.value)}
+            />
+            <button type="submit" className="go" aria-label="Send" disabled={!question.trim()}>
+              ↑
+            </button>
+          </form>
+          <div className="fa-sugs">
+            {flow &&
+              flowSuggestions(flow, parts, part?.id ?? null).map((found) => (
+                <button
+                  key={found.ask}
+                  type="button"
+                  className="fa-sug"
+                  onClick={() => {
+                    onPick(found.part);
+                    send(found.ask, parts.find((candidate) => candidate.id === found.part) ?? null);
+                  }}
+                >
+                  {found.ask}
+                  {found.why && <small>{found.why}</small>}
+                </button>
+              ))}
+            {!flow && (
+              <button type="button" className="fa-sug" onClick={() => void ask.run(null, null)}>
+                Make each box tappable
+                <small>Writes down its boxes and arrows, and shows both versions</small>
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function keepLabel(made: number, all: number): string {
+  if (made < all) return `Keep ${made} of ${all}`;
+  return all > 1 ? `Keep all ${all}` : "Keep it";
+}

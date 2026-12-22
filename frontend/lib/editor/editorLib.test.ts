@@ -385,6 +385,10 @@ describe("matchSlash", () => {
     expect(result.also.map((m) => m.item.id)).toContain("timeline");
   });
 
+  it.each([["h2", "h2"], ["##", "h2"], ["ul", "bullets"], ["ol", "numbers"], ["todo", "tasks"], ["hr", "divider"], ["text", "text"], ["toggle", "details"]])("finds the block people mean by /%s", (typed, id) => {
+    expect(matchSlash(typed).best[0].item.id).toBe(id);
+  });
+
   it("matches nothing for gibberish", () => {
     expect(matchSlash("zzqx").best).toEqual([]);
   });

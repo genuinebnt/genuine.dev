@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use agent_core::ToolErrorClass;
-use agent_ports::{BoxFuture, ToolError};
+use agent_core::{CallId, ToolErrorClass};
+use agent_ports::{BoxFuture, CancellationToken, Progress, Signal, ToolError};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -15,6 +15,7 @@ use tokio::sync::Notify;
 use uuid::Uuid;
 
 use super::prompts::{self, SectionAsk};
+use super::sources::{self, Reader, WebReader};
 use super::store::{self, Job, SectionState};
 use crate::app::ports::{AiMessage, AiRequest, Role};
 use crate::domain::AiFeature;
@@ -22,6 +23,8 @@ use crate::domain::Slug;
 use crate::domain::drafting::{JobEvent, JobState, Make};
 use crate::error::AppError;
 use crate::infra::agent::admin_pack::AdminDispatch;
+use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::web_pack::Report;
 use crate::infra::agent::{docs_pack, drafts_pack};
 use crate::infra::ai::{self, Streamed};
 use crate::infra::ai_usage::{self, CallKind};
@@ -98,6 +101,8 @@ pub struct Live {
     #[serde(with = "time::serde::rfc3339")]
     pub heard_at: OffsetDateTime,
     pub text: String,
+    /// What is being looked up on the web for the part, before its first section is written.
+    pub reading: Option<String>,
 }
 
 /// What the worker shares with the routes: the words as they come in. Nothing here needs to outlive the process.
@@ -135,9 +140,17 @@ impl Desk {
                 since: now,
                 heard_at: now,
                 text: String::new(),
+                reading: None,
             },
         );
         halted
+    }
+
+    fn reading(&self, job: Uuid, doing: Option<String>) {
+        if let Some(live) = self.lock().get_mut(&job) {
+            live.reading = doing;
+            live.heard_at = OffsetDateTime::now_utc();
+        }
     }
 
     fn heard(&self, job: Uuid, piece: &str) {
@@ -159,16 +172,21 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
-/// What the server holds for drafting: the model that writes, and the words as they come in.
+/// What the server holds for drafting: who writes, who reads up on a part first, and the words as they come in.
 #[derive(Clone)]
 pub struct Drafting {
     pub writer: Arc<dyn Writer>,
+    pub reader: Arc<dyn Reader>,
     pub desk: Arc<Desk>,
 }
 
 impl Drafting {
-    pub fn new(pool: PgPool) -> Self {
+    pub fn new(pool: PgPool, domains: Arc<AgentDomains>) -> Self {
         Self {
+            reader: Arc::new(WebReader {
+                pool: pool.clone(),
+                domains,
+            }),
             writer: Arc::new(ConfiguredWriter(pool)),
             desk: Arc::default(),
         }
@@ -180,6 +198,7 @@ pub struct Worker {
     pub pool: PgPool,
     pub desk: Arc<Desk>,
     pub writer: Arc<dyn Writer>,
+    pub reader: Arc<dyn Reader>,
     pub ports: Arc<dyn Ports>,
 }
 
@@ -334,6 +353,10 @@ impl Worker {
         }) {
             return Ok(Some((0, None)));
         }
+        let Some(research) = self.read_up(job, part, halted).await? else {
+            return Ok(None);
+        };
+        let material = sources::as_material(&research);
         let request = prompts::section(&SectionAsk {
             brief: &job.brief,
             plan: &job.plan,
@@ -341,6 +364,7 @@ impl Worker {
             position: section_index,
             so_far: &body,
             guidance: &job.guidance,
+            material: material.as_deref(),
         });
         let Some(text) = self.ask(job.id, request, heading, halted).await? else {
             return Ok(None);
@@ -351,7 +375,8 @@ impl Worker {
         {
             return Ok(None);
         }
-        docs_pack::append_to_draft(dispatch.as_ref(), &slug, &text, run).await?;
+        let (text, references) = sources::linked(&text, &research);
+        docs_pack::append_to_draft(dispatch.as_ref(), &slug, &text, references, run).await?;
         let to_check = text
             .lines()
             .filter(|line| line.trim_start().starts_with("TODO:"))
@@ -359,6 +384,62 @@ impl Worker {
         let note = (to_check > 0).then(|| format!("{to_check} to check"));
         let words = i32::try_from(prose_words(&text)).unwrap_or(i32::MAX);
         Ok(Some((words, note)))
+    }
+
+    /// What was found on the web for a part, looked into once, before its first section. `None` when the job was paused or
+    /// stopped meanwhile. Finding nothing never holds the writing up.
+    async fn read_up(
+        &self,
+        job: &Job,
+        part: i32,
+        halted: &Notify,
+    ) -> Result<Option<Report>, Trouble> {
+        let part_index = index(part)?;
+        if let Some(known) = job.research.get(part_index).cloned().flatten() {
+            return Ok(Some(known));
+        }
+        let question = sources::question(&job.plan, part_index);
+        let cancel = CancellationToken::new();
+        let (progress, mut said) = Progress::channel();
+        let call = CallId::new("reading").map_err(|error| AppError::Ai(error.to_string()))?;
+        self.desk
+            .reading(job.id, Some("Looking for sources".to_owned()));
+        let mut reading = self
+            .reader
+            .read_up(&question, &cancel, progress.for_call(call));
+        let found = loop {
+            tokio::select! {
+                found = &mut reading => break found,
+                Some(report) = said.recv() => {
+                    if let Signal::Progress { note, .. } = report.signal {
+                        self.desk.reading(job.id, Some(note));
+                    }
+                }
+                () = halted.notified() => {
+                    cancel.cancel();
+                    // The helper is told to stop through this future, so it is seen to its end.
+                    let _ = reading.await;
+                    return Ok(None);
+                }
+            }
+        };
+        self.desk.reading(job.id, None);
+        let report = match found {
+            Ok(report) => report.unwrap_or_default(),
+            // Nothing could be written now either, so the job waits and the part is looked into when it goes on.
+            Err(error @ (AppError::AiPaused(_) | AppError::AiRateLimited(_))) => {
+                return Err(error.into());
+            }
+            Err(error) => {
+                tracing::warn!(job = %job.id, %error, "a part is written without web research");
+                Report {
+                    notes: vec![error.to_string()],
+                    ..Report::default()
+                }
+            }
+        };
+        store::set_research(&self.pool, job.id, part, &report).await?;
+        Ok(Some(report))
     }
 
     /// Asks for a section, and once more with the reasons when the answer cannot go into a draft.

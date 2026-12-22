@@ -2966,9 +2966,9 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 **70.1 Drawings keep their recipe, and tap a part to ask**
 - [x] `:::flow`: a drawing stored as its boxes and arrows, with a layout for a wide column and one for a phone; written by "Add a diagram for it" and `docs.insert_diagram`
 - [x] Small edits to a recipe, each accepted or refused on its own (`render::diagram::edit`, WASM `edit_flow`)
-- [ ] Tap a box or an arrow in the editor, ask about it, and see the drawing change in place; tick single changes; Before, Discard and Undo; desktop and phone
-- [ ] Suggestions that come from the drawing itself (a queue with no limit, a worker with no failure path), with no model call
-- [ ] A drawing stored as an SVG gets its recipe the first time it is asked about, with both versions shown side by side
+- [x] Tap a box or an arrow in the editor, ask about it, and see the drawing change in place; tick single changes; Before, Discard and Undo; desktop and phone
+- [x] Suggestions that come from the drawing itself (a queue with no limit, a worker with no failure path), with no model call
+- [x] A drawing stored as an SVG gets its recipe the first time it is asked about, with both versions shown side by side (browser-checked with scripted answers; no live model run yet)
 
 **70.2 Play it, and words linked to boxes**
 - [ ] Steps in the recipe that follow the text's sentences; Play, Back and Next for readers, still under reduced motion

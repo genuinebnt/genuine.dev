@@ -1,6 +1,6 @@
-import { Selection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { blockRunOf, blocksTouched, boxBetween, selectBlocks, tapBlock, targetBlocks } from "./blockRange";
+import { blockRunOf, blocksTouched, boxBetween, selectBlocks, stepBlocks, tapBlock, targetBlocks } from "./blockRange";
 import { p, testDoc, text } from "./testing";
 
 const doc = testDoc([p(text("one")), { type: "horizontalRule" }, p(text("three")), { type: "horizontalRule" }, p(text("five"))]);
@@ -60,5 +60,28 @@ describe("tapping blocks while some are selected", () => {
 
   it("the only selected block leaves nothing selected", () => {
     expect(tapBlock({ first: 2, last: 2 }, 2)).toBeNull();
+  });
+});
+
+describe("stepping through blocks with the arrow keys", () => {
+  const step = (from: Selection, direction: -1 | 1, extend: boolean) => indexes(blockRunOf(stepBlocks(from, direction, extend) ?? from));
+
+  it("goes to the neighbour of the end it leaves by, and stops at the page's ends", () => {
+    expect(step(selectBlocks(doc, 1, 2), 1, false)).toEqual([3, 3]);
+    expect(step(selectBlocks(doc, 1, 2), -1, false)).toEqual([0, 0]);
+    expect(stepBlocks(selectBlocks(doc, 4, 4), 1, false)).toBeNull();
+  });
+
+  it("extends from where the selection began, and gives back what it took", () => {
+    const up = stepBlocks(selectBlocks(doc, 2, 2), -1, true)!;
+    expect(indexes(blockRunOf(up))).toEqual([1, 2]);
+    expect(step(up, -1, true)).toEqual([0, 2]);
+    expect(step(up, 1, true)).toEqual([2, 2]);
+    expect(step(stepBlocks(up, 1, true)!, 1, true)).toEqual([2, 3]);
+  });
+
+  it("starts from a block picked as a node, and never from a caret", () => {
+    expect(step(NodeSelection.create(doc, 5), 1, true)).toEqual([1, 2]);
+    expect(stepBlocks(TextSelection.create(doc, 2), 1, false)).toBeNull();
   });
 });
