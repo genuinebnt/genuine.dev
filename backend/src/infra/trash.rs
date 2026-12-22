@@ -10,6 +10,7 @@ use uuid::Uuid;
 use crate::domain::trash::{KEEP_DAYS, in_words};
 use crate::domain::{Kind, public_path};
 use crate::error::AppError;
+use crate::infra::jobs::JobOutcome;
 use crate::infra::storage::LocalDiskStorage;
 
 /// The rows a document takes with it, each table with the filter that finds its rows, parents before children so putting
@@ -491,28 +492,20 @@ pub async fn forget_reply_alert(conn: &mut PgConnection, token: Uuid) -> Result<
     Ok(done.rows_affected() > 0)
 }
 
-/// How often the Trash is looked through for things past their month.
-const EMPTY_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
-
-/// Starts the daily job that erases what has been in the Trash for its whole month.
-pub fn spawn_emptying(pool: PgPool) {
-    tokio::spawn(async move {
-        // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
-        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-        loop {
-            let storage = LocalDiskStorage::new(crate::config::upload_dir());
-            match erase_expired(&pool, &storage).await {
-                Ok(0) => {}
-                Ok(erased) => tracing::info!(erased, "old Trash was erased"),
-                Err(error) => tracing::warn!(%error, "the Trash could not be emptied"),
-            }
-            // Files shelved before there was a Trash have no entry to go with. A day later than the entries, so a file never
-            // goes before its own.
-            let past = std::time::Duration::from_secs((KEEP_DAYS as u64 + 1) * 24 * 60 * 60);
-            if let Err(error) = storage.purge_shelves(past).await {
-                tracing::warn!(%error, "old shelved uploads could not be deleted");
-            }
-            tokio::time::sleep(EMPTY_EVERY).await;
-        }
-    });
+/// The daily job: erases what has been in the Trash for its whole month.
+pub async fn empty_old(pool: &PgPool) -> JobOutcome {
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    let erased = erase_expired(pool, &storage).await?;
+    // Files shelved before there was a Trash have no entry to go with. A day later than the entries, so a file never goes
+    // before its own.
+    let past = std::time::Duration::from_secs((KEEP_DAYS as u64 + 1) * 24 * 60 * 60);
+    storage.purge_shelves(past).await?;
+    let waiting: i64 = sqlx::query_scalar("select count(*) from trash")
+        .fetch_one(pool)
+        .await?;
+    Ok(match (erased, waiting) {
+        (0, 0) => "the Trash is empty".to_owned(),
+        (0, _) => format!("nothing past its month, {waiting} waiting"),
+        _ => format!("{erased} erased, {waiting} waiting"),
+    })
 }

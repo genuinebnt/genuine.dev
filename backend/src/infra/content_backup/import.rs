@@ -35,6 +35,8 @@ pub struct ImportReport {
     /// Sample content the owner's own document of the same slug replaces.
     pub replaced_sample_documents: Vec<String>,
     pub new_collection_rows: i64,
+    /// Images the backup holds that this server does not; they arrive after the rest.
+    pub new_images: usize,
     pub problems: Vec<String>,
 }
 
