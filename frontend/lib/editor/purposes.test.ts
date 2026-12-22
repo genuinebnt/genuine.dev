@@ -48,6 +48,12 @@ describe("comparing with the draft", () => {
     expect(report?.promise).toEqual({ text: promise, met: false, part: "and say why it is safe", why: "No section says why it is safe." });
   });
 
+  it("goes by the block numbers when the verdict on an order contradicts them", () => {
+    const verdict = (order: number[]) => readComparison(answer({ sections: [{ id: 2, met: false, why: "The code comes first", at: 5, order }] }), draft, "")?.lines;
+    expect([...(verdict([4, 5])?.values() ?? [])]).toEqual([{ met: true }]);
+    expect([...(verdict([5, 4])?.values() ?? [])][0]?.met).toBe(false);
+  });
+
   it("drops what the answer cannot back: a verdict without a reason, a block outside the section, words the promise does not have", () => {
     const report = readComparison(answer({ sections: [{ id: 1, met: false }, { id: 2, met: false, why: "Too late", at: 2 }, { id: 9, met: true }], promise: { met: false, part: "teach Rust", why: "It is missing." } }), draft, promise);
     expect([...report!.lines]).toEqual([["Explain the dummy node first.", { met: false, why: "Too late", at: null }]]);

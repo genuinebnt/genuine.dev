@@ -6,6 +6,7 @@ import { toList } from "../../lib/editor/formState";
 import { LAB_INSTRUCTION, labHasMaterial, labMaterial, measureOpening, measureTitle, parseLab, rankTitles, slugFollowing, type LabIdeas, type Measured } from "../../lib/editor/titleLab";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { SITE_URL } from "../../lib/site";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Phase = { name: "short" } | { name: "loading" } | { name: "ready"; ideas: LabIdeas } | { name: "failed" };
@@ -22,7 +23,7 @@ function lengthNote(idea: Measured, limit: number): { label: string; warn: boole
  * length measured here, not trusted to the model, and the search result the picked title would make. A pick fills the
  * Title (and the Share title when ticked) and lets the address follow while it is still the one the old title made.
  */
-export function TitleLabCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function TitleLabCard({ session }: { session: EditorSession }) {
   const { editor, fields, docs } = session;
   const [phase, setPhase] = useState<Phase>({ name: "loading" });
   const [picked, setPicked] = useState(0);
@@ -95,15 +96,13 @@ export function TitleLabCard({ session, onClose }: { session: EditorSession; onC
 
   return (
     <div className="ag-cardx" role="group" aria-label="Title and hook lab">
-      <div className="ph">
-        <span>✦ Title and hook lab{ideas ? ` · ${titles.length + openings.length} ideas` : ""}</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Title and hook lab${ideas ? ` · ${titles.length + openings.length} ideas` : ""}`} line={phase.name === "loading" ? "writing" : phase.name === "ready" ? `${titles.length + openings.length} ideas` : phase.name === "short" ? "the draft is too short" : "no answer"} finished={phase.name === "short" || phase.name === "failed"}>
         {ideas && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             lengths measured
           </span>
         )}
-      </div>
+      </ResultHead>
 
       {phase.name === "loading" && (
         <>
@@ -182,9 +181,6 @@ export function TitleLabCard({ session, onClose }: { session: EditorSession; onC
             {phase.name === "failed" ? "Try again" : "Ask for five more"}
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

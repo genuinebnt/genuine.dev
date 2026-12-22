@@ -87,7 +87,10 @@
   // panels are taken out of flow, and auto-placement would then put the canvas in a 0px column.
   grid-template-areas: "act l c r rail";
   transition: grid-template-columns 0.45s var(--ease);
-  > .pane { overflow: hidden; }
+  // The rail waits outside its 0px column. `hidden` on the shell above would still let a scroll into view slide the whole
+  // workspace sideways to it; clipped here, there is nothing to scroll to.
+  overflow-x: clip;
+  > .pane { overflow: clip; }
   > .act { grid-area: act; }
   > .pane.l { grid-area: l; }
   > .pane.c { grid-area: c; }

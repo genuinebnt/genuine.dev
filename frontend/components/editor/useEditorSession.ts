@@ -1,6 +1,5 @@
 "use client";
 
-import type { Node } from "@tiptap/pm/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createDocument } from "@tiptap/core";
@@ -26,6 +25,7 @@ import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { postBrief } from "../../lib/editor/postBrief";
+import { withResult, type AiResult, type AiResultRequest } from "./aiResults";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
@@ -81,7 +81,6 @@ import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
 import type { Parts } from "../../lib/editor/elsewhereResolve";
 import { refill } from "./refill";
-import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
@@ -105,23 +104,8 @@ export type Toast = {
   sticky?: boolean;
 };
 
-/** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
-export type ToolCardState = { run: number } & (
-  | { kind: "define"; term: string; after: number; definition?: string }
-  | { kind: "title-lab" }
-  | { kind: "tldr" }
-  | { kind: "repurpose" }
-  | { kind: "diagram-spec"; source: string; after: number }
-  | { kind: "animate-diagram"; svg: string; block: { from: number; to: number }; source: string }
-  | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
-  | { kind: "clean-svg"; doc: Node; block: { from: number; to: number }; markdown: string }
-);
-
 /** The code a code tool works on: the selection (or the whole block), its language, where the block sits and where its answer goes. */
 export type CodeContext = { source: string; language: string | null; block: { from: number; to: number }; after: number };
-
-/** What a tool asks for: the card without the run number the session stamps on it. */
-export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -172,7 +156,7 @@ export function useEditorSession(initial: EditDoc) {
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
   const assistant = useAssistantThread();
-  const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
+  const [aiResults, setAiResults] = useState<AiResult[]>([]);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const tab = initial.slug || NEW_DOCUMENT_TAB;
   const [openTabs, setOpenTabs] = useState<string[]>([tab]);
@@ -838,9 +822,10 @@ export function useEditorSession(initial: EditDoc) {
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
-  const showToolCard = useCallback((card: ToolCardRequest | null) => {
-    setToolCard(card && { ...card, run: Date.now() });
-    if (card) dispatchLayout({ type: "openRight", tab: "ai" });
+  /** Shows a tool's card among the AI tab's results, on top. */
+  const openResult = useCallback((request: AiResultRequest) => {
+    setAiResults((results) => withResult(results, request, Date.now()));
+    dispatchLayout({ type: "openRight", tab: "ai" });
   }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
@@ -1062,8 +1047,9 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
-    toolCard,
-    showToolCard,
+    aiResults,
+    setAiResults,
+    openResult,
     visual,
     visualPass,
     split,

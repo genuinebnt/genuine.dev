@@ -69,15 +69,22 @@ await step("editor open (cover suggestion)", async () => {
 });
 
 if (!process.env.ONLY || process.env.ONLY.includes("AI tab")) await owner.getByRole("tab", { name: /AI/ }).click();
-for (const chip of ["Suggest 3 titles", "Write the summary", "Posts to link", "Check the code claims", "Suggest an outline", "Tighten section", "Continue writing"]) {
-  await step(`AI tab: ${chip}`, async () => {
-    await owner.getByRole("button", { name: chip, exact: true }).first().click();
+/** A tool's row in the AI tab: its stage is opened first, with every tool of it showing. */
+async function press(stage, name) {
+  await owner.locator(".ed-stages").getByRole("tab", { name: stage }).click();
+  const more = owner.locator(".ed-stages .ed-more");
+  if (await more.count()) await more.click();
+  await owner.locator(".ed-stages .ed-tool", { has: owner.getByText(name, { exact: true }) }).click();
+}
+for (const [stage, name] of [["Draft", "Title and hook lab"], ["Draft", "Suggest an outline"], ["Draft", "Continue writing"], ["Revise", "Tighten this section"], ["Publish", "Suggest links"], ["Publish", "TL;DR"]]) {
+  await step(`AI tab: ${name}`, async () => {
+    await press(stage, name);
     await owner.waitForTimeout(10_000);
   });
 }
 
 await step("AI tab: Review the whole draft", async () => {
-  await owner.getByRole("button", { name: "Review the whole draft", exact: true }).click();
+  await press("Revise", "Review the whole draft");
   await owner.getByText(/Review · done/).waitFor({ timeout: 240_000 });
   // Every section is read, and a finding that can be placed is accepted into the draft.
   const accept = owner.locator(".ag-rv .row button.go:not([disabled])").first();
@@ -101,7 +108,7 @@ await step("Review: a misspelt directive name comes back with its fix (no model)
 });
 
 await step("AI tab: Check metadata", async () => {
-  await owner.getByRole("button", { name: "Check metadata", exact: true }).click();
+  await press("Publish", "Check metadata");
   const card = owner.locator('.ag-cardx[aria-label="Metadata"]');
   await card.getByText(/suggestion|Nothing to add/).first().waitFor({ timeout: 180_000 });
   if ((await card.locator(".ag-serp").count()) === 0) throw new Error("the search preview is missing");
@@ -111,7 +118,7 @@ await step("AI tab: Check metadata", async () => {
     await accept.click();
     await card.getByText("accepted").first().waitFor({ timeout: 10_000 });
   }
-  await card.getByRole("button", { name: "Close" }).click();
+  await card.getByRole("button", { name: "Close this result" }).click();
 });
 
 await step("⌘K Ask: answered by the assistant, follow-up keeps the draft in view", async () => {

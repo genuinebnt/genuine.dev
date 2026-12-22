@@ -17,7 +17,7 @@ const found = (over: Partial<Comparison>): Comparison => ({
 });
 
 const render = (comparisons: Comparison[]) =>
-  renderToStaticMarkup(<ContradictionsCard session={{ comparisons, setComparisons: () => {}, rendered: null, editor: null } as unknown as EditorSession} onClose={() => {}} />);
+  renderToStaticMarkup(<ContradictionsCard session={{ comparisons, setComparisons: () => {}, rendered: null, editor: null } as unknown as EditorSession} />);
 
 describe("the Check against my other posts card", () => {
   it("explains what it does before it has run, and changes nothing", () => {
