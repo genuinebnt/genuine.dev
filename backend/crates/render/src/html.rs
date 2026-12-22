@@ -31,13 +31,14 @@ use crate::catalogue;
 use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
+use crate::page;
 use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 30;
+pub const RENDERER_VERSION: i64 = 31;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -109,14 +110,33 @@ impl Renderer for MarkdownRenderer {
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
+        let mut html = name_task_boxes(&crate::uploads::enhance_upload_images(&html));
+        if self.makes_safe {
+            let (safe, stopped) = page::make_safe(&html);
+            html = safe;
+            diagnostics.extend(stopped.into_iter().map(|stop| Diagnostic {
+                line: line_of(markdown, &stop.found_by),
+                message: stop.message,
+            }));
+        }
+
         Rendered {
-            html: name_task_boxes(&crate::uploads::enhance_upload_images(&html)),
+            html,
             reading_min: reading_time(markdown),
             diagnostics,
             links,
             code_blocks,
         }
     }
+}
+
+/// The first line of `markdown` that holds `what`, however its letters are cased; the first line when none does.
+fn line_of(markdown: &str, what: &str) -> usize {
+    let what = what.to_ascii_lowercase();
+    markdown
+        .lines()
+        .position(|line| line.to_ascii_lowercase().contains(&what))
+        .map_or(1, |index| index + 1)
 }
 
 /// A task's box says whether the task is done: comrak writes it with nothing a screen reader could name it by.

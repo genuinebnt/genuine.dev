@@ -77,7 +77,7 @@ pub struct Cleaned {
     pub proposed_title: Option<String>,
 }
 
-const ALLOWED_ELEMENTS: &[&str] = &[
+pub(crate) const ALLOWED_ELEMENTS: &[&str] = &[
     "svg",
     "g",
     "defs",
@@ -119,7 +119,7 @@ const ALLOWED_ELEMENTS: &[&str] = &[
     "mpath",
 ];
 
-const ALLOWED_ATTRIBUTES: &[&str] = &[
+pub(crate) const ALLOWED_ATTRIBUTES: &[&str] = &[
     "id",
     "x",
     "y",
@@ -239,10 +239,10 @@ const ALLOWED_ATTRIBUTES: &[&str] = &[
 ];
 
 /// What ties a shape to a drawing's own CSS, kept where that CSS is.
-const STYLED_BY: [&str; 4] = ["class", "style", "transform-origin", "transform-box"];
+pub(crate) const STYLED_BY: [&str; 4] = ["class", "style", "transform-origin", "transform-box"];
 
 /// An attribute whose value is only words: read out, or read by a script of the site, never loaded or run.
-fn is_a_label(name: &str) -> bool {
+pub(crate) fn is_a_label(name: &str) -> bool {
     let plain = name
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
@@ -497,7 +497,7 @@ impl Cleaner {
             && child
                 .children
                 .iter()
-                .all(|node| matches!(node, Node::Text(rules) if safe_css(rules)))
+                .all(|node| matches!(node, Node::Text(rules) if safe_css(rules, Loads::Nothing)))
     }
 
     fn verdict(&mut self, name: &str) -> Verdict {
@@ -531,10 +531,9 @@ impl Cleaner {
         let mut attributes = std::mem::take(&mut element.attributes);
         let keeps_styles = self.css == Css::KeepSafe;
         // CSS in `style` wins over a presentation attribute of the same name, so it is read last.
-        if let Some(position) = attributes
-            .iter()
-            .position(|(name, value)| name == "style" && !(keeps_styles && safe_css(value)))
-        {
+        if let Some(position) = attributes.iter().position(|(name, value)| {
+            name == "style" && !(keeps_styles && safe_css(value, Loads::Nothing))
+        }) {
             let (_, style) = attributes.remove(position);
             for declaration in style.split(';') {
                 let Some((property, value)) = declaration.split_once(':') else {
@@ -715,9 +714,22 @@ enum Verdict {
     Drop(&'static str, Option<&'static str>),
 }
 
+/// Where a `url()` may point.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Loads {
+    /// A definition of the same drawing, `url(#arrow)`.
+    Nothing,
+    /// This site too, `url(/uploads/a.png)`.
+    FromThisSite,
+}
+
 /// A value that cannot reach outside the drawing or run anything, however it is spelled: the browser decodes character
 /// references in an SVG attribute, and CSS escapes in a presentation value, before it reads either.
 fn safe_value(value: &str) -> bool {
+    safe_css_value(value, Loads::Nothing)
+}
+
+pub(crate) fn safe_css_value(value: &str, loads: Loads) -> bool {
     if decode(value).contains('\\') {
         return false;
     }
@@ -728,22 +740,20 @@ fn safe_value(value: &str) -> bool {
     {
         return false;
     }
-    let mut rest = read.as_str();
-    while let Some(start) = rest.find("url(") {
-        let inside = rest[start + 4..].trim_start_matches(['"', '\'']);
-        if !inside.starts_with('#') {
-            return false;
-        }
-        rest = &rest[start + 4..];
-    }
-    true
+    read.split("url(").skip(1).all(|inside| {
+        let address = inside.trim_start_matches(['"', '\'']);
+        address.starts_with('#')
+            || loads == Loads::FromThisSite
+                && address.starts_with('/')
+                && !address.starts_with("//")
+    })
 }
 
-/// CSS that loads nothing, by the rules of [`safe_value`] and without the functions and rules that take an address as a string.
-fn safe_css(css: &str) -> bool {
+/// CSS that loads nothing it may not, without the functions and rules that take an address as a string.
+pub(crate) fn safe_css(css: &str, loads: Loads) -> bool {
     let read = as_an_address(css);
     // A character reference `decode` does not know would be read by the browser and not here.
-    safe_value(css)
+    safe_css_value(css, loads)
         && !read.contains(['<', '&'])
         && ![
             "image-set(",
@@ -756,11 +766,11 @@ fn safe_css(css: &str) -> bool {
             "behavior:",
         ]
         .iter()
-        .any(|loads| read.contains(loads))
+        .any(|rule| read.contains(rule))
 }
 
 /// Whether an animation may change the attribute `name`: never an address or an event handler.
-fn animatable(name: &str) -> bool {
+pub(crate) fn animatable(name: &str) -> bool {
     let name = as_an_address(name);
     !name.starts_with("on") && !name.ends_with("href")
 }

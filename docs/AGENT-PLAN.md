@@ -1927,7 +1927,7 @@ One page that gathers the safety rules scattered through §9, §24, §25, §26, 
 - [x] P0 Threat table copied to [AGENT-THREATS.md](AGENT-THREATS.md) with statuses and a review checklist; still to do: confirm which controls already exist in the repository (hardened fetcher, scrubber, SSRF guard)
 - [ ] P1 Adversarial suite scaffold in the testkit; T5, T6, T10, T11, T12, T13 tests green before the first release
 - [ ] P1 Threat-model checklist added to the pull-request template and `CLAUDE.md`
-- [ ] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded
+- [ ] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded *2026-12-22: the tests are in (`svg/publish_tests.rs`, `page/tests.rs`: known vectors and property tests, judged by another parser; ADR 2026-12-22-pages-hold-only-known-tags). The CSP is still report-only; enforcing it is under way with the sign-in cookie.*
 - [ ] P4 T1 corpus and taint tracking; T15 fault suite
 - [ ] P5 T3 and T4 tests; T9 tests; red-team pass before MCP and web ship
 

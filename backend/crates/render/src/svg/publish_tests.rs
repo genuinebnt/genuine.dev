@@ -41,7 +41,7 @@ fn active_parts(html: &str) -> Vec<String> {
         ) {
             found.push(format!("<{name}>"));
         }
-        if name == "style" && !safe_css(&element.text().collect::<String>()) {
+        if name == "style" && !safe_css(&element.text().collect::<String>(), Loads::Nothing) {
             found.push("<style>".to_owned());
         }
         for (key, value) in element.value().attrs() {
