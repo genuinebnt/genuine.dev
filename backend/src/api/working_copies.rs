@@ -10,13 +10,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, parse_slug_or_404};
 use crate::app::ports::ContentRepository;
 use crate::domain::{Document, DocumentVersion, Status};
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::working_copies::{self, Closed, CopyFields, WorkingCopy};
+use crate::infra::working_copies::{self, Closed, CopyFields, SavedCopy, WorkingCopy, WrittenOn};
 
 #[derive(Serialize)]
 pub struct WorkingCopyOut {
@@ -25,10 +26,13 @@ pub struct WorkingCopyOut {
     body_markdown: String,
     cover_image: Option<String>,
     metadata: Value,
-    /// The live version this copy was started from.
+    /// The live version the copy's text was written against.
     base_version: String,
     /// The live version now: when it differs from `base_version` the live post changed under the copy.
     live_version: String,
+    /// This save of the copy; the next one sends it back as `copy_version`.
+    version: String,
+    writer: Option<Uuid>,
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
 }
@@ -36,6 +40,8 @@ pub struct WorkingCopyOut {
 impl WorkingCopyOut {
     fn of(copy: WorkingCopy, live: &Document) -> Self {
         Self {
+            version: copy.version().to_string(),
+            writer: copy.writer,
             title: copy.title,
             summary: copy.summary,
             body_markdown: copy.body_markdown,
@@ -80,9 +86,20 @@ pub struct SaveCopyReq {
     cover_image: Option<String>,
     #[serde(default)]
     metadata: Value,
+    /// The live version the editor holds, which the text was written against.
+    base_version: String,
+    /// The copy the editor last read or wrote, when there was one.
+    copy_version: Option<String>,
+    /// The open editor, so its own earlier write is not taken for another device's.
+    writer: Uuid,
 }
 
-/// Autosaves the copy. Refused for a draft, which is saved directly.
+fn version_or_400(text: &str) -> Result<DocumentVersion, ApiError> {
+    DocumentVersion::parse(text)
+        .ok_or_else(|| ApiError::BadRequest("not a version this server issued".to_owned()))
+}
+
+/// Autosaves the copy. Refused for a draft, which is saved directly, and over pending changes the editor has not seen.
 pub async fn put(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -97,27 +114,33 @@ pub async fn put(
                 .to_owned(),
         ));
     }
-    let copy = working_copies::save_copy(
-        &pool,
-        &live.slug,
-        &DocumentVersion::of(live.updated_at).to_string(),
-        &CopyFields {
-            title: req.title,
-            summary: req.summary,
-            body_markdown: req.body,
-            cover_image: req.cover_image,
-            metadata: if req.metadata.is_object() {
-                req.metadata
-            } else {
-                Value::Object(serde_json::Map::new())
-            },
+    let on = WrittenOn {
+        base: version_or_400(&req.base_version)?,
+        copy: req
+            .copy_version
+            .as_deref()
+            .map(version_or_400)
+            .transpose()?,
+        writer: req.writer,
+    };
+    let fields = CopyFields {
+        title: req.title,
+        summary: req.summary,
+        body_markdown: req.body,
+        cover_image: req.cover_image,
+        metadata: if req.metadata.is_object() {
+            req.metadata
+        } else {
+            Value::Object(serde_json::Map::new())
         },
-        "owner",
-        None,
-    )
-    .await?
-    .ok_or(ApiError::NotFound)?;
-    Ok(Json(WorkingCopyOut::of(copy, &live)))
+    };
+    match working_copies::save_copy(&pool, &live.slug, &fields, &on).await? {
+        SavedCopy::Saved(copy) => Ok(Json(WorkingCopyOut::of(copy, &live))),
+        SavedCopy::ReplacedElsewhere(copy) => Err(ApiError::EditedElsewhere {
+            current: copy.version(),
+        }),
+        SavedCopy::NoSuchDocument => Err(ApiError::NotFound),
+    }
 }
 
 /// "Discard changes": the copy is closed, not deleted, so the text is still in the table.

@@ -139,9 +139,13 @@ export type WorkingCopy = {
   body_markdown: string;
   cover_image: string | null;
   metadata: DocMetadata;
-  /** The live version the copy was started from: the editor's `If-Match` while the copy is open. */
+  /** The live version the copy's text was written against: the editor's `If-Match` while the copy is open. */
   base_version: string;
   live_version: string;
+  /** This autosave of the copy; the next one says which it was made on top of. */
+  version: string;
+  /** The editor that wrote it. */
+  writer: string | null;
   updated_at: string;
 };
 
@@ -157,9 +161,15 @@ export async function adminWorkingCopy(slug: string): Promise<WorkingCopy | null
 
 export type WorkingCopyFields = Pick<WorkingCopy, "title" | "summary" | "cover_image" | "metadata"> & { body: string };
 
-/** Autosaves the pending changes of a live post; the live post is not touched. */
-export const adminSaveWorkingCopy = async (slug: string, fields: WorkingCopyFields): Promise<WorkingCopy> =>
-  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "PUT", body: JSON.stringify(fields) })).json();
+/** One autosave: the text, what it was written on top of, and who writes. `copy_version` is null when there was no copy yet. */
+export type WorkingCopySave = WorkingCopyFields & { base_version: string; copy_version: string | null; writer: string };
+
+/**
+ * Autosaves the pending changes of a live post; the live post is not touched. Refused as `editedElsewhere` when another editor
+ * wrote the copy since.
+ */
+export const adminSaveWorkingCopy = async (slug: string, copy: WorkingCopySave): Promise<WorkingCopy> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "PUT", body: JSON.stringify(copy) })).json();
 
 /** "Discard changes": the server sets the pending text aside, and the live post stays as it is. */
 export const adminDiscardWorkingCopy = (slug: string) =>
@@ -167,12 +177,13 @@ export const adminDiscardWorkingCopy = (slug: string) =>
 
 /**
  * A document as the editor opens it: the live one, or for a post that is live the owner's pending changes laid over it,
- * holding the live version they were started from so a save is still refused when the live post moved on.
+ * holding the live version they were started from so a save is still refused when the live post moved on. It fails when the
+ * pending changes cannot be read: opened as the live text, the next autosave would write over them.
  */
 export async function adminOpenDoc(slug: string): Promise<EditDoc> {
   const doc = await adminGet(slug);
   if (doc.status === "draft") return doc;
-  const copy = await adminWorkingCopy(slug).catch(() => null);
+  const copy = await adminWorkingCopy(slug);
   if (!copy) return doc;
   return {
     ...doc,
@@ -182,7 +193,7 @@ export async function adminOpenDoc(slug: string): Promise<EditDoc> {
     cover_image: copy.cover_image,
     metadata: copy.metadata,
     version: copy.base_version,
-    working_copy_at: copy.updated_at,
+    working_copy_version: copy.version,
   };
 }
 

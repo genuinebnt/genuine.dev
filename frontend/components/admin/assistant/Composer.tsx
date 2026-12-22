@@ -288,7 +288,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       return;
     }
     const sends = variant === "page" ? event.key === "Enter" && (event.metaKey || event.ctrlKey) : event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing;
-    if (sends || (event.key === "Enter" && (event.metaKey || event.ctrlKey))) {
+    if (sends || (event.key === "Enter" && (event.metaKey || event.ctrlKey || (busy && event.altKey)))) {
       event.preventDefault();
       // While a run goes, Enter adds to it and Alt+Enter waits for it to end.
       void submit(draft, event.altKey ? "queue" : "steer");

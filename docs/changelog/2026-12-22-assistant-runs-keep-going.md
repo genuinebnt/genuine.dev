@@ -7,3 +7,4 @@
 - Runs that wait for you no longer take one of the run slots or hold up a restart, and an Auto chat is carried on in its own mode after a deploy.
 - A question refused because too many were running no longer leaves an empty conversation behind.
 - The jobs tray no longer says it failed to load when it was only asked twice, and says when a job waits for budget.
+- On the Assistant page ⌥↵ queues a message behind a running answer, as the hint says; it did nothing there. A run with an open card says it waits for your yes instead of "Writing the answer".

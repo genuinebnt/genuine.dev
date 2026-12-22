@@ -11,6 +11,7 @@ import {
   adminDocVersion,
   adminDuplicate,
   adminList,
+  adminOpenDoc,
   adminListSeries,
   adminGet,
   adminSave,
@@ -80,7 +81,8 @@ import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
 import type { Parts } from "../../lib/editor/elsewhereResolve";
-import { refill } from "./refill";
+import { refill, replaceBody } from "./refill";
+import { useSaveQueue } from "./useSaveQueue";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
@@ -385,13 +387,12 @@ export function useEditorSession(initial: EditDoc) {
   );
 
   // ── saving ──
-  /** The save in flight. The next one waits for it: two at once would race, and refusing the second would lose a Publish. */
-  const inFlight = useRef<Promise<boolean> | null>(null);
+  const queue = useSaveQueue();
   /** The address the server knows this document by, which a first save or a rename changes before the page follows. */
   const savedSlug = useRef(initial.slug);
   const guard = useSessionGuard();
   const { markRefused } = guard;
-  const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
+  const { held: heldVersion, elsewhere: liveElsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
   /** The form's metadata and the purpose lines, as they are stored with the document. */
@@ -406,12 +407,44 @@ export function useEditorSession(initial: EditDoc) {
    * says so even when the draft's own autosave is the one that writes it; otherwise a save the owner did not press is an autosave.
    */
   const restorePending = useRef(false);
-  const savingByItself = useRef(false);
   const noteRestore = useCallback(() => {
     restorePending.current = true;
   }, []);
+
+  const signedOut = guard.phase.kind === "ended";
+  const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
+  // A live post keeps its edits as a working copy on the server until the owner publishes them.
+  const keepsCopy = Boolean(initial.slug) && fields.status !== "draft";
+  const copyFields = useCallback((): WorkingCopyFields => {
+    const current = fieldsRef.current;
+    return {
+      title: current.title,
+      summary: current.summary,
+      body: markdown(),
+      cover_image: current.coverImage,
+      metadata: metadataNow(),
+    };
+  }, [markdown, metadataNow]);
+  const workingCopy = useWorkingCopy({
+    slug: initial.slug,
+    live: keepsCopy,
+    save,
+    saveNow: saveRef,
+    queue,
+    delayMs: autosaveDelay,
+    paused: signedOut,
+    fields: copyFields,
+    base: heldVersion,
+    opened: initial.working_copy_version,
+    onKept: useCallback(() => clearEditorAutosave(autosaveKey), [autosaveKey]),
+  });
+  const { kept: keptState, keep: keepWorkingCopy, close: closeCopy, adopt: adoptCopy, replacedElsewhere: copyReplacedElsewhere } = workingCopy;
+  /** Whether the editor holds typing the server does not have, on the post or in its pending changes. */
+  const isUnsaved = useCallback(() => hasUnsavedChanges(saveRef.current) && saveRef.current !== keptState, [keptState]);
+  const unsaved = hasUnsavedChanges(save) && save !== keptState;
+
   const sendSave = useCallback(
-    async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
+    async (lifecycle: { status: DocStatus; scheduleAt: string } | undefined, byItself: boolean): Promise<boolean> => {
       const current = fieldsRef.current;
       const { status, scheduleAt } = lifecycle ?? { status: current.status, scheduleAt: current.scheduleAt };
       let body: string;
@@ -424,9 +457,13 @@ export function useEditorSession(initial: EditDoc) {
       }
       dispatchSave({ type: "saveStarted" });
       const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
-      const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
-      savingByItself.current = false;
+      const source: RevisionSource = restorePending.current ? "restore" : byItself ? "autosave" : "owner";
       try {
+        // Publishing closes the pending changes, so it must not close ones another device wrote and this editor never showed.
+        if (keepsCopy && (await copyReplacedElsewhere())) {
+          dispatchSave({ type: "saveFailed", message: "Edited on another device" });
+          return false;
+        }
         const { slug, version } = await adminSave({
           slug: current.slug,
           previous_slug: savedSlug.current || undefined,
@@ -473,24 +510,19 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
     },
-    [markdown, metadataNow, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave],
+    [markdown, metadataNow, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave, keepsCopy, copyReplacedElsewhere],
   );
 
-  /** Saves the document, after any save already on its way. A plain save with nothing left to send is already done. */
+  /**
+   * Saves the document, after any save already on its way. A plain save with nothing left to send is already done. `byItself`:
+   * the owner did not press Save.
+   */
   const persist = useCallback(
-    async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
-      const waited = inFlight.current !== null;
-      while (inFlight.current) await inFlight.current;
-      if (waited && !lifecycle && !hasUnsavedChanges(saveRef.current)) return true;
-      const sent = sendSave(lifecycle);
-      inFlight.current = sent;
-      try {
-        return await sent;
-      } finally {
-        if (inFlight.current === sent) inFlight.current = null;
-      }
+    (lifecycle?: { status: DocStatus; scheduleAt: string }, byItself = false): Promise<boolean> => {
+      const waited = queue.busy();
+      return queue.run(async () => (waited && !lifecycle && !hasUnsavedChanges(saveRef.current) ? true : sendSave(lifecycle, byItself)));
     },
-    [sendSave],
+    [queue, sendSave],
   );
   /** Why the last save did not go through, read when it is asked for: a caller awaiting `persist` holds an older render. */
   const saveProblem = useCallback(() => (saveRef.current.kind === "failed" ? saveRef.current.message : null), []);
@@ -501,27 +533,48 @@ export function useEditorSession(initial: EditDoc) {
       setFields(fieldsFromDoc(doc));
       if (layout.view === "markdown") editMarkdown(doc.body_markdown);
       // Behind the Markdown view too: it holds the purpose lines until the text comes back.
-      editor.commands.setContent(readBody(doc.body_markdown, storedPurposes(doc.metadata)), { emitUpdate: false });
+      editor.view.dispatch(replaceBody(editor.state, readBody(doc.body_markdown, storedPurposes(doc.metadata))));
+      scheduleRender(markdown);
       metadataBase.current = doc.metadata ?? {};
       syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
       if (doc.version) adoptVersion(doc.version);
       dispatchSave({ type: "reset" });
     },
-    [layout.view, editMarkdown, editor, readBody, adoptVersion, dispatchSave],
+    [layout.view, editMarkdown, editor, readBody, scheduleRender, markdown, adoptVersion, dispatchSave],
   );
 
-  /** "Take theirs": what the other device saved replaces this editor's copy. */
-  const takeTheirs = useCallback(async () => {
+  /** The live post as it is now, in place of this editor's text; the pending changes are set aside on the server. */
+  const takeLive = useCallback(async () => {
     try {
-      loadFromServer(await adminGet(initial.slug));
+      const live = await adminGet(initial.slug);
+      if (workingCopy.pending) await closeCopy();
+      adoptCopy(null);
+      loadFromServer(live);
+      clearEditorAutosave(autosaveKey);
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the saved version", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, workingCopy.pending, closeCopy, adoptCopy, loadFromServer, autosaveKey, notify]);
+
+  /** "Take theirs": what the other device saved, on the post or in its pending changes, replaces this editor's text. */
+  const takeTheirs = useCallback(async () => {
+    if (!workingCopy.elsewhere) return takeLive();
+    try {
+      const theirs = await adminOpenDoc(initial.slug);
+      adoptCopy(theirs.working_copy_version ?? null);
+      loadFromServer(theirs);
       clearEditorAutosave(autosaveKey);
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, loadFromServer, autosaveKey, notify]);
+  }, [initial.slug, workingCopy.elsewhere, takeLive, adoptCopy, loadFromServer, autosaveKey, notify]);
 
   /** "Keep mine": the next save replaces theirs, so the editor now holds their version and saves on top of it. */
   const keepMine = useCallback(async () => {
+    if (workingCopy.elsewhere) {
+      adoptCopy(workingCopy.elsewhere.version);
+      return dispatchSave({ type: "edited" });
+    }
     try {
       const theirs = await adminGet(initial.slug);
       metadataBase.current = theirs.metadata ?? {};
@@ -531,14 +584,12 @@ export function useEditorSession(initial: EditDoc) {
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, adoptVersion, notify, dispatchSave]);
+  }, [initial.slug, workingCopy.elsewhere, adoptCopy, adoptVersion, notify, dispatchSave]);
 
   // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
   // waits for Update, because saving it changes what readers get.
   const autosaves = Boolean(initial.slug) && fields.status === "draft";
-  const signedOut = guard.phase.kind === "ended";
-  const [autosaveDelay, setAutosaveDelay] = useState(AUTOSAVE_DELAY_MS);
   const [altRequired, setAltRequired] = useState(false);
   useEffect(() => {
     void fetchMediaSettings().then(
@@ -561,19 +612,16 @@ export function useEditorSession(initial: EditDoc) {
   useEffect(() => {
     // A save on top of another device's would be refused; the banner's choice comes first.
     // Nor while signed out: the request would only be refused.
-    if (!autosaves || save.kind !== "dirty" || elsewhere || signedOut) return;
-    const timer = window.setTimeout(() => {
-      savingByItself.current = true;
-      void persist();
-    }, autosaveDelay);
+    if (!autosaves || save.kind !== "dirty" || liveElsewhere || signedOut) return;
+    const timer = window.setTimeout(() => void persist(undefined, true), autosaveDelay);
     return () => window.clearTimeout(timer);
-  }, [autosaves, save, persist, autosaveDelay, elsewhere, signedOut]);
+  }, [autosaves, save, persist, autosaveDelay, liveElsewhere, signedOut]);
 
   // A save that never got an answer is sent again, further apart each time, and at once when the connection is back.
   const retries = useRef(0);
   useEffect(() => {
     if (save.kind === "saved") retries.current = 0;
-    if (save.kind !== "failed" || !save.retry || elsewhere || signedOut) return;
+    if (save.kind !== "failed" || !save.retry || liveElsewhere || signedOut) return;
     const retry = () => {
       retries.current += 1;
       void persist();
@@ -586,30 +634,7 @@ export function useEditorSession(initial: EditDoc) {
       window.clearTimeout(timer);
       unsubscribe();
     };
-  }, [save, persist, elsewhere, signedOut]);
-
-  // A live post keeps its edits as a working copy on the server until the owner publishes them.
-  const keepsCopy = Boolean(initial.slug) && fields.status !== "draft";
-  const copyFields = useCallback((): WorkingCopyFields => {
-    const current = fieldsRef.current;
-    return {
-      title: current.title,
-      summary: current.summary,
-      body: markdown(),
-      cover_image: current.coverImage,
-      metadata: metadataNow(),
-    };
-  }, [markdown, metadataNow]);
-  const workingCopy = useWorkingCopy({
-    slug: initial.slug,
-    live: keepsCopy,
-    save,
-    delayMs: autosaveDelay,
-    paused: signedOut,
-    fields: copyFields,
-    reload: takeTheirs,
-    workingCopyAt: initial.working_copy_at,
-  });
+  }, [save, persist, liveElsewhere, signedOut]);
 
   // A save made elsewhere (the assistant's, or another device's) is taken in or merged where that is safe.
   const partsNow = useCallback((): Parts => ({ title: fieldsRef.current.title, summary: fieldsRef.current.summary, body: markdown() }), [markdown]);
@@ -617,10 +642,13 @@ export function useEditorSession(initial: EditDoc) {
     (parts: Parts) => {
       setFields((latest) => ({ ...latest, title: parts.title, summary: parts.summary, body: parts.body }));
       if (layout.view === "markdown") editMarkdown(parts.body);
-      else editor.commands.setContent(readBody(parts.body), { emitUpdate: false });
+      else {
+        editor.view.dispatch(replaceBody(editor.state, readBody(parts.body)));
+        scheduleRender(markdown);
+      }
       dispatchSave({ type: "edited" });
     },
-    [layout.view, editMarkdown, editor, readBody, dispatchSave],
+    [layout.view, editMarkdown, editor, readBody, scheduleRender, markdown, dispatchSave],
   );
   const takeFromServer = useCallback(
     ({ kind, parts, doc, taken, by }: ElsewhereTake) => {
@@ -650,14 +678,14 @@ export function useEditorSession(initial: EditDoc) {
   );
   useResolveElsewhere({
     slug: initial.slug,
-    elsewhere,
+    elsewhere: liveElsewhere,
     suspended: workingCopy.pending !== null,
     synced: syncedParts,
     current: partsNow,
     otherFieldsUnchanged,
     clean: () => !hasUnsavedChanges(saveRef.current),
     take: takeFromServer,
-    markConflict: (by) => elsewhere && flagElsewhere({ ...elsewhere, by }),
+    markConflict: (by) => liveElsewhere && flagElsewhere({ ...liveElsewhere, by }),
   });
 
   // Signed in again from the sheet: the save that was refused goes through now.
@@ -675,29 +703,24 @@ export function useEditorSession(initial: EditDoc) {
 
   // A local copy every few seconds while changed, for the "unsaved changes" restore, and again as the editor is left.
   const keepLocalCopy = useCallback((): boolean => {
-    if (!hasUnsavedChanges(saveRef.current)) return false;
+    if (!isUnsaved()) return false;
     try {
       writeEditorAutosave(autosaveKey, localCopy(fieldsRef.current, markdown(), Date.now()));
     } catch {
       // Storage full or blocked: the server copy is the safety net.
     }
     return true;
-  }, [autosaveKey, markdown]);
+  }, [autosaveKey, markdown, isUnsaved]);
   useEffect(() => {
     const id = window.setInterval(keepLocalCopy, LOCAL_AUTOSAVE_MS);
     return () => window.clearInterval(id);
   }, [keepLocalCopy]);
 
-  const keepWorkingCopy = workingCopy.keep;
   const { leave } = useLeaveGuard({
-    unsaved: () => hasUnsavedChanges(saveRef.current),
+    unsaved: isUnsaved,
     keepCopy: keepLocalCopy,
     autosaves: autosaves || keepsCopy,
-    save: () => {
-      if (keepsCopy) return keepWorkingCopy();
-      savingByItself.current = true;
-      return persist();
-    },
+    save: () => (keepsCopy ? keepWorkingCopy() : persist(undefined, true)),
   });
 
   const restoreLocal = useCallback(
@@ -729,11 +752,11 @@ export function useEditorSession(initial: EditDoc) {
 
   useEffect(() => {
     const onLeave = (event: BeforeUnloadEvent) => {
-      if (hasUnsavedChanges(saveRef.current)) event.preventDefault();
+      if (isUnsaved()) event.preventDefault();
     };
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
-  }, []);
+  }, [isUnsaved]);
 
   // ⌘K's AI answers about the open document (components/search/AskPanel.tsx).
   useEffect(() => {
@@ -755,17 +778,24 @@ export function useEditorSession(initial: EditDoc) {
   }, [initial.slug, router, notify]);
 
   const unpublish = useCallback(async () => {
-    if (!fields.slug) return;
+    const slug = savedSlug.current;
+    if (!slug) return;
     try {
-      await adminChangeLifecycle(fields.slug, "draft");
-      // The change is a save of its own: hold its version, or the next save would look like it came from elsewhere.
-      adoptVersion((await adminDocVersion(fields.slug)).version);
+      await queue.run(async () => {
+        await adminChangeLifecycle(slug, "draft");
+        // The change is a save of its own: hold its version, or the next save would look like it came from elsewhere. One that
+        // did come from elsewhere still waits for the owner's choice.
+        if (!liveElsewhere) adoptVersion((await adminDocVersion(slug)).version);
+        return true;
+      });
       setFields((current) => ({ ...current, status: "draft", scheduleAt: "" }));
+      // A draft has no pending changes beside it: the next autosave writes them into the draft itself.
+      if (workingCopy.pending) dispatchSave({ type: "edited" });
       notify({ icon: "↓", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
     }
-  }, [fields.slug, notify, adoptVersion]);
+  }, [queue, liveElsewhere, workingCopy.pending, notify, adoptVersion, dispatchSave]);
 
   /** A draft page for a wikilink that has none yet: in this document's wiki book when it has one. */
   const createStub = useCallback(
@@ -1061,7 +1091,10 @@ export function useEditorSession(initial: EditDoc) {
     sendChat,
     dispatchSave,
     guard,
-    elsewhere,
+    /** Another device's save this editor has not taken in: of the pending changes, or of the post. */
+    elsewhere: workingCopy.elsewhere ?? liveElsewhere,
+    unsaved,
+    takeLive,
     takeTheirs,
     keepMine,
     workingCopy,

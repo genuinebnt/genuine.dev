@@ -3,12 +3,13 @@
 import { use, useEffect, useState } from "react";
 import { EditorSkeleton } from "../../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../../components/editor/EditorWorkspace";
-import { adminOpenDoc } from "../../../../lib/admin/client";
+import { adminOpenDoc, ApiRequestError } from "../../../../lib/admin/client";
 import type { EditDoc } from "../../../../lib/admin/types";
 
 export default function EditDocumentPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const [doc, setDoc] = useState<EditDoc | null | "error">(null);
+  const [doc, setDoc] = useState<EditDoc | null | "missing" | "unread">(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Switching documents (a tab, the Explorer) can start a fetch before the last one lands;
@@ -17,17 +18,28 @@ export default function EditDocumentPage({ params }: { params: Promise<{ slug: s
     setDoc(null);
     adminOpenDoc(slug)
       .then((loaded) => !cancelled && setDoc(loaded))
-      .catch(() => !cancelled && setDoc("error"));
+      .catch((error: unknown) => !cancelled && setDoc(error instanceof ApiRequestError && error.status === 404 ? "missing" : "unread"));
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, attempt]);
 
-  if (doc === "error") {
+  if (doc === "unread") {
+    return (
+      <div className="ed-ws ed-state" role="alert">
+        <b>Couldn’t open “{slug}”</b>
+        <span className="cap">The server didn’t answer, or your session ended. Nothing was changed.</span>
+        <button type="button" className="k-btn sm" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (doc === "missing") {
     return (
       <div className="ed-ws ed-state">
         <b>No document called “{slug}”</b>
-        <span className="cap">It may have been renamed or deleted, or your session ended.</span>
+        <span className="cap">It may have been renamed or deleted.</span>
       </div>
     );
   }
