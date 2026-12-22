@@ -156,3 +156,13 @@ export function traceDirective(hash: string, question: string): string {
   const caption = question.replace(/\s+/g, " ").replace(/"/g, "'").trim().slice(0, 80);
   return caption ? `:::trace ${hash} "${caption}"\n:::` : `:::trace ${hash}\n:::`;
 }
+
+/** One exported copy, as the editor's "Recorded run" picker lists it. */
+export type ExportedRun = { hash: string; asked: string | null; steps: number; created_at: string };
+
+/** The newest exported copies, newest first. */
+export async function listExportedRuns(): Promise<ExportedRun[]> {
+  const res = await fetch(`${API}/api/admin/agent/snapshots`, { headers: headers(), cache: "no-store" });
+  if (!res.ok) throw await refusal(res);
+  return (await res.json()) as ExportedRun[];
+}

@@ -42,8 +42,10 @@ pub fn ai_actions(spec: &DirectiveSpec) -> Vec<AiAction> {
         return Vec::new();
     }
     let mut actions = Vec::new();
-    // A block whose body is source (a diagram, an equation) has no prose to improve.
-    if !matches!(spec.fallback, Fallback::Fence(_) | Fallback::Drop) {
+    // A block whose body is source (a diagram, an equation) has no prose to improve, and neither has one with no body at all
+    // (its example is the opening and closing lines only, like a recorded run).
+    let has_body = spec.example.lines().count() > 2;
+    if has_body && !matches!(spec.fallback, Fallback::Fence(_) | Fallback::Drop) {
         actions.push(AiAction::ImproveInside);
     }
     actions.extend(spec.children.iter().map(|part| AiAction::AddPart(part)));
