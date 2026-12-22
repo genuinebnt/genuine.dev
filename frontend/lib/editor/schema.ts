@@ -9,7 +9,7 @@
  * isn't (the benchmarks, the tests).
  */
 
-import { Mark, Node, mergeAttributes, type Extensions } from "@tiptap/core";
+import { Extension, Mark, Node, mergeAttributes, type Extensions } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { common, createLowlight } from "lowlight";
@@ -51,6 +51,14 @@ export const EditorLink = Link.extend({
     return { ...this.parent?.(), title: { default: null } };
   },
 }).configure({ openOnClick: false, autolink: false });
+
+/** What a section is for (`lib/editor/purposes.ts`), on its heading so that it moves with it. Not written to Markdown or the clipboard. */
+export const SectionPurpose = Extension.create({
+  name: "sectionPurpose",
+  addGlobalAttributes() {
+    return [{ types: ["heading"], attributes: { purpose: { default: null, rendered: false, keepOnSplit: false } } }];
+  },
+});
 
 /** A fenced code block and its info string, field by field, highlighted with lowlight as you type
  *  (the site highlights with syntect when it renders; see `renderWasm.ts` for why not here). */
@@ -203,6 +211,7 @@ export function schemaExtensions(): Extensions {
       undoRedo: false,
       trailingNode: false,
     }),
+    SectionPurpose,
     EditorBulletList,
     EditorOrderedList,
     TaskList,

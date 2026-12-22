@@ -19,7 +19,7 @@ export type Fact = { id: string; class: string; text: string; source: string; qu
 /** One interview turn. `later` marks a question to come back to; a skipped or later turn has no answer. */
 export type Turn = { question: string; answer: string | null; later: boolean };
 
-export type SectionPlan = { title: string; factIds: string[] };
+export type SectionPlan = { title: string; factIds: string[]; /** What the section is for, kept on its heading once it is accepted. A plan stored before there were any has none. */ purpose?: string };
 export type Shape = { name: string; sections: SectionPlan[]; leavesOut: string };
 
 /** A drafted section waiting for Accept, with what the checks found. */
@@ -117,7 +117,7 @@ export function mixChoices(shapes: Shape[]): SectionPlan[] {
   const byTitle = new Map<string, SectionPlan>();
   for (const section of shapes.flatMap((shape) => shape.sections)) {
     const seen = byTitle.get(section.title);
-    byTitle.set(section.title, { title: section.title, factIds: [...new Set([...(seen?.factIds ?? []), ...section.factIds])] });
+    byTitle.set(section.title, { title: section.title, purpose: seen?.purpose || section.purpose, factIds: [...new Set([...(seen?.factIds ?? []), ...section.factIds])] });
   }
   return [...byTitle.values()];
 }

@@ -75,7 +75,8 @@ export function useCuttings(session: EditorSession): CuttingsState {
 
   useEffect(() => {
     const onTransaction = ({ transaction }: { transaction: Transaction }) => {
-      if (!transaction.docChanged) return;
+      // Behind the Markdown view the document is not what the author sees; that view's text is watched instead.
+      if (!transaction.docChanged || markdownRef.current !== null) return;
       if (isAcceptance(transaction)) keeper.rebase(editor.state.doc);
       else if (isNotACut(transaction)) {
         window.clearTimeout(timer.current);

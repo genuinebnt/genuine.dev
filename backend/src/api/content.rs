@@ -24,6 +24,7 @@ use crate::app::ports::{
     ReactionRepository, RevisionRepository,
 };
 use crate::domain::is_plausible_email;
+use crate::domain::metadata_registry::for_readers;
 use crate::domain::{
     Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
 };
@@ -190,7 +191,7 @@ fn item(d: Document) -> PostItem {
         series: d.series.map(SeriesPlacementOut::from),
         updated: d.updated_at.date().to_string(),
         changed: None,
-        metadata: d.metadata,
+        metadata: for_readers(d.metadata),
     }
 }
 
@@ -215,7 +216,7 @@ impl From<DocumentDetail> for PostDetail {
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
             series: doc.series.map(SeriesPlacementOut::from),
-            metadata: doc.metadata,
+            metadata: for_readers(doc.metadata),
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),
             related: d.related.into_iter().map(RelatedItem::from).collect(),
@@ -342,7 +343,7 @@ impl From<Book<'_>> for WikiBookItem {
             summary: root.and_then(|r| r.summary.clone()),
             metadata: root.map_or_else(
                 || JsonValue::Object(Default::default()),
-                |r| r.metadata.clone(),
+                |r| for_readers(r.metadata.clone()),
             ),
             updated: book
                 .pages
