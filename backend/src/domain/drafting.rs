@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub const MAX_IDEA_CHARS: usize = 500;
+const MAX_AUDIENCES: usize = 3;
 pub const MAX_NOTES_CHARS: usize = 40_000;
 /// A change asked for while the job runs, or to the plan before it does.
 pub const MAX_GUIDANCE_CHARS: usize = 1_000;
@@ -58,6 +59,9 @@ pub struct Brief {
     pub make: Option<Make>,
     #[serde(default)]
     pub audience: String,
+    /// Readers the assistant guessed, offered as choices while the job is still asking.
+    #[serde(default)]
+    pub audiences: Vec<String>,
     #[serde(default)]
     pub depth: Depth,
     /// The owner's own material: the only source for what happened to them.
@@ -79,6 +83,7 @@ impl Brief {
     pub fn checked(mut self) -> Result<Self, BriefError> {
         self.idea = self.idea.trim().to_owned();
         self.audience = clipped(&self.audience, MAX_LINE_CHARS);
+        self.audiences = lines(&self.audiences, MAX_AUDIENCES);
         self.notes = self.notes.trim().to_owned();
         if self.idea.is_empty() {
             return Err(BriefError::NoIdea);
@@ -131,6 +136,17 @@ pub struct PlanSection {
 }
 
 impl Plan {
+    /// What a job holds before it has a plan.
+    pub fn none(make: Make) -> Self {
+        Self {
+            title: String::new(),
+            make,
+            topic: String::new(),
+            parts: Vec::new(),
+            terms: Vec::new(),
+        }
+    }
+
     pub fn section_count(&self) -> usize {
         self.parts.iter().map(|part| part.sections.len()).sum()
     }
@@ -215,6 +231,8 @@ fn lines(items: &[String], limit: usize) -> Vec<String> {
 #[serde(rename_all = "lowercase")]
 #[sqlx(type_name = "text", rename_all = "lowercase")]
 pub enum JobState {
+    /// Waiting for the owner's choices; there is no plan yet.
+    Asking,
     /// Waiting for the owner's yes.
     Planned,
     Writing,
@@ -225,6 +243,8 @@ pub enum JobState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JobEvent {
+    /// The owner answered and a plan came back.
+    Plan,
     Start,
     Pause,
     Resume,
@@ -240,9 +260,10 @@ impl JobState {
         use JobEvent as E;
         use JobState as S;
         match (self, event) {
+            (S::Asking, E::Plan) => Some(S::Planned),
             (S::Planned, E::Start) | (S::Paused | S::Stopped, E::Resume) => Some(S::Writing),
             (S::Writing, E::Pause) => Some(S::Paused),
-            (S::Planned | S::Writing | S::Paused, E::Stop) => Some(S::Stopped),
+            (S::Asking | S::Planned | S::Writing | S::Paused, E::Stop) => Some(S::Stopped),
             (S::Writing, E::Finish) => Some(S::Done),
             (S::Done | S::Paused | S::Stopped, E::Retry) => Some(S::Writing),
             _ => None,
@@ -332,5 +353,7 @@ mod tests {
         assert_eq!(JobState::Done.on(Stop), None);
         assert_eq!(JobState::Done.on(Retry), Some(JobState::Writing));
         assert_eq!(JobState::Planned.on(Retry), None);
+        assert_eq!(JobState::Asking.on(Plan), Some(JobState::Planned));
+        assert_eq!(JobState::Asking.on(Start), None);
     }
 }
