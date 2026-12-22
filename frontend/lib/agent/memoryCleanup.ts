@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { MemoryItem } from "./memory";
 
@@ -13,8 +12,7 @@ export type MemoryReview = { duplicates: DuplicateGroup[]; unused: MemoryItem[] 
 export const UNUSED_DAYS = 90;
 
 export async function reviewMemories(signal?: AbortSignal): Promise<MemoryReview> {
-  const res = await fetch(`${API}/api/admin/agent/memories/review`, {
-    headers: { authorization: `Bearer ${getToken() ?? ""}` },
+  const res = await ownerFetch("/api/admin/agent/memories/review", {
     cache: "no-store",
     signal,
   });
@@ -37,8 +35,7 @@ export function suggestionCount(review: MemoryReview): number {
 export type ScopeCount = { scope: "global" | "series" | "document"; reference: string | null; count: number };
 
 export async function memoryScopes(signal?: AbortSignal): Promise<ScopeCount[]> {
-  const res = await fetch(`${API}/api/admin/agent/memories/scopes`, {
-    headers: { authorization: `Bearer ${getToken() ?? ""}` },
+  const res = await ownerFetch("/api/admin/agent/memories/scopes", {
     cache: "no-store",
     signal,
   });
@@ -48,9 +45,9 @@ export async function memoryScopes(signal?: AbortSignal): Promise<ScopeCount[]> 
 
 /** Moves a scope's notes (or all of them, with `scope` "all") to the Trash; the server drops their vectors at once. */
 export async function forgetMemories(scope: ScopeCount["scope"] | "all", reference: string | null): Promise<number> {
-  const res = await fetch(`${API}/api/admin/agent/memories/forget`, {
+  const res = await ownerFetch("/api/admin/agent/memories/forget", {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify({ scope, reference }),
   });
   if (!res.ok) throw new AgentRefused(res.status, "That didn’t clear. Try again in a moment.");
@@ -82,9 +79,8 @@ export type Conflicts = { contradictions: Contradiction[]; superseded: Supersede
 export type ConflictsAnswer = { available: false } | { available: true; found: Conflicts };
 
 async function post<T>(path: string, failure: string): Promise<T> {
-  const res = await fetch(`${API}/api/admin/agent/memories/${path}`, {
+  const res = await ownerFetch(`/api/admin/agent/memories/${path}`, {
     method: "POST",
-    headers: { authorization: `Bearer ${getToken() ?? ""}` },
   });
   if (!res.ok) throw new AgentRefused(res.status, res.status === 429 ? "That was asked a moment ago. Try again in a minute." : failure);
   return (await res.json()) as T;
@@ -138,7 +134,7 @@ export function conflictSentence(answer: ConflictsAnswer): string {
 
 /** Hands the browser every note as a file (`GET /api/admin/agent/memories/export`); the route needs the sign-in header, so a plain link cannot fetch it. */
 export async function downloadMemories(format: "md" | "json"): Promise<void> {
-  const res = await fetch(`${API}/api/admin/agent/memories/export?format=${format}`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store" });
+  const res = await ownerFetch(`/api/admin/agent/memories/export?format=${format}`, { cache: "no-store" });
   if (!res.ok) throw new AgentRefused(res.status, "The notes couldn’t be exported. Try again in a moment.");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await res.blob());

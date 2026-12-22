@@ -16,7 +16,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::api::auth::{AuthUser, TokenResp, confirm_passphrase, open_session};
+use crate::api::auth::{AuthUser, SignedIn, confirm_passphrase, open_session};
 use crate::domain::LoginGate;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::newsletter;
@@ -179,7 +179,7 @@ pub async fn sign_in(
     State(challenges): State<Arc<Challenges>>,
     headers: HeaderMap,
     Json(body): Json<SignIn>,
-) -> Result<Json<TokenResp>, ApiError> {
+) -> Result<SignedIn, ApiError> {
     let client = client_ip(&headers);
     if let LoginGate::Locked { retry_after } = guard.gate(&client) {
         return Err(ApiError::LoginLocked { retry_after });
@@ -208,6 +208,5 @@ pub async fn sign_in(
     })?;
     passkeys.record_use(stored.id, new_count).await?;
     guard.succeed(&client);
-    let token = open_session(&pool, &headers, stored.user_id, Method::Passkey).await?;
-    Ok(Json(TokenResp { token }))
+    open_session(&pool, &headers, stored.user_id, Method::Passkey).await
 }

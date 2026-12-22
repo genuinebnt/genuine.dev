@@ -1,6 +1,5 @@
-import { API } from "./apiBase";
 import { authed } from "./admin/client";
-import { setToken } from "./auth/session";
+import { ownerFetch, rememberSession } from "./auth/session";
 
 /** One passkey as Settings lists it; the key itself never leaves the server. */
 export type Passkey = { id: string; name: string; created_at: string; last_used_at: string | null };
@@ -92,7 +91,7 @@ export async function addPasskey(passphrase: string): Promise<Passkey> {
 export async function signInWithPasskey(): Promise<PasskeyResult> {
   let options: { challenge: string; rpId: string; userVerification: UserVerificationRequirement; timeout: number };
   try {
-    const res = await fetch(`${API}/api/auth/passkey/options`, { method: "POST" });
+    const res = await ownerFetch("/api/auth/passkey/options", { method: "POST" });
     if (!res.ok) return { kind: "unreachable" };
     options = await res.json();
   } catch {
@@ -110,7 +109,7 @@ export async function signInWithPasskey(): Promise<PasskeyResult> {
   const response = got.response as AuthenticatorAssertionResponse;
   let res: Response;
   try {
-    res = await fetch(`${API}/api/auth/passkey`, {
+    res = await ownerFetch("/api/auth/passkey", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -123,11 +122,8 @@ export async function signInWithPasskey(): Promise<PasskeyResult> {
   } catch {
     return { kind: "unreachable" };
   }
-  const body = (await res.json().catch(() => ({}))) as { token?: string; retry_after_secs?: number };
-  if (res.ok && body.token) {
-    setToken(body.token);
-    return { kind: "signed-in" };
-  }
+  const body = (await res.json().catch(() => ({}))) as { ends_at?: number; retry_after_secs?: number };
+  if (res.ok && rememberSession(body)) return { kind: "signed-in" };
   if (res.status === 429) return { kind: "locked", retryAfterSecs: body.retry_after_secs ?? 900 };
   return { kind: "unknown" };
 }

@@ -1,19 +1,28 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { login } from "./session";
+import { login, sessionEnds } from "./session";
 
 function respond(status: number, body: unknown) {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status })));
 }
 
 describe("login", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
 
-  it("stores the token when the passphrase is right", async () => {
-    const stored = new Map<string, string>();
-    vi.stubGlobal("localStorage", { setItem: (k: string, v: string) => stored.set(k, v) });
-    respond(200, { token: "jwt" });
+  it("keeps only when the sign-in ends, and lets the browser keep the cookie", async () => {
+    respond(200, { ends_at: 1_800_000_000 });
     expect(await login("right")).toEqual({ kind: "signed-in" });
-    expect([...stored.values()]).toEqual(["jwt"]);
+    expect(sessionEnds()).toBe(1_800_000_000_000);
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]).toMatchObject({ credentials: "include" });
+  });
+
+  it("does not count an answer without an end as a sign-in", async () => {
+    respond(200, { token: "jwt" });
+    expect(await login("right")).toEqual({ kind: "unreachable" });
+    expect(sessionEnds()).toBeNull();
   });
 
   it("reports the attempts the server says are left", async () => {

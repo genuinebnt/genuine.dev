@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 
 /** One class of run: how many are going of how many may. */
@@ -25,7 +24,7 @@ export type Capacity = {
 };
 
 export async function getCapacity(signal?: AbortSignal): Promise<Capacity> {
-  const res = await fetch(`${API}/api/admin/agent/capacity`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store", signal });
+  const res = await ownerFetch("/api/admin/agent/capacity", { cache: "no-store", signal });
   if (!res.ok) throw new AgentRefused(res.status, "The assistant's capacity couldn't be loaded.");
   return (await res.json()) as Capacity;
 }

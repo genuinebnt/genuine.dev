@@ -25,7 +25,7 @@ import {
   type HealthSettings,
 } from "../../../lib/admin/siteHealth";
 import { openAssistant } from "../../../lib/agent/dock";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import AskAiButton from "../../ai/AskAiButton";
 import EmptyState from "../../ui/EmptyState";
@@ -70,7 +70,7 @@ export default function SiteHealthBoard() {
   }, []);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

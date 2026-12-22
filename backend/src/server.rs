@@ -318,7 +318,8 @@ fn record_response<B>(
 /// `/api` same-origin anyway, so cross-origin browser access is not a use case.
 fn cors_layer() -> CorsLayer {
     if cfg!(debug_assertions) {
-        return CorsLayer::permissive();
+        // Not `permissive()`: that one leaves cookies out, and the owner's sign-in is one.
+        return CorsLayer::very_permissive();
     }
     match crate::config::site_url().parse::<HeaderValue>() {
         Ok(origin) => CorsLayer::new()

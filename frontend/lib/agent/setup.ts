@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 
 /** `GET /api/admin/agent/setup` (backend `infra/agent/first_run.rs`): the facts behind the first steps. */
@@ -17,7 +16,7 @@ export type Setup = {
 };
 
 export async function loadSetup(signal?: AbortSignal): Promise<Setup> {
-  const res = await fetch(`${API}/api/admin/agent/setup`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store", signal });
+  const res = await ownerFetch("/api/admin/agent/setup", { cache: "no-store", signal });
   if (!res.ok) throw new AgentRefused(res.status, "The setup steps couldn’t be loaded.");
   return (await res.json()) as Setup;
 }

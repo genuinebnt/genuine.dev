@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminList } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import { useLoadError } from "../../../hooks/useLoadError";
 import LoadError from "../LoadError";
 import FindReplacePanel from "./FindReplacePanel";
@@ -47,7 +47,7 @@ export default function AuthorTools() {
   }, [failed, loaded]);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

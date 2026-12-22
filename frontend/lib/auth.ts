@@ -19,5 +19,5 @@ export {
   uploadImage,
 } from "./admin/client";
 
-export { clearToken, getToken, login, logout, renewToken, setToken } from "./auth/session";
+export { hasSession, login } from "./auth/session";
 export type { LoginResult } from "./auth/session";

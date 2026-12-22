@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { JournalEntry } from "./journal";
 import { ago } from "./time";
@@ -14,7 +13,7 @@ export type Edited = {
 };
 
 export async function getEdited(signal?: AbortSignal): Promise<Edited[]> {
-  const res = await fetch(`${API}/api/admin/agent/edited`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store", signal });
+  const res = await ownerFetch("/api/admin/agent/edited", { cache: "no-store", signal });
   if (!res.ok) throw new AgentRefused(res.status, "What the assistant changed couldn't be loaded.");
   return (await res.json()) as Edited[];
 }

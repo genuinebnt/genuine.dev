@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { took } from "./steps";
 
 /** What an agent's longer runs usually take and cost, read from its own history (docs/AGENT-PLAN.md §53). */
@@ -8,7 +7,7 @@ export type Estimate = { runs: number; p50_ms: number; p90_ms: number; cost_p50_
 /** The estimate for `agent` (the owner's assistant when left out), or null while there is too little history to say. */
 export async function loadEstimate(agent?: string): Promise<Estimate | null> {
   const query = agent ? `?agent=${encodeURIComponent(agent)}` : "";
-  const res = await fetch(`${API}/api/admin/agent/estimate${query}`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store" });
+  const res = await ownerFetch(`/api/admin/agent/estimate${query}`, { cache: "no-store" });
   if (!res.ok) return null;
   return (await res.json()) as Estimate | null;
 }

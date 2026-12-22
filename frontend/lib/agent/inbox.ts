@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import { describeCall, type CallDescription } from "./memory";
 
@@ -21,8 +20,7 @@ export type Waiting = {
 };
 
 export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {
-  const res = await fetch(`${API}/api/admin/agent/inbox`, {
-    headers: { authorization: `Bearer ${getToken() ?? ""}` },
+  const res = await ownerFetch("/api/admin/agent/inbox", {
     cache: "no-store",
     signal,
   });
@@ -44,9 +42,9 @@ export function sourceWords(source: string, tool = ""): string {
 
 /** The owner's answer to a stored proposal: accepting makes the change (or stages it for a live post), rejecting drops it. */
 export async function answerProposal(id: string, approve: boolean): Promise<void> {
-  const res = await fetch(`${API}/api/admin/agent/proposals/${encodeURIComponent(id)}/${approve ? "accept" : "reject"}`, {
+  const res = await ownerFetch(`/api/admin/agent/proposals/${encodeURIComponent(id)}/${approve ? "accept" : "reject"}`, {
     method: "POST",
-    headers: { authorization: `Bearer ${getToken() ?? ""}`, "content-type": "application/json" },
+    headers: { "content-type": "application/json" },
     cache: "no-store",
   });
   if (!res.ok) {
