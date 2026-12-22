@@ -822,7 +822,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         scope: Scope::Content,
         summary: "Tabs, each holding concept cards.",
         when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets.",
-        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
+        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <word> \"Name\"` cards. The word dist, micro, rust or perf only colours the name; any other single word is shown as a tag, so use one only when it tells the reader something (default, writers). Concept body is plain text.",
         children: &["tab", "concept"],
         since: 1,
         fallback: Fallback::Headings,

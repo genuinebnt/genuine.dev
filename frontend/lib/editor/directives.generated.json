@@ -714,7 +714,7 @@
       "name": "tabs",
       "since": 1,
       "summary": "Tabs, each holding concept cards.",
-      "syntax": "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
+      "syntax": "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <word> \"Name\"` cards. The word dist, micro, rust or perf only colours the name; any other single word is shown as a tag, so use one only when it tells the reader something (default, writers). Concept body is plain text.",
       "whenToUse": "Alternatives of the same thing (per language, per approach) or a concept split into facets."
     },
     {

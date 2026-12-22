@@ -39,7 +39,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 35;
+pub const RENDERER_VERSION: i64 = 36;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -1025,14 +1025,28 @@ pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> S
     )
 }
 
+/// Words before a concept's name that only pick its colour. Any other word is a tag the reader sees.
+const CONCEPT_COLOURS: [&str; 4] = ["dist", "micro", "rust", "perf"];
+
 fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    // `domain "Card name"`
+    // `colour "Card name"` or `tag "Card name"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
-    let domain = escape_html(args.word(0).unwrap_or_default());
+    let word = args.word(0).unwrap_or_default();
+    let (colour, tag) = if CONCEPT_COLOURS.contains(&word) {
+        (format!(" {word}"), String::new())
+    } else if word.is_empty() {
+        (String::new(), String::new())
+    } else {
+        let tag = escape_html(word);
+        (
+            String::new(),
+            format!(r#"<span class="concept-domain">{tag}</span>"#),
+        )
+    };
     let card_name = inline_label(args.quoted(1).unwrap_or(&block.arg));
     let words = inline_label(&block.body);
     format!(
-        r#"<div class="concept-card"><span class="concept-domain {domain}">{domain}</span><div class="concept-name">{card_name}</div><div class="concept-desc">{words}</div></div>"#
+        r#"<div class="concept-card{colour}">{tag}<div class="concept-name">{card_name}</div><div class="concept-desc">{words}</div></div>"#
     )
 }
 
@@ -2917,6 +2931,26 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains(r#"<span class="npi-pct">60%</span>"#));
         assert!(out.html.contains(r#"style="background:var(--vio)""#));
         assert!(out.html.contains("done, <code>ch. 4</code>"));
+    }
+
+    #[test]
+    fn a_concept_shows_its_word_as_a_tag_unless_the_word_is_a_colour() {
+        let card = |head: &str| {
+            let md = format!(":::tabs\n:::tab \"One\"\n:::concept {head}\nWords.\n:::\n:::\n:::");
+            MarkdownRenderer::new().render(&md, &NoLinkTargets).html
+        };
+        let coloured = card("dist \"Redo only\"");
+        assert!(
+            coloured.contains(r#"class="concept-card dist""#),
+            "{coloured}"
+        );
+        assert!(!coloured.contains("concept-domain"), "{coloured}");
+        let tagged = card("writers \"Collisions wait\"");
+        assert!(
+            tagged.contains(r#"<span class="concept-domain">writers</span>"#),
+            "{tagged}"
+        );
+        assert!(!card("\"No word\"").contains("concept-domain"));
     }
 
     #[test]

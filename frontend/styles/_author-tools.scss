@@ -130,6 +130,7 @@
 .sh-set { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .k-refused + .sh-set { margin-block-start: 12px; }
 .sh-set-pick { width: 160px; }
+.sh-page > .k-refused { margin-block-end: 14px; }
 .sh-rows { display: grid; gap: 4px; margin-block: 14px; }
 .sh-row-wrap { display: grid; gap: 4px; min-width: 0; }
 .sh-row {
