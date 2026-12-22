@@ -28,8 +28,7 @@
 .nav-line {
   position: fixed; inset-block-start: 0; inset-inline: 0; height: 2px; z-index: 200; pointer-events: none;
   background: var(--acc); transform-origin: left;
-  // motion: the line creeps for as long as a slow page plausibly takes, and never arrives on its own
-  &.loading { animation: nav-creep 12s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+  &.loading { animation: nav-creep 12s cubic-bezier(0.1, 0.7, 0.2, 1) both; } // motion: creeps as long as a slow page plausibly takes, never arrives on its own
   &.done { animation: nav-done var(--dur-slow) var(--ease) both; }
 }
 @keyframes nav-creep { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
