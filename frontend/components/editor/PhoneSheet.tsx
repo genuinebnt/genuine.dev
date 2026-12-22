@@ -9,6 +9,7 @@ import { outlineOf } from "../../lib/editor/outline";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiSlot } from "./AiSlot";
 import { openFold } from "./Fold";
+import { onTabListKey } from "../../lib/tabKeys";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { DocumentTab } from "./DocumentTab";
 import { History, type RevisionsState } from "./HistoryPanel";
@@ -75,31 +76,49 @@ export function PhoneSheet({
   aiHost: HTMLElement;
 }) {
   const drag = useRef<number | null>(null);
-  const grab = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const grab = (event: ReactPointerEvent<HTMLButtonElement>) => {
     drag.current = event.clientY;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const release = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const release = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current === null) return;
     const moved = event.clientY - drag.current;
     drag.current = null;
     if (moved <= -DRAG_STEP_PX) onChange({ ...sheet, size: "full" });
-    else if (moved >= DRAG_STEP_PX) onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
-    else if (Math.abs(moved) < 6) onChange({ ...sheet, size: sheet.size === "half" ? "full" : "half" });
+    else if (moved >= DRAG_STEP_PX) stepDown();
+    else if (Math.abs(moved) < 6) toggleSize();
   };
+  const toggleSize = () => onChange({ ...sheet, size: sheet.size === "half" ? "full" : "half" });
+  const stepDown = () => onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
 
   return (
     <div className={`ed-msh ${sheet.size}`} data-tile="editor-phone-sheet" role="dialog" aria-label="Assistant, checks and details">
-      <div className="grab" role="separator" aria-label="Drag to resize or close" onPointerDown={grab} onPointerUp={release} onPointerCancel={() => (drag.current = null)} />
-      <div className="mtabs" role="tablist">
+      <button
+        type="button"
+        className="grab"
+        aria-label={sheet.size === "full" ? "Shrink the sheet" : "Enlarge the sheet"}
+        onPointerDown={grab}
+        onPointerUp={release}
+        onPointerCancel={() => (drag.current = null)}
+        // A press from a keyboard or a screen reader has no pointer travel to read; a finger is handled above.
+        onClick={(event) => event.detail === 0 && toggleSize()}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          if (event.key === "ArrowUp") onChange({ ...sheet, size: "full" });
+          else stepDown();
+        }}
+      />
+      <div className="mtabs" role="tablist" aria-label="Sheet" onKeyDown={onTabListKey}>
         {TABS.map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
+          <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} tabIndex={sheet.tab === tab.id ? 0 : -1} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
             {tab.label}
             {tab.id === "checks" && session.checks.length > 0 ? ` ${session.checks.length}` : ""}
           </button>
         ))}
       </div>
-      <div className="body">
+      {/* A new element per page of the sheet, so one opens at its top and not where the last was scrolled to. */}
+      <div className="body" key={`${sheet.tab}:${sheet.view ?? ""}`}>
         {sheet.tab === "ai" && (
           <div className="pad">
              <AiSlot host={aiHost} />
