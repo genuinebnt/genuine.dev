@@ -98,7 +98,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 35] = [
+const BUILT_IN: [&str; 34] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -113,7 +113,6 @@ const BUILT_IN: [&str; 35] = [
     include_str!("domains/settings/domain.json"),
     include_str!("domains/grammar/domain.json"),
     include_str!("domains/guestbook/domain.json"),
-    include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
     include_str!("domains/library/domain.json"),
     include_str!("domains/calendar/domain.json"),
@@ -1493,7 +1492,6 @@ stop = ["budget", "owner_cancel"]
                 "calendar.set_due",
                 "code.rust_bench",
                 "code.rust_check",
-                "comments.delete",
                 "docs.add_change_note",
                 "docs.animate_diagram",
                 "docs.append_text",
@@ -1612,7 +1610,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 104);
+        assert_eq!(registered(&admin).len(), 103);
         assert_eq!(
             registered(&guest),
             [
@@ -1679,7 +1677,6 @@ stop = ["budget", "owner_cancel"]
             publish_class,
             [
                 "backup.run",
-                "comments.delete",
                 "docs.delete",
                 "docs.remove_change_note",
                 "docs.set_status",

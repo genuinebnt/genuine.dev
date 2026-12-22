@@ -72,7 +72,7 @@ export default function TrashBoard() {
       ]),
     [failed, loaded],
   );
-  useSiteChanges(["documents", "series", "media", "comments"], load);
+  useSiteChanges(["documents", "series", "media"], load);
   useEffect(() => {
     if (!getToken()) {
       router.push("/admin/login");

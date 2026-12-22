@@ -282,7 +282,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 |---|---|---|
 | Newsletter subscribe API | ✅ | |
 | Double opt-in + send on publish | ✅ | Real SMTP `Mailer`; a dedicated provider HTTP API (Resend/SES) is still ⬜ but SMTP already works against those providers' SMTP endpoints |
-| Comments | ✅ | Public UI (`PostComments.tsx`) + admin moderation queue (`/admin/comments`) |
+| Comments | ✅ | GitHub Discussions, read and written on the post page (`docs/COMMENTS.md`); moderation on GitHub |
 | **GitHub-backed comments** | ⬜ | Planned: replaces self-hosted comments with a GitHub Discussion per post — see [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) §2g (supersedes the earlier "giscus not needed" call) |
 | Reactions (clap/emoji) | ✅ | `reactions` table, deduped per client-generated reactor id |
 | Webmentions (IndieWeb) | ⬜ | Receive + display under posts |

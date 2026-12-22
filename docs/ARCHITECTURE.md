@@ -174,7 +174,7 @@ erDiagram
     content_ideas |o--o| documents : "became this draft (ADR-096)"
     documents |o--o| github_post_discussions : "no longer read or written (ADR 2026-12-22-comments-in-github-discussions)"
     documents ||--o{ comment_threads : "its GitHub Discussion, per comments repository (ADR 2026-12-22-comments-in-github-discussions)"
-    documents ||--o{ comments : "receives"
+    documents ||--o{ comments : "kept from before GitHub comments"
     documents ||--o{ document_revisions : "versioned"
     documents ||--o{ document_cuttings : "what was cut, owner only"
     documents ||--o{ document_changes : "what changed"
@@ -515,6 +515,10 @@ erDiagram
         text url
         timestamptz created_at
     }
+    comment_tally {
+        bigint id PK
+        timestamptz posted_at "one row per comment, for counts"
+    }
     comments {
         uuid id PK
         uuid document_id FK
@@ -674,9 +678,9 @@ erDiagram
 ```
 
 `users` is the single-owner admin (Phase 2.5). `subscribers` powers the MVP
-newsletter (double opt-in + email-on-publish, Phase 2.7). `comments` are
-unauthenticated, one reply level deep and optionally held for approval (ADR-194), and cascade-deleted with their document
-(Phase 4, migration `0004`). `document_revisions` snapshot the document on every
+newsletter (double opt-in + email-on-publish, Phase 2.7). Comments on posts are GitHub
+Discussions (ADR 2026-12-22-comments-in-github-discussions). The `comments` table only keeps what readers wrote before
+that, cascade-deleted with its document; nothing shows it (ADR 2026-12-22-remove-native-comments). `document_revisions` snapshot the document on every
 admin save (deduped, newest-50 retained) for the editor's version history
 (Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
 JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session

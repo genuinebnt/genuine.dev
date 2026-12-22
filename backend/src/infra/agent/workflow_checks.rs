@@ -154,7 +154,7 @@ async fn recent_drafts(pool: &PgPool, limit: i64) -> Result<CheckResult, AppErro
 
 async fn new_comments(pool: &PgPool, days: i64) -> Result<CheckResult, AppError> {
     let count: i64 = sqlx::query_scalar(
-        "select count(*) from comments where created_at > now() - make_interval(days => $1::int)",
+        "select count(*) from comment_tally where posted_at > now() - make_interval(days => $1::int)",
     )
     .bind(i32::try_from(days).unwrap_or(7))
     .fetch_one(pool)

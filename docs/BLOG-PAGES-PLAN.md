@@ -271,10 +271,8 @@ Mechanics (native option):
 - **Moderation moves to GitHub** (hide / lock / delete there). `/admin/comments`,
   `PostComments.tsx`'s composer, the honeypot and the comment rate limiter are
   removed.
-- **Existing comments:** a one-time migration posts each existing comment into its
-  post's Discussion from the owner account, quoting the original name and date.
-  After that, the `comments` table is dropped. Check the production row count
-  first; if it's trivial, archiving is enough.
+- **Existing comments:** kept in the `comments` table and not copied to GitHub
+  (ADR 2026-12-22-remove-native-comments).
 - **Docs:** new ADR superseding the Phase 6 "giscus: not needed" line; ROADMAP
   Phase 6 row updated; ARCHITECTURE system diagram gains GitHub as an external
   system; ER diagram drops `comments` and adds `discussion_number`.

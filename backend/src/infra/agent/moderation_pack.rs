@@ -1,10 +1,10 @@
 //! Moderation and housekeeping on what other people left or the owner shared (docs/AGENT-PLAN.md §60 batch 2, tier T3):
-//! `guestbook.approve`, `guestbook.delete`, `comments.delete`, `docs.remove_change_note` and `reviews.revoke_link`. Each
+//! `guestbook.approve`, `guestbook.delete`, `docs.remove_change_note` and `reviews.revoke_link`. Each
 //! finds the item by the id the read tools list, shows the owner what happens on the Allow card, and does it only when the
 //! owner presses Allow.
 //!
 //! Every one has an Undo, through a small owner-only route the page itself has no button for: an approved note is hidden
-//! again, a removed note, comment or change note is put back exactly as it was, and a revoked link is opened again. The
+//! again, a removed note or change note is put back exactly as it was, and a revoked link is opened again. The
 //! shared record rule applies: an item that is not exactly as the change left it is left alone.
 
 use std::sync::Arc;
@@ -23,7 +23,6 @@ use super::writes::send;
 
 pub const APPROVE_NOTE: &str = "guestbook.approve";
 pub const DELETE_NOTE: &str = "guestbook.delete";
-pub const DELETE_COMMENT: &str = "comments.delete";
 pub const REMOVE_CHANGE_NOTE: &str = "docs.remove_change_note";
 pub const REVOKE_LINK: &str = "reviews.revoke_link";
 
@@ -98,59 +97,6 @@ impl Record for Notes {
         Request {
             verb: WriteVerb::Delete,
             uri: format!("/api/admin/guestbook/{key}"),
-            body: None,
-        }
-    }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
-}
-
-/// A reader's comment; the key is its id.
-pub struct Comments;
-
-impl Record for Comments {
-    fn kind(&self) -> &'static str {
-        "comment"
-    }
-
-    fn fetch<'a>(
-        &'a self,
-        dispatch: &'a dyn AdminDispatch,
-        key: &'a str,
-    ) -> BoxFuture<'a, Result<Option<Value>, ToolError>> {
-        Box::pin(async move {
-            Ok(list_of(dispatch, "/api/admin/comments".to_owned())
-                .await?
-                .into_iter()
-                .find(|comment| text(comment, "id") == key)
-                .map(|comment| {
-                    json!({
-                        "id": comment["id"], "post_slug": comment["post_slug"], "name": comment["name"],
-                        "body": comment["body"], "created_at": comment["created_at"],
-                    })
-                }))
-        })
-    }
-
-    fn create(&self, fields: &Value) -> Request {
-        Request {
-            verb: WriteVerb::Post,
-            uri: "/api/admin/comments/restore".to_owned(),
-            body: Some(fields.clone()),
-        }
-    }
-
-    /// A comment is never changed, so this is not reached; it puts the same comment back.
-    fn update(&self, _key: &str, fields: &Value) -> Request {
-        self.create(fields)
-    }
-
-    fn delete(&self, key: &str) -> Request {
-        Request {
-            verb: WriteVerb::Delete,
-            uri: format!("/api/admin/comments/{key}"),
             body: None,
         }
     }
@@ -290,7 +236,6 @@ enum Action {
 #[derive(Clone, Copy)]
 enum Item {
     Note,
-    Comment,
     ChangeNote,
     Link,
 }
@@ -306,14 +251,13 @@ impl Which {
     fn record(self) -> &'static dyn Record {
         match self.item {
             Item::Note => &Notes,
-            Item::Comment => &Comments,
             Item::ChangeNote => &ChangeNotes,
             Item::Link => &Links,
         }
     }
 }
 
-const TOOLS: [Which; 5] = [
+const TOOLS: [Which; 4] = [
     Which {
         tool: APPROVE_NOTE,
         item: Item::Note,
@@ -322,11 +266,6 @@ const TOOLS: [Which; 5] = [
     Which {
         tool: DELETE_NOTE,
         item: Item::Note,
-        action: Action::Remove,
-    },
-    Which {
-        tool: DELETE_COMMENT,
-        item: Item::Comment,
         action: Action::Remove,
     },
     Which {
@@ -373,7 +312,7 @@ async fn plan(
 ) -> Result<(String, Value, Value), ToolError> {
     let record = which.record();
     let (key, fields) = match which.item {
-        Item::Note | Item::Comment => {
+        Item::Note => {
             let id = argument(args, "id")?;
             let found = record.fetch(dispatch, id).await?.ok_or_else(|| {
                 invalid(format!(
@@ -516,10 +455,6 @@ fn schema(which: Which) -> (&'static str, Value) {
         DELETE_NOTE => (
             "Proposes deleting a guestbook note. Undo puts it back as it was.",
             json!({ "type": "object", "properties": { "id": { "type": "string", "description": "The note's id, from admin.read guestbook.list" } }, "required": ["id"] }),
-        ),
-        DELETE_COMMENT => (
-            "Proposes deleting a reader's comment on a post. Undo puts it back under the post as it was.",
-            json!({ "type": "object", "properties": { "id": { "type": "string", "description": "The comment's id, from admin.read comments.list" } }, "required": ["id"] }),
         ),
         REMOVE_CHANGE_NOTE => (
             "Proposes removing a change note from a published post. Undo puts the note back (without its \"Show changes\" link).",

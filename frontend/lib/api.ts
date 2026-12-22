@@ -242,14 +242,6 @@ export async function toggleReaction(
   return res.json();
 }
 
-/** The link in a reply-alert mail: `confirm` turns the alert on, `stop` turns it off. `false` for a link that is no longer known. */
-export async function answerCommentAlert(token: string, action: "confirm" | "stop"): Promise<boolean> {
-  const res = await fetch(`${API}/api/comments/alerts/${encodeURIComponent(token)}/${action}`, { method: "POST" });
-  if (res.status === 404) return false;
-  if (!res.ok) throw new Error(`POST /api/comments/alerts/${action} → ${res.status}`);
-  return true;
-}
-
 // ── Graph + Discover (ADR-032 / ADR-033) ──────────────────────────────────────
 
 export type GraphEdgeKind = "link" | "wiki" | "series" | "tag";

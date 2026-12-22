@@ -24,10 +24,9 @@ const UNREAD_CEILING: i64 = 200;
 /// A notification with the words of what it is about.
 macro_rules! select_rows {
     () => {
-        "select n.id, n.kind, n.title, n.body, n.href, n.document_slug, n.subject_id, \
-                left(coalesce(c.body, g.body), 600) as quote, n.read_at, n.resolved_at, n.created_at \
+        "select n.id, n.kind, n.title, n.body, nullif(n.href, '/admin/comments') as href, n.document_slug, n.subject_id, \
+                left(g.body, 600) as quote, n.read_at, n.resolved_at, n.created_at \
          from notifications n \
-         left join comments c on n.kind = 'comment' and c.id = n.subject_id \
          left join guestbook_notes g on n.kind = 'guestbook_note' and g.id = n.subject_id "
     };
 }
@@ -36,8 +35,7 @@ macro_rules! select_rows {
 const SETTLE: &str = "\
     update notifications n set read_at = coalesce(n.read_at, now()), resolved_at = now() \
     where n.resolved_at is null and ( \
-        (n.kind = 'comment' and n.subject_id is not null \
-            and not exists (select 1 from comments c where c.id = n.subject_id and c.held)) \
+        (n.kind = 'comment' and n.subject_id is not null) \
         or (n.kind = 'guestbook_note' and n.subject_id is not null \
             and not exists (select 1 from guestbook_notes g where g.id = n.subject_id and g.approved_at is null)) \
         or (n.kind = 'review_comment' and n.document_slug is not null \
