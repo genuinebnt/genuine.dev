@@ -3,7 +3,7 @@
  * of neighbours, held as one selection: copy, cut, delete, drag and undo then work on it as they do on any other.
  */
 import type { Node } from "@tiptap/pm/model";
-import type { EditorState, Selection } from "@tiptap/pm/state";
+import { NodeSelection, type EditorState, type Selection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
 
@@ -23,10 +23,10 @@ function runOf(doc: Node, first: number, last: number): BlockRun {
   return { first, last, from, to };
 }
 
-/** The selection covering the blocks from index `first` to index `last`. */
-export function selectBlocks(doc: Node, first: number, last: number): NodeRangeSelection {
-  const { from, to } = runOf(doc, first, last);
-  return NodeRangeSelection.create(doc, from, to, 0);
+/** The selection covering the blocks between two indexes. It grows from the first one named, so naming the lower block first makes it grow upwards. */
+export function selectBlocks(doc: Node, anchor: number, head: number): NodeRangeSelection {
+  const { from, to } = runOf(doc, Math.min(anchor, head), Math.max(anchor, head));
+  return head < anchor ? NodeRangeSelection.create(doc, to, from, 0) : NodeRangeSelection.create(doc, from, to, 0);
 }
 
 /** The blocks a block selection covers, or `null` when the selection is a caret, words, or one block picked as a node. */
@@ -34,6 +34,30 @@ export function blockRunOf(selection: Selection): BlockRun | null {
   if (!(selection instanceof NodeRangeSelection)) return null;
   const doc = selection.$from.node(0);
   return runOf(doc, selection.$from.index(0), doc.resolve(selection.to).index(0) - 1);
+}
+
+/**
+ * The block selection an arrow key moves to: the neighbour of the end that moves, on its own, or with `extend` everything
+ * between it and the block the selection grew from. `null` when nothing is selected as a block, or there is no neighbour.
+ */
+export function stepBlocks(selection: Selection, direction: -1 | 1, extend: boolean): NodeRangeSelection | null {
+  const doc = selection.$from.node(0);
+  const run = wholeBlocks(selection);
+  if (!run) return null;
+  const upwards = selection instanceof NodeRangeSelection && selection.isBackwards;
+  const [anchor, head] = upwards ? [run.last, run.first] : [run.first, run.last];
+  const next = (extend ? head : direction === -1 ? run.first : run.last) + direction;
+  if (next < 0 || next >= doc.childCount) return null;
+  return selectBlocks(doc, extend ? anchor : next, next);
+}
+
+/** The blocks selected whole: a block selection, or one top-level block picked as a node. */
+export function wholeBlocks(selection: Selection): BlockRun | null {
+  if (selection instanceof NodeSelection && selection.$from.depth === 0) {
+    const index = selection.$from.index(0);
+    return runOf(selection.$from.node(0), index, index);
+  }
+  return blockRunOf(selection);
 }
 
 /** Whether the block starting at `pos` is one of the blocks selected together. */

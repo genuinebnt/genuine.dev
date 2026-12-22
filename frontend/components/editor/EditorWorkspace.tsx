@@ -313,6 +313,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         if (!mod) return false;
         switch (event.code) {
           case "KeyS":
+            // ⌘⇧S strikes the selected words through.
+            if (event.shiftKey) return false;
             return (runAction("editor.save"), true);
           case "KeyF":
             // The Markdown view has the browser's own search over its plain text.

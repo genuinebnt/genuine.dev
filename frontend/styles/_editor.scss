@@ -476,7 +476,7 @@
   > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
   > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
   > .ed-selr { box-shadow: 0 0 0 4px var(--acc-bg); background: var(--acc-bg); }
-  p.is-empty:first-child:last-child::before, p.is-empty.has-focus::before {
+  &.ProseMirror-focused .is-empty::before, > .is-empty:first-child:last-child::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
   }
   .ProseMirror-selectednode { outline: 0; }
