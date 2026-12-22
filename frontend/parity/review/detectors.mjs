@@ -422,7 +422,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   // Wrapping: a button label on two lines, or a short row of controls that breaks onto a second one, on a wide screen.
   if (viewportWidth >= 1024) {
     for (const element of drawn) {
-      if (element.matches("button, [role=tab], .k-btn") && rectOf(element).height < 72) {
+      // A button that is a sentence someone wrote (press it to edit it) has as many lines as the sentence, and says so with `data-sentence`.
+      if (element.matches("button, [role=tab], .k-btn") && !element.hasAttribute("data-sentence") && rectOf(element).height < 72) {
         const lines = new Set(textRects(element).map((rect) => Math.round(rect.top / 4)));
         if (lines.size > 1) add("wrapped-row", "error", element, "The button's label wraps onto a second line");
       }
