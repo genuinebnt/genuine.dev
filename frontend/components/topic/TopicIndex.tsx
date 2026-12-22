@@ -1,11 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Typeahead } from "../ui/Typeahead";
-import TopicGrid from "./TopicGrid";
-import { searchTopics, shortDate, splitForIndex, type TopicCard, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
+import NumberReels from "../ui/NumberReels";
+import TopicStack from "./TopicStack";
+import { allTags, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
 
 const SORTS: { value: TopicSort; label: string }[] = [
   { value: "posts", label: "Most posts" },
@@ -16,11 +17,11 @@ const SORTS: { value: TopicSort; label: string }[] = [
 const sortHref = (sort: TopicSort) => (sort === "posts" ? "/topics" : `/topics?sort=${sort}`);
 
 /**
- * Every topic (docs/redesign boards 44, 47, 48 and 49): the busiest as the lead card and the rest as cards in even
- * rows; past eight topics only the four biggest stay cards and the others are index rows, so the page stays short
- * however many topics there are. A search field finds topics and tags. The sort lives in the address so a link keeps it.
+ * Every topic (docs/redesign board 51, with the search of board 49): a stack of numbered rows of which one is
+ * open; past eight topics only the first five stay bands and the others are numbered rows, so the page stays short
+ * however many topics there are. The numbers follow the sort, which lives in the address so a link keeps it.
  */
-export default function TopicIndex({ cards, sort, postCount, seriesCount }: { cards: TopicCard[]; sort: TopicSort; postCount: number; seriesCount: number }) {
+export default function TopicIndex({ topics, sort, postCount, seriesCount }: { topics: RankedTopic[]; sort: TopicSort; postCount: number; seriesCount: number }) {
   const [query, setQuery] = useState("");
   const field = useRef<HTMLInputElement>(null);
   // "/" jumps to the search field from anywhere on the page that is not already a field.
@@ -36,14 +37,14 @@ export default function TopicIndex({ cards, sort, postCount, seriesCount }: { ca
   }, []);
   const suggestions = useMemo(
     () => [
-      ...cards.map((card) => ({ value: card.label, detail: "topic", keywords: card.tags })),
-      ...cards.flatMap((card) => card.tagCounts.slice(0, 6).map(({ tag }) => ({ value: `#${tag}`, detail: card.label }))),
+      ...topics.map((card) => ({ value: card.label, detail: "topic", keywords: card.tags })),
+      ...allTags(topics).map((hit) => ({ value: `#${hit.tag}`, detail: hit.topicLabel })),
     ],
-    [cards],
+    [topics],
   );
   const searching = query.trim() !== "";
-  const found = useMemo(() => searchTopics(cards, query), [cards, query]);
-  const { cards: cardTopics, rows } = splitForIndex(cards);
+  const found = useMemo(() => searchTopics(topics, query), [topics, query]);
+  const { bands, rows } = splitForIndex(topics);
 
   return (
     <div className="ly-page topic-index">
@@ -54,8 +55,9 @@ export default function TopicIndex({ cards, sort, postCount, seriesCount }: { ca
           <i>/</i>
           <span>Topics</span>
         </div>
-        <h1 className="h-hero">
-          <em className="rgb">{cards.length === 1 ? "One topic." : `${cards.length} topics.`}</em>
+        <h1 className="h-hero topic-count" aria-label={`${topics.length} ${topics.length === 1 ? "topic" : "topics"}`}>
+          <NumberReels value={topics.length} digits={2} />
+          <em className="rgb">{topics.length === 1 ? "topic." : "topics."}</em>
         </h1>
         <p className="k-lede">Every post sits in one topic. Pick one to read it from the start, with its tags and series beside it.</p>
         <div className="topic-index-bar">
@@ -92,13 +94,13 @@ export default function TopicIndex({ cards, sort, postCount, seriesCount }: { ca
         <SearchResults query={query} found={found} onClear={() => setQuery("")} />
       ) : (
         <>
-          <TopicGrid cards={cardTopics} variant="index" />
+          <TopicStack topics={bands} />
           {rows.length > 0 && (
             <section className="tc-more">
               <h2 className="tc-sec">
-                All topics<span>the other {rows.length}{sort === "az" ? ", A–Z" : ""}</span>
+                More topics<span>the other {rows.length}</span>
               </h2>
-              <TopicRows cards={rows} letters={sort === "az"} />
+              <TopicRows topics={rows} />
             </section>
           )}
         </>
@@ -107,7 +109,7 @@ export default function TopicIndex({ cards, sort, postCount, seriesCount }: { ca
   );
 }
 
-function SearchResults({ query, found, onClear }: { query: string; found: { topics: TopicCard[]; tags: TopicSearchHit[] }; onClear: () => void }) {
+function SearchResults({ query, found, onClear }: { query: string; found: { topics: RankedTopic[]; tags: TopicSearchHit[] }; onClear: () => void }) {
   const total = found.topics.length + found.tags.length;
   if (total === 0) {
     return (
@@ -131,7 +133,7 @@ function SearchResults({ query, found, onClear }: { query: string; found: { topi
       {found.topics.length > 0 && (
         <section className="tc-more">
           <h2 className="tc-sec">Topics</h2>
-          <TopicRows cards={found.topics} />
+          <TopicRows topics={found.topics} />
         </section>
       )}
       {found.tags.length > 0 && (
@@ -158,36 +160,25 @@ function SearchResults({ query, found, onClear }: { query: string; found: { topi
   );
 }
 
-/** One line per topic: colour, name, what it is about, how many posts and when the newest came. */
-function TopicRows({ cards, letters = false }: { cards: TopicCard[]; letters?: boolean }) {
-  let previous = "";
+/** One line per topic, numbered like the stack above. */
+function TopicRows({ topics }: { topics: RankedTopic[] }) {
   return (
     <ul className="tc-ix">
-      {cards.map((card) => {
-        const letter = card.label.charAt(0).toUpperCase();
-        const heading = letters && letter !== previous ? letter : null;
-        previous = letter;
-        return (
-          <Fragment key={card.key}>
-            {heading && (
-              <li className="tc-az" aria-hidden>
-                {heading}
-              </li>
-            )}
-            <li style={{ "--c": card.color } as CSSProperties}>
-              <Link className="tc-ix-row" href={`/topics/${card.key}`}>
-                <i className="dot" />
-                <b>{card.label}</b>
-                <span>
-                  {card.count} {card.count === 1 ? "post" : "posts"}
-                </span>
-                <p>{card.description}</p>
-                <small>{card.recent[0]?.date ? `newest ${shortDate(card.recent[0].date)}` : ""}</small>
-              </Link>
-            </li>
-          </Fragment>
-        );
-      })}
+      {topics.map((topic) => (
+        <li key={topic.key} style={{ "--c": topic.color } as CSSProperties}>
+          <Link className="tc-ix-row ranked" href={`/topics/${topic.key}`}>
+            <i className="ts-rank" aria-hidden>
+              {String(topic.rank).padStart(2, "0")}
+            </i>
+            <b>{topic.label}</b>
+            <span>
+              {topic.count} {topic.count === 1 ? "post" : "posts"}
+            </span>
+            <p>{topic.description}</p>
+            <small>{topic.recent[0]?.date ? `newest ${shortDate(topic.recent[0].date)}` : ""}</small>
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

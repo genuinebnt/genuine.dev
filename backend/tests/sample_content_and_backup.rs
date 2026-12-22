@@ -222,7 +222,7 @@ async fn a_backup_imported_into_an_empty_database_reproduces_the_original() {
         .execute(&source)
         .await
         .unwrap();
-    sqlx::query("update topics set description = 'My own words' where key = 'rust'")
+    sqlx::query("update topics set description = 'My own words' where key = 'systems'")
         .execute(&source)
         .await
         .unwrap();
@@ -289,7 +289,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
     repo.upsert(&owner_post("shared", "written here since", published, None))
         .await
         .unwrap();
-    sqlx::query("update topics set description = 'kept here' where key = 'rust'")
+    sqlx::query("update topics set description = 'kept here' where key = 'systems'")
         .execute(&target)
         .await
         .unwrap();
@@ -299,7 +299,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
     assert_eq!(report.differing_documents, vec!["shared".to_owned()]);
     let kept = repo.get_by_slug(&slug("shared")).await.unwrap().unwrap();
     assert_eq!(kept.body_markdown, "written here since");
-    let topic: String = sqlx::query_scalar("select description from topics where key = 'rust'")
+    let topic: String = sqlx::query_scalar("select description from topics where key = 'systems'")
         .fetch_one(&target)
         .await
         .unwrap();
@@ -342,4 +342,41 @@ async fn sample_posts_start_without_a_seeded_cover_and_an_owner_pick_survives_ev
         .await
         .unwrap();
     assert_eq!(motif, "dist-quorum");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_import_neither_repeats_a_memory_nor_revives_a_trashed_one_and_restores_skills_switched_off()
+ {
+    let source = fresh_database().await;
+    for statement in [
+        "insert into agent_memories (id, body) values (gen_random_uuid(), 'Writes British English')",
+        "insert into agent_memories (id, body) values (gen_random_uuid(), 'Later thrown away')",
+        "insert into agent_imported_skills (name, text, version, on_for_owner) values ('tidy', 'Tidy up.', 'v1', true)",
+    ] {
+        sqlx::query(statement).execute(&source).await.unwrap();
+    }
+    let backup = export::snapshot(&source).await.unwrap();
+
+    sqlx::query("update agent_memories set trashed_at = now() where body = 'Later thrown away'")
+        .execute(&source)
+        .await
+        .unwrap();
+    sqlx::query("delete from agent_imported_skills")
+        .execute(&source)
+        .await
+        .unwrap();
+    import::import(&source, &backup, true).await.unwrap();
+
+    let (kept, live): (i64, i64) = sqlx::query_as(
+        "select count(*), count(*) filter (where trashed_at is null) from agent_memories",
+    )
+    .fetch_one(&source)
+    .await
+    .unwrap();
+    assert_eq!((kept, live), (2, 1));
+    let on: bool = sqlx::query_scalar("select on_for_owner from agent_imported_skills")
+        .fetch_one(&source)
+        .await
+        .unwrap();
+    assert!(!on);
 }

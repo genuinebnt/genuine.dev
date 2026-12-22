@@ -1,0 +1,1360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Topics page: the numbered stack</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;display=swap">
+<style>
+.fx{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);--dur-fast:120ms;--dur:180ms;--dur-slow:280ms;--stagger:45ms}.m51-h{margin:26px 0 -8px;font:800 24px Inter,sans-serif;color:#e9ebf0;letter-spacing:-.02em}.m51-note{margin:0;max-width:1100px;font:400 14.5px/1.6 Inter,sans-serif;color:#9aa1ad}
+.m51-fr{width:1360px;padding:20px;background:var(--bg);border-radius:14px}.m51-fr.ph{width:358px;padding:16px}
+.k-rdbar.flat{display:grid;gap:8px}.k-rdbar.flat .t{font:500 11px var(--mono)}.k-rdbar.flat i{display:block;height:4px;border-radius:9px;background:var(--line2)}.k-rdbar.flat u{display:block;height:100%;width:calc(var(--p)*100%);background:var(--c)}
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Lilex Nerd Font Mono";
+  src: url("/fonts/LilexNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "FiraCode Nerd Font Mono";
+  src: url("/fonts/FiraCodeNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "JetBrainsMono Nerd Font Mono";
+  src: url("/fonts/JetBrainsMonoNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "CascadiaCode Nerd Font Mono";
+  src: url("/fonts/CascadiaCodeNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "VictorMono Nerd Font Mono";
+  src: url("/fonts/VictorMonoNerdFontMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: "Lilex Duo";
+  src: url("/fonts/LilexDuo-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lilex Duo";
+  src: url("/fonts/LilexDuo-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #06080d;
+  --panel: #0a0d12;
+  --raise: #0f1319;
+  --line2: #161a20;
+  --line: #262a32;
+  --fg: #eceff2;
+  --mut: #b6bbc2;
+  --dim: #8e929b;
+  --acc-base: #e79e6b;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #67b5e1;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #9e8fe9;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #e795cc;
+  --grn: #5abf8d;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #e3b667;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-crumb: 13px;
+  --fs-sub: 16px;
+  --fs-lab: 12px;
+  --fs-cap: 12px;
+  --code-size: 13.5px;
+  --code-lh: 1.72;
+  --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  --radius: 6px;
+  --shell-w: 1280px;
+  --page-w-index: none;
+  --rail-lw: 360px;
+  --rail-rw: 320px;
+  --panel-l: clamp(244px, 22vw, var(--rail-lw));
+  --panel-r: clamp(270px, 20vw, var(--rail-rw));
+  --read-rail-l: clamp(244px, 17vw, var(--rail-lw));
+  --frame-gutter: 40px;
+  --read-w: 720px;
+  --read-measure-narrow: min(720px, 100%);
+  --read-measure-wide: min(860px, 100%);
+  --read-measure-focus: min(720px, 100%);
+  --gutter: 32px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --nav-h: calc(103px + var(--safe-top));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-scale: 1;
+  --dur-fast: calc(120ms * var(--motion-scale));
+  --dur: calc(180ms * var(--motion-scale));
+  --dur-slow: calc(280ms * var(--motion-scale));
+  --dur-pulse: calc(2400ms * var(--motion-scale));
+  --stagger: calc(45ms * var(--motion-scale));
+  --focus-w: 2px;
+  --focus-gap: 2px;
+  --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
+  --on-acc: #091018;
+  --shadow: oklch(0 0 0 / 0.5);
+  --panel-rail: minmax(240px, 280px);
+  --panel-rail-pad: 24px 20px;
+  --panel-rail-title: 18px;
+  --panel-rail-eyebrow: 11px;
+  --panel-rail-section: 10px;
+  --panel-rail-link: 13px;
+  --panel-rail-label: 12px;
+  --panel-rail-meta: 11px;
+  --grid-min: 260px;
+  --grid-gap: 10px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --glass-blur: 20px;
+  --glass-saturate: 180%;
+  --glass-tint: 70%;
+  --glass-border: color-mix(in srgb, var(--fg) 13%, transparent);
+  --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
+  --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
+  --yellow: var(--warn);
+  --magenta: var(--vio);
+  --cyan: var(--acc);
+  --black: var(--bg);
+  --white: var(--fg);
+  --bright-black: var(--mut);
+  --bright-red: var(--bad);
+  --bright-green: var(--grn);
+  --bright-yellow: var(--warn);
+  --bright-blue: var(--fnc);
+  --bright-magenta: var(--vio);
+  --bright-cyan: var(--acc);
+  --bright-white: var(--fg);
+}
+
+[data-theme=nord-light], [data-theme=gruvbox-light],
+[data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light],
+[data-theme=genuine-light] {
+  --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
+  --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
+  --glass-border: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+
+[data-theme=genuine] {
+  --bg: #06080d;
+  --panel: #0a0d12;
+  --raise: #0f1319;
+  --line2: #161a20;
+  --line: #262a32;
+  --fg: #eceff2;
+  --mut: #b6bbc2;
+  --dim: #8e929b;
+  --acc-base: #e79e6b;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #67b5e1;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #9e8fe9;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #e795cc;
+  --grn: #5abf8d;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #e3b667;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=genuine-light] {
+  --bg: #f5f7f9;
+  --panel: #fcfdff;
+  --raise: #ebedf0;
+  --line2: #e0e3e7;
+  --line: #cdd1d6;
+  --fg: #11161d;
+  --mut: #424850;
+  --dim: #585e66;
+  --acc-base: #9b4805;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #065da0;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #654abb;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #98397e;
+  --grn: #006f49;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #875400;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=nord] {
+  --bg: #2e3440;
+  --panel: #3b4252;
+  --raise: #434c5e;
+  --line2: #4c566a;
+  --line: #616e88;
+  --fg: #eceff4;
+  --mut: #a7b0c0;
+  --dim: #727c8f;
+  --acc-base: #88c0d0;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #81a1c1;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #b48ead;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #bf616a;
+  --grn: #a3be8c;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #ebcb8b;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=gruvbox] {
+  --bg: #282828;
+  --panel: #32302f;
+  --raise: #3c3836;
+  --line2: #504945;
+  --line: #665c54;
+  --fg: #ebdbb2;
+  --mut: #a89984;
+  --dim: #7c6f64;
+  --acc-base: #fabd2f;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #83a598;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #d3869b;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #fb4934;
+  --grn: #b8bb26;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #fe8019;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=rose] {
+  --bg: #191724;
+  --panel: #1f1d2e;
+  --raise: #26233a;
+  --line2: #403d52;
+  --line: #524f67;
+  --fg: #e0def4;
+  --mut: #908caa;
+  --dim: #6e6a86;
+  --acc-base: #ebbcba;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #9ccfd8;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #c4a7e7;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #eb6f92;
+  --grn: #9ccfd8;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #f6c177;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=nord-light] {
+  --bg: #eceff4;
+  --panel: #e5e9f0;
+  --raise: #d8dee9;
+  --line2: #c2cad8;
+  --line: #aab6cc;
+  --fg: #2e3440;
+  --mut: #4c566a;
+  --dim: #7b88a1;
+  --acc-base: #5e81ac;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #81a1c1;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #b48ead;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #bf616a;
+  --grn: #a3be8c;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #d08770;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=gruvbox-light] {
+  --bg: #fbf1c7;
+  --panel: #f2e5bc;
+  --raise: #ebdbb2;
+  --line2: #d5c4a1;
+  --line: #bdae93;
+  --fg: #3c3836;
+  --mut: #665c54;
+  --dim: #928374;
+  --acc-base: #b57614;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #076678;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #8f3f71;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #9d0006;
+  --grn: #79740e;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #af3a03;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=rose-light] {
+  --bg: #faf4ed;
+  --panel: #fffaf3;
+  --raise: #f2e9e1;
+  --line2: #dfdad9;
+  --line: #cecacd;
+  --fg: #575279;
+  --mut: #797593;
+  --dim: #9893a5;
+  --acc-base: #d7827e;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #286983;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #907aa9;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #b4637a;
+  --grn: #56949f;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #ea9d34;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=catppuccin] {
+  --bg: #1e1e2e;
+  --panel: #313244;
+  --raise: #45475a;
+  --line2: #585b70;
+  --line: #6c7086;
+  --fg: #cdd6f4;
+  --mut: #a6adc8;
+  --dim: #7f849c;
+  --acc-base: #cba6f7;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #89b4fa;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #cba6f7;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #f5c2e7;
+  --grn: #a6e3a1;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #f9e2af;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=catppuccin-light] {
+  --bg: #eff1f5;
+  --panel: #e6e9ef;
+  --raise: #dce0e8;
+  --line2: #ccd0da;
+  --line: #bcc0cc;
+  --fg: #4c4f69;
+  --mut: #6c6f85;
+  --dim: #8c8fa1;
+  --acc-base: #8839ef;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #1e66f5;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #8839ef;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #ea76cb;
+  --grn: #40a02b;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #df8e1d;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=one] {
+  --bg: #282c34;
+  --panel: #2c313a;
+  --raise: #333842;
+  --line2: #3b4048;
+  --line: #4b5263;
+  --fg: #abb2bf;
+  --mut: #828997;
+  --dim: #5c6370;
+  --acc-base: #61afef;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #61afef;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #c678dd;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #e06c75;
+  --grn: #98c379;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #e5c07b;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=one-light] {
+  --bg: #fafafa;
+  --panel: #ffffff;
+  --raise: #f0f0f0;
+  --line2: #e1e1e1;
+  --line: #d0d0d0;
+  --fg: #383a42;
+  --mut: #696c77;
+  --dim: #a0a1a7;
+  --acc-base: #4078f2;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #4078f2;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #a626a4;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #e45649;
+  --grn: #50a14f;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #c18401;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=marginal] {
+  --bg: #0f0f13;
+  --panel: #16161c;
+  --raise: #1b1b22;
+  --line2: #26262e;
+  --line: #34343f;
+  --fg: #ececef;
+  --mut: #8c8c96;
+  --dim: #55555f;
+  --acc-base: #8b7bf0;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #6fa8f5;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #8b7bf0;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #ef7fa8;
+  --grn: #4fd1b8;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #e0a35c;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+[data-theme=marginal-light] {
+  --bg: #faf9fb;
+  --panel: #ffffff;
+  --raise: #f3f2f7;
+  --line2: #e6e4ec;
+  --line: #d3d0dd;
+  --fg: #17161c;
+  --mut: #63616e;
+  --dim: #9a97a6;
+  --acc-base: #5d4bd0;
+  --acc: var(--acc-base);
+  --acc-mix: 14%;
+  --sel-mix: 7%;
+  --fnc: #2f66c9;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
+  --vio: #5d4bd0;
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
+  --pink: #c23a72;
+  --grn: #0f8f79;
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
+  --warn: #a76516;
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
+}
+
+:root {
+  color-scheme: dark;
+}
+
+[data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light] {
+  color-scheme: light;
+  --shadow: oklch(0.3 0.02 255 / 0.14);
+  --on-acc: #fbfcfd;
+  --bad: #ba2b2e;
+  --acc-mix: 11%;
+  --sel-mix: 6%;
+  --fnc-bg: color-mix(in srgb, var(--fnc) 10%, transparent);
+  --vio-bg: color-mix(in srgb, var(--vio) 10%, transparent);
+  --grn-bg: color-mix(in srgb, var(--grn) 11%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 10%, transparent);
+  --bad-bg: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+:root, [data-topic], .pvw {
+  --acc-bg: color-mix(in oklab, var(--acc) var(--acc-mix), transparent);
+  --sel: color-mix(in oklab, var(--acc) var(--sel-mix), transparent);
+}
+
+:is(html, .pvw)[data-accent=red] {
+  --acc: oklch(68% 0.13 28deg);
+}
+
+:is(html, .pvw)[data-accent=red]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(52% 0.16 27deg);
+}
+
+[data-accent-swatch=red] {
+  --sw: oklch(68% 0.13 28deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=red] {
+  --sw: oklch(52% 0.16 27deg);
+}
+
+:is(html, .pvw)[data-accent=teal] {
+  --acc: oklch(73% 0.095 185deg);
+}
+
+:is(html, .pvw)[data-accent=teal]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(49% 0.09 190deg);
+}
+
+[data-accent-swatch=teal] {
+  --sw: oklch(73% 0.095 185deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=teal] {
+  --sw: oklch(49% 0.09 190deg);
+}
+
+:is(html, .pvw)[data-accent=orange] {
+  --acc: oklch(74% 0.12 55deg);
+}
+
+:is(html, .pvw)[data-accent=orange]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(53% 0.14 50deg);
+}
+
+[data-accent-swatch=orange] {
+  --sw: oklch(74% 0.12 55deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=orange] {
+  --sw: oklch(53% 0.14 50deg);
+}
+
+:is(html, .pvw)[data-accent=blue] {
+  --acc: oklch(71% 0.11 255deg);
+}
+
+:is(html, .pvw)[data-accent=blue]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(49% 0.14 258deg);
+}
+
+[data-accent-swatch=blue] {
+  --sw: oklch(71% 0.11 255deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=blue] {
+  --sw: oklch(49% 0.14 258deg);
+}
+
+:is(html, .pvw)[data-accent=purple] {
+  --acc: oklch(71% 0.12 296deg);
+}
+
+:is(html, .pvw)[data-accent=purple]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(50% 0.17 298deg);
+}
+
+[data-accent-swatch=purple] {
+  --sw: oklch(71% 0.12 296deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=purple] {
+  --sw: oklch(50% 0.17 298deg);
+}
+
+:is(html, .pvw)[data-accent=yellow] {
+  --acc: oklch(83% 0.11 90deg);
+}
+
+:is(html, .pvw)[data-accent=yellow]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(52% 0.11 85deg);
+}
+
+[data-accent-swatch=yellow] {
+  --sw: oklch(83% 0.11 90deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=yellow] {
+  --sw: oklch(52% 0.11 85deg);
+}
+
+:is(html, .pvw)[data-accent=copper] {
+  --acc: oklch(76% 0.11 55deg);
+}
+
+:is(html, .pvw)[data-accent=copper]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(50% 0.13 50deg);
+}
+
+[data-accent-swatch=copper] {
+  --sw: oklch(76% 0.11 55deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=copper] {
+  --sw: oklch(50% 0.13 50deg);
+}
+
+:is(html, .pvw)[data-accent=rose] {
+  --acc: oklch(75% 0.12 350deg);
+}
+
+:is(html, .pvw)[data-accent=rose]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(52% 0.16 350deg);
+}
+
+[data-accent-swatch=rose] {
+  --sw: oklch(75% 0.12 350deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=rose] {
+  --sw: oklch(52% 0.16 350deg);
+}
+
+:is(html, .pvw)[data-accent=sky] {
+  --acc: oklch(76% 0.1 238deg);
+}
+
+:is(html, .pvw)[data-accent=sky]:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: oklch(49% 0.13 245deg);
+}
+
+[data-accent-swatch=sky] {
+  --sw: oklch(76% 0.1 238deg);
+}
+
+:is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) [data-accent-swatch=sky] {
+  --sw: oklch(49% 0.13 245deg);
+}
+
+[data-accent-swatch=custom] {
+  --sw: conic-gradient(#e0605a, #e0b45a, #7ac56a, #5ab4e0, #9a6ae0, #e0605a);
+}
+
+html[data-accent=custom]:not([data-topic]) {
+  --acc: var(--acc-custom-dark);
+}
+
+html[data-accent=custom]:not([data-topic]):is([data-theme=nord-light], [data-theme=gruvbox-light], [data-theme=rose-light], [data-theme=catppuccin-light], [data-theme=one-light], [data-theme=marginal-light], [data-theme=genuine-light]) {
+  --acc: var(--acc-custom-light);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-variant-ligatures: contextual;
+  font-feature-settings: "calt" 1;
+  overflow-anchor: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+code, pre, samp {
+  font-family: var(--mono-code);
+}
+
+body {
+  container: room/inline-size;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.2s, color 0.2s;
+}
+
+body > * {
+  min-width: 0;
+}
+
+html:not([data-ligatures=off]) .prose {
+  font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
+}
+
+a {
+  color: inherit;
+}
+
+.reels {
+  display: inline-flex;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.reel {
+  display: block;
+  block-size: 1em;
+  overflow: visible clip;
+}
+
+.reel-strip {
+  display: grid;
+  grid-auto-rows: 1em;
+  translate: 0 calc(var(--digit) * -1em);
+  transition: translate calc(var(--dur-slow) * 1.4) var(--ease);
+}
+.reel-strip i {
+  font-style: normal;
+  line-height: 1;
+}
+
+.topic-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.24em;
+}
+.topic-count .reels {
+  color: var(--fg);
+  letter-spacing: -0.04em;
+}
+
+.ts {
+  --ts-h: 78px;
+  --ts-o: 324px;
+  --ts-no: 150px;
+  --ts-no-s: 0.3;
+  --ts-name: 38px;
+  --ts-name-s: 0.6;
+  --ts-x: 250px;
+  --ts-pad: 28px;
+  --ts-move: calc(var(--dur-slow) * 1.3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  container-type: inline-size;
+  overflow: clip;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.ts-band {
+  position: relative;
+  block-size: var(--ts-h);
+  overflow: clip;
+  contain: layout paint;
+  transition: block-size var(--ts-move) var(--ease);
+}
+.ts-band[data-open] {
+  block-size: var(--ts-o);
+}
+.ts-band + .ts-band {
+  border-block-start: 1px solid var(--line2);
+}
+.ts-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--ts-move) var(--ease);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c) 13%, transparent), transparent 62%);
+}
+.ts-band[data-open]::before {
+  opacity: 1;
+}
+.ts-band small {
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.ts-band a {
+  color: inherit;
+  text-decoration: none;
+}
+.ts-band h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.ts-pulse {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  pointer-events: none;
+}
+.ts-pulse i {
+  flex: 1;
+  block-size: 100%;
+  border-radius: 1.5px 1.5px 0 0;
+  background: var(--c);
+  opacity: 0.6;
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.05 + var(--h) * 0.95));
+}
+
+.ts-band > .ts-pulse {
+  position: absolute;
+  inset: auto auto 30px var(--ts-pad);
+  inline-size: 180px;
+  block-size: 44px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.ts-band[data-open] > .ts-pulse {
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease) var(--dur);
+}
+
+.ts-no, .ts-name {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  color: var(--c);
+  transform-origin: 0 0;
+  transition: transform var(--ts-move) var(--ease);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ts-no {
+  font-size: var(--ts-no);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.07em;
+  transform: translate(24px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
+}
+
+[data-open] > .ts-no {
+  transform: translate(20px, 26px) scale(1);
+}
+
+.ts-name {
+  font: 800 var(--ts-name)/1.1 var(--sans);
+  letter-spacing: -0.03em;
+  transform: translate(102px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
+}
+
+[data-open] .ts-name {
+  transform: translate(var(--ts-x), 26px) scale(1);
+}
+
+.ts-hit {
+  position: absolute;
+  inset: 0;
+}
+.ts-hit:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: -5px;
+  border-radius: 14px;
+}
+
+.ts-brief {
+  position: absolute;
+  inset: 0 var(--ts-pad) auto auto;
+  block-size: var(--ts-h);
+  max-inline-size: 58cqi;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+
+[data-open] > .ts-brief {
+  opacity: 0;
+}
+
+.ts-latest {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-inline-size: 0;
+}
+.ts-latest b {
+  min-inline-size: 0;
+  font: 600 14.5px var(--sans);
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-count {
+  display: grid;
+  grid-template-columns: minmax(30px, auto) 36px;
+  align-items: baseline;
+  gap: 7px;
+}
+.ts-count b {
+  font: 700 19px/1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  text-align: end;
+}
+
+.ts-body {
+  position: absolute;
+  inset: 78px var(--ts-pad) 24px var(--ts-x);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.ts-body a {
+  pointer-events: auto;
+}
+
+[data-open] > .ts-body {
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease) var(--dur-fast);
+}
+
+.ts-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font: 500 12px var(--mono);
+  color: var(--dim);
+}
+
+.ts-why {
+  margin: 0;
+  max-inline-size: 68ch;
+  font: 400 15px/1.45 var(--sans);
+  color: var(--mut);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ts-posts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 36px;
+  align-content: start;
+  padding-block-start: 8px;
+}
+
+.ts-newest {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.ts-newest b {
+  font: 700 18px/1.3 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--fg);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ts-newest > span {
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--mut);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ts-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ts-next li + li {
+  border-block-start: 1px solid var(--line2);
+}
+.ts-next a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+}
+.ts-next li:first-child a {
+  padding-block-start: 0;
+}
+.ts-next b {
+  min-inline-size: 0;
+  font: 600 14px/1.4 var(--sans);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.ts-newest, .ts-next a):hover b {
+  color: var(--c);
+}
+:is(.ts-newest, .ts-next a):focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.ts-foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 28px;
+}
+.ts-foot .k-rdbar {
+  flex: 1;
+  max-inline-size: 300px;
+}
+
+.ts-go {
+  font: 600 13px var(--sans);
+  color: var(--c);
+  white-space: nowrap;
+}
+
+@container (max-width: 1100px) {
+  .ts-posts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-next {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  .ts-band {
+    --ts-h: 64px;
+    --ts-o: 318px;
+    --ts-no: 84px;
+    --ts-no-s: 0.43;
+    --ts-name: 30px;
+    --ts-name-s: 0.64;
+    --ts-x: 18px;
+    --ts-pad: 18px;
+  }
+  .ts-no {
+    transform: translate(14px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
+  }
+  [data-open] > .ts-no {
+    transform: translate(14px, 12px) scale(1);
+  }
+  .ts-name {
+    transform: translate(72px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
+  }
+  [data-open] .ts-name {
+    transform: translate(var(--ts-x), 100px) scale(1);
+  }
+  .ts-band > .ts-pulse {
+    inset: 26px var(--ts-pad) auto auto;
+    inline-size: 150px;
+    block-size: 40px;
+  }
+  .ts-latest {
+    display: none;
+  }
+  .ts-count {
+    grid-template-columns: auto;
+  }
+  .ts-count small {
+    display: none;
+  }
+  .ts-count b {
+    font-size: 16px;
+  }
+  .ts-body {
+    inset-block: 144px 18px;
+  }
+  .ts-why {
+    font-size: 14px;
+    -webkit-line-clamp: 1;
+  }
+  .ts-newest b {
+    font-size: 16px;
+  }
+  .ts-newest > span {
+    display: none;
+  }
+}
+.tc-ix-row.ranked {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  padding-inline: 10px;
+}
+.tc-ix-row.ranked:hover {
+  background: color-mix(in oklab, var(--c) 8%, transparent);
+}
+.tc-ix-row.ranked:hover b {
+  text-decoration: none;
+}
+
+.ts-rank {
+  grid-row: 1/3;
+  font: 800 26px/1 var(--mono);
+  font-style: normal;
+  letter-spacing: -0.06em;
+  color: var(--c);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-strip, .ts-band, .ts-band * {
+    transition: none;
+  }
+  .ts-band::before {
+    transition: none;
+  }
+}
+html[data-motion=reduce] .reel-strip, html[data-motion=reduce] .ts-band, html[data-motion=reduce] .ts-band * {
+  transition: none;
+}
+html[data-motion=reduce] .ts-band::before {
+  transition: none;
+}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1500px;box-sizing:border-box">
+<h1>51 · The Topics page: the numbered stack (owner, 2026-12-22)</h1>
+<p class="mx-note">Owner on board 50: "Mix of 1 and 3". The first build filled every row with solid colour, 380 px numerals and cursor effects; the owner called it "Too flashy", so this is the calm version. A's numbered index in one panel, with C's open lead: one row is open at a time. The topic's colour is on its number and name and in a faint wash of the open row, and everything else is the site's own ink. Drawn from the working page, with its real markup and styles. The search, the sorts and the header stay as on board 49.</p>
+<h2 class="m51-h">Dark, 01 open</h2>
+<p class="m51-note">The number is the topic's place in the chosen sort. The small bars are the topic's posts per week over the last year; a full bar is at least three posts in a week.</p>
+<div class="fx t-dark m51-fr " style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
+<h2 class="m51-h">Light, 02 open</h2>
+<p class="m51-note">Every open row is 324 px tall and a closed one 78 px, so the stack keeps its height and the pointer stays on the row it opened.</p>
+<div class="fx t-light m51-fr " style="--t-systems:var(--fnc);--t-distributed:var(--vio);--t-infosec:var(--bad);--t-networking:var(--warn)"><ol class="ts"><li class="ts-band" data-key="systems" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1" data-open="true"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
+<h2 class="m51-h">Phone</h2>
+<p class="m51-note">The first tap opens a row, the second goes to the topic.</p>
+<div class="fx t-dark m51-fr ph" style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
+<h2 class="m51-h">Motion</h2>
+<p class="m51-note">Resting the mouse for 120 ms, focus, a tap or the arrow keys opens a row: the number and name grow into place and the words fade in. A new sort slides the rows to their new places and rolls the numbers. Nothing moves on load or follows the cursor, and Reduce motion turns the rest off.</p>
+<h2 class="m51-h">At any count</h2>
+<p class="m51-note">Up to eight topics are rows of the stack. Past eight, the first five stay and the others are one-line rows in two columns; the numbers run on. A search keeps each topic's number.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":3400}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -35,10 +35,17 @@ content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown 
 content/wiki/<slug>.md  content/til/<slug>.md  content/pages/<slug>.md
 content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  redirects.json  ideas.json
 content/workflows.json        assistant routines with every saved version; no runs, timers or inbound tokens
-content/settings.json         site profile, theme, navigation, featured, writing goal, routine switches (no secrets)
+content/assistant-memories.json   what the assistant keeps in mind, approved or waiting; not trashed or refused ones
+content/assistant-skills.json     imported skills, as their SKILL.md text
+content/assistant-specs.json      agent specs, every version
+content/settings.json         site profile, theme, navigation, featured, writing goal, routine switches, style sheet,
+                              post recipes (no secrets)
 content/media.json            uploaded images are listed, not copied
 content/manifest.json
 ```
+
+Restoring memories only adds: a note the database already has, trashed or not, is left alone. A restored skill
+comes back **switched off**. The drill reads every memory, skill and spec back and reports their counts.
 
 A restored routine always comes back **switched off** (and without its inbound token): the owner turns it on again on purpose. The restore drill checks that every routine and all its versions came back and reports a "routines" line in its counts.
 

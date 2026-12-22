@@ -1,0 +1,123 @@
+@use "tokens" as *;
+
+// The Topics page's stack (docs/redesign board 51): numbered rows in one panel, one of them open. The topic's colour is on its
+// number and name and in a faint wash of the open row; everything else is the site's own ink. Closed and open rows differ
+// by transforms and one height, and every open row is equally tall, so the stack keeps its size while it moves.
+
+// A number on odometer reels (`NumberReels`). A reel is one digit wide and shows one of its ten digits.
+.reels { display: inline-flex; font-family: var(--mono); font-variant-numeric: tabular-nums; line-height: 1; }
+// Clipped top and bottom only: tight letter spacing makes a reel narrower than its glyphs.
+.reel { display: block; block-size: 1em; overflow: visible clip; }
+.reel-strip {
+  display: grid; grid-auto-rows: 1em; translate: 0 calc(var(--digit) * -1em); transition: translate calc(var(--dur-slow) * 1.4) var(--ease);
+  i { font-style: normal; line-height: 1; }
+}
+.topic-count { display: flex; align-items: baseline; gap: 0.24em; .reels { color: var(--fg); letter-spacing: -0.04em; } }
+
+.ts {
+  --ts-h: 78px;      // a closed row
+  --ts-o: 324px;     // the open one
+  --ts-no: 150px;    // the open numeral; the closed one is the same glyphs scaled by --ts-no-s
+  --ts-no-s: 0.3;
+  --ts-name: 38px;
+  --ts-name-s: 0.6;
+  --ts-x: 250px;     // where the open row's words start
+  --ts-pad: 28px;
+  --ts-move: calc(var(--dur-slow) * 1.3);
+  list-style: none; margin: 0; padding: 0; container-type: inline-size; overflow: clip;
+  border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+}
+.ts-band {
+  position: relative; block-size: var(--ts-h); overflow: clip; contain: layout paint; transition: block-size var(--ts-move) var(--ease);
+  &[data-open] { block-size: var(--ts-o); }
+  & + & { border-block-start: 1px solid var(--line2); }
+  &::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--ts-move) var(--ease);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--c) 13%, transparent), transparent 62%);
+  }
+  &[data-open]::before { opacity: 1; }
+  small { font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap; }
+  a { color: inherit; text-decoration: none; }
+  h2 { margin: 0; font: inherit; }
+}
+
+// A year of posting, one bar a week.
+.ts-pulse {
+  display: flex; align-items: flex-end; gap: 1px; pointer-events: none;
+  i { flex: 1; block-size: 100%; border-radius: 1.5px 1.5px 0 0; background: var(--c); opacity: 0.6; transform-origin: 50% 100%; transform: scaleY(calc(0.05 + var(--h) * 0.95)); }
+}
+.ts-band > .ts-pulse { position: absolute; inset: auto auto 30px var(--ts-pad); inline-size: 180px; block-size: 44px; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.ts-band[data-open] > .ts-pulse { opacity: 1; transition: opacity var(--dur-slow) var(--ease) var(--dur); }
+
+.ts-no, .ts-name { position: absolute; inset-block-start: 0; inset-inline-start: 0; color: var(--c); transform-origin: 0 0; transition: transform var(--ts-move) var(--ease); white-space: nowrap; pointer-events: none; }
+.ts-no {
+  font-size: var(--ts-no); font-weight: 800; line-height: 1; letter-spacing: -0.07em;
+  transform: translate(24px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
+}
+[data-open] > .ts-no { transform: translate(20px, 26px) scale(1); }
+.ts-name {
+  font: 800 var(--ts-name)/1.1 var(--sans); letter-spacing: -0.03em;
+  transform: translate(102px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
+}
+[data-open] .ts-name { transform: translate(var(--ts-x), 26px) scale(1); }
+// The name's link covers the row; the posts sit above it with links of their own.
+.ts-hit { position: absolute; inset: 0; &:focus-visible { outline: 2px solid var(--c); outline-offset: -5px; border-radius: 14px; } }
+
+.ts-brief { position: absolute; inset: 0 var(--ts-pad) auto auto; block-size: var(--ts-h); max-inline-size: 58cqi; display: flex; align-items: center; gap: 28px; pointer-events: none; transition: opacity var(--dur) var(--ease); }
+[data-open] > .ts-brief { opacity: 0; }
+.ts-latest { display: flex; align-items: baseline; gap: 14px; min-inline-size: 0; b { min-inline-size: 0; font: 600 14.5px var(--sans); color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.ts-count { display: grid; grid-template-columns: minmax(30px, auto) 36px; align-items: baseline; gap: 7px; b { font: 700 19px/1 var(--mono); letter-spacing: -0.03em; color: var(--fg); text-align: end; } }
+
+.ts-body {
+  position: absolute; inset: 78px var(--ts-pad) 24px var(--ts-x); display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px; pointer-events: none;
+  opacity: 0; transition: opacity var(--dur-fast) var(--ease);
+  a { pointer-events: auto; }
+}
+[data-open] > .ts-body { opacity: 1; transition: opacity var(--dur-slow) var(--ease) var(--dur-fast); }
+.ts-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font: 500 12px var(--mono); color: var(--dim); }
+.ts-why { margin: 0; max-inline-size: 68ch; font: 400 15px/1.45 var(--sans); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ts-posts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; align-content: start; padding-block-start: 8px; }
+.ts-newest {
+  display: grid; gap: 4px; align-content: start;
+  b { font: 700 18px/1.3 var(--sans); letter-spacing: -0.01em; color: var(--fg); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  > span { font: 400 13.5px/1.45 var(--sans); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+}
+.ts-next {
+  list-style: none; margin: 0; padding: 0;
+  li + li { border-block-start: 1px solid var(--line2); }
+  a { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; }
+  li:first-child a { padding-block-start: 0; }
+  b { min-inline-size: 0; font: 600 14px/1.4 var(--sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+:is(.ts-newest, .ts-next a) { &:hover b { color: var(--c); } &:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; } }
+.ts-foot { display: flex; align-items: end; justify-content: space-between; gap: 28px; .k-rdbar { flex: 1; max-inline-size: 300px; } }
+.ts-go { font: 600 13px var(--sans); color: var(--c); white-space: nowrap; }
+
+@container (max-width: 1100px) {
+  .ts-posts { grid-template-columns: minmax(0, 1fr); }
+  .ts-next { display: none; }
+}
+@container (max-width: 760px) {
+  .ts-band { --ts-h: 64px; --ts-o: 318px; --ts-no: 84px; --ts-no-s: 0.43; --ts-name: 30px; --ts-name-s: 0.64; --ts-x: 18px; --ts-pad: 18px; }
+  .ts-no { transform: translate(14px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s)); }
+  [data-open] > .ts-no { transform: translate(14px, 12px) scale(1); }
+  .ts-name { transform: translate(72px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s)); }
+  [data-open] .ts-name { transform: translate(var(--ts-x), 100px) scale(1); }
+  .ts-band > .ts-pulse { inset: 26px var(--ts-pad) auto auto; inline-size: 150px; block-size: 40px; }
+  .ts-latest { display: none; }
+  .ts-count { grid-template-columns: auto; small { display: none; } b { font-size: 16px; } }
+  .ts-body { inset-block: 144px 18px; }
+  .ts-why { font-size: 14px; -webkit-line-clamp: 1; }
+  .ts-newest { b { font-size: 16px; } > span { display: none; } }
+}
+
+// Topics past the stack: the same numbers, one line each.
+.tc-ix-row.ranked {
+  grid-template-columns: 46px minmax(0, 1fr) auto; padding-inline: 10px;
+  &:hover { background: color-mix(in oklab, var(--c) 8%, transparent); b { text-decoration: none; } }
+}
+.ts-rank { grid-row: 1 / 3; font: 800 26px/1 var(--mono); font-style: normal; letter-spacing: -0.06em; color: var(--c); }
+
+@mixin still { .reel-strip, .ts-band, .ts-band * { transition: none; } .ts-band::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { @include still; }
+html[data-motion="reduce"] { @include still; }
