@@ -29,7 +29,7 @@ Plan reference: docs/AGENT-PLAN.md §59 (R9). Ids are never reused.
 | I21 | Three failing tool calls in a row stop the run; a success resets the count. | `agent-core/src/run_tests.rs::three_failing_tool_calls_in_a_row_stop_the_run` |
 | I22 | The second loop the detectors see stops the run; the first sends one nudge. | `agent-core/src/run_tests.rs::the_first_loop_sends_one_nudge_and_the_second_stops_the_run` |
 | I23 | A refused budget pauses the run, and it goes on with the same step by itself once there is budget. | `agent-runtime/src/runtime_tests.rs::a_refused_budget_pauses_the_run_and_it_goes_on_by_itself_once_there_is_budget` |
-| I24 | Stop ends the run even while the model is still thinking. | `agent-runtime/src/runtime_tests.rs::stop_ends_the_run_even_while_the_model_is_still_thinking` |
+| I24 | Stop ends the run even while the model is still thinking. | `agent-runtime/src/runtime_tests.rs::stop_ends_the_run_and_lets_go_of_the_model_call_that_was_still_thinking` |
 | I25 | A provider that stops sending fails the run as a timeout; a slow one that keeps sending is not cut off. | `agent-runtime/src/runtime_tests.rs::a_provider_that_stops_sending_fails_the_run_as_a_timeout` |
 | I26 | A message the owner types while a tool runs waits for the step boundary; no user turn sits between a call and its result. | `agent-runtime/src/runtime_tests.rs::a_message_typed_while_a_tool_runs_waits_for_the_step_boundary` |
 | I27 | A hook that blocks keeps the tool from running, and the model hears why. | `agent-runtime/src/runtime_tests.rs::a_hook_that_blocks_stops_the_tool_from_running_and_the_model_hears_why` |
