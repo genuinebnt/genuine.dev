@@ -8,6 +8,7 @@
 
 pub mod anchor;
 pub mod args;
+pub mod context;
 pub mod contract;
 pub mod event;
 pub mod frame;
@@ -23,6 +24,7 @@ pub mod tool;
 #[cfg(test)]
 mod run_tests;
 
+pub use context::fit_to_budget;
 pub use contract::CONTRACT_VERSION;
 pub use event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, ToolOutcome};
 pub use frame::Frame;

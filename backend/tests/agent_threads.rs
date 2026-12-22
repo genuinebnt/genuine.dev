@@ -4,6 +4,11 @@
 
 mod support;
 
+use std::sync::Mutex;
+
+use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
+use genuine_dev::error::AppError;
+use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::findings::Finding;
 use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch};
 use sqlx::PgPool;
@@ -30,7 +35,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
     turn(&pool, thread, "stopped?", "half an ans", Ending::Stopped).await;
     turn(&pool, thread, "second?", "second answer", Ending::Finished).await;
 
-    let context = threads::context(&pool, thread).await.expect("context");
+    let context = context::assemble(&pool, thread).await.expect("context");
 
     assert_eq!(
         context,
@@ -57,7 +62,7 @@ async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
         .await
         .expect("end");
 
-    let context = threads::context(&pool, thread).await.expect("context");
+    let context = context::assemble(&pool, thread).await.expect("context");
 
     assert!(context[0].1.starts_with("Two posts."));
     assert!(context[0].1.contains("raft"));
@@ -440,4 +445,92 @@ async fn a_row_shows_the_start_of_the_last_answer_and_the_words_around_a_search_
         .expect("title search");
     assert_eq!(rows.len(), 1);
     assert!(rows[0].hit.is_none(), "only the title matched");
+}
+
+/// Writes a numbered summary and keeps what it was asked.
+#[derive(Default)]
+struct Summariser {
+    asked: Mutex<Vec<String>>,
+}
+
+impl TextModel for Summariser {
+    async fn complete(&self, request: AiRequest) -> Result<ModelAnswer, AppError> {
+        let mut asked = self.asked.lock().expect("lock");
+        asked.push(request.messages[1].content.clone());
+        Ok(ModelAnswer {
+            text: format!("summary {}", asked.len()),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_turns() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    let model = Summariser::default();
+    let long = "x".repeat(2_000);
+    for n in 0..5 {
+        turn(
+            &pool,
+            thread,
+            &format!("question {n}"),
+            &long,
+            Ending::Finished,
+        )
+        .await;
+    }
+    assert!(
+        !context::compact(&pool, &model, thread)
+            .await
+            .expect("compact"),
+        "one older turn is not worth a model call"
+    );
+    for n in 5..8 {
+        turn(
+            &pool,
+            thread,
+            &format!("question {n}"),
+            &long,
+            Ending::Finished,
+        )
+        .await;
+    }
+
+    assert!(
+        context::compact(&pool, &model, thread)
+            .await
+            .expect("compact")
+    );
+    let shown = context::assemble(&pool, thread).await.expect("context");
+
+    assert_eq!(shown.len(), 5, "what is pinned and the four newest turns");
+    assert!(shown[0].1.contains("began with: question 0"));
+    assert!(shown[0].1.contains("summary 1"));
+    assert_eq!(shown[1].0, "question 4");
+
+    for n in 8..11 {
+        turn(
+            &pool,
+            thread,
+            &format!("question {n}"),
+            &long,
+            Ending::Finished,
+        )
+        .await;
+    }
+    assert!(
+        context::compact(&pool, &model, thread)
+            .await
+            .expect("compact")
+    );
+    let asked = model.asked.lock().expect("lock").clone();
+    assert!(
+        asked[1].contains("summary 1"),
+        "the next summary builds on the last"
+    );
+    assert!(
+        !asked[1].contains("question 3"),
+        "a turn is summarised once"
+    );
 }
