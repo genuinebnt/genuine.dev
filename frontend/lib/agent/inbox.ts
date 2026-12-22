@@ -34,7 +34,8 @@ export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {
 }
 
 /** Where a stored proposal was left from, in the words the row shows. */
-export function sourceWords(source: string): string {
+export function sourceWords(source: string, tool = ""): string {
+  if (tool.startsWith("glossary.") && source === "publishing") return "found in a published page";
   if (source === "background") return "left by a background run";
   if (source === "mcp") return "left by an outside client";
   if (source === "publishing") return "found when a post was published";
@@ -87,7 +88,7 @@ function linkWords(args: Record<string, unknown>, words: CallDescription): CallD
 export function rowsOf(items: Waiting[]): InboxRow[] {
   return items.map((item) => {
     const words = describeCall({ id: item.call, tool: item.tool, args: item.args });
-    const links = item.proposal?.source === "publishing";
+    const links = item.proposal?.source === "publishing" && item.tool === "docs.replace_text";
     return {
       ...item,
       kind: links ? "links" : kindOf(item.tool),

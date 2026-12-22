@@ -26,6 +26,7 @@ pub mod failure_causes;
 pub mod findings;
 pub mod first_run;
 pub mod frame_log;
+pub mod glossary_harvest;
 pub mod glossary_pack;
 pub mod governor;
 pub mod grammar_pack;

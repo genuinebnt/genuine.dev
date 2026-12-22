@@ -183,6 +183,7 @@ erDiagram
     documents ||--o| document_working_copies : "the owner's pending edit of a post that is live (title, summary, body, cover, metadata, the live version its text was written against, the editor that wrote it); closed, never deleted, when published or discarded (migrations working_copies, working_copy_writer)"
     documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
+    documents ||--o| glossary_scans : "which running text of a published page was read for glossary terms (migration 20261222110526)"
     mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"
     agent_runs ||--o{ agent_run_snapshots : "a scrubbed copy of a finished run, named by the hash of its content; no foreign key, the copy outlives the log (ADR run-export, migration 20261221232151)"
     agent_runs ||--o{ agent_eval_cases : "a test case drafted from the owner's newest question in a run that ended with a cause that three or more runs share; one case per cause, proposed until the owner keeps or dismisses it (ADR failure-clusters, migration 20261222022827); `agent_runs.cause` is written when a run ends badly"
@@ -488,6 +489,13 @@ erDiagram
         timestamptz created_at
         text reply "the owner's public answer, optional"
         timestamptz replied_at
+    }
+    glossary_scans {
+        uuid document_id PK
+        timestamptz page_updated_at
+        text text_hash
+        bool failed
+        timestamptz scanned_at
     }
     glossary_terms {
         uuid id PK

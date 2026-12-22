@@ -18,13 +18,19 @@ pub(super) async fn send(
     what: &str,
     missing: &str,
 ) -> Result<Value, ToolError> {
+    send_as(dispatch, context.run.0.to_string(), request, what, missing).await
+}
+
+/// [`send`] for a change made outside a run, such as accepting a stored proposal: `actor` is what the audit log names.
+pub(super) async fn send_as(
+    dispatch: &dyn AdminDispatch,
+    actor: String,
+    request: Request,
+    what: &str,
+    missing: &str,
+) -> Result<Value, ToolError> {
     let (status, answer) = dispatch
-        .write(
-            request.verb,
-            request.uri,
-            request.body,
-            context.run.0.to_string(),
-        )
+        .write(request.verb, request.uri, request.body, actor)
         .await
         .map_err(failed)?;
     match status {

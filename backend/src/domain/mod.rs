@@ -66,6 +66,7 @@ mod social;
 pub mod start_post;
 pub mod subscription;
 mod tag_cleanup;
+pub mod term_harvest;
 mod text_diff;
 mod theme;
 pub mod time_settings;

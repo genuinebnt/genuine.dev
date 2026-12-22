@@ -137,7 +137,7 @@ export default function Inbox() {
                 {row.subject && <small>{row.subject}</small>}
                 <small>
                   {row.routine ? `from the routine “${row.routine}” · ` : ""}
-                  {row.proposal && sourceWords(row.proposal.source) ? `${sourceWords(row.proposal.source)} · ` : ""}asked {ago(row.asked_at)}
+                  {row.proposal && sourceWords(row.proposal.source, row.tool) ? `${sourceWords(row.proposal.source, row.tool)} · ` : ""}asked {ago(row.asked_at)}
                 </small>
                 {row.out_of_date && <small className="old">Out of date · {row.out_of_date}</small>}
                 {open === row.call && row.words.detail && <pre>{row.words.detail}</pre>}

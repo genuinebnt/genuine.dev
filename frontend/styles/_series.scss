@@ -128,6 +128,9 @@ section.done {
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
+  // The words take the whole row and the buttons sit under them, so a definition is never squeezed into a column.
+  .gl-row { flex-wrap: wrap; }
+  .gl-row > .gl-row-acts { flex-basis: 100%; }
   .sr-page .ly-lp.rail, .sr-page .sr-desk { display: none; }
   .sr-ph { display: grid; gap: 14px; align-content: start; }
   // The whole card is the tap target (the link's ::after); the link's own box is padded to the gaps around it (41px) so it measures close to one too.
@@ -144,6 +147,11 @@ section.done {
 .gl-form-acts, .gl-row-acts { display: flex; gap: 8px; }
 .gl-list { padding: 6px 18px; > .ea-bulk, > .ea-card { margin-block: 8px; } }
 .gl-row > div:not(.gl-row-acts) { flex: 1; min-width: 0; }
+.gl-form + .gl-list, .gl-list + .gl-list { margin-top: 14px; }
+.gl-sugg-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.gl-sugg .gl-sugg-head + .gl-row { border-top: 1px solid var(--line2); }
+.gl-sugg-head .k-cap { white-space: nowrap; }
+.gl-sugg .gl-row .gl-sugg-from { font-size: 12px; overflow-wrap: anywhere; a { color: var(--acc); } }
 .gl-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line2); p { margin: 4px 0 0; font-size: 13px; color: var(--mut); } &:first-child { border-top: 0; } }
 // The owner's queues (guestbook, comments).
 .mod-list { padding: 4px 16px; }
