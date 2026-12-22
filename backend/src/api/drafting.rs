@@ -234,7 +234,10 @@ async fn planned(
     brief: &Brief,
     change: Option<(&Plan, &str)>,
 ) -> Result<Plan, ApiError> {
-    let plan = planner::plan(state.drafting.writer.as_ref(), brief, change).await?;
+    let topics = planner::topics(&state.pool).await?;
+    let writer = state.drafting.writer.as_ref();
+    let plan = planner::plan(writer, brief, change, &topics).await?;
+    let plan = planner::on_a_real_topic(plan, &topics);
     Ok(planner::name_of_its_own(&state.pool, plan).await?)
 }
 

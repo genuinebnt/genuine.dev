@@ -157,9 +157,9 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
              reader this idea might be for, the likeliest first.",
             json!({ "type": "object", "properties": {
                 "idea": { "type": "string", "description": "What to write about, in the owner's words" },
-                "make": { "type": "string", "enum": ["series", "article", "wiki"], "description": "Leave out unless they said or it is clear" },
+                "make": { "type": "string", "enum": ["series", "article", "wiki"], "description": "What they asked for, else your best guess" },
                 "audiences": { "type": "array", "items": { "type": "string" }, "maxItems": 3, "description": "Short names of likely readers, e.g. `Backend developers`" }
-            }, "required": ["idea", "audiences"] }),
+            }, "required": ["idea", "make", "audiences"] }),
         )?,
         tool(
             &dispatch,

@@ -2,7 +2,7 @@
 
 use sqlx::PgPool;
 
-use super::prompts;
+use super::prompts::{self, Topic};
 use super::worker::Writer;
 use crate::app::ports::{AiMessage, Role};
 use crate::domain::Slug;
@@ -14,8 +14,9 @@ pub async fn plan(
     writer: &dyn Writer,
     brief: &Brief,
     change: Option<(&Plan, &str)>,
+    topics: &[Topic],
 ) -> Result<Plan, AppError> {
-    let mut request = prompts::plan(brief, change);
+    let mut request = prompts::plan(brief, change, topics);
     let mut reason = String::new();
     for _ in 0..2 {
         let answer = writer.write(request.clone(), &|_| {}).await?;
@@ -47,6 +48,27 @@ fn read(answer: &str) -> Result<Plan, String> {
         .and_then(|(start, end)| answer.get(start..=end))
         .ok_or_else(|| "there is no JSON object in the answer.".to_owned())?;
     serde_json::from_str(object).map_err(|error| format!("the JSON does not fit: {error}."))
+}
+
+pub async fn topics(pool: &PgPool) -> Result<Vec<Topic>, AppError> {
+    Ok(
+        sqlx::query_as("select key, label from topics order by label")
+            .fetch_all(pool)
+            .await?,
+    )
+}
+
+/// The key of the site's topic the plan named, or none: a topic the model made up would colour nothing.
+pub fn on_a_real_topic(mut plan: Plan, topics: &[Topic]) -> Plan {
+    plan.topic = topics
+        .iter()
+        .find(|topic| {
+            topic.label.eq_ignore_ascii_case(&plan.topic)
+                || topic.key.eq_ignore_ascii_case(&plan.topic)
+        })
+        .map(|topic| topic.key.clone())
+        .unwrap_or_default();
+    plan
 }
 
 /// A series is found by its name, so a new one takes a name no other series has; otherwise its parts would join that one.

@@ -436,10 +436,14 @@ impl Worker {
             Make::Wiki => "wiki",
             Make::Series | Make::Article => "post",
         };
+        let mut metadata = json!({ "tags": planned.tags });
+        if !job.plan.topic.is_empty() {
+            metadata["topic"] = json!(job.plan.topic);
+        }
         let request = json!({
             "slug": slug, "kind": kind, "title": title, "summary": planned.summary, "status": "draft",
             "scheduled_at": null, "body": "", "cover_image": null, "series": series,
-            "metadata": { "tags": planned.tags }, "author": "assistant",
+            "metadata": metadata, "author": "assistant",
         });
         let (status, answer) = dispatch
             .post(DOCS.to_owned(), request, job.id.to_string())
