@@ -1,5 +1,6 @@
 //! The driver against the testkit's fakes: every path of the state machine that needs IO.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -2592,4 +2593,117 @@ async fn a_run_paused_while_the_model_thinks_starts_no_tool_until_resumed_then_c
         ],
         "the pause is in the log before the answer it held back"
     );
+}
+
+/// A verifier that says what it was told to, one verdict per proposal, and passes once it has none left.
+struct ScriptedVerifier {
+    verdicts: Mutex<VecDeque<Verdict>>,
+    asked: AtomicUsize,
+}
+
+impl ScriptedVerifier {
+    fn failing(times: usize) -> Arc<Self> {
+        let finding = agent_core::Finding {
+            rule: "unclosed code fence".into(),
+            detail: "the replacement opens a fence it never closes".into(),
+        };
+        Arc::new(Self {
+            verdicts: Mutex::new(
+                (0..times)
+                    .map(|_| Verdict::Fail(vec![finding.clone()]))
+                    .collect(),
+            ),
+            asked: AtomicUsize::new(0),
+        })
+    }
+}
+
+impl Verifier for ScriptedVerifier {
+    fn verify<'a>(&'a self, _proposed: Proposed<'a>) -> BoxFuture<'a, Verdict> {
+        self.asked.fetch_add(1, Ordering::SeqCst);
+        let verdict = self.verdicts.lock().map_or(Verdict::Pass, |mut left| {
+            left.pop_front().unwrap_or(Verdict::Pass)
+        });
+        Box::pin(async move { verdict })
+    }
+}
+
+/// Runs a model that proposes `proposals` times against `verifier`, with the owner answering yes to the last call.
+async fn propose_against(
+    verifier: Arc<ScriptedVerifier>,
+    proposals: usize,
+) -> (Finished, RecordingSink, Arc<AtomicUsize>, TestRuntime) {
+    let ran = Arc::new(AtomicUsize::new(0));
+    let seen = ran.clone();
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(ask, move |_| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        Ok(ToolOutput::content(json!({"ok": true})))
+    }));
+    let tools = Tools::new(vec![tool], &[])
+        .expect("tools")
+        .with_verifier(verifier);
+    let config = config(&tools, Limits::default());
+    let mut script: Vec<_> = (1..=proposals)
+        .map(|n| answer("", vec![call(&format!("c{n}"), "ask_me", json!({"n": n}))]))
+        .collect();
+    script.push(answer("done", vec![]));
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new(script),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let decision = Inbound::OwnerDecision {
+        call: CallId::new(format!("c{proposals}")).expect("id"),
+        approve: true,
+    };
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([decision]);
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+    (finished, sink, ran, runtime)
+}
+
+#[tokio::test]
+async fn a_proposal_the_check_turns_back_is_fixed_before_the_owner_is_asked() {
+    let verifier = ScriptedVerifier::failing(1);
+
+    let (finished, sink, ran, runtime) = propose_against(verifier, 2).await;
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(ran.load(Ordering::SeqCst), 1, "only the fixed proposal ran");
+    let cards = sink
+        .effects
+        .iter()
+        .filter(|effect| matches!(effect, Effect::RequestOwner { .. }))
+        .count();
+    assert_eq!(cards, 1, "the owner saw one card, not the first try");
+    assert!(sink.checked.is_empty(), "nothing was left open");
+    let heard = runtime.model.requests()[1]
+        .messages
+        .iter()
+        .any(|message| format!("{message:?}").contains("unclosed code fence"));
+    assert!(heard, "the model was told what was wrong");
+}
+
+#[tokio::test]
+async fn after_two_rounds_the_card_is_shown_with_the_findings_still_open() {
+    let verifier = ScriptedVerifier::failing(10);
+
+    let (finished, sink, ran, _runtime) = propose_against(verifier.clone(), 3).await;
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(verifier.asked.load(Ordering::SeqCst), 3);
+    assert_eq!(
+        ran.load(Ordering::SeqCst),
+        1,
+        "the owner allowed the third try"
+    );
+    assert_eq!(sink.checked.len(), 1, "only the last card carries findings");
+    assert_eq!(sink.checked[0].0.as_str(), "c3");
+    assert_eq!(sink.checked[0].1[0].rule, "unclosed code fence");
 }

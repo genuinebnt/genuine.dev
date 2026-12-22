@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::event::Effect;
 use crate::ids::{CallId, RunId};
 use crate::run::Run;
+use crate::verdict::Finding;
 
 /// One piece of a run's live stream. The first frame is always `Started` and the last is `Finished` or `Failed`, so a
 /// client that sees the stream end without one knows the connection dropped, not the run.
@@ -72,6 +73,18 @@ pub enum Frame {
         ok: bool,
         /// How long it ran, in milliseconds.
         ms: u64,
+    },
+    /// The check is looking over a proposal, which has no card yet. Sent so the wait is never silent.
+    Checking {
+        /// The call whose proposal it is.
+        call: CallId,
+    },
+    /// The check found problems with a proposal it could not get fixed, so the card that follows carries them.
+    Checked {
+        /// The call the card is for.
+        call: CallId,
+        /// What is still wrong.
+        findings: Vec<Finding>,
     },
     /// The run ended or paused; `run.state` says which.
     Finished {

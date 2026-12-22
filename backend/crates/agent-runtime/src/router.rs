@@ -76,9 +76,10 @@ impl Chain {
     }
 }
 
-/// A chain that asks a stronger one for a step when the run's tools have just failed twice in a row, and goes back to the usual
-/// one as soon as a tool works again (plan §18, §69: "escalate one tier when a check fails twice"). The check here is the one
-/// the run already has: a tool result that is an error. With no stronger chain it is the usual one and nothing else.
+/// A chain that asks a stronger one for a step when the verifier has just turned the run's proposals back twice in a row, and
+/// goes back to the usual one as soon as anything else happens (plan §16, §18, §69: "escalate one tier when the verifier fails
+/// twice"). The verdict is read from the tool results the verifier left in the conversation. With no stronger chain it is the
+/// usual one and nothing else.
 pub struct Escalating {
     usual: Chain,
     stronger: Option<Chain>,
@@ -86,7 +87,8 @@ pub struct Escalating {
 }
 
 impl Escalating {
-    /// `usual` answers, except when the last `after` tool results in a row were errors and a `stronger` chain exists.
+    /// `usual` answers, except when the last `after` tool results in a row were proposals the verifier turned back and a
+    /// `stronger` chain exists.
     pub fn new(usual: Chain, stronger: Option<Chain>, after: usize) -> Self {
         Self {
             usual,
@@ -96,15 +98,24 @@ impl Escalating {
     }
 }
 
-/// How many tool results at the end of the conversation are errors, without a success between them.
-fn trailing_tool_failures(messages: &[Message]) -> usize {
+/// How many tool results at the end of the conversation are proposals the verifier turned back, with no other result between them.
+fn trailing_turned_back(messages: &[Message]) -> usize {
     let mut failures = 0;
     for message in messages.iter().rev() {
         match message.role {
             Role::Tool => {
                 for part in message.parts.iter().rev() {
                     match part {
-                        Part::ToolResult { is_error: true, .. } => failures += 1,
+                        Part::ToolResult {
+                            is_error: true,
+                            content,
+                            ..
+                        } if content["message"]
+                            .as_str()
+                            .is_some_and(|text| text.starts_with(agent_core::REJECTED_PREFIX)) =>
+                        {
+                            failures += 1;
+                        }
                         Part::ToolResult { .. } => return failures,
                         _ => {}
                     }
@@ -127,10 +138,10 @@ impl ModelPort for Escalating {
         let stronger = self
             .stronger
             .as_ref()
-            .filter(|_| trailing_tool_failures(&request.messages) >= self.after);
+            .filter(|_| trailing_turned_back(&request.messages) >= self.after);
         if stronger.is_some() {
             tracing::info!(
-                "the tools failed twice in a row; asking the next size up for this step"
+                "the check turned two proposals back in a row; asking the next size up for this step"
             );
         }
         stronger.unwrap_or(&self.usual).complete(request, sink)
@@ -362,6 +373,7 @@ mod tests {
         assert_eq!(error, UnknownRoute("balnced".to_owned()));
     }
 
+    /// A round of results: `true` is a proposal the verifier turned back, `false` a call that worked.
     fn tool_results(errors: &[bool]) -> Message {
         Message {
             role: Role::Tool,
@@ -370,7 +382,11 @@ mod tests {
                 .enumerate()
                 .map(|(n, is_error)| Part::ToolResult {
                     call: agent_core::CallId::new(format!("c{n}")).expect("id"),
-                    content: serde_json::json!({}),
+                    content: if *is_error {
+                        serde_json::json!({ "message": agent_core::rejection_message(&[]) })
+                    } else {
+                        serde_json::json!({})
+                    },
                     is_error: *is_error,
                     provenance: None,
                 })
@@ -383,7 +399,7 @@ mod tests {
     }
 
     #[test]
-    fn failures_count_only_back_to_the_last_tool_that_worked() {
+    fn turned_back_proposals_count_only_back_to_the_last_result_that_was_not_one() {
         let messages = [
             Message::text(Role::User, "go"),
             asked(),
@@ -395,13 +411,28 @@ mod tests {
             asked(),
             tool_results(&[true, true]),
         ];
-        assert_eq!(trailing_tool_failures(&messages), 3);
-        assert_eq!(trailing_tool_failures(&messages[..5]), 0);
-        assert_eq!(trailing_tool_failures(&messages[..3]), 1);
+        assert_eq!(trailing_turned_back(&messages), 3);
+        assert_eq!(trailing_turned_back(&messages[..5]), 0);
+        assert_eq!(trailing_turned_back(&messages[..3]), 1);
+    }
+
+    #[test]
+    fn a_tool_that_failed_for_another_reason_is_not_a_verdict() {
+        let failed = Message {
+            role: Role::Tool,
+            parts: vec![Part::ToolResult {
+                call: agent_core::CallId::new("c0").expect("id"),
+                content: serde_json::json!({ "message": "the quote is not in the draft" }),
+                is_error: true,
+                provenance: None,
+            }],
+        };
+
+        assert_eq!(trailing_turned_back(&[asked(), failed]), 0);
     }
 
     #[tokio::test]
-    async fn the_stronger_chain_answers_only_while_the_tools_keep_failing() {
+    async fn the_stronger_chain_answers_only_while_the_verifier_keeps_turning_proposals_back() {
         let usual = Chain::of(vec![model(vec![answer("usual"), answer("usual again")])]);
         let stronger = Chain::of(vec![model(vec![answer("stronger")])]);
         let escalating = Escalating::new(usual, Some(stronger), 2);

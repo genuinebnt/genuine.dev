@@ -411,10 +411,10 @@ parse, sanitizer, cover schema, contrast ≥ tokens' rule, size limits, links ex
 structured findings, at most two rounds; after that the proposal is shown with the open findings flagged, not hidden.
 Visual checks (render at 390, 820, 1440; light and dark; reduced motion) need a headless browser, which is runner work (P6).
 
-- [ ] P3 Deterministic verifier set, shared by the verifier role and the pre-card gate
-- [ ] P4 LLM verifier role, rubric skills, two-round repair loop, findings on the card
-- [ ] P4 Eval: verifier catches seeded defects (bad contrast, overflow, broken directive)
 - *Listed once, in §55: screenshot critique (with W20 in §34.2).*
+- [ ] P3 Deterministic verifier set, shared by the verifier role and the pre-card gate (partial 2026-12-22, not ticked: the rules for text are built and run in front of every card, `infra/agent/verify.rs`; contrast, overflow and token checks are not, and there is no `run_checks` tool for the verifier role to call)
+- [x] P4 LLM verifier role, rubric skills, two-round repair loop, findings on the card (2026-12-22, ADR `verifier-gates-proposals`: the critic is one call on the `verifier` agent's route with its own rubric; rubric skills are one built-in rubric, not skills)
+- [ ] P4 Eval: verifier catches seeded defects (bad contrast, overflow, broken directive) (partial 2026-12-22, not ticked: tests seed an unclosed fence, a broken directive, a placeholder, an empty link and empty alt text and the critic's verdict; contrast and overflow need the browser)
 
 ## 17. Loop and stagnation detection
 
@@ -713,7 +713,7 @@ Tick items here as threads finish them; the sections above are the detail.
 **P4 Many agents**
 - [ ] Roles, routing table, fallback models (§10, §18, §26)
 - [x] Child runs with budget slices (§18) (2026-12-21: see §18; ADR-163, `agent-runtime/src/child.rs`)
-- [ ] LLM verifier and repair loop (§16)
+- [x] LLM verifier and repair loop (§16) (2026-12-22)
 - [ ] Candidates in parallel, prefetch (§19)
 - [ ] Exact and semantic caches (§20)
 - [ ] Fork and Branch from here; live evals; "save as test" (§14, §15)
@@ -2947,7 +2947,7 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 - [x] P1 Anthropic tier defaults so a model name is not needed
 - [x] P1 Swarm size setting (1 to 6, default 1) and `models.panel` tool with parallel members, anonymised judge, per-member failure kept, budget check before it starts (2026-12-21, #494; the tool is hidden at 1)
 - [x] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size (2026-12-21, built from the existing Settings parts with no board of its own; not looked at in a browser yet)
-- [x] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18) (2026-12-21: a kind of task is an agent, so the table is one row per agent with its model, its fallback and a "move up a size" switch. There is no verifier to be the check, so the check is the one a run has: tools that failed twice in a row make the next step ask the next size up, back down once a tool works (`Escalating`, ADR `escalate-on-failed-tools`). Entry points that are not agents (alt text, tags, summaries) are not in the table; board 22f)
+- [x] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18) (2026-12-21: a kind of task is an agent, so the table is one row per agent with its model, its fallback and a "move up a size" switch. The check is the verifier (2026-12-22): two proposals in a row turned back make the next step ask the next size up, back down once one is not (`Escalating`, ADR `verifier-gates-proposals`, which replaced `escalate-on-failed-tools`). Entry points that are not agents (alt text, tags, summaries) are not in the table; board 22f)
 - [x] P2 Pick a model from the provider's own list instead of typing (2026-12-21: Load models in the add form asks Anthropic, OpenAI, Gemini or a compatible server's `/models` with the key just typed (`POST /admin/agent/models/available`, not kept) and the name box suggests from the answer; list parsing tested, not run against the live providers; board 22f)
 - [ ] P2 Verifier uses a different model from the writer by default (§16)
 - [ ] P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict

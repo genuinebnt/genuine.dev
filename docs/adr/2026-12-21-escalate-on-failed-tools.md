@@ -1,7 +1,7 @@
 # An agent that may move up a size does so when its tools fail twice in a row
 
 - Date: 2026-12-21
-- Status: ✅ accepted
+- Status: ⛔ superseded by 2026-12-22-verifier-gates-proposals
 - Supersedes: none
 
 ## Context

@@ -64,7 +64,7 @@ function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgai
       {view.pending
         .filter((item) => item.kind === "owner")
         .map((item) => (
-          <ProposalCard key={item.call.id} call={item.call} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
+          <ProposalCard key={item.call.id} call={item.call} findings={view.checks?.[item.call.id]} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
         ))}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
       {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}

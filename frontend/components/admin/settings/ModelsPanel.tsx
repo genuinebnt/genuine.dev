@@ -154,9 +154,9 @@ export function ModelsPanel() {
               <SettingField
                 id={`agent-escalate-${agent}`}
                 label={`${agent}: move up a size`}
-                help="Off keeps one size throughout. On, when its tools fail twice in a row the next step asks the next size up, and it goes back down as soon as a tool works."
+                help="Off keeps one size throughout. On, when the checker turns its proposals back twice in a row the next step asks the next size up, and it goes back down as soon as one is not turned back."
               >
-                <Switch on={agentRoutes.escalate.includes(agent)} label={`Let ${agent} move up a size when its tools keep failing`} disabled={busy} onChange={(on) => void chooseEscalation(agent, on)} />
+                <Switch on={agentRoutes.escalate.includes(agent)} label={`Let ${agent} move up a size when the checker keeps turning its proposals back`} disabled={busy} onChange={(on) => void chooseEscalation(agent, on)} />
               </SettingField>
             </Fragment>
           ))}
