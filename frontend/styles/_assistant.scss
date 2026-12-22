@@ -163,13 +163,13 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-dk-rz { position: absolute; top: 0; bottom: 0; inset-inline-start: -4px; width: 9px; z-index: 6; cursor: ew-resize; touch-action: none; }
 .ag-dk-rz::after { content: ""; position: absolute; top: 50%; inset-inline-start: 3px; width: 3px; height: 44px; margin-top: -22px; border-radius: 2px; background: color-mix(in oklab, var(--mut) 45%, transparent); transition: background var(--dur-fast) var(--ease); }
 .ag-dk-rz:hover::after, .ag-dk-rz:active::after { background: var(--vio); }
-.ag-dk .ph { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
+.ag-dk .ph { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
-.ag-dk .ph .k-chip { cursor: pointer; background: none; text-decoration: none; }
-.ag-dk .ph .k-chip[aria-expanded="true"] { border-color: var(--vio); color: var(--vio); }
 .ag-dk .ph .k-mark { width: auto; height: auto; }
-.ag-ibx { width: 28px; height: 28px; display: grid; place-items: center; flex: none; border: 1px solid var(--line2); border-radius: 11px; background: none; color: var(--mut); font: 400 16px/1 var(--sans); cursor: pointer; transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast); }
-.ag-ibx:hover { border-color: var(--line); color: var(--fg); }
+.ag-ibx { width: 30px; height: 30px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mut); cursor: pointer; text-decoration: none; transition: background var(--dur-fast) var(--ease), color var(--dur-fast); }
+.ag-ibx:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
+.ag-ibx:disabled { opacity: 0.4; cursor: default; }
+.ag-ibx[aria-expanded="true"] { background: color-mix(in oklab, var(--vio) 14%, transparent); color: var(--vio); }
 .ag-dk-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ag-dk-main .bd { flex: 1; min-height: 0; padding: 14px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ag-dk-main .bd::-webkit-scrollbar { display: none; }
@@ -185,14 +185,11 @@ main.page:has(.ag-page) { padding-block: 0; }
 :is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
 :is(.ag-dk-main, .ag-tr) .msg.ai .ag-ans { color: var(--fg); }
 .ag-tr { display: grid; gap: 12px; }
-.ag-dk-main .none { margin: 0; font: 400 13px/1.55 var(--sans); color: var(--mut); }
 :is(.ag-dk-main, .ag-tr) .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
 :is(.ag-dk-main, .ag-tr) .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
 .ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }
 .ag-dk-main .ag-cp .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ag-dk-main .ag-cp .chips .k-chip { cursor: pointer; background: none; }
-.ag-dk-main .ag-cp textarea { width: 100%; box-sizing: border-box; height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 400 13.5px/1.5 var(--sans); color: var(--fg); resize: none; outline: 0; }
-.ag-dk-main .ag-cp textarea:focus { border-color: var(--vio); }
 // History opens over the conversation, not beside it.
 .ag-dk-main .ag-hl { position: absolute; inset: 0; grid-area: auto; width: 100%; border-inline-end: 0; box-shadow: none; z-index: 5; }
 // A wide floating pane (Wide and Focus layouts, or dragged wide) has room for the conversations beside the chat instead of over it.
@@ -671,3 +668,34 @@ main.page:has(.ag-page) { padding-block: 0; }
 .hd-ib.ag-ask.ring-stalled::after { border-color: var(--warn); }
 @keyframes ag-ring { from { transform: scale(0.92); opacity: 0.9; } to { transform: scale(1.14); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hd-ib.ag-ask.ring-working::after { animation: none; opacity: 0.6; } }
+
+// The empty pane (option A, chosen 2026-12-22): greeting, starters for the page beside it, recent conversations.
+.ag-wl { margin-block: auto; display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
+.ag-wl > * { animation: ag-msg-in var(--dur-slow) var(--ease) both; }
+.ag-wl > h4 { animation-delay: var(--stagger); margin: 0; font: 800 21px/1.25 var(--sans); letter-spacing: -0.02em; color: var(--fg); overflow-wrap: anywhere; }
+.ag-wl > p { animation-delay: calc(2 * var(--stagger)); margin: 0; max-width: 32ch; font: 400 13px/1.55 var(--sans); color: var(--mut); }
+.ag-wl .orb { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 16px; background: color-mix(in oklab, var(--vio) 14%, transparent); box-shadow: 0 0 40px -8px color-mix(in oklab, var(--vio) 60%, transparent); }
+.ag-wl .orb .ai-spark { color: var(--vio); }
+.ag-wl .orb svg { transform-origin: center; animation: ag-spin calc(9000ms * var(--motion-scale)) linear infinite; } /* motion: a slow idle turn, one per empty screen */
+.ag-wl .cards { width: 100%; display: grid; gap: 7px; margin-top: 12px; animation: none; }
+.ag-wl .card { display: flex; gap: 11px; align-items: center; min-width: 0; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); text-align: start; cursor: pointer; animation: ag-msg-in var(--dur-slow) var(--ease) both; animation-delay: calc(var(--i) * var(--stagger)); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.ag-wl .card:hover:not(:disabled) { border-color: color-mix(in oklab, var(--c) 55%, var(--line2)); background: color-mix(in oklab, var(--c) 7%, var(--panel)); transform: translateY(-1px); }
+.ag-wl .card:focus-visible { outline: 2px solid var(--vio); outline-offset: 1px; }
+.ag-wl .card:disabled { opacity: 0.6; cursor: default; }
+.ag-wl .g { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
+.ag-wl .t { min-width: 0; display: grid; gap: 1px; }
+.ag-wl .t b { font: 600 13px var(--sans); color: var(--fg); }
+.ag-wl .t small { font: 400 12px/1.4 var(--sans); color: var(--mut); }
+.ag-wl .rec { width: 100%; display: grid; gap: 1px; margin-top: 12px; text-align: start; animation-delay: calc(var(--i) * var(--stagger)); }
+.ag-wl .lab { padding: 0 8px 3px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.ag-wl .rec button { display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--mut); font: 400 12.5px var(--sans); }
+.ag-wl .rec button:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
+.ag-wl .rec .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-wl .rec .at { margin-inline-start: auto; flex: none; font: 500 11px var(--mono); color: var(--dim); }
+.ag-dk-main .bd:has(> .ag-wl) { display: flex; flex-direction: column; }
+@media (prefers-reduced-motion: reduce) { .ag-wl, .ag-wl * { animation: none !important; transition: none; } }
+// The floating pane's own layout, expand and close buttons wear the same quiet square as the assistant's.
+.ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 30px; height: 30px; min-width: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; }
+.ag-fl .fl-h .k-chip:hover, .ag-fl .fl-x:hover { background: var(--raise); color: var(--fg); }
+.ag-fl .fl-h { gap: 2px; }
+@media (hover: none) { .ag-ibx, .ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 36px; height: 36px; } }
