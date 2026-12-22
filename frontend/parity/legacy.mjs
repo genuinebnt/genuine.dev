@@ -38,7 +38,7 @@ const NOT_OURS = /^(hljs-|ProseMirror|mermaid|edge|node|label|flowchart|arrow|ac
 
 const problems = [];
 const classes = new Set(
-  [...stylesheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "").matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]).filter((c) => !/^\d/.test(c)),
+  [...stylesheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "").matchAll(/\.([a-zA-Z_][\w-]*)(?![\w-]|\()/g)].map((m) => m[1]).filter((c) => !/^\d/.test(c)),
 );
 for (const name of classes) {
   if (NOT_OURS.test(name) || rendering.includes(name)) continue;
