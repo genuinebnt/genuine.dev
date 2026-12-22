@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import ReachPanel from "./ReachPanel";
 import { SkillsPanel } from "./SkillsPanel";
-import { Switch } from "./controls";
+import { ShareSelect, Switch } from "./controls";
 import {
   adminPacks,
   adminReloadPacks,
@@ -108,11 +108,11 @@ export default function PacksPanel() {
     }
   }
 
-  async function switchTool(name: string, on: boolean) {
+  async function switchTool(name: string, on: boolean, percent?: number) {
     setBusy(name);
     setError(null);
     try {
-      await adminSwitchTool(name, on);
+      await adminSwitchTool(name, on, percent);
       await load();
     } catch (err) {
       setError(failureReason(err, "The switch was not saved."));
@@ -291,7 +291,7 @@ function PackCard({
   busy: boolean;
   busyTool: string | null;
   onSwitch: (on: boolean) => void;
-  onSwitchTool: (name: string, on: boolean) => void;
+  onSwitchTool: (name: string, on: boolean, percent?: number) => void;
 }) {
   const [open, setOpen] = useState(false);
   const limits = quotaWords(pack.quota);
@@ -365,7 +365,10 @@ function PackCard({
                 {usage.get(tool.name) ? ` · ${usage.get(tool.name)}×` : ""}
                 {tool.on ? "" : " · off for everyone"}
               </span>
-              <Switch on={tool.on} label={`Allow calls to ${tool.name}`} disabled={busyTool === tool.name} onChange={(on) => onSwitchTool(tool.name, on)} />
+              {tool.on && (
+                <ShareSelect percent={tool.share} label={`Share of runs that may call ${tool.name}`} disabled={busyTool === tool.name} onChange={(percent) => onSwitchTool(tool.name, true, percent)} />
+              )}
+              <Switch on={tool.on} label={`Allow calls to ${tool.name}`} disabled={busyTool === tool.name} onChange={(on) => onSwitchTool(tool.name, on, tool.share ?? undefined)} />
             </li>
           ))}
         </ul>

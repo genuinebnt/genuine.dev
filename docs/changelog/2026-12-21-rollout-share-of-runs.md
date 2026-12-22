@@ -1,0 +1,2 @@
+## A tool or model can be on for a share of runs
+- Beside the switch of every tool (Packs and agents) and every model (Settings > AI > More models) a share: All runs, 50%, 25% or 10%. A run is placed once from its own identity, so it never gains or loses a tool halfway and a bigger share only adds runs. Off still means off for everyone. `percent` rides on the existing switch calls; kept in `site_settings.agent_rollout`; ADR `rollout-decided-once-per-run`. Board 22f.

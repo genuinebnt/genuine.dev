@@ -470,7 +470,10 @@ impl AgentDomains {
             &self.shared.outside.conditions(),
             &self.shared.outside.changes(),
             &self.switched_off(),
-            &self.shared.switches.tools_off(),
+            &super::catalogue::ToolStates {
+                off: &self.shared.switches.tools_off(),
+                shares: &self.shared.switches.shares().tools,
+            },
         )
     }
 

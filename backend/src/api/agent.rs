@@ -32,6 +32,7 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
+use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
@@ -1335,6 +1336,28 @@ pub struct SwitchReq {
     on: bool,
 }
 
+/// A tool's or model's switch, with the share of runs it is on for when it is on.
+#[derive(Deserialize)]
+pub struct ShareReq {
+    on: bool,
+    /// How many runs in a hundred it is on for, 1 to 100. Left out means all of them.
+    #[serde(default)]
+    percent: Option<u8>,
+}
+
+impl ShareReq {
+    /// The share, or a sentence about why it cannot be one.
+    fn share(&self) -> Result<u8, ApiError> {
+        match self.percent {
+            None => Ok(100),
+            Some(percent @ 1..=100) => Ok(percent),
+            Some(_) => Err(ApiError::BadRequest(
+                "percent: a share of runs is from 1 to 100".into(),
+            )),
+        }
+    }
+}
+
 /// Switches a pack on or off for the owner's assistant; the next run is built without its tools.
 pub async fn switch_pack(
     _user: AuthUser,
@@ -1670,17 +1693,24 @@ pub async fn switch_tool(
     _user: AuthUser,
     State(state): State<AppState>,
     Path(name): Path<String>,
-    Json(req): Json<SwitchReq>,
+    Json(req): Json<ShareReq>,
 ) -> Result<StatusCode, ApiError> {
     if !state.agent_domains.declares_tool(&name) {
         return Err(ApiError::NotFound);
     }
-    state
-        .agent_domains
-        .kill_switches()
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
         .set_tool(&state.pool, &name, !req.on)
         .await
         .map_err(crate::error::AppError::from)?;
+    // Switching on sets the share (all runs when none is given); switching off leaves the share as it was.
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Tool, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1689,17 +1719,23 @@ pub async fn switch_route(
     _user: AuthUser,
     State(state): State<AppState>,
     Path(name): Path<String>,
-    Json(req): Json<SwitchReq>,
+    Json(req): Json<ShareReq>,
 ) -> Result<StatusCode, ApiError> {
     if !routes_view(&state).await?.routes.contains(&name) {
         return Err(ApiError::NotFound);
     }
-    state
-        .agent_domains
-        .kill_switches()
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
         .set_route(&state.pool, &name, !req.on)
         .await
         .map_err(crate::error::AppError::from)?;
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Route, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -1763,6 +1799,8 @@ pub struct RoutesView {
     off: Vec<String>,
     /// The agents that ask the next size up for a step when their tools have failed twice in a row.
     escalate: Vec<String>,
+    /// The models that are on for only some runs: how many in a hundred.
+    shares: std::collections::BTreeMap<String, u8>,
 }
 
 async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
@@ -1777,6 +1815,7 @@ async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
         choices: saved.models,
         fallbacks: saved.fallbacks,
         escalate: saved.escalate.into_iter().collect(),
+        shares: state.agent_domains.kill_switches().shares().routes,
         agents: state.agent_domains.agent_names(Audience::Admin),
         routes,
         off: state

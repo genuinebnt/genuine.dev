@@ -2,8 +2,9 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
+import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
-import { Segmented, Switch } from "./controls";
+import { Segmented, ShareSelect, Switch } from "./controls";
 import {
   adminAgentRoutes,
   adminAvailableModels,
@@ -93,7 +94,7 @@ export function ModelsPanel() {
   const chooseEscalation = (agent: string, on: boolean) =>
     run(async () => void (await adminPutAgentRoutes(agentRoutes?.choices ?? {}, agentRoutes?.fallbacks ?? {}, withEscalation(agentRoutes?.escalate ?? [], agent, on))), "That choice couldn't be saved.");
 
-  const switchRoute = (route: string, on: boolean) => run(() => adminSwitchRoute(route, on), "That switch couldn't be saved.");
+  const switchRoute = (route: string, on: boolean, percent?: number) => run(() => adminSwitchRoute(route, on, percent), "That switch couldn't be saved.");
 
   const chooseSize = (size: number) => run(async () => void (await adminPutSwarm(size)), "The panel size couldn't be saved.");
 
@@ -169,9 +170,12 @@ export function ModelsPanel() {
               key={route}
               id={`route-switch-${route}`}
               label={route}
-              help={agentRoutes.off.includes(route) ? "Off for every agent. Each uses the next model behind it; one with none left cannot start." : "On. Turn it off if this model is misbehaving; no deploy needed."}
+              help={agentRoutes.off.includes(route) ? "Off for every agent. Each uses the next model behind it; one with none left cannot start." : agentRoutes.shares[route] ? `On for ${agentRoutes.shares[route]}% of runs; the rest use the next model behind it. Decided once when a run starts.` : "On for every run. Turn it off if this model is misbehaving, or put it on for a share of runs first; no deploy needed."}
             >
-              <Switch on={!agentRoutes.off.includes(route)} label={`Allow agents to use ${route}`} disabled={busy} onChange={(on) => void switchRoute(route, on)} />
+              {!agentRoutes.off.includes(route) && (
+                <ShareSelect percent={agentRoutes.shares[route] ?? null} label={`Share of runs that may use ${route}`} disabled={busy} onChange={(percent) => void switchRoute(route, true, percent)} />
+              )}
+              <Switch on={!agentRoutes.off.includes(route)} label={`Allow agents to use ${route}`} disabled={busy} onChange={(on) => void switchRoute(route, on, agentRoutes.shares[route])} />
             </SettingField>
           ))}
         </>
@@ -282,14 +286,16 @@ function AddModel({
         wide
         help={(fallback ? "Optional: left empty, this provider's own choice for the size is used." : "This provider has no default, so name the model.") + " With the key above entered, Load models lists what the provider offers; the key is used for that one request and not kept."}
       >
-        <input {...fieldProps("code")} id="model-name-input" className="k-inp mono" list="model-name-offered" value={model} placeholder={fallback ?? "Required"} onChange={(e) => setModel(e.target.value)} />
-        {offered && (
-          <datalist id="model-name-offered">
-            {offered.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-        )}
+        <Select
+          creatable
+          mono
+          id="model-name-input"
+          ariaLabel="Model name"
+          value={model}
+          placeholder={fallback ?? "Required"}
+          options={[...(fallback ? [{ value: "", label: `The provider's own choice (${fallback})` }] : []), ...(offered ?? []).map((name) => ({ value: name, label: name }))]}
+          onChange={setModel}
+        />
         <button type="button" className="set-btn" disabled={loading || key.trim() === "" || (provider === "openai-compatible" && baseUrl.trim() === "")} onClick={() => void loadOffered()}>
           {loading ? "Loading…" : offered ? `Reload (${offered.length})` : "Load models"}
         </button>

@@ -85,6 +85,8 @@ export interface AgentRoutes {
   off: string[];
   /** The agents that ask the next size up for a step when their tools have failed twice in a row. */
   escalate: string[];
+  /** The models that are on for only some runs: how many in a hundred. */
+  shares: Record<string, number>;
 }
 
 export const adminAgentRoutes = async (): Promise<AgentRoutes> => (await authed("/api/admin/agent/routes")).json();
@@ -103,8 +105,8 @@ export const adminAvailableModels = async (request: { provider: AiProviderKind; 
   (await authed("/api/admin/agent/models/available", { method: "POST", body: JSON.stringify(request) })).json();
 
 /** Switches one model on or off for every agent; from the next run each uses the next model behind it. */
-export const adminSwitchRoute = async (route: string, on: boolean): Promise<void> => {
-  await authed(`/api/admin/agent/routes/${encodeURIComponent(route)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+export const adminSwitchRoute = async (route: string, on: boolean, percent?: number): Promise<void> => {
+  await authed(`/api/admin/agent/routes/${encodeURIComponent(route)}/switch`, { method: "POST", body: JSON.stringify({ on, percent }) });
 };
 
 /** The choices after `agent` is given `route`; null puts it back on its contract's own model. */

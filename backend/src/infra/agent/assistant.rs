@@ -233,6 +233,10 @@ pub async fn assemble(
         Audience::Guest => Default::default(),
     };
     let offered: Vec<&str> = models.names().collect();
+    // A model on for only a share of runs is decided once, here, when the run's assistant is built.
+    let routes_off = roster
+        .switches
+        .routes_off_for(uuid::Uuid::new_v4().as_u128());
     let (primary, fallback) = super::route_choice::effective(
         &roster.agent.name,
         &route.primary,
@@ -242,13 +246,14 @@ pub async fn assemble(
     );
     // A model the owner switched off is skipped for everyone's agents, visitors' included.
     let (primary, fallback) =
-        super::route_choice::without_switched_off(primary, fallback, &roster.switches.routes_off())
-            .ok_or_else(|| {
+        super::route_choice::without_switched_off(primary, fallback, &routes_off).ok_or_else(
+            || {
                 config_error(
                     "model route",
                     "every model this agent may use is switched off in Settings > AI",
                 )
-            })?;
+            },
+        )?;
     let usual = models
         .chain(&primary, &fallback)
         .map_err(|error| config_error("model route", error))?;
@@ -259,7 +264,7 @@ pub async fn assemble(
             .map(|extra| (extra.route.clone(), extra.tier))
             .collect();
         super::route_choice::one_size_up(&primary, &sizes)
-            .filter(|route| !roster.switches.routes_off().contains(*route))
+            .filter(|route| !routes_off.contains(*route))
             .and_then(|route| models.chain(route, &[]).ok())
     } else {
         None
