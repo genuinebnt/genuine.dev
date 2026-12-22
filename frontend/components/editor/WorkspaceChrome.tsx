@@ -9,7 +9,8 @@ import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
-import { describePending } from "../../lib/editor/workingCopy";
+import { describeChange, describePending } from "../../lib/editor/workingCopy";
+import { adminGet } from "../../lib/admin/client";
 import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
@@ -118,10 +119,31 @@ export function useNow(intervalMs: number): number {
   return now;
 }
 
+/**
+ * "Publish changes" on a post with pending changes: says what readers are about to see, then saves the post. The live text
+ * is read first so the dialog can count what changes; if it cannot be read the save still goes ahead.
+ */
+function usePublishChanges(session: EditorSession) {
+  const { persist, initial, markdown } = session;
+  const confirm = useConfirm();
+  return async () => {
+    const live = await adminGet(initial.slug).catch(() => null);
+    const summary = live ? describeChange(live.body_markdown, markdown()) : null;
+    const go = await confirm({
+      title: `Publish changes to “${session.fields.title || "Untitled"}”`,
+      body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
+      confirmLabel: "Publish changes",
+      cancelLabel: "Keep editing",
+    });
+    if (go) await persist();
+  };
+}
+
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
   const { fields, save, persist, workingCopy } = session;
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
+  const publishChanges = usePublishChanges(session);
   const router = useRouter();
   const confirm = useConfirm();
   const [reason, setReason] = useState<HTMLElement | null>(null);
@@ -170,7 +192,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </Popover>
       )}
       {live ? (
-        <button className="k-btn go xs" type="button" onClick={() => void persist()} disabled={save.kind === "saving"}>
+        <button className="k-btn go xs" type="button" onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
           {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
@@ -196,6 +218,7 @@ export function DocBar({
 }) {
   const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost, workingCopy } = session;
   const confirm = useConfirm();
+  const publishChanges = usePublishChanges(session);
   const now = useNow(4000);
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
   const discard = async () => {
@@ -255,7 +278,7 @@ export function DocBar({
             <button className="k-btn xs" type="button" onClick={() => void unpublish()}>
               Unpublish
             </button>
-            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void persist()} disabled={save.kind === "saving"}>
+            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
               {pending ? "Publish changes" : "Update"}
             </button>
           </>
