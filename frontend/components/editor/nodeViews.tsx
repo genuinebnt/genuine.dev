@@ -8,8 +8,11 @@ import { parseLineRanges } from "../../lib/editor/blocks";
 import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
-import { EXPAND_KEYS, ExpandIcon } from "./ExpandIcon";
+import { ExpandButton } from "./ExpandIcon";
+import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
+import { DrawingView } from "./drawing/DrawingView";
+import { SourceBox } from "./SourceBox";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
 
@@ -100,24 +103,6 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
   );
 }
 
-/** Opens the block in the code window. */
-function ExpandButton({ editor, getPos }: Pick<NodeViewProps, "editor" | "getPos">) {
-  return (
-    <button
-      type="button"
-      className="nv-expand"
-      aria-label="Expand the code"
-      data-tip={`Expand (${typeof navigator === "undefined" ? "" : EXPAND_KEYS()})`}
-      onClick={() => {
-        const pos = getPos();
-        if (typeof pos === "number") editor.commands.openCodeWindow(pos);
-      }}
-    >
-      <ExpandIcon />
-    </button>
-  );
-}
-
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const language = String(node.attrs.language ?? "") || "plaintext";
@@ -197,6 +182,7 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
  * each keystroke (rendering is local, in WASM).
  */
 export function DirectiveView(props: NodeViewProps) {
+  if (isDrawing(props.node)) return <DrawingView {...props} />;
   if (props.node.attrs.name !== "codebase") return <SourceDirectiveView {...props} />;
   return <CodebaseBlock {...props} fallback={(notice) => <SourceDirectiveView {...props} notice={notice} />} />;
 }
@@ -232,27 +218,7 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
           </>
         )}
         <Rendered markdown={source} />
-        {open && (
-          <div className="nv-src">
-            <textarea {...areaProps("code")}
-              value={source}
-              aria-label={`${name} source`}
-              autoFocus
-              onChange={(event) => updateAttributes({ source: event.target.value })}
-              onKeyDown={(event) => {
-                // Keys typed here belong to the textarea, not the editor's shortcuts.
-                event.stopPropagation();
-                if (event.key === "Escape") done();
-                const pos = getPos();
-                if (event.key.toLowerCase() === "e" && event.shiftKey && (event.metaKey || event.ctrlKey) && typeof pos === "number") {
-                  event.preventDefault();
-                  editor.commands.openCodeWindow(pos);
-                }
-              }}
-            />
-            <ExpandButton editor={editor} getPos={getPos} />
-          </div>
-        )}
+        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} editor={editor} getPos={getPos} />}
       </div>
     </NodeViewWrapper>
   );

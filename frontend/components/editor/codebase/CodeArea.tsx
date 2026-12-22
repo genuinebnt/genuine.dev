@@ -7,7 +7,7 @@ import { normalizeCode } from "../../../lib/codeProject/model";
 import { highlightLines } from "../../../lib/codeProject/highlight";
 import { inRanges, rangeLabel } from "../../../lib/codeProject/ranges";
 import { lineClasses, type LineMarks } from "../../../lib/codeProject/lineMarks";
-import type { CodeAssistHandle } from "../extensions/bridge";
+import type { AssistHandle } from "../extensions/bridge";
 import { TextProposalCard } from "../TextProposalCard";
 import { useCodeAssist, type CodeAssistAction } from "./useCodeAssist";
 
@@ -39,7 +39,7 @@ interface CodeAreaProps {
   onStepFromLines?: () => void;
   onHighlight?: (from: number, to: number) => void;
   /** The assistant behind the bubble's ✦ actions, read when one is used; none and the bubble leaves them out. */
-  assist?: () => CodeAssistHandle;
+  assist?: () => AssistHandle;
   /** ✦ Explain: asks in the AI tab, quoting the selected code verbatim. */
   onExplain?: (code: string, language: string) => void;
 }

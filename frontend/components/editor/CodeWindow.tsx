@@ -26,6 +26,7 @@ import { Switch } from "../ui/Switch";
 import { useFocusTrap } from "../ui/useFocusTrap";
 import { AskList, type AskTarget } from "./AskList";
 import { CodeArea } from "./codebase/CodeArea";
+import { isDrawing } from "./extensions/drawingAsk";
 import { codeWindowAt } from "./extensions/sourceView";
 import { CODE_LANGUAGES } from "./nodeViews";
 import { Rendered } from "./Rendered";
@@ -82,6 +83,13 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
     editor.commands.closeSource();
     editor.view.focus();
   }, [editor]);
+  /** A drawing is asked about under itself, where its boxes can be tapped; anything else from a list here. */
+  const drawing = isDrawing(node);
+  const openAsk = useCallback(() => {
+    if (!drawing) return setAsking(true);
+    close();
+    editor.commands.askDrawing(pos);
+  }, [drawing, close, editor, pos]);
   useLayer(true, close);
   useFocusTrap(frame);
 
@@ -107,14 +115,14 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
         const text = frame.current?.querySelector<HTMLElement>("textarea.cpe-ta");
         const inText = document.activeElement === text;
         (inText ? frame.current?.querySelector<HTMLElement>(".ed-cw-h button:not(:disabled)") : text)?.focus();
-      } else if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "j" && session.aiModel) setAsking(true);
+      } else if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "j" && session.aiModel) openAsk();
       else return;
       event.preventDefault();
       event.stopPropagation();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [asking, close, session.aiModel]);
+  }, [asking, close, openAsk, session.aiModel]);
 
   useEffect(() => {
     if (!asking || phone) return;
@@ -173,7 +181,7 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
         )}
         <span className="sp" />
         <div className="ed-cw-ask" ref={askBox}>
-          <button type="button" className={`k-btn xs ghost ask${asking ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={asking} disabled={!session.aiModel || !ask} data-tip={session.aiModel ? undefined : (session.aiReason ?? undefined)} onClick={() => setAsking(!asking)}>
+          <button type="button" className={`k-btn xs ghost ask${asking ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={asking} disabled={!session.aiModel || !ask} data-tip={session.aiModel ? undefined : (session.aiReason ?? undefined)} onClick={() => (asking ? setAsking(false) : openAsk())}>
             ✦ Ask
           </button>
           {asking && askProps && !phone && (
@@ -216,7 +224,7 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
               return key === "e";
             }}
             onHighlight={isCode ? (from, to) => setAttrs({ highlight: toggleLines(highlighted, from, to).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(",") || null }) : undefined}
-            assist={isCode && session.aiModel ? () => editor.storage.bridge.codeAssist : undefined}
+            assist={isCode && session.aiModel ? () => editor.storage.bridge.assist : undefined}
           />
         </div>
         {!isCode && <Preview source={code} drawing={directive === "mermaid"} cursor={cursor} onPick={goTo} />}
