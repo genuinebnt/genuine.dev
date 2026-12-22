@@ -15,6 +15,7 @@ import { History, type RevisionsState } from "./HistoryPanel";
 import { Outline } from "./OutlinePanel";
 import { PassesStrip } from "./PassesStrip";
 import type { CuttingsState } from "./useCuttings";
+import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 
 /** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
@@ -61,6 +62,7 @@ export function PhoneSheet({
   onCheckAction,
   history,
   cuttings,
+  purposes,
   onCompare,
   aiHost,
 }: {
@@ -70,6 +72,7 @@ export function PhoneSheet({
   onCheckAction: (check: Check) => void;
   history: RevisionsState;
   cuttings: CuttingsState;
+  purposes: PurposeCheck;
   onCompare: (revision: RevisionDetail, label: string) => void;
   /** The AI tab, drawn once by the workspace. */
   aiHost: HTMLElement;
@@ -114,7 +117,7 @@ export function PhoneSheet({
               </button>
               <div className="pad">
                 {sheet.view === "form" && <DocumentTab session={session} />}
-                {sheet.view === "outline" && <Outline session={session} />}
+                {sheet.view === "outline" && <Outline session={session} check={purposes} />}
                 {sheet.view === "history" && <History session={session} history={history} cuttings={cuttings} onCompare={onCompare} />}
               </div>
             </>

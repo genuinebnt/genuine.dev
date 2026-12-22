@@ -202,7 +202,7 @@ erDiagram
         int reading_min
         text status "draft | scheduled | published (check)"
         text cover_image
-        jsonb metadata "per-kind extras; topic key in metadata.topic"
+        jsonb metadata "per-kind extras; topic key in metadata.topic; promise and purposes are owner-only"
         uuid series_id FK "null unless a series part"
         int series_part "1-based, unique and gapless per series"
         text series_label "optional short name of the part in its series"

@@ -7,6 +7,7 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { SeriesRecord } from "../series";
 import type { PartText } from "./seriesContinuity";
+import { jsonObject } from "./jsonAnswer";
 
 /** What is known about the parts around this one. */
 export type SeriesContext = {
@@ -99,18 +100,6 @@ export function reworded(found: { text: string; plural: string }, there: string)
   const word = `${there}${found.plural}`;
   const capital = found.text.charAt(0) !== found.text.charAt(0).toLowerCase();
   return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-}
-
-function jsonObject(answer: string): Record<string, unknown> | null {
-  const start = answer.indexOf("{");
-  const end = answer.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const value: unknown = JSON.parse(answer.slice(start, end + 1));
-    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

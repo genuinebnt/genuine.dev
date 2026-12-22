@@ -45,6 +45,7 @@ import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useCuttings } from "./useCuttings";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
+import { usePurposeCheck } from "./usePurposeCheck";
 import { useKeptRewrites } from "./useKeptRewrites";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
@@ -147,6 +148,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const router = useRouter();
   const history = useRevisions(session);
   const cuttings = useCuttings(session);
+  const purposes = usePurposeCheck(session);
   const revisions = history.revisions;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
@@ -463,7 +465,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen ? "0px" : "36px" } as CSSProperties}>
         <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} cuttings={cuttings} onCompare={compare} onCheckAction={onCheckAction} aiHost={aiHost} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} onCheckAction={onCheckAction} aiHost={aiHost} />
         <section className="pane c">
           <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={compare} />
@@ -476,13 +478,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           )}
         </section>
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
-        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} purposes={purposes} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
       {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
-      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} onCompare={compare} aiHost={aiHost} />}
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />}
