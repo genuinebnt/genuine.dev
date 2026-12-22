@@ -35,6 +35,13 @@ describe("checkCommand", () => {
     expect(checkCommand(answer, command)?.unexplained).toEqual(["--strip-components", "-C"]);
   });
 
+  it("takes the letters of flags written together one by one, and still drops a letter that is not there", () => {
+    const parts = ["-x", "-z", "-f", "-v"].map((text) => ({ text, meaning: "x" }));
+    const result = checkCommand(JSON.stringify({ parts }), command);
+    expect(result?.parts.map((part) => part.text)).toEqual(["-x", "-z", "-f"]);
+    expect(result?.unexplained).toEqual(["--strip-components", "-C"]);
+  });
+
   it("gives nothing when every part was invented", () => {
     expect(checkCommand(JSON.stringify({ parts: [{ text: "--force", meaning: "x" }] }), command)).toBeNull();
   });

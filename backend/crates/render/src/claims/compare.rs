@@ -13,6 +13,9 @@ const MIN_SHARED_WORDS: usize = 3;
 /// The share of the shorter sentence's subject words the other must also have, so a long sentence that merely
 /// mentions a short one's words does not count.
 const MIN_SHARED_FRACTION: f64 = 0.5;
+/// The share of all subject words of two sentences that makes them the same statement. Then one figure in common
+/// ("0.05 ms with it off" in both) does not excuse another that differs.
+const SAME_STATEMENT_FRACTION: f64 = 0.9;
 
 /// One of `mine` and one of `theirs` that may disagree, by their positions in the slices given to [`candidates`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -85,15 +88,24 @@ impl Profile {
             .figures
             .iter()
             .any(|figure| other.figures.contains(figure));
-        (differs && !agrees_somewhere).then_some(similarity)
+        (differs && (!agrees_somewhere || self.states_the_same_as(other))).then_some(similarity)
+    }
+
+    fn shared_words(&self, other: &Profile) -> usize {
+        self.subject
+            .iter()
+            .filter(|word| other.subject.contains(word))
+            .count()
+    }
+
+    fn states_the_same_as(&self, other: &Profile) -> bool {
+        let shared = self.shared_words(other);
+        let longer = self.subject.len().max(other.subject.len());
+        shared as f64 >= SAME_STATEMENT_FRACTION * longer as f64
     }
 
     fn similarity(&self, other: &Profile) -> Option<f64> {
-        let shared = self
-            .subject
-            .iter()
-            .filter(|word| other.subject.contains(word))
-            .count();
+        let shared = self.shared_words(other);
         let shorter = self.subject.len().min(other.subject.len());
         if shared < MIN_SHARED_WORDS || shorter == 0 {
             return None;
@@ -162,6 +174,17 @@ mod tests {
         let found = candidates(&mine, &theirs, 5);
         assert_eq!(found.len(), 1);
         assert_eq!((found[0].mine, found[0].theirs), (0, 0));
+    }
+
+    #[test]
+    fn one_figure_in_common_does_not_hide_another_that_differs_in_the_same_statement() {
+        let mine = claims(
+            "On my laptop a single commit takes 1.8 ms with fsync on and 0.05 ms with it off.",
+        );
+        let theirs = claims(
+            "On my laptop a single commit takes 7 ms with fsync on and 0.05 ms with it off.",
+        );
+        assert_eq!(candidates(&mine, &theirs, 5).len(), 1);
     }
 
     #[test]

@@ -14,6 +14,7 @@ import { adminGet } from "../../lib/admin/client";
 import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
+import { ListenButton } from "./ListenButton";
 import type { EditorSession } from "./useEditorSession";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
@@ -410,6 +411,7 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
         <b>{stats.words.toLocaleString()} words</b>
       )}
       <span>{stats.readingMinutes} min read</span>
+      {session.editor && session.layout.view === "visual" && <ListenButton editor={session.editor} />}
       {problems > 0 && (
         <button type="button" className="warn" onClick={() => dispatchLayout({ type: "openRight", tab: "checks" })}>
           ▲ {problems} check{problems === 1 ? "" : "s"}

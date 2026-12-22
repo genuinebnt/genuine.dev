@@ -32,8 +32,8 @@ const asked = (session: EditorSession, instruction: string, source: string) => s
 /** One part of a command or expression with what it means, in the board's two-column list. */
 const partsView = (parts: { text: string; meaning: string }[]) => (
   <div className="ea-md">
-    {parts.map((part) => (
-      <PartRow key={part.text + part.meaning} part={part} />
+    {parts.map((part, index) => (
+      <PartRow key={index} part={part} />
     ))}
   </div>
 );
