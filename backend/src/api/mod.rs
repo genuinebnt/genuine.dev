@@ -32,6 +32,7 @@ mod deploy;
 mod error;
 pub(crate) mod errors;
 mod explore;
+mod extras;
 pub(crate) mod featured;
 mod feeds;
 mod glossary;
@@ -627,6 +628,8 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
+        .route("/glossary/appearances", get(glossary::appearances))
+        .route("/extras", get(extras::counts))
         .route("/guestbook", get(guestbook::list).post(guestbook::leave))
         .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/options", get(newsletter::options))

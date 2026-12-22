@@ -15,6 +15,50 @@ export async function fetchGlossary(): Promise<GlossaryTerm[]> {
   }
 }
 
+/** A published post that uses a term, with its first sentence that does (`GET /api/glossary/appearances`). */
+export type Appearance = { slug: string; title: string; topic: string; excerpt: { before: string; matched: string; after: string } | null };
+/** By term id, newest post first. */
+export type Appearances = Record<string, Appearance[]>;
+
+export async function fetchAppearances(): Promise<Appearances> {
+  try {
+    const res = await fetch(`${API}/api/glossary/appearances`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as Appearances) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The terms worth reading next to `term`: ones its definition mentions or that mention it,
+ * then ones that turn up in the same posts. At most `limit`, closest first.
+ */
+export function relatedTerms(term: GlossaryTerm, terms: GlossaryTerm[], appearances: Appearances, limit = 3): GlossaryTerm[] {
+  const posts = new Set((appearances[term.id] ?? []).map((use) => use.slug));
+  const mentions = (text: string, name: string) => termMatcher([{ term: name }])?.test(text) ?? false;
+  return terms
+    .filter((other) => other.id !== term.id)
+    .map((other) => {
+      const shared = (appearances[other.id] ?? []).filter((use) => posts.has(use.slug)).length;
+      const named = mentions(term.definition, other.term) || mentions(other.definition, term.term);
+      // A mention outranks any number of shared posts.
+      return { other, score: (named ? 1000 : 0) + shared };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.other.term.localeCompare(b.other.term))
+    .slice(0, limit)
+    .map((entry) => entry.other);
+}
+
+/** Terms whose name or definition holds every word of `query`, order kept. */
+export function filterTerms(terms: GlossaryTerm[], query: string): GlossaryTerm[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return terms.filter((entry) => {
+    const text = `${entry.term} ${entry.definition}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
 /** The A–Z page's section for one initial; terms that don't start with a letter share `#`. */
 export type GlossaryLetter = { letter: string; terms: GlossaryTerm[] };
 

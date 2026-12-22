@@ -58,3 +58,55 @@ export function leaveNoteProblem(result: LeaveNoteResult): string | null {
       return null;
   }
 }
+
+/** A note this browser sent that the owner has not published yet; kept here only, to show its writer. */
+export type PendingNote = { name: string; body: string; sent: string };
+
+const PENDING_KEY = "guestbook-pending";
+/** A note still unpublished after this long was not taken; it stops showing. */
+const PENDING_DAYS = 30;
+
+export function readPending(): PendingNote[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((note): note is PendingNote => typeof note?.name === "string" && typeof note?.body === "string" && typeof note?.sent === "string");
+  } catch {
+    return [];
+  }
+}
+
+export function writePending(notes: PendingNote[]): void {
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(notes));
+  } catch {
+    // A full or blocked store only means the reader is not reminded of their note.
+  }
+}
+
+/** The pending notes that are neither on the wall by now nor too old to still be waiting. */
+export function stillWaiting(pending: PendingNote[], published: Pick<GuestbookNote, "name" | "body">[], now: Date): PendingNote[] {
+  const oldest = now.getTime() - PENDING_DAYS * 86_400_000;
+  return pending.filter(
+    (note) => Date.parse(note.sent) >= oldest && !published.some((shown) => shown.name.trim() === note.name.trim() && shown.body.trim() === note.body.trim()),
+  );
+}
+
+export type NoteMonth<T> = { key: string; year: number; month: number; notes: T[] };
+
+/** Notes under the month of their `YYYY-MM-DD` date, keeping their order; `current` adds an empty month for today's pending note. */
+export function notesByMonth<T extends { date: string }>(notes: T[], current?: string): NoteMonth<T>[] {
+  const months: NoteMonth<T>[] = [];
+  const open = (date: string) => {
+    const key = date.slice(0, 7);
+    let entry = months.find((month) => month.key === key);
+    if (!entry) {
+      entry = { key, year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)), notes: [] };
+      months.push(entry);
+    }
+    return entry;
+  };
+  if (current) open(current);
+  for (const note of notes) open(note.date).notes.push(note);
+  return months;
+}
