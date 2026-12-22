@@ -5,8 +5,6 @@ import { SCREENS } from "../parity/review/layout-screens.mjs";
 
 /** Pages the layout check cannot open on seeded data: each needs a mailed token, a draft in hand or a print dialog. */
 const UNCHECKED = [
-  "/comments/confirm/[token]",
-  "/comments/stop/[token]",
   "/draft-preview",
   "/newsletter/check",
   "/newsletter/confirm/[token]",

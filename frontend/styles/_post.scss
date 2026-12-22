@@ -1009,7 +1009,7 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
   b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; font-weight: 600; color: var(--fg); white-space: nowrap; &:dir(rtl) { translate: 50% 0; } }
 }
 .chart-said { @include spoken-only; }
-.chart-data {
+.fig-data {
   margin-block-start: 14px;
   summary { width: fit-content; color: var(--dim); cursor: pointer; }
   table { display: block; margin: 10px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-collapse: collapse; }
