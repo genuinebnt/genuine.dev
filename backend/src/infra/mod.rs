@@ -75,6 +75,7 @@ pub mod search_text;
 pub mod secret_box;
 pub mod seed;
 pub mod seed_analytics;
+mod seed_articles;
 pub mod seed_control;
 pub mod seed_covers;
 pub mod seed_demo;

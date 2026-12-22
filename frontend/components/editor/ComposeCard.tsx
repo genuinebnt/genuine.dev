@@ -132,7 +132,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
               {state.audit.map((finding) => (
                 <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
               ))}
-              <span>Accept is off until this is fixed. Try again, or tweak it.</span>
+              <span>You can insert it as it is: Checks will keep reminding you.</span>
             </div>
           )}
           {state.stale && (
@@ -201,6 +201,15 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                   Accept anyway
                 </button>
               </>
+            ) : state.audit.length > 0 ? (
+              <>
+                <button type="button" className="go" onClick={() => composer.retry()}>
+                  Try again
+                </button>
+                <button type="button" onClick={() => composer.accept()}>
+                  Accept anyway
+                </button>
+              </>
             ) : (
               <button type="button" className="go" onClick={() => composer.accept()}>
                 Accept <kbd>⌘↵</kbd>
@@ -211,7 +220,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                 Add below instead
               </button>
             )}
-            {!state.stale && mayAccept(state) && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
+            {!state.stale && mayAccept(state) && state.audit.length === 0 && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
               <button type="button" onClick={() => composer.retry()}>
                 Try again
               </button>

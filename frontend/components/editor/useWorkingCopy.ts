@@ -36,23 +36,31 @@ export function useWorkingCopy({
 }) {
   const [pending, setPending] = useState<Pending | null>(() => pendingOnOpen(workingCopyAt));
   const [failed, setFailed] = useState<string | null>(null);
-  const inFlight = useRef(false);
+  const inFlight = useRef<Promise<boolean> | null>(null);
   const fieldsRef = useRef(fields);
   useEffect(() => {
     fieldsRef.current = fields;
   });
 
-  const keep = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+  /** Writes the copy now; false when it did not go through. One at a time, so an older text never lands last. */
+  const keep = useCallback(async (): Promise<boolean> => {
+    while (inFlight.current) await inFlight.current;
+    const sent = adminSaveWorkingCopy(slug, fieldsRef.current()).then(
+      (copy) => {
+        setPending({ at: Date.parse(copy.updated_at) || Date.now() });
+        setFailed(null);
+        return true;
+      },
+      (error) => {
+        setFailed(error instanceof Error ? error.message : "Couldn't keep your changes");
+        return false;
+      },
+    );
+    inFlight.current = sent;
     try {
-      const copy = await adminSaveWorkingCopy(slug, fieldsRef.current());
-      setPending({ at: Date.parse(copy.updated_at) || Date.now() });
-      setFailed(null);
-    } catch (error) {
-      setFailed(error instanceof Error ? error.message : "Couldn't keep your changes");
+      return await sent;
     } finally {
-      inFlight.current = false;
+      if (inFlight.current === sent) inFlight.current = null;
     }
   }, [slug]);
 
@@ -75,5 +83,5 @@ export function useWorkingCopy({
     await reload();
   }, [slug, reload]);
 
-  return { pending, failed, discard };
+  return { pending, failed, discard, keep };
 }

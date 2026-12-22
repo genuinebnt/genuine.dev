@@ -109,7 +109,9 @@ export function applyChoice(text: string, trigger: Trigger, replacement: string)
 export type Command =
   | { name: string; hint: string; does: "insert"; text: string }
   | { name: string; hint: string; does: "mode"; mode: ChatMode; /** What the box starts with after the switch. */ text?: string }
-  | { name: string; hint: string; does: "do"; action: "new" | "export" | "pin" | "attach" };
+  | { name: string; hint: string; does: "do"; action: "new" | "export" | "pin" | "attach" }
+  /** A page's own command: it runs what the page's button runs. */
+  | { name: string; hint: string; does: "call"; run: () => void };
 
 export const COMMANDS: Command[] = [
   { name: "ask", hint: "Read and answer only", does: "mode", mode: "ask" },
@@ -120,6 +122,7 @@ export const COMMANDS: Command[] = [
   { name: "review", hint: "Claims, clarity and gaps in this draft", does: "insert", text: "Review this draft: claims, clarity and gaps. " },
   { name: "links", hint: "Find your own posts to link", does: "insert", text: "Which of my posts are related to " },
   { name: "recap", hint: "A short summary of one of your posts", does: "insert", text: "Summarise my post " },
+  { name: "remember", hint: "Ask it to keep something for later", does: "insert", text: "Remember that " },
   { name: "run", hint: "Run one of your saved workflows", does: "insert", text: "/run " },
   { name: "attach", hint: "Attach an image or a text file", does: "do", action: "attach" },
   { name: "pin", hint: "Pin this conversation", does: "do", action: "pin" },
@@ -127,10 +130,14 @@ export const COMMANDS: Command[] = [
   { name: "new", hint: "Start a new conversation", does: "do", action: "new" },
 ];
 
-/** Commands whose name starts with what was typed, then those that contain it. */
-export function filterCommands(query: string): Command[] {
+/**
+ * Commands whose name starts with what was typed, then those that contain it. The page's own commands come first and take
+ * the place of a general one of the same name, so `/review` in the editor reviews the open draft there.
+ */
+export function filterCommands(query: string, own: readonly Command[] = []): Command[] {
   const q = query.toLowerCase();
-  return [...COMMANDS.filter((command) => command.name.startsWith(q)), ...COMMANDS.filter((command) => !command.name.startsWith(q) && (command.name.includes(q) || command.hint.toLowerCase().includes(q)))];
+  const all = [...own, ...COMMANDS.filter((command) => !own.some((item) => item.name === command.name))];
+  return [...all.filter((command) => command.name.startsWith(q)), ...all.filter((command) => !command.name.startsWith(q) && (command.name.includes(q) || command.hint.toLowerCase().includes(q)))];
 }
 
 export type PostChoice = { slug: string; title: string; status: string; kind: string };

@@ -1,5 +1,8 @@
 /** Client-only site extras: reading prefs, status line, clock TZ. */
 
+import type { CoverFocus } from "./cover/focus";
+import type { CoverSpec } from "./cover/spec";
+
 export const READING_PREFS_KEY = "readingPrefs";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
 export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
@@ -184,6 +187,16 @@ export type EditorAutosavePayload = {
   summary: string;
   body: string;
   savedAt: number;
+  /** The rest of what the editor keeps (`lib/editor/localCopy.ts`); absent in a copy written before it was. */
+  tags?: string;
+  topic?: string;
+  coverImage?: string | null;
+  coverAlt?: string;
+  coverFocus?: CoverFocus | null;
+  cover?: CoverSpec | null;
+  seriesName?: string;
+  seriesPart?: string;
+  seriesLabel?: string;
 };
 
 export function readEditorAutosave(key: string): EditorAutosavePayload | null {
