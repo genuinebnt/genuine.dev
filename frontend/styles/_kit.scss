@@ -737,6 +737,8 @@ textarea.k-inp {
   display: flex; gap: 8px; min-inline-size: 0; overflow-x: auto; overscroll-behavior-x: contain;
   padding: var(--clip) 4px; margin: calc(-1 * var(--clip)) -4px;
   > * { flex: none; }
+  // Segments stay equal columns, as wide as the longest label: the lit pill moves by its own width.
+  > .k-seg { inline-size: max-content; min-inline-size: 100%; max-inline-size: none; }
   @media (pointer: coarse) { --clip: 7px; }
 }
 

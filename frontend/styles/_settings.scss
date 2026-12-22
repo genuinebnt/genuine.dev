@@ -270,10 +270,7 @@
   &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
   > .set-err { grid-column: 1 / -1; font: 500 11.5px var(--sans); color: var(--bad); }
   .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
-  .k-seg { width: auto; max-width: 100%; }
   .k-select { width: auto; min-width: 140px; height: 30px; padding: 0 10px; font-size: 12.5px; }
-  // A choice with many options keeps one line and scrolls inside its own box rather than widening the page.
-  .k-seg { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 }
 // On a phone a switch closes the line of its title, on every row alike, and anything else goes under the help text: nearer to the words
 // it belongs to than to the next setting.
@@ -615,6 +612,20 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   thead th { border-top: 0; font: 600 11px var(--mono); color: var(--dim); }
   tbody th { font-weight: 700; }
   td { font: 500 11px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+}
+// Five columns do not fit a phone: the name and who it is for share a line, its packs get the full width, and the limits name themselves.
+@media (max-width: 760px) {
+  .pk-agents {
+    &, tbody { display: block; }
+    thead { display: none; }
+    tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line2); }
+    tbody tr:first-child { border-top: 0; }
+    tbody th, td { padding: 0; border: 0; }
+    tbody th { flex: 1; font-size: 13px; }
+    td:nth-child(3) { flex: 1 0 100%; line-height: 1.6; }
+    td:nth-child(4)::before { content: "Ceiling "; }
+    td:nth-child(5)::before { content: "Steps "; }
+  }
 }
 .pk-refused {
   display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 500 12px var(--sans); color: var(--bad);

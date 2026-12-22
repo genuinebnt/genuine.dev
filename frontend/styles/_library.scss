@@ -195,7 +195,7 @@
 .c-wrap { padding: 28px var(--frame-gutter) 0; display: flex; flex-direction: column; gap: 16px; .sp { flex: 1; } }
 .c-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
 .c-h1 { margin: 6px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
-.c-link { font: 600 12px var(--mono); color: var(--ca); text-decoration: none; }
+.c-link { font: 600 12px var(--mono); color: var(--ca); text-decoration: none; white-space: nowrap; }
 .c-sum { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 10px; }
 .c-tile {
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
@@ -371,6 +371,8 @@
   .c-grid { padding: 8px; }
   .c-wrap { padding: 14px var(--frame-gutter) 0; }
   .c-h1 { @include page-title; }
+  // The breadcrumb above the title already leads to the Library.
+  .c-title a.c-link { display: none; }
   .c-key { grid-template-columns: repeat(2, 34px auto); }
   .c-year { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .c-yr { display: none; }

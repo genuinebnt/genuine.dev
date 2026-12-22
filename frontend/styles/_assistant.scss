@@ -284,10 +284,10 @@ main.page:has(.ag-page) { padding-block: 0; }
 // Placed over the grid rows under the header, so it follows the header whatever height that wraps to.
 .ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
 .ag-cb.bare .ag-hl{grid-row:1 / -1;width:100%;border-inline-end:0;box-shadow:none}
-.ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px}
-.ag-hl .top input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
+.ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px;> :not(.new){flex:1;min-width:0}}
+.ag-hl .top input{width:100%;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
 .ag-hl .top input:focus{border-color:var(--vio)}
-.ag-hl .new{height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--vio);color:var(--on-acc);font:600 12px var(--sans);cursor:pointer}
+.ag-hl .new{flex:none;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--vio);color:var(--on-acc);font:600 12px var(--sans);cursor:pointer}
 .ag-hl .new:disabled{opacity:.45;cursor:not-allowed}
 .ag-hl .tabs{display:flex;gap:4px;padding:0 10px 6px}
 .ag-hl .tabs button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}

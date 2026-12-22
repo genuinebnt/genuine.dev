@@ -6,3 +6,5 @@
 - Back closes an open menu, date picker, quick add, history or jobs list instead of leaving the page. A layer opened while another one's history entry was still on its way out lost its own; it now waits for it.
 - The current tab is scrolled into view, the open Library tool says its name, and the reading line shows only on pages that are read.
 - Where no AI key is set, "Edit with AI" is one quiet line with a link instead of a disabled form. Text areas are as tall as they ask to be, and the change brief judges a field only once it has been touched.
+- A row of options that does not fit scrolls with a fade and keeps equal columns, so the pill sits on the option that is chosen (settings, topics, analytics).
+- Errors and the Agents table in Packs lay out for a phone: the message and the list of packs get the full width instead of a column one letter wide. "New chat" no longer runs off the edge at 320.

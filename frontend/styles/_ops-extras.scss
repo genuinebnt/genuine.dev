@@ -8,6 +8,13 @@
   b { display: block; font-size: 13px; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; margin-top: 2px; font: 500 11.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
 }
+// On a phone the message has the full width, under one line that says where, how often and when.
+@media (max-width: $phone-max) {
+  .ox-row:not(.mail) {
+    grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 10px; align-items: center;
+    > :nth-child(2) { grid-area: 2 / 1 / auto / -1; b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } }
+  }
+}
 // An email that did not go out: what it was, when, and its Retry.
 .ox-row.mail { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
 .ox-n { font: 600 12px var(--mono); color: var(--fg); text-align: right; }
