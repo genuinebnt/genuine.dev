@@ -322,7 +322,7 @@
 // What was cut from the draft (EditorRoom board, section 3): one card each, the picked one with its buttons.
 .ed-ws .ed-cuts { display: grid; gap: 8px; }
 .ed-ws .ed-cut {
-  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); transition: border-color 0.15s;
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); transition: border-color var(--dur-fast);
   &:hover { border-color: var(--line); }
   .txt { display: grid; gap: 6px; width: 100%; text-align: start; }
   .txt span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 400 13px/1.5 var(--sans); color: var(--mut); }
