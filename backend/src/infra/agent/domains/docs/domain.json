@@ -2,8 +2,19 @@
   "format": "agent-domain/1.2",
   "domain": "docs",
   "version": 1,
-  "description": "Change a passage of a draft, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
+  "description": "Find passages in everything written, change a passage of a draft, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
   "tools": [
+    {
+      "name": "docs.passages",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "docs.replace_text",
       "tier": "T1",

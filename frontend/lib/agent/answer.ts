@@ -48,7 +48,8 @@ function answerPurifier(): ReturnType<typeof DOMPurify> {
 /** Where an answer's links may lead: anywhere (the owner's assistant) or only this post's sections and this site's posts. */
 export type LinkPolicy = "anywhere" | "site";
 
-const SITE_POST = /^\/writing\/[a-z0-9-]+\/?$/;
+// A post, or one of its sections (the assistant's passage search cites the heading).
+const SITE_POST = /^\/writing\/[a-z0-9-]+\/?(#\S*)?$/;
 
 /** Make rendered answer HTML safe to insert, with its code blocks highlighted. Returns `null` without a DOM. */
 export function answerHtml(rendered: string, links: LinkPolicy = "anywhere"): string | null {
