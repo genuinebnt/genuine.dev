@@ -6,6 +6,8 @@ const availability: AiAvailability = {
   monthly_cap_cents: 1000,
   spent_cents: 120,
   selection_only: false,
+  assistant_reads: { pictures: true, pdf: true },
+  listener: null,
   features: [
     { feature: "rewrite", state: "ready" },
     { feature: "continue", state: "switched-off" },

@@ -109,13 +109,13 @@ impl AppState {
             PgSiteSettingsRepository::new(pool.clone()),
         ));
         let jobs = Jobs::new(pool.clone());
-        let drafting = Drafting::new(pool.clone());
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
         // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
         let agent_domains = Arc::new(
             AgentDomains::load(&pool, &crate::config::agent_domain_settings())
                 .expect("the built-in agent contracts are accepted"),
         );
+        let drafting = Drafting::new(pool.clone(), agent_domains.clone());
         let decisions = agent_domains.governor().decisions().clone();
         let frame_log: Arc<dyn FrameLog> = Arc::new(PgFrameLog::spawn(pool.clone()));
         Self {

@@ -1,8 +1,10 @@
 "use client";
 
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
+import type { Node as ProseNode } from "@tiptap/pm/model";
 import { useCallback, useMemo } from "react";
 import { flowParts } from "../../../lib/editor/askFlow";
+import { drawingDrift } from "../../../lib/editor/drawingDrift";
 import { describeBlock } from "../../../lib/editor/blocks";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawingAskAt } from "../extensions/drawingAsk";
@@ -25,7 +27,8 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
       const pos = getPos();
       const asking = drawingAskAt(e.state);
       const open = asking !== null && asking.pos === pos;
-      return { sourceOpen: openSourceAt(e.state) === pos, open, part: open ? asking.part : null };
+      const around = pos === undefined ? "" : runningTextAround(e.state.doc, pos);
+      return { around, sourceOpen: openSourceAt(e.state) === pos, open, part: open ? asking.part : null };
     },
   });
   const ask = useDrawingAsk({ editor, getPos, drawing, write: updateAttributes });
@@ -39,6 +42,8 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
     return "ok" in read ? { spec: read.ok.spec, parts: flowParts(read.ok.spec, read.ok.drawn.wide.edges) } : null;
   }, [drawing.name, shown]);
   const part = flow?.parts.find((candidate) => candidate.id === state.part) ?? null;
+
+  const drift = useMemo(() => (flow ? drawingDrift(flow.spec, state.around) : null), [flow, state.around]);
 
   const pick = useCallback(
     (id: string | null) => {
@@ -82,6 +87,23 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
             <Rendered markdown={drawing.source} />
           )}
         </div>
+        {drift && phase.name === "idle" && (
+          <div className="fa-drift" role="status">
+            <p>
+              The text says {drift.text}. The drawing still says {drift.drawing}.
+            </p>
+            <button
+              type="button"
+              className="k-btn"
+              onClick={() => {
+                ask.apply(drift.edits, `The drawing now says ${drift.text} too.`);
+                pick(null);
+              }}
+            >
+              Update the drawing
+            </button>
+          </div>
+        )}
         {(state.open || phase.name !== "idle") && (
           <DrawingAskBox
             ask={{ ...ask, keep: settle(ask.keep), useNew: settle(ask.useNew), discard: settle(ask.discard), stop: settle(ask.stop) }}
@@ -115,3 +137,23 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
 }
 
 const NOTHING: never[] = [];
+
+/** How many blocks on either side are about the drawing, when no heading comes first. */
+const NEARBY = 6;
+const RUNNING = new Set(["paragraph", "bulletList", "orderedList", "blockquote"]);
+
+/** The running text on either side of the block at `pos`, one block to a line, up to the next heading. */
+function runningTextAround(doc: ProseNode, pos: number): string {
+  const at = doc.resolve(pos);
+  const index = at.index(0);
+  const side = (step: 1 | -1) => {
+    const found: string[] = [];
+    for (let n = 1; n <= NEARBY; n += 1) {
+      const block = doc.maybeChild(index + n * step);
+      if (!block || block.type.name === "heading") break;
+      if (RUNNING.has(block.type.name)) found.push(block.textBetween(0, block.content.size, "\n"));
+    }
+    return found;
+  };
+  return [...side(-1).reverse(), ...side(1)].join("\n");
+}

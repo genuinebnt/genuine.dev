@@ -7,11 +7,12 @@
 //! worker vio: Worker
 //! queue -> worker: take
 //! worker --> queue: retry
+//! @step queue, queue -> worker: A worker takes the next job.
 //! ```
 
 use std::fmt::Write as _;
 
-use super::{Direction, EdgeSpec, NodeSpec, Spec, Tone};
+use super::{Direction, EdgeSpec, NodeSpec, Spec, StepSpec, Tone};
 use crate::directive::{self, Args, Block, Node};
 
 /// Reads a body into a spec titled `caption`. Every line that cannot be read is reported, so all of them can be fixed in one go;
@@ -23,6 +24,7 @@ pub fn parse(caption: &str, body: &str) -> Result<Spec, Vec<String>> {
         desc: None,
         nodes: Vec::new(),
         edges: Vec::new(),
+        steps: Vec::new(),
     };
     let problems: Vec<String> = body
         .lines()
@@ -100,11 +102,24 @@ fn read_setting(setting: &str, spec: &mut Spec) -> Result<(), String> {
         .unwrap_or((setting, ""));
     match (name, value.trim()) {
         ("about", text) if !text.is_empty() => spec.desc = Some(text.to_owned()),
+        ("step", step) => {
+            let (parts, text) = step.split_once(':').ok_or_else(|| {
+                format!("`@{setting}` needs what it lights, a colon and a sentence: `@step queue, queue -> worker: The worker takes a job.`")
+            })?;
+            spec.steps.push(StepSpec {
+                parts: parts
+                    .split(',')
+                    .map(one_line)
+                    .filter(|part| !part.is_empty())
+                    .collect(),
+                text: text.trim().to_owned(),
+            });
+        }
         ("direction", "right") => spec.direction = Direction::Right,
         ("direction", "down") => spec.direction = Direction::Down,
         _ => {
             return Err(format!(
-                "`@{setting}` is not a setting: use `@about` with a sentence, or `@direction` with right or down"
+                "`@{setting}` is not a setting: use `@about` with a sentence, `@step` with what it lights and a sentence, or `@direction` with right or down"
             ));
         }
     }
@@ -136,6 +151,13 @@ pub fn write(spec: &Spec) -> String {
             let _ = write!(line, ": {label}");
         }
         lines.push(line);
+    }
+    for step in &spec.steps {
+        lines.push(format!(
+            "@step {}: {}",
+            step.parts.join(", "),
+            one_line(&step.text)
+        ));
     }
     lines.join("\n")
 }

@@ -63,7 +63,10 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          // The microphone is for speaking to the assistant. It is allowed on every page because a browser keeps the policy of
+          // the page the owner first opened while they move about the site; frames from elsewhere still cannot use it, and the
+          // browser still asks the owner.
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
         ],
       },
       // The editor's preview frames this one route; the rest of the site stays unframeable.

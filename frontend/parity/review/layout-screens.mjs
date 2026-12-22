@@ -67,10 +67,32 @@ const openBell = async (p) => {
   await p.getByRole("button", { name: /A series plan/ }).waitFor();
 };
 
+/** The assistant's message box with files on it, and while it listens: a seeded site has neither a model nor a microphone. */
+const HEARING = {
+  "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
+  "/api/admin/ai/availability": { model: "m", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, reads: { pictures: true, pdf: false }, assistant_reads: { pictures: true, pdf: false }, listener: "Gemini", features: [{ feature: "agent", state: "ready" }] },
+};
+const file = (name, mimeType, text) => ({ name, mimeType, buffer: Buffer.from(text) });
+const attachFiles = async (p) => {
+  await p.locator(".cz input[type=file]").setInputFiles([
+    file("a-long-name-for-the-notes-of-the-storage-engine-meeting.md", "text/markdown", "# Notes"),
+    file("scan.pdf", "application/pdf", "%PDF-1.7"),
+    file("song.mp3", "audio/mpeg", "ID3"),
+  ]);
+  await p.locator(".cz-file").first().waitFor();
+};
+
 export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
   page("post-diagrams", MVCC),
+  // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
+  page("post-drawing-steps", "/writing/what-skip-locked-actually-does", {
+    open: async (p) => {
+      await p.locator(".pl:has(.flow) .pl-next").first().click();
+      await p.locator(".pl:has(.flow) [data-lit]").filter({ visible: true }).first().waitFor();
+    },
+  }),
   page("post-code-project", "/writing/a-ring-buffer-file-by-file"),
   page("post-series-part", "/writing/lru-cache-arena-not-rc-refcell"),
   page("post-terminal", "/writing/real-terminal-output-not-paraphrased"),
@@ -116,6 +138,14 @@ export const SCREENS = [
     ["screens", "/admin/screens"],
     ["tools", "/admin/tools"],
   ].map(([name, route]) => admin(name, route)),
+  admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
+  admin("assistant-listening", "/admin/assistant", {
+    mock: HEARING,
+    open: async (p) => {
+      await p.locator('.cz [aria-label="Speak your message"]').click();
+      await p.locator('.cz [aria-label="Done speaking"]').waitFor();
+    },
+  }),
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
   ...["account", "agents", "ai", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),

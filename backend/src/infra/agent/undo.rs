@@ -163,7 +163,9 @@ pub async fn undo(
         resolve_pack::RESOLVE => resolve_pack::reverse(dispatch, entry, key).await?,
         sample_pack::SET_SHOWN => sample_pack::reverse(dispatch, entry).await?,
         views_pack::SAVE => views_pack::reverse(dispatch, entry).await?,
-        media_pack::DELETE => media_pack::reverse(dispatch, entry).await?,
+        media_pack::DELETE | media_pack::ADD_ATTACHED => {
+            media_pack::reverse(dispatch, entry).await?
+        }
         tool if moderation_pack::owns(tool) => moderation_pack::reverse(dispatch, entry).await?,
         tool if operations_pack::owns(tool) => operations_pack::reverse(tool),
         tool if grammar_pack::owns(tool) => grammar_pack::reverse(dispatch, entry, key).await?,

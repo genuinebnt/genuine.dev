@@ -4,7 +4,7 @@ import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askFlow, previewProposal, type FlowPart, type FlowProposal } from "../../../lib/editor/askFlow";
 import { writeRecipe } from "../../../lib/editor/drawingRecipe";
-import { loadedRenderer } from "../../../lib/editor/renderWasm";
+import { loadedRenderer, type FlowEdit } from "../../../lib/editor/renderWasm";
 import type { Ask } from "../../../lib/editor/repairLoop";
 import { motionIsReduced, motionScale } from "../../../lib/motion";
 import { blocksAround } from "../useComposer";
@@ -130,6 +130,12 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
     discard: () => setPhase({ name: "idle", note: UNCHANGED }),
     keep: () => {
       if (phase.name === "ready" && preview && preview.made > 0) put({ name: "flow", source: preview.edited.block }, preview.made === 1 ? "1 change kept." : `${preview.made} changes kept.`);
+    },
+    /** Makes changes that need no model, such as a number the text now says differently. */
+    apply: (edits: FlowEdit[], note: string) => {
+      const made = loadedRenderer().editFlow(drawing.source, edits);
+      if ("error" in made || made.ok.outcomes.some((outcome) => "refused" in outcome)) setPhase({ name: "idle", note: `The drawing could not take that. ${UNCHANGED}` });
+      else put({ name: "flow", source: made.ok.block }, note);
     },
     /** Takes the new drawing in place of the old picture, and goes on with what was asked. */
     useNew: () => {

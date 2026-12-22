@@ -3,7 +3,7 @@
  * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
  */
 
-export const CONTRACT_VERSION = "0.11.0";
+export const CONTRACT_VERSION = "0.12.0";
 
 /** Why a run is waiting before it goes on. */
 export type WaitReason = "retrying" | "rate_limited" | "circuit_open";

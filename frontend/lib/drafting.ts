@@ -32,7 +32,7 @@ export type Job = {
   started_at: string | null;
   finished_at: string | null;
   parts: Part[];
-  live: { part: number; position: number; since: string; heard_at: string; text: string } | null;
+  live: { part: number; position: number; since: string; heard_at: string; text: string; reading: string | null } | null;
 };
 
 export type JobSummary = { id: string; run_id: string | null; state: JobState };
@@ -153,8 +153,8 @@ function partSteps(job: Job, now: number): ProgressStep[] {
         id: `${index}.${position}`,
         label: section.title,
         state: section.state === "done" ? "done" : section.state === "failed" ? "failed" : busy ? "running" : "queued",
-        note: live ? `writing · ${clockText(now - Date.parse(live.since))}` : (section.note ?? undefined),
-        live: live?.text ? liveTail(live.text) : undefined,
+        note: live ? `${live.reading === null ? "writing" : "reading"} · ${clockText(now - Date.parse(live.since))}` : (section.note ?? undefined),
+        live: live?.reading ?? (live?.text ? liveTail(live.text) : undefined),
       };
     });
     const complete = written(part) === part.sections.length;

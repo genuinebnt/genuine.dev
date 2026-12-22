@@ -1,4 +1,5 @@
 import type { AiFeature } from "../admin/client";
+import type { Reads } from "../agent/files";
 
 /** Whether an AI feature can run right now; mirrors `domain::AiAvailability`. "checking" is the moment before the server answers. */
 export type AiState = "checking" | "unreachable" | "ready" | "no-key" | "switched-off" | "cap-reached";
@@ -8,6 +9,10 @@ export interface AiAvailability {
   monthly_cap_cents: number;
   spent_cents: number;
   selection_only: boolean;
+  /** What the model of the assistant's chat reads besides text. */
+  assistant_reads: Reads;
+  /** Who writes down the owner's speech ("Gemini"); null when no model that is set up listens. */
+  listener: string | null;
   features: { feature: AiFeature; state: Exclude<AiState, "checking" | "unreachable"> }[];
 }
 

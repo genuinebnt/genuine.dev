@@ -17,6 +17,7 @@ const jobs = (): FlowSpec => ({
     { from: "queue", to: "worker", label: "take", dashed: false },
     { from: "worker", to: "db", label: null, dashed: false },
   ],
+  steps: [],
 });
 const edgeIds = (spec: FlowSpec) => spec.edges.map((edge) => `edge-${edge.from}-${edge.to}`);
 const partsOf = (spec: FlowSpec) => flowParts(spec, edgeIds(spec));
@@ -54,7 +55,11 @@ const deadLetters = [
 describe("flowSuggestions", () => {
   it("asks what the drawing leaves out, naming the box when none is picked", () => {
     const spec = jobs();
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["What if “Job queue” fills up?", "What if “Worker” crashes?"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["What if “Job queue” fills up?", "What if “Worker” crashes?", "Play it step by step"]);
+  });
+  it("offers to play a drawing only while it has no steps", () => {
+    const told = { ...jobs(), steps: [{ parts: ["api"], text: "It starts here." }] };
+    expect(flowSuggestions(told, partsOf(told), null).map((found) => found.ask)).not.toContain("Play it step by step");
   });
   it("says “it” for the picked box and gives the reason", () => {
     const spec = jobs();
@@ -64,7 +69,7 @@ describe("flowSuggestions", () => {
     const spec = jobs();
     spec.edges.push({ from: "worker", to: "queue", label: "retry", dashed: true });
     spec.nodes[1].label = "Queue, max 100";
-    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Add a copy of “Postgres” to read from"]);
+    expect(flowSuggestions(spec, partsOf(spec), null).map((found) => found.ask)).toEqual(["Add a copy of “Postgres” to read from", "Play it step by step"]);
   });
   it("points at a box no arrow touches and at an arrow with no words", () => {
     const spec = jobs();

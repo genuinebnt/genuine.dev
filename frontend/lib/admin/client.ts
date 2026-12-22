@@ -812,23 +812,22 @@ export const adminReorderBook = (book: string, nodes: { slug: string; parent: st
     body: JSON.stringify({ book, nodes }),
   });
 
-/** Uploads an image and returns its public URL. XHR rather than fetch: only XHR reports
- *  upload progress, which the editor's media dialog shows. */
-export function uploadImage(file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<string> {
+/** Sends one file as a form and answers with the server's JSON. XHR rather than fetch: only XHR reports upload progress. */
+export function uploadForm<T>(path: string, file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
     const request = new XMLHttpRequest();
-    request.open("POST", `${API}/api/admin/upload`);
+    request.open("POST", `${API}${path}`);
     request.withCredentials = true;
     request.responseType = "json";
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total);
     };
     request.onload = () => {
-      const body = request.response as { url?: string; error?: string } | null;
-      if (request.status >= 200 && request.status < 300 && body?.url) resolve(body.url);
-      else reject(new ApiRequestError("/api/admin/upload", request.status, body?.error ?? null));
+      const body = request.response as (T & { error?: string }) | null;
+      if (request.status >= 200 && request.status < 300 && body) resolve(body);
+      else reject(new ApiRequestError(path, request.status, body?.error ?? null));
     };
     request.onerror = () => reject(new Error("Upload failed: the connection dropped"));
     request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
@@ -836,6 +835,10 @@ export function uploadImage(file: File, onProgress?: (fraction: number) => void,
     request.send(form);
   });
 }
+
+/** Uploads an image to the media library and returns its public URL. */
+export const uploadImage = async (file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<string> =>
+  (await uploadForm<{ url: string }>("/api/admin/upload", file, onProgress, signal)).url;
 
 export type { AdminNotification } from "./types";
 

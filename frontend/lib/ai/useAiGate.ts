@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { authed, type AiFeature } from "../admin/client";
+import type { Reads } from "../agent/files";
 import { fetchCompanionState } from "../companion/client";
 import { budgetHint, reasonFor, stateOf, type AiAvailability, type AiState } from "./gate";
 
@@ -46,6 +47,10 @@ export interface AiGate {
   budget: string | null;
   /** The owner's "Send only the selected block": the server strips the draft from every ask about a selection. */
   selectionOnly: boolean;
+  /** What the assistant's model is shown of an attached file; null until the server has said. */
+  reads: Reads | null;
+  /** Who writes down the owner's speech; null when nobody does, undefined until the server has said. */
+  listener: string | null | undefined;
 }
 
 /**
@@ -81,6 +86,8 @@ export function useAiGate(feature: AiFeature, enabled = true): AiGate {
     reason: reasonFor(state),
     budget: budgetHint(availability),
     selectionOnly: availability?.selection_only ?? false,
+    reads: availability?.assistant_reads ?? null,
+    listener: availability?.listener,
   };
 }
 
