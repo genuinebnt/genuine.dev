@@ -112,7 +112,9 @@ if [ "${1:-master}" != rollback ]; then
     exit 1
   fi
   build_images "$sha"
+  # A build can take an hour. If CI deployed meanwhile, deploy.sh must not put this older commit over that release.
+  if [ "$(running_commit)" != "$running" ]; then export FOLIO_FORWARD_ONLY=1; fi
 fi
 FOLIO_SKIP_PULL=1 deploy/deploy.sh "$sha"
-log "live: ${sha:0:12}"
+log "done: ${sha:0:12}"
 trim_build_cache
