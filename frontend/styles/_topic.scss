@@ -101,7 +101,7 @@
 // The Topics index bar (board 44, M464 to M466).
 .topic-index-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
 
-// The topic card (board 47, option B), the same on Home (`.tc-home`) and the Topics index (`.tc-index`). Rows of cards fill the
+// Home's topic card (board 47, option B). Rows of cards fill the
 // width (`--n` per row, zero specificity so a page's own count wins; the last row stretches), so no card is ever left alone on a row.
 :where(.tc-flow) { --n: 3; }
 .tc-flow {
@@ -130,11 +130,6 @@
   small { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; }
 }
 .tc-why { margin: 0; font: 400 14px/1.5 var(--sans); color: var(--mut); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.tc-meta { display: flex; align-items: flex-start; gap: 10px; margin: 0 20px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
-.tc-tags {
-  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 60%; max-height: 26px; margin-inline-start: auto; overflow: hidden;
-  em { flex: none; padding: 3px 8px; border: 1px solid var(--line2); border-radius: 999px; font: 500 11px var(--mono); font-style: normal; color: var(--mut); white-space: nowrap; }
-}
 .tc-lead {
   display: grid; gap: 6px; margin: 0 20px; padding: 14px 0; border-top: 1px solid var(--line2); color: inherit; text-decoration: none;
   small { text-transform: uppercase; letter-spacing: 0.08em; }
@@ -148,8 +143,6 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
   li > :is(a, div) { display: grid; gap: 3px; padding: 10px 0; color: inherit; text-decoration: none; }
 }
 .tc-read { margin: auto 20px 0; padding: 14px 0 18px; }
-// The index card opens the topic as a whole: the name's link covers the card, and nothing else on it is a link.
-.tc-index .tc-name::after { content: ""; position: absolute; inset: 0; }
 // The lead card (board 48): three columns on a wide screen, the regular card's order when narrow.
 .tc-grid { display: grid; gap: var(--tc-gap, 14px); }
 .tc-grid > .tc-top { margin: 0; }
@@ -166,9 +159,8 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
 .tc-top { padding: 0; gap: 0; }
 .tc-l1 { display: contents; }
 .tc-l2, .tc-l3 { display: contents; }
-// With the columns undone, the pieces keep the regular card's order: head, meta, newest post, the rows, the read share.
+// With the columns undone, the pieces keep the regular card's order: head, newest post, the rows, the read share.
 .tc-top .tc-wash { order: 0; }
-.tc-top .tc-meta { order: 1; }
 .tc-top .tc-lead { order: 2; }
 .tc-top :is(.tc-nx, .tc-rows, .tc-open) { order: 3; }
 .tc-top .tc-read { order: 9; }
@@ -181,7 +173,7 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
     .tc-name { font-size: 28px; }
     .tc-num b { font-size: 44px; }
     .tc-why { font-size: 16px; -webkit-line-clamp: 4; }
-    .tc-meta, .tc-read { margin: 0; }
+    .tc-read { margin: 0; }
     .tc-read { margin-top: auto; padding: 0; }
   }
   .tc-l2 { display: grid; align-content: center; padding: 26px 28px; border-inline-start: 1px solid var(--line2); }
@@ -224,7 +216,6 @@ a.tc-lead:hover .tc-t, .tc-rows a:hover .tc-t { color: var(--c); }
 }
 .tc-more { margin-top: 12px; }
 .tc-ix { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
-.tc-az { grid-column: 1 / -1; padding: 14px 4px 2px; font: 700 11px var(--mono); letter-spacing: 0.16em; color: var(--dim); }
 .tc-ix-row {
   display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; min-block-size: 44px; padding: 13px 4px; border-top: 1px solid var(--line2); color: inherit; text-decoration: none;
   .dot { grid-row: 1 / 3; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--c); }

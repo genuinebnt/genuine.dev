@@ -19,8 +19,10 @@ import {
   parseTopicSort,
   topicForTag,
   topicRowSize,
-  type TopicCard,
+  allTags,
   splitForIndex,
+  rankTopics,
+  weeklyPosts,
   searchTopics,
 } from "./topicPage";
 
@@ -222,13 +224,32 @@ describe("topicRowSize", () => {
 });
 
 describe("splitForIndex", () => {
-  const cardsOf = (count: number) => Array.from({ length: count }, (_, i) => ({ key: `t${i}` }) as TopicCard);
+  const ranks = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
-  it("keeps every topic a card up to eight, then only the four biggest", () => {
-    expect(splitForIndex(cardsOf(8))).toMatchObject({ rows: [] });
-    const split = splitForIndex(cardsOf(12));
-    expect(split.cards.map((c) => c.key)).toEqual(["t0", "t1", "t2", "t3"]);
-    expect(split.rows).toHaveLength(8);
+  it("keeps every topic a band up to eight, then only the first five", () => {
+    expect(splitForIndex(ranks(8))).toEqual({ bands: ranks(8), rows: [] });
+    expect(splitForIndex(ranks(9))).toEqual({ bands: [1, 2, 3, 4, 5], rows: [6, 7, 8, 9] });
+  });
+});
+
+describe("weeklyPosts", () => {
+  const today = new Date("2026-12-22T02:00:00Z");
+
+  it("puts today and the six days before it in the last week", () => {
+    expect(weeklyPosts(["2026-12-22", "2026-12-16", "2026-12-15"], today, 3)).toEqual([0, 1, 2]);
+  });
+
+  it("leaves out posts older than the window, dated ahead or without a date", () => {
+    expect(weeklyPosts(["2026-11-01", "2026-12-23", null], today, 3)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("rankTopics", () => {
+  it("numbers topics in the order given, and a search keeps each number", () => {
+    const cards = topicCards(posts, [], buildTopicRail(posts, topics), "az");
+    const ranked = rankTopics(cards, posts, new Date("2026-12-22T00:00:00Z"));
+    expect(ranked.map((topic) => topic.rank)).toEqual([1, 2, 3]);
+    expect(searchTopics(ranked, "rust").topics.map((topic) => topic.rank)).toEqual([3]);
   });
 });
 
@@ -239,6 +260,11 @@ describe("searchTopics", () => {
     expect(searchTopics(cards, "consensus").topics.map((c) => c.key)).toEqual(["distributed"]);
     const found = searchTopics(cards, "#sync");
     expect(found.tags).toEqual([{ tag: "async", topicKey: "rust", topicLabel: "Rust", color: expect.any(String), count: 2 }]);
+  });
+
+  it("lists a tag used under several topics once, under the one that uses it most", () => {
+    const card = (key: string, count: number) => ({ ...cards[0], key, label: key, tagCounts: [{ tag: "shared", count }] });
+    expect(allTags([card("a", 1), card("b", 3)])).toMatchObject([{ tag: "shared", topicKey: "b", count: 3 }]);
   });
 
   it("returns every topic and no tags for an empty search", () => {
