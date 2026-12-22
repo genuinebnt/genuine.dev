@@ -2,8 +2,8 @@
 //! document back to draft, and `docs.delete` removes one. These are the actions the owner decided stay a person's: the tool
 //! checks the request, and the Allow card in the chat is the press that performs the one named call. A T3 tool always asks.
 //!
-//! Both are journaled. Putting a status back works unless the document's status changed since, and never re-publishes (a
-//! publishing is the owner's own press); a deleted document comes back as a draft from the copy the journal holds,
+//! Both are journaled. Putting a status back works unless the document's status changed since, and never re-publishes
+//! (making something public is the owner's own press); a deleted document comes back as a draft from the copy the journal holds,
 //! its revision history excepted.
 
 use std::sync::Arc;
