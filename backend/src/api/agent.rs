@@ -1864,13 +1864,18 @@ pub struct RoutesView {
     shares: std::collections::BTreeMap<String, u8>,
 }
 
-async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+/// The model routes that can be named: the built-in ones and each extra model.
+pub(super) async fn route_names(state: &AppState) -> Result<Vec<String>, ApiError> {
     let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
-    let routes = crate::domain::RESERVED_ROUTES
+    Ok(crate::domain::RESERVED_ROUTES
         .iter()
         .map(|route| (*route).to_owned())
         .chain(extras.into_iter().map(|extra| extra.route))
-        .collect();
+        .collect())
+}
+
+async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+    let routes = route_names(state).await?;
     let saved = crate::infra::agent::route_choice::load(&state.pool).await;
     Ok(RoutesView {
         choices: saved.models,

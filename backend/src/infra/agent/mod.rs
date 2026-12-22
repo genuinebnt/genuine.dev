@@ -80,6 +80,7 @@ pub mod site_pack;
 pub mod skill_archive;
 pub mod skill_log;
 pub mod social_pack;
+pub mod spec_agents;
 pub mod staged;
 pub mod style_sheet;
 pub mod tags_pack;
