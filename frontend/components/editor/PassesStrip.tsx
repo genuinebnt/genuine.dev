@@ -93,7 +93,7 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
           </div>
           <b>{now.item.title}</b>
           <p>{now.item.detail}</p>
-          <div className="ab-btns">
+          <div className="ab-btns" data-cloud="">
             {now.item.check?.action && (
               <button type="button" className="ab-btn pri sm" onClick={() => onAction(now.item!.check!)}>
                 {now.item.check.action.label}
