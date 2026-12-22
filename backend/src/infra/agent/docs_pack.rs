@@ -29,7 +29,7 @@ const MAX_TEXT_CHARS: usize = 4_000;
 const MAX_EDIT_CHARS: usize = 20_000;
 /// The longest text one append adds. A section or two: a longer piece is written in several calls, so no single reply of a
 /// model has to hold a whole article.
-const MAX_APPEND_CHARS: usize = 16_000;
+pub const MAX_APPEND_CHARS: usize = 16_000;
 
 pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {

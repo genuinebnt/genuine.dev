@@ -193,6 +193,9 @@ erDiagram
     agent_runs ||--o{ agent_runs : "a child run names its parent in parent_run_id (ADR-163, migration 0093)"
     agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095)"
     agent_runs ||--o{ agent_artifacts : "a result too long to show the model, kept for the run that made it and read back in pieces (migration 20261221115139)"
+    drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made; ADR 2026-12-22-drafting-from-an-idea)"
+    drafting_parts ||--o{ drafting_sections : "waiting | writing | done | failed, written one at a time"
+    drafting_jobs ||--o{ action_journal : "the job's id is the run id of every section and draft it wrote, so one Undo takes the run back"
     insights ||--o{ insight_events : "raised, shown, acted, snoozed, dismissed, resolved: what the acted-on rate counts (ADR-178, migration 0097)"
     insights }o--|| insight_prefs : "a detector with no pref row is on"
 
@@ -433,6 +436,22 @@ erDiagram
         uuid subscriber_id FK "cascade on unsubscribe"
         uuid series_id FK
         timestamptz created_at
+    }
+    drafting_jobs {
+        uuid id PK
+        uuid owner_id "whose session the writing acts as"
+        jsonb brief "idea, shape, readers, length, the owner's notes"
+        jsonb plan "title, parts, sections, blocks"
+        text state "planned | writing | paused | stopped | done (check)"
+        text pause_reason
+        timestamptz resume_at "set when the pause ends by itself"
+        int stop_after "parts to write before asking again; null writes all"
+        text_array guidance "suggestions for what is not written yet"
+        int waits "since the last section written; the next wait grows with it"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz started_at
+        timestamptz finished_at
     }
     ai_calls {
         bigint id PK

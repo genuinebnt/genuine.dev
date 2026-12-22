@@ -32,6 +32,8 @@ pub const MAKE_DRAFT: &str = "ideas.make_draft";
 pub const FROM_TEMPLATE: &str = "series.from_template";
 /// Not an assistant tool: the editor's "Split into a series" route journals itself under this name so Undo can take it back.
 pub const SPLIT: &str = "series.split_post";
+/// A part's draft made by a drafting job (`infra::drafting`); taken back and made again like a copy.
+pub const NEW_PART: &str = "drafting.new_part";
 
 const SIDE: &str = "drafts";
 const DOCS: &str = "/api/admin/docs";
@@ -67,6 +69,20 @@ pub fn snapshot_of_document(doc: &Document) -> Value {
         "cover_image": doc.cover_image,
         "metadata": doc.metadata,
     })
+}
+
+/// Writes down a part a drafting job made, from the draft as the admin route reads it.
+pub async fn journal_new_part(
+    pool: &PgPool,
+    job: Uuid,
+    slug: &str,
+    doc: &Value,
+) -> Result<(), sqlx::Error> {
+    // The series is not part of what Undo compares (moving a part is not writing in it), but Redo has to restore it.
+    let again = json!({ "series": doc.get("series") });
+    let (before, after) = made_side(vec![snapshot_of(doc)], again);
+    journal::record(pool, job, NEW_PART, ("document", slug), &before, &after).await?;
+    Ok(())
 }
 
 /// Writes down a split post: the drafts it made, and the request that makes them again for Redo. `None` when the journal
@@ -230,6 +246,18 @@ pub async fn reverse(
             }
             _ => {}
         }
+        // The series that goes with these drafts. A job's part takes its series with it only as the last one in it, so
+        // taking a whole run back leaves no empty series behind.
+        let series = match entry.tool.as_str() {
+            tool if makes_series(tool) => Some(entry.target_id.clone()),
+            NEW_PART => match again["series"]["slug"].as_str() {
+                Some(series) if series_holds_only(dispatch, series, now).await?.is_ok() => {
+                    Some(series.to_owned())
+                }
+                _ => None,
+            },
+            _ => None,
+        };
         let last = now.len() - 1;
         for (index, draft) in now.iter().enumerate() {
             let slug = draft
@@ -242,7 +270,7 @@ pub async fn reverse(
                 body: None,
             };
             // A series' own removal is the last write and carries the note; otherwise the last draft does.
-            if index == last && !makes_series(&entry.tool) {
+            if index == last && series.is_none() {
                 return take_back(
                     dispatch,
                     entry,
@@ -261,6 +289,9 @@ pub async fn reverse(
                 return refuse(format!("`{slug}` could not be removed ({status})"));
             }
         }
+        let Some(series) = series else {
+            return refuse("there was nothing to take back".to_owned());
+        };
         return take_back(
             dispatch,
             entry,
@@ -268,7 +299,7 @@ pub async fn reverse(
             None,
             Request {
                 verb: WriteVerb::Delete,
-                uri: format!("/api/admin/series/{}", entry.target_id),
+                uri: format!("/api/admin/series/{series}"),
                 body: None,
             },
             "the series could not be removed",
@@ -329,7 +360,7 @@ async fn redo(
     made: &[Value],
 ) -> Result<Reversal, ToolError> {
     match entry.tool.as_str() {
-        DUPLICATE | START_DRAFT => {
+        DUPLICATE | START_DRAFT | NEW_PART => {
             let Some(draft) = made.first() else {
                 return Ok(Reversal::Refused(
                     "there is nothing to make again (0). Nothing was changed".to_owned(),
@@ -338,7 +369,7 @@ async fn redo(
             let mut body = json!({
                 "slug": draft["slug"], "kind": draft["kind"], "title": draft["title"], "summary": draft["summary"],
                 "status": "draft", "scheduled_at": null, "body": draft["body"], "cover_image": draft["cover_image"],
-                "series": null, "metadata": draft["metadata"],
+                "series": again["series"], "metadata": draft["metadata"],
             });
             if body["metadata"].is_null() {
                 body["metadata"] = json!({});
