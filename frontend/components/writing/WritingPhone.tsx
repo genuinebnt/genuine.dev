@@ -198,7 +198,7 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
           const status = postStatus(percent, now !== null && isNewPost(post.date, now));
           return (
             <Link key={post.slug} className="wri-r" href={postPath(post.slug)}>
-              <b>{post.title}</b>
+              <b data-vt-title>{post.title}</b>
               <span className="m">
                 {topic && (
                   <TopicPill label={topic.label} color={topic.color} />

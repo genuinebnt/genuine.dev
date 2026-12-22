@@ -76,7 +76,7 @@ const frameClock = (hz) => `
 `;
 
 const SPECIMENS = `
-  <div class="k-route" id="route">Route</div>
+  <div class="nav-line done" id="line"></div>
   <ul class="k-stag" id="stag">${Array.from({ length: 12 }, (_, i) => `<li style="--i:${i}">Item ${i}</li>`).join("")}</ul>
   <div class="k-bump" id="bump">3</div>
   <svg class="k-chk" id="chk" width="16" height="16" viewBox="0 0 16 16"><path d="M3 8l3.5 3.5L13 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
@@ -85,7 +85,7 @@ const SPECIMENS = `
 
 /** What each CSS specimen must do: the name, the element, and the timing the tokens promise (before `--motion-scale`). */
 const CSS_MOTIONS = [
-  { name: "route fade", selector: "#route", property: "opacity", duration: SLOW_MS, delay: 0 },
+  { name: "loading line leaving", selector: "#line", property: "opacity", duration: SLOW_MS, delay: 0 },
   { name: "stagger item 0", selector: "#stag li:nth-child(1)", property: "opacity", duration: SLOW_MS, delay: 0 },
   { name: "stagger item 3", selector: "#stag li:nth-child(4)", property: "opacity", duration: SLOW_MS, delay: 3 * STAGGER_STEP_MS },
   { name: "stagger item 11 (past the limit)", selector: "#stag li:nth-child(12)", property: "opacity", duration: SLOW_MS, delay: STAGGER_LIMIT * STAGGER_STEP_MS },

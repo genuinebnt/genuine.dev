@@ -37,9 +37,6 @@ html[data-accent-words="off"] .rgb { animation: none; }
 :where(input, textarea, select):focus-visible { border-color: var(--acc); }
 
 // ── Page and panel entrances (board motion block; anneal layout.css) ─────────
-// Route change: opacity only, so position:fixed chrome keeps its containing block.
-.k-route { animation: k-fade var(--dur-slow) var(--ease) both; }
-@keyframes k-fade { from { opacity: 0; } to { opacity: 1; } }
 // A staggered group: set `--i` on each child. The delay stops growing after the eighth item so a long list does not crawl in (M171; `staggerDelayMs` in lib/motionTokens.ts).
 .k-stag > * { animation: k-cat-rise var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
 @keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
@@ -81,7 +78,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .k-route, .k-stag > *, .k-sheen, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
+  .k-stag > *, .k-sheen, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
   .k-sheen { background-position: 30% 0; }
 }
 

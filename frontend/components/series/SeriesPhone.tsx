@@ -99,7 +99,7 @@ function PartRowPhone({ reading, topics, index }: { reading: PartReading; topics
       style={{ "--i": index, ...(state === "done" ? { "--c": "var(--grn)" } : {}) } as CSSProperties}
     >
       <span className="n">{partNumber(part.part)}</span>
-      <b>{part.title}</b>
+      <b data-vt-title>{part.title}</b>
       <span className="k">
         {state === "done" ? <StatusLabel kind="read" /> : state === "reading" ? <StatusLabel kind="progress" percent={Math.round(percent)} /> : null}
       </span>

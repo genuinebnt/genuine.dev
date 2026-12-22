@@ -1,0 +1,48 @@
+/**
+ * What the page-change motion needs to know about a navigation: which routes have a headline a card's
+ * title can glide into (M68), and the title of the one just clicked, so the loading skeleton can show
+ * it at once instead of a grey bar.
+ */
+
+/** Pages whose main title carries `vt-headline`. */
+const HEADLINE_ROUTES = [/^\/writing\/[^/]+$/, /^\/series\/[^/]+$/, /^\/topics\/[^/]+$/, /^\/wiki\/[^/]+\/[^/]+$/];
+
+export function leadsToHeadline(pathname: string): boolean {
+  return HEADLINE_ROUTES.some((route) => route.test(pathname));
+}
+
+/** A navigation is slow enough to say so only after this long; quicker ones change the page with nothing extra (M163). */
+export const LOADING_LINE_DELAY_MS = 300;
+
+export type ClickedLink = { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean };
+
+/** Whether a click on a link will change the page here, so it is worth preparing motion for. */
+export function navigatesInPlace(
+  click: ClickedLink,
+  link: { href: string; target: string; download: boolean },
+  here: { origin: string; pathname: string },
+): boolean {
+  if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return false;
+  if (link.download || (link.target && link.target !== "_self")) return false;
+  const to = new URL(link.href, here.origin);
+  return to.origin === here.origin && to.pathname !== here.pathname;
+}
+
+export type PendingHeadline = { path: string; title: string };
+
+let pending: PendingHeadline | null = null;
+const listeners = new Set<() => void>();
+
+export function setPendingHeadline(next: PendingHeadline | null) {
+  pending = next;
+  listeners.forEach((listener) => listener());
+}
+
+export function getPendingHeadline(): PendingHeadline | null {
+  return pending;
+}
+
+export function subscribePendingHeadline(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}

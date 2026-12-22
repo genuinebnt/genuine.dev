@@ -65,5 +65,5 @@
 // 16px on touch: the browser zooms into a smaller field.
 .ans-sheet .ans-in input { font-size: 16px; }
 
-// The plain-text fallback while the renderer loads keeps the model's line breaks.
+// The plain-text fallback for a renderer that cannot load keeps the model's line breaks.
 .ag-plain { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

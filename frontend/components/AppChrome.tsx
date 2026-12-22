@@ -5,6 +5,7 @@ import { isAssistantScreen } from "../lib/agent/dock";
 import { isLibraryRoute } from "../lib/library";
 import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
+import PageTransition from "./motion/PageTransition";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -55,6 +56,8 @@ function PageChrome({
   const path = usePathname();
 
   const isEditor = isEditorPath(path);
+  // Admin pages get the same transition from their own layout, which must stay mounted between them.
+  const page = path.startsWith("/admin") ? children : <PageTransition id={path}>{children}</PageTransition>;
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
@@ -64,12 +67,12 @@ function PageChrome({
 
   // Analytics is the board's own page frame, edge to edge with no footer.
   if (path.startsWith("/admin/analytics")) {
-    return <main id="main">{children}</main>;
+    return <main id="main">{page}</main>;
   }
 
   // The Library, Calendar and Author tools boards are drawn edge to edge with no footer.
   if (isLibraryRoute(path)) {
-    return <main id="main" className="board-main">{children}</main>;
+    return <main id="main" className="board-main">{page}</main>;
   }
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
@@ -88,7 +91,7 @@ function PageChrome({
     return (
       <>
         <main id="main" className="ly-main">
-          {children}
+          {page}
         </main>
         {hasFooter && footer}
       </>
@@ -103,7 +106,7 @@ function PageChrome({
     return (
       <>
         <main id="main" className="frame-main">
-          <div key={path} className="k-route">{children}</div>
+          {page}
         </main>
         {/* Admin pages end at their content, as the boards draw them. */}
         {isSettings || isCommentQueue ? null : footer}
@@ -114,7 +117,7 @@ function PageChrome({
   return (
     <>
       <main id="main" className="shell page">
-        <div key={path} className="k-route">{children}</div>
+        {page}
       </main>
       {/* The assistant's screens fill the window, so a footer would only sit under the fold. */}
       {isAssistantScreen(path) ? null : footer}

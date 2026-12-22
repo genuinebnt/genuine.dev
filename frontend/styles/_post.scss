@@ -486,6 +486,7 @@ html[data-notes="hover"] .px {
 // "You finished it" (M72; board 14): the finished card's medal (ui/FinishedCard) rises in, its words fade up, and 300 ms
 // after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
+  min-width: 0;
   &[data-phase="hidden"] { visibility: hidden; }
   &[data-phase="playing"] {
     .fmed { animation: fm-medal calc(560ms * var(--motion-scale)) var(--ease) both; } // motion: the moment's timeline (MOMENT_MS in FinishMoment.tsx)

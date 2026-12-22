@@ -180,7 +180,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.prev ? (
         <Link href={postPath(doc.prev.slug)}>
           <small>← Previous</small>
-          <b>{doc.prev.title}</b>
+          <b data-vt-title>{doc.prev.title}</b>
         </Link>
       ) : (
         <span />
@@ -188,7 +188,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.next && (
         <Link href={postPath(doc.next.slug)}>
           <small>Next →</small>
-          <b>{doc.next.title}</b>
+          <b data-vt-title>{doc.next.title}</b>
         </Link>
       )}
     </nav>
@@ -270,7 +270,7 @@ export function PostPage({
             </div>
           )}
           <FindInPost />
-          <h1 className="h-hero">{doc.title}</h1>
+          <h1 className="h-hero vt-headline">{doc.title}</h1>
           <div className="post-meta lt-meta">
             {topic && (
               <TopicPill label={topic} color={topicClr} />
@@ -313,7 +313,7 @@ export function PostPage({
             )}
           />
           <div className="post-end">
-            {!preview && <FinishMoment slug={doc.slug} title={doc.title} minutes={doc.reading_min} tags={tags} series={series} seriesList={seriesList} />}
+            {!preview && <FinishMoment slug={doc.slug} title={doc.title} minutes={doc.reading_min} series={series} seriesList={seriesList} />}
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
