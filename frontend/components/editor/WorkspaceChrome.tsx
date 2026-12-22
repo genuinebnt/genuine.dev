@@ -68,6 +68,9 @@ export function DocRow({
 }) {
   const { openTabs, tab, docs, layout, save, unsaved, fields, initial, workingCopy } = session;
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const counts = useTabCounts(session);
+  // What waits inside a closed right panel is counted on the button that opens it.
+  const hidden = layout.rightOpen ? 0 : counts.checks + counts.ai;
   const live = fields.status === "published";
   const pending = live ? workingCopy.pending : null;
   // With many documents open the row scrolls, and the open one must not be the tab that is out of sight.
@@ -126,8 +129,9 @@ export function DocRow({
         <button type="button" data-presence="toggle-left" className={layout.leftOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "left" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" data-presence="toggle-right" className={layout.rightOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "right" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" data-presence="toggle-right" className={layout.rightOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "right" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label={hidden ? `Toggle right panel, ${hidden} waiting` : "Toggle right panel"} aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
+          {hidden > 0 && <span className="badge">{hidden}</span>}
         </button>
         <button type="button" onClick={() => void runAction("editor.toggleZen")} data-tip="Zen: only the page ⌘." aria-label="Zen">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">

@@ -382,7 +382,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       <div className="ly-lay">
         <LibraryRail rows={rows} series={series} shelves={shelves} collection={collection} />
 
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           {shows("suggestion") && <LibrarySuggestion />}
           <div className="k-kbar lb-bar">
             <div className="lb-bar-row">

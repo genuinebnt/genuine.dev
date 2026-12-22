@@ -81,7 +81,7 @@ export default function LibraryRail({
 }) {
   const router = useRouter();
   return (
-    <aside className="ly-lp rail" aria-label="Collections">
+    <aside className="ly-lp rail" data-panel="left" aria-label="Collections">
       <div className="rail-head">
         <div className="rail-h">Collections</div>
         <Select

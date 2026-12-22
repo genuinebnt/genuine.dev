@@ -42,9 +42,9 @@ export function ListSkeleton() {
     <div className="ly-page" aria-busy="true">
       <PageHead />
       <div className="ly-lay">
-        <aside className="ly-lp"><Panel rowCount={5} /><Panel rowCount={4} /></aside>
+        <aside className="ly-lp" data-panel="left"><Panel rowCount={5} /><Panel rowCount={4} /></aside>
         <div className="ly-cp">{rows(6, 84)}</div>
-        <aside className="ly-rp"><Panel rowCount={3} /></aside>
+        <aside className="ly-rp" data-panel="right"><Panel rowCount={3} /></aside>
       </div>
       <Busy />
     </div>
@@ -57,7 +57,7 @@ const Lines = ({ widths }: { widths: number[] }) => widths.map((width, index) =>
 export function PostSkeleton() {
   return (
     <div className="post-frame" aria-busy="true">
-      <aside className="post-rail l"><Panel rowCount={6} /></aside>
+      <aside className="post-rail l" data-panel="left"><Panel rowCount={6} /></aside>
       <div className="post-main">
         <Bar width="140px" height={10} />
         <PendingHeadline fallback={<Bar width="80%" height={44} radius={10} />} />
@@ -66,7 +66,7 @@ export function PostSkeleton() {
         <Bar height={160} radius={14} />
         <Lines widths={[100, 94, 100, 60]} />
       </div>
-      <aside className="post-rail r"><Panel rowCount={4} /></aside>
+      <aside className="post-rail r" data-panel="right"><Panel rowCount={4} /></aside>
       <Busy />
     </div>
   );
@@ -85,7 +85,7 @@ export function ArticleSkeleton() {
           <Bar height={160} radius={14} />
           <Lines widths={[100, 94, 100, 60]} />
         </div>
-        <aside className="ly-rp"><Panel rowCount={6} /></aside>
+        <aside className="ly-rp" data-panel="right"><Panel rowCount={6} /></aside>
       </div>
       <Busy />
     </div>
