@@ -157,46 +157,6 @@ pub async fn discard_document(
     Ok(Some(document))
 }
 
-/// Moves a comment and its replies to the Trash. `None` when there is none.
-pub async fn discard_comment(pool: &PgPool, comment: Uuid) -> Result<Option<Uuid>, AppError> {
-    let mut tx = pool.begin().await?;
-    let found: Option<(String, String, String)> = sqlx::query_as(
-        "select c.body, c.name, d.title from comments c join documents d on d.id = c.document_id \
-         where c.id = $1 for update of c",
-    )
-    .bind(comment)
-    .fetch_optional(&mut *tx)
-    .await?;
-    let Some((body, name, post)) = found else {
-        return Ok(None);
-    };
-    let thread: Value = sqlx::query_scalar(
-        "with recursive thread as (
-             select id from comments where id = $1
-             union all
-             select reply.id from comments reply join thread on reply.parent_id = thread.id
-         )
-         select jsonb_agg(to_jsonb(c)) from comments c join thread using (id)",
-    )
-    .bind(comment)
-    .fetch_one(&mut *tx)
-    .await?;
-    keep(
-        &mut tx,
-        TrashKind::Comment,
-        comment,
-        (&body, &format!("{name} on {post}")),
-        serde_json::json!({ "comments": thread }),
-    )
-    .await?;
-    sqlx::query("delete from comments where id = $1")
-        .bind(comment)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(Some(comment))
-}
-
 /// Moves an upload to the Trash: out of the library and off the web, its files on a shelf. `None` when the library has no
 /// file at that address.
 pub async fn discard_image(
@@ -475,22 +435,6 @@ async fn clear_shelves(
         }
     }
     Ok(gone.len())
-}
-
-/// A reader stopped the reply alerts of a comment that is in the Trash: its address goes from the kept copy too, so
-/// putting the comment back never brings the alerts back.
-pub async fn forget_reply_alert(conn: &mut PgConnection, token: Uuid) -> Result<bool, AppError> {
-    let done = sqlx::query(
-        "update trash set snapshot = jsonb_set(snapshot, '{comments}', (
-             select jsonb_agg(case when c ->> 'notify_token' = $1
-                 then c || '{\"notify_email\": null, \"notify_confirmed_at\": null}' else c end)
-             from jsonb_array_elements(snapshot -> 'comments') c))
-         where snapshot -> 'comments' @> jsonb_build_array(jsonb_build_object('notify_token', $1::text))",
-    )
-    .bind(token.to_string())
-    .execute(conn)
-    .await?;
-    Ok(done.rows_affected() > 0)
 }
 
 /// The daily job: erases what has been in the Trash for its whole month.

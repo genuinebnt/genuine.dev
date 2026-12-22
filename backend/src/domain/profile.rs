@@ -47,13 +47,10 @@ pub struct SiteProfile {
     pub twitter_url: Option<String>,
     #[serde(default)]
     pub twitter_enabled: bool,
-    /// Server-enforced too (`create_comment` re-checks this), not just a
+    /// Server-enforced too (posting a comment re-checks this), not just a
     /// frontend affordance — disabling here must actually stop writes.
     #[serde(default = "default_true")]
     pub comments_enabled: bool,
-    /// A new comment waits for the owner's approval before readers see it (board 31, M248).
-    #[serde(default = "default_true")]
-    pub comments_hold: bool,
     /// `owner/name` of the GitHub repository whose Discussions the Library lists.
     #[serde(default)]
     pub discussions_repo: Option<String>,
@@ -73,7 +70,6 @@ impl Default for SiteProfile {
             twitter_url: None,
             twitter_enabled: false,
             comments_enabled: true,
-            comments_hold: true,
             discussions_repo: None,
         }
     }

@@ -1,6 +1,6 @@
-//! The detectors about readers who wrote back (docs/AGENT-PLAN.md §38, Community, Discover and Newsletter rows):
-//! comments nobody answered, comments waiting for approval, questions many readers asked, and subscribers joining or
-//! stopping. Reader text is never put in a finding: a card names a post and counts, not what a stranger wrote.
+//! The detectors about readers who wrote back (docs/AGENT-PLAN.md §38, Discover and Newsletter rows): questions many
+//! readers asked, and subscribers joining or stopping. Reader text is never put in a finding: a card names a post and
+//! counts, not what a stranger wrote. Comments live on GitHub, which this database does not mirror.
 //!
 //! Not built, for want of data: opens and clicks are not recorded, so "best day to send" and "subject-line history"
 //! have nothing to read, and a subscriber who unsubscribes keeps no date, so churn cannot be dated.
@@ -11,15 +11,6 @@ use time::{Duration, OffsetDateTime};
 
 use super::pack::InsightInput;
 use crate::error::AppError;
-
-/// Comments on one post that the owner has not replied to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnansweredOnPost {
-    pub slug: String,
-    pub title: String,
-    pub comments: i64,
-    pub oldest_days: i64,
-}
 
 /// A question several readers asked Discover, and the post that came out nearest.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,131 +25,11 @@ pub struct ReaderQuestion {
 /// What the community detectors read.
 #[derive(Debug, Clone, Default)]
 pub struct CommunityFacts {
-    pub unanswered: Vec<UnansweredOnPost>,
-    /// Comments held for approval, and the age in days of the oldest.
-    pub held: i64,
-    pub oldest_held_days: i64,
     pub questions: Vec<ReaderQuestion>,
     /// Newsletter subscribers confirmed in the last 28 days and the 28 before.
     pub joined_recent: i64,
     pub joined_before: i64,
     pub confirmed_total: i64,
-}
-
-const SCREENS: [&str; 2] = ["articles", "library"];
-
-fn screens() -> Vec<String> {
-    SCREENS.iter().map(|screen| (*screen).to_owned()).collect()
-}
-
-/// A comment waited more than this many days for an answer.
-const UNANSWERED_AFTER_DAYS: i64 = 3;
-
-/// Reader comments nobody has replied to.
-pub struct UnansweredComments;
-
-impl Detector<InsightInput> for UnansweredComments {
-    fn id(&self) -> &'static str {
-        "unanswered_comments"
-    }
-
-    fn describes(&self) -> &'static str {
-        "Reader comments on a post that have had no reply for three days."
-    }
-
-    fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
-        input
-            .community
-            .unanswered
-            .iter()
-            .filter(|post| post.comments > 0 && post.oldest_days >= UNANSWERED_AFTER_DAYS)
-            .take(3)
-            .map(|post| Finding {
-                detector: self.id().to_owned(),
-                subject: Subject::new("post", &post.slug),
-                severity: Severity::Note,
-                facts: vec![
-                    Fact::new("title", post.title.clone(), "documents.title"),
-                    Fact::new("comments with no reply", post.comments, "comments with no by_owner reply"),
-                    Fact::new("days the oldest has waited", post.oldest_days, "now() - comments.created_at"),
-                ],
-                headline: format!(
-                    "{} {} on “{}” still wait for a reply",
-                    post.comments,
-                    if post.comments == 1 { "comment" } else { "comments" },
-                    post.title
-                ),
-                body: format!("The oldest has waited {} days.", post.oldest_days),
-                action: Some(Action { label: "Open comments".to_owned(), href: "/admin/comments".to_owned() }),
-                ask: Some(Ask {
-                    label: "Draft replies".to_owned(),
-                    prompt: format!(
-                        "{} reader comments on “{}” have no reply. Draft a short reply to each, in my voice, as drafts I can edit.",
-                        post.comments, post.title
-                    ),
-                }),
-                surfaces: screens(),
-                value: 0.55,
-                confidence: 0.95,
-                valid_until: None,
-            })
-            .collect()
-    }
-}
-
-/// Comments held for approval that have waited a day.
-pub struct HeldComments;
-
-impl Detector<InsightInput> for HeldComments {
-    fn id(&self) -> &'static str {
-        "held_comments"
-    }
-
-    fn describes(&self) -> &'static str {
-        "Comments held for your approval, the oldest more than a day ago."
-    }
-
-    fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
-        let community = &input.community;
-        if community.held == 0 || community.oldest_held_days < 1 {
-            return Vec::new();
-        }
-        vec![Finding {
-            detector: self.id().to_owned(),
-            subject: Subject::new("site", "held-comments"),
-            severity: Severity::Warn,
-            facts: vec![
-                Fact::new("comments held", community.held, "comments where held"),
-                Fact::new(
-                    "days the oldest has waited",
-                    community.oldest_held_days,
-                    "now() - comments.created_at",
-                ),
-            ],
-            headline: format!(
-                "{} {} for your approval",
-                community.held,
-                if community.held == 1 {
-                    "comment waits"
-                } else {
-                    "comments wait"
-                }
-            ),
-            body: format!(
-                "Readers cannot see them; the oldest was held {} days ago.",
-                community.oldest_held_days
-            ),
-            action: Some(Action {
-                label: "Open comments".to_owned(),
-                href: "/admin/comments".to_owned(),
-            }),
-            ask: None,
-            surfaces: screens(),
-            value: 0.7,
-            confidence: 1.0,
-            valid_until: None,
-        }]
-    }
 }
 
 /// A question that several readers asked Discover.
@@ -289,30 +160,11 @@ impl Detector<InsightInput> for SubscriberGrowth {
 
 /// The community detectors, in the order the settings screen lists them.
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
-    vec![
-        Box::new(UnansweredComments),
-        Box::new(HeldComments),
-        Box::new(ReaderQuestions),
-        Box::new(SubscriberGrowth),
-    ]
+    vec![Box::new(ReaderQuestions), Box::new(SubscriberGrowth)]
 }
 
-/// Reads comments, held comments, Discover questions and subscriber counts. Demo rows never count.
+/// Reads Discover questions and subscriber counts. Demo rows never count.
 pub async fn gather(pool: &PgPool, now: OffsetDateTime) -> Result<CommunityFacts, AppError> {
-    let unanswered: Vec<(String, String, i64, OffsetDateTime)> = sqlx::query_as(
-        "select d.slug, d.title, count(*)::int8, min(c.created_at) \
-         from comments c join documents d on d.id = c.document_id \
-         where c.parent_id is null and not c.held and not c.by_owner and not c.is_demo \
-           and not exists (select 1 from comments r where r.parent_id = c.id and r.by_owner) \
-         group by d.slug, d.title order by 3 desc limit 10",
-    )
-    .fetch_all(pool)
-    .await?;
-    let held: (i64, Option<OffsetDateTime>) = sqlx::query_as(
-        "select count(*)::int8, min(created_at) from comments where held and not is_demo",
-    )
-    .fetch_one(pool)
-    .await?;
     let questions: Vec<(String, String, i64, String, String)> = sqlx::query_as(
         "select a.question_key, (array_agg(a.question order by a.asked_at desc))[1], count(*)::int8, \
                 (array_agg(a.nearest_slug order by a.asked_at desc))[1], \
@@ -336,19 +188,6 @@ pub async fn gather(pool: &PgPool, now: OffsetDateTime) -> Result<CommunityFacts
         .fetch_one(pool)
         .await?;
     Ok(CommunityFacts {
-        unanswered: unanswered
-            .into_iter()
-            .map(|(slug, title, comments, oldest)| UnansweredOnPost {
-                slug,
-                title,
-                comments,
-                oldest_days: (now - oldest).whole_days().max(0),
-            })
-            .collect(),
-        held: held.0,
-        oldest_held_days: held
-            .1
-            .map_or(0, |oldest| (now - oldest).whole_days().max(0)),
         questions: questions
             .into_iter()
             .map(
@@ -380,47 +219,6 @@ mod tests {
             community: facts,
             ..InsightInput::default()
         }
-    }
-
-    #[test]
-    fn a_comment_waits_three_days_before_it_is_called_unanswered() {
-        let post = |days| UnansweredOnPost {
-            slug: "raft".into(),
-            title: "Raft".into(),
-            comments: 2,
-            oldest_days: days,
-        };
-        let waiting = UnansweredComments.detect(
-            &with(CommunityFacts {
-                unanswered: vec![post(5)],
-                ..CommunityFacts::default()
-            }),
-            NOW,
-        );
-        assert_eq!(
-            waiting[0].headline,
-            "2 comments on “Raft” still wait for a reply"
-        );
-        let fresh = UnansweredComments.detect(
-            &with(CommunityFacts {
-                unanswered: vec![post(1)],
-                ..CommunityFacts::default()
-            }),
-            NOW,
-        );
-        assert!(fresh.is_empty());
-    }
-
-    #[test]
-    fn held_comments_wait_a_day_and_never_quote_a_reader() {
-        let facts = |days| CommunityFacts {
-            held: 1,
-            oldest_held_days: days,
-            ..CommunityFacts::default()
-        };
-        assert!(HeldComments.detect(&with(facts(0)), NOW).is_empty());
-        let found = HeldComments.detect(&with(facts(2)), NOW);
-        assert_eq!(found[0].headline, "1 comment waits for your approval");
     }
 
     #[test]
@@ -466,14 +264,6 @@ mod tests {
     #[test]
     fn every_sentence_uses_only_numbers_and_names_its_facts_contain() {
         let data = with(CommunityFacts {
-            unanswered: vec![UnansweredOnPost {
-                slug: "raft".into(),
-                title: "Raft".into(),
-                comments: 2,
-                oldest_days: 5,
-            }],
-            held: 2,
-            oldest_held_days: 3,
             questions: vec![ReaderQuestion {
                 key: "k".into(),
                 question: "why raft".into(),

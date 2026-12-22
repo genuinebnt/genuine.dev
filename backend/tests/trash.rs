@@ -5,11 +5,9 @@ mod support;
 
 use std::collections::BTreeSet;
 
-use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, MediaRepository, StorageBackend,
-};
+use genuine_dev::app::ports::{ContentRepository, MediaRepository, StorageBackend};
 use genuine_dev::domain::Slug;
-use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository, PgMediaRepository};
+use genuine_dev::infra::repo::{PgContentRepository, PgMediaRepository};
 use genuine_dev::infra::storage::LocalDiskStorage;
 use genuine_dev::infra::trash::{self, PutBack, Restored, WITH_A_DOCUMENT};
 use serde_json::Value;
@@ -207,47 +205,44 @@ async fn a_restored_part_goes_last_when_its_place_in_the_series_is_taken() {
     assert_eq!(part, 2);
 }
 
+/// Comments moved to GitHub, but one thrown away before that is still in the Trash and still goes back.
 #[tokio::test]
 async fn a_comment_comes_back_with_its_replies_but_not_without_its_post() {
     let pool = fresh_database().await;
     let post = full_post(&pool, "pacelc").await;
-    let (comment, token): (Uuid, Uuid) =
-        sqlx::query_as("select id, notify_token from comments where parent_id is null")
-            .fetch_one(&pool)
-            .await
-            .expect("comment");
-    let entry = trash::discard_comment(&pool, comment)
+    let comment: Uuid = sqlx::query_scalar("select id from comments where parent_id is null")
+        .fetch_one(&pool)
         .await
-        .expect("moved")
-        .expect("there");
+        .expect("comment");
+    run(
+        &pool,
+        "insert into trash (id, kind, title, place, snapshot)
+         select $1, 'comment', 'The arrows are reversed', 'Bo on PACELC',
+                jsonb_build_object('comments', (select jsonb_agg(to_jsonb(c)) from comments c))",
+        comment,
+    )
+    .await;
+    run(&pool, "delete from comments where document_id = $1", post).await;
     let listed = trash::list(&pool).await.expect("list");
     assert_eq!(listed[0].place, "Bo on PACELC");
     assert_eq!(listed[0].comes_back_with(), "1 reply");
 
-    // The reader follows the unsubscribe link while their comment is in the Trash.
-    assert!(
-        PgCommentRepository::new(pool.clone())
-            .stop_reply_alert(token)
-            .await
-            .expect("stopped")
-    );
-
     let post_entry = discard(&pool, "pacelc").await;
-    let refused = trash::restore(&pool, &uploads(), entry, PutBack::AsDraft)
+    let refused = trash::restore(&pool, &uploads(), comment, PutBack::AsDraft)
         .await
         .expect("restore");
     assert!(matches!(refused, Restored::Refused(_)));
     restored(&pool, post_entry, PutBack::AsItWas).await;
-    restored(&pool, entry, PutBack::AsDraft).await;
+    restored(&pool, comment, PutBack::AsDraft).await;
 
-    let back: Vec<(Option<Uuid>, Option<String>)> = sqlx::query_as(
-        "select parent_id, notify_email from comments where document_id = $1 order by parent_id nulls first",
+    let back: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "select parent_id from comments where document_id = $1 order by parent_id nulls first",
     )
     .bind(post)
     .fetch_all(&pool)
     .await
     .expect("comments");
-    assert_eq!(back, [(None, None), (Some(comment), None)]);
+    assert_eq!(back, [None, Some(comment)]);
 }
 
 #[tokio::test]

@@ -7,15 +7,13 @@ mod support;
 
 use std::sync::Mutex;
 
-use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, Email, Mailer, NewComment, SubscriberRepository,
-};
+use genuine_dev::app::ports::{ContentRepository, Email, Mailer, SubscriberRepository};
 use genuine_dev::domain::{Lifecycle, Slug};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::newsletter::{Audience, audience, enqueue_new_post};
 use genuine_dev::infra::notifications::NotificationHub;
 use genuine_dev::infra::outbox::{self, drain};
-use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository};
+use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::subscriber_list::{self, ListFilter};
 use genuine_dev::infra::subscribers::PgSubscriberRepository;
 use sqlx::PgPool;
@@ -259,46 +257,23 @@ async fn the_confirmation_and_the_welcome_still_go_out() {
 }
 
 #[tokio::test]
-async fn stopping_a_reply_alert_erases_the_address_from_its_emails() {
+async fn a_reply_alert_queued_before_comments_moved_to_github_is_dropped_unsent() {
     let pool = fresh_database().await;
-    let post = published_post(&pool, "queues").await;
-    let comments = PgCommentRepository::new(pool.clone());
     let mailer = FakeMailer::default();
-    comments
-        .insert(
-            post,
-            &NewComment {
-                name: "Ana",
-                body: "Question",
-                parent_id: None,
-                held: false,
-                by_owner: false,
-                notify_email: Some("ana@example.com"),
-            },
-        )
-        .await
-        .unwrap()
-        .ok()
-        .unwrap();
+    sqlx::query(
+        "insert into outbox (id, aggregate_id, event_type, payload) \
+         values (gen_random_uuid(), gen_random_uuid(), 'comment.reply', '{\"to\": \"ana@example.com\"}')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
     drain(&pool, &mailer, &NotificationHub::new())
         .await
         .unwrap();
-    assert_eq!(mailer.sent_to(), ["ana@example.com"]);
 
-    let token: Uuid = sqlx::query_scalar("select notify_token from comments")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    comments.stop_reply_alert(token).await.unwrap();
-
-    assert_eq!(
-        count(
-            &pool,
-            "select count(*) from outbox where payload::text like '%ana@example.com%'"
-        )
-        .await,
-        0
-    );
+    assert!(mailer.sent_to().is_empty());
+    assert_eq!(count(&pool, "select count(*) from outbox").await, 0);
 }
 
 #[tokio::test]

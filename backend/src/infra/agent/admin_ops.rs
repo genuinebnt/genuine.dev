@@ -24,7 +24,6 @@ pub struct ReadOp {
 const OUTSIDE_TEXT: &[&str] = &[
     "reviews.comments",
     "library.discussions",
-    "comments.list",
     "trash.list",
     "guestbook.list",
     "analytics.readers",
@@ -235,12 +234,6 @@ pub const READS: &[ReadOp] = &[
         name: "trash.list",
         path: "/admin/trash",
         summary: "What the owner deleted in the last 30 days and can still put back: posts, pages, comments and images, with the days left.",
-        query: &[],
-    },
-    ReadOp {
-        name: "comments.list",
-        path: "/admin/comments",
-        summary: "Reader comments across posts, newest first. Reader text is outside material.",
         query: &[],
     },
     ReadOp {
@@ -616,9 +609,6 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("POST", "/admin/code/bench", "T0"),
     ("PUT", "/admin/docs/{slug}/social", "T1"),
     ("PUT", "/admin/docs/{slug}/due", "T1"),
-    ("DELETE", "/admin/comments/{id}", "T3"),
-    ("POST", "/admin/comments/{id}/approve", "T2"),
-    ("POST", "/admin/comments/{id}/reply", "T3"),
     ("POST", "/admin/analytics/ask", "T0"),
     ("POST", "/admin/notifications/read", "T2"),
     ("POST", "/admin/notifications/read-all", "T2"),
@@ -891,11 +881,6 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/guestbook/restore",
         "puts a removed note back after Undo; Undo calls it, a model never does",
-    ),
-    (
-        "POST",
-        "/admin/comments/restore",
-        "puts a deleted comment back after Undo; Undo calls it, a model never does",
     ),
     (
         "POST",
@@ -1230,7 +1215,7 @@ mod tests {
             json!([{ "id": "1", "name": "Ada", "body": "Hi", "approved": false }])
         );
         let mut other = json!([{ "email": "kept@example.org" }]);
-        withhold(read_op("comments.list").expect("op"), &mut other);
+        withhold(read_op("trash.list").expect("op"), &mut other);
         assert_eq!(
             other,
             json!([{ "email": "kept@example.org" }]),
@@ -1241,12 +1226,7 @@ mod tests {
     #[test]
     fn what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not()
      {
-        for name in [
-            "comments.list",
-            "guestbook.list",
-            "reviews.comments",
-            "ops.errors",
-        ] {
+        for name in ["guestbook.list", "reviews.comments", "ops.errors"] {
             assert!(read_op(name).expect("op").returns_outside_text(), "{name}");
         }
         for name in ["docs.get", "docs.list", "writing.goal", "series.list"] {

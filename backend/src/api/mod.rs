@@ -190,19 +190,6 @@ fn api_routes() -> Router<AppState> {
         .route("/til", get(content::list_til))
         .route("/til/{slug}", get(content::get_doc))
         .route(
-            "/posts/{slug}/comments",
-            get(content::list_comments).post(content::create_comment),
-        )
-        .route("/comments/preview", post(content::preview_comment))
-        .route(
-            "/comments/alerts/{token}/confirm",
-            post(content::confirm_comment_alert),
-        )
-        .route(
-            "/comments/alerts/{token}/stop",
-            post(content::stop_comment_alert),
-        )
-        .route(
             "/posts/{slug}/reactions",
             get(content::list_reactions).post(content::create_reaction),
         )
@@ -632,11 +619,6 @@ fn api_routes() -> Router<AppState> {
                 .route("/review/{token}/comments", post(reviews::leave_comment))
                 .layer(axum::middleware::map_response(reviews::mark_private)),
         )
-        .route("/admin/comments", get(admin::list_comments))
-        .route("/admin/comments/{id}", delete(admin::delete_comment))
-        .route("/admin/comments/restore", post(admin::restore_comment))
-        .route("/admin/comments/{id}/approve", post(admin::approve_comment))
-        .route("/admin/comments/{id}/reply", post(admin::reply_to_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route(
             "/admin/analytics/posts/{slug}",

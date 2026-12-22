@@ -28,20 +28,6 @@ async fn document(pool: &PgPool, slug: &str, status: &str, days_from_now: i32) -
     id
 }
 
-async fn held_comment(pool: &PgPool, document: Uuid, body: &str) -> Uuid {
-    let id = Uuid::now_v7();
-    sqlx::query(
-        "insert into comments (id, document_id, name, body, held) values ($1, $2, 'Bo', $3, true)",
-    )
-    .bind(id)
-    .bind(document)
-    .bind(body)
-    .execute(pool)
-    .await
-    .expect("comment");
-    id
-}
-
 async fn deploy(pool: &PgPool, ok: bool, minutes_ago: i32) {
     sqlx::query(
         "insert into deploys (id, sha, started_at, finished_at, ok)
@@ -55,38 +41,30 @@ async fn deploy(pool: &PgPool, ok: bool, minutes_ago: i32) {
     .expect("deploy");
 }
 
+/// Comments moved to GitHub: a row about one of the old ones has nothing left to act on, while a row about a comment on
+/// GitHub, which names no stored subject, waits to be read.
 #[tokio::test]
-async fn a_held_comment_is_quoted_and_clears_once_it_is_approved_elsewhere() {
+async fn a_row_about_a_comment_from_before_github_clears_by_itself() {
     let pool = fresh_database().await;
-    let post = document(&pool, "queue", "published", 0).await;
-    let comment = held_comment(&pool, post, "Why Relaxed here?").await;
     let repo = PgNotificationRepository::new(pool.clone());
-    let id = repo
+    let old = repo
         .insert("comment", "Bo commented", "Waiting", None, Some("queue"))
         .await
-        .expect("notification");
-    repo.set_subject(id, comment).await.expect("subject");
-
-    repo.settle().await.expect("settle while held");
-    let waiting = repo.get(id).await.expect("row");
-    assert_eq!(waiting.quote.as_deref(), Some("Why Relaxed here?"));
-    assert!(waiting.read_at.is_none() && waiting.resolved_at.is_none());
-
-    sqlx::query("update comments set held = false where id = $1")
-        .bind(comment)
-        .execute(&pool)
+        .expect("old");
+    repo.set_subject(old, Uuid::now_v7())
         .await
-        .expect("approve");
-    repo.settle().await.expect("settle once approved");
+        .expect("subject");
+    let new = repo
+        .insert("comment", "ana commented", "Nice", None, Some("queue"))
+        .await
+        .expect("new");
 
-    let settled = repo.get(id).await.expect("row");
+    repo.settle().await.expect("settle");
+
+    let settled = repo.get(old).await.expect("row");
     assert!(settled.read_at.is_some() && settled.resolved_at.is_some());
-    repo.mark_unread(&[id], None).await.expect("undo");
-    assert_eq!(
-        repo.count_unread().await.expect("count"),
-        0,
-        "undoing a dismissal never brings back what was dealt with"
-    );
+    assert!(repo.get(new).await.expect("row").resolved_at.is_none());
+    assert_eq!(repo.count_unread().await.expect("count"), 1);
 }
 
 #[tokio::test]

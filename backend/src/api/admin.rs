@@ -20,10 +20,7 @@ use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
 use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
-use crate::app::ports::{
-    CommentRepository, ContentRepository, MediaRepository, NewComment, RevisionRepository,
-    StorageBackend,
-};
+use crate::app::ports::{ContentRepository, MediaRepository, RevisionRepository, StorageBackend};
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{
     Document, DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status,
@@ -35,9 +32,9 @@ use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::image_uses;
 use crate::infra::images;
 use crate::infra::links::load_slug_index;
-use crate::infra::notifications::{NotificationHub, insert_notification, settle_and_refresh};
+use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::redirects::PgRedirectRepository;
-use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
+use crate::infra::repo::{self, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::{LocalDiskStorage, upload_file_name};
 use crate::infra::trash::{self, PutBack, Restored};
 use render::uploads::UploadImage;
@@ -915,7 +912,7 @@ pub async fn media_unshelve(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Restores a deleted comment or image from the Trash. `false` when the Trash has no such thing.
+/// Restores a deleted image from the Trash. `false` when the Trash has no such thing.
 async fn put_back(pool: &PgPool, entry: Option<Uuid>) -> Result<bool, ApiError> {
     let Some(entry) = entry else {
         return Ok(false);
@@ -950,168 +947,6 @@ fn sniff_image_extension(bytes: &[u8]) -> Option<&'static str> {
         }
     }
     None
-}
-
-// ── Comment moderation ──────────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-pub struct AdminCommentOut {
-    id: Uuid,
-    name: String,
-    body: String,
-    date: String,
-    post_slug: String,
-    post_title: String,
-    /// The exact moment, so a removed comment can be put back at its place.
-    #[serde(with = "time::serde::rfc3339")]
-    created_at: OffsetDateTime,
-    parent_id: Option<Uuid>,
-    parent_name: Option<String>,
-    by_owner: bool,
-    held: bool,
-}
-
-/// Every comment across all posts, newest first (JWT-guarded).
-pub async fn list_comments(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-) -> Result<Json<Vec<AdminCommentOut>>, ApiError> {
-    let comments = PgCommentRepository::new(pool).list_all_with_post().await?;
-    let out = comments
-        .into_iter()
-        .map(|c| AdminCommentOut {
-            id: c.id,
-            name: c.name,
-            body: c.body,
-            date: c.created_at.date().to_string(),
-            post_slug: c.post_slug,
-            post_title: c.post_title,
-            created_at: c.created_at,
-            parent_id: c.parent_id,
-            parent_name: c.parent_name,
-            by_owner: c.by_owner,
-            held: c.held,
-        })
-        .collect();
-    Ok(Json(out))
-}
-
-/// Shows a comment that was waiting, and tells the thread's followers (JWT-guarded, idempotent).
-pub async fn approve_comment(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    State(hub): State<NotificationHub>,
-    Path(id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
-    if PgCommentRepository::new(pool.clone()).approve(id).await? {
-        settle_and_refresh(pool, &hub).await;
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(ApiError::NotFound)
-    }
-}
-
-#[derive(Deserialize)]
-pub struct CommentReplyIn {
-    body: String,
-}
-
-/// The owner answers a comment. It shows at once, under the comment it answers, marked as the author's.
-pub async fn reply_to_comment(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    State(settings): State<SharedSiteSettingsRepo>,
-    Path(id): Path<Uuid>,
-    Json(req): Json<CommentReplyIn>,
-) -> Result<Json<AdminCommentOut>, ApiError> {
-    let body = req.body.trim();
-    if body.is_empty() || body.len() > 4000 {
-        return Err(ApiError::BadRequest("a reply is 1-4000 characters".into()));
-    }
-    let comments = PgCommentRepository::new(pool);
-    let Some(target) = comments.reply_target(id).await? else {
-        return Err(ApiError::NotFound);
-    };
-    let brand = crate::api::profile::load(&settings).await?.brand;
-    let stored = comments
-        .insert(
-            target.document_id,
-            &NewComment {
-                name: &brand,
-                body,
-                parent_id: Some(id),
-                held: false,
-                by_owner: true,
-                notify_email: None,
-            },
-        )
-        .await?;
-    let Ok(reply) = stored else {
-        return Err(ApiError::NotFound);
-    };
-    Ok(Json(AdminCommentOut {
-        id: reply.id,
-        name: reply.name,
-        body: reply.body,
-        date: reply.created_at.date().to_string(),
-        post_slug: target.post_slug,
-        post_title: target.post_title,
-        created_at: reply.created_at,
-        parent_id: reply.parent_id,
-        parent_name: Some(target.name),
-        by_owner: true,
-        held: false,
-    }))
-}
-
-/// Moves a comment and its replies to the Trash (JWT-guarded, idempotent).
-pub async fn delete_comment(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    State(hub): State<NotificationHub>,
-    Path(id): Path<Uuid>,
-) -> Result<Json<TrashedOut>, ApiError> {
-    let trash_id = trash::discard_comment(&pool, id).await?;
-    settle_and_refresh(pool, &hub).await;
-    Ok(Json(TrashedOut { trash_id }))
-}
-
-#[derive(Deserialize)]
-pub struct RestoreCommentIn {
-    id: Uuid,
-    post_slug: String,
-    name: String,
-    body: String,
-    #[serde(with = "time::serde::rfc3339")]
-    created_at: OffsetDateTime,
-}
-
-/// Puts a deleted comment back under its post as it was: the assistant's Undo of deleting one. It comes from the Trash with
-/// its replies; once the Trash was emptied, the comment alone comes back from what the journal kept.
-pub async fn restore_comment(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    Json(comment): Json<RestoreCommentIn>,
-) -> Result<StatusCode, ApiError> {
-    if put_back(&pool, Some(comment.id)).await? {
-        return Ok(StatusCode::NO_CONTENT);
-    }
-    match PgCommentRepository::new(pool)
-        .restore(
-            comment.id,
-            &comment.post_slug,
-            &comment.name,
-            &comment.body,
-            comment.created_at,
-        )
-        .await?
-    {
-        repo::CommentRestored::Done => Ok(StatusCode::NO_CONTENT),
-        repo::CommentRestored::AlreadyThere => Err(ApiError::Conflict(
-            "a comment with that id is there already".to_owned(),
-        )),
-        repo::CommentRestored::NoPost => Err(ApiError::NotFound),
-    }
 }
 
 #[cfg(test)]
