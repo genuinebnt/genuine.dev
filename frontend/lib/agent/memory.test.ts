@@ -14,6 +14,17 @@ describe("describeCall", () => {
     expect(described.allow).toBe("Change the draft");
   });
 
+  it("shows what would leave the site when a call waits because the run read someone else's words", () => {
+    const search = describeCall({ id: "c7", tool: "web.research", args: { question: "Is MySecretDraft out yet?" } });
+    expect(search).toMatchObject({ title: "Search the web for this", allow: "Search" });
+    expect(search.detail).toContain("Is MySecretDraft out yet?");
+    expect(search.detail).toContain("text you did not write");
+  });
+
+  it("never asks for a yes to a name alone: a call it has no words for shows its arguments", () => {
+    expect(describeCall({ id: "c8", tool: "notes.archive", args: { id: 7, reason: "old" } }).detail).toBe("notes.archive\nid: 7\nreason: old");
+  });
+
   it("shows the whole text an append would write, so nothing is allowed unseen", () => {
     const described = describeCall({ id: "c6", tool: "docs.append_text", args: { slug: "wal", markdown: "## The log\n\nIt is written first.\n" } });
     expect(described).toMatchObject({ title: "Write into “wal”", detail: "## The log\n\nIt is written first.", allow: "Add the text", refuse: "Leave it" });
@@ -275,7 +286,7 @@ describe("what one press may accept together", () => {
   });
 
   it("leaves out what goes live, leaves the site, deletes something or is not known", () => {
-    const calls = [call("docs.set_status", { status: "published" }), call("docs.set_status", { status: "scheduled" }), call("newsletter.send_test"), call("docs.delete"), call("tags.remove"), call("reviews.create_link"), call("made.up_later")];
+    const calls = [call("docs.set_status", { status: "published" }), call("docs.set_status", { status: "scheduled" }), call("newsletter.send_test"), call("docs.delete"), call("tags.remove"), call("reviews.create_link"), call("web.research"), call("asm.view"), call("drafting.suggest"), call("made.up_later")];
     expect(acceptableTogether(calls)).toEqual([]);
   });
 });

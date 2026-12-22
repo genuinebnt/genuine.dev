@@ -40,7 +40,8 @@ pub enum DenyReason {
     NotAllowedForRole,
     /// The role may not use this effect class.
     EffectNotAllowed,
-    /// Untrusted content is in the run's context and the tool reaches outside.
+    /// The run held outside text and the tool reaches outside. Such a call waits for the owner now; the name stays because
+    /// frames of earlier runs are stored with it.
     UntrustedContext,
     /// The run has no budget left.
     BudgetExhausted,
@@ -111,13 +112,12 @@ impl Policy {
         if !rules.allowed_effects.contains(&tool.effect) {
             return Decision::Deny(DenyReason::EffectNotAllowed);
         }
-        if input.untrusted_context && tool.effect == EffectClass::External {
-            return Decision::Deny(DenyReason::UntrustedContext);
-        }
         if !input.budget_left {
             return Decision::Deny(DenyReason::BudgetExhausted);
         }
-        if tool.requires_owner || (tool.owner_when_tainted && input.untrusted_context) {
+        // What a run sends outside could be the owner's private text, put there by words a stranger wrote.
+        let asks_when_tainted = tool.owner_when_tainted || tool.effect == EffectClass::External;
+        if tool.requires_owner || (asks_when_tainted && input.untrusted_context) {
             return Decision::NeedsOwner;
         }
         Decision::Allow
@@ -205,16 +205,14 @@ mod tests {
     }
 
     #[test]
-    fn denies_external_tools_when_untrusted_content_is_present() {
+    fn a_tool_that_reaches_outside_waits_for_the_owner_once_the_run_holds_outside_text() {
         let tool = descriptor("fetch_url", EffectClass::External, Site::Server);
         let policy = policy_allowing(&tool, &[EffectClass::External]);
         let role = role();
         let mut request = input(&role, Some(&tool));
+        assert_eq!(policy.authorize(&request), Decision::Allow);
         request.untrusted_context = true;
-        assert_eq!(
-            policy.authorize(&request),
-            Decision::Deny(DenyReason::UntrustedContext)
-        );
+        assert_eq!(policy.authorize(&request), Decision::NeedsOwner);
     }
 
     #[test]

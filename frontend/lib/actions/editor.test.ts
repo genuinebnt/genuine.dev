@@ -236,7 +236,7 @@ describe("the assistant moving around the editor", () => {
 
   it("changes a preference and offers to put it back", () => {
     const { surface, state } = open();
-    expect(runAgentAction("editor.setTypewriter", { on: true })).toEqual({ ok: true, content: { typewriter: true } });
+    expect(runAgentAction("editor.setTypewriter", { on: true })).toEqual({ ok: true, content: { typewriter: true }, outside: false });
     expect(state.typewriter).toBe(true);
     const [said, undo] = vi.mocked(surface.announce).mock.calls[0];
     expect(said).toContain("typewriter");
@@ -247,7 +247,7 @@ describe("the assistant moving around the editor", () => {
   it("describes the editor's view, panels and blocks when it looks", () => {
     const { editor } = open();
     editor.commands.setTextSelection(1);
-    releases.push(registerSurface("page", () => ({ navigate: vi.fn(), read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", content: "" }) })));
+    releases.push(registerSurface("page", () => ({ navigate: vi.fn(), read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", text: "", outside: false }) })));
     const result = runAgentAction("ui.snapshot", {});
     expect(result.ok && (result.content as { available_tools: string[] }).available_tools).toEqual(expect.arrayContaining(["ui.snapshot", "ui.go_to_heading"]));
     expect(result.ok && (result.content as { editor: unknown }).editor).toMatchObject({

@@ -14,6 +14,7 @@ use crate::app::ports::{
     ChangeNote, ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
     RevisionSnapshot, StorageBackend,
 };
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{
     Document, DocumentVersion, DueDate, ImportCounts, ImportedDraft, Kind, Lifecycle,
     NotebookFigure, RevisionAuthor, RevisionSource, SeriesPlacement, Slug, SocialCard, Status,
@@ -608,6 +609,7 @@ where
             .map_or_else(|_| "imported".to_owned(), |slug| slug.as_str().to_owned());
         let slug = free_slug(self.content_repo, &base).await?;
         let mut metadata = serde_json::Map::new();
+        metadata.insert(IMPORTED.to_owned(), true.into());
         if let Some(topic) = draft.topic {
             metadata.insert("topic".to_owned(), topic.into());
         }
@@ -1827,7 +1829,7 @@ mod tests {
         assert_eq!(imported.doc.lifecycle, Lifecycle::Draft);
         assert_eq!(
             imported.doc.metadata,
-            serde_json::json!({ "topic": "rust", "tags": ["atomics"] })
+            serde_json::json!({ "imported": true, "topic": "rust", "tags": ["atomics"] })
         );
         assert_eq!(
             (

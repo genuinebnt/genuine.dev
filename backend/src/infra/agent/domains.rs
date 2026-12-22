@@ -36,6 +36,7 @@ use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
 use super::helpers::{Helpers, LateHelpers, Rosters};
+use super::imported_drafts;
 use super::imported_skills::ImportedSkills;
 use super::journal_pack;
 use super::kill_switches::KillSwitches;
@@ -951,16 +952,19 @@ fn build(
             .chain(extra_skills)
             .collect(),
     );
+    let given: Vec<Arc<dyn Tool>> = domains
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| live(*index))
+        .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
+        .collect();
+    // The other two never see a draft: a visitor's tools show published posts, a web helper's the web.
+    let given = match audience {
+        Audience::Admin => imported_drafts::marking(given, pool),
+        Audience::Guest | Audience::Researcher => given,
+    };
     let tools = switchable(
-        offloading(
-            domains
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| live(*index))
-                .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
-                .collect(),
-            &artifact_store(pool),
-        ),
+        offloading(given, &artifact_store(pool)),
         &(shared.switches.clone() as Arc<dyn ToolSwitches>),
     );
     // A switched-off pack stays in the set with no tools, so an agent that names it still compiles and simply has none of them.
@@ -1109,8 +1113,8 @@ fn host_bindings(
                 .map(|op| PathGrant::exact(op.path, ["admin"])),
         )
         .collect();
-    // The owner's tools may reach outside through a declared connector; the runtime still refuses an outside call once
-    // untrusted text is in the run, and a visitor's audience below cannot.
+    // The owner's tools may reach outside through a declared connector; once a run holds text people
+    // outside wrote, such a call waits for the owner. A visitor's audience below has none.
     host.max_effect = EffectClass::External;
     // A module is code the owner (or the assistant, with the owner's yes) wrote: only the owner's tools may be one, and the
     // module's imports are granted by the same route tables as any tool's (plan §58.5).

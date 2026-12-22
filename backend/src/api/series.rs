@@ -17,6 +17,7 @@ use crate::app::document_use_cases::{
     SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
 };
 use crate::app::ports::{ChangeNote, ContentRepository};
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::series_split::{self, SplitPart};
 use crate::domain::{
     Placement, RevisionAuthor, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement,
@@ -314,6 +315,7 @@ pub async fn create_from_template(
                 title,
                 label: part.label.to_owned(),
                 body: part.outline.to_owned(),
+                outside: false,
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
@@ -340,6 +342,8 @@ struct DraftPlan {
     title: String,
     label: String,
     body: String,
+    /// Whether the text may hold words the owner has not vouched for (`IMPORTED`).
+    outside: bool,
 }
 
 /// Makes the series and one draft per plan, in order, or nothing: when any piece fails the ones already made are removed,
@@ -438,7 +442,11 @@ async fn build_drafts(
                         part: i32::try_from(index + 1).unwrap_or(i32::MAX),
                         label: Some(plan.label.clone()),
                     }),
-                    metadata: serde_json::json!({}),
+                    metadata: if plan.outside {
+                        serde_json::json!({ IMPORTED: true })
+                    } else {
+                        serde_json::json!({})
+                    },
                 },
                 &targets,
             )
@@ -455,6 +463,14 @@ pub struct SplitIn {
     #[serde(default)]
     description: String,
     parts: Vec<SplitPartIn>,
+    /// Whether the post that is split may hold words the owner has not vouched for. A client that does not say is taken to
+    /// mean yes.
+    #[serde(default = "yes")]
+    outside: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
@@ -513,6 +529,7 @@ pub async fn split_post(
             title: part.title.trim().to_owned(),
             label: format!("Part {}", index + 1),
             body: series_split::part_markdown(&parts, &slugs, index),
+            outside: input.outside,
         })
         .collect();
     let created = make_series_with_drafts(
@@ -536,6 +553,7 @@ pub async fn split_post(
         let again = serde_json::json!({
             "name": series.name,
             "description": series.description,
+            "outside": input.outside,
             "parts": parts.iter().map(|part| serde_json::json!({ "title": part.title, "recap": part.recap, "body": part.body })).collect::<Vec<_>>(),
         });
         drafts_pack::journal_split(&pool, &series.slug, made, again).await

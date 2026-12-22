@@ -14,6 +14,7 @@ pub mod capacity;
 pub mod card_scrub;
 pub mod catalogue;
 pub mod child;
+pub mod hidden_text;
 pub mod hooks;
 pub mod hub;
 pub mod limit;
@@ -216,6 +217,7 @@ where
         };
         let start = Event::Start {
             now_ms: self.clock.now_ms(),
+            outside_text: opening.iter().any(Message::from_outside),
         };
         self.apply(config, &mut state, start, opening)
             .await?
@@ -779,6 +781,12 @@ where
                 message: format!("{} was not run: {mismatch}", call.tool),
             });
         }
+        if let hooks::Gate::Block(reason) = self.tools.hooks.before_tool(call) {
+            return Some(ToolError {
+                class: ToolErrorClass::InvalidInput,
+                message: format!("{} was not run: {reason}", call.tool),
+            });
+        }
         match tool.preflight(&call.args).await {
             Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
             _ => None,
@@ -1266,10 +1274,18 @@ fn last_request(messages: &[Message]) -> String {
         .rev()
         .filter(|message| message.role == Role::User)
         .find_map(|message| {
-            message.parts.iter().find_map(|part| match part {
-                Part::Text { text, .. } => Some(text.clone()),
-                _ => None,
-            })
+            let said: Vec<&str> = message
+                .parts
+                .iter()
+                .filter_map(|part| match part {
+                    // Words from outside are not part of what was asked, however they are put.
+                    Part::Text { text, provenance } if *provenance != Some(Provenance::Outside) => {
+                        Some(text.as_str())
+                    }
+                    _ => None,
+                })
+                .collect();
+            (!said.is_empty()).then(|| said.join("\n"))
         })
         .unwrap_or_default()
 }

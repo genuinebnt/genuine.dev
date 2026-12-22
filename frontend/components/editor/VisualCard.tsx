@@ -139,7 +139,7 @@ export function VisualCard({ session, column }: { session: EditorSession; column
           >
             <span className="n">{index + 1}</span>
             <div className="pv ed-mini" aria-hidden="true">
-              <Rendered markdown={changedPart(state.asked.original, layout.markdown)} />
+              <Rendered proposed markdown={changedPart(state.asked.original, layout.markdown)} />
             </div>
             <span className="nm">
               {layout.name}
@@ -155,7 +155,7 @@ export function VisualCard({ session, column }: { session: EditorSession; column
       )}
       {wide && (
         <div className="pv ed-wide">
-          <Rendered markdown={layouts[chosen].markdown} />
+          <Rendered proposed markdown={layouts[chosen].markdown} />
         </div>
       )}
       {report.invalid && (

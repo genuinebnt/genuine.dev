@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { QUOTE_CHARS, attachedSentence, type Attached } from "./attached";
 
-const base: Attached = { quote: "a recycled address", label: "¶ 4 · 1 sentence", document: "ABA in practice", suggestFix: () => {} };
+const base: Attached = { quote: "a recycled address", label: "¶ 4 · 1 sentence", document: "ABA in practice", outside: false, suggestFix: () => {} };
 
 describe("attachedSentence", () => {
   it("names the words, where they are and the document, and says a question is not an edit", () => {

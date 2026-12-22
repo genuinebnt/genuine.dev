@@ -18,6 +18,44 @@ pub struct Finding {
     pub found: String,
 }
 
+/// What a turn's run took in, kept with the turn for the ones after it.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TookIn {
+    /// What its tools found, for the next question.
+    pub findings: Vec<Finding>,
+    /// Whether it held text people outside wrote. Its answer may repeat that text, so whoever reads the answer later has
+    /// read it too.
+    pub outside_text: bool,
+}
+
+/// What a run took in, from its step log.
+pub fn took_in(records: &[StepRecord]) -> TookIn {
+    TookIn {
+        findings: from_log(records),
+        outside_text: records.iter().any(|record| match record.decode() {
+            Ok((event, _)) => brought_outside_text(&event),
+            // A step nobody can read may have held anything.
+            Err(_) => true,
+        }),
+    }
+}
+
+fn brought_outside_text(event: &Event) -> bool {
+    matches!(
+        event,
+        Event::Start {
+            outside_text: true,
+            ..
+        } | Event::ToolResult {
+            outcome: ToolOutcome::Ok {
+                outside_text: true,
+                ..
+            },
+            ..
+        }
+    )
+}
+
 /// The findings of a run, from its step log. A result that failed is left out (the answer already says what went
 /// wrong), and so is one that carried text strangers wrote: kept, it would reach a later run, which would not know to be
 /// careful with it, and the outside-text rule would be gone (plan §62 A6).
@@ -28,16 +66,7 @@ pub fn from_log(records: &[StepRecord]) -> Vec<Finding> {
         let Ok((event, messages)) = record.decode() else {
             continue;
         };
-        let outside = matches!(
-            &event,
-            Event::ToolResult {
-                outcome: ToolOutcome::Ok {
-                    outside_text: true,
-                    ..
-                },
-                ..
-            }
-        );
+        let outside = brought_outside_text(&event);
         for part in messages.iter().flat_map(|message| &message.parts) {
             match part {
                 Part::ToolCall { call } => {

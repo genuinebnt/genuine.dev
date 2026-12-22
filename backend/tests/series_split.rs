@@ -174,6 +174,32 @@ fn content_repo(pool: &PgPool) -> SharedContentRepo {
     )))
 }
 
+#[tokio::test]
+async fn the_parts_of_an_imported_draft_count_as_imported() {
+    let pool = fresh_database().await;
+    let content = content_repo(&pool);
+    for outside in [true, false] {
+        let mut asked = request();
+        asked["name"] = json!(format!("Locks {outside}"));
+        asked["outside"] = json!(outside);
+        for part in asked["parts"].as_array_mut().expect("parts") {
+            part["title"] = json!(format!(
+                "{} {outside}",
+                part["title"].as_str().expect("title")
+            ));
+        }
+        split(&pool, &content, asked, HeaderMap::new())
+            .await
+            .expect("split");
+        let part = content
+            .get_by_slug(&Slug::parse(&format!("atomics-{outside}")).expect("slug"))
+            .await
+            .expect("read")
+            .expect("the part");
+        assert_eq!(part.metadata["imported"] == true, outside);
+    }
+}
+
 async fn part_slugs(pool: &PgPool) -> Vec<String> {
     let series = PgSeriesRepository::new(pool.clone())
         .get(

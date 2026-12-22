@@ -10,6 +10,7 @@ import { rememberedThread, rememberThread } from "../../../lib/agent/currentThre
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
+import type { Background } from "../../../lib/agent/context";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
@@ -39,7 +40,7 @@ export function useAssistant() {
     () =>
       registerSurface("page", () => ({
         navigate: (path) => router.push(path),
-        read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
+        read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", ...readPageContent() }),
       })),
     [router],
   );
@@ -155,7 +156,7 @@ export function useAssistant() {
   );
 
   const send = useCallback(
-    async (prompt: string, context?: string, shown?: string, carried: Carried = {}) => {
+    async (prompt: string, context?: Background, shown?: string, carried: Carried = {}) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.

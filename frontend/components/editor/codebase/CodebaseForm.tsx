@@ -29,6 +29,13 @@ import { TitleField } from "./TitleField";
 import type { RunResult } from "./useCodebase";
 import EmptyState from "../../ui/EmptyState";
 
+declare module "@tiptap/core" {
+  interface EditorEvents {
+    /** Files from a folder or a zip went into a code project, so the draft now holds words the owner did not write. */
+    filesImported: { editor: Editor };
+  }
+}
+
 interface CodebaseFormProps extends NodeViewProps {
   codebase: { project: CodeProject; run: (commands: ProjectCommand | readonly ProjectCommand[]) => RunResult };
 }
@@ -433,6 +440,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 onOpenFile={open}
                 onApply={(commands, count, files) => {
                   if (!dispatch(commands)) return false;
+                editor.emit("filesImported", { editor });
                   showUndoToast(`Replaced ${count} ${count === 1 ? "hit" : "hits"} in ${files} ${files === 1 ? "file" : "files"}`, undo);
                   return true;
                 }}

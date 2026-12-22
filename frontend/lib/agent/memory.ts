@@ -388,11 +388,30 @@ export function describeCall(call: ToolCall): CallDescription {
     const named = typeof args[removal.field] === "string" ? (args[removal.field] as string).trim() : "";
     return { title: `Delete ${removal.what}`, detail: named ? `${removal.label}: ${named}\n${removal.note}` : removal.note, allow: removal.allow, refuse: "Keep it", alone: true };
   }
-  return { title: "needs your yes", detail: call.tool, allow: "Allow", refuse: "Refuse", alone: true };
+  const sent = SENT[call.tool];
+  if (sent) {
+    const words = (call.args as Record<string, unknown> | undefined)?.[sent.field];
+    return { title: sent.title, detail: `${typeof words === "string" ? `${words.trim()}\n` : ""}${sent.note}`, allow: sent.allow, refuse: "Don’t send", alone: true };
+  }
+  return { title: "needs your yes", detail: [call.tool, ...argumentLines(call.args)].join("\n"), allow: "Allow", refuse: "Refuse", alone: true };
 }
 
 /** The calls one press may accept together: those Undo can take back and nobody outside sees go. */
 export const acceptableTogether = <T extends ToolCall>(calls: T[]): T[] => calls.filter((call) => !describeCall(call).alone);
+
+/** What a call this app has no words for would do it with, so a yes is never given to a name alone. */
+const argumentLines = (args: unknown): string[] =>
+  args && typeof args === "object" ? Object.entries(args).map(([name, value]) => `${name}: ${typeof value === "string" ? value : JSON.stringify(value)}`) : [];
+
+/**
+ * Calls that wait only after the assistant read words the owner did not write: what leaves with them could have been chosen by
+ * those words, so the card shows it whole.
+ */
+const SENT: Record<string, { field: string; title: string; allow: string; note: string }> = {
+  "web.research": { field: "question", title: "Search the web for this", allow: "Search", note: "It asks because it has read text you did not write. The question goes to a search service." },
+  "asm.view": { field: "code", title: "Send this code to godbolt.org", allow: "Send the code", note: "It asks because it has read text you did not write. The code leaves your site." },
+  "drafting.suggest": { field: "text", title: "Pass this to the piece being written", allow: "Pass it on", note: "It asks because it has read text you did not write. The sections not written yet will follow it." },
+};
 
 /** The deletions: which argument names the thing, what to call it, and what the owner should know before pressing Allow. */
 const REMOVALS: Record<string, { field: string; label: string; what: string; allow: string; note: string }> = {

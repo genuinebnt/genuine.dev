@@ -23,9 +23,10 @@ use crate::domain::Slug;
 use crate::domain::drafting::{JobEvent, JobState, Make};
 use crate::error::AppError;
 use crate::infra::agent::admin_pack::AdminDispatch;
+use crate::infra::agent::docs_pack::{self, Addition};
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::drafts_pack;
 use crate::infra::agent::web_pack::Report;
-use crate::infra::agent::{docs_pack, drafts_pack};
 use crate::infra::ai::{self, Streamed};
 use crate::infra::ai_usage::{self, CallKind};
 
@@ -376,7 +377,12 @@ impl Worker {
             return Ok(None);
         }
         let (text, references) = sources::linked(&text, &research);
-        docs_pack::append_to_draft(dispatch.as_ref(), &slug, &text, references, run).await?;
+        let addition = Addition {
+            markdown: &text,
+            references,
+            from_outside: material.is_some(),
+        };
+        docs_pack::append_to_draft(dispatch.as_ref(), &slug, addition, run).await?;
         let to_check = text
             .lines()
             .filter(|line| line.trim_start().starts_with("TODO:"))

@@ -13,7 +13,7 @@ use agent_runtime::child::{self, Ended, Lost};
 use agent_runtime::hub::{Hub, LaunchError};
 use sqlx::PgPool;
 
-use super::assistant::{self, Audience};
+use super::assistant::{self, Audience, Opening};
 use super::docs_pack::failed;
 use super::domains::Roster;
 use super::governor::Governor;
@@ -128,7 +128,10 @@ impl Helpers {
                 helper.class,
                 helper.runtime.clone(),
                 id,
-                helper.opening(None, None, None, &[], task.question),
+                helper.opening(Opening {
+                    prompt: task.question,
+                    ..Opening::default()
+                }),
                 helper.config.clone(),
                 |fault| tracing::error!(error = %fault, "a helper run could not be driven"),
             )

@@ -433,7 +433,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_tool_reaches_outside_so_a_tainted_run_cannot_use_it_and_calls_are_capped() {
+    async fn the_tool_reaches_outside_so_a_run_that_read_strangers_words_asks_first_and_calls_are_capped()
+     {
         let (_, view) = tool(ANSWER);
         let tools = tools(view).expect("tools");
         assert_eq!(tools[0].descriptor().effect, EffectClass::External);
