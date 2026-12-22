@@ -26,6 +26,7 @@ use std::collections::HashSet;
 use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 
+use crate::catalogue;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
@@ -301,12 +302,7 @@ impl MarkdownRenderer {
             match node {
                 Node::Text(text) => out.push_str(text),
                 Node::Directive(block) => {
-                    let html = if block.name == "codebase" {
-                        self.render_codebase(block, code, diagnostics)
-                    } else {
-                        self.render_directive(block, code, diagnostics)
-                    };
-                    out.push_str(&html);
+                    out.push_str(&self.render_directive(block, code, diagnostics));
                     out.push('\n');
                 }
                 Node::Code(fenced) => {
@@ -446,67 +442,34 @@ fn callout_icon(variant: &str) -> String {
 }
 
 impl MarkdownRenderer {
+    /// Draws a block with the function its registry entry names.
     fn render_directive(
         &self,
         block: &Block,
         code: &[DocumentFence<'_>],
         diagnostics: &mut Vec<Diagnostic>,
     ) -> String {
-        let (name, arg, body, line) = (
-            block.name.as_str(),
-            block.arg.as_str(),
-            block.body.as_str(),
-            block.line,
-        );
-        match name {
-            "aside" => self.render_aside(block, code, diagnostics),
-            "callout" => self.render_callout(block, code, diagnostics),
-            "quote" => self.render_quote(block, code, diagnostics),
-            "details" => self.render_details(block, code, diagnostics),
-            "diagram" | "svg" => render_diagram(arg, body),
-            "diagram-sequence" => render_diagram_sequence(block, diagnostics),
-            "stack" => render_stack(body),
-            "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
-            "cards" => render_cards(block, diagnostics),
-            "matrix" => render_matrix(body),
-            "accordion" => render_accordion(block, diagnostics),
-            "grid" => render_grid(block, diagnostics),
-            "signals" => render_signals(block, diagnostics),
-            "tabs" => render_tabs(block, diagnostics),
-            "timeline" => render_timeline(body, line, diagnostics),
-            "trace" => render_trace(block, diagnostics),
-            "icon-cards" => render_icon_cards(block, diagnostics),
-            "uses-section" => render_uses_section(block, diagnostics),
-            "now-status" => render_now_status(body),
-            "now-progress" => render_now_progress(body),
-            "now-chips" => render_now_chips(body),
-            "now-reading" => render_now_reading(body),
-            "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
-            "meta-pills" => render_meta_pills(body),
-            "mermaid" => format!(
-                r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
-                escape_html(body.trim())
-            ),
-            "math" => format!(
-                r#"<div class="math-block" data-math="display">{}</div>"#,
-                escape_html(body.trim())
-            ),
-            _ => {
+        match catalogue::find(&block.name) {
+            Some(spec) => (spec.render)(self, block, code, diagnostics),
+            None => {
                 // Unknown directive: the name is markup, not content, so only the body is kept (as
                 // ordinary markdown) and the diagnostic tells the editor what was dropped. A retired
                 // directive such as `:::home-divider` therefore leaves nothing on the page.
                 diagnostics.push(Diagnostic {
-                    line,
-                    message: format!("unknown directive `:::{name}` — only its body is rendered"),
+                    line: block.line,
+                    message: format!(
+                        "unknown directive `:::{}` — only its body is rendered",
+                        block.name
+                    ),
                 });
-                body.to_owned()
+                block.body.clone()
             }
         }
     }
 
     /// `:::aside 🦀 "Ferris' hot tip"`
     /// Renders the character aside used for personality callouts.
-    fn render_aside(
+    pub(crate) fn render_aside(
         &self,
         block: &Block,
         code: &[DocumentFence<'_>],
@@ -528,7 +491,7 @@ impl MarkdownRenderer {
     /// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
     /// A leading variant keyword picks the accent colour (the only signal — no icon,
     /// no label); absent → `warn` (the historical amber look).
-    fn render_callout(
+    pub(crate) fn render_callout(
         &self,
         block: &Block,
         code: &[DocumentFence<'_>],
@@ -559,7 +522,7 @@ impl MarkdownRenderer {
 
     /// `:::quote "Ada Lovelace — Notes, 1843"` — pull quote with optional attribution.
     /// Body is rendered as markdown so emphasis/links work inside the quote.
-    fn render_quote(
+    pub(crate) fn render_quote(
         &self,
         block: &Block,
         code: &[DocumentFence<'_>],
@@ -580,7 +543,7 @@ impl MarkdownRenderer {
 
     /// `:::details "Show the exploit"` — native `<details>` disclosure (no JS needed).
     /// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
-    fn render_details(
+    pub(crate) fn render_details(
         &self,
         block: &Block,
         code: &[DocumentFence<'_>],
@@ -598,6 +561,29 @@ impl MarkdownRenderer {
             escape_html(summary)
         )
     }
+}
+
+/// `:::section label` — a small label above a group of blocks.
+pub(crate) fn render_section(label: &str) -> String {
+    format!(r#"<div class="section-label">{}</div>"#, escape_html(label))
+}
+
+pub(crate) fn render_eyebrow(text: &str) -> String {
+    format!(r#"<div class="eyebrow">{}</div>"#, escape_html(text))
+}
+
+pub(crate) fn render_mermaid(source: &str) -> String {
+    format!(
+        r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
+        escape_html(source.trim())
+    )
+}
+
+pub(crate) fn render_math(source: &str) -> String {
+    format!(
+        r#"<div class="math-block" data-math="display">{}</div>"#,
+        escape_html(source.trim())
+    )
 }
 
 /// Strips blank lines from hand-authored SVG so comrak keeps it as a single
@@ -618,7 +604,7 @@ fn compact_svg(body: &str) -> String {
 ///
 /// A caption (`:::diagram "The CAS loop"`) makes it a numbered figure: the page numbers
 /// the captioned diagrams in order and turns "Figure 3" in the text into a link to it.
-fn render_diagram(arg: &str, body: &str) -> String {
+pub(crate) fn render_diagram(arg: &str, body: &str) -> String {
     let caption = arg.trim().trim_matches('"').trim();
     if caption.is_empty() {
         return format!(r#"<div class="diagram-wrap">{}</div>"#, compact_svg(body));
@@ -636,7 +622,7 @@ fn render_diagram(arg: &str, body: &str) -> String {
 /// inline JS handlers; `DocInteractive` wires the controls by class, same
 /// approach as `render_tabs`. `:::diagram-sequence wide` lifts the reading-width cap
 /// for a diagram that needs more room.
-fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["step"], diagnostics);
     let steps: Vec<&Block> = block.children_named("step").collect();
     if steps.is_empty() {
@@ -689,7 +675,7 @@ fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
 
 /// `:::stack` — tech-stack grid (reuses the portfolio `.stack-grid` styling).
 /// Body lines: `name | role`.
-fn render_stack(body: &str) -> String {
+pub(crate) fn render_stack(body: &str) -> String {
     let mut items = String::new();
     for line in body.lines() {
         let line = line.trim();
@@ -711,7 +697,7 @@ fn render_stack(body: &str) -> String {
 
 /// `:::cards` — service / bounded-context card grid.
 /// Inner body may contain `:::card color "Name" "Owns" "tags..."` sub-directives.
-fn render_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let inner = render_children(block, "card", diagnostics, render_card_item);
     format!(r#"<div class="service-grid">{inner}</div>"#)
 }
@@ -748,7 +734,7 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
 }
 
 /// `:::matrix` — communication matrix. Body is a markdown table.
-fn render_matrix(body: &str) -> String {
+pub(crate) fn render_matrix(body: &str) -> String {
     // The body must be rendered to an HTML `<table>` here: the outer `<div>` makes
     // this a raw HTML block in the main pass, which comrak would otherwise leave
     // un-parsed (the table markdown would render as literal text).
@@ -759,7 +745,7 @@ fn render_matrix(body: &str) -> String {
 }
 
 /// `:::accordion 1 "Phase title" "subtitle" [color] [open]`
-fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `1 "Phase title" "subtitle" [color] [open]`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let num: u32 = args.word(0).and_then(|w| w.parse().ok()).unwrap_or(0);
@@ -797,7 +783,7 @@ fn render_decision_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> St
 }
 
 /// `:::grid` — infra / coverage grid.
-fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let inner = render_children(block, "gitem", diagnostics, render_grid_item);
     format!(r#"<div class="coverage-grid">{inner}</div>"#)
 }
@@ -812,7 +798,7 @@ fn render_grid_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String
 }
 
 /// `:::signals` — design-decision signals grid.
-fn render_signals(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_signals(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let inner = render_children(block, "signal", diagnostics, render_signal_item);
     format!(r#"<div class="decision-grid">{inner}</div>"#)
 }
@@ -823,7 +809,7 @@ fn render_signal_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Strin
 
 /// `:::tabs` — engineering-depth tabs with concept-card panels.
 /// Inner body: `:::tab "Label" … :::` blocks, each containing concept cards.
-fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let mut buttons = String::new();
     let mut panels = String::new();
 
@@ -940,7 +926,7 @@ fn icon_svg(svg: &str) -> String {
 ///
 /// `:::icon-cards accent` tints the icons with the page accent, which is what
 /// separates a single "Currently" card from a list of equal-weight ones.
-fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let flag = block.arg.trim();
     let accent = flag == "accent";
     if !flag.is_empty() && !accent {
@@ -1106,7 +1092,11 @@ fn parse_timeline_entry(
 /// The first entry is highlighted as the current one unless another is explicitly
 /// marked `current`: a timeline's top row is where the reader looks for "and now",
 /// and making that automatic means an existing timeline gains it without an edit.
-fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_timeline(
+    body: &str,
+    open_line: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
     let mut entries: Vec<TimelineEntry> = body
         .lines()
         .enumerate()
@@ -1149,7 +1139,7 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
 
 /// `:::trace <hash> "Caption"`: where the reader's browser puts a recorded run. The run itself is fetched by its hash when the
 /// block scrolls into view (`frontend/lib/traceBlock.ts`); the renderer only checks the hash is shaped like one.
-fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let hash = args.word(0).unwrap_or("");
     if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
@@ -1179,7 +1169,7 @@ fn inline_markdown(text: &str) -> String {
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
 /// Body lines: `Name | Description | frequency-tag`
-fn render_uses_section(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+pub(crate) fn render_uses_section(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `#f0703c Security and bug bounty` — a colour, then the title as free text.
     // `rsplit_once(' ')` used to title this section "bounty".
     let args = Args::parse(&block.arg, block.line, diagnostics);
@@ -1214,7 +1204,7 @@ fn render_uses_section(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Stri
 
 /// `:::now-status` — two-up status cards on `/now`.
 /// Lines: `label | value | sub | purple|warn|acc`
-fn render_now_status(body: &str) -> String {
+pub(crate) fn render_now_status(body: &str) -> String {
     let mut cards = String::new();
     for line in body.lines() {
         let line = line.trim();
@@ -1242,7 +1232,7 @@ fn render_now_status(body: &str) -> String {
 
 /// `:::now-progress` — roadmap progress bars on `/now`.
 /// Lines: `label | percent | acc|blue|purple|warn`. Optional first line `# title` overrides the section label.
-fn render_now_progress(body: &str) -> String {
+pub(crate) fn render_now_progress(body: &str) -> String {
     let mut lines: Vec<&str> = body
         .lines()
         .map(str::trim)
@@ -1287,7 +1277,7 @@ fn render_now_progress(body: &str) -> String {
 }
 
 /// `:::now-chips` — pill row; prefix line with `*` for accent styling.
-fn render_now_chips(body: &str) -> String {
+pub(crate) fn render_now_chips(body: &str) -> String {
     let mut chips = String::new();
     for line in body.lines() {
         let line = line.trim();
@@ -1310,7 +1300,7 @@ fn render_now_chips(body: &str) -> String {
 }
 
 /// `:::now-reading` — book rows. Lines: `color | title | author | progress`
-fn render_now_reading(body: &str) -> String {
+pub(crate) fn render_now_reading(body: &str) -> String {
     let mut items = String::new();
     for line in body.lines() {
         let line = line.trim();
@@ -1336,7 +1326,7 @@ fn render_now_reading(body: &str) -> String {
 }
 
 /// `:::meta-pills` — label | value rows rendered as `.meta-pill` spans.
-fn render_meta_pills(body: &str) -> String {
+pub(crate) fn render_meta_pills(body: &str) -> String {
     let mut pills = String::new();
     for line in body.lines() {
         let line = line.trim();
