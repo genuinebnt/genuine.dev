@@ -18,7 +18,7 @@
 }
 // Everything under the title, in the panel on a wide screen and in the sheet on a phone.
 .nt-body {
-  display: flex; flex-direction: column; gap: 8px; text-align: left;
+  display: flex; flex-direction: column; gap: 8px; text-align: start;
   // The kit's buttons keep their own look.
   button:where(:not(.k-btn)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   a:where(:not(.k-btn)) { color: inherit; text-decoration: none; }
@@ -38,20 +38,20 @@ body:has(.nt-pop) {
   transition: background 0.15s, color 0.15s, transform 0.2s var(--ease);
   &:hover { background: var(--raise); color: var(--fg); }
 }
-.nt-head .nt-gear { margin-left: auto; }
+.nt-head .nt-gear { margin-inline-start: auto; }
 .nt-gear svg { width: 14px; height: 14px; }
 .nt-head .nt-close {
-  margin-left: -6px;
+  margin-inline-start: -6px;
   svg { width: 11px; height: 11px; }
   &:hover { transform: rotate(90deg); }
 }
 // One slim line for what publishes next, and for an AI budget that is running out.
 .nt-body .nt-next {
   display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset);
-  font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: border-color 0.2s;
+  font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: border-color var(--dur);
   i { font-style: normal; color: var(--vio); }
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 12px var(--sans); color: var(--fg); }
-  time { margin-left: auto; color: var(--mut); }
+  time { margin-inline-start: auto; color: var(--mut); }
   &:hover { border-color: var(--line); }
   &.warn i { color: var(--warn); }
 }
@@ -81,7 +81,7 @@ body:has(.nt-pop) {
 }
 .nt-in {
   position: relative; min-height: 0; overflow: hidden; display: flex; align-items: flex-start; gap: 12px; padding: 11px 12px; border: 1px solid var(--line2);
-  border-radius: 12px; background: var(--inset); transition: border-color 0.2s, box-shadow 0.2s;
+  border-radius: 12px; background: var(--inset); transition: border-color var(--dur), box-shadow var(--dur);
 }
 .nt-item:hover .nt-in, .nt-item:focus-within .nt-in, .nt-item.open .nt-in {
   border-color: color-mix(in oklab, var(--t) 45%, var(--line)); box-shadow: 0 10px 24px -16px var(--shadow);
@@ -98,10 +98,10 @@ body:has(.nt-pop) {
 }
 // The dismiss cross takes the time's place while the row is pointed at or focused.
 .nt-item:hover .nt-top time, .nt-item:focus-within .nt-top time { visibility: hidden; }
-.nt-count { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--raise); font: 600 11px var(--mono); color: var(--mut); }
+.nt-count { display: inline-block; margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; background: var(--raise); font: 600 11px var(--mono); color: var(--mut); }
 .nt-quote {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-  margin: 6px 0 0; padding: 7px 10px; border-left: 2px solid var(--t); border-radius: 0 8px 8px 0; background: color-mix(in oklab, var(--t) 8%, transparent); font-size: 12.5px;
+  margin: 6px 0 0; padding: 7px 10px; border-inline-start: 2px solid var(--t); border-start-end-radius: 8px; border-end-end-radius: 8px; background: color-mix(in oklab, var(--t) 8%, transparent); font-size: 12.5px;
 }
 .nt-reply { width: 100%; margin-top: 8px; resize: none; overscroll-behavior: contain; font-size: 12.5px; }
 .nt-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; &:empty { display: none; } }
@@ -120,7 +120,7 @@ body:has(.nt-pop) {
 // No pointer to hover with: the cross is always there, beside the time.
 @media (hover: none) {
   .nt-body .nt-x { opacity: 0.8; transform: none; }
-  .nt-item .nt-top { padding-right: 24px; }
+  .nt-item .nt-top { padding-inline-end: 24px; }
   .nt-item:focus-within .nt-top time { visibility: visible; }
 }
 .nt-links {
@@ -137,7 +137,7 @@ body:has(.nt-pop) {
   &::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 1px; background: var(--line2); }
 }
 .nt-note {
-  position: relative; border-radius: 10px; transition: background 0.15s;
+  position: relative; border-radius: 10px; transition: background var(--dur-fast);
   > a, > div { display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px 7px 0; }
   &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
   time { flex: none; font: 500 11px var(--mono); color: var(--dim); padding-top: 2px; }
@@ -149,8 +149,8 @@ body:has(.nt-pop) {
   position: relative; flex: none; font-style: normal; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
   font-size: 11px; font-weight: 700; background: var(--raise); color: var(--mut); box-shadow: 0 0 0 3px var(--panel);
 }
-.nt-body > * { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 70ms); }
-.nt-item { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+.nt-body > * { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 1.5) * var(--stagger)); }
+.nt-item { animation: nt-rise var(--dur-slow) var(--ease) backwards; animation-delay: calc((var(--i, 0) + 2) * var(--stagger)); }
 // The sheet's title row also carries the date and the way to the settings.
 .nt-aside {
   flex: none; display: flex; align-items: center; gap: 6px;
