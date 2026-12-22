@@ -98,6 +98,8 @@ export function FormatStrip({
   // Formatting acts on the visual document; in the Markdown view you type the syntax.
   const off = layout.view === "markdown";
 
+  const toggleStyleMenu = (button: HTMLElement) => setStyleMenu((open) => (open ? null : button));
+
   const applyStyle = (id: StyleId) => {
     const chain = editor.chain().focus();
     if (id === "paragraph") chain.setParagraph().run();
@@ -123,13 +125,13 @@ export function FormatStrip({
       </button>
       <i />
       <span className="ed-menu">
-        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => setStyleMenu(styleMenu ? null : event.currentTarget)} aria-haspopup="menu" aria-expanded={styleMenu !== null}>
+        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => toggleStyleMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded="false">
           {STYLES.find((s) => s.id === state.style)?.label}
           <Chevron />
         </button>
       </span>
       {styleMenu && (
-        <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list">
+        <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list" menu="Block style">
           {STYLES.map((style) => (
             <button key={style.id} type="button" role="menuitemradio" aria-checked={style.id === state.style} className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
               {style.label}
@@ -202,7 +204,7 @@ export function FormatStrip({
         Media
       </button>
       <span className="ed-menu">
-        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => onInsertMenu(event.currentTarget)} aria-haspopup="dialog">
+        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => onInsertMenu(event.currentTarget)} aria-haspopup="dialog" aria-expanded="false">
           Insert<span className="hd-n">{INSERT_ITEMS.length}</span>
           <Chevron />
         </button>
@@ -253,7 +255,7 @@ export function PhoneToolbar({
   // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
   return (
     <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
-      <button type="button" aria-label="Insert" onClick={(event) => onInsertMenu(event.currentTarget)}>
+      <button type="button" aria-label="Insert" aria-haspopup="dialog" aria-expanded="false" onClick={(event) => onInsertMenu(event.currentTarget)}>
         ＋
       </button>
       <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>

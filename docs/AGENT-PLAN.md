@@ -561,7 +561,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [ ] P1 Edit operation type with base hash; stale detection test
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
 - [ ] P3 New sanitized SVG directive and its renderer
-- [ ] P3 Directive allowlist for proposals using the comrak AST
+- [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
 - [ ] P5 URL policy shared by `fetch_url` and the MCP client
 
 ## 26. Deterministic hooks and error recovery
@@ -980,7 +980,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted (2026-12-22, ADR 2026-12-22-directive-registry-dispatch: each `DirectiveSpec` names its drawing function, its editor form and the picture it carries; `design` and `tier` are not fields of their own (the audit reads `drawing`, and a block can only ever be proposed) and nesting is one limit for all blocks (`lint::MAX_NESTING`))
 - [x] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name *Checked against master 2026-12-22: the catalogue tests in `render/src/catalogue.rs` run in CI.*
 - [x] P1 The compile-time directive index for the prompt (fixed order); `describe_directive` tool (`directives.json` itself is ticked in §34.0) (2026-12-22: the owner's agent system prompt carries `catalogue::index`, one line per content directive in registry order, whenever it may call `editor.describe_directive`; tests `the_index_is_one_line_per_content_directive_in_registry_order` and `only_the_owners_agent_is_given_the_directive_index`. The one-shot composer, review and layout calls have no tools, so they keep the full reference)
-- [ ] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request
+- [x] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request (2026-12-22: `render::catalogue::eval_cases` and `judge`, replayed through the composer in `api/ai/directive_evals.rs`; `just agent-evals directives [live]`. A recorded run has no case: its block names an export only the picker knows. The live run has not been made, there is no model key in the sandbox)
 - [x] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry (2026-12-22: `catalogue::block_schema`, the generated menu items (`DirectiveSpec.menu`), the Make-block list, `render::fallback` and the audit's `drawing` field; the hand lists in `lib/editor/blocks.ts` are deleted)
 - [ ] P3 Pull-request template and `CLAUDE.md` gain the definition of done above
 - [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version

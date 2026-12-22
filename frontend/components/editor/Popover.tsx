@@ -1,27 +1,43 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { moveMenuFocus } from "../ui/menuKeyboard";
+import { moveInMenu } from "./menuKeys";
 
-type Anchor = DOMRect | HTMLElement | null;
+/** An element, a fixed rectangle, or a function that reads one afresh (the caret, which moves when the page scrolls). */
+type Anchor = DOMRect | HTMLElement | (() => DOMRect | null) | null;
+
+type Position = { left: number; top: number; maxHeight: number };
 
 const GAP = 6;
 const EDGE = 12;
+/** A menu squeezed lower than this is no use, so it overlaps its anchor instead. */
+const MIN_HEIGHT = 120;
 
 function rectOf(anchor: Anchor): DOMRect | null {
   if (!anchor) return null;
+  if (typeof anchor === "function") return anchor();
   return anchor instanceof HTMLElement ? anchor.getBoundingClientRect() : anchor;
+}
+
+/** The panel's own size, whatever height it was last squeezed to, without losing where its lists are scrolled. */
+function naturalSize(panel: HTMLElement): { width: number; height: number } {
+  const scrollers = [panel, ...panel.querySelectorAll<HTMLElement>("[data-scroll]")].map((element) => [element, element.scrollTop] as const);
+  const squeezed = panel.style.maxHeight;
+  panel.style.maxHeight = "";
+  // Layout size, not the on-screen box, which the opening animation scales.
+  const size = { width: panel.offsetWidth, height: panel.offsetHeight };
+  panel.style.maxHeight = squeezed;
+  for (const [element, top] of scrollers) element.scrollTop = top;
+  return size;
 }
 
 /**
  * A menu or panel pinned below an anchor (a button, or the caret's rectangle), drawn in a
  * portal with fixed coordinates so no scrolling strip or pane can clip it. It flips above the
- * anchor when there's no room below, keeps inside the viewport, and closes on Escape or a
- * click outside it and its anchor.
- *
- * A button's menu opened from the keyboard takes the focus. Arrows, Home, End and first letters move in it, Escape
- * gives the focus back to the button, and Tab past either end leaves from the button.
+ * anchor when there's no room below, keeps inside the visible viewport and follows its anchor
+ * as the page scrolls. It closes on Escape, a click outside it and its anchor, or Tab past
+ * its last control.
  */
 export function Popover({
   anchor,
@@ -30,6 +46,7 @@ export function Popover({
   children,
   align = "start",
   keepClear,
+  menu,
 }: {
   anchor: Anchor;
   onClose: () => void;
@@ -37,79 +54,84 @@ export function Popover({
   children: ReactNode;
   align?: "start" | "end";
   /** A region (the block being typed in) the menu must not cover: it opens past its edge instead. */
-  keepClear?: DOMRect | null;
+  keepClear?: DOMRect | (() => DOMRect | null) | null;
+  /** Names the panel as a menu: the chosen item takes the focus as it opens and the arrow keys move among the items. */
+  menu?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
+  const [position, setPosition] = useState<Position | null>(null);
+  // Read on the first render, before anything inside takes the focus, so Escape can put it back.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
 
   const place = useCallback(() => {
     const rect = rectOf(anchor);
     const panel = ref.current;
     if (!rect || !panel) return;
-    // Measured without the height set last time, or a list that was narrowed could never grow back.
-    const { scrollTop } = panel;
-    const capped = panel.style.maxHeight;
-    panel.style.maxHeight = "";
-    // Layout sizes, which the entrance animation's scale does not shrink.
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    panel.style.maxHeight = capped;
-    let left = align === "end" ? rect.right - width : rect.left;
-    left = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE));
-    const roomBelow = (from: number) => window.innerHeight - EDGE - from;
-    const roomAbove = (from: number) => from - EDGE;
-    const fits = (room: number) => room >= height;
-    const clear = keepClear && keepClear.height > 0 ? keepClear : null;
-    // Preferred edge to hang from: past the active block when it leaves room, else the caret.
-    const edges = clear ? [clear, rect] : [rect];
+    const { width, height } = naturalSize(panel);
+    // The part of the window a phone's keyboard leaves showing.
+    const view = window.visualViewport;
+    const viewTop = view?.offsetTop ?? 0;
+    const viewBottom = viewTop + (view?.height ?? window.innerHeight);
+    const wanted = align === "end" ? rect.right - width : rect.left;
+    const left = Math.max(EDGE, Math.min(wanted, window.innerWidth - width - EDGE));
+    const roomBelow = (from: number) => viewBottom - EDGE - from;
+    const roomAbove = (from: number) => from - viewTop - EDGE;
+    const clear = typeof keepClear === "function" ? keepClear() : keepClear;
+    // Preferred edge to hang from: past the active block when it leaves room, else the anchor.
+    const edges = clear && clear.height > 0 ? [clear, rect] : [rect];
     let placement: { top: number; maxHeight: number } | null = null;
     for (const edge of edges) {
       const belowTop = edge.bottom + GAP;
       const aboveBottom = edge.top - GAP;
-      if (fits(roomBelow(belowTop))) placement = { top: belowTop, maxHeight: height };
-      else if (fits(roomAbove(aboveBottom))) placement = { top: aboveBottom - height, maxHeight: height };
+      if (roomBelow(belowTop) >= height) placement = { top: belowTop, maxHeight: height };
+      else if (roomAbove(aboveBottom) >= height) placement = { top: aboveBottom - height, maxHeight: height };
       if (placement) break;
     }
     if (!placement) {
-      const edge = rect;
-      const below = roomBelow(edge.bottom + GAP);
-      const above = roomAbove(edge.top - GAP);
+      const below = roomBelow(rect.bottom + GAP);
+      const above = roomAbove(rect.top - GAP);
       placement =
         below >= above
-          ? { top: edge.bottom + GAP, maxHeight: Math.max(below, 120) }
-          : { top: EDGE, maxHeight: Math.max(above, 120) };
+          ? { top: rect.bottom + GAP, maxHeight: Math.max(below, MIN_HEIGHT) }
+          : { top: viewTop + EDGE, maxHeight: Math.max(above, MIN_HEIGHT) };
     }
-    panel.style.maxHeight = `${placement.maxHeight}px`;
-    panel.scrollTop = scrollTop;
-    setPosition({ left, ...placement });
+    const next = { left, ...placement };
+    setPosition((current) => (current && current.left === next.left && current.top === next.top && current.maxHeight === next.maxHeight ? current : next));
   }, [anchor, align, keepClear]);
 
-  useLayoutEffect(() => {
-    place();
-  }, [place, children]);
+  useLayoutEffect(place, [place, children]);
 
-  // A button's menu follows the button when the page or the window moves under it.
   useEffect(() => {
-    if (!(anchor instanceof HTMLElement)) return;
-    const follow = (event: Event) => {
+    const onScroll = (event: Event) => {
       if (!ref.current?.contains(event.target as Node)) place();
     };
-    window.addEventListener("resize", follow);
-    window.addEventListener("scroll", follow, true);
+    const view = window.visualViewport;
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", place);
+    view?.addEventListener("resize", place);
     return () => {
-      window.removeEventListener("resize", follow);
-      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", place);
+      view?.removeEventListener("resize", place);
     };
-  }, [anchor, place]);
+  }, [place]);
 
   useEffect(() => {
+    if (!menu) return;
     const panel = ref.current;
-    // Only the keyboard moves the focus in: a mouse leaves the cursor in the text.
-    if (!(anchor instanceof HTMLElement) || !panel || panel.contains(document.activeElement) || !anchor.matches(":focus-visible")) return;
-    (panel.querySelector<HTMLElement>("button.on, [aria-checked=true]") ?? panel.querySelector<HTMLElement>("button:not(:disabled), a[href]"))?.focus();
-  }, [anchor]);
+    const chosen = panel?.querySelector<HTMLElement>('[aria-checked="true"]') ?? panel?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled), button:not(:disabled)');
+    chosen?.focus({ preventScroll: true });
+    chosen?.scrollIntoView({ block: "nearest" });
+  }, [menu]);
 
-  // A choice that closes the menu from inside takes the focused item with it: the button gets the focus back.
+  // A panel that is not a menu takes the focus only when a key opened it: a mouse leaves the cursor where it was.
+  useEffect(() => {
+    const panel = ref.current;
+    if (menu || !(anchor instanceof HTMLElement) || !panel || panel.contains(document.activeElement) || !anchor.matches(":focus-visible")) return;
+    panel.querySelector<HTMLElement>("button:not(:disabled), a[href]")?.focus();
+  }, [anchor, menu]);
+
+  // A choice that closes the panel from inside takes the focused item with it: the button gets the focus back.
   useLayoutEffect(() => {
     const panel = ref.current;
     const button = anchor instanceof HTMLElement ? anchor : null;
@@ -122,31 +144,36 @@ export function Popover({
   }, [anchor]);
 
   useEffect(() => {
-    const button = anchor instanceof HTMLElement ? anchor : null;
+    if (!(anchor instanceof HTMLElement) || !anchor.hasAttribute("aria-haspopup")) return;
+    anchor.setAttribute("aria-expanded", "true");
+    return () => anchor.setAttribute("aria-expanded", "false");
+  }, [anchor]);
+
+  /** Closes, and hands the focus back when it was in here, so a keyboard is not left on nothing. */
+  const dismiss = useCallback(() => {
+    const inside = ref.current?.contains(document.activeElement);
+    onClose();
+    if (inside && opener instanceof HTMLElement) opener.focus();
+  }, [onClose, opener]);
+
+  // The panel sits at the end of the page, so tabbing past its edge would land somewhere unrelated; it closes instead.
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (menu) moveInMenu(event);
+    if (event.key !== "Tab") return;
+    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, textarea, button:not(:disabled):not([tabindex="-1"]), a[href]')];
+    if (!menu && document.activeElement !== stops.at(event.shiftKey ? 0 : -1)) return;
+    event.preventDefault();
+    dismiss();
+  };
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const panel = ref.current;
-      if (!panel) return;
-      const inside = panel.contains(document.activeElement);
-      if (event.key === "Escape") {
-        if (inside) button?.focus();
-        onClose();
-        return;
-      }
-      if (!button || (!inside && document.activeElement !== button)) return;
-      if (event.key === "Tab" && inside) {
-        const stops = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input, textarea")];
-        if (document.activeElement !== stops[event.shiftKey ? 0 : stops.length - 1]) return;
-        // The panel sits at the end of the document, so Tab carries on from the button it belongs to.
-        button.focus();
-        onClose();
-        return;
-      }
-      moveMenuFocus(event, panel, "button, a[href]");
+      if (event.key === "Escape") dismiss();
     };
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (ref.current?.contains(target)) return;
-      if (button?.contains(target)) return;
+      if (anchor instanceof HTMLElement && anchor.contains(target)) return;
       onClose();
     };
     window.addEventListener("keydown", onKey);
@@ -155,14 +182,17 @@ export function Popover({
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDown);
     };
-  }, [anchor, onClose]);
+  }, [anchor, onClose, dismiss]);
 
   return createPortal(
     <div
       ref={ref}
       className={`ed-pop ${className}`}
-      // Unplaced, it is see-through and not hidden: a field inside takes `autoFocus` as it mounts, which a hidden one cannot.
-      style={position ? { left: position.left, top: position.top, maxHeight: position.maxHeight } : { left: 0, top: 0, opacity: 0, pointerEvents: "none" }}
+      role={menu ? "menu" : undefined}
+      aria-label={menu}
+      // Off screen rather than hidden while unmeasured: a hidden field would refuse the focus it asks for on mount.
+      style={position ? { left: position.left, top: position.top, maxHeight: position.maxHeight } : { left: -9999, top: 0 }}
+      onKeyDown={onKeyDown}
       // Keep the editor's selection while clicking inside a menu opened from it.
       onMouseDown={(event) => {
         if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.preventDefault();

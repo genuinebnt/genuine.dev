@@ -101,6 +101,13 @@ describe("runChecks", () => {
     expect(severityOf({ ...base, doc, altRequired: true })).toBe("error");
   });
 
+  it("gives two findings on one line their own ids, so each keeps its row", () => {
+    const issue = { line: 11, rule: "contrast" as const, severity: "note" as const, title: "Text is hard to read", detail: "a label", nested: false };
+    const found = runChecks({ ...base, rendered: { ...base.rendered!, access: [issue, issue] } }).filter((check) => check.id.startsWith("access-"));
+    expect(found).toHaveLength(2);
+    expect(new Set(found.map((check) => check.id)).size).toBe(2);
+  });
+
   it("asks for the cover's alt text only once there is a cover", () => {
     const ids = (input: CheckInput) => runChecks(input).map((check) => check.id);
     expect(ids({ ...base, coverAlt: " " })).toEqual(["cover-alt"]);

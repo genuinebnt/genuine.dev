@@ -17,6 +17,14 @@ const eslintConfig = [
       // side effect — this codebase already relies on window-global escape
       // hatches for cross-component communication (`window.__setTheme` et al.).
       "react-hooks/immutability": "off",
+      // Chrome's scroll methods return a promise, which React would call as the effect's cleanup: the page crashes.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] CallExpression.body[callee.property.name=/^scroll/], CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] > ChainExpression > CallExpression[callee.property.name=/^scroll/]",
+          message: "Put braces around this effect's body: a scroll call returns a promise, and an effect must return nothing or its cleanup.",
+        },
+      ],
     },
   },
 ];

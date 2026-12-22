@@ -203,7 +203,7 @@ impl Tool for BlockTool {
                 &edit.replacement,
                 context.run.0.to_string(),
                 Some(note),
-                true,
+                docs_pack::Writer::Assistant,
             )
             .await?;
             let mut answer = match applied {

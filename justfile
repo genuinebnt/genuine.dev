@@ -207,3 +207,16 @@ seed:
 # Re-render and upsert all seed documents (after editing seed content)
 seed-refresh:
     cd backend && cargo run --bin seed -- --refresh
+
+# Eval the directives a model writes: replay recorded answers, or `live` to ask the model in Settings -> AI (spends budget)
+agent-evals suite="directives" mode="recorded":
+    #!/usr/bin/env bash
+    set -e
+    [ "{{suite}}" = directives ] || { echo "the only suite is directives"; exit 1; }
+    cd backend
+    if [ "{{mode}}" = live ]; then
+        cargo run --bin directive-evals
+    else
+        cargo test -p genuine-render evals
+        cargo test --lib directive_evals
+    fi

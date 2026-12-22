@@ -185,7 +185,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
         </button>
       </div>
       {picking && (
-        <Popover anchor={picking} onClose={() => setPicking(null)} className="ed-list">
+        <Popover anchor={picking} onClose={() => setPicking(null)} className="ed-list" menu="Code language">
           {(CODE_LANGUAGES.includes(language) ? CODE_LANGUAGES : [language, ...CODE_LANGUAGES]).map((option) => (
             <button
               key={option}
