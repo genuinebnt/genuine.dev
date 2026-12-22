@@ -83,8 +83,9 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     // Parked fully off the top or left (a skip link waiting for focus) is a hiding technique, not a bug.
     if (screenReaderOnly(element, rect, style) || rect.bottom < 0 || rect.right < 0) continue;
 
-    // Text that is cut off with no ellipsis to say so.
-    if (own(element) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && element.scrollWidth > element.clientWidth + 1) {
+    // Text that is cut off with no ellipsis to say so. Clamped lines that run over end in one of their own.
+    const clamped = style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2;
+    if (own(element) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && !clamped && element.scrollWidth > element.clientWidth + 1) {
       add("clipped-text", "warn", element, "Text is cut off with no ellipsis", { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth });
     }
     if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box") {
@@ -375,6 +376,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
       if (!SCROLLS.test(style.overflowY) || !(element.matches("aside") || layerOf(element))) continue;
       const rect = element.getBoundingClientRect();
       if (rect.height < innerHeight * 0.75 || rect.top < 0 || rect.top > innerHeight * 0.4) continue;
+      // A panel in the page's own flow comes into view as the page scrolls; a pinned one does not.
+      if (!layerOf(element) && document.documentElement.scrollHeight >= rect.bottom) continue;
       const past = Math.round(rect.bottom - innerHeight);
       if (past > 2) add("cut-off", "error", element, `The scrolling panel starts ${Math.round(rect.top)}px down and ends ${past}px below the window`, { past, top: Math.round(rect.top) });
     }
