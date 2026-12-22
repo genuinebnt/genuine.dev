@@ -248,23 +248,28 @@ export const testLoadRamp: MotifDraw = ({ int, float }) => {
 export const testSharding: MotifDraw = ({ int, float }) => {
   const script = new Script(float(11, 14));
   const workers = 3;
-  const lengths = range(8).map(() => int(12, 34)).sort((a, b) => b - a);
+  const perRow = 4;
+  const lengths = range(2 * perRow).map(() => int(12, 34)).sort((a, b) => b - a);
   const load = range(workers).map(() => 0);
   const placed = lengths.map((length, i) => {
     const lane = load.indexOf(Math.min(...load));
     const start = 66 + load[lane];
     load[lane] += length + 3;
-    return { length, lane, start, i };
+    // The queue waits in two rows, each packed from the left.
+    const row = Math.floor(i / perRow);
+    const queued = 20 + lengths.slice(row * perRow, i).reduce((sum, earlier) => sum + earlier + 4, 0);
+    return { length, lane, start, row, queued, at: beat(i, 2 * perRow, 0.12, 0.62) };
   });
-  const laneY = (lane: number) => 48 + lane * 32;
-  const finish = 66 + Math.max(...load) - 3;
+  const laneY = (lane: number) => 66 + lane * 25;
+  const finish = 66 + Math.max(...load) - 1;
   return (
     <>
       {script.sheet()}
-      {range(workers).map((w) => line(60, laneY(w) + 12, 220, laneY(w) + 12, { key: w, cls: "ln faint" }))}
+      {range(workers).map((w) => line(60, laneY(w) + 11, 220, laneY(w) + 11, { key: w, cls: "ln faint" }))}
       {range(workers).map((w) => disc(46, laneY(w), 8, { key: w, cls: "fl lit" }))}
-      {placed.map(({ length, lane, start, i }) => box(20 + i * 26, 24, length, 14, { key: i, cls: "fl lit", play: script.play(way([[20 + i * 26, 24, 0.06], [20 + i * 26, 24, beat(i, placed.length, 0.12, 0.62)], [start, laneY(lane) - 7, beat(i, placed.length, 0.12, 0.62) + 0.1]])) }))}
-      {line(finish, 24, finish, 124, { cls: "ln dash hot", play: script.play(staysFrom(0.78), { rest: 0.9 }) })}
+      {placed.map(({ length, row, queued, at }, i) => box(queued, 20 + row * 16, length, 12, { key: `q${i}`, cls: "fl", play: script.play(during(0.03, at), { rest: 0 }) }))}
+      {placed.map(({ length, lane, start, at }, i) => box(start, laneY(lane) - 7, length, 14, { key: i, cls: "fl lit", play: script.play([{ at, o: 0, x: 220 - length - start }, { at: at + 0.02, o: 1, x: 220 - length - start }, { at: at + 0.1, o: 1 }, { at: 0.93, o: 1 }, { at: 0.97, o: 0 }]) }))}
+      {line(finish, 54, finish, 128, { cls: "ln dash hot", play: script.play(staysFrom(0.78), { rest: 0.9 }) })}
     </>
   );
 };
