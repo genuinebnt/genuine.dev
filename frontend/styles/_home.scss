@@ -271,7 +271,7 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
   .hm-mr-g { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .hm-mr-side { gap: 12px; }
   .hm-mr-lead { .top { --rk: 170px; height: 170px; } .bd { padding: 14px 16px 16px; } h3 { font-size: 22px; } p { display: none; } }
-  .hm-mr-row { grid-template-columns: 152px minmax(0, 1fr); .top { --rk: 64px; --rk-gap: 14px; min-height: 120px; } .bd { padding: 12px 14px; } h4 { font-size: 16px; } }
+  .hm-mr-row { grid-template-columns: min(152px, 36%) minmax(0, 1fr); .top { --rk: 64px; --rk-gap: 14px; min-height: 120px; } .bd { padding: 12px 14px; } h4 { font-size: 16px; } }
 }
 
 // Series as cover cards (Refresh board 41, B). Each card answers to its own cell: wide is a cover over the text, narrow is a row.

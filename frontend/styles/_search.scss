@@ -172,6 +172,10 @@
   .sp-main { grid-template-columns: minmax(0, 1fr); > ul { max-height: none; padding-block-end: calc(6px + env(safe-area-inset-bottom, 0px)); } }
   .sp-ans { flex: 1; min-block-size: 0; max-height: none; }
   .sp-prev, .sp-hint { display: none; }
+  // The tabs carry the counts; a total beside the field would cut the words being typed.
+  .sp-ct { display: none; }
+  .sp-opt { align-items: flex-start; .tx { gap: 2px; min-block-size: 26px; align-content: center; } }
+  .sp-opt .tx > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-veil, .sp-pal { animation: none; }

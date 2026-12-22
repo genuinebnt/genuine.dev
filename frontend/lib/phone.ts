@@ -20,6 +20,12 @@ export function useMediaQuery(query: string): boolean {
 
 export const usePhone = (): boolean => useMediaQuery(PHONE_QUERY);
 
+/** A phone held sideways: too wide for the phone layout, too short for anything that floats (`$landscape-phone`). */
+const LANDSCAPE_PHONE_QUERY = "(orientation: landscape) and (max-height: 500px) and (pointer: coarse)";
+
+/** Whether a reading page has the reading bar and its sheets instead of the floating pill: a phone held either way. */
+export const useReadingBar = (): boolean => useMediaQuery(`${PHONE_QUERY}, ${LANDSCAPE_PHONE_QUERY}`);
+
 /** The widest screen of the tablet tier; the stylesheet's `$tablet-max` (`styles/_tokens.scss`) is the same number. */
 export const TABLET_MAX_WIDTH = 1100;
 

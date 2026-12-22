@@ -81,6 +81,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     max-width: min(96vw, 1200px); max-height: 100%; border-radius: var(--radius); user-select: none; -webkit-user-drag: none;
     transition: transform 0.12s var(--ease);
   }
+  // A drawing is inked for the page, so it brings the page's ground with it.
+  .drawing { margin: 0; .pic { box-sizing: border-box; padding: 12px; max-inline-size: 100%; background: var(--bg); transition: none; } }
   .cap { margin: 12px 0 0; max-width: 720px; text-align: center; font-size: 13.5px; color: color-mix(in oklab, #fff 78%, transparent); }
   .n { position: absolute; top: 20px; left: 24px; font: 500 12px var(--mono); color: color-mix(in oklab, #fff 70%, transparent); }
   .nav {
@@ -107,6 +109,21 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // `:::diagram` — hand-authored inline SVG, rendered verbatim, floating on the page.
 .diagram-wrap { margin: 26px 0; overflow-x: auto; overscroll-behavior-x: contain; text-align: center; }
 .diagram-wrap svg { max-width: 100%; height: auto; }
+// A column this narrow draws a figure's lettering too small to read, so the figure opens in the viewer: from its button or a tap.
+.fig-open { display: none; }
+@media (max-width: $phone-max), (pointer: coarse) {
+  :is(.diagram-wrap, .mermaid-wrap) { position: relative; svg { cursor: zoom-in; } }
+  .fig-open {
+    position: absolute; inset-block-end: 0; inset-inline-end: 0; display: grid; place-items: end; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
+    &.fig-open > svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
+  }
+  .diagram-wrap figcaption { padding-inline: 36px; }
+  .pl-stage .fig-open { inset: auto 8px 8px auto; }
+}
+@media (max-width: $phone-max) {
+  // Mermaid sets each drawing's natural width as its limit; up to that it takes the column.
+  .mermaid-wrap .mermaid { display: block; svg { inline-size: 100%; } }
+}
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }

@@ -2,7 +2,7 @@
 
 import Reflow from "../motion/Reflow";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { displayTitle } from "../../lib/displayTitle";
 import { isNewPost } from "../../lib/home";
 import type { PostItem } from "../../lib/api";
@@ -17,6 +17,7 @@ import {
   paginate,
   readPercent,
   readingStats,
+  runsByPage,
   weeklyActivity,
   writingHref,
   type ReaderState,
@@ -88,10 +89,26 @@ export function ArticlesPhone({
     monthTotals.set(month, (monthTotals.get(month) ?? 0) + 1);
   }
   // A phone keeps adding to one list, so the address's page is how much of the list is out, not a slice of it. That makes a
-  // page's address, Back and a visit without JavaScript all show the same thing.
+  // page's address and Back show the same thing, and puts the rows in the HTML the server sends.
   const page = paginate(rest, query.page);
   const left = page.total - page.to;
   const groups = groupByMonth(rest.slice(0, page.to));
+  const placeInList = new Map(rest.map((post, i) => [post.slug, i]));
+  // The place in the list the reader asked to continue from, until its seam is on the page and has taken the focus.
+  const continuesAt = useRef<number | null>(null);
+  const seam = (opens: number) => (
+    <p
+      className="wri-seam"
+      tabIndex={-1}
+      ref={(line) => {
+        if (!line || continuesAt.current !== opens) return;
+        continuesAt.current = null;
+        line.focus({ preventScroll: true });
+      }}
+    >
+      {opens + 1}–{Math.min(opens + PER_PAGE, page.total)} of {page.total}
+    </p>
+  );
   const newestYear = posts.map((post) => post.date).sort().at(-1)?.slice(0, 4);
 
   return (
@@ -158,13 +175,14 @@ export function ArticlesPhone({
         />
       ) : (
         <div className="wri-months-ph">
-          {pinned.length > 0 && <MonthBlock label="Pinned" count={pinned.length} posts={pinned} look={look} reader={reader} now={now} />}
+          {pinned.length > 0 && <MonthBlock label="Pinned" count={pinned.length} runs={[{ opens: null, posts: pinned }]} seam={seam} look={look} reader={reader} now={now} />}
           {groups.map(({ month, posts: monthPosts }) => (
             <MonthBlock
-              key={month}
+              key={monthPosts[0].slug}
               label={month === "undated" ? "UNDATED" : monthLabel(month, newestYear)}
               count={monthTotals.get(month) ?? monthPosts.length}
-              posts={monthPosts}
+              runs={runsByPage(monthPosts, placeInList.get(monthPosts[0].slug) ?? 0)}
+              seam={seam}
               look={look}
               reader={reader}
               now={now}
@@ -175,11 +193,13 @@ export function ArticlesPhone({
 
       {selected.length > 0 && (
         <>
+          {left > 0 && (
+            <ShowMore href={writingHref(query, { page: page.page + 1 })} next={Math.min(PER_PAGE, left)} left={left} onMore={() => (continuesAt.current = page.to)} />
+          )}
           <p className="wri-showing" role="status">
             Showing {page.to === 0 ? 0 : 1}–{page.to} of {page.total}
             {pinned.length > 0 ? ` · ${pinned.length} pinned above` : ""}
           </p>
-          {left > 0 && <ShowMore href={writingHref(query, { page: page.page + 1 })} next={Math.min(PER_PAGE, left)} left={left} />}
         </>
       )}
 
@@ -189,8 +209,12 @@ export function ArticlesPhone({
   );
 }
 
-/** The next page, added in place. Every post is already here, so only the address changes; the server is not asked. */
-function ShowMore({ href, next, left }: { href: string; next: number; left: number }) {
+/**
+ * The next page, added in place. Every post is already here, so only the address changes; the server is not asked. It
+ * comes straight after the last row, so what takes its place is the seam before the new rows (`.wri-seam`, no shorter
+ * than this button): the second tap of a double tap lands on a line of text, not on a post.
+ */
+function ShowMore({ href, next, left, onMore }: { href: string; next: number; left: number; onMore: () => void }) {
   return (
     <Link
       className="k-btn wri-more"
@@ -200,6 +224,7 @@ function ShowMore({ href, next, left }: { href: string; next: number; left: numb
       prefetch={false}
       onNavigate={(event) => {
         event.preventDefault();
+        onMore();
         window.history.replaceState(null, "", href);
       }}
     >
@@ -208,7 +233,43 @@ function ShowMore({ href, next, left }: { href: string; next: number; left: numb
   );
 }
 
-function MonthBlock({ label, count, posts, look, reader, now }: { label: string; count: number; posts: PostItem[]; look: (key: string) => Look; reader: ReaderState; now: Date | null }) {
+type MonthBlockProps = {
+  label: string;
+  count: number;
+  runs: ReturnType<typeof runsByPage<PostItem>>;
+  /** The line before a run that opens a later page. */
+  seam: (opens: number) => ReactNode;
+  look: (key: string) => Look;
+  reader: ReaderState;
+  now: Date | null;
+};
+
+function MonthBlock({ label, count, runs, seam, look, reader, now }: MonthBlockProps) {
+  const row = (post: PostItem) => {
+    const topicKey = deriveTopic(post.metadata);
+    const topic = topicKey ? look(topicKey) : null;
+    const percent = reader.history[post.slug] ? readPercent(reader.history, post.slug) : null;
+    const status = postStatus(percent, now !== null && isNewPost(post.date, now));
+    return (
+      <Reflow key={post.slug}>
+        <Link className="wri-r" href={postPath(post.slug)}>
+          <b data-vt-title>{displayTitle(post.title)}</b>
+          <span className="m">
+            {topic && (
+              <TopicPill label={topic.label} color={topic.color} />
+            )}
+            <span>{post.reading_min} min</span>
+            {status && (
+              <span className="k">
+                <StatusLabel kind={status.kind} percent={status.percent} />
+              </span>
+            )}
+          </span>
+          {status?.kind === "progress" && <span className="pb" style={{ "--w": `${status.percent}%` } as CSSProperties} />}
+        </Link>
+      </Reflow>
+    );
+  };
   return (
     <section className="wri-mb">
       <div className="wri-mh" data-under-header>
@@ -217,33 +278,12 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
           {count} {count === 1 ? "post" : "posts"}
         </span>
       </div>
-      <div className="wri-rows">
-        {posts.map((post) => {
-          const topicKey = deriveTopic(post.metadata);
-          const topic = topicKey ? look(topicKey) : null;
-          const percent = reader.history[post.slug] ? readPercent(reader.history, post.slug) : null;
-          const status = postStatus(percent, now !== null && isNewPost(post.date, now));
-          return (
-            <Reflow key={post.slug}>
-            <Link className="wri-r" href={postPath(post.slug)}>
-              <b data-vt-title>{displayTitle(post.title)}</b>
-              <span className="m">
-                {topic && (
-                  <TopicPill label={topic.label} color={topic.color} />
-                )}
-                <span>{post.reading_min} min</span>
-                {status && (
-                  <span className="k">
-                    <StatusLabel kind={status.kind} percent={status.percent} />
-                  </span>
-                )}
-              </span>
-              {status?.kind === "progress" && <span className="pb" style={{ "--w": `${status.percent}%` } as CSSProperties} />}
-            </Link>
-            </Reflow>
-          );
-        })}
-      </div>
+      {runs.map(({ opens, posts }) => (
+        <Fragment key={posts[0].slug}>
+          {opens !== null && seam(opens)}
+          <div className="wri-rows">{posts.map(row)}</div>
+        </Fragment>
+      ))}
     </section>
   );
 }

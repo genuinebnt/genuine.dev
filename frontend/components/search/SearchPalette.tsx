@@ -26,9 +26,11 @@ import {
   onlyTopic,
   paletteReducer,
   tagCounts,
+  scopeCounts,
   topicHits,
   type Command,
   type PaletteItem,
+  type GroupInput,
   type Scope,
 } from "../../lib/search/palette";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
@@ -134,7 +136,8 @@ function pinIdOf(item: PaletteItem): string | null {
   return ["ask", "change", "headings"].includes(item.command.section) ? null : `cmd:${item.command.id}`;
 }
 
-function rowOf(item: PaletteItem): { icon: string; color: string; title: string; sub: string; meta: string } {
+/** `keys` is what to press instead of the row, so a phone leaves it out; `meta` is a fact about it. */
+function rowOf(item: PaletteItem): { icon: string; color: string; title: string; sub: string; meta?: string; keys?: string } {
   switch (item.type) {
     case "doc":
       return {
@@ -161,9 +164,9 @@ function rowOf(item: PaletteItem): { icon: string; color: string; title: string;
         meta: "tag",
       };
     case "command":
-      return { icon: "⌘", color: "var(--mut)", title: item.command.label, sub: item.command.sub ?? "", meta: item.command.keys ?? "" };
+      return { icon: "⌘", color: "var(--mut)", title: item.command.label, sub: item.command.sub ?? "", keys: item.command.keys };
     case "tool":
-      return { icon: TOOL_ICON[item.tool.kind], color: "var(--acc)", title: item.tool.title, sub: item.tool.sub, meta: "↵ copy" };
+      return { icon: TOOL_ICON[item.tool.kind], color: "var(--acc)", title: item.tool.title, sub: item.tool.sub, keys: "↵ copy" };
   }
 }
 
@@ -451,12 +454,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     [intent.lifecycle, lifecycleItems],
   );
 
-  const allGroups = useMemo(() => {
+  const groupInput = useMemo<GroupInput>(() => {
     const tagById = new Map(tags.map((t) => [t.tag, t]));
     const { entries, now } = usage;
-    // `!` is a question, not a search: the Ask row alone.
-    if (intent.ask) return commandGroup("cmd-ask", "Ask", askRow);
-    const result = buildGroups({
+    return {
       query,
       scope,
       filter: { kind: intent.kind, tag: intent.tag, since: intent.since },
@@ -471,9 +472,13 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       server: server?.query === query ? server.response : null,
       commands: [...askRow, ...nextRows, ...lifecycleRows, ...workflowRows, ...found.commands],
       tools: scope === "all" ? toolAnswer : null,
-    });
-    return result;
+    };
   }, [query, scope, intent, usage, pins, commands, documents, typeahead, ahead, tags, tagIndex, server, found, askRow, nextRows, lifecycleRows, workflowRows, toolAnswer]);
+  // `!` is a question, not a search: the Ask row alone.
+  const allGroups = useMemo(() => (intent.ask ? commandGroup("cmd-ask", "Ask", askRow) : buildGroups(groupInput)), [intent.ask, askRow, groupInput]);
+  // What each tab would list for the words typed; with nothing typed there is nothing to count.
+  const typed = state.query.trim() !== "";
+  const counts = useMemo(() => (typed && !intent.ask ? scopeCounts({ ...groupInput, tools: toolAnswer }) : null), [typed, intent.ask, groupInput, toolAnswer]);
 
   // The topic row (board 42, M451): under a typed query, the topics the results belong to; a chosen one narrows the list to its documents.
   const topicHitList = useMemo(() => (query ? topicHits(allGroups, topicOf) : []), [query, allGroups]);
@@ -630,17 +635,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   if (!state.open && !phone) return null;
 
-  const counts: Record<Scope, number | null> = {
-    all: documents.length + (index?.code_blocks ?? 0) + commands.filter((c) => !c.typedOnly).length,
-    post: documents.filter((d) => d.kind === "post").length,
-    wiki: documents.filter((d) => d.kind === "wiki").length,
-    code: index?.code_blocks ?? 0,
-    cmd: commands.filter((c) => !c.typedOnly).length,
-    ask: null,
-  };
   const scopeLabel: Record<Scope, string> = { all: "All", post: "Posts", wiki: "Wiki", code: "Code", cmd: "Commands", ask: "✦ Ask" };
   const asking = scope === "ask";
-  const countText = asking ? `answering from ${documents.length} pages` : `${items.length} results`;
+  const total = activeTopic || asking || !counts ? items.length : counts[scope];
+  const countText = asking ? `answering from ${documents.length} pages` : typed ? `${total} ${total === 1 ? "result" : "results"}` : null;
   let position = -1;
 
   const field = (
@@ -651,14 +649,14 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
         value={state.query}
         onChange={(e) => typeQuery(e.target.value)}
         onKeyDown={onKeyDown}
-        placeholder={asking ? "Ask a question…" : "Search, calculate, convert, dates, colours…"}
+        placeholder={asking ? "Ask a question…" : phone ? "Search or calculate…" : "Search, calculate, convert, dates, colours…"}
         aria-label={asking ? "Ask a question" : "Search"}
         role="combobox"
         aria-expanded="true"
         aria-controls="sp-results"
         aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
       />
-      <span className="sp-ct">{countText}</span>
+      {countText && <span className="sp-ct">{countText}</span>}
       <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
         <KeyHint>esc</KeyHint>
         <CloseIcon />
@@ -683,7 +681,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             }}
           >
             {scopeLabel[tab]}
-            {counts[tab] !== null && <em>{counts[tab]}</em>}
+            {counts && tab !== "ask" && <em>{counts[tab]}</em>}
           </button>
         ))}
       </div>
@@ -696,7 +694,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
               key={topic}
               label={topic.charAt(0).toUpperCase() + topic.slice(1)}
               color={topicColor(topic)}
-              count={count}
+              // Counted, a phone's chip would drop the name and leave a lone number.
+              count={phone ? undefined : count}
               selected={activeTopic === topic}
               onClick={() => setTopicChoice(activeTopic === topic ? null : topic)}
             />
@@ -761,6 +760,9 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                     position += 1;
                     const at = position;
                     const row = rowOf(item);
+                    // A phone has no room beside the title, so the row's fact leads the line under it.
+                    const below = phone ? [row.meta, row.sub].filter(Boolean).join(" · ") : row.sub;
+                    const aside = phone ? null : (row.meta ?? row.keys);
                     const [before, match, after] = marked(row.title, query);
                     const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
                     const how = item.type === "doc" ? item.match : null;
@@ -789,10 +791,10 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
                                 </>
                               )}
                             </span>
-                            {row.sub && <small>{row.sub}</small>}
+                            {below && <small>{below}</small>}
                           </span>
-                          {how && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
-                          {row.meta && <small>{row.meta}</small>}
+                          {how && !phone && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
+                          {aside && <small>{aside}</small>}
                         </button>
                         {pinId && (
                           <button

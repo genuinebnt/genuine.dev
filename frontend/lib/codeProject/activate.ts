@@ -819,9 +819,9 @@ function activateOne(figure: HTMLElement): () => void {
   function showHint() {
     if (hintSeen(storage) || project.steps.length === 0) return;
     if (!hint) {
-      const words = reducedMotion()
-        ? "Use ← and → to move between steps; the code follows. Press Esc to close."
-        : "Use ← and → or swipe to move between steps; the code follows. Press Esc to close.";
+      const words = window.matchMedia("(hover: hover)").matches
+        ? `Use ← and →${reducedMotion() ? "" : " or swipe"} to move between steps; the code follows. Press Esc to close.`
+        : `${reducedMotion() ? "Tap Next" : "Swipe or tap Next"} to move between steps; the code follows. Tap a file to read it on its own.`;
       const done = el("button", { type: "button", class: "k-btn xs" }, "Got it");
       hint = el("div", { class: "cp-hint", role: "status" }, el("b", {}, "Step through this project"), el("span", {}, words), done);
       done.addEventListener("click", dismissHint);

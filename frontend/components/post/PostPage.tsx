@@ -26,6 +26,7 @@ import { postLevel } from "../../lib/metadata";
 import { postMaturity } from "../../lib/maturity";
 import { ReadFirst } from "./ReadFirst";
 import { FinishMoment } from "./FinishMoment";
+import { NextUp } from "./NextUp";
 import { PostEndbar } from "./PostEndbar";
 import { PostReferences } from "./PostReferences";
 import { PostSubscribe } from "./PostSubscribe";
@@ -153,49 +154,6 @@ function Related({ slug, related }: { slug: string; related: RelatedPost[] }) {
 /** A related post's card details, with why it is suggested. */
 export type RelatedPost = { post: PostItem; reason: string };
 
-/** Where to go after the last line: the series overview and the next part, or the neighbouring posts. */
-function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null }) {
-  if (series) {
-    const position = series.parts.findIndex((p) => p.slug === doc.slug) + 1;
-    const next = series.parts[position] ?? null;
-    return (
-      <nav id="up-next" className="k-pnav upn post-pnav" aria-label="Series">
-        <Link href={`/series/${series.slug}`}>
-          <small>↑ Series overview</small>
-          <b>{series.name}</b>
-        </Link>
-        {next && (
-          <Link href={postPath(next.slug)}>
-            <small>
-              Up next · Part {next.part} of {series.parts.length} · {next.reading_min} min →
-            </small>
-            <b>{displayTitle(next.title)}</b>
-          </Link>
-        )}
-      </nav>
-    );
-  }
-  if (!doc.prev && !doc.next) return null;
-  return (
-    <nav className="k-pnav post-pnav" aria-label="More posts">
-      {doc.prev ? (
-        <Link href={postPath(doc.prev.slug)}>
-          <small>← Previous</small>
-          <b data-vt-title>{displayTitle(doc.prev.title)}</b>
-        </Link>
-      ) : (
-        <span />
-      )}
-      {doc.next && (
-        <Link href={postPath(doc.next.slug)}>
-          <small>Next →</small>
-          <b data-vt-title>{displayTitle(doc.next.title)}</b>
-        </Link>
-      )}
-    </nav>
-  );
-}
-
 /** A post, as the Post board draws it: contents rail, the article, the series and related rail. */
 export function PostPage({
   doc,
@@ -318,7 +276,7 @@ export function PostPage({
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
-            <NextUp doc={doc} series={series} />
+            <NextUp doc={doc} posts={posts} series={series} />
           </div>
           {/* Native comments are off until GitHub Discussions replace them (owner, 2026-11-02): drop NATIVE_COMMENTS_ON to bring them back. */}
           {NATIVE_COMMENTS_ON && commentsEnabled && (

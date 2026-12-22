@@ -684,7 +684,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 // Touch hit targets: the boards draw these 20-36px tall, so a finger gets an invisible 44px target
 // around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
 @media (pointer: coarse) {
-  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .ly-pbar button, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
+  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .gr-modes-open, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
     .k-pg :is(a, button), .k-frow, .rx button, .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show) {
     position: relative;
     &::before {
@@ -727,10 +727,28 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 
 // A row that scrolls sideways when it does not fit (`ScrollStrip`).
 .k-scroll {
+  // A scroller clips what its children draw outside themselves: the focus ring everywhere, the 44px hit area on touch.
+  --clip: 4px;
   display: flex; gap: 8px; min-inline-size: 0; overflow-x: auto; overscroll-behavior-x: contain;
+  padding: var(--clip) 4px; margin: calc(-1 * var(--clip)) -4px;
   > * { flex: none; }
-  // A scroller clips its children's 44px touch hit area, so on touch the row is padded to hold it.
-  @media (pointer: coarse) { padding-block: 7px; margin-block: -7px; }
+  @media (pointer: coarse) { --clip: 7px; }
+}
+
+// A series as a thin strip, one mark per part (`PartStrip`): the ones before are done, and the one being read fills in when it is.
+.k-parts {
+  flex: none; display: flex; gap: 3px;
+  i {
+    position: relative; inline-size: 10px; block-size: 4px; border-radius: 2px; overflow: hidden; background: var(--line2);
+    &.d { background: var(--grn); }
+    &.c { background: var(--vio); }
+    &.c::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grn); transform: scaleX(0); transform-origin: 0 50%;
+      transition: transform var(--dur-slow) var(--ease) var(--dur);
+    }
+    &.c:dir(rtl)::after { transform-origin: 100% 50%; }
+  }
+  &.filled i.c::after { transform: none; }
 }
 
 // Icon button (board 27 M226, header board): one square control for an icon with no text. `IconButton` renders it and

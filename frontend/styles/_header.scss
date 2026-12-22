@@ -412,20 +412,6 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
 
-  .hdr.reading .hd-t1 { display: none; }
-  .hdr.reading .hd-rd { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; }
-  .hd-rd-at {
-    flex: 1; min-width: 0; height: 34px; text-align: center;
-    .cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
-    // Refresh board 5 `.rd-bar .toc`: the section the reader is in, then the minutes left.
-    .toc {
-      display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; font: 500 12px var(--mono); color: var(--mut);
-      i { font-style: normal; flex: none; }
-      u { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: var(--fg); }
-      span { flex: none; }
-    }
-  }
-
   .dock {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-around; gap: 4px;
     padding: 8px 10px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line2);
@@ -436,24 +422,30 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
     a {
       position: relative; display: flex; align-items: center; justify-content: center; flex: none; height: 44px; min-width: 44px;
       padding: 0 12px; border-radius: 14px; font: 600 12px var(--mono); color: var(--dim); text-decoration: none;
-      transition: color 0.25s, background 0.3s, box-shadow 0.3s;
-      &.on {
-        color: var(--fg); background: color-mix(in oklab, var(--c) 16%, var(--panel));
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 34%, transparent);
+      transition: color var(--dur);
+      -webkit-tap-highlight-color: transparent; // The highlight answers the tap.
+      // The highlight, on every item so one that is losing it can still be measured; `useDockGlide` moves it between them.
+      &::before {
+        content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transform-origin: 0 50%;
+        background: color-mix(in oklab, var(--c) 16%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 34%, transparent);
       }
+      // Under the others, which the highlight passes on its way.
+      &.on { z-index: 0; color: var(--fg); &::before { opacity: 1; } }
     }
+    // While a finger carries it, the highlight is the lifted pill alone.
+    .pd-ghost { z-index: -1; border-radius: 14px; }
+    &:has(> .pd-ghost) a.on::before { opacity: 0; }
     svg { width: 20px; height: 20px; flex: none; color: var(--c); }
     // Inactive tabs are icons; the current one opens to its name and count.
-    .lbl { display: grid; grid-template-columns: 0fr; transition: grid-template-columns 0.38s var(--ease); }
-    a.on .lbl { grid-template-columns: 1fr; }
-    .lbl > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+    .lbl { display: none; white-space: nowrap; }
+    a.on .lbl { display: block; }
     .lbl b { padding-inline-start: 8px; font-weight: 600; }
     small { margin-inline-start: 6px; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; opacity: 0.75; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-thumb, .dock a, .dock .lbl, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-thumb, .dock a, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
 }
 
 // ── optional widgets (Settings → Navigation) and notifications ──────────────
@@ -557,6 +549,23 @@ html[data-motion="reduce"] .ft-ring.ft-run::after { animation: none; }
 .ft-chk { margin-top: 12px; font: 500 11px var(--mono); color: var(--mut); }
 .ft-sum { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); display: flex; justify-content: space-between; gap: 10px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
 
+// ── the reading bar (Refresh board 5): a phone held either way ──────────────────────────────────
+@media (max-width: $phone-max), #{$landscape-phone} {
+  .hdr.reading .hd-t1 { display: none; }
+  .hdr.reading .hd-rd { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; }
+  .hd-rd-at {
+    flex: 1; min-width: 0; height: 34px; text-align: center;
+    .cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
+    // Refresh board 5 `.rd-bar .toc`: the section the reader is in, then the minutes left.
+    .toc {
+      display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; font: 500 12px var(--mono); color: var(--mut);
+      i { font-style: normal; flex: none; }
+      u { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; color: var(--fg); }
+      span { flex: none; }
+    }
+  }
+}
+
 // ── phone in landscape (board 33, M342) ─────────────────────────────────────────────────────────
 // 844 x 390 keeps the desktop header (`$phone-max` is 760), which would take a quarter of the screen: tier one slims to 36px and
 // tier two to 32px, the reading header drops tier two and slides away on scroll as it does on a phone, and everything keeps clear of
@@ -569,6 +578,8 @@ html[data-motion="reduce"] .ft-ring.ft-run::after { animation: none; }
   .hd-t1 { height: 35px; gap: 10px; padding-inline: 14px; }
   .hd-t2 { height: 32px; padding-inline: 14px; }
   .hdr.reading .hd-t2 { display: none; }
+  .hdr.reading .hd-rd { height: 35px; .hd-ib { width: 28px; height: 28px; border-radius: 9px; } }
+  .hd-rd-at { height: 28px; }
   .hd-areas { gap: 6px; }
   .hd-ag { padding: 2px; border-radius: 10px; }
   .hd-areas a { height: 24px; padding: 0 10px 0 8px; gap: 6px; }
