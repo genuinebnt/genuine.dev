@@ -1,13 +1,12 @@
 # Publish to GitHub
 
 Settings → Publish mirrors the owner's **published** posts into one public GitHub repository, so readers can
-read the source, clone and run the code, and discuss each post on GitHub. Decision record: ADR-100 in
+read the source and clone and run the code. Decision record: ADR-100 in
 [ARCHITECTURE.md](ARCHITECTURE.md). Board: `docs/redesign/Publish.dc.html`.
 
 ## Set up
-1. Create an empty **public** repository, for example `you/articles`. Turn on **Discussions** in its settings.
-2. Create a fine-grained personal access token limited to that repository with **Contents** and **Discussions**
-   read and write.
+1. Create an empty **public** repository, for example `you/articles`.
+2. Create a fine-grained personal access token limited to that repository with **Contents** read and write.
 3. Settings → Publish: enter `you/articles`, paste the token, pick what goes in the repo, then **Test connection**
    and **Sync now**. The token is sealed on the server and only its last four characters are shown again.
 
@@ -31,10 +30,9 @@ burst is one commit; every 15 minutes as a safety net; on **Sync now**; and when
 nothing to change makes no commit. The commit author is the token's user. Failures are shown in the history and
 retried on the next trigger.
 
-## Discussions and links
-Each post gets one Discussion in the repository (category General, else the first category), created on its first
-sync and remembered in `github_post_discussions`. The post page's right rail shows **Discuss on GitHub**,
-**View source** (the code folder) and **Open on GitHub** (the article).
+## Links
+The post page's right rail shows **View source** (the code folder) and **Open on GitHub** (the article). Discussion
+of a post happens in its comments, which are a separate thing: [COMMENTS.md](COMMENTS.md).
 
 ## Direction of travel
 One way only: the site is the source of truth. Pull requests on the repository are suggestions the owner applies

@@ -10,6 +10,7 @@ use agent_runtime::capacity::Capacity;
 use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
+use crate::api::discussions::{Comments, SharedComments};
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::frame_log::PgFrameLog;
 use crate::infra::ai::reindex::Reindexer;
@@ -20,6 +21,7 @@ use crate::infra::cache::{
     SharedSiteSettingsRepo,
 };
 use crate::infra::deploy_agent::DeployAgentClient;
+use crate::infra::github_app::Github;
 use crate::infra::github_publish::GithubPublisher;
 use crate::infra::jobs::Jobs;
 use crate::infra::linkcheck::LinkChecker;
@@ -50,6 +52,8 @@ pub struct AppState {
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
     pub github_publisher: GithubPublisher,
+    /// Comments under posts, kept in GitHub Discussions.
+    pub comments: SharedComments,
     /// `None` when `DEPLOY_AGENT_TOKEN` is unset: the Deploy panel then says the agent is not set up.
     pub deploy_agent: Option<DeployAgentClient>,
     /// The owner's assistant runs that are live in this process.
@@ -127,6 +131,13 @@ impl AppState {
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
+            comments: Arc::new(Comments::new(
+                Github::new(
+                    crate::config::github_api_url(),
+                    crate::config::github_web_url(),
+                )
+                .expect("the GitHub client needs no configuration that can be wrong"),
+            )),
             deploy_agent: DeployAgentClient::from_env(),
             agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone())
                 .with_frame_log(frame_log.clone()),
@@ -252,6 +263,12 @@ impl FromRef<AppState> for Reindexer {
 impl FromRef<AppState> for GithubPublisher {
     fn from_ref(state: &AppState) -> GithubPublisher {
         state.github_publisher.clone()
+    }
+}
+
+impl FromRef<AppState> for SharedComments {
+    fn from_ref(state: &AppState) -> SharedComments {
+        state.comments.clone()
     }
 }
 

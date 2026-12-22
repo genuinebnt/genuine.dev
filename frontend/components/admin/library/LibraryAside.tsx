@@ -180,8 +180,8 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
           title={repo ? "No token yet" : "No repository chosen"}
           text={
             repo
-              ? "Add the Discussions token in Settings → Site to list this repository's Discussions here."
-              : "Choose a repository and add its token in Settings → Site to list its Discussions here."
+              ? "Add the GitHub App in Settings → Site to list this repository's Discussions here."
+              : "Set up comments in Settings → Site to list their Discussions here."
           }
           action={
             <Link className="k-btn xs" href="/admin/settings/site">
@@ -190,7 +190,7 @@ function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreach
           }
         />
       ) : data.discussions.length === 0 ? (
-        <p>No discussions yet. They appear here when readers open one on GitHub.</p>
+        <p>No discussions yet. They appear here when readers comment.</p>
       ) : (
         <ul className="gr-nb">
           {data.discussions.map((discussion) => (
