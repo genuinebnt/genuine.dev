@@ -417,7 +417,7 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
       if (!style.display.includes("flex") || style.flexWrap !== "wrap" || style.flexDirection !== "row") continue;
       const items = [...element.children].filter((child) => visible(child) && styleOf(child).position !== "absolute");
       // Suggestions and tags are a cloud of chips, which fills as many lines as it needs.
-      if (items.every((child) => child.matches(".k-chip"))) continue;
+      if (items.every((child) => child.matches(".k-chip, .ed-add"))) continue;
       if (items.length < 2 || items.length > 8 || !items.every((child) => child.matches(`${CONTROL}, .k-seg`))) continue;
       // A narrow rail or card stacks its links and chips by design; a row of actions there is still meant to be a row.
       if (rectOf(element).width < 360 && !items.every((child) => child.matches("button, .k-btn"))) continue;
@@ -503,8 +503,10 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
 
   // Sticky columns: content in a neighbouring column that reaches into a sticky rail will slide under or over it.
   for (const rail of drawn) {
-    // A toolbar that follows its own block is meant to lie over that block's corner.
-    if (styleOf(rail).position !== "sticky" || rail.matches("[role=toolbar]")) continue;
+    // A toolbar that follows its own block is meant to lie over that block's corner, and what only stays put in a strip that
+    // scrolls sideways never meets the columns.
+    const { position, top, bottom } = styleOf(rail);
+    if (position !== "sticky" || (top === "auto" && bottom === "auto") || rail.matches("[role=toolbar]")) continue;
     const stuck = rectOf(rail);
     if (stuck.width > viewportWidth * 0.5) continue;
     const column = rail.parentElement;

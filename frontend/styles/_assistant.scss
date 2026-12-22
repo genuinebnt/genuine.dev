@@ -175,7 +175,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-dk-rz:hover::after, .ag-dk-rz:active::after { background: var(--vio); }
 .ag-dk .ph { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
-.ag-dk .ph .k-mark { width: auto; height: auto; }
+.ag-dk .ph .k-mark { grid-auto-flow: column; gap: 6px; width: auto; height: auto; }
+.ag-dk .ph .k-mark-word { position: static; margin: 0; }
 .ag-ibx { width: 30px; height: 30px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mut); cursor: pointer; text-decoration: none; transition: background var(--dur-fast) var(--ease), color var(--dur-fast); }
 .ag-ibx:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
 .ag-ibx:disabled { opacity: 0.4; cursor: default; }
@@ -204,7 +205,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // History opens over the conversation, not beside it.
 .ag-dk-main .ag-hl { position: absolute; inset: 0; grid-area: auto; width: 100%; border-inline-end: 0; box-shadow: none; z-index: 5; }
 // A wide floating pane (Wide and Focus layouts, or dragged wide) has room for the conversations beside the chat instead of over it.
-@container (min-width: 720px) {
+@container floating (min-width: 720px) {
   .ag-dk-main:has(> .ag-hl) { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .ag-dk-main:has(> .ag-hl) > .ag-hl { position: static; grid-column: 1; grid-row: 1 / -1; width: auto; border-inline-end: 1px solid var(--line2); min-height: 0; }
   .ag-dk-main:has(> .ag-hl) > .bd { grid-column: 2; grid-row: 1; }

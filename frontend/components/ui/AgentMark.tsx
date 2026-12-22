@@ -44,9 +44,11 @@ export default function AgentMark({ state, step = 0, steps = 0 }: { state: Agent
         </span>
       )}
       {state === "needs-you" && <i className="k-mark-dot" aria-hidden="true" />}
-      <span className="k-mark-word" aria-hidden="true">
-        {word}
-      </span>
+      {state !== "idle" && (
+        <span className="k-mark-word" aria-hidden="true">
+          {word}
+        </span>
+      )}
     </span>
   );
 }

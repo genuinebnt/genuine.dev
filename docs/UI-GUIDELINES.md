@@ -1,7 +1,7 @@
 # UI guidelines, and the checks that hold them
 
 Read this before changing anything a person can see. Run **`just check-ui`** (or `scripts/check-ui.sh`) before
-merging: it needs no CI, takes about five minutes, and in a sandbox it starts and stops the site itself.
+merging: it needs no CI, takes about fifteen minutes (the click-through check is most of it), and in a sandbox it starts and stops the site itself.
 
 ## The rules
 

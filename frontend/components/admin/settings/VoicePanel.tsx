@@ -116,8 +116,10 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
                     })
                   }
                 >
-                  {picked.has(post.slug) ? "✓ " : ""}
-                  {post.title}
+                  <span>
+                    {picked.has(post.slug) ? "✓ " : ""}
+                    {post.title}
+                  </span>
                 </button>
               ))}
             </div>
