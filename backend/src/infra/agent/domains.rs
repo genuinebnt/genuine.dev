@@ -272,6 +272,8 @@ pub struct Roster {
     pub quota: Quota,
     /// The models the owner switched off, left out of every agent's route.
     pub switches: Arc<KillSwitches>,
+    /// The route the critic uses and what it falls back on, from the `verifier` agent's contract; none when no contract has one.
+    pub critic_route: Option<(String, Vec<String>)>,
 }
 
 impl AgentDomains {
@@ -975,6 +977,16 @@ fn build(
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
         switches: shared.switches.clone(),
+        critic_route: domains
+            .iter()
+            .flat_map(|domain| &domain.agents)
+            .find(|decl| decl.spec.name == super::verify::AGENT && decl.audience == name)
+            .map(|decl| {
+                (
+                    decl.spec.route.primary.clone(),
+                    decl.spec.route.fallback.clone(),
+                )
+            }),
     })
 }
 
@@ -1025,7 +1037,7 @@ fn host_bindings(
     host.provided = site_pack::provided_capabilities();
     host.routes = [
         ("balanced".to_owned(), audiences(&["admin"])),
-        ("fast".to_owned(), audiences(&["guest"])),
+        ("fast".to_owned(), audiences(&["admin", "guest"])),
     ]
     .into();
     host.memory_scopes = [(

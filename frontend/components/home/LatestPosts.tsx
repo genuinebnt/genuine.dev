@@ -162,7 +162,7 @@ export function LatestPosts({
                 <article className="k-pc k-lift">
                   <Link className="cv" href={postPath(post.slug)} aria-hidden="true" tabIndex={-1}>
                     <span className="bdg k-tp">{look.label}</span>
-                    <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
+                    <PostCover metadata={post.metadata} caption={glyphCaption(postGlyph(post.metadata))} />
                   </Link>
                   <div className="m">
                     <TopicPill label={look.label} color={look.color} />

@@ -1,0 +1,4 @@
+## A proposal is checked before you are asked
+- The assistant's proposals now pass a checker first: rules (an unclosed code fence, a broken `:::` block, a placeholder left in, a link with no address, empty alt text, a script tag), then a second model that sees only your request and the change, never the run. A change it turns back goes back to the assistant with the findings, at most twice; after that you are shown it with what is left written on the card. The run line says "Checking the proposal" while it works. `verifier` is a row in Settings > AI > More models (default fast, then balanced). Board 22g; ADR `verifier-gates-proposals`.
+- Moving up a size now follows the checker: two proposals in a row turned back, not any failed tool. The setting's help text says so.
+- Wire contract 0.9.0 adds the frames `checking` and `checked`.

@@ -58,7 +58,7 @@ function FeaturedCard({
     <div className={`fpc${lead ? " lead" : ""}${slot.picked ? "" : " auto"}`} style={topicStyle(look.color, index) as CSSProperties}>
       {lead && (
         <span className="fp-art" data-testid="featured-preview-cover">
-          <PostCover metadata={slot.post.metadata} topicCover={look.cover} />
+          <PostCover metadata={slot.post.metadata} />
         </span>
       )}
       <span className="sl">

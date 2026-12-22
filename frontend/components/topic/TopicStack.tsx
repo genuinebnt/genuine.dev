@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import Link from "next/link";
 import Meter from "../ui/Meter";
 import NumberReels from "../ui/NumberReels";
@@ -9,9 +9,7 @@ import { motionIsReduced } from "../../lib/motion";
 import { DURATION_MS, EASING } from "../../lib/motionTokens";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { formatMinutes, shortDate, type RankedTopic } from "../../lib/topicPage";
-
-/** How long the pointer rests on a closed band before it opens, so crossing the stack doesn't riffle every band. */
-const HOVER_INTENT_MS = DURATION_MS.fast;
+import { useRestToOpen } from "./useRestToOpen";
 
 /** The posts listed beside the newest one in an open band. */
 const NEXT_POSTS = 3;
@@ -28,14 +26,8 @@ export default function TopicStack({ topics }: { topics: RankedTopic[] }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const openKey = topics.some((topic) => topic.key === chosen) ? chosen : topics[0]?.key;
   const list = useRef<HTMLOListElement>(null);
-  const opening = useRef<number | undefined>(undefined);
   useSlideOnReorder(list, topics.map((topic) => topic.key).join(" "));
 
-  const cancelOpening = () => window.clearTimeout(opening.current);
-  const openSoon = (key: string) => {
-    cancelOpening();
-    opening.current = window.setTimeout(() => setChosen(key), HOVER_INTENT_MS);
-  };
   const moveFocus = (event: KeyboardEvent<HTMLOListElement>) => {
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
     if (step === 0) return;
@@ -48,38 +40,27 @@ export default function TopicStack({ topics }: { topics: RankedTopic[] }) {
   };
 
   return (
-    <ol ref={list} className="ts" onKeyDown={moveFocus} onPointerLeave={cancelOpening}>
+    <ol ref={list} className="ts" onKeyDown={moveFocus}>
       {topics.map((topic, index) => (
         <TopicBand
           key={topic.key}
           topic={topic}
           index={index}
           open={topic.key === openKey}
-          onOpen={() => {
-            cancelOpening();
-            setChosen(topic.key);
-          }}
-          onRest={() => openSoon(topic.key)}
+          onOpen={() => setChosen(topic.key)}
         />
       ))}
     </ol>
   );
 }
 
-function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic; index: number; open: boolean; onOpen: () => void; onRest: () => void }) {
+function TopicBand({ topic, index, open, onOpen }: { topic: RankedTopic; index: number; open: boolean; onOpen: () => void }) {
   // Empty on the server and the first render, so the markup matches before hydration.
   const history = useReadHistory();
   const read = topic.slugs.filter((slug) => (history[slug]?.percent ?? 0) >= READ_PERCENT).length;
-  const [newest, ...rest] = topic.recent;
-  const next = rest.slice(0, NEXT_POSTS);
-  // Whether this press began on a closed band: the press that opens a band must not also leave the page.
-  const pressedClosed = useRef(false);
-
-  const openOnRest = (event: PointerEvent<HTMLLIElement>) => {
-    // Browsers replay a still pointer after a scroll; only a real move may open a band.
-    if (open || event.pointerType !== "mouse" || (event.movementX === 0 && event.movementY === 0)) return;
-    onRest();
-  };
+  const [newest, ...others] = topic.recent;
+  const next = others.slice(0, NEXT_POSTS);
+  const rest = useRestToOpen(open, onOpen);
 
   return (
     <li
@@ -87,7 +68,7 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
       data-key={topic.key}
       data-open={open || undefined}
       style={{ "--c": topic.color, "--i": index } as CSSProperties}
-      onPointerMove={openOnRest}
+      {...rest.item}
     >
       <Pulse weeks={topic.weeks} />
       <span className="ts-no">
@@ -98,14 +79,7 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
           className="ts-hit"
           href={`/topics/${topic.key}`}
           aria-expanded={open}
-          onPointerDown={() => (pressedClosed.current = !open)}
-          onFocus={(event) => event.currentTarget.matches(":focus-visible") && onOpen()}
-          onClick={(event) => {
-            if (!pressedClosed.current || event.metaKey || event.ctrlKey) return;
-            pressedClosed.current = false;
-            event.preventDefault();
-            onOpen();
-          }}
+          {...rest.link}
         >
           <span className="ts-name">{topic.label}</span>
         </Link>

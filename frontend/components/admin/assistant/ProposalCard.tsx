@@ -1,7 +1,8 @@
 "use client";
 
 import { describeCall } from "../../../lib/agent/memory";
-import type { ToolCall } from "../../../lib/agent/wire";
+import type { Finding, ToolCall } from "../../../lib/agent/wire";
+import OpenFindings from "./OpenFindings";
 
 /**
  * A change the assistant proposes, as the panel shows it (docs/redesign board 16): what it is, the words that go and the words that
@@ -10,12 +11,15 @@ import type { ToolCall } from "../../../lib/agent/wire";
  */
 export default function ProposalCard({
   call,
+  findings,
   busy = false,
   onAllow,
   onRefuse,
   onTryAgain,
 }: {
   call: ToolCall;
+  /** What the checker could not get fixed, shown above the buttons. */
+  findings?: Finding[];
   busy?: boolean;
   onAllow: () => void;
   onRefuse: () => void;
@@ -40,6 +44,7 @@ export default function ProposalCard({
           )}
         </p>
       )}
+      <OpenFindings findings={findings} />
       <div className="k-ai-acts">
         <button className="go" type="button" disabled={busy} data-tip={said.allow} onClick={onAllow}>
           Accept

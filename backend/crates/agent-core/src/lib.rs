@@ -20,6 +20,7 @@ pub mod run;
 pub mod stagnation;
 pub mod stop;
 pub mod tool;
+pub mod verdict;
 
 #[cfg(test)]
 mod run_tests;
@@ -35,3 +36,4 @@ pub use run::{Config, Failure, Pending, Reject, Run, RunState, Step, Waiting, fo
 pub use stagnation::{Detector, DetectorConfig, Pattern};
 pub use stop::{GIVE_UP_TOOL, Limits, StopReason, Usage, check_limits, give_up_reason};
 pub use tool::{EffectClass, Idempotency, Registry, RegistryError, Site, ToolDescriptor};
+pub use verdict::{Finding, REJECTED_PREFIX, Verdict, rejection_message};

@@ -779,6 +779,17 @@ impl ChunkSink for FrameSink {
         self.shared.push(frame);
     }
 
+    fn checking(&mut self, call: &CallId) {
+        self.shared.push(Frame::Checking { call: call.clone() });
+    }
+
+    fn checked(&mut self, call: &CallId, findings: &[agent_core::Finding]) {
+        self.shared.push(Frame::Checked {
+            call: call.clone(),
+            findings: findings.to_vec(),
+        });
+    }
+
     fn tool_done(&mut self, call: &CallId, ok: bool, ms: u64) {
         self.last_said.remove(call);
         self.shared.push(Frame::ToolDone {

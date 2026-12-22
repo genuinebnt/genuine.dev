@@ -21,12 +21,12 @@ const only = args.only?.split(",");
 mkdirSync(out, { recursive: true });
 
 await build({ input: resolve(here, "entry.tsx"), output: { file: resolve(out, "entry.mjs"), format: "esm" }, platform: "node", define: { "process.env.NODE_ENV": "\"production\"" }, transform: { jsx: { runtime: "automatic" } } });
-const { cardMarkup, topicCardMarkup } = await import(pathToFileURL(resolve(out, "entry.mjs")));
+const { cardMarkup } = await import(pathToFileURL(resolve(out, "entry.mjs")));
 const css = compile(resolve(here, "../styles/globals.scss"), { quietDeps: true, silenceDeprecations: ["import", "global-builtin", "color-functions", "mixed-decls"], loadPaths: [resolve(here, "../styles")] }).css;
 const page = `<!doctype html><html data-theme="${theme === "light" ? "genuine-light" : "genuine-dark"}"><head><meta charset="utf-8"><style>${css}
 body{margin:0;padding:12px;background:var(--bg)}[hidden]{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(3,${width + 28}px);gap:12px}
-.grid .k-pc{grid-template-rows:${height}px;padding:14px;height:auto}</style></head><body><div class="grid">${args.topics ? topicCardMarkup() : ""}${cardMarkup(seed, only)}</div></body></html>`;
+.grid .k-pc{grid-template-rows:${height}px;padding:14px;height:auto}</style></head><body><div class="grid">${cardMarkup(seed, only)}</div></body></html>`;
 writeFileSync(resolve(out, "cards.html"), page);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -52,7 +52,7 @@ for (const t of [1000, 4000, 7000, 10000]) {
 await tab.evaluate(() => document.getAnimations().forEach((x) => { x.pause(); x.currentTime = 3000; }));
 const failures = await tab.evaluate((busiestShapes) => {
     const bad = [];
-    for (const card of document.querySelectorAll("article.k-pc:not([data-id^=topic-])")) {
+    for (const card of document.querySelectorAll("article.k-pc")) {
         const frame = card.querySelector(".cv").getBoundingClientRect();
         const overlays = [...card.querySelectorAll(".bdg,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]).filter(([name]) => name !== "EM");
         const problems = [];
@@ -82,8 +82,8 @@ const failures = await tab.evaluate((busiestShapes) => {
     }
     return bad;
 }, Object.fromEntries(busiest));
-// Width the drawing spans across the frame, at the busiest of several moments (the topic animations reach about 85%).
-const fill = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll("article.k-pc:not([data-id^=topic-])")].map((card) => {
+// Width the drawing spans across the frame, at the busiest of several moments.
+const fill = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll("article.k-pc")].map((card) => {
     const frame = card.querySelector(".cv").getBoundingClientRect();
     const boxes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.matches(".band, .a-scan") && +getComputedStyle(el).opacity >= 0.15).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
     const span = boxes.length ? Math.max(...boxes.map((r) => r.right)) - Math.min(...boxes.map((r) => r.left)) : 0;

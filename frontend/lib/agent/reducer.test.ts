@@ -165,3 +165,24 @@ describe("the steps of a run", () => {
     expect(waited).toEqual(steered);
   });
 });
+
+describe("the checker", () => {
+  const going = reduce(emptyView, { t: "started", run: "r1", contract: "0.9.0" });
+
+  it("says it is checking while a proposal has no card yet, and stops saying so when the card or the answer comes", () => {
+    const checking = reduce(going, { t: "checking", call: "c1" });
+    expect(checking.checking).toBe("Checking the proposal");
+
+    const asked = reduce(checking, { t: "effect", effect: { effect: "request_owner", call: { id: "c1", tool: "docs.replace_text", args: {} } } });
+    expect(asked.checking).toBeUndefined();
+    expect(reduce(checking, { t: "text", text: "Fixed." }).checking).toBeUndefined();
+  });
+
+  it("keeps what is still open for the card of the call it was found for", () => {
+    const findings = [{ rule: "unclosed code fence", detail: "the replacement opens one it never closes" }];
+
+    const view = reduce(going, { t: "checked", call: "c3", findings });
+
+    expect(view.checks).toEqual({ c3: findings });
+  });
+});

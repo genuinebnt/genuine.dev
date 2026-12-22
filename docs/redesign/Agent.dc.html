@@ -403,6 +403,9 @@
 .ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
 .ag-mem .meta button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
 .ag-mem .meta button:hover{color:var(--fg)}
+.ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
+.ag-find .r{font-weight:600;color:var(--fg)}
 .ag-prop .quote{margin:0;padding:8px 10px;border-left:2px solid var(--vio);background:var(--raise);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 .ag-cb.ph{height:780px;border-radius:30px;width:300px}
 .ag-cb.ph .hd{height:48px;padding:0 14px}
@@ -1225,10 +1228,10 @@ Cite sections as [§ Heading].</textarea>
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · More models</div>
     <h3>Which model each kind of work uses, and pick one from the provider&rsquo;s own list</h3>
-    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when that agent&rsquo;s tools fail twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a tool works. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
+    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when the checker turns that agent&rsquo;s proposals back twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a proposal is not turned back. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
     <div class="ag-pk">
       <div class="ag-tbl" role="table" aria-label="Routing">
-        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 tool failures</span></div>
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 rejected proposals</span></div>
         <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>assistant</b><br><span class="m">Your own assistant</span></span><span class="m">Default</span><span class="m">Default</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span></span></div>
         <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>recent_helper</b><br><span class="m">From your extra packs</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span></span></div>
       </div>
@@ -1241,6 +1244,29 @@ Cite sections as [§ Heading].</textarea>
           <span class="m"><code>docs.write</code><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs" type="button">25% of runs ▾</button></span>
           <span class="m"><code>deep</code><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs" type="button">All runs ▾</button></span>
           <span class="ag-cnt">Beside the switch of a tool or a model. 10, 25, 50 or all runs: which runs is decided once per run, so a run never gains or loses a tool halfway. Off still means off for everyone. Raise it as you trust it.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22g. the checker -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · before you are asked</div>
+    <h3>A proposal is checked by something that did not write it</h3>
+    <p class="why"><b>You only see a change once it has passed.</b> Rules run first (a code fence that never closes, a directive that is broken, a placeholder left in, a link with no address); then a second model, kept apart from the one that wrote the change, asks whether it is what you asked for. A change turned back goes back to the assistant with the findings, at most twice. If it still has problems after that you are shown it anyway, with what is left written on the card, so nothing is hidden.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Run line while it is checked</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b>Working</b><span class="what">Checking the proposal</span></div></div>
+        <span class="ag-cnt">A turned-back proposal is not shown as a card; the line goes on with the next try.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Card with findings still open</b>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">Change a passage</span><span class="sp"></span><span>docs.replace_text</span></div>
+          <p class="quote">Run it with <span class="ai-del">cargo run</span><span class="ai-ins">cargo run --release</span></p>
+          <ul class="ag-find" aria-label="Still open after the check"><li><b>Still open after the check</b></li><li><span class="r">not what was asked</span>: it also rewrites the next sentence, which you did not mention.</li></ul>
+          <div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button></div></div>
+        <span class="ag-cnt">Accept and Reject work as always. The list is the checker&rsquo;s last word.</span></div>
+    </div>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Routing">
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>verifier</b><br><span class="m">Checks proposals; use another model than the writer</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="m">Not used</span></span></div>
       </div>
     </div>
   </section>
