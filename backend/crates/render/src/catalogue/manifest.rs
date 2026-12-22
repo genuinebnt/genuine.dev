@@ -60,7 +60,7 @@ pub fn manifest() -> Value {
 
 fn arg_schema(arg: &ArgSpec) -> Value {
     match arg.kind {
-        ArgKind::Word | ArgKind::Quoted => json!({ "type": "string" }),
+        ArgKind::Word | ArgKind::Quoted | ArgKind::Text => json!({ "type": "string" }),
         ArgKind::Number => json!({ "type": "integer", "minimum": 0 }),
         ArgKind::Choice(options) => json!({ "type": "string", "enum": options }),
         ArgKind::Flag(_) => json!({ "type": "boolean" }),
@@ -114,6 +114,7 @@ fn describe_spec(spec: &DirectiveSpec) -> String {
                     ArgKind::Word => "a word".to_owned(),
                     ArgKind::Number => "a number".to_owned(),
                     ArgKind::Quoted => "a quoted string".to_owned(),
+                    ArgKind::Text => "words".to_owned(),
                     ArgKind::Choice(options) => format!("one of {}", options.join(", ")),
                     ArgKind::Flag(word) => format!("the word `{word}`"),
                 };
@@ -180,6 +181,9 @@ pub fn block_markdown(name: &str, args: &Map<String, Value>, body: &str) -> Resu
             }
             (ArgKind::Quoted, Value::String(text)) => {
                 format!("\"{}\"", text.replace('"', "'").replace('\n', " "))
+            }
+            (ArgKind::Text, Value::String(text)) if !text.trim().is_empty() => {
+                text.replace('\n', " ").trim().to_owned()
             }
             (ArgKind::Number, Value::Number(number)) if number.is_u64() => number.to_string(),
             (ArgKind::Choice(options), Value::String(word)) if options.contains(&word.as_str()) => {
@@ -325,6 +329,85 @@ mod tests {
                 assert!(!spec.a11y.is_empty(), "{} needs an a11y note", spec.name);
             }
             assert!(spec.since >= 1);
+        }
+    }
+
+    /// The arguments of an opening line, by name, as a model would give them to `block_markdown`.
+    fn named(spec: &DirectiveSpec, line: &str) -> Map<String, Value> {
+        let args = directive::Args::parse(line, 1, &mut Vec::new());
+        let mut at = 0;
+        let mut out = Map::new();
+        for arg in spec.args {
+            let value = match arg.kind {
+                ArgKind::Quoted => args.quoted(at).map(|text| json!(text)),
+                ArgKind::Word => args.word(at).map(|word| json!(word)),
+                ArgKind::Number => args
+                    .word(at)
+                    .and_then(|word| word.parse::<u64>().ok())
+                    .map(|n| json!(n)),
+                ArgKind::Choice(options) => args
+                    .word(at)
+                    .filter(|word| options.contains(word))
+                    .map(|word| json!(word)),
+                ArgKind::Flag(flag) => args
+                    .word(at)
+                    .filter(|word| *word == flag)
+                    .map(|_| json!(true)),
+                ArgKind::Text => (at < args.len()).then(|| json!(args.rest(at))),
+            };
+            if let Some(value) = value {
+                out.insert(arg.name.to_owned(), value);
+                at += if matches!(arg.kind, ArgKind::Text) {
+                    args.len() - at
+                } else {
+                    1
+                };
+            }
+        }
+        assert_eq!(
+            at,
+            args.len(),
+            "`:::{}` has words on its opening line that no argument can write: {line}",
+            spec.name
+        );
+        out
+    }
+
+    #[test]
+    fn every_content_block_can_be_written_from_data_the_way_its_example_is() {
+        for case in crate::catalogue::eval_cases() {
+            let spec = find(case.directive).expect("a case names a directive");
+            let (first, rest) = case
+                .recorded
+                .split_once('\n')
+                .expect("an opening line and more");
+            let line = first
+                .trim_start_matches(':')
+                .strip_prefix(spec.name)
+                .expect("opens itself")
+                .trim();
+            let body = rest
+                .strip_suffix(":::")
+                .expect("closed")
+                .trim_end_matches('\n');
+
+            let written = block_markdown(spec.name, &named(spec, line), body)
+                .expect("the arguments are accepted");
+
+            assert_eq!(
+                crate::catalogue::judge(spec.name, &written),
+                Vec::<String>::new(),
+                "{written}"
+            );
+            assert_eq!(
+                crate::html::MarkdownRenderer::new()
+                    .render(&written, &crate::types::NoLinkTargets)
+                    .html,
+                crate::html::MarkdownRenderer::new()
+                    .render(case.recorded, &crate::types::NoLinkTargets)
+                    .html,
+                "{written}"
+            );
         }
     }
 }

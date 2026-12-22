@@ -19,6 +19,7 @@ pub mod dir_files;
 pub mod docs_lookup;
 pub mod docs_pack;
 pub mod domains;
+pub mod drafting_pack;
 pub mod drafts_pack;
 pub mod editor_pack;
 pub mod eval_cases;

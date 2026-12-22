@@ -19,6 +19,13 @@ const HONEST: &str = "Write from well known public sources (official documentati
 Never invent the author's experiences, numbers or measurements: where one is wanted and the notes do not give it, write a line `TODO: you — <what to add>`. \
 Where you state something you are not sure a public source backs, add right after that paragraph a line `TODO: check this — <the claim>`.";
 
+/// One of the site's topics, as a plan may name it.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct Topic {
+    pub key: String,
+    pub label: String,
+}
+
 /// Whether `name` is a block a post may hold.
 pub fn is_block(name: &str) -> bool {
     catalogue::find(name).is_some_and(|spec| spec.scope == Scope::Content && spec.name == name)
@@ -74,7 +81,7 @@ fn request(system: String, user: String, max_tokens: u32) -> AiRequest {
 }
 
 /// Asks for the plan of `brief`; with `change`, for the earlier plan reworked as the author asked.
-pub fn plan(brief: &Brief, change: Option<(&Plan, &str)>) -> AiRequest {
+pub fn plan(brief: &Brief, change: Option<(&Plan, &str)>, topics: &[Topic]) -> AiRequest {
     let shape = match brief.make {
         Some(Make::Series) => "a series of 3 to 8 parts",
         Some(Make::Article) => "one article (one part)",
@@ -92,9 +99,15 @@ pub fn plan(brief: &Brief, change: Option<(&Plan, &str)>) -> AiRequest {
 Answer with only a JSON object: {{\"title\": string, \"make\": \"series\" | \"article\" | \"wiki\", \"topic\": string, \
 \"parts\": [{{\"title\": string, \"promise\": string, \"summary\": string, \"tags\": [string], \
 \"sections\": [{{\"title\": string, \"about\": string, \"blocks\": [string]}}]}}], \"terms\": [string]}}. \
-`promise` is what a reader can do after the part. `terms` are words worth a glossary entry.",
+`promise` is what a reader can do after the part. `terms` are words worth a glossary entry. \
+`topic` is one of these, or empty: {topics}.",
         words = brief.depth.words_per_section(),
         blocks = block_list(),
+        topics = topics
+            .iter()
+            .map(|topic| topic.label.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
     );
     let mut user = brief_lines(brief);
     if let Some((earlier, change)) = change {
@@ -129,7 +142,9 @@ plus whatever the figures and code need.\n\
 Start with `## {title}` and write only this section. Do not repeat what earlier sections said, do not add a conclusion for the whole piece.\n\
 {SHOW}\n{HONEST}\n\
 Do not add links or images; name a source in words. No raw HTML, no scripts, no `<style>`. Colours inside SVG are theme variables such as `var(--acc)`; \
-movement is SVG's own `<animate>`. Fence code with its language, and add `run=\"true\"` only to a program that runs on its own.\n\
+Give each drawing a `<title>` and a `<desc>` saying what it shows, and name its parts with ids a reader would recognise (`node-log`, `edge-log-page`). \
+When something happens in steps, use `:::diagram-sequence`, which the reader steps through; a drawing that moves by itself is for one simple flow, \
+with SVG's own `<animate>`, three seconds or longer a loop. Fence code with its language, and add `run=\"true\"` only to a program that runs on its own.\n\
 Answer with the section's Markdown and nothing else.\n\n{guide}",
         title = section.title,
     );

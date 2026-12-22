@@ -40,6 +40,10 @@ export function stepLabel(call: ToolCall): string {
       return `Looked through your library for${quoted(argument(call, "query", "q"))}`;
     case "admin.read":
       return `Opened${quoted(argument(call, "slug")) || " a page of the admin"}`;
+    case "drafting.offer":
+      return `Offered to write about${quoted(argument(call, "idea"))}`;
+    case "drafting.suggest":
+      return `Passed on${quoted(argument(call, "text"))}`;
     case "analytics.post":
       return `Read the numbers for${quoted(argument(call, "slug")) || " a post"}`;
     case "analytics.readers":

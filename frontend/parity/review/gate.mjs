@@ -87,10 +87,12 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function check({ screen, width }) {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
-  await context.addInitScript((jwt) => {
+  await context.addInitScript(({ jwt, storage }) => {
     localStorage.setItem("folio-mode", "light");
     if (jwt) localStorage.setItem("folio_token", jwt);
-  }, screen.auth ? token : null);
+    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+  }, { jwt: screen.auth ? token : null, storage: screen.storage ?? {} });
+  for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const label = `${screen.name} at ${width}px`;

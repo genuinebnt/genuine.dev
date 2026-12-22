@@ -443,7 +443,8 @@ erDiagram
         uuid owner_id "whose session the writing acts as"
         jsonb brief "idea, shape, readers, length, the owner's notes"
         jsonb plan "title, parts, sections, blocks"
-        text state "planned | writing | paused | stopped | done (check)"
+        uuid run_id "the assistant run that offered it; no foreign key"
+        text state "asking | planned | writing | paused | stopped | done (check)"
         text pause_reason
         timestamptz resume_at "set when the pause ends by itself"
         int stop_after "parts to write before asking again; null writes all"

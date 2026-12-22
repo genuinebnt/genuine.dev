@@ -5,6 +5,7 @@
 pub mod access;
 mod address;
 pub mod catalogue;
+mod chart;
 pub mod claims;
 mod codebase;
 mod comment;

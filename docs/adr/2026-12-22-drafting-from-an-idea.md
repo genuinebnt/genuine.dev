@@ -17,6 +17,10 @@ editor uses (`RouterPort` with a short owner token) and the same append the assi
 section passes the block checks and is journaled under the job's id. Undo of the run is the assistant's Undo. The owner's
 yes to the plan is the one approval; publishing is not something a job can do.
 
+The assistant starts one from chat: `drafting.offer` records the idea as a job in `asking` (tied to the run), the chat
+shows the choices and the plan as a card under that run, and `drafting.suggest` passes on later asks. Both tools only
+read as far as the runtime is concerned: nothing is written before the owner presses the card's button.
+
 ## Why
 - One call per section keeps each answer small enough to check and to redo, lets length grow with the number of sections,
   and makes a restart, pause or limit cost one section.

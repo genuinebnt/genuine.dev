@@ -36,7 +36,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 26;
+pub const RENDERER_VERSION: i64 = 27;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -1244,7 +1244,7 @@ fn inline_markdown(text: &str) -> String {
 /// One field of a directive as HTML: a title, a caption, a cell, the sentence of a card. Every author text that is not a whole
 /// markdown body goes through here, so `Pin<P>` is shown as typed instead of opening a tag, code in backticks is code, and a
 /// line that starts like a block (`>99% uptime`, `1. parse`) is still only words. Line breaks in it are only wrapping.
-fn inline_label(text: &str) -> String {
+pub(crate) fn inline_label(text: &str) -> String {
     let text = &text.split_whitespace().collect::<Vec<_>>().join(" ");
     let html = inline_markdown(text);
     let is_block = ["<blockquote", "<ol", "<ul", "<h", "<pre"]
