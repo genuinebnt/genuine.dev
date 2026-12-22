@@ -1,0 +1,4 @@
+## Agent plan checklist: each item listed once, counts corrected
+- `docs/AGENT-PLAN.md`: 12 checklist lines that restated an item kept in another section are removed or reduced to a "Listed once, in §N" pointer (wire types, fallback model per role, routing table, `AGENT-CRATES.md`, sandboxed widgets, prepare-a-pull-request, agent-opened pull request, registry validators, T3 prepared actions, MCP schema approvals, per-step telemetry, directive registry). Their unique wording moved into the item that stays.
+- Master list (§29): two duplicate P6 lines removed, "Prepare directive pull request" ticked because §58.5 already ticks it, references to §34.0.1 and §60 added.
+- Status line recounted from the file: 527 items in the sections (194 ticked, 333 open); the 108 master lines are rollups and not counted again. The old line said 637 with 135 ticked.
