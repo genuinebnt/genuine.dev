@@ -185,11 +185,11 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "instant" });
   }, []);
 
-  // Another conversation opens at its end.
+  // Another conversation opens at its end; an empty chat is a page read from its top.
   useLayoutEffect(() => {
     stick.current = true;
     setAway(false);
-    scrollToEnd();
+    if (firstTurn) scrollToEnd();
   }, [firstTurn, scrollToEnd]);
 
   // Follow the text while it grows, and when a code block or diagram finishes drawing under it, unless the owner scrolled up to read.
@@ -204,7 +204,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   }, [scrollToEnd, empty]);
 
   useEffect(() => {
-    if (stick.current) scrollToEnd();
+    if (stick.current && turns.length > 0) scrollToEnd();
   }, [turns, scrollToEnd]);
 
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;

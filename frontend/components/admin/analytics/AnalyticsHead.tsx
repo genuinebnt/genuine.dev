@@ -8,11 +8,11 @@ export const VIEW_HREF: Record<AnalyticsView, string> = {
   server: "/admin/analytics/server",
 };
 
-/** The board's head: crumb, title, the Readers / Server switch and the view's tiles. */
+/** The board's head: crumb, title, the Readers / Server switch and the view's tiles. A phone has the switch in the header's tabs, and the tiles' figures in the view. */
 export default function AnalyticsHead({ view, tiles }: { view: AnalyticsView; tiles?: ReactNode }) {
   const fnc = { "--c": "var(--fnc)" } as CSSProperties;
   return (
-    <div className="k-ly-head">
+    <div className="k-ly-head ax-head">
       <div className="k-ly-ttl">
         <div className="k-ly-crumb" style={fnc}>
           <span>Analytics</span>
@@ -29,7 +29,7 @@ export default function AnalyticsHead({ view, tiles }: { view: AnalyticsView; ti
           </h1>
         )}
       </div>
-      <nav className="k-seg" aria-label="View" style={{ marginLeft: 16 }}>
+      <nav className="k-seg" aria-label="View">
         {(["readers", "server"] as const).map((v) => (
           <Link
             key={v}

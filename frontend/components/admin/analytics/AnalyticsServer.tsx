@@ -10,6 +10,7 @@ import {
   peak,
   shortDuration,
   shortSpan,
+  stepAgo,
   type Server,
   type ServerRange,
 } from "../../../lib/admin/analytics";
@@ -21,6 +22,8 @@ import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
 import EmptyState from "../../ui/EmptyState";
 import { formatDateTime } from "../../../lib/dates";
+import { usePhone } from "../../../lib/phone";
+import { useStepPick } from "./liveHooks";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -51,6 +54,8 @@ function useServer(range: ServerRange) {
   return { data, failed };
 }
 
+const percent = (value: number) => `${Math.round(value)}%`;
+const milliseconds = (value: number) => `${Math.round(value)} ms`;
 const pct = (used: number, total: number) => (total > 0 ? Math.round((used / total) * 100) : 0);
 const AXIS: Record<ServerRange, [string, string, string]> = {
   "1h": ["-60 min", "-30 min", "now"],
@@ -62,6 +67,7 @@ const AXIS: Record<ServerRange, [string, string, string]> = {
 export default function AnalyticsServer() {
   const [range, setRange] = useState<ServerRange>("1h");
   const { data, failed } = useServer(range);
+  const phone = usePhone();
   const now = data?.now;
 
   const tiles = now && (
@@ -104,7 +110,7 @@ export default function AnalyticsServer() {
       {data && (
         <div className="k-ly-lay">
           <aside className="k-ly-lp" data-panel="left">
-            <section className="k-pn">
+            <section className="k-pn ax-range">
               <h5 className="k-pnh">
                 <span>Range</span>
               </h5>
@@ -117,7 +123,7 @@ export default function AnalyticsServer() {
               </div>
               <p>Sampled every minute, kept for a day.</p>
             </section>
-            <Health data={data} />
+            {!phone && <Health data={data} />}
           </aside>
 
           <div className="k-ly-cp" data-panel-main>
@@ -137,9 +143,10 @@ export default function AnalyticsServer() {
                   label="CPU and load"
                   max={100}
                   series={[
-                    { values: data.series.cpu_pct, color: "var(--grn)" },
-                    { values: data.series.load.map((l) => (l === null ? null : l * 10)), color: "var(--warn)" },
+                    { name: "cpu", values: data.series.cpu_pct, color: "var(--grn)", text: percent },
+                    { name: "load", values: data.series.load.map((l) => (l === null ? null : l * 10)), color: "var(--warn)", text: (v) => (v / 10).toFixed(2) },
                   ]}
+                  when={(step) => stepAgo(range, step, data.series.cpu_pct.length)}
                 />
                 <Axis range={range} />
               </section>
@@ -157,13 +164,15 @@ export default function AnalyticsServer() {
                   label="Memory and swap"
                   max={100}
                   series={[
-                    { values: data.series.mem_pct, color: "var(--vio)", fill: true },
-                    { values: data.series.swap_pct, color: "var(--bad)" },
+                    { name: "used", values: data.series.mem_pct, color: "var(--vio)", fill: true, text: percent },
+                    { name: "swap", values: data.series.swap_pct, color: "var(--bad)", text: percent },
                   ]}
+                  when={(step) => stepAgo(range, step, data.series.mem_pct.length)}
                 />
                 <Axis range={range} />
               </section>
             </div>
+            {phone && <Health data={data} />}
             <ApiProcess data={data} />
             <div className="ax-grid">
               <RequestBars data={data} range={range} />
@@ -373,7 +382,7 @@ export function ServerKpis({ data }: { data: Server }) {
         value={now?.load ? now.load[0].toFixed(2) : "–"}
         spark={numbers(series.load)}
         color="var(--warn)"
-        note="1 minute"
+        note={now?.load ? `5 min ${now.load[1].toFixed(2)}, 15 min ${now.load[2].toFixed(2)}` : "1 minute"}
       />
       <Kpi
         label="Requests"
@@ -385,10 +394,6 @@ export function ServerKpis({ data }: { data: Server }) {
     </div>
   );
 }
-
-const PROCESS_COLUMNS = {
-  "--cols": "minmax(120px,1.4fr) minmax(90px,1fr) minmax(100px,1fr) 80px 90px minmax(80px,1fr)",
-} as CSSProperties;
 
 /** The API's own process: what the app can report about itself from inside its container. */
 function ApiProcess({ data }: { data: Server }) {
@@ -402,7 +407,7 @@ function ApiProcess({ data }: { data: Server }) {
         <span className="ax-note">/proc/self</span>
       </h5>
       <div className="ax-tbl" role="table" aria-label="The API process">
-        <div className="ax-tr th" role="row" style={PROCESS_COLUMNS}>
+        <div className="ax-tr th proc" role="row">
           <span>Process</span>
           <span>CPU · one core</span>
           <span>Memory</span>
@@ -410,19 +415,19 @@ function ApiProcess({ data }: { data: Server }) {
           <span>Open files</span>
           <span>Up</span>
         </div>
-        <div className="ax-tr" role="row" style={PROCESS_COLUMNS}>
+        <div className="ax-tr proc" role="row">
           <b>genuine-dev</b>
-          <span className="ax-bar">
+          <span className="ax-bar" data-cap="CPU, of one core">
             <i style={{ width: `${Math.min(100, process.cpu_pct)}%`, background: "var(--grn)" }} />
             <small>{process.cpu_pct.toFixed(1)}%</small>
           </span>
-          <span className="ax-bar">
+          <span className="ax-bar" data-cap="Memory">
             <i style={{ width: `${pct(process.mem_bytes, memTotal)}%`, background: "var(--vio)" }} />
             <small>{formatBytes(process.mem_bytes)}</small>
           </span>
-          <span className="ax-mono">{process.threads ?? "–"}</span>
-          <span className="ax-mono">{process.open_files ?? "–"}</span>
-          <span className="ax-mono ax-dim">
+          <span className="ax-mono" data-cap="Threads">{process.threads ?? "–"}</span>
+          <span className="ax-mono" data-cap="Open files">{process.open_files ?? "–"}</span>
+          <span className="ax-mono ax-dim" data-cap="Up">
             {data.host ? shortDuration(new Date(data.host.started_at), new Date()) : "–"}
           </span>
         </div>
@@ -434,19 +439,25 @@ function ApiProcess({ data }: { data: Server }) {
 function RequestBars({ data, range }: { data: Server; range: ServerRange }) {
   const steps = data.requests.steps;
   const top = peak(steps.map((s) => s.requests));
+  // A mouse reads a bar in its tooltip; a finger in the panel's header.
+  const { picked, handlers } = useStepPick(steps.length, { mouse: false });
+  const figures = (s: (typeof steps)[number]) => `${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`;
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
         <span>Requests per {range === "1h" ? "minute" : `${range === "6h" ? 6 : 24} minutes`}</span>
-        <span className="ax-note">{data.requests.last_day.toLocaleString()} in 24h</span>
+        <span className="ax-note" aria-live={picked === null ? "off" : "polite"}>
+          {picked !== null && steps[picked] ? `${stepAgo(range, picked, steps.length)} · ${figures(steps[picked])}` : `${data.requests.last_day.toLocaleString()} in 24h`}
+        </span>
       </h5>
-      <div className="ax-bars" aria-label="Requests per step">
+      <div className="ax-bars" aria-label="Requests per step" {...handlers}>
         {steps.map((s, i) => (
           <i
             key={i}
             className={s.errors > 0 ? "err" : ""}
             style={{ height: `${(s.requests / top) * 100}%` }}
-            data-tip={`${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`}
+            data-picked={picked === i ? "" : undefined}
+            data-tip={figures(s)}
           />
         ))}
       </div>
@@ -495,7 +506,6 @@ function Database({ data }: { data: Server }) {
   );
 }
 
-const ROUTE_COLUMNS = { "--cols": "minmax(0,1.6fr) minmax(0,1fr) 70px 70px" } as CSSProperties;
 
 function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
   const steps = data.requests.steps;
@@ -528,10 +538,11 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
         max={max}
         budget={BUDGET_MS}
         series={[
-          { values: p99, color: "var(--bad)" },
-          { values: p95, color: "var(--warn)" },
-          { values: p50, color: "var(--grn)", fill: true },
+          { name: "p99", values: p99, color: "var(--bad)", text: milliseconds },
+          { name: "p95", values: p95, color: "var(--warn)", text: milliseconds },
+          { name: "p50", values: p50, color: "var(--grn)", fill: true, text: milliseconds },
         ]}
+        when={(step) => stepAgo(range, step, steps.length)}
       />
       <div className="ax-ax">
         <span>{AXIS[range][0]}</span>
@@ -540,7 +551,7 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
       </div>
       {data.routes.length > 0 && (
         <div className="ax-tbl" role="table" aria-label="Slowest routes" style={{ marginTop: 6 }}>
-          <div className="ax-tr th" role="row" style={ROUTE_COLUMNS}>
+          <div className="ax-tr th route" role="row">
             <span>Slowest routes</span>
             <span>p95</span>
             <span>p99</span>
@@ -549,16 +560,16 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
           {data.routes.map((r) => {
             const color = r.p95_ms > BUDGET_MS ? "var(--bad)" : r.p95_ms > 60 ? "var(--warn)" : "var(--grn)";
             return (
-              <div key={`${r.method} ${r.path}`} className="ax-tr" role="row" style={ROUTE_COLUMNS}>
+              <div key={`${r.method} ${r.path}`} className="ax-tr route" role="row">
                 <b className="ax-mono" style={{ fontWeight: 600 }}>
                   {r.method} {r.path}
                 </b>
                 <span className="ax-bar">
                   <i style={{ width: `${Math.min(100, r.p95_ms / 2)}%`, background: color }} />
-                  <small>{Math.round(r.p95_ms)} ms</small>
+                  <small data-cap="p95">{Math.round(r.p95_ms)} ms</small>
                 </span>
-                <span className="ax-mono">{Math.round(r.p99_ms)} ms</span>
-                <span className="ax-mono ax-dim">{compactNumber(r.calls)}</span>
+                <span className="ax-mono" data-cap="p99">{Math.round(r.p99_ms)} ms</span>
+                <span className="ax-mono ax-dim" data-cap="calls">{compactNumber(r.calls)}</span>
               </div>
             );
           })}

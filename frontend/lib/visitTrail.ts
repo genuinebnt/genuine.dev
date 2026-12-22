@@ -32,9 +32,15 @@ export function noteTransition(url: string, kind: "push" | "replace" | "traverse
   traversingTo = kind === "traverse" ? url : null;
 }
 
-/** Records the page now showing, and returns whether Back or Forward brought it. `ScrollMemory` calls it on every route change. */
+/** Whether `url` is another page than the one showing, not another heading of it. */
+export const leavesPage = (url: string): boolean => current.pages[current.at] !== new URL(url, "http://site").pathname;
+
+/** Whether the reader had this page before it loaded: a reload, or Back from another site. */
+const loadedAgain = (): boolean => performance.getEntriesByType("navigation").some((entry) => ["reload", "back_forward"].includes((entry as PerformanceNavigationTiming).type));
+
+/** Records the page now showing, and returns whether the reader is back on it: by Back or Forward, or by a reload. `ScrollMemory` calls it on every route change. */
 export function recordVisit(url: string): boolean {
-  const traversed = traversingTo !== null && samePage(traversingTo, url);
+  const traversed = current === EMPTY_TRAIL ? loadedAgain() : traversingTo !== null && samePage(traversingTo, url);
   traversingTo = null;
   current = visited(current, new URL(url, "http://site").pathname, traversed);
   return traversed;

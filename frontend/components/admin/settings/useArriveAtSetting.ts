@@ -15,7 +15,14 @@ export function useArriveAtSetting() {
     if (!id.startsWith("set-")) return;
     const arrive = () => {
       const row = document.getElementById(id);
-      row?.scrollIntoView();
+      const group = row?.closest("details");
+      if (group && !group.open) {
+        // While the group unfolds the page is still too short to scroll that far.
+        group.open = true;
+        void Promise.allSettled(group.getAnimations({ subtree: true }).map((unfolding) => unfolding.finished)).then(() => row?.scrollIntoView());
+      } else {
+        row?.scrollIntoView();
+      }
       return row !== null;
     };
     if (arrive()) return;

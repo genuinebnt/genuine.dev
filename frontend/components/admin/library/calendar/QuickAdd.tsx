@@ -38,13 +38,15 @@ export default function QuickAdd({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const boxLeave = useLeaveRef(box);
-  const leave = useLayer(usePhone(), onClose);
+  const phone = usePhone();
+  const leave = useLayer(phone, onClose);
   const [draft, setDraft] = useState("");
   const [idea, setIdea] = useState("");
   const items = useMemo(() => drafts.map((row) => ({ value: row.title, detail: `${row.reading_min} min`, keywords: [row.slug] })), [drafts]);
 
   useEffect(() => {
-    box.current?.querySelector<HTMLInputElement>("input")?.focus();
+    // On a phone a focused field brings the keyboard up over half of the choices, so the box takes the focus and the owner picks one.
+    (phone ? box.current : box.current?.querySelector<HTMLInputElement>("input"))?.focus();
     const close = (event: Event) => {
       const inside = event.target instanceof Node && (box.current?.contains(event.target) || (event.target instanceof Element && event.target.closest(".k-menu")));
       if (!inside) onClose();
@@ -56,7 +58,7 @@ export default function QuickAdd({
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", escape);
     };
-  }, [onClose]);
+  }, [onClose, phone]);
 
   /** The suggestion that was taken, else the one draft the typed words point at. */
   function schedule(typed: string) {
@@ -78,7 +80,7 @@ export default function QuickAdd({
   const top = at.bottom + 6 + HEIGHT <= height ? at.bottom + 6 : Math.max(8, at.top - HEIGHT - 6);
 
   return (
-    <div ref={boxLeave} className="c-qa" role="dialog" aria-label={`Add to ${date}`} style={{ left, top, width: WIDTH }}>
+    <div ref={boxLeave} className="c-qa" role="dialog" tabIndex={-1} aria-label={`Add to ${date}`} style={{ left, top, width: WIDTH }}>
       <span className="k-lab">{date}</span>
       <label className="k-srch" style={{ minWidth: 0 }}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
