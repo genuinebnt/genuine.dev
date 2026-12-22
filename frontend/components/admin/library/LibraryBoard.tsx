@@ -74,6 +74,8 @@ import { DateTimeField } from "@/components/ui/DateTimeField";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
+import { usePageContext } from "../../../hooks/usePageContext";
+import { holdsImportedWords } from "../../../lib/imported";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const PAGE_SIZE = 10;
@@ -168,6 +170,18 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
   const suggestions = useMemo(() => rows.map((row) => ({ value: row.title, detail: row.kind, keywords: [row.slug] })), [rows]);
   const visible = useMemo(() => sortRows(filterRows(inThis, status, query, since), sort), [inThis, status, query, since, sort]);
+  const filters = [status !== "all" && `status ${status}`, query.trim() && `matching “${query.trim()}”`, since && `edited since ${since}`].filter(Boolean).join(", ");
+  usePageContext(
+    filters && items
+      ? {
+          id: "library-filter",
+          label: `${visible.length} shown · ${filters}`,
+          tip: "The filter on this list, and the first of what it shows",
+          text: `The Library list is filtered to ${filters} and shows ${visible.length}: ${visible.slice(0, 20).map((row) => `“${row.title}” (slug: ${row.slug}, ${row.status})`).join("; ")}${visible.length > 20 ? "; and more" : ""}.`,
+          outside: visible.slice(0, 20).some(holdsImportedWords),
+        }
+      : null,
+  );
   const tagsInUse = useMemo(() => tagCounts(items ?? []).map(({ tag }) => tag), [items]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
   const bookTitles = useMemo(

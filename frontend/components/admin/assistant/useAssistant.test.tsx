@@ -130,6 +130,36 @@ describe("the assistant's conversations", () => {
     await reload();
     expect(getThread).not.toHaveBeenCalled();
   });
+
+  it("sends the message that was queued before a reload once the run it waited for has ended", async () => {
+    startRun.mockImplementation((request: { onThread: (id: string) => void }) => {
+      request.onThread("kept");
+      return new Promise(() => undefined);
+    });
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.send("a long question"));
+    await act(async () => chat.queue({ text: "and then this" }));
+    expect(startRun).toHaveBeenCalledTimes(1);
+
+    await reload();
+
+    expect(startRun).toHaveBeenCalledTimes(2);
+    expect(startRun.mock.calls[1][0]).toMatchObject({ prompt: "and then this", thread: "kept" });
+    expect(chat.queued).toBeNull();
+    expect(window.sessionStorage.getItem("genuine:assistant.queued")).toBeNull();
+  });
+
+  it("asks again in the place of a turn, and shows only the way that leads there", async () => {
+    const turn = (run: string, prompt: string) => ({ run_id: run, prompt, answer: "an answer", status: "finished", created_at: "2026-12-22T10:00:00Z" });
+    getThread.mockImplementation((id: string) => Promise.resolve({ ...stored(id), turns_list: [turn("r1", "one"), turn("r2", "two"), turn("r3", "three")] }));
+    startRun.mockImplementation(() => new Promise(() => undefined));
+    await act(async () => void chat.openThread("kept"));
+
+    await act(async () => void chat.send("two, reworded", { place: { insteadOf: "r2" } }));
+
+    expect(chat.turns.flatMap((item) => (item.role === "me" ? [item.text] : []))).toEqual(["one", "two, reworded"]);
+    expect(startRun.mock.calls[0][0]).toMatchObject({ place: { insteadOf: "r2" } });
+  });
 });
 
 describe("answering a change", () => {
@@ -160,7 +190,7 @@ describe("answering a change", () => {
       return true;
     });
     await act(async () => void chat.decide(view().id, "c1", true));
-    expect(answerWaiting).toHaveBeenCalledWith({ run: "r1", call: "c1" }, true);
+    expect(answerWaiting).toHaveBeenCalledWith({ run: "r1", call: "c1" }, true, undefined);
     expect(view().view.text).toBe("Done.");
   });
 

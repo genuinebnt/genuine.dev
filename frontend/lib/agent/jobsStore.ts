@@ -117,13 +117,13 @@ export const answeredHere = (run: string, call: string) => answered.has(nameOf({
 
 /**
  * The owner's answer to a change that waits, from whichever place shows it. It leaves every list at once, and comes back only
- * when the answer did not arrive. Rejects with the server's reason when the change was not made.
+ * when the answer did not arrive. `words` are the owner's, when they reworded the change. Rejects with the server's reason when the change was not made.
  */
-export async function answerWaiting(item: Asked, approve: boolean): Promise<void> {
+export async function answerWaiting(item: Asked, approve: boolean, words?: string): Promise<void> {
   answered.add(nameOf(item));
   show(snapshot);
   try {
-    await sendAnswer(item, approve);
+    await sendAnswer(item, approve, words);
   } catch (error) {
     if (!wasAnswered(error)) answered.delete(nameOf(item));
     throw error;

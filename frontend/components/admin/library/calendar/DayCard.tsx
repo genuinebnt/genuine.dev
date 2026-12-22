@@ -1,5 +1,6 @@
 "use client";
 
+import { holdsImportedWords } from "../../../../lib/imported";
 import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
@@ -12,6 +13,7 @@ import { topicOf } from "../../../../lib/library";
 import { topicColor } from "../../../../lib/topic";
 import type { MonthPlan } from "../../../../lib/calendarPlan";
 import { KIND_COLOR, KIND_LABEL, LONG_DATE, SHORT_DATE, ZONE_NAME } from "./constants";
+import AskAssistant from "../../assistant/AskAssistant";
 import BulkMoves from "./BulkMoves";
 import PlanCard from "./PlanCard";
 import type { Move } from "../../../../lib/calendarMoves";
@@ -263,6 +265,17 @@ export default function DayCard({
           Add idea
         </button>
       </form>
+
+      <AskAssistant
+        className="k-btn xs c-ask"
+        thing={{
+          id: `day:${dayKeyValue}`,
+          label: date,
+          text: `The owner asks about ${dayKeyValue} on the publishing calendar. ${events.length ? `On that day: ${events.map((event) => `“${event.title}” (${event.kind}${event.slug ? `, slug: ${event.slug}` : ""})`).join("; ")}.` : "Nothing is planned on it."} Drafts in flight: ${drafts.length ? drafts.map((draft) => `“${draft.title}” (slug: ${draft.slug})`).join("; ") : "none"}.`,
+          outside: drafts.some(holdsImportedWords),
+        }}
+        draft={events.length ? `Is everything ready for ${date}?` : `Which of my drafts fits ${date} best, and what does it still need?`}
+      />
 
       {routines.length > 0 && (
         <span className="c-note">

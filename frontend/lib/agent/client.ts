@@ -2,6 +2,7 @@ import type { AgentResult } from "../actions/registry";
 import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
+import type { Place } from "./queued";
 import { takeFrames } from "./stream";
 import type { Finding, Frame } from "./wire";
 
@@ -47,6 +48,8 @@ const endsRun = (frame: Frame) => frame.t === "finished" || frame.t === "failed"
 /** Waits before reconnect `attempt` (0, 1, 2): half a second, then one, then two. */
 const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
 
+const placed = (place?: Place) => (!place ? {} : "after" in place ? { after: place.after } : { instead_of: place.insteadOf });
+
 /**
  * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
  * start carries a request key, so one network error is retried: the server hands the retry the run the first send began
@@ -56,7 +59,7 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * still there while it has nothing to say.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; /** Ids of the files that go with it. */ files?: string[] },
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; place?: Place; /** Ids of the files that go with it. */ files?: string[] },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
   onQuiet?: () => void,
@@ -66,7 +69,7 @@ export async function startRun(
     ownerFetch("/api/admin/agent/runs", {
       method: "POST",
       headers: { ...headers, "idempotency-key": requestKey },
-      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined }),
+      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined, ...placed(request.place) }),
       signal,
       cache: "no-store",
     });
@@ -178,8 +181,8 @@ export const resumeRun = (run: string) => post(run, "resume", {});
 /** The owner typed another message while the run is working; the run adds it at its next step boundary. */
 export const sayToRun = (run: string, text: string) => post(run, "say", { text });
 
-/** The owner allowed or refused a call. */
-export const decideCall = (run: string, call: string, approve: boolean) => answer(run, "decision", { call, approve });
+/** The owner allowed or refused a call; `words` are theirs, when they edited the change before allowing it. */
+export const decideCall = (run: string, call: string, approve: boolean, words?: string) => answer(run, "decision", { call, approve, ...(words === undefined ? {} : { words }) });
 
 /** This browser's own check found a proposed change that cannot work: the assistant is told what to correct, instead of the owner refusing it. */
 export const turnBack = (run: string, call: string, findings: Finding[]) => answer(run, "decision", { call, approve: false, findings });

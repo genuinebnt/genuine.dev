@@ -1006,7 +1006,7 @@ export function useEditorSession(initial: EditDoc) {
   const sendChat = useCallback(
     (message: string, shown: string = message) => {
       restoreContext(DRAFT_CHIP);
-      return sendAssistant(message, pageContext(), shown, { open: contextOpen() });
+      return sendAssistant(message, { context: pageContext(), shown, open: contextOpen() });
     },
     [sendAssistant],
   );

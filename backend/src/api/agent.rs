@@ -28,10 +28,11 @@ use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::chat_mode::ChatMode;
-use crate::infra::agent::context::{self, Carried};
+use crate::infra::agent::context;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
+use crate::infra::agent::given::{self, Given, GivenKind, LeftOut};
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::interview_pack;
 use crate::infra::agent::jobs;
@@ -41,11 +42,11 @@ use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::thread_clear;
-use crate::infra::agent::threads::{self, Ending, Patch};
+use crate::infra::agent::threads::{self, Ending, Patch, Place};
 use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::{
-    memory, memory_cleanup, memory_export, memory_judge, memory_scope, style_sheet, voice,
+    memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
@@ -87,6 +88,8 @@ const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
 const JOURNAL: &str = "/admin/agent/journal";
 const PREFERENCE_CHANGES: &str = "/admin/agent/journal/preferences";
+/// The runs that changed something, newest first.
+const JOURNAL_RUNS: &str = "/admin/agent/journal/runs";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
@@ -142,6 +145,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(PREFERENCE_CHANGES, get(preference_changes))
+        .route(JOURNAL_RUNS, get(list_changed_runs))
         .route(EDITED, get(edited))
         .route(FLAG, axum::routing::put(flag_answer).delete(unflag_answer))
         .route(JOURNAL_UNDO, post(undo_change))
@@ -198,6 +202,25 @@ pub struct StartReq {
     /// The files that go with this message, by the id `POST /admin/agent/files` gave each.
     #[serde(default)]
     files: Vec<Uuid>,
+    /// Go on from this turn of `thread` instead of its last one ("Branch from here").
+    #[serde(default)]
+    after: Option<Uuid>,
+    /// Ask again in the place of this turn of `thread` ("Edit and resend", "Regenerate"). The turn and what followed it stay.
+    #[serde(default)]
+    instead_of: Option<Uuid>,
+}
+
+impl StartReq {
+    fn place(&self) -> Result<Place, ApiError> {
+        match (self.after, self.instead_of) {
+            (None, None) => Ok(Place::End),
+            (Some(run), None) => Ok(Place::After(run)),
+            (None, Some(run)) => Ok(Place::InsteadOf(run)),
+            (Some(_), Some(_)) => Err(ApiError::BadRequest(
+                "a message goes after a turn or in its place, not both".into(),
+            )),
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -277,7 +300,7 @@ async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError>
     if let Some(model) =
         MeteredModel::admitted(pool, Arc::new(settings), AiFeature::Agent, label).await
     {
-        context::compact(pool, &model, thread).await?;
+        context::compact(pool, &model, thread, run).await?;
     }
     Ok(())
 }
@@ -362,7 +385,7 @@ async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiE
 async fn interview_note(
     pool: &PgPool,
     domains: &AgentDomains,
-    thread: Uuid,
+    before: Option<Uuid>,
     prompt: &str,
 ) -> Result<String, ApiError> {
     let skill = domains
@@ -370,9 +393,40 @@ async fn interview_note(
         .into_iter()
         .find(|skill| skill.name == interview_pack::SKILL)
         .ok_or(ApiError::Internal)?;
-    let mut said = threads::said(pool, thread).await?;
+    let mut said = threads::said(pool, before).await?;
     said.push(prompt.to_owned());
     Ok(interview_pack::mode_note(&skill.body, &said))
+}
+
+/// What the model is given for a turn, in the order the owner reads it.
+fn given_for(
+    sheet: &str,
+    recalled: &[memory::Memory],
+    earlier: Vec<Given>,
+    background: Option<&str>,
+) -> Vec<Given> {
+    let sheet_chars = sheet.trim().chars().count();
+    let memory_chars = recalled.iter().map(|one| one.body.chars().count()).sum();
+    let page = background.unwrap_or_default().trim();
+    [
+        Given::of(GivenKind::StyleSheet, 1, sheet_chars, []),
+        Given::of(
+            GivenKind::Memories,
+            recalled.len(),
+            memory_chars,
+            recalled.iter().map(|one| one.body.clone()),
+        ),
+    ]
+    .into_iter()
+    .flatten()
+    .chain(earlier)
+    .chain(Given::of(
+        GivenKind::Page,
+        1,
+        page.chars().count(),
+        page.lines().next().map(str::to_owned),
+    ))
+    .collect()
 }
 
 /// Starts the run `run` for `owner`.
@@ -418,20 +472,26 @@ async fn begin(
     let attached = files::chosen(&pool, &req.files).await?;
 
     let mut scopes = memory_scope::scopes_of(&pool, &req.open).await?;
-    let (thread, opened, earlier) = match req.thread {
+    let place = req.place()?;
+    let (thread, opened, before, ended_at) = match req.thread {
         Some(thread) => {
             if !threads::exists(&pool, thread).await? {
                 return Err(ApiError::NotFound);
             }
-            (thread, None, context::assemble(&pool, thread).await?)
+            let ended_at = threads::turn_before(&pool, thread, Place::End)
+                .await?
+                .flatten();
+            let before = threads::turn_before(&pool, thread, place)
+                .await?
+                .ok_or(ApiError::NotFound)?;
+            (thread, None, before, ended_at)
         }
+        None if place != Place::End => return Err(ApiError::NotFound),
         None => {
             let thread = threads::create(&pool, &threads::title_from(prompt)).await?;
-            (thread, Some(thread), Carried::default())
+            (thread, Some(thread), None, None)
         }
     };
-    let asked = super::ai::leading_chars(prompt, 1_000);
-    let by_meaning = memory::embed_question(&pool, asked).await;
     match scopes.first() {
         Some(open) => threads::set_about(&pool, thread, open).await?,
         // Asked from the Assistant page: it goes on being about what it was started over.
@@ -441,12 +501,35 @@ async fn begin(
             }
         }
     }
-    let recalled = memory::recall_by_meaning(&pool, asked, &scopes, by_meaning.as_ref()).await?;
+    let left_out = LeftOut::from_names(&threads::left_out(&pool, thread).await?);
+    let mut earlier = context::assemble(&pool, thread, before, &left_out).await?;
+    let background = req.context.as_deref().map(super::ai::fit_context);
+    let recalled = if left_out.has(GivenKind::Memories) {
+        Vec::new()
+    } else {
+        let asked = super::ai::leading_chars(prompt, 1_000);
+        let by_meaning = memory::embed_question(&pool, asked).await;
+        memory::recall_by_meaning(&pool, asked, &scopes, by_meaning.as_ref()).await?
+    };
     memory::record_recall(&pool, run.0, &recalled).await?;
-    let notes =
-        style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
+    let sheet = if left_out.has(GivenKind::StyleSheet) {
+        String::new()
+    } else {
+        style_sheet::get(&pool).await?
+    };
+    // The files of a turn the owner left, or took out with the rest of the conversation, are not shown again.
+    let follows = before.filter(|_| !left_out.has(GivenKind::Earlier));
+    let shown = files::shown_with(&pool, follows, &attached).await?;
+    let mut given = given_for(
+        &sheet,
+        &recalled,
+        std::mem::take(&mut earlier.given),
+        background.as_deref(),
+    );
+    given.extend(files::as_given(&pool, &shown).await?);
+    let notes = style_sheet::with_notes(&sheet, memory::as_notes(&recalled));
     let mode_note = match req.mode {
-        ChatMode::Interview => Some(interview_note(&pool, domains, thread, prompt).await?),
+        ChatMode::Interview => Some(interview_note(&pool, domains, before, prompt).await?),
         mode => mode.note().map(str::to_owned),
     };
     let notes = match (notes, mode_note) {
@@ -464,25 +547,23 @@ async fn begin(
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
     run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
-    threads::begin_turn(&pool, thread, run.0, prompt).await?;
+    threads::begin_turn_after(&pool, thread, run.0, before, prompt, &given).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
-    let open_work = req.context.as_deref().map(super::ai::fit_context);
     let opening = assistant.opening(Opening {
         asker: Some(Provenance::Owner),
         notes: notes.as_deref(),
-        open_work: open_work.as_deref().map(|text| Background {
+        open_work: background.as_deref().map(|text| Background {
             text,
             outside_text: req.context_outside,
         }),
         earlier,
         prompt,
     });
-    let shown = files::parts_for(&pool, thread, &attached).await?;
     let launched = hub.launch(
         assistant.class,
         assistant.runtime.clone(),
         run,
-        files::beside_the_question(opening, shown),
+        files::beside_the_question(opening, files::parts_for(&pool, shown).await?),
         assistant.config.clone(),
         |fault| {
             tracing::error!(error = %fault, "an assistant run could not be driven");
@@ -492,7 +573,7 @@ async fn begin(
         Ok(watch) => watch,
         Err(refused) => {
             run_index::finish(&pool, run.0, "interrupted", None).await?;
-            threads::withdraw_turn(&pool, run.0, opened).await?;
+            threads::withdraw_turn(&pool, run.0, opened, ended_at).await?;
             return Err(match refused {
                 LaunchError::Refused { reason, .. } => assistant_busy(
                     reason,
@@ -874,7 +955,12 @@ pub async fn clear_thread(
 pub struct ThreadView {
     #[serde(flatten)]
     thread: threads::ThreadRow,
+    /// The turns of the way the conversation now goes; `versions` on each says where another way exists.
     turns_list: Vec<threads::TurnRow>,
+    /// What the owner took out of its context, by name.
+    left_out: Vec<String>,
+    /// The most characters of context one message can carry; what the context meter is measured against.
+    context_limit_chars: usize,
 }
 
 /// One conversation with all its turns.
@@ -884,7 +970,12 @@ pub async fn show_thread(
     Path(id): Path<Uuid>,
 ) -> Result<Json<ThreadView>, ApiError> {
     let (thread, turns_list) = threads::get(&pool, id).await?.ok_or(ApiError::NotFound)?;
-    Ok(Json(ThreadView { thread, turns_list }))
+    Ok(Json(ThreadView {
+        thread,
+        turns_list,
+        left_out: threads::left_out(&pool, id).await?,
+        context_limit_chars: given::LIMIT_CHARS + super::ai::MAX_CONTEXT_LEN,
+    }))
 }
 
 #[derive(Deserialize)]
@@ -893,9 +984,14 @@ pub struct PatchReq {
     pinned: Option<bool>,
     archived: Option<bool>,
     deleted: Option<bool>,
+    /// Show the way that goes through this turn, where the conversation went more than one.
+    show: Option<Uuid>,
+    /// What to leave out of its context from now on: `style_sheet`, `memories`, `earlier`, `found`. The whole list.
+    left_out: Option<Vec<String>>,
 }
 
-/// Renames, pins, archives or deletes a conversation; `deleted: false` brings a deleted one back.
+/// Renames, pins, archives or deletes a conversation, shows another way it went, or changes what the model is given;
+/// `deleted: false` brings a deleted one back.
 pub async fn update_thread(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -905,11 +1001,27 @@ pub async fn update_thread(
     if req.title.as_deref().is_some_and(|t| t.trim().is_empty()) {
         return Err(ApiError::BadRequest("a title must not be empty".into()));
     }
+    if let Some(unknown) = req
+        .left_out
+        .iter()
+        .flatten()
+        .find(|name| GivenKind::removable(name).is_none())
+    {
+        return Err(ApiError::BadRequest(format!(
+            "`{unknown}` cannot be left out"
+        )));
+    }
+    if let Some(run) = req.show
+        && !threads::show(&pool, id, run).await?
+    {
+        return Err(ApiError::NotFound);
+    }
     let patch = Patch {
         title: req.title,
         pinned: req.pinned,
         archived: req.archived,
         deleted: req.deleted,
+        left_out: req.left_out,
     };
     if threads::update(&pool, id, patch).await? {
         Ok(StatusCode::NO_CONTENT)
@@ -1216,6 +1328,27 @@ pub async fn preference_changes(
             .await
             .map_err(crate::error::AppError::from)?,
     }))
+}
+
+/// Where the page before this one ended: both halves of its last line, or neither for the first page.
+#[derive(Deserialize)]
+pub struct ChangedRunsQuery {
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    before: Option<time::OffsetDateTime>,
+    run: Option<Uuid>,
+}
+
+/// The runs that changed something, the latest change first, a page at a time (docs/AGENT-PLAN.md §56).
+pub async fn list_changed_runs(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<ChangedRunsQuery>,
+) -> Result<Json<Vec<journal::ChangedRun>>, ApiError> {
+    Ok(Json(
+        journal::changed_runs(&pool, query.before.zip(query.run))
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
 }
 
 /// How far back "edited by the assistant" looks.
@@ -1545,6 +1678,9 @@ pub struct DecisionReq {
     /// the model is told what to correct.
     #[serde(default)]
     findings: Vec<Finding>,
+    /// The owner's words in place of the assistant's, when they edited the change before allowing it.
+    #[serde(default)]
+    words: Option<String>,
 }
 
 const MAX_CLIENT_FINDINGS: usize = 4;
@@ -1570,11 +1706,29 @@ pub async fn decision(
             .collect();
         return delivered(hub.deliver(RunId(run), Inbound::TurnedBack { call, findings }));
     }
+    let edited = match req.words.filter(|_| req.approve) {
+        Some(words) => {
+            if words.chars().count() > MAX_PROMPT_CHARS {
+                return Err(ApiError::BadRequest(format!(
+                    "words: at most {MAX_PROMPT_CHARS} characters"
+                )));
+            }
+            let Some(asked) = hub.asked(RunId(run), &call) else {
+                return delivered(Err(DeliverError::NotWaiting));
+            };
+            Some(
+                reworded::reworded(&asked, &words)
+                    .map_err(|why| ApiError::BadRequest(format!("words: {why}")))?,
+            )
+        }
+        None => None,
+    };
     delivered(hub.deliver(
         RunId(run),
         Inbound::OwnerDecision {
             call,
             approve: req.approve,
+            edited,
         },
     ))
 }
@@ -2371,6 +2525,7 @@ mod tests {
             (Method::POST, THREAD_CLEAR),
             (Method::GET, JOURNAL),
             (Method::GET, PREFERENCE_CHANGES),
+            (Method::GET, JOURNAL_RUNS),
             (Method::GET, INBOX),
             (Method::GET, JOBS),
             (Method::GET, EDITED),

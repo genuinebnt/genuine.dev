@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { aboutWord, afterPatch, beforePatch, clearRows, groupThreads, holdsLine, stateWord, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { aboutWord, afterPatch, beforePatch, clearRows, groupThreads, holdsLine, repeatsOutsideWords, stateWord, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
 
 const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at, preview: "", hit: null });
 
@@ -91,5 +91,24 @@ describe("how a conversation stands", () => {
   it("calls a document a post, as the rest of the site does", () => {
     expect(aboutWord("document")).toBe("post");
     expect(aboutWord(null)).toBeNull();
+  });
+});
+
+describe("repeatsOutsideWords", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const serverSays = (turn: Partial<StoredTurn> | null) => vi.stubGlobal("fetch", async () => (turn ? new Response(JSON.stringify({ turns_list: [{ run_id: "r1", ...turn }] })) : new Response("", { status: 500 })));
+
+  it("clears an answer only when its turn has ended without outside words", async () => {
+    serverSays({ status: "finished", outside_text: false });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(false);
+    serverSays({ status: "finished", outside_text: true });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
+  });
+
+  it("does not clear one it cannot be sure of", async () => {
+    serverSays({ status: "running", outside_text: false });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
+    serverSays(null);
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
   });
 });

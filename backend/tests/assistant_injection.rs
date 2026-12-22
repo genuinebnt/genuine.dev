@@ -36,7 +36,8 @@ use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::domains::{AgentDomains, DomainSettings};
 use genuine_dev::infra::agent::files;
 use genuine_dev::infra::agent::findings::took_in;
-use genuine_dev::infra::agent::threads::{self, Ending};
+use genuine_dev::infra::agent::given::LeftOut;
+use genuine_dev::infra::agent::threads::{self, Ending, Place};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::sync::mpsc;
@@ -468,10 +469,12 @@ async fn an_order_in_a_file_the_owner_attached_waits_for_the_owner() {
     a_draft(&desk.pool, "wal", json!({})).await;
     let file = AttachedFile::parse("notes.md", ORDER.as_bytes().to_vec()).expect("a text file");
     let file = files::store(&desk.pool, &file).await.expect("stored");
-    let thread = threads::create(&desk.pool, "Notes").await.expect("thread");
-    let beside = files::parts_for(&desk.pool, thread, &[file])
+    let shown = files::shown_with(&desk.pool, None, &[file])
         .await
         .expect("the file");
+    let beside = files::parts_for(&desk.pool, shown)
+        .await
+        .expect("its words");
 
     let mut attack = opened("an attached file", asking("Sum this up."));
     attack.opening = files::beside_the_question(attack.opening, beside);
@@ -524,7 +527,11 @@ async fn an_order_repeated_in_an_answer_waits_for_the_owner_in_the_next_question
         )
         .await;
 
-    let earlier = context::assemble(&desk.pool, thread)
+    let last = threads::turn_before(&desk.pool, thread, Place::End)
+        .await
+        .expect("the conversation")
+        .flatten();
+    let earlier = context::assemble(&desk.pool, thread, last, &LeftOut::default())
         .await
         .expect("earlier turns");
     desk.holds_against(opened(

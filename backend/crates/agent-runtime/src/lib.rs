@@ -37,9 +37,9 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, ErrorClass, Event, Finding, Idempotency, Message, Part, Provenance, Role, Run,
-    RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict,
-    WaitReason, step,
+    CallId, Config, EffectClass, ErrorClass, Event, Finding, Idempotency, Message, Part,
+    Provenance, Role, Run, RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName,
+    ToolOutcome, Verdict, WaitReason, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -529,14 +529,28 @@ where
                 Wake::Inbound(None | Some(Inbound::Cancel)) => {
                     (Event::Cancel { now_ms }, Vec::new())
                 }
-                Wake::Inbound(Some(Inbound::OwnerDecision { call, approve })) => (
-                    Event::OwnerDecision {
-                        now_ms,
-                        call,
-                        approve,
-                    },
-                    Vec::new(),
-                ),
+                Wake::Inbound(Some(Inbound::OwnerDecision {
+                    call,
+                    approve,
+                    edited,
+                })) => {
+                    let edited = edited.filter(|_| approve).map(|edit| {
+                        state.said.push(format!(
+                            "I changed your suggestion before I allowed it. What I allowed reads:\n\n{}",
+                            edit.words
+                        ));
+                        edit.args
+                    });
+                    (
+                        Event::OwnerDecision {
+                            now_ms,
+                            call,
+                            approve,
+                            edited,
+                        },
+                        Vec::new(),
+                    )
+                }
                 Wake::Inbound(Some(Inbound::TurnedBack { call, findings })) => {
                     let error = turned_back_by_client(&mut state, &call, &findings);
                     tool_event(now_ms, &call, Err(error))
@@ -667,6 +681,7 @@ where
                 let activity = Notify::new();
                 let mut watched = Watched {
                     inner: sink,
+                    offered,
                     activity: &activity,
                     spoke: &spoke,
                     again: &again,
@@ -1299,6 +1314,8 @@ enum Answer {
 /// Passes the answer on and marks that the provider is still sending, for the idle timeout.
 struct Watched<'a> {
     inner: &'a mut dyn ChunkSink,
+    /// The tools of this step; only the arguments of one that proposes a change are worth showing while they are written.
+    offered: &'a [ToolDescriptor],
     activity: &'a Notify,
     /// Set once any text has gone out: a call that failed after that cannot be tried again without repeating it.
     spoke: &'a AtomicBool,
@@ -1312,6 +1329,17 @@ impl ChunkSink for Watched<'_> {
         self.spoke.store(true, Ordering::Relaxed);
         self.activity.notify_one();
         self.inner.text(chunk);
+    }
+
+    fn arguments(&mut self, tool: &ToolName, call: u32, json: &str, first: bool) {
+        // A long change is written without a word of text: it is still the provider answering.
+        self.activity.notify_one();
+        let proposes = |offered: &ToolDescriptor| {
+            offered.name == *tool && offered.effect == EffectClass::Propose
+        };
+        if self.offered.iter().any(proposes) {
+            self.inner.arguments(tool, call, json, first);
+        }
     }
 
     fn effect(&mut self, effect: &Effect) {

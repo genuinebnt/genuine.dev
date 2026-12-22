@@ -12,10 +12,11 @@ use genuine_dev::app::ports::{
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::findings::{Finding, TookIn};
+use genuine_dev::infra::agent::given::LeftOut;
 use genuine_dev::infra::agent::memory;
 use genuine_dev::infra::agent::memory_scope::Scope;
 use genuine_dev::infra::agent::thread_clear::{self, Holds, Parts};
-use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch};
+use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch, Place};
 use genuine_dev::infra::agent::turn_search;
 use genuine_dev::infra::retrieval::{Meaning, QueryEmbedder};
 use sqlx::PgPool;
@@ -34,6 +35,196 @@ async fn turn(pool: &PgPool, thread: Uuid, prompt: &str, answer: &str, ending: E
     run
 }
 
+/// The run of the turn the conversation now ends at.
+async fn tip(pool: &PgPool, thread: Uuid) -> Uuid {
+    threads::turn_before(pool, thread, Place::End)
+        .await
+        .expect("tip")
+        .flatten()
+        .expect("a turn")
+}
+
+/// What the next question at the end of the conversation would be shown.
+async fn seen(pool: &PgPool, thread: Uuid) -> context::Carried {
+    let last = tip(pool, thread).await;
+    context::assemble(pool, thread, Some(last), &LeftOut::default())
+        .await
+        .expect("context")
+}
+
+/// Asks `prompt` at `place` and answers it.
+async fn turn_at(pool: &PgPool, thread: Uuid, place: Place, prompt: &str) -> Uuid {
+    let run = Uuid::now_v7();
+    let before = threads::turn_before(pool, thread, place)
+        .await
+        .expect("place")
+        .expect("the turn is in this conversation");
+    threads::begin_turn_after(pool, thread, run, before, prompt, &[])
+        .await
+        .expect("begin");
+    threads::end_turn(
+        pool,
+        run,
+        &format!("{prompt} answered"),
+        Ending::Finished,
+        &TookIn::default(),
+    )
+    .await
+    .expect("end");
+    run
+}
+
+async fn questions(pool: &PgPool, thread: Uuid) -> Vec<String> {
+    let (_, turns) = threads::get(pool, thread)
+        .await
+        .expect("get")
+        .expect("exists");
+    turns.into_iter().map(|turn| turn.prompt).collect()
+}
+
+#[tokio::test]
+async fn asking_again_in_the_place_of_a_turn_keeps_the_way_it_leaves() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    turn_at(&pool, thread, Place::End, "one").await;
+    let second = turn_at(&pool, thread, Place::End, "two").await;
+    turn_at(&pool, thread, Place::End, "three").await;
+
+    let reworded = turn_at(&pool, thread, Place::InsteadOf(second), "two, reworded").await;
+
+    assert_eq!(questions(&pool, thread).await, ["one", "two, reworded"]);
+    let shown: Vec<String> = seen(&pool, thread)
+        .await
+        .turns
+        .into_iter()
+        .map(|t| t.0)
+        .collect();
+    assert_eq!(
+        shown,
+        ["one", "two, reworded"],
+        "the model reads only this way"
+    );
+    let (_, turns) = threads::get(&pool, thread)
+        .await
+        .expect("get")
+        .expect("exists");
+    assert_eq!(turns[1].versions, [second, reworded]);
+
+    assert!(threads::show(&pool, thread, second).await.expect("show"));
+    assert_eq!(
+        questions(&pool, thread).await,
+        ["one", "two", "three"],
+        "back to its newest turn"
+    );
+}
+
+#[tokio::test]
+async fn a_first_question_can_be_asked_again_and_another_conversations_turn_cannot_be_a_place() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    let first = turn_at(&pool, thread, Place::End, "one").await;
+    turn_at(&pool, thread, Place::InsteadOf(first), "one, reworded").await;
+    assert_eq!(questions(&pool, thread).await, ["one, reworded"]);
+
+    let other = threads::create(&pool, "Other").await.expect("create");
+    let place = threads::turn_before(&pool, other, Place::After(first)).await;
+    assert_eq!(place.expect("place"), None);
+    assert!(!threads::show(&pool, other, first).await.expect("show"));
+}
+
+#[tokio::test]
+async fn a_summary_of_one_way_is_not_shown_on_another() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    let first = turn_at(&pool, thread, Place::End, "one").await;
+    let second = turn_at(&pool, thread, Place::End, "two").await;
+    sqlx::query(
+        "update agent_threads set summary = 'They chose tagged pointers.',
+             summary_through = (select created_at from agent_thread_turns where run_id = $2) where id = $1",
+    )
+    .bind(thread)
+    .bind(second)
+    .execute(&pool)
+    .await
+    .expect("summary");
+    turn_at(&pool, thread, Place::End, "three").await;
+    assert!(
+        seen(&pool, thread).await.turns[0]
+            .1
+            .contains("tagged pointers")
+    );
+
+    turn_at(&pool, thread, Place::After(first), "another way").await;
+
+    let shown = seen(&pool, thread).await.turns;
+    assert!(
+        shown
+            .iter()
+            .all(|(_, answer)| !answer.contains("tagged pointers"))
+    );
+    assert_eq!(shown[0].0, "one", "what the summary covered is read again");
+}
+
+#[tokio::test]
+async fn a_conversation_that_held_outside_words_stays_marked_whichever_way_it_goes() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queue").await.expect("create");
+    let first = turn_at(&pool, thread, Place::End, "one").await;
+    assert!(!seen(&pool, thread).await.outside_text);
+    let read = turn_at(&pool, thread, Place::End, "read this page").await;
+    let strangers = TookIn {
+        findings: Vec::new(),
+        outside_text: true,
+    };
+    threads::end_turn(&pool, read, "It says…", Ending::Finished, &strangers)
+        .await
+        .expect("end");
+
+    turn_at(&pool, thread, Place::After(first), "another way").await;
+
+    let shown = seen(&pool, thread).await;
+    assert_eq!(shown.turns.len(), 2, "only the way it goes now");
+    assert!(shown.outside_text);
+}
+
+#[tokio::test]
+async fn what_the_owner_left_out_is_not_given_to_the_model() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Findings").await.expect("create");
+    let run = Uuid::now_v7();
+    threads::begin_turn(&pool, thread, run, "which posts mention WAL?")
+        .await
+        .expect("begin");
+    let found = TookIn {
+        findings: vec![Finding {
+            tool: "admin.find".into(),
+            found: r#"{"posts":["raft"]}"#.into(),
+        }],
+        outside_text: false,
+    };
+    threads::end_turn(&pool, run, "Two posts.", Ending::Finished, &found)
+        .await
+        .expect("end");
+    let with = |names: &[&str]| {
+        let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+        let pool = pool.clone();
+        async move {
+            context::assemble(&pool, thread, Some(run), &LeftOut::from_names(&names))
+                .await
+                .expect("context")
+        }
+    };
+
+    assert_eq!(
+        with(&[]).await.given.len(),
+        2,
+        "the turns, and what tools found"
+    );
+    let without_found = with(&["found"]).await;
+    assert_eq!(without_found.turns[0].1, "Two posts.");
+    assert_eq!(with(&["earlier"]).await, context::Carried::default());
+}
+
 #[tokio::test]
 async fn a_thread_remembers_only_finished_turns_oldest_first() {
     let pool = fresh_database().await;
@@ -42,7 +233,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
     turn(&pool, thread, "stopped?", "half an ans", Ending::Stopped).await;
     turn(&pool, thread, "second?", "second answer", Ending::Finished).await;
 
-    let context = context::assemble(&pool, thread).await.expect("context");
+    let context = seen(&pool, thread).await;
 
     assert_eq!(
         context.turns,
@@ -57,7 +248,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
 async fn a_question_that_was_never_started_leaves_no_turn_and_no_empty_conversation() {
     let pool = fresh_database().await;
     let going = threads::create(&pool, "Queues").await.expect("create");
-    turn(&pool, going, "first?", "first answer", Ending::Finished).await;
+    let tip_before = Some(turn(&pool, going, "first?", "first answer", Ending::Finished).await);
     let opened = threads::create(&pool, "Busy").await.expect("create");
     let (refused, refused_first) = (Uuid::now_v7(), Uuid::now_v7());
     threads::begin_turn(&pool, going, refused, "again?")
@@ -67,10 +258,10 @@ async fn a_question_that_was_never_started_leaves_no_turn_and_no_empty_conversat
         .await
         .expect("begin");
 
-    threads::withdraw_turn(&pool, refused, None)
+    threads::withdraw_turn(&pool, refused, None, tip_before)
         .await
         .expect("withdraw");
-    threads::withdraw_turn(&pool, refused_first, Some(opened))
+    threads::withdraw_turn(&pool, refused_first, Some(opened), None)
         .await
         .expect("withdraw");
 
@@ -101,7 +292,7 @@ async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
         .await
         .expect("end");
 
-    let context = context::assemble(&pool, thread).await.expect("context");
+    let context = seen(&pool, thread).await;
 
     assert!(context.turns[0].1.starts_with("Two posts."));
     assert!(context.turns[0].1.contains("raft"));
@@ -625,7 +816,7 @@ async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_t
         .await;
     }
     assert!(
-        !context::compact(&pool, &model, thread)
+        !context::compact(&pool, &model, thread, tip(&pool, thread).await)
             .await
             .expect("compact"),
         "one older turn is not worth a model call"
@@ -642,11 +833,11 @@ async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_t
     }
 
     assert!(
-        context::compact(&pool, &model, thread)
+        context::compact(&pool, &model, thread, tip(&pool, thread).await)
             .await
             .expect("compact")
     );
-    let shown = context::assemble(&pool, thread).await.expect("context");
+    let shown = seen(&pool, thread).await;
 
     assert_eq!(
         shown.turns.len(),
@@ -668,7 +859,7 @@ async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_t
         .await;
     }
     assert!(
-        context::compact(&pool, &model, thread)
+        context::compact(&pool, &model, thread, tip(&pool, thread).await)
             .await
             .expect("compact")
     );

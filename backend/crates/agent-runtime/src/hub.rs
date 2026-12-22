@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use agent_core::{
-    CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall, WaitReason,
+    CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall, ToolName,
+    WaitReason,
 };
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
 use tokio::sync::{Notify, Semaphore, mpsc};
@@ -492,6 +493,21 @@ impl Hub {
         self.working_runs()
     }
 
+    /// The call a live run is asking the owner about, by its id: what an answer that changes the call starts from.
+    pub fn asked(&self, run: RunId, call: &CallId) -> Option<ToolCall> {
+        let shared = lock(&self.runs).get(&run)?.shared.clone();
+        let feed = shared.feed();
+        if feed.waiting.get(call) != Some(&Asked::Owner) {
+            return None;
+        }
+        feed.frames.iter().rev().find_map(|frame| match frame {
+            Frame::Effect {
+                effect: Effect::RequestOwner { call: asked },
+            } if asked.id == *call => Some(asked.clone()),
+            _ => None,
+        })
+    }
+
     /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about.
     pub fn deliver(&self, run: RunId, event: Inbound) -> Result<(), DeliverError> {
         let (sender, shared) = lock(&self.runs)
@@ -668,6 +684,8 @@ impl Hub {
             class,
             log: self.frame_log.clone().map(|log| (log, id)),
             last_said: HashMap::new(),
+            mid_line: false,
+            new_step: false,
         };
         shared.push(Frame::Started {
             run: id,
@@ -735,6 +753,9 @@ struct FrameSink {
     log: Option<(Arc<dyn FrameLog>, RunId)>,
     /// What each running call last said, so a heartbeat that only repeats it is not kept again.
     last_said: HashMap<CallId, Heard>,
+    /// Whether the answer so far stops in the middle of a line, and whether a later step is about to go on from there.
+    mid_line: bool,
+    new_step: bool,
 }
 
 /// What a call said: its note and how far along it is.
@@ -776,14 +797,30 @@ impl FrameSink {
 
 impl ChunkSink for FrameSink {
     fn model_requested(&mut self, _step: u32) {
+        self.new_step = true;
         if let Some(launched) = self.launched.take() {
             self.start_delays[self.class.index()].add(launched.elapsed());
         }
     }
 
     fn text(&mut self, chunk: &str) {
-        self.shared.push(Frame::Text {
-            text: chunk.to_owned(),
+        // What the model says after a tool call is a paragraph of its own; joined to the line before, a heading or a list in
+        // it would show as its raw marks.
+        let text = if std::mem::take(&mut self.new_step) && self.mid_line {
+            format!("\n\n{}", chunk.trim_start())
+        } else {
+            chunk.to_owned()
+        };
+        self.mid_line = !text.ends_with('\n');
+        self.shared.push(Frame::Text { text });
+    }
+
+    fn arguments(&mut self, tool: &ToolName, call: u32, json: &str, first: bool) {
+        self.shared.push(Frame::Composing {
+            tool: tool.clone(),
+            call,
+            json: json.to_owned(),
+            first,
         });
     }
 

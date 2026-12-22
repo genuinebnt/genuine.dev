@@ -53,9 +53,12 @@ export async function answerProposal(id: string, approve: boolean): Promise<void
   }
 }
 
-/** Sends the owner's answer to where the change is waiting: a run's card is answered to its run, a stored proposal to the proposals routes. */
-export const sendAnswer = ({ run, call, proposal }: Pick<Waiting, "run" | "call" | "proposal">, approve: boolean): Promise<void> =>
-  proposal ? answerProposal(proposal.id, approve) : decideCall(run, call, approve);
+/**
+ * Sends the owner's answer to where the change is waiting: a run's card is answered to its run, a stored proposal to the proposals
+ * routes. `words` replace the assistant's in a run's change; a stored proposal takes none.
+ */
+export const sendAnswer = ({ run, call, proposal }: Pick<Waiting, "run" | "call" | "proposal">, approve: boolean, words?: string): Promise<void> =>
+  proposal ? answerProposal(proposal.id, approve) : decideCall(run, call, approve, words);
 
 /** The kind column of the board: what sort of change it is, from the tool's own name. */
 export function kindOf(tool: string): string {

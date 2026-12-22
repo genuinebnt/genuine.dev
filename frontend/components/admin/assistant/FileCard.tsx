@@ -47,8 +47,8 @@ export function FileCard({ file, picture, sent, onRemove }: { file: Shown; /** W
   );
 }
 
-/** A picture of an earlier message, read when it is shown: only the signed-in owner may open it, so an address will not do. */
-function KeptFile({ file }: { file: SentFile }) {
+/** A picture the server keeps, read when it is shown: only the signed-in owner may open it, so an address will not do. */
+export function KeptFile({ file, onRemove }: { file: SentFile; onRemove?: () => void }) {
   const [picture, setPicture] = useState<string>();
   const shows = isPicture({ name: file.name, type: file.media_type });
   useEffect(() => {
@@ -67,7 +67,7 @@ function KeptFile({ file }: { file: SentFile }) {
       if (address) URL.revokeObjectURL(address);
     };
   }, [file.id, shows]);
-  return <FileCard file={file} picture={picture} />;
+  return <FileCard file={file} picture={picture} onRemove={onRemove} />;
 }
 
 /** The files and posts that went with a question, above its words. */

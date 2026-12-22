@@ -7,6 +7,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::findings::TookIn;
+use super::given::Given;
 use super::memory_scope::Scope;
 use super::thread_clear;
 use crate::error::AppError;
@@ -103,9 +104,27 @@ pub struct TurnRow {
     pub flagged: bool,
     /// What they said was wrong with it; empty when they said nothing.
     pub flag_note: String,
+    /// Whether its run held text people outside wrote, which the answer may repeat. Known once the turn has ended.
+    pub outside_text: bool,
+    /// The turns asked at this same point, oldest first, this one among them: more than one when the owner went another way.
+    pub versions: Vec<Uuid>,
+    /// What the model was given besides the question; empty for a turn from before this was kept.
+    #[sqlx(json)]
+    pub given: Vec<Given>,
     /// The files that went with the question.
     #[sqlx(skip)]
     pub files: Vec<super::files::FileRow>,
+}
+
+/// Where a new turn goes in its conversation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    /// After the last turn shown.
+    End,
+    /// After this turn, leaving the ones that followed it for another way.
+    After(Uuid),
+    /// Another version of this turn: it follows what that turn followed.
+    InsteadOf(Uuid),
 }
 
 /// How a turn ended.
@@ -133,6 +152,8 @@ pub struct Patch {
     pub pinned: Option<bool>,
     pub archived: Option<bool>,
     pub deleted: Option<bool>,
+    /// What to leave out of what the model is given from now on, by name; the whole list.
+    pub left_out: Option<Vec<String>>,
 }
 
 /// Which conversations the history list shows.
@@ -221,33 +242,113 @@ pub async fn thread_of(pool: &PgPool, run: Uuid) -> Result<Option<Uuid>, AppErro
     )
 }
 
-/// The owner's own messages of a conversation, oldest first: what an interview's draft may be written from.
-pub async fn said(pool: &PgPool, thread: Uuid) -> Result<Vec<String>, AppError> {
+/// The owner's own messages that lead to the turn `last`, itself included, oldest first: what an interview's draft may be
+/// written from.
+pub async fn said(pool: &PgPool, last: Option<Uuid>) -> Result<Vec<String>, AppError> {
     Ok(sqlx::query_scalar(
-        "select prompt from agent_thread_turns where thread_id = $1 order by created_at, run_id",
+        "select prompt from agent_thread_turns where run_id in (select run_id from agent_turns_to($1))
+         order by created_at, run_id",
     )
-    .bind(thread)
+    .bind(last)
     .fetch_all(pool)
     .await?)
 }
 
+/// The turn a new one at `place` follows (`Some(None)`: it is the first). `None` when `place` names a turn of another
+/// conversation, or one that is gone.
+pub async fn turn_before(
+    pool: &PgPool,
+    thread: Uuid,
+    place: Place,
+) -> Result<Option<Option<Uuid>>, AppError> {
+    let query = match place {
+        Place::End => "select tip_run from agent_threads where id = $1 and $2::uuid is null",
+        Place::After(_) => {
+            "select run_id from agent_thread_turns where thread_id = $1 and run_id = $2"
+        }
+        Place::InsteadOf(_) => {
+            "select after_run from agent_thread_turns where thread_id = $1 and run_id = $2"
+        }
+    };
+    let named = match place {
+        Place::End => None,
+        Place::After(run) | Place::InsteadOf(run) => Some(run),
+    };
+    Ok(sqlx::query_scalar(query)
+        .bind(thread)
+        .bind(named)
+        .fetch_optional(pool)
+        .await?)
+}
+
+/// What the owner took out of the conversation's context, by name.
+pub async fn left_out(pool: &PgPool, thread: Uuid) -> Result<Vec<String>, AppError> {
+    Ok(
+        sqlx::query_scalar("select left_out from agent_threads where id = $1")
+            .bind(thread)
+            .fetch_optional(pool)
+            .await?
+            .unwrap_or_default(),
+    )
+}
+
+/// Adds a turn at the end of the conversation.
 pub async fn begin_turn(
     pool: &PgPool,
     thread: Uuid,
     run: Uuid,
     prompt: &str,
 ) -> Result<(), AppError> {
-    sqlx::query("insert into agent_thread_turns (run_id, thread_id, prompt) values ($1, $2, $3)")
+    let before = turn_before(pool, thread, Place::End).await?.flatten();
+    begin_turn_after(pool, thread, run, before, prompt, &[]).await
+}
+
+/// Adds a turn after `before`, with what the model is given for it, and makes it the one the conversation ends at. Turns that
+/// already follow `before` stay, as another way the conversation went.
+pub async fn begin_turn_after(
+    pool: &PgPool,
+    thread: Uuid,
+    run: Uuid,
+    before: Option<Uuid>,
+    prompt: &str,
+    given: &[Given],
+) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query(
+        "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given) values ($1, $2, $3, $4, $5)",
+    )
+    .bind(run)
+    .bind(thread)
+    .bind(before)
+    .bind(prompt)
+    .bind(serde_json::to_value(given).unwrap_or_default())
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("update agent_threads set updated_at = now(), tip_run = $2 where id = $1")
+        .bind(thread)
         .bind(run)
-        .bind(thread)
-        .bind(prompt)
-        .execute(pool)
+        .execute(&mut *tx)
         .await?;
-    sqlx::query("update agent_threads set updated_at = now() where id = $1")
-        .bind(thread)
-        .execute(pool)
-        .await?;
+    tx.commit().await?;
     Ok(())
+}
+
+/// Shows the way of the conversation that goes through `run`, to its newest turn. False when `run` is not one of its turns.
+pub async fn show(pool: &PgPool, thread: Uuid, run: Uuid) -> Result<bool, AppError> {
+    let done = sqlx::query(
+        "with recursive below as (
+             select run_id, created_at from agent_thread_turns where run_id = $2 and thread_id = $1
+             union all
+             select t.run_id, t.created_at from agent_thread_turns t join below b on t.after_run = b.run_id
+         )
+         update agent_threads set tip_run = (select run_id from below order by created_at desc, run_id desc limit 1)
+         where id = $1 and exists (select 1 from below)",
+    )
+    .bind(thread)
+    .bind(run)
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected() > 0)
 }
 
 pub async fn end_turn(
@@ -286,9 +387,19 @@ pub async fn holds_outside_text(pool: &PgPool, thread: Uuid) -> Result<bool, App
 }
 
 /// Takes back a turn whose run was never started, and the conversation when it was opened only for it, so nothing is left
-/// that says it is still being answered.
-pub async fn withdraw_turn(pool: &PgPool, run: Uuid, opened: Option<Uuid>) -> Result<(), AppError> {
+/// that says it is still being answered. The conversation ends again where it did before the turn, when `ended_at` says so.
+pub async fn withdraw_turn(
+    pool: &PgPool,
+    run: Uuid,
+    opened: Option<Uuid>,
+    ended_at: Option<Uuid>,
+) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
+    sqlx::query("update agent_threads set tip_run = $2 where tip_run = $1")
+        .bind(run)
+        .bind(ended_at)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query("delete from agent_thread_turns where run_id = $1 and status = 'running'")
         .bind(run)
         .execute(&mut *tx)
@@ -403,6 +514,7 @@ pub async fn purge_deleted(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::E
 /// The most a note on a wrong answer keeps.
 const MAX_FLAG_NOTE_CHARS: usize = 1_000;
 
+/// A conversation with the turns of the way it now goes, oldest first.
 pub async fn get(
     pool: &PgPool,
     thread: Uuid,
@@ -418,8 +530,13 @@ pub async fn get(
     .await?;
     let Some(head) = head else { return Ok(None) };
     let mut turns: Vec<TurnRow> = sqlx::query_as(
-        "select run_id, prompt, answer, status, created_at, (flagged_at is not null) as flagged, flag_note
-         from agent_thread_turns where thread_id = $1 order by created_at",
+        "select t.run_id, t.prompt, t.answer, t.status, t.created_at, (t.flagged_at is not null) as flagged, t.flag_note, t.outside_text, t.given,
+                array(select v.run_id from agent_thread_turns v
+                      where v.thread_id = t.thread_id and v.after_run is not distinct from t.after_run
+                      order by v.created_at, v.run_id) as versions
+         from agent_thread_turns t
+         where t.run_id in (select w.run_id from agent_threads h, agent_turns_to(h.tip_run) w where h.id = $1)
+         order by t.created_at, t.run_id",
     )
     .bind(thread)
     .fetch_all(pool)
@@ -466,7 +583,8 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
             title = coalesce($2, title),
             pinned = coalesce($3, pinned),
             archived_at = case when $4::boolean is null then archived_at when $4 then coalesce(archived_at, now()) else null end,
-            deleted_at = case when $5::boolean is null then deleted_at when $5 then coalesce(deleted_at, now()) else null end
+            deleted_at = case when $5::boolean is null then deleted_at when $5 then coalesce(deleted_at, now()) else null end,
+            left_out = coalesce($6, left_out)
          where id = $1",
     )
     .bind(thread)
@@ -474,6 +592,7 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
     .bind(patch.pinned)
     .bind(patch.archived)
     .bind(patch.deleted)
+    .bind(patch.left_out)
     .execute(&mut *tx)
     .await?;
     if patch.deleted == Some(false) {

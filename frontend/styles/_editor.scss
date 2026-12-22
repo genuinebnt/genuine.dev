@@ -1123,8 +1123,9 @@
   @media (pointer: coarse) { --code-size: 16px; }
 }
 .ed-ws :is(.nv-codebase, .ed-cw) .cpe-gutter {
-  flex: none; inline-size: 46px; margin: 0; padding-block: 2px 14px; padding-inline-end: 16px; overflow: hidden; text-align: end; user-select: none;
+  flex: none; inline-size: 46px; padding-block: 2px 14px; padding-inline-end: 16px; overflow: hidden; text-align: end; user-select: none;
   font: inherit; color: var(--dim); opacity: 0.9;
+  pre { margin: 0; font: inherit; }
 }
 .ed-ws .nv-codebase .cpe-row {
   position: relative;

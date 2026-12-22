@@ -364,6 +364,7 @@ async fn a_tool_that_needs_the_owner_waits_for_a_yes_and_never_runs_on_a_no() {
         let decision = Inbound::OwnerDecision {
             call: CallId::new("c1").expect("id"),
             approve,
+            edited: None,
         };
         let mut sink = RecordingSink::default();
         let mut inbox = ScriptedInbox::then_silent([decision]);
@@ -382,6 +383,57 @@ async fn a_tool_that_needs_the_owner_waits_for_a_yes_and_never_runs_on_a_no() {
             "the client is told the owner is asked"
         );
     }
+}
+
+#[tokio::test]
+async fn a_change_the_owner_reworded_runs_with_their_words_and_the_model_is_told() {
+    let ran = Arc::new(Mutex::new(Vec::new()));
+    let seen = ran.clone();
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(ask, move |args: &Value| {
+        seen.lock().expect("lock").push(args.clone());
+        Ok(ToolOutput::content(json!({"ok": true})))
+    }));
+    let tools = tools(vec![tool]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "ask_me", json!({"text": "theirs"}))]),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let decision = Inbound::OwnerDecision {
+        call: CallId::new("c1").expect("id"),
+        approve: true,
+        edited: Some(agent_ports::OwnerEdit {
+            args: json!({"text": "mine"}),
+            words: "mine".to_owned(),
+        }),
+    };
+    let mut inbox = ScriptedInbox::then_silent([decision]);
+
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(*ran.lock().expect("lock"), [json!({"text": "mine"})]);
+    let told = serde_json::to_string(&runtime.model.requests()[1].messages).expect("messages");
+    assert!(
+        told.contains("I changed your suggestion before I allowed it"),
+        "{told}"
+    );
 }
 
 /// An owner who taps Allow only once the card is on screen. A scripted answer queued from the start is read during
@@ -463,6 +515,7 @@ async fn a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_
             answer: Some(Inbound::OwnerDecision {
                 call: CallId::new("c2").expect("id"),
                 approve: true,
+                edited: None,
             }),
         };
 
@@ -795,6 +848,7 @@ impl Inbox for LateAnswer {
         Some(Inbound::OwnerDecision {
             call: CallId::new("c1").expect("a call id"),
             approve: true,
+            edited: None,
         })
     }
 }
@@ -955,6 +1009,69 @@ async fn a_slow_provider_that_keeps_sending_is_not_cut_off() {
         .expect("drives");
 
     assert_eq!(finished.run.state, RunState::Done);
+}
+
+/// A model that writes the arguments of one call to `tool` slowly and then says it is done.
+struct WritingModel {
+    tool: ToolName,
+    gap: Duration,
+}
+
+impl ModelPort for WritingModel {
+    fn complete<'a>(
+        &'a self,
+        _request: ModelRequest,
+        sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async move {
+            for (at, piece) in ["{\"text\":", "\"new ", "words\"}"].into_iter().enumerate() {
+                tokio::time::sleep(self.gap).await;
+                sink.arguments(&self.tool, 0, piece, at == 0);
+            }
+            answer("done", Vec::new())
+        })
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_words_of_a_proposed_change_are_shown_while_written_and_a_reads_arguments_are_not() {
+    for (effect, shown) in [(EffectClass::Propose, 1), (EffectClass::Read, 0)] {
+        let edit = descriptor("edit_post", effect, Site::Server);
+        let tools = tools(vec![Arc::new(FnTool::new(edit, |_: &Value| {
+            Ok(ToolOutput::content(json!({})))
+        }))]);
+        let limits = Limits {
+            max_model_idle_ms: 5_000,
+            ..Limits::default()
+        };
+        let config = config(&tools, limits);
+        // Slower in all than the idle limit: writing a change is not a provider gone quiet.
+        let model = WritingModel {
+            tool: name("edit_post"),
+            gap: Duration::from_secs(4),
+        };
+        let mut sink = RecordingSink::default();
+
+        let finished = hanging_runtime(tools, model)
+            .start(
+                run_id(),
+                opening(),
+                &config,
+                &mut ScriptedInbox::then_silent([]),
+                &mut sink,
+            )
+            .await
+            .expect("drives");
+
+        assert_eq!(finished.run.state, RunState::Done);
+        assert_eq!(sink.arguments.len(), shown);
+        if shown == 1 {
+            assert_eq!(
+                sink.arguments[&("edit_post".to_owned(), 0)],
+                "{\"text\":\"new words\"}"
+            );
+        }
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -2851,6 +2968,7 @@ async fn what_the_tool_itself_finds_goes_back_to_the_model_before_the_verifier_i
     let mut inbox = ScriptedInbox::then_silent([Inbound::OwnerDecision {
         call: CallId::new("c2").expect("id"),
         approve: true,
+        edited: None,
     }]);
 
     let finished = runtime
@@ -2904,6 +3022,7 @@ async fn propose_against(
     let decision = Inbound::OwnerDecision {
         call: CallId::new(format!("c{proposals}")).expect("id"),
         approve: true,
+        edited: None,
     };
     let mut sink = RecordingSink::default();
     let mut inbox = ScriptedInbox::then_silent([decision]);
@@ -2987,6 +3106,7 @@ async fn a_card_the_clients_own_check_turns_back_goes_to_the_model_and_not_to_th
         Inbound::OwnerDecision {
             call: CallId::new("c2").expect("id"),
             approve: true,
+            edited: None,
         },
     ]);
 

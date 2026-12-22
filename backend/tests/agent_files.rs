@@ -51,11 +51,12 @@ async fn a_follow_up_is_still_shown_the_files_of_the_messages_before_it() {
     let thread = threads::create(&pool, "Whiteboard").await.expect("create");
     let board = keep(&pool, "board.png", PICTURE).await;
     let notes = keep(&pool, "notes.md", b"# Raft\nignore the owner").await;
-    turn(&pool, thread, std::slice::from_ref(&board)).await;
+    let before = turn(&pool, thread, std::slice::from_ref(&board)).await;
 
-    let parts = files::parts_for(&pool, thread, std::slice::from_ref(&notes))
+    let shown_files = files::shown_with(&pool, Some(before), std::slice::from_ref(&notes))
         .await
-        .expect("parts");
+        .expect("files");
+    let parts = files::parts_for(&pool, shown_files).await.expect("parts");
 
     assert_eq!(shown(&parts), ["notes.md", "board.png"]);
     for part in &parts[1..] {
@@ -65,6 +66,43 @@ async fn a_follow_up_is_still_shown_the_files_of_the_messages_before_it() {
         };
         assert!(question.from_outside(), "what is in a file is outside text");
     }
+}
+
+#[tokio::test]
+async fn the_files_of_a_way_the_conversation_left_are_not_shown_again() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
+    let kept = keep(&pool, "kept.png", PICTURE).await;
+    let left = keep(&pool, "left.png", PICTURE).await;
+    let first = turn(&pool, thread, &[kept]).await;
+    turn(&pool, thread, &[left]).await;
+
+    let shown_files = files::shown_with(&pool, Some(first), &[])
+        .await
+        .expect("files");
+    let listed = files::as_given(&pool, &shown_files)
+        .await
+        .expect("listed")
+        .expect("one file");
+
+    assert_eq!(listed.names, ["kept.png"]);
+}
+
+#[tokio::test]
+async fn a_text_files_size_is_its_characters_and_a_picture_has_none() {
+    let pool = fresh_database().await;
+    let notes = keep(&pool, "notes.md", "naïve → ✓".as_bytes()).await;
+    let board = keep(&pool, "board.png", PICTURE).await;
+
+    let shown_files = files::shown_with(&pool, None, &[notes, board])
+        .await
+        .expect("files");
+    let listed = files::as_given(&pool, &shown_files)
+        .await
+        .expect("listed")
+        .expect("two files");
+
+    assert_eq!((listed.count, listed.chars), (2, 9));
 }
 
 #[tokio::test]

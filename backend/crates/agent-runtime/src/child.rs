@@ -88,7 +88,8 @@ pub async fn follow(
             Some(Frame::Text { text }) => answer.push_str(&text),
             Some(Frame::Finished { run }) => {
                 return Ok(Ended {
-                    answer,
+                    // The words after a tool call come as a paragraph of their own; the blank line before them is not part of the answer.
+                    answer: answer.trim_start().to_owned(),
                     usage: run.usage,
                     state: run.state,
                     outside_text: run.outside_text,

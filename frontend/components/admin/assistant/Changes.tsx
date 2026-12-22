@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AgentRefused } from "../../../lib/agent/client";
 import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
 import { undoRefusedProblem, type Problem } from "../../../lib/agent/messages";
@@ -22,15 +22,18 @@ const nameOf = (change: Change) => `${change.slug} ${change.at}`;
 /**
  * What the assistant changed in the owner's drafts, with Undo and Redo (docs/AGENT-PLAN.md §56, board section 34). The list lives in
  * the database, so it is the same after a reload. Undo is refused, with the reason, when the passage was edited since.
+ * `heading` names the run where the card does not stand under its answer (the history of changes).
  */
 export default function Changes({
   runs,
+  heading,
   live = false,
   stamp,
   onAdded,
 }: {
   /** Whose changes are listed: one run under its answer, several where changes of many were accepted together. */
   runs: string[];
+  heading?: ReactNode;
   /** More may still come: the list is read again when the assistant changes something. */
   live?: boolean;
   /** The list is read again whenever this differs, e.g. as the run's steps finish. */
@@ -75,7 +78,7 @@ export default function Changes({
   // The editor's banner undid or redid this run: show what stands now.
   useEffect(() => onPresence((event) => void (event.t === "journal" && event.from === "banner" && names.split(" ").includes(event.run) && load())), [names, load]);
 
-  if (changes.length === 0) return null;
+  if (changes.length === 0 && !heading) return null;
 
   const press = async (change: Change) => {
     const name = nameOf(change);
@@ -119,11 +122,13 @@ export default function Changes({
 
   return (
     <div className="ag-hs" role="group" aria-label="What changed">
-      <div className="g">
-        <span>What changed</span>
-        <span className="sp" />
-        <span>kept in the database</span>
-      </div>
+      {heading ?? (
+        <div className="g">
+          <span>What changed</span>
+          <span className="sp" />
+          <span>kept in the database</span>
+        </div>
+      )}
       {inEffect.length > 1 && (
         <div className="g run">
           <span>{inEffect.length} changes</span>

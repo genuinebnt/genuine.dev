@@ -1,3 +1,4 @@
+import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
 import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
@@ -27,6 +28,8 @@ export type RunView = {
   text: string;
   /** Text was the last thing the model sent: it is writing the answer, not waiting on the model or a tool. */
   writing?: boolean;
+  /** The calls the model is writing, or wrote last: their words can be shown before anything is saved. */
+  composing?: Composing;
   /** The server tool calls so far, oldest first. */
   steps: Step[];
   /** Calls waiting for the owner's answer or for this browser to run them, oldest first. */
@@ -129,11 +132,15 @@ function ending(run: Run): Pick<RunView, "status" | "problem"> {
 const without = (pending: Pending[], call: string) => pending.filter((item) => item.call.id !== call);
 
 /** What shows the run has moved on from a wait. */
-const ENDS_A_WAIT = new Set<Action["t"]>(["text", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "finished", "failed", "connection_lost"]);
+const ENDS_A_WAIT = new Set<Action["t"]>(["text", "composing", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "finished", "failed", "connection_lost"]);
+
+const ENDS_COMPOSING = new Set<Action["t"]>(["effect", "checking", "checked", "tool_done", "waiting", "finished", "failed", "connection_lost"]);
 
 /** Folds one frame into what the screen shows. Pure, so the same frames always give the same screen. */
 export function reduce(view: RunView, action: Action): RunView {
   if (view.waiting && ENDS_A_WAIT.has(action.t)) view = { ...view, waiting: undefined };
+  // Anything the run does after the model spoke ends the answer whose calls were being written.
+  if (view.composing?.open && ENDS_COMPOSING.has(action.t)) view = { ...view, composing: { ...view.composing, open: false } };
   switch (action.t) {
     case "started":
       return {
@@ -147,6 +154,8 @@ export function reduce(view: RunView, action: Action): RunView {
     case "text":
       // The model only speaks again once every call of the step before has its answer.
       return { ...view, text: view.text + action.text, writing: true, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
+    case "composing":
+      return { ...view, composing: compose(view.composing, action), writing: false, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
     case "effect": {
       const effect = action.effect;
       view = { ...view, writing: false };

@@ -109,7 +109,7 @@ export default function Inbox() {
               <span>Inbox</span>
             </div>
             <h1 className="ly-h1">Inbox</h1>
-            <p className="ly-sub">Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+            <p className="ly-sub">Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it. <Link href="/admin/assistant/changes">See what it already changed</Link></p>
           </div>
           <RefreshButton onRefresh={() => load()} />
         </div>

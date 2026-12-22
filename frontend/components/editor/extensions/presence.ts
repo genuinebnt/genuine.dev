@@ -26,16 +26,28 @@ export type Proposal = Span & {
   ops: DiffOp[] | null;
   replacement: string;
   number: number;
+  /** Its words were watched being written, so they do not fade in a second time. */
+  seen?: boolean;
   /** The owner edited the block since: the change is not applied. */
   stale: boolean;
   /** How many changes of this draft wait for an answer, this one included. */
   waiting: number;
 };
 
+/** Words the model is still writing, drawn where they will go. Nothing of it is saved or in the document. */
+export type Writing = {
+  id: string;
+  /** The words they replace, struck; `whole` strikes blocks rather than a stretch of one. */
+  struck: (Span & { whole: boolean }) | null;
+  at: number;
+  /** In the line, or under a block. */
+  shape: "line" | "block";
+};
+
 export type ProposalPresses = { acceptAll: () => void; accept: (id: string) => void; discard: (id: string) => void; again: (id: string) => void };
 
 export type Marked =
-  | { kind: "words"; from: number; to: number; step: number }
+  | { kind: "words"; from: number; to: number; /** The fade-in place; left out when the words were watched being written. */ step?: number }
   /** Words that are gone, shown struck where they were. */
   | { kind: "gone-words"; pos: number; text: string }
   | { kind: "added-block"; span: Span; label: string }
@@ -43,7 +55,7 @@ export type Marked =
   | { kind: "gone-block"; pos: number; text: string; id: string }
   | { kind: "flash"; span: Span; delay: number; tone: "undo" | "accept" | "outline" };
 
-type State = { marks: DecorationSet; ring: Ring | null; proposal: Proposal | null };
+type State = { marks: DecorationSet; ring: Ring | null; proposal: Proposal | null; writing: Writing[] };
 
 type Meta =
   | { t: "mark"; marked: Marked[] }
@@ -51,7 +63,8 @@ type Meta =
   | { t: "clear" }
   | { t: "ring"; ring: Ring | null }
   | { t: "propose"; proposal: Proposal | null }
-  | { t: "stale" };
+  | { t: "stale" }
+  | { t: "write"; writing: Writing[] };
 
 const key = new PluginKey<State>("presence");
 
@@ -72,11 +85,11 @@ function element(tag: string, className: string, text?: string): HTMLElement {
   return made;
 }
 
-function newWords(text: string): HTMLElement {
+function newWords(text: string, seen = false): HTMLElement {
   const box = element("span", "ai-ins");
   const words = wordsOf(text);
   words.forEach((word, index) => {
-    const span = element("span", "pr-w", word);
+    const span = element("span", seen ? "" : "pr-w", word);
     span.style.setProperty("--i", String(stepOf(index, words.length)));
     box.append(span);
   });
@@ -89,7 +102,7 @@ function decorate(marked: Marked[]): Decoration[] {
   return marked.flatMap((mark): Decoration[] => {
     switch (mark.kind) {
       case "words":
-        return [Decoration.inline(mark.from, mark.to, { class: "ai-ins pr-w", style: `--i:${mark.step}` }, { presence: true })];
+        return [Decoration.inline(mark.from, mark.to, mark.step === undefined ? { class: "ai-ins" } : { class: "ai-ins pr-w", style: `--i:${mark.step}` }, { presence: true })];
       case "gone-words":
         return [Decoration.widget(mark.pos, () => element("span", "ai-del", mark.text), { presence: true, side: -1, key: `del-${mark.pos}-${mark.text}` })];
       case "added-block":
@@ -163,14 +176,14 @@ function proposalOf(doc: ProseNode, proposal: Proposal, presses: ProposalPresses
           at += op.text.length;
         } else {
           const text = op.text;
-          out.push(Decoration.widget(Math.min(at, to - 1), () => newWords(text), { side: 1, key: `ins-${id}-${at}`, ignoreSelection: true }));
+          out.push(Decoration.widget(Math.min(at, to - 1), () => newWords(text, proposal.seen), { side: 1, key: `ins-${id}-${at}`, ignoreSelection: true }));
         }
       }
     } else {
       out.push(Decoration.node(from, to, { class: "pr-old" }));
       out.push(Decoration.widget(to, () => {
         const wrap = element("div", "pr-after");
-        wrap.append(newWords(proposal.replacement || "(removed)"));
+        wrap.append(newWords(proposal.replacement || "(removed)", proposal.seen));
         return wrap;
       }, { side: -1, key: `after-${id}`, ignoreSelection: true }));
     }
@@ -193,6 +206,30 @@ function proposalOf(doc: ProseNode, proposal: Proposal, presses: ProposalPresses
     return card;
   }, { side: 1, key: `acts-${id}-${stale}-${proposal.waiting}`, ignoreSelection: true, stopEvent: () => true }));
   return out;
+}
+
+/** The box of each text being written. It is filled from outside, so a word that arrives costs no document transaction. */
+function boxOf(boxes: Boxes, id: string): HTMLElement {
+  let box = boxes.get(id);
+  if (!box) {
+    box = element("span", "ai-ins");
+    // Faded in once: the editor may put the box in the page again, which would start its animations over.
+    box.addEventListener("animationend", (event) => (event.target as HTMLElement).classList.remove("pr-w"));
+    boxes.set(id, box);
+  }
+  return box;
+}
+
+function writingOf(boxes: Boxes, { id, struck, at, shape }: Writing): Decoration[] {
+  const out: Decoration[] = [];
+  if (struck) out.push(struck.whole ? Decoration.node(struck.from, struck.to, { class: "pr-old" }) : Decoration.inline(struck.from, struck.to, { class: "ai-del" }));
+  const draw = () => {
+    if (shape === "line") return boxOf(boxes, id);
+    const wrap = element("div", "pr-after");
+    wrap.append(boxOf(boxes, id));
+    return wrap;
+  };
+  return [...out, Decoration.widget(at, draw, { side: shape === "line" ? 1 : -1, key: `writing-${id}`, ignoreSelection: true })];
 }
 
 /** The ranges of the new document a transaction wrote. */
@@ -225,7 +262,7 @@ function mapped(transaction: Transaction, span: Span): Span {
 }
 
 function apply(transaction: Transaction, state: State, next: EditorState): State {
-  let { marks, ring, proposal } = state;
+  let { marks, ring, proposal, writing } = state;
   if (transaction.docChanged) {
     marks = marks.map(transaction.mapping, transaction.doc);
     if (ring) ring = { ...ring, ...mapped(transaction, ring) };
@@ -241,6 +278,16 @@ function apply(transaction: Transaction, state: State, next: EditorState): State
       proposal = { ...proposal, ...at, stale: proposal.stale || hit };
     }
   }
+  if (transaction.docChanged && writing.length > 0) {
+    // The words come back where they belong with the next one that arrives; over what the owner is typing they never do.
+    const touched = written(transaction);
+    writing = writing.flatMap((item): Writing[] => {
+      const at = transaction.mapping.map(item.at);
+      const span = item.struck ? mapped(transaction, item.struck) : { from: at, to: at };
+      const inTheWay = touched.some((hit) => hit.from <= span.to && hit.to >= span.from);
+      return inTheWay ? [] : [{ ...item, at, struck: item.struck && { ...item.struck, ...span } }];
+    });
+  }
   const meta = transaction.getMeta(key) as Meta | undefined;
   switch (meta?.t) {
     case "mark":
@@ -253,6 +300,7 @@ function apply(transaction: Transaction, state: State, next: EditorState): State
       marks = DecorationSet.empty;
       ring = null;
       proposal = null;
+      writing = [];
       break;
     case "ring":
       ring = meta.ring;
@@ -263,33 +311,39 @@ function apply(transaction: Transaction, state: State, next: EditorState): State
     case "stale":
       if (proposal) proposal = { ...proposal, stale: true };
       break;
+    case "write":
+      writing = meta.writing;
+      break;
   }
-  return { marks, ring, proposal };
+  return { marks, ring, proposal, writing };
 }
+
+type Boxes = Map<string, HTMLElement>;
+type Held = { presses: ProposalPresses | null; boxes: Boxes };
 
 declare module "@tiptap/core" {
   interface Storage {
-    presence: { presses: ProposalPresses | null };
+    presence: Held;
   }
 }
 
-export const Presence = Extension.create<Record<string, never>, { presses: ProposalPresses | null }>({
+export const Presence = Extension.create<Record<string, never>, Held>({
   name: "presence",
-  addStorage: () => ({ presses: null }),
+  addStorage: () => ({ presses: null, boxes: new Map() }),
   addProseMirrorPlugins() {
     const storage = this.storage;
     return [
       new Plugin<State>({
         key,
         state: {
-          init: () => ({ marks: DecorationSet.empty, ring: null, proposal: null }),
+          init: () => ({ marks: DecorationSet.empty, ring: null, proposal: null, writing: [] }),
           apply: (transaction, state, _old, next) => apply(transaction, state, next),
         },
         props: {
           decorations(state) {
             const held = key.getState(state);
             if (!held) return null;
-            const extra = [...(held.ring ? ringOf(state.doc, held.ring) : []), ...(held.proposal ? proposalOf(state.doc, held.proposal, storage.presses) : [])];
+            const extra = [...(held.ring ? ringOf(state.doc, held.ring) : []), ...(held.proposal ? proposalOf(state.doc, held.proposal, storage.presses) : []), ...held.writing.flatMap((item) => writingOf(storage.boxes, item))];
             return extra.length > 0 ? held.marks.add(state.doc, extra) : held.marks;
           },
         },
@@ -309,10 +363,26 @@ export const presence = {
   clear: (editor: Editor) => send(editor, { t: "clear" }),
   ring: (editor: Editor, ring: Ring | null) => send(editor, { t: "ring", ring }),
   propose: (editor: Editor, proposal: Proposal | null) => send(editor, { t: "propose", proposal }),
+  write: (editor: Editor, writing: Writing[]) => send(editor, { t: "write", writing }),
+  /** Puts what is known of a text in its box: what it already says stays, what is new fades in. `null` forgets the box. */
+  say(editor: Editor, id: string, text: string | null) {
+    const { boxes } = editor.storage.presence;
+    if (text === null) return void boxes.delete(id);
+    const box = boxOf(boxes, id);
+    const said = box.textContent ?? "";
+    if (said === text) return;
+    const grew = text.startsWith(said);
+    if (!grew) box.replaceChildren();
+    wordsOf(grew ? text.slice(said.length) : text).forEach((word, index) => {
+      const span = element("span", grew ? "pr-w" : "", word);
+      span.style.setProperty("--i", String(Math.min(index, MAX_STEPS)));
+      box.append(span);
+    });
+  },
   stale: (editor: Editor) => send(editor, { t: "stale" }),
-  state: (state: EditorState): { ring: Ring | null; proposal: Proposal | null; marked: boolean } => {
+  state: (state: EditorState): { ring: Ring | null; proposal: Proposal | null; writing: Writing[]; marked: boolean } => {
     const held = key.getState(state);
-    return { ring: held?.ring ?? null, proposal: held?.proposal ?? null, marked: Boolean(held && held.marks.find().length > 0) };
+    return { ring: held?.ring ?? null, proposal: held?.proposal ?? null, writing: held?.writing ?? [], marked: Boolean(held && held.marks.find().length > 0) };
   },
   /** Where the first mark is, for "Review". */
   first: (state: EditorState): number | null => key.getState(state)?.marks.find().reduce<number | null>((low, mark) => (low === null || mark.from < low ? mark.from : low), null) ?? null,

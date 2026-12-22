@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
-import type { Background, OpenPage } from "../../../lib/agent/context";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
 import { rememberedThread, rememberThread } from "../../../lib/agent/currentThread";
@@ -16,22 +15,34 @@ import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
 import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
+import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting } from "../../../lib/agent/jobsStore";
-import { getThread, patchThread, viewFromStored, type StoredTurn } from "../../../lib/agent/threads";
 import { unreadableDiagram } from "./useDiagramGate";
+import { keepQueued, queuedFor, type Outgoing, type Place } from "../../../lib/agent/queued";
+import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDetail } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean };
+export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
 
-/** What goes with a message: posts, by slug, and files the server keeps. */
-export type Carried = { posts?: string[]; files?: SentFile[]; /** The post or series on screen. */ open?: OpenPage };
+export type OpenThread = { id: string; title: string; pinned: boolean; /** What the owner took out of what the model is given here. */ leftOut: string[]; contextLimit: number };
 
-/** Asking the same thing again (Regenerate, Retry) sends the files that went with it. */
-export const filesOfSame = (turns: Turn[], text: string): SentFile[] | undefined => {
-  const same = turns.findLast((turn) => turn.role === "me" && turn.text === text);
+/** Where the answer of `run` stands; its question is right before it. */
+const answerAt = (turns: Turn[], run: string) => turns.findIndex((turn) => turn.role === "bot" && turn.view.runId === run);
+
+/** The turns that stay on screen when a message goes to `place`: the others belong to the way it leaves. */
+function upTo(turns: Turn[], place: Place | undefined): Turn[] {
+  if (!place) return turns;
+  const at = answerAt(turns, "after" in place ? place.after : place.insteadOf);
+  if (at < 0) return turns;
+  return turns.slice(0, "after" in place ? at + 1 : at - 1);
+}
+
+/** Asking the same thing again (Regenerate, Retry) sends the files that went with it, and so does another version of a question. */
+export function filesOfSame(turns: Turn[], text: string, place?: Place): SentFile[] | undefined {
+  const same = place && "insteadOf" in place ? turns[answerAt(turns, place.insteadOf) - 1] : turns.findLast((turn) => turn.role === "me" && turn.text === text);
   return same?.role === "me" ? same.files : undefined;
-};
+}
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -50,7 +61,9 @@ export function useAssistant() {
   useEffect(() => {
     turnsNow.current = turns;
   }, [turns]);
-  const [thread, setThread] = useState<{ id: string; title: string; pinned: boolean } | null>(null);
+  const [thread, setThread] = useState<OpenThread | null>(null);
+  /** The message that goes when the run that is going ends. */
+  const [queued, setQueued] = useState<Outgoing | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -170,8 +183,22 @@ export function useAssistant() {
     [follow, setView],
   );
 
+  /** Lets the page know what the server keeps with each turn: the other ways taken at it, and what the model was given. */
+  const learn = useCallback(async (id: string) => {
+    const detail: ThreadDetail | null = await getThread(id).catch(() => null);
+    if (!detail || threadId.current !== id) return;
+    const kept = new Map(detail.turns_list.map((turn) => [turn.run_id, turn]));
+    setTurns((all) =>
+      all.map((turn) => {
+        const stored = turn.role === "bot" ? kept.get(turn.view.runId ?? "") : undefined;
+        return stored ? { ...turn, versions: stored.versions, given: stored.given } : turn;
+      }),
+    );
+    setThread((current) => (current?.id === id ? { ...current, leftOut: detail.left_out ?? [], contextLimit: detail.context_limit_chars ?? 0 } : current));
+  }, []);
+
   const send = useCallback(
-    async (prompt: string, context?: Background, shown?: string, carried: Carried = {}) => {
+    async (prompt: string, { context, shown, posts, files: chosen, place, open }: Omit<Outgoing, "text"> & { /** What the owner reads as their message, when it is not the prompt. */ shown?: string } = {}) => {
       const text = prompt.trim();
       if (!text || active.current) return;
       // "/run <name>" is the owner's command, not a question: it never reaches the model.
@@ -180,7 +207,7 @@ export function useAssistant() {
         void runFromChat(routine);
         return;
       }
-      const files = carried.files ?? filesOfSame(turnsNow.current, text);
+      const files = chosen ?? filesOfSame(turnsNow.current, text, place);
       const me = nextId.current++;
       const bot = nextId.current++;
       const smallModel = smallNext.current || undefined;
@@ -192,8 +219,8 @@ export function useAssistant() {
         .then((estimate) => apply(bot, { t: "estimated", estimate }))
         .catch(() => undefined);
       setTurns((all) => [
-        ...all,
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: carried.posts?.length ? carried.posts : undefined, files: files?.length ? files : undefined },
+        ...upTo(all, place),
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: posts?.length ? posts.map((post) => post.slug) : undefined, files: files?.length ? files : undefined },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
       ]);
       await follow(bot, (onFrame, signal, onQuiet) =>
@@ -202,26 +229,36 @@ export function useAssistant() {
             prompt: text,
             thread: threadId.current,
             context,
-            open: carried.open,
+            open,
             mode: modeNow.current,
             planFirst: planned,
             smallModel,
             files: files?.map((file) => file.id),
+            place,
             onThread: (id) => {
               threadId.current = id;
               rememberThread(id);
-              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false });
+              setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false, leftOut: [], contextLimit: 0 });
               setListVersion((n) => n + 1);
             },
           },
-          onFrame,
+          (frame) => {
+            onFrame(frame);
+            if (frame.t === "started" && threadId.current) void learn(threadId.current);
+          },
           signal,
           onQuiet,
         ),
       );
     },
-    [apply, follow],
+    [apply, follow, learn],
   );
+
+  /** Holds `message` until the run that is going ends; `null` takes back what was waiting. */
+  const queue = useCallback((message: Outgoing | null) => {
+    setQueued(message);
+    keepQueued(threadId.current, message);
+  }, []);
 
   const stop = useCallback(() => {
     const run = active.current?.run;
@@ -254,7 +291,7 @@ export function useAssistant() {
 
   /** Sends the owner's answer to a waiting change. True when it reached the run; when it did not, the turn says why. */
   const decide = useCallback(
-    async (turn: number, call: string, approve: boolean): Promise<boolean> => {
+    async (turn: number, call: string, approve: boolean, words?: string): Promise<boolean> => {
       const asked = turns.find((item) => item.id === turn);
       const view = asked?.role === "bot" ? asked.view : undefined;
       const item = view?.pending.find((waiting) => waiting.call.id === call);
@@ -263,7 +300,7 @@ export function useAssistant() {
       apply(turn, { t: "answered", call });
       let over = false;
       try {
-        await answerWaiting({ run, call }, approve);
+        await answerWaiting({ run, call }, approve, words);
       } catch (error) {
         if (!wasAnswered(error)) {
           apply(turn, { t: "unanswered", item: { ...item, unsent: approve ? "accept" : "reject" } });
@@ -293,7 +330,8 @@ export function useAssistant() {
     rememberThread(null);
     setThread(null);
     setTurns([]);
-  }, []);
+    queue(null);
+  }, [queue]);
 
   /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
   const openThread = useCallback(async (id: string) => {
@@ -305,13 +343,13 @@ export function useAssistant() {
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
     rememberThread(detail.id);
-    setThread({ id: detail.id, title: detail.title, pinned: detail.pinned });
+    setThread({ id: detail.id, title: detail.title, pinned: detail.pinned, leftOut: detail.left_out ?? [], contextLimit: detail.context_limit_chars ?? 0 });
     const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
       const me = nextId.current++;
       const bot = nextId.current++;
       return [
         { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at), files: stored.files?.length ? stored.files : undefined },
-        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored), at: Date.parse(stored.created_at) },
+        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored), at: Date.parse(stored.created_at), versions: stored.versions, given: stored.given },
       ];
     });
     setTurns(loaded);
@@ -330,11 +368,44 @@ export function useAssistant() {
     if (!id || !hasSession() || threadFromSearch(window.location.search)) return;
     setRestoring(true);
     void openThread(id)
+      .then(() => setQueued(queuedFor(id)))
       .catch((error: unknown) => {
         if (error instanceof AgentRefused && error.status === 404) rememberThread(null);
       })
       .finally(() => setRestoring(false));
   }, [openThread]);
+
+  const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
+  // What was queued goes once the run before it ends, also when the page was reloaded in between.
+  useEffect(() => {
+    if (busy || restoring || !queued) return;
+    queue(null);
+    void send(queued.text, queued);
+  }, [busy, restoring, queued, queue, send]);
+
+  /** Shows the other way the conversation went at a turn, by the run it was answered in. */
+  const showVersion = useCallback(
+    async (run: string) => {
+      const id = threadId.current;
+      if (!id || active.current) return;
+      await patchThread(id, { show: run });
+      await openThread(id);
+    },
+    [openThread],
+  );
+
+  /** Takes `kinds` out of what the model is given in this conversation, from the next message on. Shown at once, put back if refused. */
+  const leaveOut = useCallback(
+    (kinds: string[]) => {
+      const id = threadId.current;
+      if (!id) return;
+      const before = thread?.leftOut ?? [];
+      const set = (leftOut: string[]) => setThread((current) => (current?.id === id ? { ...current, leftOut } : current));
+      set(kinds);
+      void patchThread(id, { left_out: kinds }).catch(() => set(before));
+    },
+    [thread?.leftOut],
+  );
 
   /** The open conversation was renamed, archived or removed elsewhere (the list). */
   const changed = useCallback((id: string, title?: string, gone?: boolean) => {
@@ -347,10 +418,11 @@ export function useAssistant() {
         rememberThread(null);
         setThread(null);
         setTurns([]);
-      } else if (title) setThread((current) => ({ id, title, pinned: current?.pinned ?? false }));
+        queue(null);
+      } else if (title) setThread((current) => current && { ...current, title });
     }
     setListVersion((n) => n + 1);
-  }, []);
+  }, [queue]);
 
   /** Renames the open conversation; false when there is none yet or the server refuses. */
   const rename = useCallback(
@@ -396,6 +468,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
-  return { turns, busy, restoring, send, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, queued, queue, showVersion, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

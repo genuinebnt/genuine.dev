@@ -128,11 +128,12 @@ impl Tool for WriteSection {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let thread = threads::thread_of(&self.pool, context.run.0)
+            let answers = threads::said(&self.pool, Some(context.run.0))
                 .await
-                .map_err(failed)?
-                .ok_or_else(|| invalid("a section is written only inside a conversation"))?;
-            let answers = threads::said(&self.pool, thread).await.map_err(failed)?;
+                .map_err(failed)?;
+            if answers.is_empty() {
+                return Err(invalid("a section is written only inside a conversation"));
+            }
             Ok(ToolOutput::content(write(args, &answers)?))
         })
     }

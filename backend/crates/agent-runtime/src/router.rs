@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{Effect, ErrorClass, Message, Part, Role, WaitReason};
+use agent_core::{Effect, ErrorClass, Message, Part, Role, ToolName, WaitReason};
 use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
 use serde_json::Value;
 
@@ -216,6 +216,11 @@ impl ChunkSink for Spoken<'_> {
     fn text(&mut self, chunk: &str) {
         self.spoke = true;
         self.inner.text(chunk);
+    }
+
+    fn arguments(&mut self, tool: &ToolName, call: u32, json: &str, first: bool) {
+        // Not speech: a client starts a call over when its first piece comes again, so another model may still answer.
+        self.inner.arguments(tool, call, json, first);
     }
 
     fn effect(&mut self, effect: &Effect) {

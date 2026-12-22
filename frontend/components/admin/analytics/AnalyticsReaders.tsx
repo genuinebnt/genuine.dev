@@ -8,6 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type P
 import AnswerSlot from "../../ai/AnswerSlot";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { openAssistant } from "../../../lib/agent/dock";
+import { usePageContext } from "../../../hooks/usePageContext";
 import { usePhone } from "../../../lib/phone";
 import PullToRefresh from "../../ui/PullToRefresh";
 import ScrollStrip from "../../ui/ScrollStrip";
@@ -21,6 +22,7 @@ import {
   changeText,
   compactNumber,
   fetchReaders,
+  figuresInWords,
   heatLevel,
   rangeSince,
   pointsText,
@@ -107,6 +109,14 @@ export default function AnalyticsReaders() {
   const [compare, setCompare] = useState(true);
   const [topic, setTopic] = useState<string | null>(null);
   const { data, failed, reload } = useReaders(range, compare, topic);
+  const shown = `${since ? `since ${since}` : `last ${range}`}${topic ? ` · ${topic}` : ""}`;
+  usePageContext({
+    id: "analytics",
+    label: `Readers, ${shown}`,
+    tip: "The range, topic and figures on this page",
+    text: `The Readers page shows the ${shown}${compare ? ", compared with the period before" : ""}.${data ? ` Its figures: ${figuresInWords(data)}.` : ""}`,
+    outside: false,
+  });
   const [openPost, setOpenPost] = useState<string | null>(null);
   const rules = useAnalyticsRules();
   const live = useAnalyticsLive(data?.reading_now ?? [], data, rules.live_view);

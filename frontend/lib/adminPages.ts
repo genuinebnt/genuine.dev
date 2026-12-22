@@ -24,6 +24,7 @@ export const ADMIN_PAGES: readonly { path: string; shows: string }[] = [
   { path: "/admin/analytics/server", shows: "server analytics" },
   { path: "/admin/assistant", shows: "the assistant, full screen" },
   { path: "/admin/assistant/inbox", shows: "changes waiting for the owner to accept" },
+  { path: "/admin/assistant/changes", shows: "everything the assistant changed, with undo" },
   { path: "/admin/assistant/memory", shows: "what the assistant remembers, and the style sheet" },
   { path: "/admin/settings", shows: "settings" },
   { path: "/admin/settings/account", shows: "passphrase, passkeys and signed-in devices" },

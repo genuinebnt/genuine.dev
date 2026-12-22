@@ -1,5 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { leaveAsked } from "../../../lib/agent/askAbout";
 import { detachSelection, useAttached } from "../../../lib/agent/attached";
 import { setContextRemoved, useContextChips } from "../../../lib/agent/context";
 
@@ -9,6 +12,8 @@ import { setContextRemoved, useContextChips } from "../../../lib/agent/context";
  * this" are a chip too, and removing that one drops them.
  */
 export default function ContextChips() {
+  const pathname = usePathname();
+  useEffect(() => leaveAsked(pathname), [pathname]);
   const chips = useContextChips();
   const attached = useAttached();
   return (

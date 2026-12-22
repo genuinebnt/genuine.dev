@@ -245,6 +245,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
           : []),
         { id: "assistant-jobs", section: "author", label: "Show background jobs", sub: "the assistant's tray", keywords: ["runs", "tray", "tasks", "agent", "running"], run: () => setTrayOpen(true) },
         { ...go("go-/admin/assistant/inbox", "Assistant inbox", "/admin/assistant/inbox", undefined, ["waiting", "approve", "proposals", "review"]), section: "author", label: "Assistant inbox" },
+        { ...go("go-/admin/assistant/changes", "Assistant changes", "/admin/assistant/changes", undefined, ["undo", "history", "journal", "what changed", "take back"]), section: "author", label: "What the assistant changed" },
         { ...go("go-/admin/assistant/memory", "Assistant memory", "/admin/assistant/memory", undefined, ["remembers", "notes", "context"]), section: "author", label: "Assistant memory" },
       );
     }
