@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem, WikiBook } from "./api";
-import { changeLabel, filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
+import { bestMatch, changeLabel, filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
 
 function page(slug: string, title: string, updated = "2026-10-01", summary: string | null = null): PostItem {
   return { slug, title, summary, reading_min: 3, date: null, updated };
@@ -71,5 +71,21 @@ describe("changeLabel", () => {
     expect(changeLabel({ date: "2026-10-12", change: "resized", words: 42 })).toBe("+42 words");
     expect(changeLabel({ date: "2026-10-12", change: "resized", words: -1 })).toBe("−1 word");
     expect(changeLabel({ date: "2026-09-02", change: "created" })).toBe("created");
+  });
+});
+
+describe("bestMatch", () => {
+  it("prefers the page titled exactly as typed over an earlier partial match", () => {
+    expect(bestMatch([rust, book("t", "Trait objects", [page("t", "Trait objects")])], "traits")?.page.slug).toBe("traits");
+  });
+
+  it("opens a book's overview when the query names the book", () => {
+    expect(bestMatch([postgres, rust], "interview")?.page.slug).toBe("rust");
+  });
+
+  it("falls back to a summary match and finds nothing for an empty or unknown query", () => {
+    expect(bestMatch([postgres], "buffers")?.page.slug).toBe("explain");
+    expect(bestMatch([postgres], "  ")).toBeNull();
+    expect(bestMatch([postgres], "kafka")).toBeNull();
   });
 });

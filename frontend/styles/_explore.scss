@@ -39,18 +39,6 @@
 // The page frame, rail, panels and bar are the shared kit (`_reading-kit.scss`,
 // `_kit.scss`); these are the board's own pieces, prefixed `dsc-` because its
 // names (.hit, .map, .pt, .ring, .sim) are too short to be safe globally.
-.dsc-qbox {
-  display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
-  border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px var(--fnc-bg);
-  > svg { width: 18px; height: 18px; color: var(--fnc); flex: none; }
-  .dsc-q {
-    flex: 1; min-width: 0; height: 54px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: 0;
-    font: 400 16px var(--sans); color: var(--fg);
-    &::placeholder { color: var(--dim); }
-  }
-  .dsc-find { background: var(--fnc); border-color: var(--fnc); }
-  &:focus-within { border-color: color-mix(in oklab, var(--fnc) 50%, var(--line)); }
-}
 .dsc-bar { margin-top: 12px; padding: 6px; }
 .dsc-spacer { flex: 1; }
 .dsc-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
@@ -202,7 +190,6 @@
   .dsc .dsc-wide-only { display: none; }
   .dsc .dsc-phone-only { display: inline; }
   .dsc .ly-tiles, .dsc-bar .dsc-spacer, .dsc-bar .dsc-vr, .dsc-bar .k-lab, .dsc-bar .k-seg.mono, .dsc-bar .k-chip { display: none; }
-  .dsc-qbox { height: 48px; padding: 0 6px 0 12px; .dsc-q { height: 44px; font-size: 14px; } }
   .dsc-bar { padding: 0; border: 0; background: none; .k-seg { width: 100%; } }
   .dsc-lay { grid-template-columns: minmax(0, 1fr); }
   .dsc-lay > .ly-lp { display: none; }
