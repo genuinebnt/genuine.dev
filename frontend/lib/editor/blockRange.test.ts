@@ -1,6 +1,6 @@
 import { Selection, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
-import { blockRunOf, blocksTouched, boxBetween, selectBlocks, targetBlocks } from "./blockRange";
+import { blockRunOf, blocksTouched, boxBetween, selectBlocks, tapBlock, targetBlocks } from "./blockRange";
 import { p, testDoc, text } from "./testing";
 
 const doc = testDoc([p(text("one")), { type: "horizontalRule" }, p(text("three")), { type: "horizontalRule" }, p(text("five"))]);
@@ -43,5 +43,22 @@ describe("the blocks a rectangle touches", () => {
   it("is nothing while the rectangle stays in the margin or in the gap between blocks", () => {
     expect(blocksTouched(boxBetween({ x: 20, y: 0 }, { x: 90, y: 200 }), blocks)).toBeNull();
     expect(blocksTouched(boxBetween({ x: 20, y: 45 }, { x: 300, y: 55 }), blocks)).toBeNull();
+  });
+});
+
+describe("tapping blocks while some are selected", () => {
+  const run = { first: 3, last: 6 };
+  it.each([
+    ["above reaches up to it", 1, { first: 1, last: 6 }],
+    ["below reaches down to it", 8, { first: 3, last: 8 }],
+    ["the first lets it go", 3, { first: 4, last: 6 }],
+    ["the last lets it go", 6, { first: 3, last: 5 }],
+    ["one in the middle lets it and those after it go", 4, { first: 3, last: 3 }],
+  ])("a tap on %s", (_, index, expected) => {
+    expect(tapBlock(run, index)).toEqual(expected);
+  });
+
+  it("the only selected block leaves nothing selected", () => {
+    expect(tapBlock({ first: 2, last: 2 }, 2)).toBeNull();
   });
 });

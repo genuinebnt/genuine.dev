@@ -39,6 +39,7 @@ export function BlockRunBar({ session }: { session: EditorSession }) {
       {/* A press must not take the focus from the page: the keyboard still acts on the selected blocks. */}
       <div className="k-bulk" role="toolbar" aria-label="Selected blocks" onMouseDown={(event) => event.preventDefault()}>
         <b aria-live="polite">{blocksLabel(countOf(run))}</b>
+        <span className="ed-run-hint">tap to add or remove</span>
         <span className="k-vr" />
         {ask && (
           <button type="button" className="k-btn xs" onClick={ask}>

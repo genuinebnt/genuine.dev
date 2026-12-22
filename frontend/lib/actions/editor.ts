@@ -1,7 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { blockRunOf } from "../editor/blockRange";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
+import { blockOnScreen, blockRunOf, selectBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { SLASH_ITEMS } from "../editor/blocks";
 import { findMatches, replaceMatches } from "../editor/find";
@@ -459,6 +459,21 @@ const insertBlockBelow: EditorAction<{ pos: number }> = {
  */
 const blockChain = (editor: EditorSurface["editor"]) => (blockRunOf(editor.state.selection) ? editor.chain().scrollIntoView() : editor.chain().focus());
 
+const startSelecting: EditorAction<None> = {
+  id: "editor.selectBlocks",
+  tier: "T1",
+  input: NOTHING,
+  enabled: visual,
+  run: ({ editor }) => {
+    const { state, view } = editor;
+    const at = blockOnScreen(view);
+    view.dispatch(state.tr.setSelection(blockRunOf(state.selection) ? Selection.near(state.selection.$from) : selectBlocks(state.doc, at, at)));
+    // Nothing is typed while blocks are picked, so a phone's keyboard gives the page its room back.
+    if (window.matchMedia("(pointer: coarse)").matches) view.dom.blur();
+    return done();
+  },
+};
+
 const moveBlock: EditorAction<{ direction: "up" | "down" }> = {
   id: "editor.moveBlock",
   tier: "T1",
@@ -615,6 +630,7 @@ export const EDITOR_ACTIONS = {
   moveBlock,
   duplicateBlock,
   deleteBlock,
+  selectBlocks: startSelecting,
   moveSection: moveOutlineSection,
   replace,
   undo,

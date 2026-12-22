@@ -530,6 +530,7 @@
   position: sticky; inset-block-end: 16px; z-index: 7; block-size: 0; display: grid; align-content: end; justify-items: center; padding-inline: 12px;
   > * { max-inline-size: 100%; box-sizing: border-box; box-shadow: 0 18px 44px -22px var(--shadow); }
 }
+.ed-ws .ed-run-hint { display: none; }
 .ed-ws .ed-marking .ed-run { pointer-events: none; }
 @media (pointer: coarse) { .ed-ws .ed-run button { min-inline-size: 44px; block-size: 44px; } }
 // On a phone: how many and Clear on the first line, what to do with them on the second.
@@ -537,7 +538,8 @@
   .ed-ws .ed-run {
     > * { gap: 6px; inline-size: 100%; padding: 6px 8px; }
     .k-vr { display: none; }
-    b { flex: 1 0 calc(100% - 96px); padding-inline-start: 8px; }
+    b { padding-inline-start: 8px; }
+    .ed-run-hint { display: block; flex: 1 0 calc(100% - 166px); font: 400 12px var(--sans); color: var(--dim); }
     .end { display: contents; }
     button { order: 2; flex: 1 0 auto; }
     .ed-run-clear { order: 1; flex: none; }
@@ -950,7 +952,8 @@
   .hd-ib { font-size: 18px; text-decoration: none; }
 }
 .ed-ws .ed-mtool {
-  flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-top: 1px solid var(--line2); background: var(--panel);
+  // No gaps, so that Undo at the end stays on a 390px screen.
+  flex: none; align-items: center; height: 44px; padding: 0 4px; border-top: 1px solid var(--line2); background: var(--panel);
   overflow-x: auto; overscroll-behavior-x: contain;
   button {
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
@@ -959,7 +962,7 @@
     // The board draws 34px buttons in a 44px bar; the touch target fills the bar without changing the look.
     position: relative;
     &::before { content: ""; position: absolute; inset: -5px -2px; }
-    &.callout { color: var(--warn); }
+    &.callout { color: var(--warn); padding-inline: 4px; }
     &.ai { color: var(--vio); }
     &:disabled { opacity: 0.4; }
     i { font-family: Georgia, serif; }

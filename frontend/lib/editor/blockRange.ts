@@ -4,6 +4,7 @@
  */
 import type { Node } from "@tiptap/pm/model";
 import type { EditorState, Selection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
 
 /** A run of top-level blocks: the first and last index, and the document range they cover. */
@@ -55,6 +56,38 @@ export function blocksIn(doc: Node, run: BlockRun): { from: number; to: number }
     at += doc.child(run.first + i).nodeSize;
     return { from, to: at };
   });
+}
+
+/**
+ * The blocks selected after a tap on the one at `index`: a tap outside reaches to it, a tap on a selected one lets go of it.
+ * A selection is always neighbours, so letting go of one in the middle lets go of those after it too. `null` is none left.
+ */
+export function tapBlock({ first, last }: { first: number; last: number }, index: number): { first: number; last: number } | null {
+  if (index < first) return { first: index, last };
+  if (index > last) return { first, last: index };
+  if (first === last) return null;
+  return index === first ? { first: first + 1, last } : { first, last: index - 1 };
+}
+
+/** Where each top-level block is drawn, in the window. */
+export function blockBoxes(view: EditorView): Box[] {
+  const boxes: Box[] = [];
+  view.state.doc.forEach((_, pos) => {
+    const dom = view.nodeDOM(pos);
+    boxes.push(dom instanceof HTMLElement ? dom.getBoundingClientRect() : { left: 0, top: 0, right: 0, bottom: 0 });
+  });
+  return boxes;
+}
+
+/** The block to start selecting from: the caret's, unless it is scrolled away; then the first one that starts on screen. */
+export function blockOnScreen(view: EditorView): number {
+  const screen = (view.dom.closest(".ed-scroll") ?? document.documentElement).getBoundingClientRect();
+  const boxes = blockBoxes(view);
+  const shows = (box: Box) => box.bottom > screen.top && box.top < screen.bottom;
+  const caret = targetBlocks(view.state)?.first ?? 0;
+  if (view.hasFocus() && shows(boxes[caret])) return caret;
+  const starts = boxes.findIndex((box) => box.top >= screen.top && box.top < screen.bottom);
+  return starts !== -1 ? starts : Math.max(0, boxes.findIndex(shows));
 }
 
 /** The rectangle between two corners, whichever way it was drawn. */
