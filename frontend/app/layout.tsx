@@ -1,5 +1,6 @@
 import "../styles/globals.scss";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import Header from "../components/header/Header";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
@@ -8,6 +9,7 @@ import Footer from "../components/footer/Footer";
 import PaletteLauncher from "../components/search/PaletteLauncher";
 import FontStylesheet from "../components/FontStylesheet";
 import ThemeBootScript from "../components/ThemeBootScript";
+import { NONCE_HEADER } from "../lib/contentPolicy";
 import { textDirection } from "../lib/direction";
 import {
   fetchSiteTheme,
@@ -98,6 +100,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Reading it renders every page per request, which the nonce needs: a page built ahead of time has none on its scripts.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
   const [siteTheme, layout, topics, fonts, profile, reading, analyticsRules, notice, timeSettings, features, words] = await Promise.all([
@@ -127,10 +131,11 @@ export default async function RootLayout({
           fonts={fonts}
           layout={layout}
           reading={reading}
+          nonce={nonce}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {fontsQuery && <FontStylesheet href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} />}
+        {fontsQuery && <FontStylesheet href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} nonce={nonce} />}
         {/* Topic colours as `--t-<key>`, so server-rendered markup is coloured on first paint. */}
         <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
       </head>
