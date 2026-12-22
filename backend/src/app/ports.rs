@@ -448,6 +448,8 @@ pub trait RevisionRepository {
         slug: &str,
         snapshot: &RevisionSnapshot<'_>,
     ) -> Result<Option<Uuid>, AppError>;
+    /// The newest revision of `slug`, if it has any.
+    async fn latest(&self, slug: &str) -> Result<Option<Uuid>, AppError>;
     /// All revisions for `slug`, newest first.
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError>;
     /// One revision by id, scoped to `slug` so revisions can't be read across documents.

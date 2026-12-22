@@ -11,6 +11,7 @@
   h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 }
 .at-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.at-reqs { margin-block-end: 20px; }
 .at-inline {
   padding: 0; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer;
   &:disabled { color: var(--dim); cursor: default; }

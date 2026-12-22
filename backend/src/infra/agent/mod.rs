@@ -62,6 +62,7 @@ pub mod reader_context;
 pub mod records;
 pub mod redirects_pack;
 pub mod removals_pack;
+pub mod replace_pack;
 pub mod reply_pack;
 pub mod research_pack;
 pub mod resolve_pack;

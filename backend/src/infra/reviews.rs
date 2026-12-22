@@ -5,6 +5,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{ChangeNote, MadeChange};
+use crate::domain::block_ops::paragraph_holding;
 use crate::domain::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 use crate::error::AppError;
 
@@ -55,6 +56,88 @@ pub struct ReviewLinkSummary {
     pub comments: i64,
     pub unresolved: i64,
 }
+
+/// The comment an open link's row quotes: the newest one waiting for an answer, else the newest one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuotedComment {
+    pub id: Uuid,
+    pub anchor: String,
+    pub body: String,
+    pub author: String,
+    pub created_at: OffsetDateTime,
+}
+
+/// An open link anywhere on the site, for the owner's one list (Author tools → Review requests).
+#[derive(Debug, Clone)]
+pub struct ReviewRequest {
+    pub token: String,
+    pub slug: String,
+    pub title: String,
+    pub views: i64,
+    pub expires_at: OffsetDateTime,
+    pub comments: i64,
+    /// Comments neither resolved nor answered since.
+    pub waiting: i64,
+    pub comment: Option<QuotedComment>,
+    /// Which paragraph of the draft the quoted comment is about, when it still holds those words.
+    pub paragraph: Option<usize>,
+}
+
+#[derive(sqlx::FromRow)]
+struct RequestRow {
+    token: String,
+    slug: String,
+    title: String,
+    body_markdown: String,
+    views: i64,
+    expires_at: OffsetDateTime,
+    comments: i64,
+    waiting: i64,
+    comment_id: Option<Uuid>,
+    anchor: Option<String>,
+    body: Option<String>,
+    author_name: Option<String>,
+    commented_at: Option<OffsetDateTime>,
+}
+
+impl From<RequestRow> for ReviewRequest {
+    fn from(row: RequestRow) -> Self {
+        let comment = match (
+            row.comment_id,
+            row.anchor,
+            row.body,
+            row.author_name,
+            row.commented_at,
+        ) {
+            (Some(id), Some(anchor), Some(body), Some(author), Some(created_at)) => {
+                Some(QuotedComment {
+                    id,
+                    anchor,
+                    body,
+                    author,
+                    created_at,
+                })
+            }
+            _ => None,
+        };
+        Self {
+            paragraph: comment
+                .as_ref()
+                .and_then(|comment| paragraph_holding(&row.body_markdown, &comment.anchor)),
+            token: row.token,
+            slug: row.slug,
+            title: row.title,
+            views: row.views,
+            expires_at: row.expires_at,
+            comments: row.comments,
+            waiting: row.waiting,
+            comment,
+        }
+    }
+}
+
+/// How long "Add 7 days" keeps a link open past the day it would have closed.
+const EXTENSION_DAYS: i32 = 7;
 
 /// A link about to close, with the document it shows, for the owner's reminder.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -162,6 +245,46 @@ impl PgReviewLinks {
         .bind(document_id)
         .fetch_all(&self.pool)
         .await?)
+    }
+
+    /// Every open link on any document: those with comments waiting first, the newest comment first among them, then the
+    /// one that closes soonest.
+    pub async fn open_requests(&self, now: OffsetDateTime) -> Result<Vec<ReviewRequest>, AppError> {
+        let rows: Vec<RequestRow> = sqlx::query_as(
+            "with said as ( \
+               select c.*, c.resolved_at is null and not exists ( \
+                   select 1 from review_comments r where r.link_id = c.link_id and r.from_owner \
+                     and r.anchor = c.anchor and r.created_at > c.created_at) as waits \
+               from review_comments c where not c.from_owner) \
+             select l.token, d.slug, d.title, d.body_markdown, l.views, l.expires_at, \
+               (select count(*) from said s where s.link_id = l.id) as comments, \
+               (select count(*) from said s where s.link_id = l.id and s.waits) as waiting, \
+               q.id as comment_id, q.anchor, q.body, q.author_name, q.created_at as commented_at \
+             from review_links l join documents d on d.id = l.document_id \
+             left join lateral (select s.* from said s where s.link_id = l.id \
+               order by s.waits desc, s.created_at desc limit 1) q on true \
+             where l.revoked_at is null and l.expires_at > $1 \
+             order by coalesce(q.waits, false) desc, case when q.waits then q.created_at end desc nulls last, \
+               l.expires_at",
+        )
+        .bind(now)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(ReviewRequest::from).collect())
+    }
+
+    /// Keeps an open link open seven days longer, and lets the owner be reminded again. False when it is closed or unknown.
+    pub async fn extend(&self, token: &str, now: OffsetDateTime) -> Result<bool, AppError> {
+        let result = sqlx::query(
+            "update review_links set expires_at = expires_at + make_interval(days => $2), expiry_reminded_at = null \
+             where token = $1 and revoked_at is null and expires_at > $3",
+        )
+        .bind(token)
+        .bind(EXTENSION_DAYS)
+        .bind(now)
+        .execute(&self.pool)
+        .await?;
+        Ok(result.rows_affected() > 0)
     }
 
     /// Counts one reviewer opening the link.

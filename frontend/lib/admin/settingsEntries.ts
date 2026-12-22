@@ -41,7 +41,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
   navigation: { areas: "Header areas", "header-widgets": "Header widgets" },
   featured: { order: "Order of featured articles", "add-article": "Add a featured article" },
   topics: { "topic-new": "Add a topic" },
-  redirects: { "redirect-from": "Add a redirect" },
+  redirects: { "missing-pages": "Missing pages", "redirect-from": "Add a redirect" },
   feeds: { "feed-content": "Summary or full text in feeds", "feed-items": "Newest items per feed", "feed-topics": "Topic and series feeds" },
   writing: {
     "writing-topic": "Topic for new posts",

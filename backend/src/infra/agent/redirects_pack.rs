@@ -189,7 +189,8 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             name: ToolName::new(SET)?,
             description: "Proposes a permanent redirect from an old site path to a new one (or changes where an existing one \
                           points). The owner sees it and must allow it. Paths start with a single `/`, with no query or spaces; a \
-                          redirect that would loop is refused."
+                          redirect that would loop is refused. For addresses readers open that nothing answers, look at admin.read \
+                          redirects.missing first and propose one redirect for each whose suggestion fits."
                 .to_owned(),
             input_schema: json!({
                 "type": "object",

@@ -4,7 +4,8 @@
 // fields are the kit's.
 
 .ad-31 { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
-@container room (max-width: $tablet-max) { .ad-31 { grid-template-columns: minmax(0, 1fr); } }
+.ad-13 { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+@container room (max-width: $tablet-max) { .ad-31, .ad-13 { grid-template-columns: minmax(0, 1fr); } }
 
 .ad-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -29,7 +30,7 @@
   b:not(.ad-clamp) { display: block; }
   b { font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; margin-block-start: 2px; font-size: 12px; color: var(--dim); &.bad { color: var(--bad); } }
-  .n { font: 500 12px var(--mono); color: var(--mut); white-space: nowrap; }
+  .n { font: 500 12px var(--mono); color: var(--mut); white-space: nowrap; &.ad-cut { overflow: hidden; text-overflow: ellipsis; } }
   .r { justify-self: end; display: flex; gap: 6px; }
 }
 @container (max-width: 620px) {
@@ -44,6 +45,9 @@
 }
 // A long comment quoted in a row stays a line or two.
 .ad-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+// The newest comment on a draft out for review.
+.ad-q { margin: 0; color: var(--mut); }
+.ad-none { color: var(--dim); }
 // How much of its month a thing in the Trash has left.
 .ad-left {
   display: grid; gap: 5px; font: 500 11.5px var(--mono); color: var(--mut);
@@ -71,6 +75,28 @@
 }
 .ad-name > span { text-transform: none; overflow-wrap: anywhere; }
 .ad-sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block-start: 10px; border-block-start: 1px solid var(--line2); font-size: 12.5px; color: var(--mut); }
+// One change to every selected document, opened from the Library's selection bar.
+.lb-menu.ad-pop { inset-inline: 12px auto; inset-block-start: calc(100% + 6px); inline-size: min(340px, calc(100% - 24px)); gap: 12px; padding: 14px; }
+// Find and replace: each hit in its sentence, ticked to be changed.
+.ad-find {
+  margin-block-start: 20px;
+  .k-switch { justify-self: start; }
+  form { display: grid; gap: 14px; }
+  .k-pn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .ad-hits { display: grid; gap: 6px; }
+  @media (max-width: $phone-max) { .k-btn { width: 100%; height: 44px; } .ad-sum { display: grid; } }
+}
+.ad-hh { display: flex; align-items: baseline; gap: 10px; padding-block: 6px 8px; font-size: 14px; b { font-weight: 600; overflow-wrap: anywhere; } span { flex: none; font: 500 11.5px var(--mono); color: var(--dim); } }
+.ad-hit.k-check {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 9px 0; border-block-start: 1px solid var(--line2);
+  font: 400 13.5px/1.55 var(--sans); color: var(--mut); text-align: start;
+  .k-box { margin-block-start: 3px; }
+  > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  del, ins { padding: 0 3px; border-radius: 3px; }
+  del { background: var(--bad-bg); color: var(--bad); }
+  ins { background: color-mix(in oklab, var(--grn) 16%, transparent); color: var(--grn); text-decoration: none; }
+  @media (max-width: $phone-max) { min-height: 44px; }
+}
 // The page's one action on a phone: under the thumb, always there.
 .ad-foot { position: sticky; inset-block-end: 12px; margin-block-start: 14px; .k-btn { width: 100%; height: 44px; background: var(--panel); } }
 .ad-more { justify-self: center; margin-block-start: 10px; }

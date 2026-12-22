@@ -51,6 +51,18 @@
       }
     },
     {
+      "name": "docs.propose_replace_everywhere",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": false,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.wrap_in_directive",
       "tier": "T1",
       "effect": "propose",
@@ -183,6 +195,18 @@
     },
     {
       "name": "docs.duplicate",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.start_draft",
       "tier": "T1",
       "effect": "propose",
       "requires_owner": true,

@@ -281,6 +281,10 @@ erDiagram
         text kind "rename | manual"
         timestamptz created_at
     }
+    ignored_missing_pages {
+        text path PK "an address nobody needs a redirect for, hidden from Missing pages"
+        timestamptz ignored_at
+    }
     tag_aliases {
         text alias PK
         text tag "surviving tag"

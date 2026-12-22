@@ -6,15 +6,17 @@ use std::collections::HashMap;
 use sqlx::PgPool;
 use time::{Date, Duration, OffsetDateTime};
 
+use super::analytics::MISSING_MIN_VIEWS;
 use super::analytics::{
-    AnalyticsFacts, DaySource, DayViews, EmptySearch, MissingPage, NewSource, PartTraffic,
-    PostDepth, PostTraffic, SeriesTraffic,
+    AnalyticsFacts, DaySource, DayViews, EmptySearch, NewSource, PartTraffic, PostDepth,
+    PostTraffic, SeriesTraffic,
 };
 use super::owner_clock::OwnerClock;
 use crate::app::ports::{AnalyticsRepository, PostViewFilter, ViewFilter};
 use crate::domain::{HourlyViews, WRITING_PATH, post_path};
 use crate::error::AppError;
 use crate::infra::analytics_repo::PgAnalyticsRepository;
+use crate::infra::missing_pages::missing_since;
 
 const DAILY_DAYS: i64 = 60;
 const CLASS_DAYS: i64 = 40;
@@ -23,6 +25,7 @@ const WINDOW_DAYS: i64 = 28;
 const NEW_SOURCE_DAYS: i64 = 7;
 const READING_DAYS: i64 = 90;
 const MISSING_DAYS: i64 = 14;
+const MOST_MISSING: i64 = 10;
 const EMPTY_SEARCH_DAYS: i64 = 30;
 /// Posts whose depth is looked at, by views: more than this is a long tail of one-reader posts.
 const DEPTH_POSTS: i64 = 40;
@@ -66,7 +69,13 @@ pub async fn analytics(
         series: series_traffic(pool, &by_path).await?,
         depth: post_depth(pool, &repo, &reading).await?,
         empty_searches: empty_searches(pool, now).await?,
-        missing_pages: missing_pages(pool, now).await?,
+        missing_pages: missing_since(
+            pool,
+            now - Duration::days(MISSING_DAYS),
+            MISSING_MIN_VIEWS,
+            MOST_MISSING,
+        )
+        .await?,
     })
 }
 
@@ -290,31 +299,6 @@ async fn empty_searches(pool: &PgPool, now: OffsetDateTime) -> Result<Vec<EmptyS
         .map(|(query, asked)| EmptySearch {
             query,
             asked: i64::from(asked),
-        })
-        .collect())
-}
-
-/// Addresses under the writing path that no document lives at and no redirect covers, opened lately.
-async fn missing_pages(pool: &PgPool, now: OffsetDateTime) -> Result<Vec<MissingPage>, AppError> {
-    let rows: Vec<(String, i64, Option<String>)> = sqlx::query_as(
-        "select v.path, count(*)::int8, \
-                mode() within group (order by v.referrer_host) filter (where v.referrer_host is not null) \
-         from page_views v \
-         where v.occurred_at >= $1 and not v.is_demo and v.path like $2 || '/%' \
-           and not exists (select 1 from documents d where v.path = $2 || '/' || d.slug) \
-           and not exists (select 1 from redirects r where r.from_path = v.path) \
-         group by v.path order by 2 desc limit 10",
-    )
-    .bind(now - Duration::days(MISSING_DAYS))
-    .bind(WRITING_PATH)
-    .fetch_all(pool)
-    .await?;
-    Ok(rows
-        .into_iter()
-        .map(|(path, views, from_host)| MissingPage {
-            path,
-            views,
-            from_host,
         })
         .collect())
 }
