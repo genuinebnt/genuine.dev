@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { arriveAt, headingOf } from "../lib/arriveAt";
 import { recordVisit } from "../lib/visitTrail";
 import { readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
 
@@ -28,11 +29,23 @@ export default function ScrollMemory() {
     };
   }, []);
 
+  // A link to a heading of the page that is open. Back and Forward between two headings keep the browser's own place.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href^='#']") : null;
+      if (link && link.hash.length > 1 && !event.defaultPrevented) arriveAt(headingOf(link.hash));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
   useEffect(() => {
     const cameBack = recordVisit(currentUrl());
     // A page never scrolled has no position kept: it was at its top, or at the heading its link named.
     const target = readScrollPositions()[currentUrl()] ?? (window.location.hash ? null : 0);
-    if (!cameBack || target === null) return;
+    if (!cameBack || target === null) {
+      return window.location.hash.length > 1 ? arriveAt(headingOf(window.location.hash)) : undefined;
+    }
     const started = performance.now();
     let frame = 0;
     const tick = () => {

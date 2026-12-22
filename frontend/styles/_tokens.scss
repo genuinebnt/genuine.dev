@@ -224,6 +224,9 @@ $themes: (
   --com: var(--dim);
 }
 
+// Declared as a length, or a script that asks for it (`getPropertyValue`) gets the words `calc(53px + 0px)`.
+@property --nav-h { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 :root {
   @include theme-vars(map.get($themes, genuine));
   // Chrome (labels, numbers, keys) is JetBrains Mono and code is its own font, as on the boards'
