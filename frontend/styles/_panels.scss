@@ -6,7 +6,7 @@
 
 // ── the icons ───────────────────────────────────────────────────────────────
 .hd-panels {
-  flex: none; margin-inline-start: auto; padding-inline-start: 10px; border-inline-start: 1px solid var(--line);
+  flex: none; margin-inline-start: auto; padding-inline-start: 10px; border-inline-start: 1px solid var(--line2);
   button[aria-disabled="true"] { opacity: 0.35; cursor: default; &:hover { color: var(--dim); background: none; } }
 }
 @media (max-width: $phone-max) { .hd-panels { display: none; } }
