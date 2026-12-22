@@ -14,6 +14,7 @@ import type {
   AdminComment,
   AdminItem,
   AdminNotificationList,
+  DocMetadata,
   DocumentViews,
   EditDoc,
   PublishingSlot,
@@ -127,6 +128,60 @@ export const adminSave = async (req: SaveReq, version?: string | null): Promise<
       headers: version ? { "if-match": version } : undefined,
     })
   ).json();
+
+/** The owner's pending changes on a live post (plan §39): what the editor autosaves instead of the live post. */
+export type WorkingCopy = {
+  title: string;
+  summary: string;
+  body_markdown: string;
+  cover_image: string | null;
+  metadata: DocMetadata;
+  /** The live version the copy was started from: the editor's `If-Match` while the copy is open. */
+  base_version: string;
+  live_version: string;
+  updated_at: string;
+};
+
+/** The pending changes on `slug`, or `null` when there are none. */
+export async function adminWorkingCopy(slug: string): Promise<WorkingCopy | null> {
+  try {
+    return await (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`)).json();
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export type WorkingCopyFields = Pick<WorkingCopy, "title" | "summary" | "cover_image" | "metadata"> & { body: string };
+
+/** Autosaves the pending changes of a live post; the live post is not touched. */
+export const adminSaveWorkingCopy = async (slug: string, fields: WorkingCopyFields): Promise<WorkingCopy> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "PUT", body: JSON.stringify(fields) })).json();
+
+/** "Discard changes": the server sets the pending text aside, and the live post stays as it is. */
+export const adminDiscardWorkingCopy = (slug: string) =>
+  authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "DELETE" });
+
+/**
+ * A document as the editor opens it: the live one, or for a post that is live the owner's pending changes laid over it,
+ * holding the live version they were started from so a save is still refused when the live post moved on.
+ */
+export async function adminOpenDoc(slug: string): Promise<EditDoc> {
+  const doc = await adminGet(slug);
+  if (doc.status === "draft") return doc;
+  const copy = await adminWorkingCopy(slug).catch(() => null);
+  if (!copy) return doc;
+  return {
+    ...doc,
+    title: copy.title,
+    summary: copy.summary,
+    body_markdown: copy.body_markdown,
+    cover_image: copy.cover_image,
+    metadata: copy.metadata,
+    version: copy.base_version,
+    working_copy_at: copy.updated_at,
+  };
+}
 
 /** Where a document stands on the server now, without its body. */
 export const adminDocVersion = async (slug: string): Promise<{ version: string; saved_at: number }> =>

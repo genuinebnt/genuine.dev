@@ -19,7 +19,7 @@ import {
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
-import type { AiDocContext, LinkState } from "../../lib/admin/client";
+import type { AiDocContext, LinkState, WorkingCopyFields } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
@@ -69,6 +69,9 @@ import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
 import { draftAsContext, type EditorPlace } from "../../lib/editor/draftContext";
 import { editorExtensions } from "./extensions";
+import { useWorkingCopy } from "./useWorkingCopy";
+import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
+import type { Parts } from "../../lib/editor/elsewhereResolve";
 import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
@@ -391,6 +394,8 @@ export function useEditorSession(initial: EditDoc) {
   const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
+  /** The title, summary and body the server last had as far as this editor knows: the base a save made elsewhere is merged against. */
+  const syncedParts = useRef<Parts>({ title: initial.title, summary: initial.summary ?? "", body: initial.body_markdown });
   /**
    * How the next save should be recorded in History. A restore wins over everything until it is saved, so the version it makes
    * says so even when the draft's own autosave is the one that writes it; otherwise a save the owner did not press is an autosave.
@@ -434,6 +439,7 @@ export function useEditorSession(initial: EditDoc) {
         restorePending.current = false;
         settleStaged();
         adoptVersion(version);
+        syncedParts.current = { title: current.title, summary: current.summary, body };
         const at = Date.now();
         const renamedFrom = savedSlug.current;
         savedSlug.current = slug;
@@ -491,6 +497,7 @@ export function useEditorSession(initial: EditDoc) {
       if (layout.view === "markdown") editMarkdown(doc.body_markdown);
       else editor.commands.setContent(renderer.parse(doc.body_markdown), { emitUpdate: false });
       metadataBase.current = doc.metadata ?? {};
+      syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
       if (doc.version) adoptVersion(doc.version);
       dispatchSave({ type: "reset" });
     },
@@ -512,6 +519,7 @@ export function useEditorSession(initial: EditDoc) {
     try {
       const theirs = await adminGet(initial.slug);
       metadataBase.current = theirs.metadata ?? {};
+      syncedParts.current = { title: theirs.title, summary: theirs.summary ?? "", body: theirs.body_markdown };
       if (theirs.version) adoptVersion(theirs.version);
       dispatchSave({ type: "edited" });
     } catch (error) {
@@ -573,6 +581,78 @@ export function useEditorSession(initial: EditDoc) {
       unsubscribe();
     };
   }, [save, persist, elsewhere, signedOut]);
+
+  // A live post keeps its edits as a working copy on the server until the owner publishes them.
+  const keepsCopy = Boolean(initial.slug) && fields.status !== "draft";
+  const copyFields = useCallback((): WorkingCopyFields => {
+    const current = fieldsRef.current;
+    return {
+      title: current.title,
+      summary: current.summary,
+      body: markdown(),
+      cover_image: current.coverImage,
+      metadata: buildDocMetadata(metadataBase.current, current),
+    };
+  }, [markdown]);
+  const workingCopy = useWorkingCopy({
+    slug: initial.slug,
+    live: keepsCopy,
+    save,
+    delayMs: autosaveDelay,
+    paused: signedOut,
+    fields: copyFields,
+    reload: takeTheirs,
+    workingCopyAt: initial.working_copy_at,
+  });
+
+  // A save made elsewhere (the assistant's, or another device's) is taken in or merged where that is safe.
+  const partsNow = useCallback((): Parts => ({ title: fieldsRef.current.title, summary: fieldsRef.current.summary, body: markdown() }), [markdown]);
+  const putBack = useCallback(
+    (parts: Parts) => {
+      setFields((latest) => ({ ...latest, title: parts.title, summary: parts.summary, body: parts.body }));
+      if (layout.view === "markdown") editMarkdown(parts.body);
+      else editor.commands.setContent(renderer.parse(parts.body), { emitUpdate: false });
+      dispatchSave({ type: "edited" });
+    },
+    [layout.view, editMarkdown, editor, renderer, dispatchSave],
+  );
+  const takeFromServer = useCallback(
+    ({ kind, parts, doc, taken, by }: ElsewhereTake) => {
+      const mine = partsNow();
+      // A refresh is the server's whole document, tags and cover included; a merge keeps the owner's typing to be saved on top.
+      if (kind === "refresh") loadFromServer(doc);
+      else {
+        putBack(parts);
+        metadataBase.current = doc.metadata ?? {};
+        syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
+        if (doc.version) adoptVersion(doc.version);
+      }
+      const who = by === "the assistant" ? "The assistant's" : "Another device's";
+      notify({
+        icon: "✦",
+        tone: "var(--grn)",
+        text: kind === "merged" ? `${who} edit was merged with yours` : `${who} edit is in`,
+        detail: taken === 1 ? "1 paragraph changed" : `${taken} paragraphs changed`,
+        action: { label: "Undo", run: () => putBack(mine) },
+      });
+    },
+    [partsNow, putBack, loadFromServer, adoptVersion, notify],
+  );
+  const otherFieldsUnchanged = useCallback(
+    (doc: EditDoc) => JSON.stringify(doc.metadata ?? {}) === JSON.stringify(metadataBase.current) && doc.cover_image === fieldsRef.current.coverImage,
+    [],
+  );
+  useResolveElsewhere({
+    slug: initial.slug,
+    elsewhere,
+    suspended: workingCopy.pending !== null,
+    synced: syncedParts,
+    current: partsNow,
+    otherFieldsUnchanged,
+    clean: () => !hasUnsavedChanges(saveRef.current),
+    take: takeFromServer,
+    markConflict: (by) => elsewhere && flagElsewhere({ ...elsewhere, by }),
+  });
 
   // Signed in again from the sheet: the save that was refused goes through now.
   const wasSignedOut = useRef(false);
@@ -922,6 +1002,7 @@ export function useEditorSession(initial: EditDoc) {
     elsewhere,
     takeTheirs,
     keepMine,
+    workingCopy,
   };
 }
 
