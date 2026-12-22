@@ -54,6 +54,9 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
 - **The gateway** fronts every site on the box, so `deploy.sh` validates a changed Caddyfile before anything is
   replaced and recreates the Caddy container only then (a single-file bind mount keeps the old file after
   `git reset`, so a reload would not see the change).
+- **During a deploy** the blog's old containers stop before the new ones start. The gateway holds a request that cannot
+  connect for up to 30 s (`lb_try_duration`), so readers wait a few seconds instead of seeing a 502. A request already
+  in flight when its container stops still fails.
 - **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
   Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
 
