@@ -1,6 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
+import type { Node } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
-import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
@@ -129,6 +130,56 @@ function selectionRect(editor: Editor): DOMRect {
 
 function insertMarkdown(surface: EditorSurface, source: string) {
   surface.editor.chain().focus().insertContent(surface.parse(source)).run();
+}
+
+/** A template's blocks without its sample words: a block written in place opens empty, with a hint where the words go. */
+function blankTemplate(content: JSONContent[]): JSONContent[] {
+  return content.map((node) => (node.content ? { ...node, content: blankTemplate(node.content.filter((child) => child.type !== "text")) } : node));
+}
+
+/** The place the last insertion of `tr` filled, in its final document. */
+function insertedRange(tr: Transaction): { from: number; to: number } | null {
+  const filled: { from: number; to: number }[] = [];
+  tr.mapping.maps.forEach((map, index) => {
+    const rest = tr.mapping.slice(index + 1);
+    map.forEach((_oldFrom, _oldTo, from, to) => {
+      if (to > from) filled.push({ from: rest.map(from, -1), to: rest.map(to, 1) });
+    });
+  });
+  return filled.at(-1) ?? null;
+}
+
+/**
+ * Puts a menu's block in and the caret where writing goes on: inside the block when it holds words, on the line after a
+ * divider, and on the block itself when it is edited as a whole (a chart, a diagram), so its own bar opens.
+ */
+function insertTemplate({ editor, parse }: EditorSurface, source: string, replaced: { from: number; to: number } | null) {
+  const parsed = blankTemplate(parse(source));
+  const content = parsed.length > 0 ? parsed : [{ type: "paragraph" }];
+  const chain = editor.chain().focus();
+  (replaced ? chain.insertContentAt(replaced, content) : chain.insertContent(content))
+    .command(({ tr }) => {
+      const range = insertedRange(tr);
+      if (!range) return true;
+      const found: { pos: number; node: Node }[] = [];
+      tr.doc.nodesBetween(range.from, range.to, (node, pos) => {
+        // The line the block was asked for in, cut in two around it, starts before the insertion.
+        if (pos >= range.from && node.type.name === content[0].type) found.push({ pos, node });
+        return found.length === 0;
+      });
+      if (found.length === 0) return true;
+      const [{ pos, node }] = found;
+      const after = pos + node.nodeSize;
+      if (node.isAtom && node.type.name !== "horizontalRule") tr.setSelection(NodeSelection.create(tr.doc, pos));
+      else if (!node.isAtom) tr.setSelection(Selection.near(tr.doc.resolve(pos + 1)));
+      else {
+        if (!tr.doc.resolve(after).nodeAfter) tr.insert(after, tr.doc.type.schema.nodes.paragraph.create());
+        tr.setSelection(Selection.near(tr.doc.resolve(after)));
+      }
+      return true;
+    })
+    .scrollIntoView()
+    .run();
 }
 
 /** What the open editor shows, for the assistant: its view, its panels, where the cursor is and the document's blocks. */
@@ -424,8 +475,7 @@ const insertItem: EditorAction<{ item: string; from?: number; to?: number }> = {
     // A range is what the block takes the place of, such as the `/table` typed to ask for it.
     const replaced = from !== undefined && to !== undefined ? { from, to } : null;
     if (found.insert.kind === "markdown") {
-      if (replaced) surface.editor.chain().focus().insertContentAt(replaced, surface.parse(found.insert.source)).run();
-      else insertMarkdown(surface, found.insert.source);
+      insertTemplate(surface, found.insert.source, replaced);
       return done();
     }
     if (replaced) surface.editor.chain().focus().deleteRange(replaced).run();

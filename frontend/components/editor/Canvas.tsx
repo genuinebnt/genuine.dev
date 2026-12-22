@@ -4,7 +4,7 @@ import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
 import { objectPosition } from "../../lib/cover/focus";
 import { holdsBlock } from "../../lib/editor/blockRange";
 import { adminMetadata, postTags } from "../../lib/metadata";
@@ -29,6 +29,13 @@ import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { useSetField } from "./useSetField";
+
+/** Whether an arrow key in this field has no line left to go to, so it goes on to the next field. */
+function atEdge(field: HTMLTextAreaElement, direction: "up" | "down"): boolean {
+  if (field.selectionStart !== field.selectionEnd) return false;
+  const oneLine = field.clientHeight < 2 * parseFloat(getComputedStyle(field).lineHeight);
+  return oneLine || field.selectionStart === (direction === "up" ? 0 : field.value.length);
+}
 
 type Hovered = { index: number; pos: number; top: number };
 
@@ -214,6 +221,7 @@ export function Canvas({ session }: { session: EditorSession }) {
   const setField = useSetField();
   const [page, setPage] = useState<HTMLDivElement | null>(null);
   const [column, setColumn] = useState<HTMLDivElement | null>(null);
+  const title = useRef<HTMLTextAreaElement>(null);
   const dek = useRef<HTMLTextAreaElement>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
 
@@ -248,6 +256,18 @@ export function Canvas({ session }: { session: EditorSession }) {
     else openAt(hovered.pos, event.currentTarget as HTMLElement);
   };
 
+  /** ↑ on the first line of the body goes up to the summary, as the page reads. */
+  const onBodyKey = (event: React.KeyboardEvent) => {
+    // An open menu, or anything else in the text that used the key, has already said so.
+    if (event.key !== "ArrowUp" || event.defaultPrevented || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (!editor || event.target !== editor.view.dom) return;
+    const { selection, doc } = editor.state;
+    const onFirstLine = selection instanceof TextSelection && selection.empty && selection.$from.sameParent(Selection.atStart(doc).$from) && editor.view.endOfTextblock("up");
+    if (!onFirstLine) return;
+    event.preventDefault();
+    dek.current?.focus();
+  };
+
   const startDrag = (event: React.DragEvent) => {
     if (!editor || !hovered) return;
     const view = editor.view;
@@ -278,6 +298,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           </div>
         )}
         <textarea {...areaProps("text")}
+          ref={title}
           id={fieldId("title")}
           className="ed-title"
           rows={1}
@@ -286,7 +307,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           value={fields.title}
           onChange={(event) => setField("title", event.target.value.replace(/\n/g, " "))}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" || (event.key === "ArrowDown" && atEdge(event.currentTarget, "down"))) {
               event.preventDefault();
               dek.current?.focus();
             }
@@ -301,9 +322,12 @@ export function Canvas({ session }: { session: EditorSession }) {
           value={fields.summary}
           onChange={(event) => setField("summary", event.target.value.replace(/\n/g, " "))}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" || (event.key === "ArrowDown" && atEdge(event.currentTarget, "down"))) {
               event.preventDefault();
               editor?.commands.focus("start");
+            } else if (event.key === "ArrowUp" && atEdge(event.currentTarget, "up")) {
+              event.preventDefault();
+              title.current?.focus();
             }
           }}
         />
@@ -311,7 +335,7 @@ export function Canvas({ session }: { session: EditorSession }) {
         <StartStrip session={session} />
         <PromiseBar session={session} />
         <StartEntry session={session} />
-        <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => !menu && setHovered(null)} onContextMenu={onContextMenu}>
+        <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onKeyDown={onBodyKey} onMouseMove={onMove} onMouseLeave={() => !menu && setHovered(null)} onContextMenu={onContextMenu}>
           {hovered && (
             <div className="ed-gut" style={{ top: hovered.top, left: -60 }}>
               <button type="button" aria-label="Add a block below" data-tip="Add a block below" onClick={addBelow}>

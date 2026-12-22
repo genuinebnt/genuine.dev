@@ -40,9 +40,12 @@ export const EditorOrderedList = OrderedList.extend({
   },
 });
 
+/** One value, so that a table without alignments is known by it. */
+const NO_ALIGNMENTS: string[] = [];
+
 export const EditorTable = Table.extend({
   addAttributes() {
-    return { ...this.parent?.(), alignments: { default: [], rendered: false } };
+    return { ...this.parent?.(), alignments: copied("alignments", NO_ALIGNMENTS) };
   },
 });
 
@@ -60,17 +63,41 @@ export const SectionPurpose = Extension.create({
   },
 });
 
+/**
+ * An attribute that a copy carries in its HTML, so that a block cut from one place is whole where it is pasted. `foreign`
+ * reads it from a block that another app wrote.
+ */
+function copied(name: string, fallback: unknown, foreign?: (element: HTMLElement) => unknown) {
+  const key = `data-${name.toLowerCase()}`;
+  return {
+    default: fallback,
+    renderHTML: (attributes: Record<string, unknown>) => (attributes[name] === fallback ? {} : { [key]: JSON.stringify(attributes[name]) }),
+    parseHTML: (element: HTMLElement) => {
+      const written = element.getAttribute(key);
+      if (written === null) return foreign?.(element) ?? fallback;
+      try {
+        return JSON.parse(written) as unknown;
+      } catch {
+        return fallback;
+      }
+    },
+  };
+}
+
+/** The language on a code block from elsewhere: `language-rust` on its `<code>`, as Markdown renderers write it. */
+const languageClass = (element: HTMLElement) => /(?:^|\s)language-([\w+#-]+)/.exec(element.firstElementChild?.className || element.className)?.[1] ?? null;
+
 /** A fenced code block and its info string, field by field, highlighted with lowlight as you type
  *  (the site highlights with syntect when it renders; see `renderWasm.ts` for why not here). */
 export const EditorCodeBlock = CodeBlockLowlight.extend({
   addAttributes() {
     return {
-      language: { default: null, rendered: false },
-      filename: { default: null, rendered: false },
-      highlight: { default: null, rendered: false },
-      wrap: { default: false, rendered: false },
-      lineNumbers: { default: true, rendered: false },
-      runnable: { default: false, rendered: false },
+      language: copied("language", null, languageClass),
+      filename: copied("filename", null),
+      highlight: copied("highlight", null),
+      wrap: copied("wrap", false),
+      lineNumbers: copied("lineNumbers", true),
+      runnable: copied("runnable", false),
     };
   },
 }).configure({ lowlight: createLowlight(common), defaultLanguage: "plaintext" });
