@@ -1,0 +1,2 @@
+## Mermaid diagrams keep the site's colours on a slow connection
+- On a page that finished loading while the diagram font was still on its way, Mermaid drew every diagram by itself in its own yellow and white colours, and the site's drawing then failed because the source was gone. Its drawing on page load is now off from the moment it arrives (`lib/loadMermaid.ts`), for articles and for the editor's check.
