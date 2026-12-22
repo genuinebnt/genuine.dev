@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin tools</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* Board "Admin tools": the screens the admin review asked for. Parts are folio.css classes or tokens; the ad-* rules are the only new ones. */
+.ad{display:grid;gap:22px;padding:28px}
+.ad>section{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.ad h3{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:0}
+.ad .why{font-size:14px;line-height:1.55;color:var(--mut);max-width:92ch;margin:0}
+.ad ul.nt{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--mut);line-height:1.55;max-width:100ch}
+.ad ul.nt b{color:var(--fg);font-weight:600}
+.ad-g{display:grid;gap:18px;align-items:start}.ad-g2{grid-template-columns:repeat(2,minmax(0,1fr))}.ad-31{grid-template-columns:minmax(0,1fr) 380px}.ad-13{grid-template-columns:280px minmax(0,1fr)}.ad-g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kbar.ad-bar{border:0;padding:0;background:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ad-bar .sp{flex:1}
+.ad-row{display:grid;grid-template-columns:var(--cols);gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line2);font-size:13px}
+.ad-row:first-child{border-top:0}
+.ad-row.h{padding:0 0 8px;font:600 var(--fs-lab) var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-top:0}.ad-row.h+.ad-row{border-top:1px solid var(--line2)}
+.ad-row b{display:block;font-weight:600;color:var(--fg);overflow-wrap:anywhere}.ad-row small{display:block;margin-top:2px;font-size:12px;color:var(--dim)}
+.ad-row .n{font:500 12px var(--mono);color:var(--mut);white-space:nowrap}.ad-row .r{justify-self:end;display:flex;gap:6px}
+.ad-left{display:grid;gap:5px;font:500 11.5px var(--mono);color:var(--mut)}.ad-left i{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--w),var(--line2) 0)}
+.ad-q{margin:0;padding:10px 12px;border-radius:10px;background:var(--inset);font-size:13px;line-height:1.5;color:var(--fg)}.ad-q small{display:block;margin-top:4px;color:var(--dim)}
+.ad-dlg{border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden}
+.ad-dlg .t{padding:14px 18px;border-bottom:1px solid var(--line2);font-size:15px;font-weight:600}.ad-dlg .b{padding:16px 18px;display:grid;gap:12px;font-size:13.5px;line-height:1.55;color:var(--mut)}.ad-dlg .f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line2)}
+.ad-toast{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 18px 40px -24px var(--shadow);font-size:13.5px;color:var(--fg)}.ad-toast button{margin-left:auto;font-weight:600;color:var(--acc)}
+.ad-med{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ad-im{display:grid;gap:7px;padding:8px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:12.5px;min-width:0}.ad-im.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.ad-im i{display:block;aspect-ratio:16/10;border-radius:8px;background:var(--pic)}.ad-im b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ad-im small{font:500 11px var(--mono);color:var(--dim)}.ad-im small.u{color:var(--warn)}
+.ad-hit{display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px;padding:9px 0;border-top:1px solid var(--line2);font-size:13.5px;line-height:1.55;color:var(--mut)}
+.ad-hit del{background:var(--bad-bg);color:var(--bad);text-decoration:line-through;border-radius:3px;padding:0 3px}.ad-hit ins{background:color-mix(in oklab,var(--grn) 16%,transparent);color:var(--grn);text-decoration:none;border-radius:3px;padding:0 3px}
+.ad-hh{display:flex;align-items:baseline;gap:10px;padding-top:12px;font-size:14px}.ad-hh b{font-weight:600}.ad-hh span{font:500 11.5px var(--mono);color:var(--dim)}
+.ad-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px 8px 16px;border:1px solid color-mix(in oklab,var(--acc) 45%,var(--line));border-radius:12px;background:color-mix(in oklab,var(--acc) 8%,var(--panel))}.ad-bulk>b{font:600 12.5px var(--mono);color:var(--acc)}
+.ad-pop{border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 18px 40px -24px var(--shadow);padding:14px;display:grid;gap:12px;align-content:start}.ad-pop .lab{margin:0}
+.ad-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ad-ph{border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--bg);width:100%;max-width:390px;justify-self:center;min-height:600px;display:flex;flex-direction:column}
+.ad-ph .ad-top{height:46px;display:grid;place-items:center;border-bottom:1px solid var(--line2);font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}.ad-ph .bd{padding:16px;display:grid;gap:12px;align-content:start}
+.ad-ph .btn.xs{height:44px;padding:0 14px}.ad-ph .ad-med{grid-template-columns:repeat(2,minmax(0,1fr))}.ad-ph .ad-hit{grid-template-columns:22px minmax(0,1fr)}.ad-ph .seg button{height:40px;padding:0 6px}
+.ad-c{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:13px}.ad-c b{font-weight:600;overflow-wrap:anywhere}.ad-c small{color:var(--dim);font-size:12px}.ad-c .ad-bar .btn{flex:1}
+.ad-ph .ad-foot{margin-top:auto;padding:12px 16px 20px;border-top:1px solid var(--line2);background:var(--panel)}.ad-ph .ad-foot .btn{width:100%;height:46px;font-size:14px}</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="ad">
+
+  <section>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>1 · Settings → Newsletter</div>
+    <h3>Who gets your emails</h3>
+    <p class="why">When someone writes “please delete my address”, you can find them and remove them here.</p>
+    <div class="ad-g ad-31"><div class="ly-pn"><h5 class="ly-pnh"><span>Subscribers</span><span>newest first</span></h5><div class="kbar ad-bar"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find an address…</span></div>
+    <div class="seg"><button type="button" class="on">All 316</button><button type="button">Confirmed 312</button><button type="button">Waiting 4</button></div><button class="btn xs " type="button">Export CSV</button></div><div><div class="ad-row h" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span>Address</span><span>What they get</span><span>Since</span><span></span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span><b>ana@example.com</b></span><span>Every post</span><span class="n">12 Dec</span><span><span class="pill c st-pub">CONFIRMED</span></span><span class="r"><button class="btn xs " type="button">Remove</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span><b>bo.lind@example.org</b></span><span>Systems and Security only</span><span class="n">3 Dec</span><span><span class="pill c st-pub">CONFIRMED</span></span><span class="r"><button class="btn xs " type="button">Remove</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span><b>chen@example.net</b></span><span>Weekly digest</span><span class="n">28 Nov</span><span><span class="pill c st-pub">CONFIRMED</span></span><span class="r"><button class="btn xs " type="button">Remove</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span><b>dee@example.com</b></span><span>Only the series Crafting a parser</span><span class="n">20 Nov</span><span><span class="pill c st-pub">CONFIRMED</span></span><span class="r"><button class="btn xs " type="button">Remove</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.4fr) minmax(0,1.2fr) 90px 100px 80px"><span><b>eli@example.org</b></span><span>Has not clicked the confirmation yet</span><span class="n">today</span><span><span class="pill c st-draft">WAITING</span></span><span class="r"><button class="btn xs " type="button">Remove</button></span></div></div></div>
+    <div class="ad-g"><div class="ad-dlg"><div class="t">Remove ana@example.com?</div><div class="b"><span>They stop getting email now, and their address is erased from the send log too. They can sign up again.</span></div>
+    <div class="f"><button class="btn xs " type="button">Keep</button><button class="btn xs bad" type="button">Remove and erase</button></div></div>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Sent</span></h5><div><div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>An LRU cache is easy</b><small>new post, 212 sent, today</small></span><span class="r"><span class="pill c st-draft">2 FAILED</span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>December digest</b><small>4 posts, 100 sent, 14 Dec</small></span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Storing passwords properly</b><small>new post, 209 sent, 8 Dec</small></span><span></span></div></div></div></div></div>
+    <ul class="nt"><li><b>Export</b> gives address, what they get, status and date as a CSV file.</li><li><b>The assistant never sees addresses.</b> It only gets the counts, as today.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--bad)"><span class="dot"></span>2 · Library → Trash</div>
+    <h3>Delete can be taken back for 30 days</h3>
+    <p class="why">Today your own Delete is permanent and takes the post’s versions and comments with it.</p>
+    <div class="ad-g ad-13"><div class="ad-g"><aside class="rail" style="height:auto;position:static" aria-label="Collections"><div class="rail-list"><div class="rail-g"><button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Everything</span><span class="rail-m">36</span></span><span class="rail-why">14 posts, 13 wiki pages, 5 pages.</span></button><button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Images</span><span class="rail-m">212</span></span><span class="rail-why">2.1 GB. 4 are not used anywhere.</span></button><button type="button" class="rail-row on" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Trash</span><span class="rail-m">5</span></span><span class="rail-why">2 documents, 1 comment, 2 images.</span></button></div></div></aside></div>
+    <div class="ad-g"><div class="ly-pn"><h5 class="ly-pnh"><span>Trash</span><span>kept 30 days, then erased</span></h5><div class="kbar ad-bar"><div class="seg"><button type="button" class="on">All 5</button><button type="button">Documents 2</button><button type="button">Comments 1</button><button type="button">Images 2</button></div><span class="sp"></span><button class="btn xs bad" type="button">Empty the Trash…</button></div><div><div class="ad-row h" style="--cols: 70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 170px"><span>Kind</span><span>What</span><span>Comes back with it</span><span>Deleted</span><span>Kept for</span><span></span></div>
+    <div class="ad-row" style="--cols: 70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 170px"><span class="n">post</span><span><b>PACELC in practice</b><small>/writing/pacelc-in-practice</small></span><span>14 versions, 3 comments, 1 review link</span><span class="n">2 days ago</span><span><div class="ad-left" style="--c: var(--grn); --w: 93%">28 days left<i></i></div></span><span class="r"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></span></div>
+    <div class="ad-row" style="--cols: 70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 170px"><span class="n">wiki</span><span><b>Memory ordering</b><small>/wiki/memory-ordering</small></span><span>6 versions</span><span class="n">9 days ago</span><span><div class="ad-left" style="--c: var(--grn); --w: 70%">21 days left<i></i></div></span><span class="r"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></span></div>
+    <div class="ad-row" style="--cols: 70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 170px"><span class="n">comment</span><span><b>“The second diagram has the arrows reversed”</b><small>Bo on Raft leader election</small></span><span>1 reply</span><span class="n">26 days ago</span><span><div class="ad-left" style="--c: var(--warn); --w: 13%">4 days left<i></i></div></span><span class="r"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></span></div>
+    <div class="ad-row" style="--cols: 70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 170px"><span class="n">image</span><span><b>queue-states.png</b><small>184 KB</small></span><span>Its smaller copies</span><span class="n">27 days ago</span><span><div class="ad-left" style="--c: var(--warn); --w: 10%">3 days left<i></i></div></span><span class="r"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></span></div></div></div>
+    <div class="ad-toast">Moved “PACELC in practice” to the Trash<button type="button">Undo</button></div></div></div>
+    <ul class="nt"><li><b>Delete no longer asks first.</b> It moves to the Trash and shows Undo. Only “Delete now” and “Empty the Trash” ask, because those are final.</li><li><b>A restored post comes back as a draft,</b> so nothing goes public or emails anyone until you publish it.</li><li><b>For readers</b> the page is gone the moment you delete it.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>3 · Library → Images</div>
+    <h3>Every image, and where it is used</h3>
+    <p class="why">Today the list lives inside the editor’s image dialog and only says used or not used.</p>
+    <div class="ad-g ad-31"><div class="ly-pn"><h5 class="ly-pnh"><span>Images</span><span>2.1 GB</span></h5><div class="kbar ad-bar"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find an image…</span></div>
+    <div class="seg"><button type="button" class="on">All 212</button><button type="button">Used 208</button><button type="button">Not used 4</button></div><button class="selbtn" type="button">Newest<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><button class="btn xs " type="button">Upload</button></div>
+    <div class="ad-med"><div class="ad-im on" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--vio) 55%,var(--bg)),color-mix(in oklab,var(--acc) 45%,var(--bg)))"><i></i><b>raft-terms.png</b><small>412 KB · 3 places</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--acc) 55%,var(--bg)),color-mix(in oklab,var(--grn) 45%,var(--bg)))"><i></i><b>lru-cover.webp</b><small>96 KB · 1 place</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--fnc) 55%,var(--bg)),color-mix(in oklab,var(--vio) 45%,var(--bg)))"><i></i><b>queue-states.svg</b><small>18 KB · 1 place</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--grn) 55%,var(--bg)),color-mix(in oklab,var(--fnc) 45%,var(--bg)))"><i></i><b>btree-split.png</b><small>230 KB · 2 places</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--warn) 55%,var(--bg)),color-mix(in oklab,var(--bad) 45%,var(--bg)))"><i></i><b>draft-photo.jpg</b><small class="u">8.2 MB · not used</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--dim) 55%,var(--bg)),color-mix(in oklab,var(--fnc) 45%,var(--bg)))"><i></i><b>screenshot-2.png</b><small class="u">1.1 MB · not used</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--acc) 55%,var(--bg)),color-mix(in oklab,var(--bad) 45%,var(--bg)))"><i></i><b>social-card.png</b><small>88 KB · 1 place</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--vio) 55%,var(--bg)),color-mix(in oklab,var(--grn) 45%,var(--bg)))"><i></i><b>ring-hash.svg</b><small>22 KB · 1 place</small></div></div>
+    <div class="ad-sum"><span>4 images are not used anywhere, 12 MB</span><button class="btn xs " type="button">Move 4 to the Trash</button></div></div>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>raft-terms.png</span></h5><div class="ad-im" style="border:0;padding:0;--pic: linear-gradient(135deg,color-mix(in oklab,var(--vio) 55%,var(--bg)),color-mix(in oklab,var(--acc) 45%,var(--bg)))"><i></i></div>
+    <div class="lab">Used in 3 places</div><div><div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Raft leader election</b><small>block 6, with alt text</small></span><span><button class="btn xs " type="button">Open</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Raft, part 2: the log</b><small>block 2, no alt text</small></span><span><button class="btn xs " type="button">Open</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Wiki: Consensus</b><small>cover image</small></span><span><button class="btn xs " type="button">Open</button></span></div></div>
+    <div class="ly-kv"><div><span>Size</span><b>1600 × 900, 412 KB</b></div><div><span>Added</span><b>3 Nov</b></div></div>
+    <div class="kbar ad-bar"><button class="btn xs " type="button">Copy address</button><button class="btn xs " type="button">Download</button></div></div></div>
+    <ul class="nt"><li><b>Old versions count as use.</b> An image that only an older version or a trashed post shows says so before you remove it.</li><li>The editor’s image dialog stays as it is and opens the same list.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>4 · Author tools</div>
+    <h3>Every review request in one place</h3>
+    <p class="why">Today you pick each draft in turn to see whether anyone commented.</p>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Review requests</span><span>3 open links, 2 comments waiting</span></h5><div><div class="ad-row h" style="--cols: minmax(0,1.2fr) minmax(0,1fr) 110px 180px"><span>Draft</span><span>Newest comment</span><span>Link</span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.2fr) minmax(0,1fr) 110px 180px"><span><b>PACELC in practice</b><small>2 comments to answer, opened 5 times</small></span><span><p class="ad-q">“Is the latency number for one region or two?”<small>Ana, 2 hours ago, on paragraph 4</small></p></span><span class="n">closes in 3 d</span><span class="r"><button class="btn xs go" type="button">Answer</button><button class="btn xs " type="button">Revoke</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.2fr) minmax(0,1fr) 110px 180px"><span><b>Memory ordering in practice</b><small>all 4 comments answered</small></span><span><p class="ad-q">“Reads well now, ship it.”<small>Bo, yesterday</small></p></span><span class="n">closes in 6 d</span><span class="r"><button class="btn xs " type="button">Open</button><button class="btn xs " type="button">Revoke</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.2fr) minmax(0,1fr) 110px 180px"><span><b>A Treiber stack</b><small>not opened yet</small></span><span><span style="color: var(--dim)">No comments</span></span><span class="n">closes today</span><span class="r"><button class="btn xs " type="button">Add 7 days</button><button class="btn xs " type="button">Revoke</button></span></div></div></div>
+    <ul class="nt"><li><b>Answer</b> opens the draft at that paragraph with the reply box ready.</li><li>Drafts with unanswered comments come first. With no open links the panel is not shown.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--warn)"><span class="dot"></span>5 · Settings → Redirects</div>
+    <h3>Pages readers looked for and did not find</h3>
+    <p class="why">Old and mistyped addresses, with the fix beside each one.</p>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Missing pages</span><span>last 30 days</span></h5><div><div class="ad-row h" style="--cols: minmax(0,1fr) 90px 130px minmax(0,1.2fr) 150px"><span>Address</span><span>Opened</span><span>Mostly from</span><span>Point it to</span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) 90px 130px minmax(0,1.2fr) 150px"><span><b class="mono">/writing/lockfree-queue</b></span><span class="n">41 times</span><span class="n">news.example</span><span><button class="selbtn" type="button">Writing a lock-free queue<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></span><span class="r"><button class="btn xs go" type="button">Save</button><button class="btn xs " type="button">Ignore</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) 90px 130px minmax(0,1.2fr) 150px"><span><b class="mono">/writing/raft-election</b></span><span class="n">17 times</span><span class="n">search</span><span><button class="selbtn" type="button">Raft leader election<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></span><span class="r"><button class="btn xs go" type="button">Save</button><button class="btn xs " type="button">Ignore</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) 90px 130px minmax(0,1.2fr) 150px"><span><b class="mono">/writing/feed.php</b></span><span class="n">6 times</span><span class="n">no referrer</span><span><button class="selbtn" type="button">Pick a page…<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></span><span class="r"><button class="btn xs dis" type="button">Save</button><button class="btn xs " type="button">Ignore</button></span></div></div>
+    <div class="ad-sum"><span>The first two have a close match filled in. Nothing changes until you save.</span><button class="btn xs " type="button">Save both matches</button></div></div>
+    <ul class="nt"><li>A saved row moves to your redirect rules below, with Undo.</li><li><b>Ignore</b> hides an address for good; bots asking for odd files end up there.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>6 · Library, with posts selected</div>
+    <h3>Edit many posts at once</h3>
+    <p class="why">The selection bar gets Topic, Tags, Series and Email beside what it does today.</p>
+    <div class="ad-bulk"><b>4 selected</b><span class="vr"></span><button class="btn xs " type="button">Schedule</button><button class="btn xs " type="button">Publish</button><button class="btn xs " type="button">Move to draft</button><span class="vr"></span><button class="btn xs " type="button">Topic</button><button class="btn xs " type="button">Tags</button><button class="btn xs " type="button">Series</button><button class="btn xs " type="button">Email</button><span style="flex: 1"></span><button class="btn xs bad" type="button">Delete</button><button class="btn xs ghost" type="button">Clear</button></div>
+    <div class="ad-g ad-g4"><div class="ad-pop"><div class="lab">Topic</div><div class="chips"><span class="chip sm on" style="--c: var(--fnc)">Systems</span><span class="chip sm">Distributed</span><span class="chip sm">Networking</span><span class="chip sm">Web</span><span class="chip sm">Security</span><span class="chip sm">AI</span></div>
+    <div class="ad-sum"><span>Changes 3 of 4</span><button class="btn xs go" type="button">Set topic</button></div></div>
+    <div class="ad-pop"><div class="lab">Tags</div><input class="inp" aria-label="Add a tag" placeholder="Add a tag…"><div class="chips"><span class="chip sm on" style="--c: var(--grn)">+ rust</span><span class="chip sm">storage · 4 of 4 <span class="x">×</span></span><span class="chip sm">draft-idea · 1 of 4 <span class="x">×</span></span></div>
+    <div class="ad-sum"><span>Adds 1 tag to 4</span><button class="btn xs go" type="button">Save tags</button></div></div>
+    <div class="ad-pop"><div class="lab">Series</div><button class="selbtn" type="button">Crafting a parser<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><p style="margin:0;font-size:12.5px;color:var(--mut)">Added at the end, as parts 4 to 7, in the order they were published.</p><div class="ad-sum"><span>1 leaves another series</span><button class="btn xs go" type="button">Add 4</button></div></div>
+    <div class="ad-pop"><div class="lab">Email when published</div><div class="seg"><button type="button">Send</button><button type="button" class="on">Do not send</button></div>
+    <p style="margin:0;font-size:12.5px;color:var(--mut)">Only matters for posts that are not out yet.</p><div class="ad-sum"><span>Changes 2 of 4</span><button class="btn xs go" type="button">Save</button></div></div></div>
+    <ul class="nt"><li>Each change shows Undo, and every post keeps a version from before it.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>7 · Author tools → Find and replace</div>
+    <h3>Change a word in every post, after seeing each place</h3>
+    <p class="why">You see every hit in its sentence and untick the ones to leave alone.</p>
+    <div class="ad-g ad-13"><div class="ly-pn"><h5 class="ly-pnh"><span>Find and replace</span></h5><div class="fld"><label>Find</label><input class="inp" aria-label="Find" value="web socket"></div>
+    <div class="fld"><label>Replace with</label><input class="inp" aria-label="Replace with" value="WebSocket"></div>
+    <div style="display: grid; gap: 10px"><span class="sw"><span class="tr0"></span>Match capitals</span><span class="sw on"><span class="tr0"></span>Whole words only</span><span class="sw"><span class="tr0"></span>Look inside code too</span><span class="sw on"><span class="tr0"></span>Drafts as well as live posts</span></div><button class="btn xs fg" type="button">Find</button></div>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Hits</span><span>4 hits in 2 posts</span></h5><div><div class="ad-hh"><b>Streaming logs to the browser</b><span>live · 3 hits</span></div>
+    <div class="ad-hit"><span class="cbx on"><i>✓</i></span><span>…so the server keeps one <del>web socket</del> <ins>WebSocket</ins> per tab and closes it when…</span></div>
+    <div class="ad-hit"><span class="cbx on"><i>✓</i></span><span>A <del>web socket</del> <ins>WebSocket</ins> has no built-in reconnect, unlike…</span></div>
+    <div class="ad-hit"><span class="cbx"><i></i></span><span>…as the 2009 draft put it: “the <del>web socket</del> protocol”…</span></div>
+    <div class="ad-hh"><b>What a proxy does to your headers</b><span>draft · 1 hit</span></div>
+    <div class="ad-hit"><span class="cbx on"><i>✓</i></span><span>Upgrading to a <del>web socket</del> <ins>WebSocket</ins> goes through the same…</span></div></div>
+    <div class="ad-sum"><span>3 of 4 ticked, in 2 posts. One is live, so readers see it at once.</span><button class="btn xs go" type="button">Replace 3</button></div></div></div>
+    <ul class="nt"><li>Every changed post keeps a version from before, and <b>Undo</b> puts all of them back together.</li><li>Links, addresses and block names are never touched. If a post changed since you searched, it is skipped and listed.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>8 · Analytics → Server</div>
+    <h3>What runs on its own, with Run now</h3>
+    <p class="why">Errors and database backups move here from Settings → Profile and SEO.</p>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Background jobs</span><span>1 needs a look</span></h5><div><div class="ad-row h" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span>Job</span><span>Runs</span><span>Last run</span><span>Took</span><span>Next</span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Check outside links</b><small>412 links, 3 broken</small></span><span class="n">every day</span><span class="n">today 03:10</span><span class="n">48 s</span><span class="n">tomorrow 03:10</span><span class="r"><button class="btn xs " type="button">Run now</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Publish scheduled posts</b><small>1 waiting, 31 Dec</small></span><span class="n">every 30 s</span><span class="n">12 s ago</span><span class="n">under 1 s</span><span class="n">in 18 s</span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Send queued email</b><small>nothing waiting, 2 failed</small></span><span class="n">every 10 s</span><span class="n">4 s ago</span><span class="n">under 1 s</span><span class="n">in 6 s</span><span class="r"><button class="btn xs " type="button">See failed</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Newsletter digest</b><small>4 posts so far</small></span><span class="n">weekly</span><span class="n">14 Dec</span><span class="n">2 s</span><span class="n">Mon 09:00</span><span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Copy writing to GitHub</b><small style="color: var(--bad)">GitHub refused: the token has expired</small></span><span class="n">every day</span><span class="n">today 03:00</span><span class="n">1 s</span><span class="n">tomorrow 03:00</span><span class="r"><button class="btn xs " type="button">Run now</button></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1.5fr) 110px 140px 100px 130px 90px"><span><b>Empty old Trash</b><small>1 item due</small></span><span class="n">every day</span><span class="n">today 04:00</span><span class="n">under 1 s</span><span class="n">tomorrow 04:00</span><span></span></div></div></div>
+    <div class="ad-g ad-g2"><div class="ly-pn"><h5 class="ly-pnh"><span>Errors</span><span>moved here</span></h5><div><div class="ad-row" style="--cols: 70px minmax(0,1fr) 44px 80px"><span><em class="ax-st exited">Server</em></span><span><b>GET /api/posts/{slug} answered 500</b><small>first seen 29 Oct</small></span><span class="n">×14</span><span class="n">3 min ago</span></div></div></div>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Database backups</span><span>moved here</span></h5><div><div class="ad-row" style="--cols: minmax(0,1fr) 80px 90px"><span><b>nightly.sql.gz</b><small>restored and checked on 1 Dec</small></span><span class="n">24 MB</span><span class="n">today 03:00</span></div></div></div></div>
+    <ul class="nt"><li>A failed job is red and comes first. <b>Run now</b> is only on jobs that are safe to run twice; nothing here sends email by hand.</li></ul>
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>9 · Library, Settings → Backup</div>
+    <h3>Two smaller changes</h3>
+    <p class="why">Publish says who hears about it, and backups can hold the images themselves.</p>
+    <div class="ad-g ad-g2"><div class="ad-g"><div class="ad-dlg"><div class="t">Publish 3 posts?</div><div class="b"><span>They go live now and 212 readers are emailed about them. 100 more get them in the next digest.</span><span class="sw on"><span class="tr0"></span>Email readers about these posts</span></div>
+    <div class="f"><button class="btn xs " type="button">Cancel</button><button class="btn xs go" type="button">Publish and email 212</button></div></div>
+    <div class="ad-dlg"><div class="t">Publish “Reading Postgres EXPLAIN”?</div><div class="b"><span>It goes live now. Nobody is emailed: everyone on the list already got this post on 10 December.</span></div>
+    <div class="f"><button class="btn xs " type="button">Cancel</button><button class="btn xs go" type="button">Publish</button></div></div></div>
+    <div class="ly-pn"><h5 class="ly-pnh"><span>Images</span><span>Settings → Backup</span></h5><div><div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Copy images to the GitHub repository</b><small>212 images, 2.1 GB. Only new ones are sent after the first run.</small></span><span><span class="sw on"><span class="tr0"></span></span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Download everything</b><small>Writing and images in one zip, about 2.1 GB</small></span><span><span class="kbar ad-bar"><button class="btn xs " type="button">Writing only, 1 MB</button><button class="btn xs " type="button">With images</button></span></span></div>
+    <div class="ad-row" style="--cols: minmax(0,1fr) auto"><span><b>Last image copy</b><small>today 03:00, 3 new images, all 212 checked</small></span><span><span class="pill c st-pub">OK</span></span></div></div><p>GitHub refuses files over 100 MB, so a larger one is listed here instead of copied.</p></div></div>
+    
+  </section>
+  <section>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>10 · 390 px</div>
+    <h3>On a phone</h3>
+    <p class="why">Rows become cards with full-width buttons; the tables never scroll sideways.</p>
+    <div class="ad-g ad-g4"><div class="ad-ph"><div class="ad-top">Subscribers</div><div class="bd"><div class="kbar ad-bar"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find an address…</span></div></div>
+    <div class="seg"><button type="button" class="on">All</button><button type="button">Confirmed</button><button type="button">Waiting</button></div>
+    <div class="ad-c"><span><b>ana@example.com</b><br><small>Every post, since 12 Dec</small></span>
+    <div class="kbar ad-bar"><button class="btn xs " type="button">Remove</button></div></div>
+    <div class="ad-c"><span><b>bo.lind@example.org</b><br><small>Systems and Security, since 3 Dec</small></span>
+    <div class="kbar ad-bar"><button class="btn xs " type="button">Remove</button></div></div>
+    <div class="ad-c"><span><b>eli@example.org</b><br><small>Waiting to confirm, today</small></span>
+    <div class="kbar ad-bar"><button class="btn xs " type="button">Remove</button></div></div></div>
+    <div class="ad-foot"><button class="btn" type="button">Export CSV</button></div></div>
+    <div class="ad-ph"><div class="ad-top">Trash</div><div class="bd"><div class="seg"><button type="button" class="on">All 5</button><button type="button">Docs</button><button type="button">Comments</button><button type="button">Images</button></div>
+    <div class="ad-c"><span><b>PACELC in practice</b><br><small>post, 28 days left, with 14 versions and 3 comments</small></span>
+    <div class="kbar ad-bar"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></div></div>
+    <div class="ad-c"><span><b>“The second diagram has the arrows reversed”</b><br><small>comment by Bo, 4 days left</small></span>
+    <div class="kbar ad-bar"><button class="btn xs go" type="button">Restore</button><button class="btn xs " type="button">Delete now</button></div></div></div>
+    <div class="ad-foot"><button class="btn bad" type="button">Empty the Trash…</button></div></div>
+    <div class="ad-ph"><div class="ad-top">Images</div><div class="bd"><div class="kbar ad-bar"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find an image…</span></div></div>
+    <div class="ad-med"><div class="ad-im on" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--vio) 55%,var(--bg)),color-mix(in oklab,var(--acc) 45%,var(--bg)))"><i></i><b>raft-terms.png</b><small>412 KB · 3 places</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--acc) 55%,var(--bg)),color-mix(in oklab,var(--grn) 45%,var(--bg)))"><i></i><b>lru-cover.webp</b><small>96 KB · 1 place</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--fnc) 55%,var(--bg)),color-mix(in oklab,var(--vio) 45%,var(--bg)))"><i></i><b>queue-states.svg</b><small>18 KB · 1 place</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--grn) 55%,var(--bg)),color-mix(in oklab,var(--fnc) 45%,var(--bg)))"><i></i><b>btree-split.png</b><small>230 KB · 2 places</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--warn) 55%,var(--bg)),color-mix(in oklab,var(--bad) 45%,var(--bg)))"><i></i><b>draft-photo.jpg</b><small class="u">8.2 MB · not used</small></div>
+    <div class="ad-im" style="--pic: linear-gradient(135deg,color-mix(in oklab,var(--dim) 55%,var(--bg)),color-mix(in oklab,var(--fnc) 45%,var(--bg)))"><i></i><b>screenshot-2.png</b><small class="u">1.1 MB · not used</small></div></div></div>
+    <div class="ad-foot"><button class="btn" type="button">Move 4 unused to the Trash</button></div></div>
+    <div class="ad-ph"><div class="ad-top">Find and replace</div><div class="bd"><div class="fld"><label>Find</label><input class="inp" aria-label="Find" value="web socket"></div>
+    <div class="fld"><label>Replace with</label><input class="inp" aria-label="Replace with" value="WebSocket"></div><div><div class="ad-hh"><b>Streaming logs</b><span>live · 3</span></div>
+    <div class="ad-hit"><span class="cbx on"><i>✓</i></span><span>…one <del>web socket</del> <ins>WebSocket</ins> per tab…</span></div>
+    <div class="ad-hit"><span class="cbx"><i></i></span><span>“the <del>web socket</del> protocol”…</span></div></div></div>
+    <div class="ad-foot"><button class="btn go" type="button">Replace 3 in 2 posts</button></div></div></div>
+    
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":6400}}'>
+class Component extends DCLogic {
+  renderVals() { return { rootCls: 'fx t-' + (this.props.theme ?? 'dark') }; }
+}
+</script>
+</body>
+</html>

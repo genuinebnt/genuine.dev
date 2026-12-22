@@ -450,6 +450,20 @@ pub struct FailedEmailOut {
     queued_at: OffsetDateTime,
 }
 
+#[derive(Deserialize)]
+pub struct AudienceReq {
+    slugs: Vec<String>,
+}
+
+/// Who publishing these documents would email, asked before the owner publishes from the Library or the Calendar.
+pub async fn audience(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<AudienceReq>,
+) -> Result<Json<newsletter::Audience>, ApiError> {
+    Ok(Json(newsletter::audience(&pool, &req.slugs).await?))
+}
+
 pub async fn failed_emails(
     _user: AuthUser,
     State(pool): State<PgPool>,

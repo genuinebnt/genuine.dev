@@ -359,8 +359,8 @@ impl Detector<InsightInput> for MissingAltText {
             body: "Screen readers skip them, and search engines cannot tell what they show."
                 .to_owned(),
             action: Some(Action {
-                label: "Open content health".to_owned(),
-                href: "/admin/tools".to_owned(),
+                label: "Open site health".to_owned(),
+                href: "/admin/health?open=missing_alt".to_owned(),
             }),
             surfaces: on(&HEALTH),
             value: 0.6,
@@ -415,8 +415,8 @@ impl Detector<InsightInput> for OrphanPost {
                 "The newest is “{first_title}”; a link from a related post puts it back in the reading paths."
             ),
             action: Some(Action {
-                label: "Open content health".to_owned(),
-                href: "/admin/tools".to_owned(),
+                label: "Open site health".to_owned(),
+                href: "/admin/health?open=no_backlinks".to_owned(),
             }),
             surfaces: on(&WRITING),
             value: (count as f32 / published as f32).clamp(0.2, 0.6),

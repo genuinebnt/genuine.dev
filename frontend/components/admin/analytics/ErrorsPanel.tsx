@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLoadError } from "../../../hooks/useLoadError";
+import { useScrollToHash } from "../../../hooks/useScrollToHash";
 import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
 import { adminErrors, type ErrorGroup } from "../../../lib/admin/client";
 import { groupDetail, sourceLabel } from "../../../lib/admin/errors";
 import { timeAgo } from "../../../lib/admin/notifications";
 
-/** Settings → Site → Errors (docs/redesign `OpsExtras`): what the site itself hit, grouped with a count. */
+/** Analytics → Server → Errors (docs/redesign `AdminTools`, section 8): what the site itself hit, grouped with a count. */
 export default function ErrorsPanel() {
   const [groups, setGroups] = useState<ErrorGroup[] | null>(null);
 
@@ -24,11 +25,12 @@ export default function ErrorsPanel() {
     );
   }, [failed, loaded]);
   useEffect(load, [load]);
+  useScrollToHash("errors", groups !== null);
 
   if (!groups && loadError) {
     return (
-      <section className="ly-pn set-pn">
-        <h5 className="ly-pnh">
+      <section id="errors" className="k-pn">
+        <h5 className="k-pnh">
           <span>Errors</span>
         </h5>
         <LoadError title="The error log could not be loaded" reason={loadError} onRetry={load} />
@@ -38,8 +40,8 @@ export default function ErrorsPanel() {
   if (!groups) return null;
   const now = new Date();
   return (
-    <section className="ly-pn set-pn">
-      <h5 className="ly-pnh">
+    <section id="errors" className="k-pn">
+      <h5 className="k-pnh">
         <span>Errors</span>
         {groups.length > 0 && <span className="ax-leg">most recent first</span>}
       </h5>

@@ -52,7 +52,7 @@ const SETTINGS_ALIASES: Partial<Record<SettingsSection, string[]>> = {
   ai: ["ask", "model", "assistant", "agent"],
   newsletter: ["subscribers", "email"],
   account: ["password", "passphrase", "sign out", "logout"],
-  backup: ["export", "github", "restore"],
+  backup: ["export", "download", "github", "restore"],
   deploy: ["release", "rollback", "ship"],
   device: ["density", "compact", "this browser"],
   features: ["guestbook", "glossary", "words", "rename", "til"],
@@ -66,14 +66,14 @@ const SETTINGS_IN_OPENING_LIST = new Set<SettingsSection>(["site", "appearance",
 const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: string][] = [
   ["Library", "/admin", ["posts", "drafts", "all documents"], "G L"],
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
-  ["Server analytics", "/admin/analytics/server", ["load", "cpu", "memory", "vps", "requests"]],
+  ["Server analytics", "/admin/analytics/server", ["errors", "uptime", "load", "cpu", "memory", "disk", "vps", "requests", "database backups", "jobs"]],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Assistant", "/admin/assistant", ["ai", "chat", "agent", "ask"]],
-  ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
+  ["Author tools", "/admin/tools", ["import", "review links", "social card", "goals"]],
   ["Extend", "/admin/extend", ["ladder", "change brief", "pull request", "workflow", "skill", "tool"]],
   ["Screens", "/admin/screens", ["review", "screenshots", "layout", "findings", "overflow"]],
   ["Comments queue", "/admin/comments", ["moderation", "replies", "spam"]],
-  ["Site health", "/admin/health", ["status", "errors", "uptime", "checks"]],
+  ["Site health", "/admin/health", ["broken links", "alt text", "old posts", "checks"]],
 ];
 
 export function isEditor(pathname: string): boolean {

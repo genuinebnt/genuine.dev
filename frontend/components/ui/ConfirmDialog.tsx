@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createPortal } from "react-dom";
 import { failureReason } from "../../lib/admin/client";
 import { useLayer } from "../../hooks/useLayer";
+import { Switch } from "./Switch";
 import { useFocusTrap } from "./useFocusTrap";
 
 interface ConfirmBase {
@@ -19,6 +20,8 @@ interface ConfirmBase {
   cancelLabel?: string;
   /** Shown beside the title, e.g. "3 commits". */
   pill?: string;
+  /** One switch the answer carries; the text and the confirm button say what happens while it is off. */
+  option?: { label: string; on: boolean; confirmLabelOff: string; bodyOff: string; onChange: (on: boolean) => void };
 }
 
 /**
@@ -71,6 +74,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
   const [proof, setProof] = useState("");
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [optionOn, setOptionOn] = useState(request.option?.on ?? true);
   useFocusTrap(dialogRef);
   useLayer(true, () => onAnswer(false));
 
@@ -116,12 +120,23 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
           <b id="confirm-title">{request.title}</b>
           {request.pill && <span className="k-pill c k-st-draft" style={{ marginLeft: "auto" }}>{request.pill}</span>}
         </div>
-        {(request.body || strength !== "plain") && (
+        {(request.body || request.option || strength !== "plain") && (
           <div className="mb">
             {request.body && (
               <p id="confirm-body" className="k-help" style={{ margin: 0 }}>
-                {request.body}
+                {request.option && !optionOn ? request.option.bodyOff : request.body}
               </p>
+            )}
+            {request.option && (
+              <Switch
+                on={optionOn}
+                onChange={(on) => {
+                  setOptionOn(on);
+                  request.option?.onChange(on);
+                }}
+              >
+                {request.option.label}
+              </Switch>
             )}
             {strength !== "plain" && (
               <form
@@ -155,7 +170,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
             {request.cancelLabel ?? "Cancel"}
           </button>
           <button type="button" className={`k-btn sm ${request.danger ? "bad" : "go"}`} onClick={() => void confirm()} disabled={!ready || busy}>
-            {busy ? "Working…" : request.confirmLabel}
+            {busy ? "Working…" : request.option && !optionOn ? request.option.confirmLabelOff : request.confirmLabel}
           </button>
         </div>
       </div>

@@ -96,7 +96,7 @@ pub async fn record_run(
             "backup_failed",
             "Backup failed",
             &format!("The {} database dump did not finish: {reason}", run.kind),
-            Some("/admin/settings/site"),
+            Some("/admin/analytics/server#backups"),
             None,
         )
         .await?;
@@ -115,7 +115,7 @@ pub async fn record_run(
                 (run.finished_at - run.started_at).as_seconds_f64(),
                 median_seconds.unwrap_or_default()
             ),
-            Some("/admin/settings/site"),
+            Some("/admin/analytics/server#backups"),
             None,
         )
         .await?;
@@ -152,7 +152,7 @@ pub async fn record_restore_check(
             "backup_restore_failed",
             "Backup restore check failed",
             &format!("The latest dump could not be restored: {reason}"),
-            Some("/admin/settings/site"),
+            Some("/admin/analytics/server#backups"),
             None,
         )
         .await?;

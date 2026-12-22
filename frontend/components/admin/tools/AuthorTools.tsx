@@ -8,9 +8,9 @@ import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
 import { useLoadError } from "../../../hooks/useLoadError";
 import LoadError from "../LoadError";
-import ContentHealthCard from "./ContentHealthCard";
 import ImportCard from "./ImportCard";
 import ReviewLinksCard from "./ReviewLinksCard";
+import SiteHealthCard from "./SiteHealthCard";
 import SocialCardPanel from "./SocialCardPanel";
 import WritingGoalsCard from "./WritingGoalsCard";
 import { Select } from "@/components/ui/Select";
@@ -91,7 +91,7 @@ export default function AuthorTools() {
 
         <div className="at">
           <ReviewLinksCard slug={slug} />
-          <ContentHealthCard initialOpen={params.get("open")} />
+          <SiteHealthCard />
           <WritingGoalsCard />
           <SocialCardPanel item={picked} />
           <ImportCard onImported={loadDocs} />

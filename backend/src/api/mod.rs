@@ -463,6 +463,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))
+        .route("/admin/newsletter/audience", post(newsletter::audience))
         .route("/admin/newsletter/failed", get(newsletter::failed_emails))
         .route(
             "/admin/newsletter/failed/retry",
@@ -545,7 +546,6 @@ fn api_routes() -> Router<AppState> {
             get(writing::get_goal).put(writing::put_goal),
         )
         .route("/admin/writing/stats", get(writing::stats))
-        .route("/admin/health", get(health::report))
         .route("/admin/site-health", get(site_health::board))
         .route(
             "/admin/site-health/settings",

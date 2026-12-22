@@ -12,7 +12,7 @@ use genuine_dev::app::ports::{
 };
 use genuine_dev::domain::{Lifecycle, Slug};
 use genuine_dev::error::AppError;
-use genuine_dev::infra::newsletter::enqueue_new_post;
+use genuine_dev::infra::newsletter::{Audience, audience, enqueue_new_post};
 use genuine_dev::infra::notifications::NotificationHub;
 use genuine_dev::infra::outbox::{self, drain};
 use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository};
@@ -377,4 +377,49 @@ async fn putting_a_post_back_is_not_announced_as_a_publication_but_publishing_it
     content.upsert(&draft).await.unwrap();
     content.upsert(&live).await.unwrap();
     assert_eq!(count(&pool, announced).await, 1);
+}
+
+#[tokio::test]
+async fn the_publish_question_counts_each_reader_once_and_leaves_out_who_already_has_the_post() {
+    let pool = fresh_database().await;
+    let slugs = ["queues".to_owned(), "stacks".to_owned()];
+    published_post(&pool, "queues").await;
+    subscribe(&pool, "ana@example.com").await;
+    enqueue_new_post(&pool, "queues").await;
+    subscribe(&pool, "bo@example.com").await;
+
+    // Ana has the post already; Bo joined since.
+    let one = audience(&pool, &slugs[..1]).await.expect("audience");
+    assert_eq!(
+        one,
+        Audience {
+            readers: 1,
+            emailed_before: 1,
+            ..Audience::default()
+        }
+    );
+
+    // A second post reaches both, and Bo, who gets two, is still one reader.
+    published_post(&pool, "stacks").await;
+    let both = audience(&pool, &slugs).await.expect("audience");
+    assert_eq!(
+        both,
+        Audience {
+            readers: 2,
+            ..Audience::default()
+        }
+    );
+
+    sqlx::query("update documents set metadata = '{\"notify\": false}' where slug = 'stacks'")
+        .execute(&pool)
+        .await
+        .expect("switch off");
+    let off = audience(&pool, &slugs[1..]).await.expect("audience");
+    assert_eq!(
+        off,
+        Audience {
+            switched_off: 1,
+            ..Audience::default()
+        }
+    );
 }
