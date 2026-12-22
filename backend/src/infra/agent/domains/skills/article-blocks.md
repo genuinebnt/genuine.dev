@@ -26,8 +26,10 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 
 | The passage has | Use |
 |---|---|
-| Something that changes over three or more steps | A stepped figure: `docs.insert_diagram`, then `docs.animate_diagram`. In Markdown it is `:::diagram-sequence` |
-| Parts and what connects them, all true at once | `:::mermaid` or `docs.insert_diagram`, with a verb on every arrow |
+| Parts and what connects them | `:::flow` (in a draft, `docs.insert_diagram` writes it), with a word on every arrow |
+| Something that changes over three or more steps, on the same parts | `:::flow` with one `@step` line per stage, when its entry lists `@step`; otherwise `docs.insert_diagram`, then `docs.animate_diagram` |
+| Steps that each need a drawing of their own | `:::diagram-sequence` |
+| A state machine, or a shape `flow` has no form for | `:::mermaid` |
 | Four or more measured values in one unit | One `:::chart` |
 | Fewer values, or values in different units | The sentence as it stands, or one `:::matrix` when there are two or more rows to compare |
 | Bytes, fields, padding | `:::memory` |
@@ -37,7 +39,7 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 
 Most posts under a thousand words carry one or two figures. When more lines are filled in, keep the ones whose claims the post is about and name the others as left out.
 
-A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use steps, or draw only the participants the claim is about. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
+A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use `:::flow`, which the site lays out again for a phone. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
 
 ## Red flags
 - A chart of numbers the sentence above it already gives.

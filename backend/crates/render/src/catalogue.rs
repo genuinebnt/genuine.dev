@@ -39,17 +39,29 @@ impl DirectiveSpec {
     /// Whether the body is something other than sentences (a drawing, a table, numbers, source text), so a check on
     /// wording has nothing to read in it. A code project holds files.
     pub fn body_is_data(&self) -> bool {
-        self.name == "codebase"
-            || matches!(
-                self.fallback,
-                Fallback::Figure
-                    | Fallback::Steps
-                    | Fallback::Fence(_)
-                    | Fallback::Table
-                    | Fallback::Numbers
-                    | Fallback::Layout
-                    | Fallback::Values
-            )
+        if self.name == "codebase" {
+            return true;
+        }
+        // No catch-all, so a new kind of block has to say which it is.
+        match self.fallback {
+            Fallback::Figure
+            | Fallback::Steps
+            | Fallback::Fence(_)
+            | Fallback::Table
+            | Fallback::Numbers
+            | Fallback::Layout
+            | Fallback::Values
+            | Fallback::Arrows => true,
+            Fallback::Callout
+            | Fallback::Aside
+            | Fallback::Quote
+            | Fallback::Details
+            | Fallback::Label
+            | Fallback::List
+            | Fallback::Headings
+            | Fallback::Body
+            | Fallback::Drop => false,
+        }
     }
 }
 
