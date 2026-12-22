@@ -1,5 +1,5 @@
 import { ownerFetch } from "../auth/session";
-import { AgentRefused } from "./client";
+import { AgentRefused, decideCall } from "./client";
 import { describeCall, type CallDescription } from "./memory";
 
 /** One change the assistant asked the owner to allow that nobody has answered yet (docs/AGENT-PLAN.md §21, board "Inbox"). */
@@ -52,6 +52,10 @@ export async function answerProposal(id: string, approve: boolean): Promise<void
     throw new AgentRefused(res.status, body?.error ?? body?.message ?? "That change couldn't be saved. Try again in a moment.");
   }
 }
+
+/** Sends the owner's answer to where the change is waiting: a run's card is answered to its run, a stored proposal to the proposals routes. */
+export const sendAnswer = ({ run, call, proposal }: Pick<Waiting, "run" | "call" | "proposal">, approve: boolean): Promise<void> =>
+  proposal ? answerProposal(proposal.id, approve) : decideCall(run, call, approve);
 
 /** The kind column of the board: what sort of change it is, from the tool's own name. */
 export function kindOf(tool: string): string {

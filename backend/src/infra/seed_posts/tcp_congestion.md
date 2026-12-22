@@ -109,7 +109,7 @@ As you raise the amount in flight, the path goes through three regimes.
 <text x="481" y="58" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">growing</text>
 <text x="569" y="58" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">dropping</text>
 <polyline points="34.0,210.0 120.0,90.0 296.0,90.0" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="215" y="82" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">link rate</text>
+<text x="163" y="82" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">link rate</text>
 <polyline points="352.0,165.0 438.0,165.0 524.0,90.0 614.0,90.0" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="395" y="156" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">base RTT</text>
 <text x="568" y="82" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="400">maximum</text>
@@ -201,7 +201,7 @@ Step through the whole life of one window, from the first doubling to the worst 
 <text x="622" y="48.20000000000002" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">BDP + buffer: overflow</text>
 <text x="622" y="129.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">BDP: link just full</text>
 <polyline points="60.0,191.0 80.0,167.0 100.0,119.0 122.0,54.2" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="96" y="80" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">slow start</text>
+<text x="100" y="172" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">slow start</text>
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">cwnd doubles: each ACK adds what it acknowledged</text>
 </svg>
@@ -356,10 +356,13 @@ AIMD also shares. Put two flows on a link with room for 100 units, one holding 8
 <polyline points="190.0,246.0 265.0,186.0" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#tcc-fair)"/>
 <polyline points="265.0,186.0 167.5,228.0" fill="none" stroke="var(--fnc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 3" marker-end="url(#tcc-fair)"/>
 <polyline points="167.5,228.0 242.5,168.0" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#tcc-fair)"/>
+<circle cx="310" cy="222.0" r="9" fill="var(--bg)"/>
 <circle cx="310" cy="222.0" r="9" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="310" y="226.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="700">1</text>
+<circle cx="265" cy="186.0" r="9" fill="var(--bg)"/>
 <circle cx="265" cy="186.0" r="9" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="265" y="190.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="700">2</text>
+<circle cx="242.5" cy="168.0" r="9" fill="var(--bg)"/>
 <circle cx="242.5" cy="168.0" r="9" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="242.5" y="172.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11" font-weight="700">3</text>
 <rect x="420" y="56" width="210" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3"/>

@@ -383,7 +383,7 @@ Keep a compute pool sized to the cores and send the answer back over a channel.
 :::tabs
 :::tab "Chunk it"
 :::concept rust "yield_now"
-for chunk in items.chunks(256) { process(chunk); tokio::task::yield_now().await; } gives other tasks a chance after every chunk. It makes no promise about which task runs next.
+`for chunk in items.chunks(256) { process(chunk); tokio::task::yield_now().await; }` gives other tasks a chance after every chunk. It makes no promise about which task runs next.
 :::
 :::
 :::tab "Offload it"

@@ -1357,6 +1357,78 @@ async fn server_tools_in_one_step_run_side_by_side() {
     assert_eq!(finished.run.state, RunState::Done);
 }
 
+#[tokio::test]
+async fn tools_that_propose_changes_run_one_at_a_time_in_the_order_asked() {
+    // Two changes to one draft that ran together would each save over what the other wrote.
+    struct Slow(agent_core::ToolDescriptor, Arc<Mutex<Vec<String>>>);
+    impl Tool for Slow {
+        fn descriptor(&self) -> &agent_core::ToolDescriptor {
+            &self.0
+        }
+        fn call<'a>(
+            &'a self,
+            _context: ToolContext,
+            _args: Value,
+        ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+            Box::pin(async {
+                let name = self.0.name.as_str().to_owned();
+                self.1.lock().expect("log").push(format!("start {name}"));
+                for _ in 0..10 {
+                    tokio::task::yield_now().await;
+                }
+                self.1.lock().expect("log").push(format!("end {name}"));
+                Ok(ToolOutput::content(json!({"saved": true})))
+            })
+        }
+    }
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let tools = tools(vec![
+        Arc::new(Slow(
+            descriptor("edit_a", EffectClass::Propose, Site::Server),
+            log.clone(),
+        )),
+        Arc::new(Slow(
+            descriptor("edit_b", EffectClass::Propose, Site::Server),
+            log.clone(),
+        )),
+    ]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer(
+            "",
+            vec![
+                call("c1", "edit_a", json!({})),
+                call("c2", "edit_b", json!({})),
+            ],
+        ),
+        answer("done", vec![]),
+    ]);
+    let runtime = runtime(
+        tools,
+        model,
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        *log.lock().expect("log"),
+        ["start edit_a", "end edit_a", "start edit_b", "end edit_b"]
+    );
+}
+
 /// A clock that follows tokio's (pausable) time, so a paused test can run out a wall-clock limit.
 struct TokioClock(tokio::time::Instant);
 

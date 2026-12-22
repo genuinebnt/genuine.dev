@@ -354,6 +354,8 @@ where
         let _stop_tools_on_exit = run_cancel.clone().drop_guard();
         let (progress, mut signals) = Progress::channel();
         let mut running: BTreeMap<CallId, LastSaid> = BTreeMap::new();
+        let mut to_start: VecDeque<ToolCall> = VecDeque::new();
+        let mut changing: Option<CallId> = None;
         let mut beat = tokio::time::interval_at(
             tokio::time::Instant::now() + HEARTBEAT_EVERY,
             HEARTBEAT_EVERY,
@@ -385,21 +387,7 @@ where
                     Effect::RunTool {
                         call,
                         site: Site::Server,
-                    } => {
-                        running.insert(call.id.clone(), LastSaid::started(self.clock.now_ms()));
-                        let context = ToolRun {
-                            run: state.run.id,
-                            cancel: run_cancel.child_token(),
-                            progress: progress.for_call(call.id.clone()),
-                            budget: budget_left(config, &state.run, self.clock.now_ms()),
-                            tries: if state.spent_tools.contains(&call.tool) {
-                                1
-                            } else {
-                                MAX_TOOL_TRIES
-                            },
-                        };
-                        in_flight.push(self.run_tool(context, call));
-                    }
+                    } => to_start.push_back(call),
                     // The client is told through `sink.effect`; its answer arrives on the inbox.
                     Effect::RunTool {
                         site: Site::Client, ..
@@ -417,6 +405,36 @@ where
             if state.run.state.is_terminal() {
                 break;
             }
+            // Tools that propose a change run one at a time, in the order they were allowed: two that ran together would
+            // each save over what the other wrote.
+            let mut held = VecDeque::new();
+            for call in to_start.drain(..) {
+                let changes = config
+                    .registry
+                    .get(&call.tool)
+                    .is_some_and(|tool| tool.effect == agent_core::EffectClass::Propose);
+                if changes && changing.is_some() {
+                    held.push_back(call);
+                    continue;
+                }
+                if changes {
+                    changing = Some(call.id.clone());
+                }
+                running.insert(call.id.clone(), LastSaid::started(self.clock.now_ms()));
+                let context = ToolRun {
+                    run: state.run.id,
+                    cancel: run_cancel.child_token(),
+                    progress: progress.for_call(call.id.clone()),
+                    budget: budget_left(config, &state.run, self.clock.now_ms()),
+                    tries: if state.spent_tools.contains(&call.tool) {
+                        1
+                    } else {
+                        MAX_TOOL_TRIES
+                    },
+                };
+                in_flight.push(self.run_tool(context, call));
+            }
+            to_start = held;
             let wake = if let Some(inbound) = state.backlog.pop_front() {
                 Wake::Inbound(Some(inbound))
             } else {
@@ -446,6 +464,9 @@ where
                     continue;
                 }
                 Wake::Tool(call, result) => {
+                    if changing.as_ref() == Some(&call.id) {
+                        changing = None;
+                    }
                     if let Some(said) = running.remove(&call.id) {
                         sink.tool_done(
                             &call.id,

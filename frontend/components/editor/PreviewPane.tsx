@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildDocMetadata } from "../../lib/editor/formState";
 import { PREVIEW_READY, previewMessage, type PreviewTheme } from "../../lib/editor/draftPreview";
+import { PHONE_QUERY } from "../../lib/phone";
+import { isLightTheme } from "../../lib/theme";
 import type { EditorSession } from "./useEditorSession";
 
 const DEVICES = {
@@ -11,6 +13,9 @@ const DEVICES = {
   desktop: { label: "Desktop", width: 1180 },
 } as const;
 type Device = keyof typeof DEVICES;
+
+/** Until the writer picks one: the device in their hand. */
+const ownDevice = (): Device => (window.matchMedia(PHONE_QUERY).matches ? "phone" : "desktop");
 
 const DEVICE_KEY = "ed-preview-device";
 const THEME_KEY = "ed-preview-theme";
@@ -41,8 +46,8 @@ export function PreviewPane({ session, onClose }: { session: EditorSession; onCl
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setDevice(remembered(DEVICE_KEY, ["phone", "tablet", "desktop"] as const, "desktop"));
-    setTheme(remembered(THEME_KEY, ["dark", "light"] as const, document.documentElement.style.colorScheme === "light" ? "light" : "dark"));
+    setDevice(remembered(DEVICE_KEY, ["phone", "tablet", "desktop"] as const, ownDevice()));
+    setTheme(remembered(THEME_KEY, ["dark", "light"] as const, isLightTheme() ? "light" : "dark"));
   }, []);
 
   useEffect(() => {
@@ -85,7 +90,8 @@ export function PreviewPane({ session, onClose }: { session: EditorSession; onCl
     if (frameReady && message) frame.current?.contentWindow?.postMessage(message, window.location.origin);
   }, [frameReady, message]);
 
-  const width = DEVICES[device].width;
+  // On a phone narrower than the model one, the page is as wide as that phone and nothing is shrunk.
+  const width = device === "phone" && stage.width > 0 ? Math.min(DEVICES.phone.width, Math.floor(stage.width)) : DEVICES[device].width;
   // The frame is laid out at the device's width so the page's own breakpoints apply, then shrunk to fit the room.
   const scale = stage.width > 0 ? Math.min(1, stage.width / width) : 1;
   const choose = <T extends string>(key: string, set: (value: T) => void) => (value: T) => {

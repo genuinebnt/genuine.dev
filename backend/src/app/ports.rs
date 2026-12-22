@@ -9,8 +9,9 @@ use render::{CodeBlock, WikiLinkRef};
 
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{
-    Bucket, CommentBody, DepthCounts, Document, HourlyViews, ReactionKind, ReadDepth, RepoName,
-    Reread, RevisionAuthor, RevisionName, RevisionSource, ServerRange, Slug, Suggested, Thread,
+    Bucket, CommentBody, DepthCounts, Document, DocumentVersion, HourlyViews, ReactionKind,
+    ReadDepth, RepoName, Reread, RevisionAuthor, RevisionName, RevisionSource, ServerRange, Slug,
+    Suggested, Thread,
 };
 use crate::error::AppError;
 
@@ -126,6 +127,15 @@ pub trait ContentRepository {
     /// record of it either both stand or neither does (a save that crashes between them cannot leave a change no one
     /// can undo, nor an Undo recorded for words that were never put back). A note that cannot be written fails the save.
     async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError>;
+    /// `upsert` (with `note`, when there is one) only while the stored document is still at `expected`, checked in the
+    /// same transaction as the write. Refuses with `AppError::EditedElsewhere`, so of two saves made from one state only
+    /// the first stands.
+    async fn upsert_expecting(
+        &self,
+        doc: &Document,
+        expected: DocumentVersion,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError>;
     /// `upsert` of a document going back to a state it was in (an Undo). A document made public again this way was
     /// published before, so nothing that reacts to a publication hears of it a second time.
     async fn put_back(&self, doc: &Document, note: Option<&ChangeNote>) -> Result<(), AppError>;

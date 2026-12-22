@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedSinceRead, diffSummary, editsHighlight, parseChangeNote, type DiffHunk } from "./changes";
+import { changedSinceRead, diffPieces, diffSummary, editsHighlight, parseChangeNote, type DiffHunk } from "./changes";
 
 describe("parseChangeNote", () => {
   it("reads code, removed and added marks as the board shows them", () => {
@@ -65,5 +65,28 @@ describe("diffSummary", () => {
   it("counts the changed paragraphs and mentions the unchanged ones only when there are any", () => {
     expect(diffSummary({ hunks: [{ kind: "added", new_index: 0, segments: [] }], unchanged_paragraphs: 0, truncated: false })).toBe("1 paragraph changed");
     expect(diffSummary({ hunks: [], unchanged_paragraphs: 12, truncated: false })).toBe("0 paragraphs changed · 12 unchanged");
+  });
+});
+
+describe("diffPieces", () => {
+  const hunk = (...segments: DiffHunk["segments"]): DiffHunk => ({ kind: "changed", new_index: 0, segments });
+
+  it("marks code instead of showing its backticks, also when an edit falls inside a span", () => {
+    const edited = hunk({ edit: "equal", text: "Read `tag." }, { edit: "removed", text: "count` twice" }, { edit: "added", text: "counter` once" }, { edit: "equal", text: "." });
+    expect(diffPieces(edited)).toEqual([
+      { edit: "equal", text: "Read ", code: false },
+      { edit: "equal", text: "tag.", code: true },
+      { edit: "removed", text: "count", code: true },
+      { edit: "removed", text: " twice", code: false },
+      { edit: "added", text: "counter", code: true },
+      { edit: "added", text: " once", code: false },
+      { edit: "equal", text: ".", code: false },
+    ]);
+  });
+
+  it("keeps marks as typed in a fenced block or when one is never closed", () => {
+    for (const text of ["```rust\nlet a = 1;\n```", "a ` alone"]) {
+      expect(diffPieces(hunk({ edit: "equal", text }))).toEqual([{ edit: "equal", text, code: false }]);
+    }
   });
 });

@@ -74,6 +74,8 @@ const reported = await run(fixture("reported-bugs.html"), 1440);
 const caught = (detector, fragment) => reported.some((finding) => finding.detector === detector && finding.selector.includes(fragment));
 const listed = JSON.stringify(reported.map((finding) => `${finding.detector}: ${finding.selector}`));
 check("a meter's knob outside its card", caught("spills-box", "div.meter"), listed);
+check("a count on its button's corner is not a spill", !reported.some((finding) => finding.detector === "spills-box" && finding.selector.includes("count")), listed);
+check("suggestion chips may take a second line", !reported.some((finding) => finding.detector === "wrapped-row" && finding.selector.includes("flowing")), listed);
 check("a tooltip outside its button is not a spill", !caught("spills-box", "#tip") && !reported.some((finding) => finding.detector === "spills-box" && finding.selector.includes("tipped")), listed);
 check("a control clipped by a box that does not scroll", caught("cut-off", "div.clip"), listed);
 check("a side panel that hangs below the window", caught("cut-off", "aside"), listed);

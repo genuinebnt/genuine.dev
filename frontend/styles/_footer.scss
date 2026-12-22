@@ -177,7 +177,7 @@
   .ft2-stat > span:last-child { color: var(--dim); }
   .ft2-signin, .ft2-up {
     display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px;
-    font: 500 11px var(--mono); color: var(--mut);
+    font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {

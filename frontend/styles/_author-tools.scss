@@ -85,7 +85,7 @@
   &.solo { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
 }
 .rv-main { min-width: 0; }
-.rv-badge { margin-bottom: 14px; }
+.rv-badge { margin-bottom: 14px; white-space: normal; }
 .rv-side {
   position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100dvh - 100px);
   overflow-y: auto; overscroll-behavior: contain;

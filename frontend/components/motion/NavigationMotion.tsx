@@ -41,7 +41,7 @@ export default function NavigationMotion() {
       timer.current = window.setTimeout(() => setLine("loading"), LOADING_LINE_DELAY_MS);
       const path = new URL(link.href).pathname;
       const title = !motionIsReduced() && leadsToHeadline(path) ? carryTitle(link) : null;
-      setPendingHeadline(title ? { path, title } : null);
+      setPendingHeadline(title ? { path, title, series: link.dataset.vtSeries ?? null } : null);
     };
     // Capture: the clicked element must be named before the link's own handler starts the navigation.
     document.addEventListener("click", onClick, true);

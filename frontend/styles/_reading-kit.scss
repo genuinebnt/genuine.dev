@@ -249,9 +249,10 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 .rail-vals { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 10px; }
 .rail-val { padding: 3px 8px; border-radius: 7px; border: 1px solid var(--line2); font: 500 11px var(--mono); color: var(--mut); }
 .rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 10px; }
-.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
-// A selected row tints its background, so the tag text borrows the foreground to stay legible.
-.rail-row.on .rail-tp { color: color-mix(in oklab, var(--c) 65%, var(--fg)); }
+// A family's hues are made readable on a tint of up to 13% (`readable` in _tokens.scss).
+.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 12%, transparent); }
+// A selected row tints its background, so its words step up: the tag borrows the foreground, the quiet lines are muted, not faint.
+.rail-row.on { .rail-tp { color: color-mix(in oklab, var(--c) 50%, var(--fg)); } .rail-m, .rail-why { color: var(--mut); } }
 .rail-k { font: 500 11px var(--mono); color: var(--dim); }
 .rail-tail { margin-inline-start: auto; font: 700 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
 // A row is a button where it selects a page on the Graph; it keeps the link's box.

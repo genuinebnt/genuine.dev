@@ -155,21 +155,26 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
 // inline code is slimmer. The title keeps the Mobile board's 28/1.08.
 @media (max-width: $phone-max) {
   .px {
-    --px-base: 18px; --px-lh: 1.6; hyphens: auto;
+    --px-base: 18px; --px-lh: 1.6; hyphens: auto; overflow-wrap: break-word;
     // Board 5 draws the code at 13/1.7 and the paragraphs 14px apart.
     --code-size: calc(13px * var(--px-scale)); --code-lh: 1.7;
     :is(p, li) { color: color-mix(in oklab, var(--fg) 90%, var(--mut)); }
     --px-pgap: 14px;
     strong { font-weight: 700; }
-    // Hyphenation is for prose: a hyphen in a wrapped line of code would change what it says.
-    :is(.cb, code, pre) { hyphens: manual; }
+    // Only a long word is worth a hyphen: `order` and `because` split in every other line read worse than an uneven edge.
+    hyphenate-limit-chars: 9 4 4;
+    // Hyphenation is for prose: a hyphen in a wrapped line of code would change what it says, and a caption, a card or a title is
+    // too few lines to gain from one.
+    :is(.cb, code, pre, figcaption, .pl-line, .ctitle, :is(h1, h2, h3, h4), .lead, .svc-card, .concept-card, .cov-item, .stack-item, .decision, .icard, .timeline, .phase-header, .meta-row, .section-label, .eyebrow) { hyphens: manual; }
     .cb pre { padding: 12px 0; }
     .cb .ln { padding: 0 14px; }
     // Tables scroll sideways: the first column stays put (M179, board 26).
     .tbl-x :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line2); }
     .tbl-x th:first-child { background: var(--panel); }
   }
-  .post-main > .h-hero { font-size: 28px; line-height: 1.08; }
+  .post-main .h-hero { font-size: 28px; line-height: 1.08; }
+  // The series on a line of its own and the part under it: on one line the slash was left hanging where it broke.
+  .post-main .ly-crumb { display: grid; gap: 3px; letter-spacing: 0.1em; i { display: none; } span:last-child { color: var(--mut); } }
   html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
   html[data-line-spacing="relaxed"] .px { --px-lh: 1.8; }
 }
@@ -204,7 +209,8 @@ html.nolig .px { @include unjoined-letters; }
 // Code blocks: the renderer's frame, the board's `.cb` (Extras, ReaderPlus). Global, like the directive
 // blocks below: the editor and every page that shows rendered markdown draw them the same way.
 .cb {
-  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset);
+  // Clipped, not hidden: a hidden box is a scroller to its own sticky header, which would then never stick to the page.
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: clip; background: var(--inset);
   .cb-h {
     display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2);
     background: var(--panel); font: 500 12px var(--mono); color: var(--dim);
@@ -225,7 +231,12 @@ html.nolig .px { @include unjoined-letters; }
     .cb-h { gap: 10px; height: 36px; padding-left: 12px; }
     .cb-cp { font-size: 11.5px; border-radius: 6px; color: var(--mut); }
     .lang { padding: 0; background: none; font-size: 12px; letter-spacing: 0; }
+    // A long listing is several screens of a phone: its name, Copy and the way past it stay in reach.
+    .cb-h { position: sticky; inset-block-start: var(--stick-top, var(--nav-h)); z-index: 2; }
   }
+  .cb-end { @media (min-width: $phone-max + 1) { display: none; } }
+  // The narrowest phones have room for the name or the language, and `s3_park.rs` says both.
+  @media (max-width: 360px) { .fn + .lang { display: none; } }
   // Output of a Run (Extras board `.out`): a status line, then what the program printed.
   .out {
     padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
@@ -740,6 +751,9 @@ html.ambient:not([data-contrast="high"]) {
   .hk {
     padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font-size: 13px; line-height: 1.6; color: var(--mut);
     white-space: pre-wrap; overflow-wrap: anywhere;
+    // The old word and the new one stand side by side, and without air read as one (`countcounter`).
+    .ai-del + .ai-ins { margin-inline-start: 0.2em; }
+    :is(.ai-del, .ai-ins) > code { background: none; color: inherit; }
     &.add { border-left: 3px solid var(--grn); }
     &.rm { border-left: 3px solid var(--bad); }
     &.ch { border-left: 3px solid var(--acc); }
@@ -1060,6 +1074,12 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
   // Names read from the start and figures line up on their last digit.
   th, td { padding: 7px 0 7px 16px; border-block-end: 1px solid var(--line2); color: var(--fg); text-align: end; white-space: nowrap; &:first-child { padding-inline-start: 0; text-align: start; } }
   thead th { color: var(--dim); font-weight: 500; }
+  // On a phone names and headings take a second line before a figure leaves the screen.
+  @media (max-width: $phone-max) {
+    :is(th, td) { padding-inline-start: 12px; }
+    thead th, th:first-child { white-space: normal; }
+    tbody th:first-child { min-inline-size: 10ch; overflow-wrap: anywhere; }
+  }
   tbody tr:last-child > * { border-block-end: 0; }
 }
 @mixin chart-across {
@@ -1100,7 +1120,7 @@ figure.memory { container: memory / inline-size; margin-block: 26px; }
 ul.mem-keys { margin-block-start: 10px; }
 // Two layouts side by side where there is room, so a field's offsets can be read across.
 .mem-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 12px 32px; }
-.memory .fig-data :is(th, td):nth-child(2) { text-align: start; white-space: normal; }
+.memory .fig-data :is(th, td):nth-child(2) { min-inline-size: 10ch; overflow-wrap: anywhere; text-align: start; white-space: normal; }
 .memory .fig-data td:first-child { inline-size: 7ch; }
 .memory .fig-data .mem-gap > * { color: var(--dim); font-weight: 400; }
 // Beside its field while it fits, under it when it does not, so the offsets fit a phone without scrolling sideways.
@@ -1303,7 +1323,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 // Elsewhere the pill has them.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
-@media #{$landscape-phone} { .rdl-tools :is(button, a) { grid-auto-flow: column; justify-content: center; align-items: center; gap: 4px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
+@media #{$landscape-phone} { .rdl-tools :is(button, a) { gap: 3px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
+@media #{$landscape-phone} and (min-width: 800px) { .rdl-tools :is(button, a) { grid-auto-flow: column; justify-content: center; align-items: center; } }
 
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {
