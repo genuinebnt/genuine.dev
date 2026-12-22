@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import { formatDateTime } from "../dates";
 
@@ -333,7 +332,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
 /** The words for one change, as the "What changed" list says it. */
 export const labelOf = (entry: JournalEntry): string => labelFor(entry);
 
-const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+const headers = { "content-type": "application/json" };
 
 async function check(res: Response, fallback: string): Promise<Response> {
   if (res.ok) return res;
@@ -343,7 +342,7 @@ async function check(res: Response, fallback: string): Promise<Response> {
 
 export async function listJournal(run: string, signal?: AbortSignal): Promise<JournalEntry[]> {
   const res = await check(
-    await fetch(`${API}/api/admin/agent/journal?run=${encodeURIComponent(run)}`, { headers: headers(), cache: "no-store", signal }),
+    await ownerFetch(`/api/admin/agent/journal?run=${encodeURIComponent(run)}`, { headers, cache: "no-store", signal }),
     "What changed couldn't be loaded. Try again in a moment.",
   );
   return (await res.json()) as JournalEntry[];
@@ -357,7 +356,7 @@ export async function undoChange(id: string): Promise<JournalEntry> {
   // One key per press: if the answer is lost and the press is sent again, the server hands back the first press's result instead of
   // taking the change back a second time.
   const sent = () =>
-    fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers(), "idempotency-key": key } });
+    ownerFetch(`/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers, "idempotency-key": key } });
   const key = crypto.randomUUID();
   const res = await sent().catch(() => sent());
   return (await (await check(res, "That couldn't be undone. Try again in a moment.")).json()) as JournalEntry;

@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import { diffWords, type DiffOp } from "../editor/wordDiff";
 import type { ToolCall } from "./wire";
@@ -23,7 +22,7 @@ export type MemoryItem = {
 /** The longest a memory may be; the server holds the same limit. */
 export const MAX_MEMORY_CHARS = 500;
 
-const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+const headers = { "content-type": "application/json" };
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -35,19 +34,19 @@ export async function listMemories(query: string, trashed: boolean, signal?: Abo
   const params = new URLSearchParams();
   if (query.trim()) params.set("q", query.trim());
   if (trashed) params.set("trashed", "true");
-  const res = await check(await fetch(`${API}/api/admin/agent/memories?${params}`, { headers: headers(), cache: "no-store", signal }));
+  const res = await check(await ownerFetch(`/api/admin/agent/memories?${params}`, { headers, cache: "no-store", signal }));
   return (await res.json()) as MemoryItem[];
 }
 
 export async function addMemory(body: string, always: boolean): Promise<void> {
-  await check(await fetch(`${API}/api/admin/agent/memories`, { method: "POST", headers: headers(), body: JSON.stringify({ body, always }) }));
+  await check(await ownerFetch("/api/admin/agent/memories", { method: "POST", headers, body: JSON.stringify({ body, always }) }));
 }
 
 export async function patchMemory(
   id: string,
   patch: { body?: string; always?: boolean; trashed?: boolean; decision?: "approved" | "rejected" },
 ): Promise<void> {
-  await check(await fetch(`${API}/api/admin/agent/memories/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
+  await check(await ownerFetch(`/api/admin/agent/memories/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
 }
 
 /** The segments above the Memory list (board Agent.dc.html, "Settings · AI · Memory"). */
@@ -409,6 +408,6 @@ export type RecalledFor = { run_id: string; question: string | null; recalled_at
 
 /** The latest questions a note was shown for (`GET /api/admin/agent/memories/{id}/recalls`). */
 export async function recalledFor(id: string, signal?: AbortSignal): Promise<RecalledFor[]> {
-  const res = await check(await fetch(`${API}/api/admin/agent/memories/${id}/recalls`, { headers: headers(), cache: "no-store", signal }));
+  const res = await check(await ownerFetch(`/api/admin/agent/memories/${id}/recalls`, { headers, cache: "no-store", signal }));
   return (await res.json()) as RecalledFor[];
 }

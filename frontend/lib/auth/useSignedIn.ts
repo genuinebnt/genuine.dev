@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getToken } from "./session";
+import { hasSession } from "./session";
 
 export type SessionState = "checking" | "signed-in" | "signed-out";
 
@@ -12,7 +12,7 @@ export type SessionState = "checking" | "signed-in" | "signed-out";
 export function useSessionState(): SessionState {
   const [session, setSession] = useState<SessionState>("checking");
   useEffect(() => {
-    const sync = () => setSession(getToken() ? "signed-in" : "signed-out");
+    const sync = () => setSession(hasSession() ? "signed-in" : "signed-out");
     sync();
     window.addEventListener("auth-change", sync);
     window.addEventListener("storage", sync);

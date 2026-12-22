@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminAddTerm, adminRemoveTerm, adminUpdateTerm, failureReason } from "../../../lib/admin/client";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
 import EmptyState from "../../../components/ui/EmptyState";
 import EditWithAi from "../../../components/admin/editAi/EditWithAi";
@@ -41,7 +41,7 @@ export default function AdminGlossaryPage() {
   useSiteChanges(["glossary"], load);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

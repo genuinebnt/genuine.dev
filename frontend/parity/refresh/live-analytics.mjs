@@ -9,6 +9,7 @@
  * on any miss. Needs PARITY_PASSPHRASE (the admin passphrase) and CHROMIUM_PATH like the other checkers.
  */
 import { chromium } from "playwright";
+import { enterAs, signIn } from "../owner.mjs";
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -19,14 +20,15 @@ const api = arg("api", "http://127.0.0.1:3001");
 const passphrase = process.env.PARITY_PASSPHRASE;
 if (!passphrase) throw new Error("Set PARITY_PASSPHRASE to the admin passphrase");
 
-const login = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
-const { token } = await login.json();
+const owner = await signIn(api, passphrase);
+if (!owner) throw new Error("The API refused PARITY_PASSPHRASE");
 const posts = await (await fetch(`${api}/api/posts`)).json();
 const slug = posts[0].slug;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-await page.addInitScript((t) => localStorage.setItem("folio_token", t), token);
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await enterAs(context, owner, base);
+const page = await context.newPage();
 const pageErrors = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 await page.goto(`${base}/admin/analytics`, { waitUntil: "networkidle" });

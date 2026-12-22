@@ -22,6 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SCREENS, NOT_A_PAGE, THEMES, DEFAULT_VIEWPORT } from "./screens.mjs";
 import { extractInPage } from "./extract.mjs";
+import { enterAs, signIn } from "./owner.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const boardsDir = resolve(here, "../../docs/redesign");
@@ -171,12 +172,6 @@ async function resolveWikiPage(browser) {
   return href ?? "/wiki";
 }
 
-async function login() {
-  if (!passphrase) return null;
-  const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
-  return response.ok ? (await response.json()).token : null;
-}
-
 /** Selects the first words of the first element matching `selector`, as a reader dragging across a sentence does. */
 function selectWords(target) {
   // A string selects the first words of the element; { selector, text } selects exactly that text.
@@ -276,15 +271,15 @@ async function collectSteps(page, steps) {
   return merged;
 }
 
-async function collect(browser, { url, theme, viewport, token, press, type, steps, storage = {} }) {
+async function collect(browser, { url, theme, viewport, owner, press, type, steps, storage = {} }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
-  await context.addInitScript(([mode, jwt, extra]) => {
+  if (owner) await enterAs(context, owner, base);
+  await context.addInitScript(([mode, extra]) => {
     try {
       localStorage.setItem("folio-mode", mode);
-      if (jwt) localStorage.setItem("folio_token", jwt);
       for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, value);
     } catch { /* storage unavailable: the page renders without it */ }
-  }, [theme, token, storage]);
+  }, [theme, storage]);
   // Headless Chromium has no voices, so a real utterance fails at once and the Listen highlight never shows.
   // The stub speaks silently and never ends, which is what a long utterance looks like from the page.
   await context.addInitScript(() => {
@@ -378,16 +373,16 @@ const browser = await chromium.launch({ executablePath: process.env.PARITY_CHROM
 const known = new Set(existsSync(baselinePath) ? readFileSync(baselinePath, "utf8").split("\n").filter(Boolean) : []);
 const routeData = await resolveRoutes();
 routeData.wikiPage = await resolveWikiPage(browser);
-const token = await login();
+const owner = await signIn(api, passphrase);
 if (SCREENS.some((screen) => screen.seedsError && (!only.length || only.includes(screen.board)))) await reportParityError();
-if (token) await ensureFixtures(token);
+if (owner) await ensureFixtures(owner.token);
 
 const all = new Set();
 const summary = [];
 const jobs = [];
 for (const screen of SCREENS) {
   if (only.length && !only.includes(screen.board)) continue;
-  if (screen.auth && !token) { summary.push(`${screen.board}: skipped (set PARITY_PASSPHRASE)`); continue; }
+  if (screen.auth && !owner) { summary.push(`${screen.board}: skipped (set PARITY_PASSPHRASE)`); continue; }
   const route = typeof screen.route === "function" ? screen.route(routeData) : screen.route;
   if (screen.viewport && widths.length) continue;
   const requested = screen.viewport ? [screen.viewport] : widths.length ? widths.map((width) => viewportFor(width)) : [DEFAULT_VIEWPORT];
@@ -397,7 +392,7 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, storage: screen.storage?.(routeData), steps: screen.steps?.map((step) => (typeof step.goto === "function" ? { ...step, goto: step.goto(routeData) } : step)) }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, owner: screen.auth ? owner : null, press: screen.press, type: screen.type, storage: screen.storage?.(routeData), steps: screen.steps?.map((step) => (typeof step.goto === "function" ? { ...step, goto: step.goto(routeData) } : step)) }),
       ]);
       const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes, screen.scaffold);
       // A page that errors is the worst deviation: the board shows a working screen.

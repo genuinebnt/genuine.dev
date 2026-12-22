@@ -3,8 +3,7 @@
  * leaves drafts. The chat shows one card for it, under the answer that offered it.
  */
 import { clockText, type ProgressStatus, type ProgressStep, type ProgressWait } from "./agent/progress";
-import { API } from "./api";
-import { getToken } from "./auth/session";
+import { ownerFetch } from "./auth/session";
 
 export type Make = "series" | "article" | "wiki";
 export type Depth = "short" | "deep" | "book";
@@ -41,9 +40,9 @@ export type JobSummary = { id: string; run_id: string | null; state: JobState };
 export type Choices = { make: Make | null; audience: string; depth: Depth; notes: string };
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`${API}/api/admin/drafting/${path}`, {
+  const res = await ownerFetch(`/api/admin/drafting/${path}`, {
     method: body === undefined ? "GET" : "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` },
+    headers: { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   });

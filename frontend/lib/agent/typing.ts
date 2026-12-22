@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { anythingRunning } from "./jobsStore";
 
 /** Often enough that the server's few seconds of quiet are never missed, rarely enough to cost nothing. */
@@ -21,7 +20,7 @@ export function createTypingReporter(options: { send: () => void; active: () => 
 }
 
 function send() {
-  void fetch(`${API}/api/admin/agent/typing`, { method: "POST", headers: { authorization: `Bearer ${getToken() ?? ""}` }, keepalive: true }).catch(() => {});
+  void ownerFetch("/api/admin/agent/typing", { method: "POST", keepalive: true }).catch(() => {});
 }
 
 /** The owner just typed in a draft. */

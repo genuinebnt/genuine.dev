@@ -3,8 +3,9 @@
 // framework with it.
 
 /** The API's base URL. Server-side (SSR) reaches the backend directly (in prod:
- *  http://backend:3001); client-side uses the public URL (in prod: "" → same-origin via Caddy). */
+ *  http://backend:3001); client-side uses the public URL (in prod: "" → same-origin via Caddy).
+ *  In development it is `localhost`, the page's own host: the owner's cookie is not sent to `127.0.0.1` from there. */
 export const API =
   typeof window === "undefined"
     ? (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001")
-    : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
+    : (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001");

@@ -22,7 +22,7 @@ import {
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { fetchHealthBoard, type HealthBoard } from "../../../lib/admin/siteHealth";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import LoadError from "../LoadError";
 import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
@@ -144,7 +144,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   );
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

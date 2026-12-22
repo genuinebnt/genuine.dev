@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { enterAs, signIn } from "../owner.mjs";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { causeSelector } from "./findings.mjs";
 import { cropWithBox } from "./crop.mjs";
@@ -39,10 +40,9 @@ const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text"
 const blocks = (finding) => GATED.has(finding.detector) && (finding.severity === "error" || finding.detector === "clipped-text");
 
 async function login() {
-  const passphrase = process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD;
-  const response = passphrase && (await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) }));
-  if (!response?.ok) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
-  return (await response.json()).token;
+  const owner = await signIn(api, process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD);
+  if (!owner) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
+  return owner;
 }
 
 /** Waits until the page has stopped changing enough to measure: fonts, requests, lazy blocks and entrances. */
@@ -74,7 +74,7 @@ async function settle(page) {
 const screens = SCREENS.filter((screen) => only.length === 0 || only.includes(screen.name));
 if (screens.length === 0) throw new Error(`no screen called ${only.join(", ")}`);
 const cells = screens.flatMap((screen) => (screen.widths ?? WIDTHS).map((width) => ({ screen, width })));
-const token = screens.some((screen) => screen.auth) ? await login() : null;
+const owner = screens.some((screen) => screen.auth) ? await login() : null;
 const known = new Set(existsSync(knownPath) ? readFileSync(knownPath, "utf8").split("\n").filter((line) => line && !line.startsWith("#")) : []);
 const found = new Set();
 const fresh = [];
@@ -87,11 +87,11 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function check({ screen, width }) {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
-  await context.addInitScript(({ jwt, storage }) => {
+  if (screen.auth) await enterAs(context, owner, base);
+  await context.addInitScript((storage) => {
     localStorage.setItem("folio-mode", "light");
-    if (jwt) localStorage.setItem("folio_token", jwt);
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
-  }, { jwt: screen.auth ? token : null, storage: screen.storage ?? {} });
+  }, screen.storage ?? {});
   for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
