@@ -727,6 +727,17 @@ pub fn find(name: &str) -> Option<&'static DirectiveSpec> {
         .find(|spec| spec.name == name || spec.aliases.contains(&name))
 }
 
+/// One line per directive of `scope`, in registry order so a provider's prompt cache stays valid: what an agent's system
+/// prompt carries. `describe` gives the whole entry when the agent is about to write one.
+pub fn index(scope: Scope) -> String {
+    DIRECTIVES
+        .iter()
+        .filter(|spec| spec.scope == scope)
+        .map(|spec| format!("- `:::{}`: {}", spec.name, spec.summary))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// The directive section of an AI prompt: one block per directive in a fixed order, so a prompt
 /// that includes it stays cacheable. `Scope::Page` directives are left out of content prompts.
 pub fn prompt_reference(scope: Scope) -> String {
@@ -807,6 +818,21 @@ mod tests {
                     spec.name
                 );
             }
+        }
+    }
+
+    #[test]
+    fn the_index_is_one_line_per_content_directive_in_registry_order() {
+        let index = index(Scope::Content);
+        let names: Vec<&str> = DIRECTIVES
+            .iter()
+            .filter(|spec| spec.scope == Scope::Content)
+            .map(|spec| spec.name)
+            .collect();
+        let lines: Vec<&str> = index.lines().collect();
+        assert_eq!(lines.len(), names.len());
+        for (line, name) in lines.iter().zip(names) {
+            assert!(line.starts_with(&format!("- `:::{name}`: ")), "{line}");
         }
     }
 
