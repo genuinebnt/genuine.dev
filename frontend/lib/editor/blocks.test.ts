@@ -5,11 +5,16 @@ import { INSERT_ITEMS } from "./blocks";
 describe("INSERT_ITEMS", () => {
   it("offers every content directive in the registry, written with the registry's own example", () => {
     const written = new Set(INSERT_ITEMS.flatMap((item) => (item.insert.kind === "markdown" ? [item.insert.source] : [])));
-    // A block that needs a choice first (a recorded run) is offered by its own picker, under the directive's name.
-    const picked = new Set(INSERT_ITEMS.filter((item) => item.insert.kind === "trace").map((item) => item.id));
+    // A block that needs a choice first is offered by its own picker, under the directive's name: a recorded run by the
+    // list of runs, a code project by its templates.
+    const picked = new Set(INSERT_ITEMS.filter((item) => item.insert.kind === "trace" || item.insert.kind === "codebase").map((item) => item.id));
     for (const entry of registry.directives.filter((directive) => directive.content)) {
       expect(written.has(entry.example) || picked.has(entry.name), `${entry.name} is missing from the menu`).toBe(true);
     }
+  });
+
+  it("offers a code project once, through its templates", () => {
+    expect(INSERT_ITEMS.filter((item) => item.id === "codebase").map((item) => item.insert.kind)).toEqual(["codebase"]);
   });
 
   it("offers the recorded run once, through its picker and not as an example with a hash of zeros", () => {

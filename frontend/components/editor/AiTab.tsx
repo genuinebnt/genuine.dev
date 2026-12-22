@@ -18,6 +18,7 @@ import { CutCard } from "./CutCard";
 import { ImagesCard } from "./ImagesCard";
 import { ReaderQuestionsCard } from "./ReaderQuestionsCard";
 import { ReportCard } from "./ReportCard";
+import { SeriesCard } from "./SeriesCard";
 import { runTool } from "./runTool";
 import { CodeToolCard } from "./CodeToolCard";
 import { ChoreographyCard } from "./ChoreographyCard";
@@ -41,6 +42,7 @@ type Card =
   | { kind: "cut"; run: number }
   | { kind: "images"; run: number }
   | { kind: "questions"; run: number }
+  | { kind: "series"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -57,7 +59,7 @@ function sectionAt(session: EditorSession): { from: number; to: number; heading:
  * board "✦ AI").
  */
 export function AiTab({ session, onAction, onPublish }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void }) {
-  const { editor, renderer, assistant, sendChat, stats, aiModel } = session;
+  const { editor, renderer, assistant, sendChat, stats, aiModel, continuity } = session;
   const { turns, busy: chatBusy, stop, decide } = assistant;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,6 +116,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
     { label: "Tighten section", go: tightenSection },
     { label: "Reader questions", go: () => setCard({ kind: "questions", run: Date.now() }), tone: "var(--vio)" },
+    ...(continuity ? [{ label: "Series continuity", go: () => setCard({ kind: "series", run: Date.now() }), tone: "var(--vio)" }] : []),
     { label: "Cut to N", go: () => setCard({ kind: "cut", run: Date.now() }), tone: "var(--vio)" },
     { label: "Pictures", go: () => setCard({ kind: "images", run: Date.now() }), tone: "var(--vio)", local: true },
     { label: "Continue writing", go: continueFromCursor },
@@ -173,6 +176,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
 
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "questions" && <ReaderQuestionsCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "series" && continuity && <SeriesCard key={card.run} session={session} context={continuity} onClose={() => setCard(null)} />}
         {card?.kind === "cut" && <CutCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "images" && <ImagesCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
@@ -189,7 +193,7 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
         {session.toolCard?.kind === "diagram-spec" && <DiagramCard key={session.toolCard.run} session={session} source={session.toolCard.source} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "animate-diagram" && <ChoreographyCard key={session.toolCard.run} session={session} svg={session.toolCard.svg} block={session.toolCard.block} source={session.toolCard.source} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "clean-svg" && <SvgCleanCard key={session.toolCard.run} session={session} doc={session.toolCard.doc} block={session.toolCard.block} markdown={session.toolCard.markdown} onClose={() => session.showToolCard(null)} />}
-        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} definition={session.toolCard.definition} onClose={() => session.showToolCard(null)} />}
 
         {busy && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>

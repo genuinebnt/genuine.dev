@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INSERT_ITEMS } from "./blocks";
-import { MAKE_BLOCK_OPTIONS, composeActionsFor, describeAttempt, makeBlockInstruction, verdictOf, type CaretKind } from "./compose";
+import { MAKE_BLOCK_OPTIONS, composeActionEffect, composeActionsFor, describeAttempt, makeBlockInstruction, verdictOf, type CaretKind } from "./compose";
 
 describe("MAKE_BLOCK_OPTIONS", () => {
   it("offers every markdown directive the Insert menu has, named from its template", () => {
@@ -37,6 +37,27 @@ describe("composeActionsFor", () => {
   it("offers drafting on an empty line and an outline under a heading", () => {
     expect(composeActionsFor("empty").map((a) => a.id)).toContain("draft-section");
     expect(composeActionsFor("heading").map((a) => a.id)).toContain("outline-under");
+  });
+
+  it("offers the code block's own actions there, running it first", () => {
+    const ids = composeActionsFor("code").map((a) => a.id);
+    expect(ids[0]).toBe("run-block");
+    expect(ids).toEqual(expect.arrayContaining(["explain-code", "add-test", "add-benchmark", "code-variants", "error-decoder"]));
+  });
+
+  it("offers the drawing tools only where the block holds a drawing", () => {
+    expect(composeActionsFor("directive").map((a) => a.id)).not.toContain("clean-svg");
+    expect(composeActionsFor("code").map((a) => a.id)).not.toContain("clean-svg");
+    expect(composeActionsFor("code", true).map((a) => a.id)).toContain("clean-svg");
+  });
+
+  it("leaves out what needs selected text, which a bare caret has none of", () => {
+    expect(composeActionsFor("paragraph").map((a) => a.id)).not.toContain("rewrite");
+  });
+
+  it("says what each action does to the draft", () => {
+    const code = Object.fromEntries(composeActionsFor("code").map((tool) => [tool.id, composeActionEffect(tool)]));
+    expect(code).toMatchObject({ "run-block": "runs it, changes nothing", "add-test": "adds a block", "code-variants": "changes this block", "error-decoder": "opens a card" });
   });
 
   it("only names directives that exist", () => {

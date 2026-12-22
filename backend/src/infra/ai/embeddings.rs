@@ -18,7 +18,7 @@ use sqlx::PgPool;
 use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{AiProviderKind, AiSettings, EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
-use crate::infra::embeddings_repo::{self, RetrievedChunk};
+use crate::infra::embeddings_repo::{self, RetrievedChunk, Scope};
 use crate::infra::repo::PgSiteSettingsRepository;
 
 /// The fixed output dimension every embedding row is stored at — see the
@@ -186,15 +186,16 @@ impl EmbeddingProvider for RigEmbeddingProvider {
 }
 
 /// Top `limit` chunks by similarity to `query`, among rows embedded with the
-/// currently-configured model. Callers pass the raw query text.
+/// currently-configured model, within `scope`. Callers pass the raw query text.
 pub async fn search_similar(
     pool: &PgPool,
     settings: &EmbeddingSettings,
     query: &str,
     limit: i64,
+    scope: Scope,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
     let query_vector = embed_query(settings, query).await?;
-    embeddings_repo::nearest_chunks(pool, query_vector, &settings.model, limit).await
+    embeddings_repo::nearest_chunks(pool, query_vector, &settings.model, limit, scope).await
 }
 
 /// One query's vector, in the configured model's space.

@@ -14,6 +14,7 @@ import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
 import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
+import { WaitingLines } from "./WaitingLines";
 import { SelectionTooltip } from "./SelectionTooltip";
 import { SuggestCard } from "./SuggestCard";
 import { ImageAssistCard } from "./ImageAssistCard";
@@ -327,6 +328,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <SuggestCard session={session} column={column} />
           <ImageAssistCard session={session} column={column} />
           <RewriteCards session={session} />
+          <WaitingLines session={session} />
           <GhostActions session={session} />
           <TableActions session={session} column={column} />
         </div>

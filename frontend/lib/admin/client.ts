@@ -2,6 +2,7 @@ import { API } from "../api";
 import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
+import type { PostBrief } from "../editor/postBrief";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
 import type { CompareReport } from "../editor/contradictions";
 import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
@@ -14,6 +15,7 @@ import type {
   AdminComment,
   AdminItem,
   AdminNotificationList,
+  DocMetadata,
   DocumentViews,
   EditDoc,
   PublishingSlot,
@@ -127,6 +129,60 @@ export const adminSave = async (req: SaveReq, version?: string | null): Promise<
       headers: version ? { "if-match": version } : undefined,
     })
   ).json();
+
+/** The owner's pending changes on a live post (plan §39): what the editor autosaves instead of the live post. */
+export type WorkingCopy = {
+  title: string;
+  summary: string;
+  body_markdown: string;
+  cover_image: string | null;
+  metadata: DocMetadata;
+  /** The live version the copy was started from: the editor's `If-Match` while the copy is open. */
+  base_version: string;
+  live_version: string;
+  updated_at: string;
+};
+
+/** The pending changes on `slug`, or `null` when there are none. */
+export async function adminWorkingCopy(slug: string): Promise<WorkingCopy | null> {
+  try {
+    return await (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`)).json();
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export type WorkingCopyFields = Pick<WorkingCopy, "title" | "summary" | "cover_image" | "metadata"> & { body: string };
+
+/** Autosaves the pending changes of a live post; the live post is not touched. */
+export const adminSaveWorkingCopy = async (slug: string, fields: WorkingCopyFields): Promise<WorkingCopy> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "PUT", body: JSON.stringify(fields) })).json();
+
+/** "Discard changes": the server sets the pending text aside, and the live post stays as it is. */
+export const adminDiscardWorkingCopy = (slug: string) =>
+  authed(`/api/admin/docs/${encodeURIComponent(slug)}/working-copy`, { method: "DELETE" });
+
+/**
+ * A document as the editor opens it: the live one, or for a post that is live the owner's pending changes laid over it,
+ * holding the live version they were started from so a save is still refused when the live post moved on.
+ */
+export async function adminOpenDoc(slug: string): Promise<EditDoc> {
+  const doc = await adminGet(slug);
+  if (doc.status === "draft") return doc;
+  const copy = await adminWorkingCopy(slug).catch(() => null);
+  if (!copy) return doc;
+  return {
+    ...doc,
+    title: copy.title,
+    summary: copy.summary,
+    body_markdown: copy.body_markdown,
+    cover_image: copy.cover_image,
+    metadata: copy.metadata,
+    version: copy.base_version,
+    working_copy_at: copy.updated_at,
+  };
+}
 
 /** Where a document stands on the server now, without its body. */
 export const adminDocVersion = async (slug: string): Promise<{ version: string; saved_at: number }> =>
@@ -371,7 +427,7 @@ export interface AiComposeReq {
   before: string;
   after: string;
   document: string;
-  meta: { title: string; summary: string; tags: string[]; kind: string; series: string };
+  meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
 }
@@ -384,8 +440,8 @@ export interface AiComposeOut {
   directives: string[];
 }
 
-export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
-  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req) });
+export async function adminAiCompose(req: AiComposeReq, signal?: AbortSignal): Promise<AiComposeOut> {
+  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req), signal });
   return res.json();
 }
 
@@ -559,6 +615,8 @@ export interface ReviewSection {
   markdown: string;
   /** What the renderer already objects to inside this section; no model involved. */
   checks: ReviewFinding[];
+  /** The whole draft, read once for places that disagree with each other; the editor adds it after the split. */
+  across?: boolean;
 }
 
 /** Splits a draft for review (never inside a code fence or a directive) and runs the renderer's checks. */
@@ -567,9 +625,9 @@ export async function adminReviewSections(document: string): Promise<{ outline: 
   return res.json();
 }
 
-/** The model's findings for one section. */
-export async function adminReviewSection(req: { title: string; outline: string; section: string; reader?: ReviewReader }): Promise<{ findings: ReviewFinding[] }> {
-  const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req) });
+/** The model's findings for one section; with `across`, `section` is the whole draft and only places that disagree with each other are reported. */
+export async function adminReviewSection(req: { meta: PostBrief; outline: string; section: string; reader?: ReviewReader; across?: boolean }, signal?: AbortSignal): Promise<{ findings: ReviewFinding[] }> {
+  const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req), signal });
   return res.json();
 }
 

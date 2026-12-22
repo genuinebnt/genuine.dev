@@ -37,6 +37,7 @@ export async function listInbox(signal?: AbortSignal): Promise<Waiting[]> {
 export function sourceWords(source: string): string {
   if (source === "background") return "left by a background run";
   if (source === "mcp") return "left by an outside client";
+  if (source === "publishing") return "found when a post was published";
   return "";
 }
 
@@ -74,11 +75,24 @@ export function subjectOf(args: Record<string, unknown>): string {
 
 export type InboxRow = Waiting & { kind: string; subject: string; words: CallDescription };
 
+/** A link suggestion left on publish, said as what it does: which words would link where. */
+function linkWords(args: Record<string, unknown>, words: CallDescription): CallDescription {
+  const replacement = typeof args.replacement === "string" ? args.replacement : "";
+  const link = /\[\[([^\]|]+)\|([^\]]+)\]\]/.exec(replacement);
+  if (!link) return words;
+  const quote = typeof args.quote === "string" ? args.quote : "";
+  return { ...words, title: `Link “${link[2]}” to ${link[1]}`, detail: `${quote}\n→ ${replacement}` };
+}
+
 export function rowsOf(items: Waiting[]): InboxRow[] {
-  return items.map((item) => ({
-    ...item,
-    kind: kindOf(item.tool),
-    subject: subjectOf(item.args),
-    words: describeCall({ id: item.call, tool: item.tool, args: item.args }),
-  }));
+  return items.map((item) => {
+    const words = describeCall({ id: item.call, tool: item.tool, args: item.args });
+    const links = item.proposal?.source === "publishing";
+    return {
+      ...item,
+      kind: links ? "links" : kindOf(item.tool),
+      subject: subjectOf(item.args),
+      words: links ? linkWords(item.args, words) : words,
+    };
+  });
 }

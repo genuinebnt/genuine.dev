@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { missingBeforePublish } from "./readiness";
+import type { Check } from "./checks";
+import { missingBeforePublish, readinessOf } from "./readiness";
 
 const ready = { kind: "post", summary: "One line.", topic: "rust", tagCount: 2, coverImage: null, coverAlt: "" };
 
@@ -23,5 +24,18 @@ describe("missingBeforePublish", () => {
   it("keeps the order the tab lists them in", () => {
     const all = missingBeforePublish({ kind: "post", summary: " ", topic: "", tagCount: 0, coverImage: "/c.png", coverAlt: "" });
     expect(all.map((m) => m.id)).toEqual(["cover-alt", "summary", "topic", "tags"]);
+  });
+});
+
+describe("readinessOf", () => {
+  const check = (id: string, severity: Check["severity"]): Check => ({ id, severity, area: "basics", pos: null, title: id, detail: "", action: null });
+
+  it("is ready with nothing found, and still ready with only notes", () => {
+    expect(readinessOf([])).toMatchObject({ label: "ready", tone: "var(--grn)" });
+    expect(readinessOf([check("cover", "note")])).toMatchObject({ label: "ready · 1 note", tone: "var(--grn)" });
+  });
+
+  it("puts what stops a publish before advice, whatever its severity", () => {
+    expect(readinessOf([check("title", "error"), check("dead-3", "error"), check("tags", "note")])).toMatchObject({ label: "1 must be fixed · 1 to look at · 1 note", tone: "var(--bad)" });
   });
 });

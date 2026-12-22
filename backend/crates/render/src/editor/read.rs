@@ -4,6 +4,7 @@ use comrak::nodes::{AstNode, ListType, NodeList, NodeTable, NodeValue, TableAlig
 use comrak::{Arena, Options, parse_document};
 
 use super::*;
+use crate::catalogue::{self, EditorForm};
 use crate::directive::{self, Args, Block, Node};
 use crate::html::fence_attr;
 use crate::types::Diagnostic;
@@ -229,8 +230,11 @@ impl Reader<'_> {
             parse_blocks(&self.source_lines[block.line..end].join("\n"))
         };
         let mut ignored: Vec<Diagnostic> = Vec::new();
-        match block.name.as_str() {
-            "callout" if closed => {
+        let form = catalogue::find(&block.name)
+            .map(|spec| spec.editor)
+            .filter(|_| closed);
+        match form {
+            Some(EditorForm::Callout) => {
                 let args = Args::parse(&block.arg, block.line, &mut ignored);
                 let variant = args
                     .word(0)
@@ -245,7 +249,7 @@ impl Reader<'_> {
                     content: non_empty(inner()),
                 }
             }
-            "aside" if closed => {
+            Some(EditorForm::Aside) => {
                 let args = Args::parse(&block.arg, block.line, &mut ignored);
                 let title = match args.quoted(1) {
                     Some(quoted) => quoted.to_owned(),
@@ -260,7 +264,7 @@ impl Reader<'_> {
                     content: non_empty(inner()),
                 }
             }
-            _ => EditorNode::Directive {
+            Some(EditorForm::Source) | None => EditorNode::Directive {
                 attrs: DirectiveAttrs {
                     name: block.name.clone(),
                     source,

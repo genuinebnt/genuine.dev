@@ -25,7 +25,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
 use crate::domain::AiFeature;
-use crate::domain::start_post::{self, MaterialKind};
+use crate::domain::start_post::{self, DraftBlock, DraftedSection, MaterialKind, SourceFact};
 use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
@@ -730,10 +730,11 @@ struct RawQuestion {
     done: bool,
 }
 
-const QUESTION_SYSTEM: &str = "You interview a technical author, one question at a time, so they can write a post from their own answers. Ask about what \
-broke or what the post is about, what they tried, what surprised them, what a reader should do differently. Ask one short, concrete question \
-that builds on what they have already said and that no earlier question asked; never ask them to write prose for the post. If you have what the \
-post needs, say done. Answer with only a JSON object {\"question\": \"...\", \"done\": false}.";
+/// How to interview is written once, in the skill the chat's interview mode follows too.
+const INTERVIEW_SKILL: &str = include_str!("../../infra/agent/domains/interview/interview.md");
+
+const QUESTION_ANSWER: &str = "Here you only ask: give the next question, at most 220 characters, or say done when you have what the post needs. \
+Answer with only a JSON object {\"question\": \"...\", \"done\": false}.";
 
 /// The next question of the interview, or that it is done.
 pub async fn question(
@@ -773,7 +774,7 @@ pub async fn question(
         &limiter,
         &headers,
         "start a post: question",
-        format!("{QUESTION_SYSTEM}\n\n{TRACE_RULE}"),
+        format!("{INTERVIEW_SKILL}\n{QUESTION_ANSWER}\n\n{TRACE_RULE}"),
         user,
         |answer| judge_question(answer, &earlier),
     )
@@ -889,7 +890,11 @@ pub async fn outlines(
     for fact in &req.facts {
         user.push_str(&format!("[{}] {}\n", fact.id, clean_line(&fact.text)));
     }
-    let known: BTreeSet<String> = req.facts.iter().map(|fact| fact.id.clone()).collect();
+    let known: BTreeMap<String, String> = req
+        .facts
+        .iter()
+        .map(|fact| (fact.id.clone(), fact.text.clone()))
+        .collect();
     let shapes = ask_judged(
         &pool,
         &limiter,
@@ -903,8 +908,11 @@ pub async fn outlines(
     Ok(Json(OutlinesOut { shapes }))
 }
 
-fn judge_shapes(answer: &str, known: &BTreeSet<String>) -> Result<Vec<Shape>, String> {
+/// `known` is each fact's text by id: a section's title becomes a heading of the draft, so it may not bring a figure the
+/// facts do not have.
+fn judge_shapes(answer: &str, known: &BTreeMap<String, String>) -> Result<Vec<Shape>, String> {
     let raw: RawShapes = json_object(answer)?;
+    let texts: Vec<&str> = known.values().map(String::as_str).collect();
     let mut shapes: Vec<Shape> = Vec::new();
     for shape in raw.shapes.into_iter().take(MAX_SHAPES) {
         let name = clean_line(&shape.name);
@@ -930,7 +938,12 @@ fn judge_shapes(answer: &str, known: &BTreeSet<String>) -> Result<Vec<Shape>, St
                     "a section of \"{name}\" needs a title under {MAX_TITLE_CHARS} characters."
                 ));
             }
-            if let Some(unknown) = section.fact_ids.iter().find(|id| !known.contains(*id)) {
+            if let Some(figure) = start_post::unsupported_literals(&title, &texts).first() {
+                return Err(format!(
+                    "the title \"{title}\" says {figure}, which is in none of the facts."
+                ));
+            }
+            if let Some(unknown) = section.fact_ids.iter().find(|id| !known.contains_key(*id)) {
                 return Err(format!("{unknown} is not one of the fact ids."));
             }
             sections.push(Section {
@@ -978,45 +991,16 @@ struct SectionFact {
     class: String,
 }
 
-#[derive(Serialize, Debug, PartialEq, Eq)]
-pub struct SectionOut {
-    markdown: String,
-    /// The fact ids the written sentences and code come from, in order of first use.
-    sources: Vec<String>,
-    /// What was left for the author: a `TODO: you` line each.
-    todos: Vec<String>,
-    /// Sentences the model wrote that were refused, and why, so the card can say a check ran.
-    refused: Vec<Refused>,
-}
-
-#[derive(Serialize, Debug, PartialEq, Eq)]
-pub struct Refused {
-    text: String,
-    why: String,
-}
-
 #[derive(Deserialize)]
-struct RawSection2 {
+struct RawDraft {
     #[serde(default)]
-    blocks: Vec<RawBlock>,
-}
-
-#[derive(Deserialize)]
-struct RawBlock {
-    #[serde(default)]
-    sentence: Option<String>,
-    #[serde(default)]
-    sources: Vec<String>,
-    #[serde(default)]
-    code: Option<String>,
-    #[serde(default)]
-    todo: Option<String>,
+    blocks: Vec<DraftBlock>,
 }
 
 const SECTION_SYSTEM: &str = "You write one section of a technical post from facts the author gave, in the author's voice: plain, direct, first person where the \
 facts are the author's. Answer with only a JSON object {\"blocks\": [...]}. A block is {\"sentence\": \"...\", \"sources\": [fact ids]} for one \
 sentence, {\"code\": fact id} to show that fact's quote as a code block (the quote is copied for you; do not write code yourself) or \
-{\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command or code name in a \
+{\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command, code name, or the name of a person, product or day in a \
 sentence must be in the quote of a fact it names. Do not repeat what the earlier text already says. Write the body only, not the heading.";
 
 /// One section of the draft, as sentences that each cite facts.
@@ -1026,7 +1010,7 @@ pub async fn section(
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(req): Json<SectionReq>,
-) -> Result<Json<SectionOut>, ApiError> {
+) -> Result<Json<DraftedSection>, ApiError> {
     check_context(&req.kind, &req.promise, &[])?;
     check_max_len("title", &req.title, 200)?;
     check_max_len("previous", &req.previous, 6_000)?;
@@ -1073,96 +1057,27 @@ pub async fn section(
     Ok(Json(out))
 }
 
-/// Builds the section from the model's blocks, refusing what the rules refuse. Prose that fails a rule is not repaired
-/// silently: it becomes a `TODO: you` line that says why, so the gap is the author's to fill.
-fn judge_section(answer: &str, title: &str, facts: &[SectionFact]) -> Result<SectionOut, String> {
-    let raw: RawSection2 = json_object(answer)?;
-    let by_id: BTreeMap<&str, &SectionFact> =
-        facts.iter().map(|fact| (fact.id.as_str(), fact)).collect();
-    let mut paragraph: Vec<String> = Vec::new();
-    let mut parts: Vec<String> = Vec::new();
-    let mut sources: Vec<String> = Vec::new();
-    let mut todos: Vec<String> = Vec::new();
-    let mut refused: Vec<Refused> = Vec::new();
-    let note_source = |id: &str, sources: &mut Vec<String>| {
-        if !sources.iter().any(|seen| seen == id) {
-            sources.push(id.to_owned());
-        }
-    };
-    let flush = |paragraph: &mut Vec<String>, parts: &mut Vec<String>| {
-        if !paragraph.is_empty() {
-            parts.push(paragraph.join(" "));
-            paragraph.clear();
-        }
-    };
-    for block in raw.blocks {
-        if let Some(sentence) = block.sentence {
-            let text = clean_line(&sentence);
-            if text.is_empty() {
-                continue;
-            }
-            let cited: Vec<&SectionFact> = block
-                .sources
-                .iter()
-                .filter_map(|id| by_id.get(id.as_str()).copied())
-                .collect();
-            let why = if block.sources.is_empty() || cited.len() != block.sources.len() {
-                Some("no source in your material".to_owned())
-            } else {
-                let quotes: Vec<&str> = cited.iter().map(|fact| fact.quote.as_str()).collect();
-                let missing = start_post::unsupported_literals(&text, &quotes);
-                (!missing.is_empty())
-                    .then(|| format!("{} is not in your material", missing.join(", ")))
-            };
-            match why {
-                None => {
-                    block
-                        .sources
-                        .iter()
-                        .for_each(|id| note_source(id, &mut sources));
-                    paragraph.push(text);
-                }
-                Some(why) => {
-                    // The refused sentence is not quoted into the draft: it holds the very number or claim that failed.
-                    let reason = if block.sources.is_empty() || cited.len() != block.sources.len() {
-                        "the assistant had no source for it"
-                    } else {
-                        "it used a number or command that is not in your material"
-                    };
-                    todos.push(format!(
-                        "say, in your own words, what belongs here ({reason})"
-                    ));
-                    refused.push(Refused { text, why });
-                }
-            }
-        } else if let Some(id) = block.code {
-            if let Some(fact) = by_id.get(id.as_str()) {
-                flush(&mut paragraph, &mut parts);
-                parts.push(format!("```text\n{}\n```", fact.quote.trim_end()));
-                note_source(&id, &mut sources);
-            }
-        } else if let Some(todo) = block.todo {
-            let note = clean_line(&todo);
-            if !note.is_empty() && note.chars().count() <= MAX_NOTE_CHARS {
-                todos.push(note);
-            }
-        }
-    }
-    flush(&mut paragraph, &mut parts);
-    for note in &todos {
-        parts.push(format!("TODO: you {note}"));
-    }
-    if sources.is_empty() && todos.is_empty() {
+/// The section as the trace rule leaves it; asked again when nothing in the answer could be used at all.
+fn judge_section(
+    answer: &str,
+    title: &str,
+    facts: &[SectionFact],
+) -> Result<DraftedSection, String> {
+    let raw: RawDraft = json_object(answer)?;
+    let sources: Vec<SourceFact> = facts
+        .iter()
+        .map(|fact| SourceFact {
+            id: &fact.id,
+            quote: &fact.quote,
+        })
+        .collect();
+    let section = start_post::assemble_section(title, raw.blocks, &sources);
+    if section.sources.is_empty() && section.todos.is_empty() {
         return Err(
             "the section has no sentence that cites a fact and no note for the author.".to_owned(),
         );
     }
-    Ok(SectionOut {
-        markdown: format!("## {}\n\n{}", clean_line(title), parts.join("\n\n")),
-        sources,
-        todos,
-        refused,
-    })
+    Ok(section)
 }
 
 // ── promise check ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1577,10 +1492,10 @@ mod tests {
         );
     }
 
-    fn known() -> BTreeSet<String> {
+    fn known() -> BTreeMap<String, String> {
         ["f1", "f2", "f3"]
             .iter()
-            .map(|id| (*id).to_owned())
+            .map(|id| ((*id).to_owned(), "the list reached 512".to_owned()))
             .collect()
     }
 
@@ -1608,6 +1523,8 @@ mod tests {
                 .unwrap_err()
                 .contains("f9")
         );
+        let figure = two.replacen(r#""title":"A""#, r#""title":"The 40% drop""#, 1);
+        assert!(judge_shapes(&figure, &known()).unwrap_err().contains("40%"));
         let one = format!(r#"{{"shapes":[{}]}}"#, shape("Only", ""));
         assert!(
             judge_shapes(&one, &known())

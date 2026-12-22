@@ -44,6 +44,11 @@ describe("factsKept", () => {
     expect(check).toEqual({ kept: false, lost: ["`load()`", "16", "3.5"] });
   });
 
+  it("counts what a wikilink points at, whatever its words", () => {
+    expect(factsKept("See [[wal-basics|the log]].", "See the log.")).toEqual({ kept: false, lost: ["wal-basics"] });
+    expect(factsKept("See [[wal-basics|the log]].", "The log: [[wal-basics]].")).toEqual({ kept: true });
+  });
+
   it("does not count the full stop after a number", () => {
     expect(factsKept("There are 16.", "Sixteen... no: 16 exist.")).toEqual({ kept: true });
   });

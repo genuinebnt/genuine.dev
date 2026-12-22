@@ -130,7 +130,7 @@ export function ReaderQuestionsCard({ session, onClose }: { session: EditorSessi
               ) : (
                 <>
                   <textarea
-                    className="k-in"
+                    className="k-inp"
                     rows={2}
                     aria-label={`Your answer to: ${question.question}`}
                     placeholder="Your answer, in a line"

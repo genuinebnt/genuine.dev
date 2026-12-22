@@ -1,17 +1,18 @@
 "use client";
 
 import { SmoothFill } from "../SmoothFill";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { EditorInsights } from "./EditorInsights";
-import { toFix, type Check } from "../../lib/editor/checks";
+import type { Check } from "../../lib/editor/checks";
+import { readinessOf } from "../../lib/editor/readiness";
 import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
 import { runCheckAction } from "./aiTasks";
 import { runStylePass } from "./passTools";
-import { AiTab } from "./AiTab";
+import { AiSlot } from "./AiSlot";
 import { mendDirectives } from "./aiTasks";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
@@ -21,6 +22,7 @@ import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
+import { BlockUpgrades } from "./BlockUpgrades";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { SplitCard } from "./SplitCard";
 import { StartPanel } from "./startPost/StartPost";
@@ -69,20 +71,13 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
   const styleTotal = Object.values(styleCounts ?? {}).reduce((sum, n) => sum + n, 0);
   const modelSentences = MODEL_FIXED_KINDS.reduce((sum, kind) => sum + (styleCounts?.[kind] ?? 0), 0);
   const voiceSample = activeVoiceSample();
-  const blocking = toFix(checks);
+  const { label, tone, blockers, advice, notes } = readinessOf(checks);
   const mendable = checks.filter((check) => check.action?.run.kind === "mendDirective").length;
   const leftForYou = checks.filter((check) => check.area === "directives" && check.action?.run.kind !== "mendDirective").length;
-  const notes = checks.length - blocking;
   // Each problem takes a share off a full bar; a clean document is the whole bar, in green.
-  const ready = Math.max(8, 100 - blocking * 14 - notes * 4);
-  const tone = blocking ? "var(--warn)" : "var(--grn)";
+  const ready = Math.max(8, 100 - (blockers + advice) * 14 - notes * 4);
   // Until the first render settles the directive and link checks haven't run; "all clear" would be a guess.
-  const summary =
-    rendered === null
-      ? "checking…"
-      : checks.length === 0
-      ? "all clear"
-      : [blocking && `${blocking} to fix`, notes && `${notes} note${notes === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const summary = rendered === null ? "checking…" : label;
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
@@ -106,15 +101,27 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
         </div>
       )}
       {checks.map((check) => (
-        <button key={check.id} type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
-          <i />
-          <span>
-            <b>{check.title}</b>
-            {check.detail}
-          </span>
-          {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
-        </button>
+        <Fragment key={check.id}>
+          <button type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
+            <i />
+            <span>
+              <b>{check.title}</b>
+              {check.detail}
+            </span>
+            {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
+          </button>
+          {check.more && check.more.length > 0 && (
+            <div className="k-ai-acts">
+              {check.more.map((button) => (
+                <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
+                  {button.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </Fragment>
       ))}
+      <BlockUpgrades session={session} />
       <CodeBlocksGroup session={session} />
       <VisualPassCard session={session} onAction={onAction} />
       <SplitCard session={session} />
@@ -273,7 +280,7 @@ export function RightPanel({
   onResize,
   onResizing,
   onCheckAction,
-  onPublish,
+  aiHost,
   wide,
   onToggleWide,
   aiPopped,
@@ -285,7 +292,8 @@ export function RightPanel({
   onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
   onResizing: (on: boolean) => void;
   onCheckAction: (check: Check) => void;
-  onPublish: () => void;
+  /** The AI tab, drawn once by the workspace. */
+  aiHost: HTMLElement;
   /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
   wide: boolean;
   onToggleWide: () => void;
@@ -346,7 +354,7 @@ export function RightPanel({
           {layout.right === "block" && <BlockTab session={session} />}
           {layout.right === "document" && <DocumentTab session={session} />}
           {layout.right === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.right === "ai" && !aiPopped && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
+          {layout.right === "ai" && !aiPopped && <AiSlot host={aiHost} />}
           {layout.right === "ai" && aiPopped && (
             <div className="ed-ai-away">
               <p>The AI chat is floating over the page.</p>

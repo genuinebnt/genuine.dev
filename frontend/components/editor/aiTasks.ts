@@ -6,20 +6,26 @@ import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
-import { captionFigure, putColoursOnTokens } from "./accessFixes";
+import { addReducedMotion, captionFigure, putColoursOnTokens } from "./accessFixes";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
+import { factsKept } from "../../lib/editor/clarity";
 import { codeFromAnswer, commentsOnlyWarning } from "../../lib/editor/codeActions";
+import { continueInstruction, joined } from "../../lib/editor/continuation";
 import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
-import { aiSuggestion, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
+import { aiSuggestion, asking, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import type { AiAction } from "./FormatStrip";
+import { blocksAround } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
 
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
 export const fieldId = (field: EditableField) => `ed-f-${field}`;
 
 export const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
+
+/** For an ask whose material is everything the model needs: neither neighbours nor the draft go with it. */
+export const NOTHING_AROUND = { before: "", after: "" };
 
 /** A one-sentence summary for lists, feeds and search, from the whole draft. */
 export async function draftSummary(session: EditorSession): Promise<string> {
@@ -80,6 +86,7 @@ export async function suggestLinks(session: EditorSession, pages: { slug: string
   const answer = await session.ask(
     "Below is a list of the author's other posts (slug | title | tags), then the document. Pick up to six places where a phrase of the document could link to one of those posts because the post explains or extends it. Each phrase is 1 to 6 words copied EXACTLY from the document, in plain prose; use each post at most once. Answer with ONLY a JSON array of {\"phrase\": ..., \"slug\": ..., \"why\": one short sentence}, or [] when nothing fits.",
     `Posts:\n${ranked.map((page) => `${page.slug} | ${page.title} | ${page.tags.join(", ")}`).join("\n")}\n\nDocument:\n${session.markdown()}`,
+    NOTHING_AROUND,
   );
   return placePhraseLinks(session.editor.state.doc, answer, ranked, session.initial.slug);
 }
@@ -166,6 +173,9 @@ export function runCheckAction(
     case "replaceText":
       replaceRange(session, action);
       return;
+    case "defineTerm":
+      session.showToolCard({ kind: "define", term: action.term, after: action.after, definition: action.definition });
+      return;
     case "insertMarkdown":
       insertBlocks(session, action.at, action.markdown);
       return;
@@ -186,7 +196,7 @@ export function runCheckAction(
     case "editField":
       if (action.field === "summary" && ai) {
         draftSummary(session)
-          .then((summary) => summary && session.setField("summary", summary))
+          .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
           .catch(session.aiFailed);
       }
       ui.focusField(action.field);
@@ -196,6 +206,9 @@ export function runCheckAction(
       return;
     case "themeColours":
       if (!putColoursOnTokens(session, action.line)) ui.showLine(action.line);
+      return;
+    case "reduceMotion":
+      if (!addReducedMotion(session, action.line)) ui.showLine(action.line);
       return;
     case "captionFigure":
       captionFigure(session, action.line)
@@ -282,6 +295,26 @@ export function editSpecFor(action: AiAction): EditSpec | null {
   return instruction ? { kind: action, instruction } : null;
 }
 
+/** The Markdown of a stretch inside one text block: what the model reads, so links, code and emphasis reach it and come back. */
+export function rangeMarkdown(session: EditorSession, doc: ProseNode, range: RewriteTarget): string {
+  const { editor, renderer } = session;
+  if (!editor) return "";
+  const paragraph = editor.schema.nodes.paragraph.create(null, doc.slice(range.from, range.to).content);
+  return renderer.serialize(editor.schema.topNodeType.create(null, paragraph)).trim();
+}
+
+/** The range without the spaces at its ends: a model trims them, so replacing them would join two words. */
+function withoutEdgeSpaces(doc: ProseNode, range: RewriteTarget): RewriteTarget {
+  const text = doc.textBetween(range.from, range.to, undefined, "\ufffc");
+  return { from: range.from + (text.length - text.trimStart().length), to: range.to - (text.length - text.trimEnd().length) };
+}
+
+/** What the card says when an answer dropped a link, code or a number the text had; the author may still want it. */
+function lossWarning(original: string, answer: string): string | null {
+  const check = factsKept(original, answer);
+  return check.kept ? null : `this drops ${check.lost.map((fact) => `“${fact}”`).join(", ")}`;
+}
+
 /** The text of the blocks just above and below `pos`, so a one-block ask stays in the draft's voice without sending the draft. */
 function neighbours(doc: ProseNode, pos: number): { before: string; after: string } {
   const index = doc.resolve(pos).index(0);
@@ -313,17 +346,20 @@ export function inlineAnswer(session: EditorSession, answer: string): JSONConten
  * One block's proposal: asks about that block and its neighbours only (a small run), reads the answer as inline
  * content and measures its diff. `tweaks` are the author's follow-ups; each asks again from the text now there.
  */
-async function proposeRewrite(session: EditorSession, spec: EditSpec, target: RewriteTarget, tweaks: string[]): Promise<Rewrite | Unshown | null> {
+async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: RewriteTarget, tweaks: string[], signal?: AbortSignal): Promise<Rewrite | Unshown | null> {
   const { editor } = session;
   if (!editor) return null;
   const { doc } = editor.state;
+  const language = codeLanguageAt(doc, asked.from);
+  const target = language === undefined ? withoutEdgeSpaces(doc, asked) : asked;
+  if (target.to <= target.from) return null;
   const original = doc.textBetween(target.from, target.to);
+  const material = language === undefined ? rangeMarkdown(session, doc, target) : original;
   const instruction = tweaks.length ? `${spec.instruction} Also: ${tweaks.join("; ")}.` : spec.instruction;
   // Code is text the model returns as code, maybe in a fence; it is never read as Markdown.
-  const language = codeLanguageAt(doc, target.from);
   const held = trackRange(editor, target);
   try {
-    const answer = await session.ask(instruction, original, neighbours(doc, target.from));
+    const answer = await session.ask(instruction, material, neighbours(doc, target.from), signal);
     if (!answer) return null;
     const code = language !== undefined ? codeFromAnswer(answer) : null;
     const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
@@ -331,7 +367,7 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, target: Re
     // Words edited while the model wrote would be diffed against text it never saw.
     const { from, to, changed } = held.now();
     if (changed) return null;
-    const warning = code === null ? null : checkFor(spec.kind, original, code, language ?? null);
+    const warning = code === null ? lossWarning(material, answer) : checkFor(spec.kind, original, code, language ?? null);
     return createRewrite(editor.state.doc, { from, to, content, kind: spec.kind, instruction: spec.instruction, tweaks, ...(warning ? { warning } : {}) });
   } finally {
     held.release();
@@ -361,29 +397,36 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
   let failure: unknown = null;
   let structural = false;
   let broken = 0;
-  // Held before the first request, so a block still queued when the author types is read where it has moved to.
-  const whole = trackRange(editor, { from, to });
-  const queue = targets.map((target) => trackRange(editor, target));
-  const held = [whole, ...queue];
-  const worker = async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      const target = next.now();
-      if (target.from >= target.to) continue;
-      try {
-        const rewrite = await proposeRewrite(session, spec, target, []);
-        if (rewrite === "structural") structural = true;
-        else if (rewrite === "broken") broken += 1;
-        if (!rewrite || typeof rewrite === "string") continue;
-        editor.commands.putRewrites([rewrite]);
-        shown += 1;
-      } catch (error) {
-        failure ??= error;
+  const now = await asking(editor, spec.kind, async ({ signal, mark }) => {
+    // Held before the first request, so a block still queued when the author types is read where it has moved to.
+    const whole = trackRange(editor, { from, to });
+    const queue = targets.map(mark);
+    const worker = async () => {
+      for (let held = queue.shift(); held && !signal.aborted; held = queue.shift()) {
+        const target = held.now();
+        try {
+          const rewrite = target.from < target.to ? await proposeRewrite(session, spec, target, [], signal) : null;
+          held.release();
+          if (rewrite === "structural") structural = true;
+          else if (rewrite === "broken") broken += 1;
+          if (!rewrite || typeof rewrite === "string" || signal.aborted) continue;
+          editor.commands.putRewrites([rewrite]);
+          // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
+          const { selection } = editor.state;
+          if (shown === 0 && selection.from === from && selection.to === to) editor.commands.setTextSelection(rewrite.from);
+          shown += 1;
+        } catch (error) {
+          held.release();
+          failure ??= error;
+        }
       }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
-  const now = whole.now();
-  for (const range of held) range.release();
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
+    const place = whole.now();
+    whole.release();
+    return place;
+  });
+  if (!now) return;
   if (failure) throw failure;
   if (shown === 0 && structural && now.from < now.to) {
     void session.composer.run(spec.instruction, { mode: "replace", from: now.from, to: now.to });
@@ -413,18 +456,53 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
   editor.commands.putRewrites([{ ...next, id: rewrite.id }]);
 }
 
-/** Grey text after the cursor continuing its paragraph, taken with Tab. */
+/**
+ * Grey text at the cursor that carries the writing on, taken with Tab. The model sees the words on both sides of the cursor, and the
+ * answer goes where the cursor was when it was asked, even if the author has clicked elsewhere since.
+ */
 export async function continueWriting(session: EditorSession): Promise<void> {
-  const { editor } = session;
+  const { editor, renderer } = session;
   if (!editor) return;
-  const { selection } = editor.state;
-  const paragraph = selection.$from.parent;
-  if (!paragraph.isTextblock || paragraph.type.name === "codeBlock") return;
-  const answer = await session.ask(
-    "Continue this paragraph with one or two sentences in the same voice. Answer with the new words only; don't repeat what's there.",
-    paragraph.textContent,
-  );
-  const text = answer.trim();
-  if (!text || editor.state.selection.to !== selection.to) return;
-  editor.commands.showGhost({ pos: selection.to, text: (/\s$/.test(paragraph.textContent) ? "" : " ") + text });
+  const { doc, selection } = editor.state;
+  const { $to: caret, to: pos } = selection;
+  if (!caret.parent.isTextblock || caret.parent.type.name === "codeBlock") {
+    session.notify({ icon: "✦", tone: "var(--warn)", text: "Continue writing needs the cursor in text", detail: "for a block, type / and describe it" });
+    return;
+  }
+  const start = sideMarkdown(session, doc, { from: caret.start(), to: pos });
+  const rest = sideMarkdown(session, doc, { from: pos, to: caret.end() });
+  // With "Send only the selected block" on, only the paragraph the cursor is in is sent, unless it is still empty.
+  const alone = session.aiSelectionOnly && start.trim() !== "";
+  const around = alone ? NOTHING_AROUND : blocksAround(doc, renderer, caret.before(1), caret.before(1));
+  const place = { before: joinBlocks(around.before, start), after: joinBlocks(rest, around.after) };
+  if (!place.before.trim()) {
+    session.notify({ icon: "✦", tone: "var(--warn)", text: "Nothing to continue yet", detail: "write a first sentence, or type / and describe a block" });
+    return;
+  }
+  await asking(editor, "Continue writing", async ({ signal, mark }) => {
+    const held = mark({ from: pos, to: pos });
+    const answer = await session.ask(continueInstruction(place), "", place, signal);
+    if (signal.aborted) return;
+    const now = held.now();
+    if (now.changed || !editor.state.doc.resolve(now.from).parent.isTextblock) return;
+    const text = joined(start, answer, rest);
+    const content = text.trim() ? inlineAnswer(session, text.trim()) : [];
+    if (typeof content === "string" || content.length === 0) {
+      session.notify({ icon: "✦", tone: "var(--dim)", text: "No continuation this time", detail: typeof content === "string" ? "the answer was more than a sentence or two" : "the answer only repeated what is there" });
+      return;
+    }
+    editor.commands.showGhost({ pos: now.from, content: [...space(/^\s*/.exec(text)), ...content, ...space(/\s*$/.exec(text))] });
+  });
 }
+
+const joinBlocks = (...parts: string[]) => parts.map((part) => part.trim()).filter(Boolean).join("\n\n");
+
+/** One side of the cursor as Markdown, with the spaces at its ends, which decide whether the answer needs one. */
+function sideMarkdown(session: EditorSession, doc: ProseNode, range: { from: number; to: number }): string {
+  const text = doc.textBetween(range.from, range.to);
+  if (!text.trim()) return text;
+  return `${/^\s*/.exec(text)?.[0]}${rangeMarkdown(session, doc, range).trim()}${/\s*$/.exec(text)?.[0]}`;
+}
+
+/** The spaces the parser would trim from the ends of an answer, as content of their own. */
+const space = (found: RegExpExecArray | null): JSONContent[] => (found?.[0] ? [{ type: "text", text: found[0] }] : []);

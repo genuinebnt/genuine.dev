@@ -156,6 +156,13 @@ export function usual(sample: VoiceSample): string {
   return `${pair(sample.sentenceLength)} and ${pair(sample.grade)}`;
 }
 
+/** The author's habits as one line a model can follow. */
+export function voiceInWords(sample: VoiceSample): string {
+  const { mean: length, spread } = sample.sentenceLength;
+  const per100 = (figure: number) => (figure < 0.5 ? "almost no" : `about ${Math.round(figure)}`);
+  return `sentences of ${Math.max(1, Math.round(length - spread))} to ${Math.round(length + spread)} words, reading grade ${Math.round(sample.grade.mean)}, ${per100(sample.firstPerson)} first-person words and ${per100(sample.hedges)} hedges in every 100`;
+}
+
 const SAMPLE_KEY = "voice-sample";
 const DRIFT_KEY = "voice-drift-on";
 

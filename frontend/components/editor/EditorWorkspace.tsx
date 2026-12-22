@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { useLayer } from "../../hooks/useLayer";
@@ -11,6 +12,9 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
 import { describeBlock, type InsertItem } from "../../lib/editor/blocks";
 import type { Check, EditableField } from "../../lib/editor/checks";
+import { FIND_FIELD } from "./FindPanel";
+import { FOLD_OF_FIELD } from "../../lib/editor/readiness";
+import { openFold } from "./Fold";
 import { isZen, rightViews } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
@@ -35,9 +39,11 @@ import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from ".
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
+import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
+import { useKeptRewrites } from "./useKeptRewrites";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
@@ -132,6 +138,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
  */
 export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
+  useKeptRewrites(session);
   useStagedEdits(session);
   const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
   const router = useRouter();
@@ -203,6 +210,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       if (field !== "title") {
         if (onPhone) setSheet({ tab: "details", size: "half", form: true });
         else dispatchLayout({ type: "openRight", tab: "document" });
+        openFold(FOLD_OF_FIELD[field]);
       }
       window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
     },
@@ -245,8 +253,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     if (closing === session.tab) router.push(remaining.length ? tabHref(remaining[remaining.length - 1]) : "/admin");
   };
 
-  // The workspace's keys. Captured before the editor sees them: ⌘B is the left panel here,
-  // as on the board, not bold.
+  /** The AI tab is drawn once, into this element, which moves between the panel, the floating pane and the phone sheet. */
+  const [aiHost] = useState(() => document.createElement("div"));
+  // The workspace's keys, captured before the editor sees them. ⌘B and ⌘I stay with the text, where they are bold and italic.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
@@ -257,7 +266,19 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         switch (event.code) {
           case "KeyS":
             return (void persist(), true);
-          case "KeyB":
+          case "KeyF":
+            // The Markdown view has the browser's own search over its plain text.
+            if (event.shiftKey || event.altKey || onPhone || layout.view === "markdown") return false;
+            dispatchLayout({ type: "openLeft", panel: "find" });
+            window.setTimeout(() => document.getElementById(FIND_FIELD)?.focus(), 0);
+            return true;
+          case "KeyJ":
+            // Over a selection the bar takes this key; with none, the question is about the whole draft.
+            if (event.shiftKey || event.altKey || onPhone || !session.aiModel || !editor?.state.selection.empty) return false;
+            dispatchLayout({ type: "openRight", tab: "ai" });
+            window.setTimeout(() => aiHost.querySelector("textarea")?.focus(), 0);
+            return true;
+          case "Backslash":
             return (dispatchLayout({ type: event.altKey ? "toggleRight" : "toggleLeft" }), true);
           case "Digit1":
           case "Digit2":
@@ -284,7 +305,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [session, layout, persist, dispatchLayout, fields.status, preview]);
+  }, [session, editor, layout, persist, dispatchLayout, fields.status, preview, onPhone, aiHost]);
 
   // ⌘K's author commands (lib/search/commands.ts).
   useEffect(() => {
@@ -398,6 +419,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     }
   };
   const aiFloats = aiPopped && !onPhone;
+  // The AI tab is drawn once, on first use, and kept: whichever place is on screen shows this element (see AiSlot).
+  const aiOnScreen = aiFloats || layout.right === "ai" || layout.left === "ai" || sheet?.tab === "ai";
+  const [aiOpened, setAiOpened] = useState(false);
+  if (aiOnScreen && !aiOpened) setAiOpened(true);
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -419,7 +444,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen || (zen && !floating) ? "0px" : "36px" } as CSSProperties}>
         <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} aiHost={aiHost} />
         <section className="pane c">
           <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
@@ -432,12 +457,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           )}
         </section>
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
-        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
-      {aiFloats && <PoppedAi session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} onBringBack={() => popAi(false)} />}
-      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} onPublish={() => openPublish("now")} />}
+      {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} />, aiHost)}
+      {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
