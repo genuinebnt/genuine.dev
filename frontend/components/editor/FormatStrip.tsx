@@ -6,6 +6,7 @@ import { runAction } from "../../lib/actions/registry";
 import type { BlockStyle } from "../../lib/actions/editor";
 import { blockRunOf } from "../../lib/editor/blockRange";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
+import { afterTableAt } from "../../lib/editor/tables";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import { Popover } from "./Popover";
 import type { EditorSession } from "./useEditorSession";
@@ -67,12 +68,15 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
         selection: !e.state.selection.empty,
+        inCell: afterTableAt(e.state.selection.$from) !== null,
       };
     },
   });
   if (!editor || !state) return null;
   // Formatting acts on the visual document; in the Markdown view you type the syntax.
   const off = layout.view === "markdown";
+  // A table cell holds text: no headings, code blocks or lists.
+  const textOnly = off || state.inCell;
 
   const toggleStyleMenu = (button: HTMLElement) => setStyleMenu((open) => (open ? null : button));
 
@@ -93,7 +97,7 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
       </button>
       <i />
       <span className="ed-menu">
-        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => toggleStyleMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded="false">
+        <button type="button" disabled={textOnly} data-tip={state.inCell ? "A table cell holds text only" : undefined} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => toggleStyleMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded="false">
           {STYLES.find((s) => s.id === state.style)?.label}
           <Chevron />
         </button>
@@ -130,7 +134,7 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
         [[ ]]
       </button>
       <i />
-      <button type="button" className={state.bullets ? "on" : ""} aria-label="Bulleted list" disabled={off} onClick={() => void runAction("editor.toggleList", { list: "bullet" })}>
+      <button type="button" className={state.bullets ? "on" : ""} aria-label="Bulleted list" disabled={textOnly} onClick={() => void runAction("editor.toggleList", { list: "bullet" })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6 4h8M6 8h8M6 12h8" />
           <circle cx="2.8" cy="4" r=".9" fill="currentColor" />
@@ -138,7 +142,7 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
           <circle cx="2.8" cy="12" r=".9" fill="currentColor" />
         </svg>
       </button>
-      <button type="button" className={state.tasks ? "on" : ""} aria-label="Task list" disabled={off} onClick={() => void runAction("editor.toggleList", { list: "task" })}>
+      <button type="button" className={state.tasks ? "on" : ""} aria-label="Task list" disabled={textOnly} onClick={() => void runAction("editor.toggleList", { list: "task" })}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="2" y="2.5" width="4" height="4" rx="1" />
           <path d="m2.8 11 1.2 1.2L6 10M8.5 4.5H14M8.5 11H14" />
