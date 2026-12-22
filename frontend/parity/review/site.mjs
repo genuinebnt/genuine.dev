@@ -24,7 +24,7 @@ export async function login() {
   return owner;
 }
 
-/** A page of its own for one screen at one width, signed in when `owner` is given. */
+/** A page of its own for one screen at one width, signed in when `owner` is given. `blocked` collects what the page's own content policy refuses. */
 export async function openPage(browser, screen, width, owner) {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
@@ -34,10 +34,16 @@ export async function openPage(browser, screen, width, owner) {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, screen.storage ?? {});
   for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
+  const blocked = new Set();
+  await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));
+  await context.addInitScript(() => addEventListener("securitypolicyviolation", (event) => window.reportBlocked(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile ?? ""}:${event.lineNumber}`)));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  return { context, page };
+  return { context, page, blocked };
 }
+
+/** What the content policy refused, said as an error; an empty string when nothing was. */
+export const refusals = (blocked) => (blocked.size ? `the page's own content policy (lib/contentPolicy.ts) blocked ${[...blocked].join(", ")}` : "");
 
 /** Loads a route. A page that is on its way somewhere else, or a busy machine, gets one more try. */
 async function open(page, route) {

@@ -1,7 +1,8 @@
-import { Extension, type JSONContent } from "@tiptap/core";
+import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { runAction } from "../../../lib/actions/registry";
 import { blockRunOf, selectBlocks, targetBlocks } from "../../../lib/editor/blockRange";
+import { duplicateItem, moveItem } from "../../../lib/editor/listItems";
 import { selectedBlock } from "./blockFocus";
 
 declare module "@tiptap/core" {
@@ -27,6 +28,14 @@ function moveBlocks(state: EditorState, tr: Transaction, direction: -1 | 1): boo
   tr.delete(run.from, run.to).insert(insertAt, moved);
   if (blockRunOf(state.selection)) tr.setSelection(selectBlocks(tr.doc, run.first + direction, run.last + direction));
   else tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(insertAt + state.selection.from - run.from, tr.doc.content.size))));
+  return true;
+}
+
+/** Runs a list item command on the editor's state; says whether the caret was in an item it could act on. */
+function onItem({ state, view }: Editor, act: (state: EditorState, tr: Transaction) => boolean): boolean {
+  const { tr } = state;
+  if (!act(state, tr)) return false;
+  if (tr.docChanged) view.dispatch(tr.scrollIntoView());
   return true;
 }
 
@@ -77,9 +86,10 @@ export const BlockCommands = Extension.create({
     return {
       Escape: ({ editor }) =>
         blockRunOf(editor.state.selection) !== null && editor.commands.command(({ tr }) => (tr.setSelection(Selection.near(tr.selection.$from)), true)),
-      "Mod-d": () => runAction("editor.duplicateBlock").ok,
-      "Alt-ArrowUp": () => runAction("editor.moveBlock", { direction: "up" }).ok,
-      "Alt-ArrowDown": () => runAction("editor.moveBlock", { direction: "down" }).ok,
+      // In a list these act on the item; with the whole list selected, or anywhere else, on the block.
+      "Mod-d": ({ editor }) => onItem(editor, duplicateItem) || runAction("editor.duplicateBlock").ok,
+      "Alt-ArrowUp": ({ editor }) => onItem(editor, (state, tr) => moveItem(state, tr, -1)) || runAction("editor.moveBlock", { direction: "up" }).ok,
+      "Alt-ArrowDown": ({ editor }) => onItem(editor, (state, tr) => moveItem(state, tr, 1)) || runAction("editor.moveBlock", { direction: "down" }).ok,
     };
   },
 });

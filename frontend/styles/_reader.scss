@@ -169,10 +169,13 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // window. The narrow one is drawn for a phone, so there it only has to be close to its own size.
 .diagram-wrap.flow {
   container: flow / inline-size;
+  // Laid out for the column already, so it is hardly enlarged: a short drawing would otherwise fill the page.
+  > .fig-strip { --fig-most: calc(var(--fig-w) * 1.15); }
   .flow-tall { display: none; --fig-floor: 9.5; }
   @container flow (max-width: 559px) {
     .flow-wide { display: none; }
     .flow-tall { display: grid; }
+    .flow-only { --fig-floor: 9.5; }
   }
 }
 

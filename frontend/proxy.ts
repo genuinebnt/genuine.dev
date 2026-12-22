@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { NONCE_HEADER, POLICY_HEADER, contentPolicy, makeNonce } from "./lib/contentPolicy";
 import { findRedirect, findTagRedirect } from "./lib/redirects";
 import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
 
@@ -8,6 +9,9 @@ import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
  * to where it lives now, an old tag link (`?tag=`) answers 301 to the tag it was merged into,
  * and a retired page is rewritten to `/gone` with a 410 that says
  * what happened and where to go instead.
+ *
+ * Every page also gets its Content-Security-Policy here, with a nonce of its own: Next reads it from the request's
+ * policy header and puts it on the scripts it writes, the root layout on the site's own.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
@@ -17,13 +21,24 @@ export async function proxy(request: NextRequest) {
   const retag = await findTagRedirect(searchParams);
   if (retag) return NextResponse.redirect(new URL(`${pathname}?${retag}`, request.url), 301);
 
-  if (!(await findRetired(pathname))) return NextResponse.next();
+  const nonce = makeNonce();
+  const policy = contentPolicy(pathname, nonce);
   const headers = new Headers(request.headers);
-  headers.set(RETIRED_PATH_HEADER, pathname);
-  return NextResponse.rewrite(new URL("/gone", request.url), { status: 410, request: { headers } });
+  headers.set(NONCE_HEADER, nonce);
+  headers.set(POLICY_HEADER, policy);
+
+  let response: NextResponse;
+  if (await findRetired(pathname)) {
+    headers.set(RETIRED_PATH_HEADER, pathname);
+    response = NextResponse.rewrite(new URL("/gone", request.url), { status: 410, request: { headers } });
+  } else {
+    response = NextResponse.next({ request: { headers } });
+  }
+  response.headers.set(POLICY_HEADER, policy);
+  return response;
 }
 
 export const config = {
-  // Pages only: assets, the API and files with an extension never name a moved or retired page.
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // Everything that can answer with a page, which includes a missing file: only the API and what is served as it lies on disk is left out.
+  matcher: ["/((?!api/|_next/|uploads/|icons/|fonts/|sw\\.js$|favicon\\.ico$).*)"],
 };

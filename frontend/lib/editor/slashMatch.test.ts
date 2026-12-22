@@ -12,6 +12,11 @@ describe("matchSlashText", () => {
     expect(matchSlashText("/call out", 9)).toBeNull();
   });
 
+  it("leaves a slash inside a word alone, so Enter there ends the line", () => {
+    for (const prose of ["client/server", "src/main", "https://example.com/post", "either/ai", "../list"]) expect(matchSlashText(prose, prose.length), prose).toBeNull();
+    expect(matchSlashText("(/cal", 5)?.query).toBe("cal");
+  });
+
   it("keeps /ai open across spaces so the whole sentence is the request", () => {
     const typed = "/ai a timeline of the three releases";
     expect(matchSlashText(typed, typed.length)).toMatchObject({ query: "ai a timeline of the three releases", range: { from: 0, to: typed.length } });

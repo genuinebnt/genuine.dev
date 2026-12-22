@@ -18,7 +18,7 @@ import { answerFor } from "./answers.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { causeSelector } from "./findings.mjs";
 import { SCREENS } from "./layout-screens.mjs";
-import { api, layoutFindings, login, openPage, option, quiet, revisit, visit } from "./site.mjs";
+import { api, layoutFindings, login, openPage, option, quiet, refusals, revisit, visit } from "./site.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const only = option("only", "").split(",").filter(Boolean);
@@ -82,7 +82,7 @@ const makeCell = (screen, width) => ({ screen, width, met: new Map(), presses: 0
 async function explore(cell) {
   const { screen, width, met, waiting } = cell;
   const label = `${screen.name} at ${width}px`;
-  const { context, page } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null);
+  const { context, page, blocked } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null);
   await context.route("**/*", (route) => {
     const request = route.request();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method())) return route.fallback();
@@ -235,6 +235,7 @@ async function explore(cell) {
   } catch (error) {
     broken.push(`${label}, after ${trail.slice(-3).map((control) => control.name).join(" › ")}: ${String(error.message).split("\n")[0]}`);
   } finally {
+    if (blocked.size) broken.push(`${label}: ${refusals(blocked)}`);
     await context.close();
   }
 }

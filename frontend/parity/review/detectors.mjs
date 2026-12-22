@@ -393,10 +393,14 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   }
 
   // A side panel as tall as the window that starts further down hangs off the bottom: scrolling inside it never shows its end.
+  const inScroller = (element) => {
+    for (let node = element.parentElement; node && node !== document.body; node = node.parentElement) if (SCROLLS.test(styleOf(node).overflowY) && node.scrollHeight > node.clientHeight + 1) return true;
+    return false;
+  };
   if (scrollY === 0) {
     for (const element of drawn) {
       const style = styleOf(element);
-      if (!SCROLLS.test(style.overflowY) || !(element.matches("aside") || layerOf(element))) continue;
+      if (!SCROLLS.test(style.overflowY) || !(element.matches("aside") || layerOf(element)) || inScroller(element)) continue;
       const rect = rectOf(element);
       if (rect.height < innerHeight * 0.75 || rect.top < 0 || rect.top > innerHeight * 0.4) continue;
       // A panel in the page's own flow comes into view as the page scrolls; a pinned one does not.

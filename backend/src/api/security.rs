@@ -90,7 +90,7 @@ pub async fn csp_violations(
     Ok(Json(csp::recent(&pool, CSP_ROWS_SHOWN).await?))
 }
 
-/// Receiver for `Content-Security-Policy-Report-Only` violation reports. Public and
+/// Receiver for `Content-Security-Policy` violation reports. Public and
 /// unauthenticated by nature, so it is rate-limited and body-capped at the router.
 pub async fn csp_report(
     State(pool): State<PgPool>,

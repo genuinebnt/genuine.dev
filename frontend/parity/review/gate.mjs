@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { causeSelector } from "./findings.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { SCREENS, WIDTHS } from "./layout-screens.mjs";
-import { inParallel, layoutFindings, login, openPage, option, settle, visit } from "./site.mjs";
+import { inParallel, layoutFindings, login, openPage, option, refusals, settle, visit } from "./site.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const only = option("only", "").split(",").filter(Boolean);
@@ -37,7 +37,7 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 async function check({ screen, width }) {
-  const { context, page } = await openPage(browser, screen, width, screen.auth ? owner : null);
+  const { context, page, blocked } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
   try {
     await visit(page, screen.route);
@@ -45,6 +45,7 @@ async function check({ screen, width }) {
       await screen.open(page);
       await settle(page);
     }
+    if (blocked.size) throw new Error(refusals(blocked));
     const findings = await layoutFindings(page);
     let crops = 0;
     for (const finding of findings) {
