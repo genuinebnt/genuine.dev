@@ -77,7 +77,8 @@ export function ConvertField({ session, pos, node }: { session: EditorSession; p
           <span>{proposal.delta.dropped.length ? proposal.delta.dropped.map((statement) => `“${statement}”`).join(", ") : "nothing"}</span>
         </div>
         <div className="k-ai-acts">
-          <button type="button" className="go" onClick={() => apply(proposal.markdown)}>
+          {/* The row that was pressed is gone, so the focus moves to the answer's first action. */}
+          <button type="button" className="go" autoFocus onClick={() => apply(proposal.markdown)}>
             Accept
           </button>
           <button type="button" onClick={() => setProposal(null)}>

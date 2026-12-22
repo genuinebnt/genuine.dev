@@ -10,7 +10,7 @@ import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
-import { Popover } from "./Popover";
+import { Select } from "../ui/Select";
 
 /** The callout tones and the colour each is drawn in (Editor board, the callout's `.nv-bar`). */
 export const TONE_COLOURS: Record<CalloutVariant, string> = {
@@ -82,6 +82,7 @@ export function CalloutView(props: NodeViewProps) {
               className={`tone${tone === variant ? " on" : ""}`}
               style={{ "--c": TONE_COLOURS[tone] } as React.CSSProperties}
               aria-label={tone}
+              data-tip={tone}
               aria-pressed={tone === variant}
               onClick={() => updateAttributes({ variant: tone })}
             >
@@ -133,7 +134,6 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
-  const [picking, setPicking] = useState<HTMLElement | null>(null);
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
@@ -150,12 +150,14 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
           aria-label="File name"
           onChange={(event) => updateAttributes({ filename: event.target.value || null })}
         />
-        <button type="button" className="k-selbtn" onClick={(event) => setPicking(event.currentTarget)} aria-haspopup="listbox">
-          {language}
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="m3 4.5 3 3 3-3" />
-          </svg>
-        </button>
+        <Select
+          className="cb-lang"
+          mono
+          ariaLabel="Language"
+          value={language}
+          onChange={(option) => updateAttributes({ language: option === "plaintext" ? null : option })}
+          options={(CODE_LANGUAGES.includes(language) ? CODE_LANGUAGES : [language, ...CODE_LANGUAGES]).map((option) => ({ value: option, label: option }))}
+        />
         <span className="sp" />
         <input {...fieldProps("code")}
           className="k-inp"
@@ -184,23 +186,6 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
           ✦ explain
         </button>
       </div>
-      {picking && (
-        <Popover anchor={picking} onClose={() => setPicking(null)} className="ed-list">
-          {(CODE_LANGUAGES.includes(language) ? CODE_LANGUAGES : [language, ...CODE_LANGUAGES]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={option === language ? "on" : ""}
-              onClick={() => {
-                updateAttributes({ language: option === "plaintext" ? null : option });
-                setPicking(null);
-              }}
-            >
-              {option}
-            </button>
-          ))}
-        </Popover>
-      )}
       <div className="cb-body">
         {lineNumbers && (
           <div className="cb-gutter" contentEditable={false} aria-hidden="true">
@@ -235,19 +220,25 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
   const open = editing && selected;
+  // Closing the source removes what had the focus, so the text takes it back.
+  const done = () => {
+    setEditing(false);
+    editor.view.focus();
+  };
 
   return (
     <NodeViewWrapper className="nv-dir" data-drag-handle="">
       {selected && (
         <div className="nv-bar" contentEditable={false}>
           <span className="lab">{name}</span>
-          <button type="button" className={`k-btn xs ghost${open ? " on" : ""}`} onClick={() => setEditing(!open)}>
+          <button type="button" className={`k-btn xs ghost${open ? " on" : ""}`} onClick={() => (open ? done() : setEditing(true))}>
             {open ? "Done" : "Edit source"}
           </button>
           <button
             type="button"
             className="k-btn xs ghost"
             aria-label="Delete block"
+            data-tip="Delete block"
             onClick={() => {
               const pos = getPos();
               if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
@@ -269,7 +260,7 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
             onKeyDown={(event) => {
               // Keys typed here belong to the textarea, not the editor's shortcuts.
               event.stopPropagation();
-              if (event.key === "Escape") setEditing(false);
+              if (event.key === "Escape") done();
             }}
           />
         )}

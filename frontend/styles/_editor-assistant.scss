@@ -29,6 +29,10 @@
   position: absolute; inset-inline-start: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
   overscroll-behavior: contain; scrollbar-width: none; z-index: 2;
   .mi { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
+  // "Turn into" brings its own list, which in here is the menu's content rather than a second box inside it.
+  .k-fld { margin: 0; }
+  .k-fld-l { padding: 10px 12px 0; }
+  .k-fld > .ag-menu { border: 0; border-radius: 0; box-shadow: none; background: none; }
 }
 // The selection bar is the shared one (components/ui/SelectionMenu.tsx); this only places it over the selection.
 .ed-ws .ag-sel { width: max-content; max-width: 100%; }
@@ -40,6 +44,8 @@
     &.on { background: color-mix(in oklab, var(--vio) 10%, var(--panel)); color: var(--fg); box-shadow: inset 3px 0 0 var(--vio); }
     i { font-style: normal; font: 600 11px var(--mono); color: var(--c, var(--vio)); }
     small { font: 500 10.5px var(--mono); color: var(--dim); }
+    // The menu clips at its edges, so the focus ring is drawn inside the row.
+    &:focus-visible { outline-offset: -2px; }
   }
   .mg { padding: 8px 12px 4px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   // The hint has no room beside the label on a phone, so it goes under it instead of running over it.

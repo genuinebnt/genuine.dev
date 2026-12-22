@@ -1,11 +1,12 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEventHandler, Ref } from "react";
 import { BLOCK_ACTION_LABELS, variantsOf } from "../../lib/editor/blockActions";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { toolById } from "../../lib/editor/tools";
 import { captionImage, fixDirectiveArguments, setVariant, sortTable, tableColumns } from "./blockAssist";
 import { ConvertField, convertibleFrom } from "./ConvertField";
+import { useMenuFocus } from "./menuKeys";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
@@ -33,10 +34,23 @@ type Props = {
  */
 export function BlockActions({ session, kind, range, mode, toggle, close, openInput }: Props) {
   const { editor, imageAssist } = session;
+  const { opening, takeFocus, onKeyDown } = useMenuFocus();
   const node = editor?.state.doc.nodeAt(range.from) ?? null;
   if (!editor || !node) return null;
-  const menu = (id: BlockMode, label: string, disabled = false) => (
-    <button type="button" className={mode === id ? "on" : undefined} aria-haspopup="menu" aria-expanded={mode === id} disabled={disabled} onClick={() => toggle(id)}>
+  /** A button that opens a menu; `why` says what is missing when it cannot. */
+  const menu = (id: BlockMode, label: string, why?: string) => (
+    <button
+      type="button"
+      className={mode === id ? "on" : undefined}
+      aria-haspopup="menu"
+      aria-expanded={mode === id}
+      disabled={why !== undefined}
+      data-tip={why}
+      onClick={(event) => {
+        opening(event);
+        toggle(id);
+      }}
+    >
       {label} ▾
     </button>
   );
@@ -60,10 +74,10 @@ export function BlockActions({ session, kind, range, mode, toggle, close, openIn
       <>
         <button type="button" disabled={!summary} onClick={() => summary && runTool(session, summary, range)}>{summarise}</button>
         <button type="button" onClick={() => openInput("column")}>{addColumn}</button>
-        {menu("sort", sort, node.childCount < 3)}
+        {menu("sort", sort, node.childCount < 3 ? "Sorting needs two rows under the header" : undefined)}
         {menu("tableTurn", turnInto)}
         {mode === "sort" && (
-          <div className="ag-menu mk" role="menu" aria-label="Sort the table by a column">
+          <div ref={takeFocus} onKeyDown={onKeyDown} className="ag-menu mk" role="menu" aria-label="Sort the table by a column">
             {columns.map((name, column) =>
               (["ascending", "descending"] as const).map((direction) => (
                 <button
@@ -84,7 +98,7 @@ export function BlockActions({ session, kind, range, mode, toggle, close, openIn
             )}
           </div>
         )}
-        {mode === "tableTurn" && <MakeBlockMenu session={session} range={range} close={close} label="Turn the table into another block" />}
+        {mode === "tableTurn" && <MakeBlockMenu menuRef={takeFocus} onKeyDown={onKeyDown} session={session} range={range} close={close} label="Turn the table into another block" />}
       </>
     );
   }
@@ -94,11 +108,11 @@ export function BlockActions({ session, kind, range, mode, toggle, close, openIn
   const current = String(node.attrs.variant ?? "");
   return (
     <>
-      {menu("variant", changeVariant, variants.length === 0)}
+      {menu("variant", changeVariant, variants.length === 0 ? "This block has one look" : undefined)}
       {menu("turn", turnInto)}
       <button type="button" onClick={() => fixDirectiveArguments(session, range.from)}>{fixArguments}</button>
       {mode === "variant" && (
-        <div className="ag-menu mk" role="menu" aria-label="Change the variant">
+        <div ref={takeFocus} onKeyDown={onKeyDown} className="ag-menu mk" role="menu" aria-label="Change the variant">
           {variants.map((variant) => (
             <button
               key={variant}
@@ -120,21 +134,21 @@ export function BlockActions({ session, kind, range, mode, toggle, close, openIn
       )}
       {mode === "turn" &&
         (convertibleFrom(session, node) ? (
-          <div className="ag-menu mk">
+          <div ref={takeFocus} onKeyDown={onKeyDown} className="ag-menu mk">
             <ConvertField session={session} pos={range.from} node={node} />
           </div>
         ) : (
-          <MakeBlockMenu session={session} range={range} close={close} label="Turn the block into another block" />
+          <MakeBlockMenu menuRef={takeFocus} onKeyDown={onKeyDown} session={session} range={range} close={close} label="Turn the block into another block" />
         ))}
     </>
   );
 }
 
 /** The blocks the assistant can rewrite a block as (the same list as "Make block"), keeping its words. */
-function MakeBlockMenu({ session, range, close, label }: { session: EditorSession; range: { from: number; to: number }; close: () => void; label: string }) {
+function MakeBlockMenu({ session, range, close, label, menuRef, onKeyDown }: { session: EditorSession; range: { from: number; to: number }; close: () => void; label: string; menuRef: Ref<HTMLDivElement>; onKeyDown: KeyboardEventHandler<HTMLDivElement> }) {
   const target = { mode: "replace" as const, ...range };
   return (
-    <div className="ag-menu mk" role="menu" aria-label={label}>
+    <div ref={menuRef} onKeyDown={onKeyDown} className="ag-menu mk" role="menu" aria-label={label}>
       {MAKE_BLOCK_OPTIONS.map((option, index) => (
         <div key={option.item.id}>
           {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <div className="mg">{option.item.group}</div>}
