@@ -347,6 +347,7 @@ Builds on the existing kit (`docs/redesign/MOTION.md`).
   - Then, 300 ms later, the next step slides up under it: the next part of the series (with its stepper moving one step, M75) or "Read next" picks.
   - Plays once per post per device; coming back to a finished post shows the finished state still, without motion. No confetti, nothing over the text. Reduce Motion: states appear without movement.
   - Board 14 tile M72.
+  - **Changed 2026-12-22 (owner):** there is one finished component, the finished card (`ui/FinishedCard`, ReaderPlus `.done`). The end of every post draws it, so the "Finished · 9 min" row above is gone; the last part of a finished series draws the series version in the same place.
 - **M73.** Changing the topic filter slides cards to their new places.
 - **M74.** Most read bars grow in staggered, and reads count up (CountUp exists).
 - **M75.** The series stepper fills step by step on first view, and the current step pings once.
