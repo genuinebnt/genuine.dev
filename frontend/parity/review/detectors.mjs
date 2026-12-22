@@ -484,6 +484,22 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     }
   }
 
+  // Two rounded boxes, one under the other with no room between: a gap was left out. Joined boxes have square corners where they meet.
+  const TOUCHING_PX = 3;
+  const corner = (element, name) => parseFloat(styleOf(element)[name]);
+  const boxes = drawn.filter((element) => rectOf(element).width >= 60 && rectOf(element).height >= 20 && ["Top", "Bottom", "Left", "Right"].every((name) => side(styleOf(element), name)));
+  for (const upper of boxes) {
+    if (corner(upper, "borderBottomLeftRadius") < 4) continue;
+    const above = frameOf(upper);
+    for (const lower of boxes) {
+      const below = frameOf(lower);
+      const gap = below.top - above.bottom;
+      if (gap < -1 || gap >= TOUCHING_PX || above.height <= 0 || below.height <= 0 || corner(lower, "borderTopLeftRadius") < 4) continue;
+      if (Math.min(above.right, below.right) - Math.max(above.left, below.left) < 40 || planeOf(upper) !== planeOf(lower) || scrolledIn(upper) !== scrolledIn(lower)) continue;
+      add("touching", "error", lower, `Is ${Math.max(0, Math.round(gap))}px under ${describe(upper)}`, { above: describe(upper) });
+    }
+  }
+
   // Sticky columns: content in a neighbouring column that reaches into a sticky rail will slide under or over it.
   for (const rail of drawn) {
     if (styleOf(rail).position !== "sticky") continue;

@@ -144,6 +144,7 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
       <label className="cp-flt">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.25" /><path d="m10.25 10.25 3.25 3.25" /></svg>
         <Typeahead
+          listsMatches
           ref={filterRef}
           placeholder="Filter files"
           aria-label="Filter files"

@@ -81,8 +81,9 @@ check("actions wrapping onto a second row", caught("wrapped-row", "div.acts"), l
 check("a button label on two lines", caught("wrapped-row", "button.narrow"), listed);
 check("a highlight that misses the selected option", caught("highlight-mismatch", "div.seg"), listed);
 check("a caption crammed under a search box", caught("crammed", "span"), listed);
+check("a field right under a card", caught("touching", "input"), listed);
 check("a wide figure in a sticky rail's column", caught("sticky-collision", "figure"), listed);
-const layoutNew = ["overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"];
+const layoutNew = ["overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "touching", "sticky-collision"];
 const tidy = (await run(fixture("layout-clean.html"), 1440)).filter((finding) => layoutNew.includes(finding.detector));
 check("the clean page raises none of those", tidy.length === 0, JSON.stringify(tidy.map((finding) => `${finding.detector}: ${finding.selector}: ${finding.message}`)));
 await browser.close();

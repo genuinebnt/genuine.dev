@@ -4,7 +4,7 @@
  * presses every control of a page once, runs the layout detectors on each new state, and goes on with the controls
  * that appeared.
  *
- *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts]
+ *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts] [--shard 1/3]
  *
  * Nothing it presses can change data: every request that is not a read is answered with an error, which also puts the
  * failure states on screen; the ones that ask the model get a made-up answer (answers.mjs), so its cards show. Findings that predate the check are in known-hidden.txt; the list can only shrink. Each new
@@ -25,6 +25,8 @@ const only = option("only", "").split(",").filter(Boolean);
 const widths = option("widths", "1440,390").split(",").map(Number);
 const jobs = Number(option("jobs", "4"));
 const shots = option("shots", "");
+/** `--shard 2/3` takes the second third of the pages, for CI to run them side by side. */
+const [shard, shards] = option("shard", "1/1").split("/").map(Number);
 const update = process.argv.includes("--update");
 const knownPath = join(here, "known-hidden.txt");
 const outDir = option("out", join(here, "..", "hidden-out"));
@@ -108,7 +110,13 @@ async function explore(cell) {
   };
   const press = async (control) => {
     const target = page.locator(`[data-explore=${JSON.stringify(control.id)}]`).first();
-    await target.click({ timeout: 800 }).catch(() => target.dispatchEvent("click", {}, { timeout: 300 }).catch(() => {}));
+    const click = () => target.click({ timeout: 500 }).then(() => true, () => false);
+    if (!(await click())) {
+      // Something lies over it, usually a dialog or a menu: Escape closes that, as a person would.
+      await page.keyboard.press("Escape");
+      await quiet(page, 100, 700);
+      if (!(await click())) await target.dispatchEvent("click", {}, { timeout: 300 }).catch(() => {});
+    }
     if (control.field) await page.keyboard.type("ru");
     trail.push(control);
     latest = control;
@@ -226,10 +234,13 @@ async function work() {
 const starts = [...new Map(SCREENS.filter((screen) => !screen.open || screen.explore).map((screen) => [screen.explore ? screen.name : screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
 if (starts.length === 0) throw new Error(`no page called ${only.join(", ")}`);
 const token = await login();
-// A seeded site has every AI feature switched off, which would hide their buttons and cards.
+// A seeded site has every AI feature switched off and no key, which would hide their buttons and cards.
 const { features } = await (await fetch(`${api}/api/admin/ai/features`, { headers: { authorization: `Bearer ${token}` } })).json();
-const mock = { "/api/admin/ai/features": { features: features.map((feature) => ({ ...feature, on: true })) } };
-const cells = starts.flatMap((screen) => (screen.widths ? widths.filter((width) => screen.widths.includes(width)) : widths).map((width) => makeCell(screen, width)));
+const mock = {
+  "/api/admin/ai/features": { features: features.map((feature) => ({ ...feature, on: true })) },
+  "/api/admin/ai/availability": { model: "example-model", monthly_cap_cents: 1000, spent_cents: 120, selection_only: false, features: features.map(({ feature }) => ({ feature, state: "ready" })) },
+};
+const cells = starts.flatMap((screen) => (screen.widths ? widths.filter((width) => screen.widths.includes(width)) : widths).map((width) => makeCell(screen, width))).filter((_, index) => index % shards === shard - 1);
 const known = new Set(existsSync(knownPath) ? readFileSync(knownPath, "utf8").split("\n").filter((line) => line && !line.startsWith("#")) : []);
 const found = new Map();
 /** What had its turn on any page: the header, the reading pill or a row's menu is one component wherever it shows. */
@@ -244,7 +255,7 @@ await Promise.all(Array.from({ length: jobs }, work));
 await browser.close();
 
 if (process.argv.includes("--counts")) for (const cell of cells) console.log(`${cell.screen.name} at ${cell.width}px: ${cell.presses} presses`);
-console.log(`\n${cells.reduce((sum, cell) => sum + cell.presses, 0)} controls pressed on ${starts.length} page(s), ${found.size} layout finding(s)`);
+console.log(`\n${cells.reduce((sum, cell) => sum + cell.presses, 0)} controls pressed on ${cells.length} page(s) and width(s), ${found.size} layout finding(s)`);
 if (broken.length) console.log(`\nCould not finish:\n  ${broken.sort().join("\n  ")}`);
 if (update) {
   if (broken.length) process.exit(1);
@@ -255,7 +266,7 @@ const fresh = [...found].filter(([key]) => !known.has(key));
 for (const [key, { screens, finding, crop, trail }] of fresh.sort()) {
   console.error(`\n${key}\n    ${finding.message}\n    on ${[...screens].join(", ")}; pressed: ${trail || "nothing"}\n    ${crop}`);
 }
-if (only.length === 0) {
+if (only.length === 0 && shards === 1) {
   const fixed = [...known].filter((key) => !found.has(key));
   if (fixed.length) console.log(`\n${fixed.length} known finding(s) no longer show; run with --update to drop them from the list.`);
 }

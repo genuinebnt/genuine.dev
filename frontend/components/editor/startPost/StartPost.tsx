@@ -248,8 +248,8 @@ function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; re
         <button type="button" className="sp-btn pri sm" disabled={saving || problem !== null} onClick={() => void save(changeFor(shipped, skeleton, needs))}>
           {saving ? "Saving…" : "Save recipe"}
         </button>
-        <button type="button" className="sp-btn ghost sm" disabled={saving} onClick={() => void save(null)}>
-          Back to the shipped recipe
+        <button type="button" className="sp-btn ghost sm" data-tip="Back to the shipped recipe" disabled={saving} onClick={() => void save(null)}>
+          Reset
         </button>
         <button type="button" className="sp-btn ghost sm" disabled={saving} onClick={onClose}>
           Cancel
@@ -298,6 +298,8 @@ function KindStep({ session }: { session: EditorSession }) {
             Edit this recipe
           </button>
         )}
+      </div>
+      <div className="sp-btns">
         <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "skip" })}>
           No kind, just a blank outline
         </button>

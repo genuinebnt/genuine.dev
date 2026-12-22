@@ -336,7 +336,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         </>
       ) : (
         <>
-          <Typeahead className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
+          <Typeahead listsMatches className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
           {assets === null ? (
             <p className="cap">Loading…</p>
           ) : unread ? (

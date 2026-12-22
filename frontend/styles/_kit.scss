@@ -239,7 +239,8 @@ textarea.k-inp {
 // `SmoothFill` sets `--p` as it eases, a static bar sets it inline. The label above names the unit ("41 of 57 pages").
 .k-rdbar {
   display: grid; gap: 8px;
-  .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+  // A long count goes under its label as a whole.
+  .t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
   i { --p: 0; position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
   u { display: block; block-size: 100%; inline-size: calc(var(--p) * 100%); border-radius: 999px 0 0 999px; background: var(--c, var(--acc)); }
   i::after {
@@ -604,7 +605,7 @@ textarea.k-inp {
   p, .k-ai-body { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
 .k-ai-acts {
-  display: flex; gap: 6px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   button {
     height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; font: 600 11.5px var(--sans);
     color: var(--fg); cursor: pointer; transition: border-color 0.15s, transform 0.15s var(--ease);

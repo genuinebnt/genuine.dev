@@ -13,7 +13,7 @@ export const api = option("api", process.env.PARITY_API ?? "http://localhost:300
  * The detectors exact enough to block on. The others (almost-aligned stacks, loose gaps, tap targets, …) stay in the
  * review report, where a person weighs them.
  */
-const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text", "overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"]);
+const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text", "overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "touching", "sticky-collision"]);
 /** A layered box over another (a badge, a floating bar) is allowed to overlap, so those stay warnings. */
 const blocks = (finding) => GATED.has(finding.detector) && (finding.severity === "error" || finding.detector === "clipped-text");
 
