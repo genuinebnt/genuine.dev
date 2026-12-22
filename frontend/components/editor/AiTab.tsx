@@ -165,7 +165,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
 
       <div className="chat" aria-live="polite" aria-busy={chatBusy}>
         <Transcript
-          answerActions
+          composer={composer}
           turns={turns}
           onStop={stop}
           onKeepWaiting={keepWaiting}

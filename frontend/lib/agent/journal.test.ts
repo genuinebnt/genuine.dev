@@ -24,6 +24,11 @@ describe("changesOf", () => {
     expect(change.label).toBe("Changed “protects commits” to “keeps commits safe”");
   });
 
+  it("names a change whose before and after were cleared, without an Undo that could only fail", () => {
+    const [change] = changesOf([{ ...row("a", null, "", ""), before: {}, after: {} }]);
+    expect(change).toMatchObject({ label: "Changed wal", canUndo: false });
+  });
+
   it("follows the chain: after an undo the head is the inverse row and Redo is offered", () => {
     const rows = [row("a", null, "x", "y", "undone"), row("b", "a", "y", "x")];
     const [change] = changesOf(rows);

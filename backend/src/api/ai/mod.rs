@@ -89,7 +89,7 @@ const MAX_DOCUMENT_LEN: usize = 100_000;
 /// An instruction or context snippet is meant to be a sentence or
 /// two, not a second document — caps well above realistic use.
 const MAX_INSTRUCTION_LEN: usize = 4_000;
-const MAX_CONTEXT_LEN: usize = 20_000;
+pub(super) const MAX_CONTEXT_LEN: usize = 20_000;
 
 pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {

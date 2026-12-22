@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { AgentInsight } from "../../lib/admin/insights";
-import { openAssistant } from "../../lib/agent/dock";
+import { askAbout } from "../../lib/agent/askAbout";
 import { Tip } from "../ui/Tip";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
@@ -98,7 +98,8 @@ export function InsightActions({
             aria-label={`${insight.ask.label} with the assistant`}
             onClick={() => {
               // Drafted, not sent: the owner reads the question and sends it.
-              openAssistant({ draft: insight.ask?.prompt });
+              // A card can quote what visitors searched for or wrote.
+              askAbout({ id: `insight:${insight.key}`, label: `Insight · ${insight.headline}`, tip: "The card you asked about", text: `The owner asks about this insight card: ${insight.headline} ${insight.body}`, outside: true }, insight.ask?.prompt ?? "");
               onAct();
             }}
           >

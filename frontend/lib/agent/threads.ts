@@ -1,6 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { SentFile } from "./files";
+import type { Given } from "./given";
 import type { RunView } from "./reducer";
 
 /** A conversation as the history list shows it. */
@@ -44,9 +45,15 @@ export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "do
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; files?: SentFile[] };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[] };
 
-export type ThreadDetail = ThreadSummary & { turns_list: StoredTurn[] };
+export type ThreadDetail = ThreadSummary & {
+  /** The turns of the way the conversation now goes. */
+  turns_list: StoredTurn[];
+  /** What the owner took out of what the model is given here. */
+  left_out: string[];
+  context_limit_chars: number;
+};
 
 const headers = { "content-type": "application/json" };
 
@@ -67,6 +74,15 @@ export async function listThreads(query: string, view: ThreadView, signal?: Abor
 export async function getThread(id: string): Promise<ThreadDetail> {
   const res = await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { headers, cache: "no-store" }));
   return (await res.json()) as ThreadDetail;
+}
+
+/** Whether the answer of `run` may repeat words the owner did not write. When that cannot be told, it may. */
+export async function repeatsOutsideWords(id: string, run: string): Promise<boolean> {
+  const turn = await getThread(id).then(
+    (thread) => thread.turns_list.find((stored) => stored.run_id === run),
+    () => undefined,
+  );
+  return !(turn?.status === "finished" && turn.outside_text === false);
 }
 
 export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
@@ -115,12 +131,13 @@ export function clearRows(holds: ThreadHolds): { part: keyof ClearParts; title: 
   ];
 }
 
-export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean };
+export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean; /** Show the way that goes through this run. */ show?: string; left_out?: string[] };
 
 /** The list as it reads once `patch` is applied: a thread that is archived, deleted or restored leaves the tab it is in. */
 export function afterPatch(rows: ThreadSummary[], id: string, patch: ThreadPatch): ThreadSummary[] {
   if (patch.archived !== undefined || patch.deleted !== undefined) return rows.filter((row) => row.id !== id);
-  return rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
+  const { title, pinned } = patch;
+  return rows.map((row) => (row.id === id ? { ...row, ...(title !== undefined && { title }), ...(pinned !== undefined && { pinned }) } : row));
 }
 
 /** Puts a thread back as it was before `afterPatch`, at its old place when it had left the list. */

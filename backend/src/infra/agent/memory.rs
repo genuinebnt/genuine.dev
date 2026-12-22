@@ -27,7 +27,7 @@ const MIN_SIMILARITY: f64 = 0.45;
 /// Memories embedded in one call.
 const EMBED_BATCH: i64 = 20;
 /// What recall may add to a run's context, so memory can never crowd out the question.
-const RECALL_CHAR_BUDGET: usize = 1_500;
+pub(super) const RECALL_CHAR_BUDGET: usize = 1_500;
 
 #[derive(Debug, Clone, Serialize, FromRow)]
 pub struct Memory {

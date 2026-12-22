@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, type RefObject } from "react";
 import RichAnswer from "../../ai/RichAnswer";
 import AnswerAll from "./AnswerAll";
 import Changes from "./Changes";
@@ -17,6 +17,7 @@ import { say } from "../../../lib/agent/messages";
 import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import Notice, { type Steps } from "./Notice";
 import PanelBanner from "./PanelBanner";
+import type { ComposerHandle } from "./Composer";
 import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
@@ -37,7 +38,7 @@ function Waiting() {
   );
 }
 
-function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, composer, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; composer?: RefObject<ComposerHandle | null>; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   const asked = waitingForOwner(view);
   return (
@@ -75,11 +76,13 @@ function Bot({ turn, number, last, actions, steps, onStop, onKeepWaiting, onRetr
           </button>
         </div>
       )}
-      {actions && view.text && view.status === "done" && <AnswerActions turn={turn} last={last} busy={false} onRegenerate={onRetry} />}
+      {composer && view.text && view.status === "done" && (
+        <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} />
+      )}
       {asked.map(({ call, unsent }) => (
-        <ProposalCard key={call.id} call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={() => void onDecide(call.id, true)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />
+        <ProposalCard key={call.id} call={call} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} />
       ))}
-      <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve) => onDecide(call.id, approve)} />
+      <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve, words) => onDecide(call.id, approve, words)} />
       {/* Right where the cards were, so Undo is there as soon as the change is made. */}
       {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onChanged} />}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
@@ -108,7 +111,7 @@ export default function Transcript({
   onRunPlan,
   onChanged,
   aboutSelection,
-  answerActions = false,
+  composer,
   nextSteps,
 }: {
   turns: Turn[];
@@ -116,16 +119,16 @@ export default function Transcript({
   /** The owner chose to wait out a stalled run; without it a stall offers no such button. */
   onKeepWaiting?: () => void;
   onRetry: (prompt: string) => void;
-  /** True when the answer reached the run. */
-  onDecide: (turn: number, call: string, approve: boolean) => Promise<boolean>;
+  /** True when the answer reached the run. `words` are the owner's, when they edited the change first. */
+  onDecide: (turn: number, call: string, approve: boolean, words?: string) => Promise<boolean>;
   onTryAgain: (turn: number, call: string) => void;
   /** Sends the go-ahead after a plan the owner asked to see first; without it a plan shows no button. */
   onRunPlan?: () => void;
   /** A change was just made and its Undo is on screen now, below what was there. */
   onChanged?: () => void;
   aboutSelection?: AboutSelection;
-  /** Copy, Regenerate, Pin and "This was wrong" under each finished answer. Only valid for the shared assistant thread, which they act on. */
-  answerActions?: boolean;
+  /** The message box under the conversation. With it each finished answer gets its row of actions (Copy, Regenerate, Pin…); they act on the shared assistant thread. */
+  composer?: RefObject<ComposerHandle | null>;
   /** What this place can do about a failed turn besides sending it again. */
   nextSteps?: (prompt: string) => Steps;
 }) {
@@ -151,13 +154,13 @@ export default function Transcript({
             turn={turn}
             number={runNumber}
             last={turn === lastBot}
-            actions={answerActions}
+            composer={composer}
             steps={{ retry: () => onRetry(turn.prompt), ask_again: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
             onKeepWaiting={onKeepWaiting}
             onRetry={() => onRetry(turn.prompt)}
-            onDecide={(call, approve) => onDecide(turn.id, call, approve)}
+            onDecide={(call, approve, words) => onDecide(turn.id, call, approve, words)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}
             onRunPlan={onRunPlan}
             onChanged={onChanged}

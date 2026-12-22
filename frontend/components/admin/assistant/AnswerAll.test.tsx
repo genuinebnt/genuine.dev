@@ -3,7 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ToolCall } from "../../../lib/agent/wire";
+import { typeWords } from "../../../lib/agent/reworded";
 import AnswerAll from "./AnswerAll";
+import ProposalCard from "./ProposalCard";
 
 vi.mock("../../../lib/editor/rustTypes", () => ({
   lintMermaid: async (source: string) => (source.includes("broken") ? { ok: false, message: "Parse error" } : { ok: true }),
@@ -52,4 +54,24 @@ it("leaves out a change whose diagram cannot be read, which can still be rejecte
   expect(sent).toEqual(["a", "c"]);
   await press("Reject all 3");
   expect(sent.slice(2)).toEqual(["a", "b", "c"]);
+});
+
+it("sends what the owner typed on a card, and leaves out the change with no words left", async () => {
+  const calls = ["typed", "emptied", "untouched"].map(edit);
+  const sent: unknown[] = [];
+  act(() => root.render(<AnswerAll calls={calls} onAnswer={async (call, _, words) => sent.push([call.id, words]) > 0} />));
+  act(() => typeWords(calls[0], "mine"));
+  act(() => typeWords(calls[1], " "));
+  await press("Accept all 2");
+  expect(sent).toEqual([["typed", "mine"], ["untouched", undefined]]);
+});
+
+it("finds the typed words again on a card that comes back because its answer did not arrive", async () => {
+  const card = <ProposalCard call={edit("back")} onAllow={() => undefined} onRefuse={() => undefined} />;
+  act(() => root.render(card));
+  await press("Edit");
+  act(() => typeWords(edit("back"), "still mine"));
+  act(() => root.render(null));
+  act(() => root.render(card));
+  expect(host.querySelector("textarea")?.value).toBe("still mine");
 });

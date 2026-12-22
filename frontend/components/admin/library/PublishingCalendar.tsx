@@ -60,6 +60,7 @@ import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { InsightLines } from "../InsightLines";
 import LoadError from "../LoadError";
+import PageContextOf from "../assistant/PageContextOf";
 import ScrollStrip from "../../ui/ScrollStrip";
 import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
@@ -516,6 +517,13 @@ export default function PublishingCalendar() {
           </div>
         </div>
 
+        <PageContextOf
+          id="calendar"
+          label={title}
+          tip="The dates on screen and the day that is open"
+          text={`The publishing calendar shows ${title}${topic ? `, only the topic ${topic}` : ""}, with ${inThisMonth.length} thing${inThisMonth.length === 1 ? "" : "s"} on it. The open day is ${selected}: ${dayEvents.length ? dayEvents.map((event) => `“${event.title}” (${event.kind})`).join(", ") : "nothing planned"}.`}
+          outside={false}
+        />
         <SummaryTiles items={items} month={month} goal={goal} streak={streak} queue={queue} slots={slots} today={today} />
 
         <div className="c-top">

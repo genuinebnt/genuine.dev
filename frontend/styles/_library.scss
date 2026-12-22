@@ -399,6 +399,7 @@
 .c-more { justify-self: start; align-self: flex-start; }
 // Cards are dragged with a mouse; a finger has "Schedule here" and the date field.
 @media (hover: none) { .c-drag-tip { display: none; } }
+.c-ask { flex: none; align-self: start; }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }

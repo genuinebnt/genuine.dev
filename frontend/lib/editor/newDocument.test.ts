@@ -42,6 +42,11 @@ describe("newDocument", () => {
     expect(newDocument({ series: null, template: null, body: "## Draft" }, []).body_markdown).toBe("## Draft");
   });
 
+  it("is an imported draft when the drafted body may hold someone else's words", () => {
+    expect(newDocument({ series: null, template: null, body: "## Draft", outside: true }, []).metadata.imported).toBe(true);
+    expect(newDocument({ series: null, template: null, body: "## Draft", outside: false }, []).metadata.imported).toBeUndefined();
+  });
+
   it("starts in the owner's default topic with their template, unless a series part sets its own topic", () => {
     const defaults = { ...DEFAULT_WRITING_DEFAULTS, default_topic: "security", new_post_template: "## Context\n" };
     const blank = newDocument({ series: null, template: null, body: null }, [], defaults);

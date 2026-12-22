@@ -8,9 +8,10 @@ import { revokeReviewLink } from "@/lib/admin/authorTools";
 import { failureReason } from "@/lib/admin/client";
 import { adminExtendReviewLink, adminReopenReviewLink, adminReviewRequests, answerHref, closes, nextStep, requestsInWords, saidBy, standing, type ReviewRequest } from "@/lib/admin/reviewRequests";
 import { showToast, showUndoToast } from "@/lib/toast";
+import AskAssistant from "../assistant/AskAssistant";
 import LoadError from "../LoadError";
 
-const COLUMNS = { "--cols": "minmax(0, 1.2fr) minmax(0, 1fr) 110px 180px" } as CSSProperties;
+const COLUMNS = { "--cols": "minmax(0, 1.2fr) minmax(0, 1fr) 110px 252px" } as CSSProperties;
 
 /**
  * Author tools → Review requests (docs/redesign `AdminTools`, section 4): every open review link on any draft, those with a
@@ -102,6 +103,14 @@ export default function ReviewRequestsPanel({ version, onChanged }: { version: n
                   <Link className={`k-btn xs${step === "answer" ? " go" : ""}`} href={step === "answer" ? answerHref(request) : `/admin/edit/${request.slug}`} aria-label={step === "answer" ? `Answer ${request.comment?.author} on “${request.title}”` : `Open “${request.title}”`}>
                     {step === "answer" ? "Answer" : "Open"}
                   </Link>
+                )}
+                {step === "answer" && (
+                  <AskAssistant
+                    label="Draft a reply"
+                    // The reviewer's words are left out: the assistant reads them with its own tool, which treats them as someone else's.
+                    thing={{ id: `review:${request.token}`, label: `Review · ${request.title || request.slug}`, text: `The owner asks about the newest review comment on the draft “${request.title}” (slug: ${request.slug}). Read the draft's review comments first.`, outside: false }}
+                    draft={`Draft a reply to the newest review comment on “${request.title || request.slug}”.`}
+                  />
                 )}
                 <button type="button" className="k-btn xs" disabled={busy} onClick={() => void revoke(request)} aria-label={`Revoke the review link to “${request.title}”`}>
                   Revoke

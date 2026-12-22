@@ -106,7 +106,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
         )}
         {empty && <Welcome pathname={pathname} starters={starters} choose={choose} />}
         <Transcript
-          answerActions
+          composer={composer}
           turns={turns}
           onStop={stop}
           onKeepWaiting={keepWaiting}

@@ -144,6 +144,7 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         | Frame::Waiting { .. }
         | Frame::Checking { .. }
         | Frame::Checked { .. }
+        | Frame::Composing { .. }
         | Frame::ToolDone { .. } => None,
     }
 }

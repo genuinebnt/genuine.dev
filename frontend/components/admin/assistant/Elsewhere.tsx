@@ -35,10 +35,10 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
   const [staged, setStaged] = useState<string[]>([]);
 
   /** False when the answer did not arrive. One that came too late did, so the rest of "Accept all" still goes. */
-  const answer = async (job: NeedsYouJob, approve: boolean): Promise<boolean> => {
+  const answer = async (job: NeedsYouJob, approve: boolean, words?: string): Promise<boolean> => {
     onAnswered();
     try {
-      await answerWaiting(job, approve);
+      await answerWaiting(job, approve, words);
     } catch (error) {
       if (wasAnswered(error)) {
         setLate((earlier) => lateProblem(job, error) ?? earlier);
@@ -52,9 +52,9 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
     else if (approve) setAccepted(add(job.run));
     return true;
   };
-  const answerOne = (job: NeedsYouJob, approve: boolean) => {
+  const answerOne = (job: NeedsYouJob, approve: boolean, words?: string) => {
     setLate(null);
-    void answer(job, approve);
+    void answer(job, approve, words);
   };
   const calls = jobs.map((job) => ({ id: job.call, tool: job.tool, args: job.args, job }));
 
@@ -68,11 +68,12 @@ export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs:
           call={call}
           unsent={failed[call.id]}
           stages={call.job.stages}
-          onAllow={() => answerOne(call.job, true)}
+          editable={!call.job.proposal}
+          onAllow={(words) => answerOne(call.job, true, words)}
           onRefuse={() => answerOne(call.job, false)}
         />
       ))}
-      <AnswerAll calls={calls} onAnswer={(call, approve) => answer(call.job, approve)} />
+      <AnswerAll calls={calls} onAnswer={(call, approve, words) => answer(call.job, approve, words)} />
       {late && <Notice problem={late} />}
       {staged.map((slug) => (
         <p className="note" role="status" key={slug}>

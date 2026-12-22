@@ -404,6 +404,8 @@ pub struct RecordingSink {
     pub checked: Vec<(agent_core::CallId, Vec<agent_core::Finding>)>,
     /// Every wait on purpose the run announced, in order.
     pub waits: Vec<agent_core::WaitReason>,
+    /// The arguments shown while they were written, by the tool and which call of its answer; a first piece starts again.
+    pub arguments: std::collections::BTreeMap<(String, u32), String>,
 }
 
 impl ChunkSink for RecordingSink {
@@ -413,6 +415,17 @@ impl ChunkSink for RecordingSink {
 
     fn effect(&mut self, effect: &Effect) {
         self.effects.push(effect.clone());
+    }
+
+    fn arguments(&mut self, tool: &agent_core::ToolName, call: u32, json: &str, first: bool) {
+        let written = self
+            .arguments
+            .entry((tool.as_str().to_owned(), call))
+            .or_default();
+        if first {
+            written.clear();
+        }
+        written.push_str(json);
     }
 
     fn waiting(&mut self, why: agent_core::WaitReason, _ms: u64) {

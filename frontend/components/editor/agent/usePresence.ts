@@ -12,11 +12,13 @@ import { nowDoing } from "../../admin/assistant/RunLine";
 import { pauseRun, resumeRun } from "../../../lib/agent/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import { changesOf, listJournal, undoChange, undoMany, type Change, type JournalEntry } from "../../../lib/agent/journal";
+import { reworded } from "../../../lib/agent/reworded";
 import { isGoing, waitingForOwner, type RunView } from "../../../lib/agent/reducer";
 import { blocksOf, findPassage, headingOf, plainBlocks, textMap, wordsChanged, type Placed } from "../../../lib/agent/presence/blocks";
 import { followDraft, onPresence, tellPresence } from "../../../lib/agent/presence/bus";
+import { isCallOf } from "../../../lib/agent/presence/written";
 import { diffBlocks, touched, type BlockDiff } from "../../../lib/agent/presence/diff";
-import { BATCH_OVER, PresenceQueue } from "../../../lib/agent/presence/queue";
+import { BATCH_OVER, DWELL_MS, LEAD_MS, PresenceQueue } from "../../../lib/agent/presence/queue";
 import { presenceSettings } from "../../../lib/agent/presence/settings";
 import { registerStage } from "../../../lib/agent/presence/stage";
 import { TARGETS, targetOf } from "../../../lib/agent/presence/targets";
@@ -32,6 +34,7 @@ import { presence, stepOf, wordsOf, type Marked } from "../extensions/presence";
 import type { EditorSession } from "../useEditorSession";
 import { glideFrom, lookAt, showFor } from "./motion";
 import type { CursorHandle } from "./PresenceCursor";
+import { useWriting } from "./useWriting";
 
 /** The one tool that changes a draft's words; its arguments say where before it runs. */
 const REWRITE_TOOL = "docs.replace_text";
@@ -129,6 +132,20 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
     [cursor],
   );
 
+  // ── the words of a change while the model writes them ──
+  const stepAside = useRef<number | undefined>(undefined);
+  const pointAndStepAside = useCallback(
+    (element: HTMLElement) => {
+      pointing(element);
+      window.clearTimeout(stepAside.current);
+      // The new words arrive under the pointer, so once it has shown where, it leaves them readable.
+      stepAside.current = window.setTimeout(() => cursor.current?.hide(), LEAD_MS + DWELL_MS.block);
+    },
+    [pointing, cursor],
+  );
+  useEffect(() => () => window.clearTimeout(stepAside.current), []);
+  const { finish: finishWriting, finishCall, finishAll, draw: drawWriting } = useWriting({ session, view, runId, isWatched, isPaused: pausedBy !== null, onShown: pointAndStepAside, onDoing: setDoing });
+
   // ── looking for what the run saved ──
   const arrivals = useRef<(() => void)[]>([]);
   const mode = useRef<"assist" | "undo">("assist");
@@ -166,7 +183,8 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
 
     const later = (ms: number, act: () => void) => window.setTimeout(() => !editor.isDestroyed && act(), ms);
 
-    function show(was: Placed[], tops: number[], diff: BlockDiff) {
+    /** `seen`: its words were watched being written, so they stay where they are instead of fading in again. */
+    function show(was: Placed[], tops: number[], diff: BlockDiff, seen: boolean) {
       const blocks = blocksOf(editor!.state.doc);
       const undoing = mode.current === "undo";
       const still = motionIsReduced();
@@ -190,7 +208,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
             else {
               for (const piece of wordsOf(op.text)) {
                 const places = map.at.slice(at, at + piece.length).filter((pos) => pos >= 0);
-                if (places.length > 0) marked.push({ kind: "words", from: places[0], to: places[places.length - 1] + 1, step: stepOf(word, total) });
+                if (places.length > 0) marked.push({ kind: "words", from: places[0], to: places[places.length - 1] + 1, step: seen ? undefined : stepOf(word, total) });
                 at += piece.length;
                 word += 1;
               }
@@ -286,14 +304,18 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
       before = null;
       // A run this editor never saw working is taken in without motion: it may have finished long ago.
       if (now.current.isWatched) {
-        show(was.blocks, was.tops, diffBlocks(was.blocks, blocksOf(editor.state.doc)));
+        const made = now.current.view?.steps.filter((step) => step.state !== "running") ?? [];
+        const seen = finishWriting((item) => made.some((step) => isCallOf(item, step.call)));
+        show(was.blocks, was.tops, diffBlocks(was.blocks, blocksOf(editor.state.doc)), seen);
+        // The next change of the same answer is drawn again where its passage is now.
+        drawWriting();
         if (incoming.title !== was.title) showFor(document.querySelector<HTMLElement>(".ed-ws .ed-title"), "pr-named", OUTLINE_MS);
         if (incoming.summary !== was.summary) showFor(document.querySelector<HTMLElement>(".ed-ws .ed-dek"), "pr-named", OUTLINE_MS);
       }
       accepted.current = false;
       arrivals.current.forEach((done) => done());
     });
-  }, [editor, slug, cursor, lookAgain, say]);
+  }, [editor, slug, cursor, lookAgain, say, finishWriting, drawWriting]);
 
   const knownEntries = useRef(0);
   // A new run starts clean: the last one's marks, banner and pause are over. Before the run's calls are looked at,
@@ -331,6 +353,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
     }
     if (!isWatched) return;
 
+    const justWritten = new Set(waitingForOwner(view).flatMap(({ call }) => (finishCall(call) ? [call.id] : [])));
     // One change at a time is drawn in the draft: the first that waits and whose passage is there. The next follows its answer.
     const waiting = rewritesOn(view, slug);
     const drawn = presence.state(editor.state).proposal;
@@ -350,6 +373,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
         ops: found.first === found.last ? wordsChanged(block.node, quote, replacement) : null,
         replacement: replacement.join("\n"),
         number: found.first + 1,
+        seen: justWritten.has(item.call.id),
         stale: false,
         waiting: waiting.length,
       });
@@ -391,7 +415,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
         },
       });
     }
-  }, [editor, view, turn, isWatched, slug, session.renderer, pointing, lookAgain, cursor, offers]);
+  }, [editor, view, turn, isWatched, slug, session.renderer, pointing, lookAgain, cursor, finishCall, offers]);
 
   // ── what the run changed, from its journal ──
   const finished = view?.steps.filter((step) => step.state !== "running").length ?? 0;
@@ -431,6 +455,8 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
       setPausedBy({ by, where });
       queue.current!.pause();
       cursor.current?.hide();
+      // It never writes over the owner's words; a pause of any other kind lets the sentence on screen stand.
+      if (by === "typing") finishAll();
       const open = now.current.session.editor;
       if (open) presence.ring(open, null);
       void pauseRun(run).catch(() => {
@@ -438,7 +464,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
         queue.current!.resume();
       });
     },
-    [cursor],
+    [cursor, finishAll],
   );
   const resume = useCallback(() => {
     const run = now.current.runId;
@@ -543,7 +569,10 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
         const { thread: asked, view: open, turn: of } = now.current;
         if (!open || !of) return;
         void (async () => {
-          for (const { item } of rewritesOn(open, slug)) if (!(await asked.decide(of.id, item.call.id, true))) return;
+          for (const { item } of rewritesOn(open, slug)) {
+            const { empty, words } = reworded(item.call);
+            if (!empty && !(await asked.decide(of.id, item.call.id, true, words))) return;
+          }
         })();
       },
       discard: (id) => {
@@ -731,6 +760,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
           queue.current!.clear();
           cursor.current?.hide();
           setPausedBy(null);
+          finishAll();
           now.current.thread.stop();
           // What had landed before the stop is kept, so the editor should show it.
           void lookAgain();
@@ -756,7 +786,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
           return dismiss();
       }
     },
-    [pause, resume, cursor, lookAgain, undoRun, redoRun, review, dismiss, undo],
+    [pause, resume, cursor, lookAgain, undoRun, redoRun, review, dismiss, undo, finishAll],
   );
 
   return { phase, said, press, runId };

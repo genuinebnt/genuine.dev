@@ -1,22 +1,32 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
+import { ideaFrom } from "../../../lib/agent/fromAnswer";
+import type { Place } from "../../../lib/agent/queued";
+import { handDraft, HANDED_DRAFT_HREF } from "../../../lib/editor/draftHandoff";
+import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";
+import { repeatsOutsideWords } from "../../../lib/agent/threads";
 import { addMemory } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
+import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
 import { useAssistantThread } from "./AssistantProvider";
+import type { Aim } from "./Composer";
 import type { Turn } from "./useAssistant";
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
 
 /**
  * What the owner can do with a finished answer (board 30), the same in the Assistant page and the floating pane: Copy it, ask again,
- * edit the question and resend, pin the conversation, or say "This was wrong". The last two answers a question about the thread, not
- * about one message, so Regenerate and Edit show on the last answer only.
+ * edit the question and resend, pin the conversation, or say "This was wrong". Asking again keeps what it replaces: "‹ 2 / 3 ›" goes
+ * between the ways the conversation went. More starts something from the answer: another way, a draft, an idea.
  */
-export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }: { turn: BotTurn; last: boolean; busy: boolean; onRegenerate: () => void; onEdit?: () => void }) {
-  const { thread, togglePin, markWrong } = useAssistantThread();
+export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
+  const router = useRouter();
+  const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
@@ -28,6 +38,39 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
   const timer = useRef<number | undefined>(undefined);
   const field = useRef<HTMLInputElement>(null);
   const flagged = turn.view.flag !== undefined;
+  const run = turn.view.runId;
+  const versions = turn.versions ?? [];
+  const at = run ? versions.indexOf(run) : -1;
+
+  const goTo = (version: string | undefined) => {
+    if (version) void showVersion(version).catch(() => showToast({ tone: "error", text: "That version could not be opened. Try again." }));
+  };
+
+  const outside = async () => !run || !thread || repeatsOutsideWords(thread.id, run);
+
+  const choices: AnswerChoice[] = [
+    ...(run && !last ? [{ label: "Go on from here", about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
+    {
+      label: "Start a draft from it",
+      about: "opens unsaved",
+      run: async () => {
+        handDraft({ body: turn.view.text, outside: await outside() });
+        router.push(HANDED_DRAFT_HREF);
+      },
+    },
+    {
+      label: "Add to ideas",
+      about: "on the calendar",
+      run: async () => {
+        // An idea counts as the owner's own words everywhere, so what may be someone else's stays out of it.
+        const answer = (await outside()) ? "" : turn.view.text;
+        void adminCreateIdea(ideaFrom(turn.prompt, answer)).then(
+          (idea) => showToast({ tone: "ok", text: "Added to your ideas", detail: idea.title, action: { label: "Undo", run: () => void adminDeleteIdea(idea.id) } }),
+          () => showToast({ tone: "error", text: "The idea could not be added. Try again." }),
+        );
+      },
+    },
+  ];
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
@@ -76,18 +119,31 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
   return (
     <>
       <div className="acts">
+        {versions.length > 1 && at >= 0 && (
+          <span className="ver" role="group" aria-label="Versions of this question">
+            <button type="button" aria-label="Earlier version" disabled={busy || at === 0} onClick={() => goTo(versions[at - 1])}>
+              ‹
+            </button>
+            <span>
+              {at + 1} / {versions.length}
+            </span>
+            <button type="button" aria-label="Later version" disabled={busy || at === versions.length - 1} onClick={() => goTo(versions[at + 1])}>
+              ›
+            </button>
+          </span>
+        )}
         <button className="k-btn xs ghost" type="button" onClick={copy}>
           {copied ? "Copied" : "Copy"}
         </button>
-        {last && (
-          <button className="k-btn xs ghost" type="button" disabled={busy} onClick={onRegenerate}>
-            Regenerate
-          </button>
-        )}
-        {last && onEdit && (
-          <button className="k-btn xs ghost" type="button" disabled={busy} onClick={onEdit}>
-            Edit and resend
-          </button>
+        {run && (
+          <>
+            <button className="k-btn xs ghost" type="button" disabled={busy} data-tip={last ? undefined : "Answers again here. What followed is kept"} onClick={() => onAskAgain({ insteadOf: run })}>
+              Regenerate
+            </button>
+            <button className="k-btn xs ghost" type="button" disabled={busy} onClick={() => onAim({ place: { insteadOf: run }, kind: "editing", said: "The question as it was is kept as another version" }, turn.prompt)}>
+              Edit and resend
+            </button>
+          </>
         )}
         {thread && (
           <button className="k-btn xs ghost" type="button" aria-pressed={thread.pinned} onClick={togglePin}>
@@ -108,6 +164,7 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
             Export for a post
           </button>
         )}
+        <AnswerMenu choices={choices} disabled={busy} />
         {failed && <span className="ag-cnt">The note could not be kept.</span>}
         {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}
       </div>

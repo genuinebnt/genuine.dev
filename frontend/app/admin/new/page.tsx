@@ -6,10 +6,9 @@ import { EditorSkeleton } from "../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../components/editor/EditorWorkspace";
 import { adminListSeries } from "../../../lib/admin/client";
 import type { EditDoc } from "../../../lib/admin/types";
+import { forgetHandedDraft, handedDraft } from "../../../lib/editor/draftHandoff";
 import { newDocument } from "../../../lib/editor/newDocument";
 import { fetchWritingDefaults } from "../../../lib/writingDefaults";
-
-const DRAFT_KEY = "editor-draft-from-notes";
 
 /** The query string is only known in the browser; the page waits for it. */
 export default function NewDocumentPage() {
@@ -29,20 +28,14 @@ function NewDocument() {
   useEffect(() => {
     let cancelled = false;
     const series = params.get("series");
-    let body: string | null = null;
-    if (params.get("from") === "notes") {
-      try {
-        body = sessionStorage.getItem(DRAFT_KEY);
-        sessionStorage.removeItem(DRAFT_KEY);
-      } catch {
-        // Blocked storage: start blank.
-      }
-    }
+    const handed = params.get("from") === "notes" ? handedDraft() : null;
     // A failed read of the defaults starts a plain blank post rather than blocking the editor.
     const defaults = fetchWritingDefaults().catch(() => undefined);
     const start = async (list: Awaited<ReturnType<typeof adminListSeries>>) => {
       const loaded = await defaults;
-      if (!cancelled) setDoc(newDocument({ series, template: params.get("template"), body, due: params.get("due") }, list, loaded));
+      if (cancelled) return;
+      setDoc(newDocument({ series, template: params.get("template"), body: handed?.body ?? null, outside: handed?.outside, due: params.get("due") }, list, loaded));
+      if (handed) forgetHandedDraft();
     };
     if (series) adminListSeries().then(start, () => start([]));
     else void start([]);

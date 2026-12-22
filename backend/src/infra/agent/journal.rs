@@ -181,6 +181,55 @@ pub async fn recent(pool: &PgPool, days: i32) -> Result<Vec<Line>, sqlx::Error> 
     .await
 }
 
+/// One run that changed something, for the history of changes: what was asked, how much it changed and when it last did.
+#[derive(Debug, Serialize, sqlx::FromRow)]
+pub struct ChangedRun {
+    pub run: Uuid,
+    /// The conversation it belongs to; `None` when it was not a conversation or that one was deleted.
+    pub thread: Option<Uuid>,
+    /// What the owner asked, when it was a conversation.
+    pub question: Option<String>,
+    /// The saved routine it ran for, when it did.
+    pub routine: Option<String>,
+    /// How many changes it made, taken back or not.
+    pub changes: i64,
+    #[serde(with = "time::serde::rfc3339")]
+    pub last_at: OffsetDateTime,
+}
+
+/// How many runs one page of the history holds.
+pub const RUNS_PAGE: i64 = 20;
+
+/// The runs that changed something, the latest change first. `before` continues a page: the `last_at` and run of its last line.
+pub async fn changed_runs(
+    pool: &PgPool,
+    before: Option<(OffsetDateTime, Uuid)>,
+) -> Result<Vec<ChangedRun>, sqlx::Error> {
+    sqlx::query_as(
+        "with changed as (
+             select run_id, count(*) as changes, max(created_at) as last_at from action_journal
+             where run_id is not null and parent_id is null and actor = 'assistant'
+             group by run_id
+             having $1::timestamptz is null or (max(created_at), run_id) < ($1, $2)
+             order by last_at desc, run_id desc limit $3
+         )
+         select changed.run_id as run, thread.id as thread, case when thread.id is not null then turn.prompt end as question,
+                (select workflow.name from agent_workflow_slots slot
+                 join agent_workflows workflow on workflow.id = slot.workflow_id
+                 where changed.run_id = any(slot.run_ids) limit 1) as routine,
+                changed.changes, changed.last_at
+         from changed
+         left join agent_thread_turns turn on turn.run_id = changed.run_id
+         left join agent_threads thread on thread.id = turn.thread_id and thread.deleted_at is null
+         order by changed.last_at desc, changed.run_id desc",
+    )
+    .bind(before.map(|(at, _)| at))
+    .bind(before.map(|(_, run)| run))
+    .bind(RUNS_PAGE)
+    .fetch_all(pool)
+    .await
+}
+
 /// Groups newest-first entries by item, keeping the first appearance order and the newest few of each.
 pub fn group_by_item(rows: Vec<Entry>) -> Vec<Edited> {
     let mut groups: Vec<Edited> = Vec::new();

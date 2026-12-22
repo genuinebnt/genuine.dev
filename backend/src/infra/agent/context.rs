@@ -8,6 +8,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::findings::{self, Finding};
+use super::given::{Given, GivenKind, LeftOut};
 use super::threads;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
@@ -19,7 +20,7 @@ const FULL_TURNS: usize = 4;
 const CONTEXT_ANSWER_CHARS: usize = 4_000;
 const SHORT_QUESTION_CHARS: usize = 160;
 const SHORT_ANSWER_CHARS: usize = 240;
-const CONTEXT_TOTAL_CHARS: usize = 24_000;
+pub(super) const CONTEXT_TOTAL_CHARS: usize = 24_000;
 /// Older text not yet in the summary that is worth a model call to fold in.
 const COMPACT_AT_CHARS: usize = 4_000;
 /// The most older text one summary call reads; a long backlog is folded in over several turns.
@@ -42,6 +43,8 @@ const SUMMARY_SYSTEM: &str = "You keep the running summary of a conversation bet
 pub struct Carried {
     /// (question, answer) pairs, oldest first.
     pub turns: Vec<(String, String)>,
+    /// How much of it there is, for the owner to see.
+    pub given: Vec<Given>,
     /// Whether any turn of the conversation held text people outside wrote. The answers, the summary and the pinned
     /// proposals may all repeat it, so the next run counts as having read it.
     pub outside_text: bool,
@@ -82,17 +85,27 @@ impl Pinned {
     }
 }
 
-/// What the model is shown of earlier turns, within a total size. Turns that were
-/// stopped or failed are not shown: half an answer would read as the assistant's own words.
-pub async fn assemble(pool: &PgPool, thread: Uuid) -> Result<Carried, AppError> {
-    let (summary, through) = summary_of(pool, thread).await?;
+/// What the model is shown of the turns that lead to `after` (that turn included), oldest first, within a total size and
+/// without what the owner left out. Turns that were stopped or failed are not shown: half an answer would read as the
+/// assistant's own words.
+pub async fn assemble(
+    pool: &PgPool,
+    thread: Uuid,
+    after: Option<Uuid>,
+    left_out: &LeftOut,
+) -> Result<Carried, AppError> {
+    if left_out.has(GivenKind::Earlier) {
+        return Ok(Carried::default());
+    }
+    let (summary, through) = summary_of(pool, thread, after).await?;
     let rows: Vec<(String, String, serde_json::Value)> = sqlx::query_as(
         "select prompt, answer, findings from agent_thread_turns
-         where thread_id = $1 and status = 'finished' and answer is not null and answer <> ''
+         where run_id in (select run_id from agent_turns_to($1))
+           and status = 'finished' and answer is not null and answer <> ''
            and ($3::timestamptz is null or created_at > $3)
          order by created_at desc limit $2",
     )
-    .bind(thread)
+    .bind(after)
     .bind(CONTEXT_TURNS)
     .bind(through)
     .fetch_all(pool)
@@ -103,16 +116,21 @@ pub async fn assemble(pool: &PgPool, thread: Uuid) -> Result<Carried, AppError> 
         .map(|(question, answer, findings)| Earlier {
             question,
             answer,
-            findings: serde_json::from_value(findings).unwrap_or_default(),
+            findings: if left_out.has(GivenKind::Found) {
+                Vec::new()
+            } else {
+                serde_json::from_value(findings).unwrap_or_default()
+            },
         })
         .collect();
 
     let goal: Option<String> = if summary.is_some() || turns.len() > FULL_TURNS {
         sqlx::query_scalar(
             "select prompt from agent_thread_turns
-             where thread_id = $1 and status = 'finished' order by created_at limit 1",
+             where run_id in (select run_id from agent_turns_to($1)) and status = 'finished'
+             order by created_at limit 1",
         )
-        .bind(thread)
+        .bind(after)
         .fetch_optional(pool)
         .await?
     } else {
@@ -120,10 +138,10 @@ pub async fn assemble(pool: &PgPool, thread: Uuid) -> Result<Carried, AppError> 
     };
     let proposals: Vec<(String, String)> = sqlx::query_as(
         "select p.slug, coalesce(p.payload->>'why', '') from agent_proposals p
-         join agent_thread_turns t on t.run_id = p.run_id
-         where t.thread_id = $1 and p.state = 'pending' order by p.created_at desc limit $2",
+         where p.run_id in (select run_id from agent_turns_to($1)) and p.state = 'pending'
+         order by p.created_at desc limit $2",
     )
-    .bind(thread)
+    .bind(after)
     .bind(PINNED_PROPOSALS)
     .fetch_all(pool)
     .await?;
@@ -135,27 +153,65 @@ pub async fn assemble(pool: &PgPool, thread: Uuid) -> Result<Carried, AppError> 
             .map(|(slug, why)| format!("- {slug}: {why}"))
             .collect(),
     };
-    Ok(Carried {
-        turns: fit(&pinned, turns),
-        outside_text: threads::holds_outside_text(pool, thread).await?,
-    })
+    // Asked of the whole conversation, the ways it left included: one Allow too many is the cheaper mistake.
+    let outside_text = threads::holds_outside_text(pool, thread).await?;
+    Ok(carried(&pinned, turns, outside_text))
+}
+
+/// The turns that fit, and what the owner is told of them.
+fn carried(pinned: &Pinned, turns: Vec<Earlier>, outside_text: bool) -> Carried {
+    let found: Vec<Finding> = turns
+        .iter()
+        .rev()
+        .take(FULL_TURNS)
+        .flat_map(|turn| turn.findings.clone())
+        .collect();
+    let found_chars = found.iter().map(|one| one.found.chars().count()).sum();
+    let asked: Vec<String> = turns.iter().map(|turn| turn.question.clone()).collect();
+    let turns = fit(pinned, turns);
+    let chars: usize = turns
+        .iter()
+        .map(|(question, answer)| question.chars().count() + answer.chars().count())
+        .sum();
+    let given = [
+        Given::of(
+            GivenKind::Earlier,
+            asked.len(),
+            chars.saturating_sub(found_chars),
+            asked,
+        ),
+        Given::of(
+            GivenKind::Found,
+            found.len(),
+            found_chars,
+            found.into_iter().map(|one| one.tool),
+        ),
+    ];
+    Carried {
+        turns,
+        given: given.into_iter().flatten().collect(),
+        outside_text,
+    }
 }
 
 /// Folds the turns that are no longer shown whole into the thread's summary, when there is enough of them to be worth a
-/// model call. Returns whether the summary changed.
+/// model call. Only the turns that lead to `last` count. Returns whether the summary changed.
 pub async fn compact<M: TextModel>(
     pool: &PgPool,
     model: &M,
     thread: Uuid,
+    last: Uuid,
 ) -> Result<bool, AppError> {
-    let (summary, through) = summary_of(pool, thread).await?;
+    let stored = summary_end(pool, thread).await?;
+    let (summary, through) = summary_of(pool, thread, Some(last)).await?;
     let mut rows: Vec<(String, String, OffsetDateTime)> = sqlx::query_as(
         "select prompt, answer, created_at from agent_thread_turns
-         where thread_id = $1 and status = 'finished' and answer is not null and answer <> ''
+         where run_id in (select run_id from agent_turns_to($1))
+           and status = 'finished' and answer is not null and answer <> ''
            and ($2::timestamptz is null or created_at > $2)
          order by created_at",
     )
-    .bind(thread)
+    .bind(last)
     .bind(through)
     .fetch_all(pool)
     .await?;
@@ -208,23 +264,41 @@ pub async fn compact<M: TextModel>(
     .bind(thread)
     .bind(shortened(written, SUMMARY_CHARS))
     .bind(covered)
-    .bind(through)
+    .bind(stored)
     .execute(pool)
     .await?;
     Ok(updated.rows_affected() > 0)
 }
 
-async fn summary_of(
-    pool: &PgPool,
-    thread: Uuid,
-) -> Result<(Option<String>, Option<OffsetDateTime>), AppError> {
+/// Where the stored summary ends, whichever way of the conversation it was written for.
+async fn summary_end(pool: &PgPool, thread: Uuid) -> Result<Option<OffsetDateTime>, AppError> {
     Ok(
-        sqlx::query_as("select summary, summary_through from agent_threads where id = $1")
+        sqlx::query_scalar("select summary_through from agent_threads where id = $1")
             .bind(thread)
             .fetch_optional(pool)
             .await?
-            .unwrap_or_default(),
+            .flatten(),
     )
+}
+
+/// The summary and where it ends, when it is of the turns that lead to `last`. The last turn it covers being one of them is
+/// enough: what leads to a turn never changes. A summary of another way of the conversation reads as none.
+async fn summary_of(
+    pool: &PgPool,
+    thread: Uuid,
+    last: Option<Uuid>,
+) -> Result<(Option<String>, Option<OffsetDateTime>), AppError> {
+    Ok(sqlx::query_as(
+        "select h.summary, h.summary_through from agent_threads h
+         where h.id = $1 and exists (
+             select 1 from agent_thread_turns t
+             where t.run_id in (select run_id from agent_turns_to($2)) and t.created_at = h.summary_through)",
+    )
+    .bind(thread)
+    .bind(last)
+    .fetch_optional(pool)
+    .await?
+    .unwrap_or_default())
 }
 
 fn shortened(text: &str, limit: usize) -> String {

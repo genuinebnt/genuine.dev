@@ -175,6 +175,7 @@ export const SCREENS = [
     ["trash", "/admin/trash"],
     ["assistant", "/admin/assistant"],
     ["assistant-inbox", "/admin/assistant/inbox"],
+    ["assistant-changes", "/admin/assistant/changes"],
     ["assistant-memory", "/admin/assistant/memory"],
     ["extend", "/admin/extend"],
     ["health", "/admin/health"],

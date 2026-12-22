@@ -168,6 +168,9 @@ pub enum Event {
         call: CallId,
         /// Whether the owner said yes.
         approve: bool,
+        /// The arguments the owner allowed instead of the model's, when they changed the call before saying yes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        edited: Option<Value>,
     },
     /// Time passed; lets the wall-clock limit fire while nothing else happens.
     Tick {

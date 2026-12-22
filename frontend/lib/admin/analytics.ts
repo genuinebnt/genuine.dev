@@ -69,6 +69,13 @@ export interface Readers {
   engagement: { reactions: ReactionCounts; comments: number };
 }
 
+/** The page's headline figures as the assistant is told them. Only counts: referrers and page titles come from outside. */
+export function figuresInWords({ kpis, compare }: Pick<Readers, "kpis" | "compare">): string {
+  const figure = (name: string, { value, previous }: Figure<number | null>, unit = "") =>
+    value === null ? null : `${name} ${value}${unit}${compare && previous !== null ? ` (before: ${previous}${unit})` : ""}`;
+  return [figure("visitors", kpis.visitors), figure("views", kpis.views), figure("read to the end", kpis.read_to_end, "%"), figure("subscribers", kpis.subscribers)].filter(Boolean).join(", ");
+}
+
 /** Reactions in the window per kind (`like` is the heart; the rest are the reader's one pick). */
 export interface ReactionCounts {
   like: number;

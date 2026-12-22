@@ -100,6 +100,42 @@ async fn a_tool_call_comes_back_under_the_harness_name() {
 }
 
 #[tokio::test]
+async fn the_arguments_of_each_call_reach_the_sink_as_the_model_writes_them() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::tool_call_name_delta("call_1", "notes-list"),
+        MockStreamEvent::tool_call_arguments_delta("call_1", "{\"limit\""),
+        MockStreamEvent::tool_call_arguments_delta("call_1", ":3}"),
+        MockStreamEvent::tool_call_end("call_1"),
+        MockStreamEvent::tool_call_name_delta("call_2", "notes-add"),
+        MockStreamEvent::tool_call_arguments_delta("call_2", "{}"),
+        MockStreamEvent::tool_call_end("call_2"),
+        MockStreamEvent::final_response(usage(10, 5)),
+    ]]);
+    let mut sink = RecordingSink::default();
+
+    let response = RigModel::new(mock.into())
+        .complete(
+            request(
+                vec![Message::text(Role::User, "list")],
+                vec![descriptor("notes.list"), descriptor("notes.add")],
+            ),
+            &mut sink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    assert_eq!(response.calls[0].args, json!({"limit": 3}));
+    let shown: Vec<_> = sink.arguments.into_iter().collect();
+    assert_eq!(
+        shown,
+        [
+            (("notes.add".to_owned(), 1), "{}".to_owned()),
+            (("notes.list".to_owned(), 0), "{\"limit\":3}".to_owned()),
+        ]
+    );
+}
+
+#[tokio::test]
 async fn the_provider_sees_dash_names_a_system_preamble_and_paired_tool_results() {
     let mock = MockCompletionModel::from_stream_turns([vec![
         MockStreamEvent::text("done"),

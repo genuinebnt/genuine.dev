@@ -1,3 +1,4 @@
+import { composingCall } from "./composing";
 import type { Estimate } from "./estimate";
 import { CATALOGUE, waitingProblem } from "./messages";
 import type { RunView } from "./reducer";
@@ -120,6 +121,8 @@ export function runStatus(view: RunView, { askedAt, heardAt, waitingSince }: Clo
     const doing = withCount(running.note ? `${doingLabel(running.call)} · ${running.note}` : doingLabel(running.call), running.done, running.total);
     return { ...base, state: "working", doing };
   }
+  const written = view.composing?.open ? composingCall(view.composing) : null;
+  if (written) return { ...base, state: "working", doing: doingLabel(written.call), count: written.words < 3 ? undefined : `${written.words} words` };
   if (view.writing) return { ...base, state: "working", ...writing(view.text) };
   return waitingOn("working", "Waiting for the model", { why: "model" });
 }

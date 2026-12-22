@@ -5,6 +5,9 @@ import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AdminItem } from "../../../lib/admin/types";
 import { useFloatingMenu } from "../../ui/useFloatingMenu";
+import { askAbout } from "../../../lib/agent/askAbout";
+import { useAssistantOn } from "../../../lib/agent/available";
+import { holdsImportedWords } from "../../../lib/imported";
 import RowActions, { type RowHandlers } from "./RowActions";
 import SchedulePrompt from "./SchedulePrompt";
 
@@ -16,6 +19,7 @@ export default function RowMenu({
   onDuplicate,
 }: RowHandlers & { row: AdminItem }) {
   const [open, setOpen] = useState<"menu" | "schedule" | null>(null);
+  const assistant = useAssistantOn();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuLeave = useLeaveRef(menuRef);
@@ -53,7 +57,13 @@ export default function RowMenu({
           >
             {open === "menu" ? (
               <div className="lb-menu" role="menu">
-                <RowActions row={row} onLifecycle={onLifecycle} onDelete={onDelete} onDuplicate={onDuplicate} onSchedule={() => setOpen("schedule")} pick={pick} />
+                <RowActions row={row} onLifecycle={onLifecycle} onDelete={onDelete} onDuplicate={onDuplicate} onSchedule={() => setOpen("schedule")} pick={pick}>
+                  {assistant && (
+                    <button role="menuitem" type="button" onClick={pick(() => askAbout({ id: `document:${row.slug}`, label: row.title, text: `The owner asks about the ${row.kind} “${row.title}” (slug: ${row.slug}, ${row.status}).`, outside: holdsImportedWords(row) }, `What should I do next with “${row.title}”?`))}>
+                      Ask the assistant
+                    </button>
+                  )}
+                </RowActions>
               </div>
             ) : (
               <SchedulePrompt

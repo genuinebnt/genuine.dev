@@ -31,6 +31,7 @@ import { useMediaQuery } from "../../../lib/phone";
 import { showToast } from "../../../lib/toast";
 import EmptyState from "../../ui/EmptyState";
 import { Select } from "../../ui/Select";
+import AskAssistant from "../assistant/AskAssistant";
 import Sheet from "../../ui/Sheet";
 import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
@@ -297,6 +298,12 @@ function ImageDetails({ asset, busy, onDiscard }: { asset: MediaAsset; busy: boo
             Move to the Trash
           </button>
         )}
+      </div>
+      <div className="ad-bar">
+        <AskAssistant
+          thing={{ id: `image:${asset.url}`, label: asset.original_name, text: `The owner asks about the image ${asset.original_name} (${asset.url})${Array.isArray(uses) ? `, used in: ${uses.length ? uses.map((use) => `${use.title}${use.slug ? ` (slug: ${use.slug})` : ""}, ${use.at}`).join("; ") : "nothing"}` : ""}.`, outside: false }}
+          draft={`Does “${asset.original_name}” have good alt text everywhere it is used?`}
+        />
       </div>
     </div>
   );

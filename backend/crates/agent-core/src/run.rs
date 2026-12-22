@@ -638,9 +638,12 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             }
         }
         Event::OwnerDecision {
-            ref call, approve, ..
+            ref call,
+            approve,
+            ref edited,
+            ..
         } => {
-            let Some(pending) = run
+            let Some(mut pending) = run
                 .pending
                 .get(call)
                 .filter(|p| p.waiting == Waiting::Owner)
@@ -650,6 +653,9 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             };
             let mut effects = Vec::new();
             if approve {
+                if let Some(args) = edited {
+                    pending.call.args = args.clone();
+                }
                 let site = config
                     .registry
                     .get(&pending.call.tool)
