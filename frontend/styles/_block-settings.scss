@@ -1,0 +1,48 @@
+@use "tokens" as *;
+
+// A block's settings: the numbers of a chart in the Block tab, and the sheet that holds the settings on a phone
+// (`components/editor/BlockSettings.tsx`). The sheet stands outside `.ed-ws`, so nothing here is scoped to it.
+.ed-num { min-inline-size: 0; gap: 8px; }
+.ed-num-t {
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  &::-webkit-scrollbar { display: none; }
+  // The names cover what has scrolled past them, so only the far edge fades.
+  &[data-fade-start] { --fade-a: 0px; }
+  table { inline-size: 100%; border-collapse: separate; border-spacing: 0; }
+  :is(th, td) { padding: 0; border-block-end: 1px solid var(--line2); border-inline-end: 1px solid var(--line2); &:last-child { border-inline-end: 0; } }
+  tbody tr:last-child > * { border-block-end: 0; }
+  thead th { min-inline-size: calc(var(--ch) * 1ch + 21px); background: var(--inset); font: 500 12px var(--mono); }
+  // The names stay in sight while the numbers scroll under them.
+  :is(thead th, tbody th):first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
+  tbody th { background: var(--panel); }
+  input {
+    display: block; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; block-size: 36px; padding: 0 9px; border: 0; border-radius: 0; outline: 0; background: none;
+    font: 500 12px var(--mono); color: var(--fg); text-overflow: ellipsis;
+    &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
+    &:focus { background: color-mix(in oklab, var(--acc) 7%, transparent); box-shadow: inset 0 0 0 2px var(--acc); }
+    &.err { background: var(--bad-bg); box-shadow: inset 0 0 0 2px var(--bad); }
+  }
+  thead input { color: var(--mut); }
+  :is(th, td):not(:first-child) input { text-align: end; }
+  @media (pointer: coarse) {
+    thead th { min-inline-size: calc(var(--ch) * 9.8px + 23px); }
+    input { block-size: 44px; padding-inline: 10px; }
+  }
+}
+.ed-num-a {
+  display: flex; gap: 8px; min-inline-size: 0;
+  &.rm > .k-btn { min-inline-size: 0; }
+  @media (pointer: coarse) { .k-btn { block-size: 44px; padding-inline: 14px; font-size: 14px; } }
+}
+.ed-ins-code { inline-size: 100%; }
+
+.ed-bset {
+  --sheet-max: 0.64;
+  .k-sheet-b { gap: 16px; }
+  .k-fld { min-inline-size: 0; }
+  .k-switch { font: 400 15px var(--sans); }
+  .k-seg button { block-size: 40px; font-size: 13px; }
+  .ed-bset-done { min-block-size: 44px; padding-inline: 16px; font-size: 14px; }
+}
+// What is being changed shows above the sheet, not the bar that opened it.
+html:has(.ed-bset[data-open]) .ed-barlane { visibility: hidden; }
