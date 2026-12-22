@@ -26,7 +26,8 @@ use crate::app::ports::{
 use crate::domain::is_plausible_email;
 use crate::domain::metadata_registry::for_readers;
 use crate::domain::{
-    Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
+    Book, Change, Document, Kind, Retirement, Status, Version, page_history, plain_summary,
+    public_path, shelve,
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::changes::PgDocumentChanges;
@@ -187,7 +188,7 @@ fn item(d: Document) -> PostItem {
     PostItem {
         slug: d.slug,
         title: d.title,
-        summary: d.summary,
+        summary: d.summary.map(plain_summary),
         reading_min: d.reading_min,
         date: d.lifecycle.published_at().map(|t| t.date().to_string()),
         series: d.series.map(SeriesPlacementOut::from),
@@ -345,7 +346,7 @@ impl From<Book<'_>> for WikiBookItem {
         let root = book.root();
         WikiBookItem {
             title: book.title().to_owned(),
-            summary: root.and_then(|r| r.summary.clone()),
+            summary: root.and_then(|r| r.summary.clone()).map(plain_summary),
             metadata: root.map_or_else(
                 || JsonValue::Object(Default::default()),
                 |r| for_readers(r.metadata.clone()),

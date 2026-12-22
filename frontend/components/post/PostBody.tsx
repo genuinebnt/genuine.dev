@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
 import { drawDiagramsOnView } from "../../lib/drawDiagrams";
+import { codeParts } from "../../lib/inlineCode";
 import { CitationMarks } from "./CitationMarks";
 import { FigureRefs } from "./FigureRefs";
 import { GlossaryTerms } from "./GlossaryTerms";
@@ -54,7 +55,11 @@ export function PostBody({
 
   return (
     <div className="px">
-      {lede && <p className="px-lede">{lede}</p>}
+      {lede && (
+        <p className="px-lede">
+          {codeParts(lede).map((part, at) => (part.code ? <code key={at}>{part.text}</code> : part.text))}
+        </p>
+      )}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
       <SymbolPeeks rootRef={ref} earlier={earlier} />

@@ -16,7 +16,7 @@ use crate::api::site_blob;
 use crate::domain::metadata_registry::for_readers;
 use crate::domain::search::{fuzzy_phrase, guess_from_path, prefix_tsquery_with};
 use crate::domain::search_settings::SearchSettings;
-use crate::domain::{Kind, public_path};
+use crate::domain::{Kind, plain_summary, public_path};
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -201,7 +201,7 @@ fn text_item(hit: search::TextHit) -> Option<TextItem> {
         kind: hit.kind,
         slug: hit.slug,
         title: hit.title,
-        summary: hit.summary,
+        summary: hit.summary.map(plain_summary),
         reading_min: hit.reading_min,
         date: hit.published_at.map(|t| t.date().to_string()),
         metadata: for_readers(hit.metadata),
@@ -305,7 +305,7 @@ fn index_documents(entries: Vec<search::IndexEntry>) -> Vec<IndexDocument> {
                 kind: entry.kind,
                 slug: entry.slug,
                 title: entry.title,
-                summary: entry.summary,
+                summary: entry.summary.map(plain_summary),
                 reading_min: entry.reading_min,
                 date: entry.published_at.map(|t| t.date().to_string()),
                 series: entry.series_name,

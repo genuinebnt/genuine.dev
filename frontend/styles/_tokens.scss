@@ -22,6 +22,23 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   @media (hover: none) { &:active { @content; } }
 }
 
+// Every character as typed. After the `font` shorthand, which resets it.
+@mixin unjoined-letters { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
+
+// The arrow of a `<summary>`, before or after its words: it points along the line, and down once the part is open.
+@mixin disclosure-mark($side) {
+  --turn: -45deg;
+  list-style: none;
+  &:dir(rtl) { --turn: 45deg; }
+  &:is([open] > *) { --turn: 45deg; }
+  &:is([open] > *):dir(rtl) { --turn: -45deg; }
+  &::-webkit-details-marker { display: none; }
+  &::#{$side} {
+    content: ""; width: 8px; height: 8px; flex: none; border-inline-end: 1.5px solid var(--dim); border-block-end: 1.5px solid var(--dim);
+    transform: rotate(var(--turn)); transition: transform var(--dur) var(--ease);
+  }
+}
+
 // A step player on a phone, the diagram's and the code project's: the buttons in one row the thumb always finds in the same place, the
 // ticks and the counter on the line under it, and the step's words last, where a longer step moves nothing.
 @mixin player-foot {
@@ -277,13 +294,15 @@ $themes: (
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
   // ── ANSI terminal-block colors (```ansi fences, infra/render.rs) ──────────────
   // `ansi_to_html` (the Rust crate doing the SGR→HTML conversion) emits
-  // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names —
-  // `--bad`/`--grn`/`--fnc` already match this site's own semantic tokens
-  // (defined above by `theme-vars`) with no alias needed; the rest are aliased
-  // here so pasted terminal output follows the active theme instead of a fixed
-  // ANSI palette that might clash against it. "Bright" variants collapse onto
+  // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names. Every
+  // one is aliased here, so pasted terminal output follows the active theme; a name
+  // left out would show the crate's own hex, which is unreadable on a dark page
+  // (its blue is #00a). "Bright" variants collapse onto
   // the same base tone — real CLI output (rustc, cargo, clippy) almost always
   // reaches for bold + a base color rather than the bright-* SGR codes.
+  --red: var(--bad);
+  --green: var(--grn);
+  --blue: var(--fnc);
   --yellow: var(--warn);
   --magenta: var(--vio);
   --cyan: var(--acc);

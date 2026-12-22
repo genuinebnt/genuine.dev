@@ -35,7 +35,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 24;
+pub const RENDERER_VERSION: i64 = 25;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -138,18 +138,23 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
 const BREAKABLE_CODE_SPAN_CHARS: usize = 16;
 
 /// The span's HTML with a `<wbr>` after each `::`, `_`, `.` and `<`: without them a long path or type
-/// name is one unbreakable word that either overflows a phone's column or leaves a ragged right edge.
+/// name is one unbreakable word that either overflows a phone's column or leaves a ragged right edge. A number keeps its
+/// decimals.
 fn code_span_with_break_points(literal: &str) -> String {
     let mut html = String::from("<code>");
     let mut chars = literal.chars().peekable();
+    let mut digit_before = false;
     while let Some(c) = chars.next() {
         html.push_str(&escape_html(&c.to_string()));
         let colon_pair = c == ':' && chars.peek() == Some(&':');
+        let decimal_point =
+            c == '.' && digit_before && chars.peek().is_some_and(char::is_ascii_digit);
+        digit_before = c.is_ascii_digit();
         if colon_pair {
             html.push(':');
             chars.next();
         }
-        if colon_pair || matches!(c, '_' | '.' | '<') {
+        if colon_pair || matches!(c, '_' | '<') || (c == '.' && !decimal_point) {
             html.push_str("<wbr>");
         }
     }
@@ -485,7 +490,9 @@ impl MarkdownRenderer {
         };
         let body_html = self.render_markdown_body(block, code, diagnostics);
         format!(
-            r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{body_html}</div></div></div>"#
+            r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{body_html}</div></div></div>"#,
+            emoji = escape_html(emoji),
+            title = inline_label(&title),
         )
     }
 
@@ -517,7 +524,7 @@ impl MarkdownRenderer {
         format!(
             r#"<div class="callout callout-{variant}"><div class="ctitle">{icon}{title}</div>{body_html}</div>"#,
             icon = callout_icon(variant),
-            title = escape_html(&title),
+            title = inline_label(&title),
         )
     }
 
@@ -536,7 +543,7 @@ impl MarkdownRenderer {
         } else {
             format!(
                 r#"<figcaption class="pullquote-cite">{}</figcaption>"#,
-                escape_html(attribution)
+                inline_label(attribution)
             )
         };
         format!(r#"<figure class="pullquote"><blockquote>{inner}</blockquote>{cite}</figure>"#)
@@ -559,18 +566,21 @@ impl MarkdownRenderer {
         let inner = self.render_markdown_body(block, code, diagnostics);
         format!(
             r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
-            escape_html(summary)
+            inline_label(summary)
         )
     }
 }
 
 /// `:::section label` — a small label above a group of blocks.
 pub(crate) fn render_section(label: &str) -> String {
-    format!(r#"<div class="section-label">{}</div>"#, escape_html(label))
+    format!(
+        r#"<div class="section-label">{}</div>"#,
+        inline_label(label)
+    )
 }
 
 pub(crate) fn render_eyebrow(text: &str) -> String {
-    format!(r#"<div class="eyebrow">{}</div>"#, escape_html(text))
+    format!(r#"<div class="eyebrow">{}</div>"#, inline_label(text))
 }
 
 /// Opens a figure in the viewer. It is in the markup, beside the drawing and never over it, so the page does not move when
@@ -628,7 +638,7 @@ pub(crate) fn render_diagram(arg: &str, body: &str) -> String {
     }
     format!(
         r#"<figure class="diagram-wrap" data-figure>{strip}{OPEN_FIGURE}<figcaption>{}</figcaption></figure>"#,
-        escape_html(caption)
+        inline_label(caption)
     )
 }
 
@@ -682,7 +692,7 @@ pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagn
     let mut sizes = Vec::new();
     for (i, step) in steps.iter().enumerate() {
         let args = Args::parse(&step.arg, step.line, diagnostics);
-        let caption = escape_html(args.text(0));
+        let caption = inline_label(args.text(0));
         let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
         let n = i + 1;
         sizes.extend(figure::measure(&step.body));
@@ -730,8 +740,8 @@ pub(crate) fn render_stack(body: &str) -> String {
             .unwrap_or((line, ""));
         items.push_str(&format!(
             r#"<div class="stack-item"><div class="stack-crate">{}</div><div class="stack-role">{}</div></div>"#,
-            escape_html(name),
-            escape_html(role),
+            inline_label(name),
+            inline_label(role),
         ));
     }
     format!(r#"<div class="stack-grid">{items}</div>"#)
@@ -747,8 +757,8 @@ pub(crate) fn render_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
 fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `color "Name" "Owns"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
-    let color = args.word(0).unwrap_or_default();
-    let name = escape_html(args.quoted(1).unwrap_or_default());
+    let color = escape_html(args.word(0).unwrap_or_default());
+    let name = inline_label(args.quoted(1).unwrap_or_default());
     let owns = inline_label(args.quoted(2).unwrap_or_default());
     let body = &block.body;
     // Tags from body: one per line starting with `-`
@@ -782,6 +792,7 @@ pub(crate) fn render_matrix(body: &str) -> String {
     // un-parsed (the table markdown would render as literal text).
     let mut options = Options::default();
     options.extension.table = true;
+    options.render.escape = true;
     let table_html = markdown_to_html(body, &options);
     format!(r#"<div class="comm-matrix-wrap">{table_html}</div>"#)
 }
@@ -791,37 +802,35 @@ pub(crate) fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>)
     // `1 "Phase title" "subtitle" [color] [open]`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let num: u32 = args.word(0).and_then(|w| w.parse().ok()).unwrap_or(0);
-    let title = args.quoted(1).unwrap_or("Phase");
-    let subtitle = args.quoted(2).unwrap_or_default();
+    let title = inline_label(args.quoted(1).unwrap_or("Phase"));
+    let subtitle = inline_label(args.quoted(2).unwrap_or_default());
     // A trailing `open` renders the phase expanded, as the hand-built portfolio pages do
-    // for their first phase. `DocInteractive` toggles the same class on click.
+    // for their first phase.
     let expanded = (0..args.len()).any(|i| args.word(i) == Some("open"));
     let open = if expanded { " open" } else { "" };
     // An optional bare color word (`blue`/`purple`/`pink`/`green`/`warn`) picks a
     // `.phase-num` variant, mirroring `:::card`'s color arg — omit it for the default accent.
-    let color = args.word(3).filter(|w| *w != "open").unwrap_or_default();
+    let color = escape_html(args.word(3).filter(|w| *w != "open").unwrap_or_default());
 
     let inner = render_children(block, "decision", diagnostics, render_decision_item);
-    // Interactivity (toggling `.open`) is attached client-side by `DocInteractive`.
+    // A native disclosure: it opens without a script, from the keyboard, and says so to a screen reader.
     format!(
-        r#"<div class="phase{open}"><div class="phase-header"><div class="phase-num {color}">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
+        r#"<details class="phase"{open}><summary class="phase-header"><span class="phase-num {color}">{num:02}</span><span class="phase-text"><span class="phase-title">{title}</span><span class="phase-sub">{subtitle}</span></span></summary><div class="phase-body"><div class="decision-grid">{inner}</div></div></details>"#
     )
 }
 
 /// The title of a child block whose argument is free text (`:::decision Title`). It is used as
 /// written rather than tokenised, but surrounding quotes are dropped (the quoted form is what
-/// every other directive's title takes, so it is what writers reach for) and the text is escaped.
+/// every other directive's title takes, so it is what writers reach for).
 fn free_text_title(arg: &str) -> String {
-    escape_html(arg.trim().trim_matches('"'))
+    inline_label(arg.trim().trim_matches('"'))
 }
 
 /// `:::decision Title` / `:::signal Title`.
 fn render_decision_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
     let arg = free_text_title(&block.arg);
-    let escaped_body = escape_html(&block.body);
-    format!(
-        r#"<div class="decision"><div class="decision-title">{arg}</div><p>{escaped_body}</p></div>"#
-    )
+    let words = inline_label(&block.body);
+    format!(r#"<div class="decision"><div class="decision-title">{arg}</div><p>{words}</p></div>"#)
 }
 
 /// `:::grid` — infra / coverage grid.
@@ -833,9 +842,9 @@ pub(crate) fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> S
 /// `:::gitem Service name` — free text argument.
 fn render_grid_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
     let arg = free_text_title(&block.arg);
-    let escaped_body = escape_html(&block.body);
+    let words = inline_label(&block.body);
     format!(
-        r#"<div class="cov-item"><div class="cov-service">{arg}</div><div class="cov-impl">{escaped_body}</div></div>"#
+        r#"<div class="cov-item"><div class="cov-service">{arg}</div><div class="cov-impl">{words}</div></div>"#
     )
 }
 
@@ -856,33 +865,42 @@ pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> S
     let mut panels = String::new();
 
     block.diagnose_unexpected_children(&["tab"], diagnostics);
-    // Tab switching is wired client-side by `DocInteractive` (index-based), so the
+    // Switching and the arrow keys are wired client-side by `DocInteractive` (index-based), so the
     // buttons carry no inline handler.
     let tabs: Vec<&Block> = block.children_named("tab").collect();
     for (i, tab) in tabs.into_iter().enumerate() {
         let tab_args = Args::parse(&tab.arg, tab.line, diagnostics);
         let label = tab_args.text(0);
         let id = slug_id(label);
-        let active = if i == 0 { " active" } else { "" };
-        buttons.push_str(&format!(r#"<button class="tab{active}">{label}</button>"#));
+        let (active, selected, focus) = if i == 0 {
+            (" active", "true", "0")
+        } else {
+            ("", "false", "-1")
+        };
+        buttons.push_str(&format!(
+            r#"<button type="button" role="tab" class="tab{active}" aria-selected="{selected}" tabindex="{focus}">{}</button>"#,
+            inline_label(label)
+        ));
         let cards = render_children(tab, "concept", diagnostics, render_concept_card);
         panels.push_str(&format!(
-            r#"<div class="tab-panel{active}" id="tab-{id}"><div class="concept-grid">{cards}</div></div>"#
+            r#"<div class="tab-panel{active}" id="tab-{id}" role="tabpanel" aria-label="{name}"><div class="concept-grid">{cards}</div></div>"#,
+            name = escape_html(&label.replace('`', "")),
         ));
     }
 
-    format!(r#"<div class="tabs-wrap"><div class="tabs">{buttons}</div>{panels}</div>"#)
+    format!(
+        r#"<div class="tabs-wrap"><div class="tabs" role="tablist">{buttons}</div>{panels}</div>"#
+    )
 }
 
 fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     // `domain "Card name"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
-    let domain = args.word(0).unwrap_or_default();
-    let card_name = args.quoted(1).unwrap_or(&block.arg);
-    let body = &block.body;
-    let escaped_body = escape_html(body);
+    let domain = escape_html(args.word(0).unwrap_or_default());
+    let card_name = inline_label(args.quoted(1).unwrap_or(&block.arg));
+    let words = inline_label(&block.body);
     format!(
-        r#"<div class="concept-card"><span class="concept-domain {domain}">{domain}</span><div class="concept-name">{card_name}</div><div class="concept-desc">{escaped_body}</div></div>"#
+        r#"<div class="concept-card"><span class="concept-domain {domain}">{domain}</span><div class="concept-name">{card_name}</div><div class="concept-desc">{words}</div></div>"#
     )
 }
 
@@ -1021,11 +1039,11 @@ pub(crate) fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>
 
         cards.push_str(&format!(
             r#"<div class="icard"><div class="icard-icon">{icon}</div><div class="icard-body"><h3 class="icard-title">{title}</h3>{desc}</div></div>"#,
-            title = escape_html(title),
+            title = inline_label(title),
             desc = if desc.is_empty() {
                 String::new()
             } else {
-                format!(r#"<p class="icard-desc">{}</p>"#, escape_html(desc))
+                format!(r#"<p class="icard-desc">{}</p>"#, inline_label(desc))
             }
         ));
     }
@@ -1165,12 +1183,12 @@ pub(crate) fn render_timeline(
                 r#"<div class="tl-item{current}"><div class="tl-icon">{icon}</div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
                 current = if entry.current { " current" } else { "" },
                 icon = icon_svg(icon),
-                title = inline_markdown(&entry.title),
+                title = inline_label(&entry.title),
                 year = escape_html(&entry.year),
                 desc = if entry.desc.is_empty() {
                     String::new()
                 } else {
-                    format!(r#"<p class="tl-desc">{}</p>"#, inline_markdown(&entry.desc))
+                    format!(r#"<p class="tl-desc">{}</p>"#, inline_label(&entry.desc))
                 }
             )
         })
@@ -1195,7 +1213,7 @@ pub(crate) fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
     format!(
         r#"<figure class="trace" data-trace="{hash}" aria-label="Recorded assistant run"><figcaption>{caption}</figcaption><div class="trace-body"><p class="trace-note">A recorded run of the assistant. It replays here when the page's scripts have loaded; nothing runs again.</p></div></figure>"#,
         hash = hash.to_ascii_lowercase(),
-        caption = escape_html(caption),
+        caption = inline_label(caption),
     )
 }
 
@@ -1212,9 +1230,11 @@ fn inline_markdown(text: &str) -> String {
         .to_owned()
 }
 
-/// [`inline_markdown`] for a label of a few words, where a line that starts like a block (`>99% uptime`, `1. parse`)
-/// is still only words.
+/// One field of a directive as HTML: a title, a caption, a cell, the sentence of a card. Every author text that is not a whole
+/// markdown body goes through here, so `Pin<P>` is shown as typed instead of opening a tag, code in backticks is code, and a
+/// line that starts like a block (`>99% uptime`, `1. parse`) is still only words. Line breaks in it are only wrapping.
 fn inline_label(text: &str) -> String {
+    let text = &text.split_whitespace().collect::<Vec<_>>().join(" ");
     let html = inline_markdown(text);
     let is_block = ["<blockquote", "<ol", "<ul", "<h", "<pre"]
         .iter()
@@ -1249,11 +1269,16 @@ pub(crate) fn render_uses_section(block: &Block, diagnostics: &mut Vec<Diagnosti
             _ => continue,
         };
         items.push_str(&format!(
-            r#"<div class="uses-item"><div class="ui-name">{name}</div><div class="ui-desc">{desc}</div><span class="ui-tag">{tag}</span></div>"#
+            r#"<div class="uses-item"><div class="ui-name">{}</div><div class="ui-desc">{}</div><span class="ui-tag">{}</span></div>"#,
+            inline_label(name),
+            inline_label(desc),
+            inline_label(tag),
         ));
     }
     format!(
-        r#"<div id="{id}"><h2 class="uses-h2"><div class="uses-h2-bar" style="background:{color}"></div>{title}</h2>{items}</div>"#
+        r#"<div id="{id}"><h2 class="uses-h2"><div class="uses-h2-bar" style="background:{color}"></div>{title}</h2>{items}</div>"#,
+        color = escape_html(color),
+        title = inline_label(title),
     )
 }
 
@@ -1279,7 +1304,10 @@ pub(crate) fn render_now_status(body: &str) -> String {
             _ => "",
         };
         cards.push_str(&format!(
-            r#"<div class="now-status-card"><div class="nsc-label">{label}</div><div class="nsc-val{val_class}">{value}</div><div class="nsc-sub">{sub}</div></div>"#
+            r#"<div class="now-status-card"><div class="nsc-label">{}</div><div class="nsc-val{val_class}">{}</div><div class="nsc-sub">{}</div></div>"#,
+            inline_label(label),
+            inline_label(value),
+            inline_label(sub),
         ));
     }
     format!(r#"<div class="now-status-grid">{cards}</div>"#)
@@ -1321,13 +1349,13 @@ pub(crate) fn render_now_progress(body: &str) -> String {
         };
         items.push_str(&format!(
             r#"<div class="now-prog-item"><span class="npi-label">{label}</span><div class="npi-bar-wrap"><div class="npi-bar" style="width:{pct}%;background:{color};"></div></div><span class="npi-pct">{pct}%</span></div>"#,
-            label = escape_html(label),
+            label = inline_label(label),
         ));
     }
 
     format!(
         r#"<div class="now-prog-block"><div class="now-prog-label">{title}</div><div class="now-prog-list">{items}</div></div>"#,
-        title = escape_html(title),
+        title = inline_label(title),
     )
 }
 
@@ -1349,7 +1377,10 @@ pub(crate) fn render_now_chips(body: &str) -> String {
         } else {
             "now-chip"
         };
-        chips.push_str(&format!(r#"<span class="{class}">{text}</span>"#));
+        chips.push_str(&format!(
+            r#"<span class="{class}">{}</span>"#,
+            inline_label(text)
+        ));
     }
     format!(r#"<div class="now-chip-row">{chips}</div>"#)
 }
@@ -1369,8 +1400,8 @@ pub(crate) fn render_now_reading(body: &str) -> String {
         items.push_str(&format!(
             r#"<div class="now-reading"><div class="nr-spine" style="background:{}"></div><div><div class="nr-title">{}</div><div class="nr-author">{}</div><div class="nr-progress">{}</div></div></div>"#,
             escape_html(parts[0]),
-            escape_html(parts[1]),
-            escape_html(parts[2]),
+            inline_label(parts[1]),
+            inline_label(parts[2]),
             escape_html(parts[3]),
         ));
     }
@@ -1395,7 +1426,9 @@ pub(crate) fn render_meta_pills(body: &str) -> String {
             _ => continue,
         };
         pills.push_str(&format!(
-            r#"<span class="meta-pill"><strong>{label}</strong> {value}</span>"#
+            r#"<span class="meta-pill"><strong>{}</strong> {}</span>"#,
+            inline_label(label),
+            inline_label(value),
         ));
     }
     format!(r#"<div class="meta-row">{pills}</div>"#)
@@ -1574,7 +1607,8 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     // Raw source lives in `data-copy` so the copy button never grabs line numbers.
     // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
     format!(
-        r#"<figure class="{classes}"><div class="cb-h">{file}{language}<span class="sp"></span>{run_button}<button type="button" class="cb-cp" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></figure>"#,
+        r#"<figure class="{classes}" data-lang="{lang}"><div class="cb-h">{file}{language}<span class="sp"></span>{run_button}<button type="button" class="cb-cp" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></figure>"#,
+        lang = escape_html(shell.language),
         copy = encode_attr_value(copy_text),
         ln_width = shell.ln_width,
     )
@@ -2695,6 +2729,55 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert_eq!(out.html.matches(r#"aria-label="Step "#).count(), 2);
     }
 
+    /// One unescaped field is enough to swallow the rest of a block (`Pin<P>` opened a paragraph) or to run what was pasted into it.
+    #[test]
+    fn every_field_of_every_directive_shows_a_tag_as_typed() {
+        for (fields, markdown) in [
+            (
+                2,
+                ":::aside 🦀 \"X\"\nbody\n:::\n:::callout info \"X\"\nbody\n:::",
+            ),
+            (2, ":::quote \"X\"\nbody\n:::\n:::details \"X\"\nbody\n:::"),
+            (2, ":::section X\n:::\n:::eyebrow X\n:::"),
+            (1, ":::diagram \"X\"\n<svg></svg>\n:::"),
+            (
+                1,
+                ":::diagram-sequence\n:::step \"X\"\n<svg></svg>\n:::\n:::",
+            ),
+            (2, ":::stack\nX | X\n:::"),
+            (4, ":::cards\n:::card blue \"X\" \"X\"\n- X\nX\n:::\n:::"),
+            (4, ":::accordion 1 \"X\" \"X\"\n:::decision X\nX\n:::\n:::"),
+            (2, ":::grid\n:::gitem X\nX\n:::\n:::"),
+            (2, ":::signals\n:::signal X\nX\n:::\n:::"),
+            (
+                4,
+                ":::tabs\n:::tab \"X\"\n:::concept rust \"X\"\nX\n:::\n:::\n:::",
+            ),
+            (2, ":::icon-cards\nclock | X | X\n:::"),
+            (2, ":::timeline\n2026 X — X\n:::"),
+            (4, ":::uses-section #f0703c X\nX | X | X\n:::"),
+            (3, ":::now-status\nX | X | X\n:::"),
+            (2, ":::now-progress\n# X\nX | 50\n:::"),
+            (1, ":::now-chips\nX\n:::"),
+            (3, ":::now-reading\nred | X | X | X\n:::"),
+            (2, ":::meta-pills\nX | X\n:::"),
+            (1, ":::matrix\n| X |\n|---|\n| a |\n:::"),
+        ] {
+            let html = MarkdownRenderer::new()
+                .render(&markdown.replace('X', "Pin<P>"), &NoLinkTargets)
+                .html;
+            assert!(!html.contains("<P>"), "{html}");
+            assert_eq!(html.matches("Pin&lt;P&gt;").count(), fields, "{html}");
+        }
+    }
+
+    #[test]
+    fn a_words_field_that_becomes_an_attribute_cannot_leave_it() {
+        let md = ":::cards\n:::card a\"onclick=x \"Name\" \"Owns\"\n:::\n:::";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        assert!(!html.contains(r#""onclick"#), "{html}");
+    }
+
     #[test]
     fn steps_drawn_with_the_same_marker_id_do_not_share_it() {
         let step = r##"<svg viewBox="0 0 640 9"><marker id="a"/><path marker-end="url(#a)"/><text font-size="10">x</text></svg>"##;
@@ -3031,7 +3114,11 @@ mod accordion_open_tests {
     fn a_phase_is_closed_by_default() {
         let out =
             MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\"\n:::\n", &NoLinkTargets);
-        assert!(out.html.contains(r#"<div class="phase">"#), "{}", out.html);
+        assert!(
+            out.html.contains(r#"<details class="phase">"#),
+            "{}",
+            out.html
+        );
     }
 
     #[test]
@@ -3039,7 +3126,7 @@ mod accordion_open_tests {
         let out = MarkdownRenderer::new()
             .render(":::accordion 1 \"T\" \"s\" open\n:::\n", &NoLinkTargets);
         assert!(
-            out.html.contains(r#"<div class="phase open">"#),
+            out.html.contains(r#"<details class="phase" open>"#),
             "{}",
             out.html
         );
@@ -3050,7 +3137,7 @@ mod accordion_open_tests {
         let out = MarkdownRenderer::new()
             .render(":::accordion 2 \"T\" \"s\" blue\n:::\n", &NoLinkTargets);
         assert!(
-            out.html.contains(r#"<div class="phase-num blue">"#),
+            out.html.contains(r#"<span class="phase-num blue">"#),
             "{}",
             out.html
         );
@@ -3063,12 +3150,12 @@ mod accordion_open_tests {
             &NoLinkTargets,
         );
         assert!(
-            out.html.contains(r#"<div class="phase open">"#),
+            out.html.contains(r#"<details class="phase" open>"#),
             "{}",
             out.html
         );
         assert!(
-            out.html.contains(r#"<div class="phase-num purple">"#),
+            out.html.contains(r#"<span class="phase-num purple">"#),
             "{}",
             out.html
         );

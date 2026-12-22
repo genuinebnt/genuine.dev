@@ -6,6 +6,7 @@ import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 import { withDefaultCovers } from "../../../lib/cover/defaults";
 import { PostPage } from "../../../components/post/PostPage";
+import { withoutBackticks } from "../../../lib/inlineCode";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
 import { CARD_HEIGHT, CARD_WIDTH, socialImagePath, socialSettings } from "../../../lib/socialCard";
@@ -28,7 +29,7 @@ export async function generateMetadata({
     canonical?: string;
     noindex?: boolean;
   };
-  const description = seo.description || doc.summary || `${doc.reading_min} min read on genuine.dev`;
+  const description = seo.description || withoutBackticks(doc.summary ?? "") || `${doc.reading_min} min read on genuine.dev`;
   // The owner's own SEO image wins; otherwise the generated social card.
   const image = seo.image || `${SITE_URL}${socialImagePath(slug, doc)}`;
   const shareTitle = socialSettings(md).title ?? doc.title;
