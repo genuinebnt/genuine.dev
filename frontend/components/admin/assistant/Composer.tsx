@@ -25,6 +25,7 @@ import {
   type Trigger,
 } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { KeyHint } from "../../KeyHint";
 import { Icon } from "./icons";
 import { useAssistantThread } from "./AssistantProvider";
@@ -78,6 +79,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
+
+  // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
+  useEffect(() => warmRenderer(), []);
 
   // The unsent message survives a reload or leaving the page.
   useEffect(() => setDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? ""), []);

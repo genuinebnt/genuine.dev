@@ -288,7 +288,12 @@ export function loadRenderer(): Promise<Renderer> {
   return loading;
 }
 
-/** The renderer if it has loaded already, for screens that show plain text until it has. */
+/** Start the download before there is anything to draw, so the first draw doesn't wait for it. Whoever draws handles a failure. */
+export function warmRenderer(): void {
+  void loadRenderer().catch(() => undefined);
+}
+
+/** The renderer if it has loaded already, for screens that draw something else until it has. */
 export function rendererIfLoaded(): Renderer | null {
   return loaded;
 }
