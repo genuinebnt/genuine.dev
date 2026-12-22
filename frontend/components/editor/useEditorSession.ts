@@ -31,6 +31,7 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
@@ -391,6 +392,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
       savingByItself.current = false;
       try {
@@ -409,6 +411,7 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
+        settleStaged();
         adoptVersion(version);
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
@@ -436,7 +439,7 @@ export function useEditorSession(initial: EditDoc) {
         saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
+    [markdown, editor, renderer, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
   );
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */

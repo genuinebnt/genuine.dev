@@ -35,6 +35,8 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const abort = useRef<AbortController | null>(null);
   const reported = useRef(false);
+  /** The card shown in the text for each finding, taken away once the finding is applied from the list. */
+  const cards = useRef(new Map<number, string>());
 
   // Rows say "text changed" as soon as the words they name are edited away.
   useEffect(() => {
@@ -98,7 +100,7 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   const accept = (item: ReviewItem) => {
     if (!editor) return;
-    editor.commands.dismissSuggestion();
+    editor.commands.removeRewrites([cards.current.get(item.id) ?? ""]);
     const tr = editor.state.tr;
     if (!applyFinding(tr, item, sectionStart(editor.state.doc, item.heading))) return;
     editor.view.dispatch(tr);
@@ -112,14 +114,14 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     const replacement = item.finding.replacement;
     if (!match.source && replacement !== null) {
       editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
-      editor.commands.showRewrites([
-        createRewrite(editor.state.doc, {
-          from: match.from,
-          to: match.to,
-          content: replacement ? [{ type: "text", text: replacement }] : [],
-          kind: "Review",
-        }),
-      ]);
+      const card = createRewrite(editor.state.doc, {
+        from: match.from,
+        to: match.to,
+        content: replacement ? [{ type: "text", text: replacement }] : [],
+        kind: "Review",
+      });
+      cards.current.set(item.id, card.id);
+      editor.commands.putRewrites([card]);
     } else if (match.source) {
       editor.chain().focus().setNodeSelection(match.from).scrollIntoView().run();
     } else {
@@ -139,7 +141,7 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   const acceptAllFixes = () => {
     if (!editor) return;
-    editor.commands.dismissSuggestion();
+    editor.commands.removeRewrites(fixable.flatMap((item) => cards.current.get(item.id) ?? []));
     const tr = editor.state.tr;
     const applied: number[] = [];
     for (const item of fixable) {
