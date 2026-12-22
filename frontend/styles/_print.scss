@@ -1,9 +1,56 @@
+@use "sass:map";
+@use "tokens" as *;
+
 // Paper: reading pages without the app around them. Posts and series have their own rules
-// (`_post.scss`, `_series.scss`); this covers the shared chrome and the other long-form pages.
+// (`_post.scss`, `_series.scss`); this covers the shared chrome, the other long-form pages and what the reading blocks
+// become where nothing can be pressed.
 @media print {
   .hdr-spacer, .site-notice, .k-skip, .hdr-spacer + header, .ft2, .cmp { display: none !important; }
+  // Paper is white whatever the reader's theme is.
+  html[data-theme] { @include theme-vars(map.get($themes, genuine-light)); }
   body { background: #fff; color: #000; }
   .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
-  pre, figure, blockquote, table, img { break-inside: avoid; }
+  figure, blockquote, table, img { break-inside: avoid; }
   h1, h2, h3, h4 { break-after: avoid; }
+
+  .px {
+    :is(button, .pl-ctl, .pl-ticks, .pl-foot, .pl-keys, .tabs, .phase-chevron) { display: none !important; }
+    // Code goes on to the next line and the next page; on the screen it scrolls.
+    :is(.cb, .cp) { break-inside: auto; }
+    pre { overflow: visible; max-height: none; mask: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .ln { break-inside: avoid; }
+    .cb-h { break-after: avoid; }
+    .fig-strip { overflow: visible; mask: none; }
+    .fig-strip svg { max-inline-size: 100%; }
+    // A figure waiting to be scrolled to is held blank (`drawDiagramsOnView`).
+    .diagram-wrap { visibility: visible !important; }
+
+    // Every tab under its name, and every folded part open.
+    .tabs-wrap .tab-panel { display: block; margin-block: 0 14px; animation: none; &::before { content: attr(aria-label); display: block; margin-bottom: 8px; font-weight: 700; break-after: avoid; } }
+    details::details-content { display: block; block-size: auto; opacity: 1; content-visibility: visible; }
+    summary { list-style: none; &::before, &::after, &::-webkit-details-marker { display: none; } }
+
+    // Every step of a player, each under its caption.
+    .pl { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; break-inside: auto; }
+    :is(.pl-body, .pl-stage, .pl .fig-strip, .pl > .pl-say) { display: contents; }
+    :is(.pl-step, .pl > .pl-say > .pl-line) { visibility: visible; animation: none; padding-inline: 16px; break-inside: avoid; }
+    .pl > .pl-say > .pl-line { break-after: avoid; margin-top: 8px; }
+    .pl-step svg { inline-size: 100%; block-size: auto; max-block-size: 90mm; }
+    @for $step from 1 through 30 {
+      .pl-line:nth-child(#{$step}) { order: #{2 * $step}; }
+      .pl-step:nth-child(#{$step}) { order: #{2 * $step + 1}; }
+    }
+
+    // A code project as its walkthrough, then every file in full.
+    :is(.cp-grp, .cp-pseg, .cp-tree, .cp-tabs, .cp-grip, .cp-empty, .cp-sheet, .cp-live, .cp-leave, .cp > .statusb, .cp-narr > :not(.cp-steps)) { display: none !important; }
+    :is(.cp, .cp-body, .cp-main, .cp-narr) { display: block !important; block-size: auto !important; max-block-size: none !important; overflow: visible !important; }
+    .cp { display: flex !important; flex-direction: column; }
+    .cp-narr { order: 1; }
+    .cp-body { order: 2; }
+    .cp-steps { display: block !important; }
+    .cp-file { display: block !important; }
+    .cp-code { overflow: visible; max-block-size: none; .ln { min-width: 0; white-space: pre-wrap; opacity: 1 !important; } .tx { flex: 1; min-width: 0; } }
+  }
+  // Mermaid writes the theme's colours into the chart when it draws it; one drawn on a dark page is turned round.
+  html[data-theme]:not(#{$light-selector}) .mermaid svg { filter: invert(1) hue-rotate(180deg); }
 }

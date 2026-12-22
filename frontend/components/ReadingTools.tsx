@@ -264,6 +264,9 @@ function usePageTone(tone: ReadingPrefs["pageTone"]) {
   }, [tone]);
 }
 
+/** An open book. */
+const BOOK_ICON = "M8 4.5C6.8 3.4 5 3 2.5 3v9c2.5 0 4.3.4 5.5 1.5 1.2-1.1 3-1.5 5.5-1.5V3C11 3 9.2 3.4 8 4.5zM8 4.5v9";
+
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
  * contents, copy link, print, zen, the reader's highlights — and the Aa
@@ -396,6 +399,7 @@ export function ReadingTools({
     setOutline(false);
     setPanel(null);
   };
+  const epubFile = `/api/posts/${encodeURIComponent(slug)}/epub`;
   const sheetTools: SheetTool[] = [
     { id: "settings", label: "Settings", name: PANEL_TITLES.settings, icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openFromContents("settings") },
     ...(appearance ? [{ id: "appearance", label: "Appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFromContents("appearance") }] : []),
@@ -404,6 +408,7 @@ export function ReadingTools({
     { id: "companion", label: "Companion", name: PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFromContents("companion") },
     { id: "link", label: copied ? "Copied" : "Copy link", name: copied ? "Copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
     { id: "markdown", label: markdown === "copied" ? "Copied" : markdown === "failed" ? "Failed" : "Markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
+    { id: "epub", label: "EPUB", name: "Download as an EPUB book", icon: BOOK_ICON, file: epubFile },
     // The header's Edit button has no room on a phone.
     ...(signedIn ? [{ id: "edit", label: "Edit", name: "Edit this page", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) }] : []),
   ];
@@ -504,6 +509,12 @@ export function ReadingTools({
               </svg>
               <span className="tl">Print</span>
             </button>
+            <a className="rdl-b" href={epubFile} download aria-label="Download as an EPUB book">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={BOOK_ICON} />
+              </svg>
+              <span className="tl">EPUB</span>
+            </a>
             <button
               className={`rdl-b${prefs.focusMode ? " on" : ""}`}
               type="button"

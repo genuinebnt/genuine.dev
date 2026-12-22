@@ -11,6 +11,7 @@ use agent_runtime::hub::{FrameLog, Hub as AgentHub};
 use agent_runtime::stall::StallMonitor;
 
 use crate::api::discussions::{Comments, SharedComments};
+use crate::infra::books::BookShelf;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::frame_log::PgFrameLog;
 use crate::infra::ai::reindex::Reindexer;
@@ -50,6 +51,8 @@ pub struct AppState {
     pub reindexer: Reindexer,
     pub jobs: Jobs,
     pub drafting: Drafting,
+    /// EPUB books already made, for the next reader who asks.
+    pub books: BookShelf,
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
@@ -132,6 +135,7 @@ impl AppState {
             reindexer: Reindexer::default(),
             jobs,
             drafting,
+            books: BookShelf::default(),
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
@@ -159,6 +163,12 @@ impl AppState {
             agent_domains,
             stall_monitor: StallMonitor::spawn(),
         }
+    }
+}
+
+impl FromRef<AppState> for BookShelf {
+    fn from_ref(state: &AppState) -> BookShelf {
+        state.books.clone()
     }
 }
 
