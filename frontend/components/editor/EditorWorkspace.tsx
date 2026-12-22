@@ -31,6 +31,7 @@ import { SavedElsewhere } from "./SavedElsewhere";
 import { SessionGuard } from "./SessionGuard";
 import { useSaveOrPublish } from "./useSaveOrPublish";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
+import { BlockSheet } from "./BlockSheet";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
@@ -168,6 +169,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [preview, setPreview] = useState(false);
   const [typewriter, setTypewriter] = useTypewriterPreference(editor);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [blockSheet, setBlockSheet] = useState(false);
   const onPhone = usePhoneEditor();
   const floating = useFloatingPanels();
   // Panels that float over the text and the phone's sheet are layers: Back closes them before it leaves the editor.
@@ -260,6 +262,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
 
   // What the actions act on: every button, shortcut, ⌘K command and assistant call goes through these.
   const showPanel = (panel: PanelId) => {
+    if (onPhone && panel === "block") return setBlockSheet(true);
     if (onPhone && (panel === "ai" || panel === "checks")) setSheet({ tab: panel, size: "half" });
     else if (onPhone && (panel === "document" || panel === "outline" || panel === "history")) setSheet({ tab: "details", size: "half", view: panel === "document" ? "form" : panel });
     else if (panel === "files" || panel === "outline" || panel === "find" || panel === "history") dispatchLayout({ type: "openLeft", panel });
@@ -506,6 +509,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {aiOpened && createPortal(<AiTab session={session} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} aiHost={aiHost} />}
+      {onPhone && <BlockSheet session={session} open={blockSheet} onClose={() => setBlockSheet(false)} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} />}

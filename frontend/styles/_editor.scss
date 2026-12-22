@@ -586,7 +586,7 @@
   @media (pointer: coarse) { width: 40px; height: 44px; }
 }
 // Six tones do not fit the panel on one line.
-.ed-ws .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.ed-ws, .ed-bset) .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-ws .nv-callout .ctitle input {
   flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0;
   &::placeholder { color: color-mix(in oklab, var(--c) 55%, transparent); }
@@ -827,7 +827,7 @@
   .t { color: var(--fnc); font-size: 15px; margin-top: 3px; }
   .s { font-size: 12.5px; color: var(--mut); margin-top: 3px; }
 }
-.ed-ws .ed-fldlab { display: flex; justify-content: space-between; align-items: center;
+:is(.ed-ws, .ed-bset) .ed-fldlab { display: flex; justify-content: space-between; align-items: center;
   button { color: var(--vio); font: 600 10.5px var(--mono); letter-spacing: 0; text-transform: none; }
 }
 // Duplicate, Move and Delete: a keycap for a keyboard, a glyph for a finger (keycaps are hidden on touch).
@@ -842,7 +842,7 @@
 @media (pointer: coarse) {
   .ed-ws .ed-blockacts .k-btn { min-width: 44px; height: 36px; }
   .ed-ws .ed-fold-h { height: 44px; }
-  .ed-ws :is(.ed-fldlab button, .ed-rdy .jumps button) { position: relative; &::before { content: ""; position: absolute; inset: -10px -6px; } }
+  :is(.ed-ws, .ed-bset) :is(.ed-fldlab button, .ed-rdy .jumps button) { position: relative; &::before { content: ""; position: absolute; inset: -10px -6px; } }
   .ed-ws .tree :is(.it, .dir) { min-block-size: 36px; }
   .ed-ws .ed-fr .pin { inline-size: 36px; block-size: 36px; inset-inline-end: 0; }
   .ed-ws .ed-grip { width: 17px; &.left { inset-inline-end: -8px; } &.right { inset-inline-start: -8px; } &::after { inset-inline-start: 8px; } }

@@ -9,6 +9,7 @@ import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
+import { hasBlockSettings } from "./BlockSettings";
 import { convertibleFrom } from "./ConvertField";
 import { Popover } from "./Popover";
 import { turnBlock } from "./turnBlock";
@@ -32,7 +33,6 @@ const ASK_KINDS: Record<string, SelectionKind> = { codeBlock: "code", table: "ta
 export function BlockMenu({ session, at, onClose }: { session: EditorSession; at: BlockMenuAt; onClose: () => void }) {
   const { editor, renderer, aiModel } = session;
   const assistantOn = useAssistantOn();
-  // A phone has no Block panel for the settings to open in.
   const phone = usePhoneEditor();
   const node = editor?.state.doc.nodeAt(at.pos);
   if (!editor || !node) return null;
@@ -47,7 +47,8 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
   const targets = shapes ? turnTargets(node) : [];
   const convertible = shapes && convertibleFrom(session, node) !== null;
   const canAsk = !at.fromBar && assistantOn && Boolean(aiModel) && quoteOf(editor.state.doc, range.from, range.to).trim() !== "";
-  const hasSettings = !phone && !run;
+  // A phone has a sheet for the settings alone; the panel also says what the block is and what it can become.
+  const hasSettings = !run && (!phone || hasBlockSettings(node));
 
   /** Closes first: the choice edits the document, and the menu's position in it would be stale. */
   const choose = (act: () => void) => () => {
