@@ -14,6 +14,8 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
+use crate::domain::metadata_registry::{self, SUMMARY_MAX, TAGS_MAX, TITLE_MAX};
+
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, fit};
 use super::docs_pack::{failed, invalid, save_request};
@@ -24,11 +26,6 @@ pub const SET: &str = "docs.set_metadata";
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
-const TITLE_MAX: usize = 200;
-const SUMMARY_MAX: usize = 400;
-const TAGS_MAX: usize = 12;
-const TAG_MAX: usize = 40;
-const ALT_MAX: usize = 300;
 
 #[derive(Deserialize)]
 struct Args {
@@ -148,26 +145,6 @@ fn with_alt(body: &str, src: &str, alt: &str) -> Result<(String, String), String
     Ok((format!("{}{alt}{}", &body[..from], &body[to..]), was))
 }
 
-fn clean_tags(tags: &[String]) -> Result<Vec<String>, ToolError> {
-    let mut out: Vec<String> = Vec::new();
-    for tag in tags {
-        let tag = tag.trim().trim_start_matches('#').to_lowercase();
-        if tag.is_empty() || out.contains(&tag) {
-            continue;
-        }
-        if tag.chars().count() > TAG_MAX || tag.contains(',') {
-            return Err(invalid(format!(
-                "the tag `{tag}` is too long or holds a comma; a tag is at most {TAG_MAX} characters"
-            )));
-        }
-        out.push(tag);
-    }
-    if out.len() > TAGS_MAX {
-        return Err(invalid(format!("a post takes at most {TAGS_MAX} tags")));
-    }
-    Ok(out)
-}
-
 fn doc_tags(doc: &Value) -> Vec<String> {
     doc.pointer("/metadata/tags")
         .and_then(Value::as_array)
@@ -231,9 +208,8 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        if title.is_empty() || title.chars().count() > TITLE_MAX {
-            return Err(invalid(format!("a title is 1 to {TITLE_MAX} characters")));
-        }
+        let title = metadata_registry::title(title).map_err(|rule| invalid(rule.to_string()))?;
+        let title = title.as_str();
         if title != was {
             fields.insert("title".into(), json!(title));
             before.title = Some(was);
@@ -246,11 +222,9 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        if summary.chars().count() > SUMMARY_MAX {
-            return Err(invalid(format!(
-                "a summary is at most {SUMMARY_MAX} characters"
-            )));
-        }
+        let summary =
+            metadata_registry::summary(summary).map_err(|rule| invalid(rule.to_string()))?;
+        let summary = summary.as_str();
         if summary != was {
             fields.insert("summary".into(), json!(summary));
             before.summary = Some(was);
@@ -258,7 +232,7 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
         }
     }
     if let Some(tags) = &args.tags {
-        let next = clean_tags(tags)?;
+        let next = metadata_registry::tags(tags).map_err(|rule| invalid(rule.to_string()))?;
         let was = doc_tags(&doc);
         if next != was {
             let mut metadata = doc
@@ -267,6 +241,15 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
                 .filter(Value::is_object)
                 .unwrap_or_else(|| json!({}));
             metadata["tags"] = json!(next);
+            // Only what this change adds is the proposal's fault: a key of the wrong kind that was already there is not.
+            let before_problems =
+                metadata_registry::check_stored(doc.get("metadata").unwrap_or(&Value::Null));
+            if let Some(added) = metadata_registry::check_stored(&metadata)
+                .into_iter()
+                .find(|problem| !before_problems.contains(problem))
+            {
+                return Err(invalid(added.to_string()));
+            }
             fields.insert("metadata".into(), metadata);
             before.tags = Some(was);
             after.tags = Some(next);
@@ -276,12 +259,9 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
         let mut text = body;
         let (mut was_alts, mut next_alts) = (Vec::new(), Vec::new());
         for one in alts {
-            let alt = one.alt.trim();
-            if alt.chars().count() > ALT_MAX || alt.contains(['\n', ']']) {
-                return Err(invalid(format!(
-                    "alt text is one line of at most {ALT_MAX} characters with no `]`"
-                )));
-            }
+            let alt =
+                metadata_registry::alt_text(&one.alt).map_err(|rule| invalid(rule.to_string()))?;
+            let alt = alt.as_str();
             let (next, was) = with_alt(&text, &one.src, alt).map_err(invalid)?;
             if was != alt {
                 text = next;

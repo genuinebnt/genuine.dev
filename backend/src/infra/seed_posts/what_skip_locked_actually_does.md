@@ -1,0 +1,410 @@
+:::meta-pills
+Topic | Postgres job queues
+Keyword | FOR UPDATE SKIP LOCKED
+Since | PostgreSQL 9.5
+Extra moving parts | none
+:::
+
+You don't always need Kafka. For a lot of workloads, Postgres *is* the queue — and
+`SKIP LOCKED` is the one keyword that makes it work under concurrency.
+
+A job queue sounds like a small thing: put work in, take work out. The hard part is the second half when many workers ask at the same moment. Each job must go to one worker, no worker should sit waiting behind another, and a crash must not quietly lose work. Postgres already solves the first with row locks. `SKIP LOCKED` solves the second. The third is yours to design, and this article covers all three.
+
+:::signals
+:::signal One job, one claimant
+A row lock can be held by only one transaction at a time, so two workers cannot both claim the same pending row.
+:::
+:::signal Nobody waits in line
+A worker that meets a locked row moves to the next candidate instead of sleeping until the lock is released.
+:::
+:::signal One source of truth
+The job and the data that caused it can be written in the same transaction, so neither can exist without the other.
+:::
+:::signal Plain SQL
+You can inspect, retry and repair the queue with the same tools you use for every other table.
+:::
+:::
+
+:::section the shape of a queue table
+:::
+
+The table needs very little. A status, a creation time to order by, and a few columns that earn their keep once things start going wrong.
+
+```sql filename="schema.sql"
+CREATE TABLE jobs (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    payload    jsonb       NOT NULL,
+    status     text        NOT NULL DEFAULT 'pending',
+    attempts   int         NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    run_at     timestamptz NOT NULL DEFAULT now(),
+    claimed_at timestamptz
+);
+
+CREATE INDEX jobs_pending_idx ON jobs (created_at) WHERE status = 'pending';
+```
+
+The index is partial: it contains only pending rows. A queue table tends to fill up with finished jobs, and the dequeue query never wants to look at them. With the partial index, finding the oldest pending job stays cheap however much history sits beside it.
+
+:::grid
+:::gitem status
+Where the job is in its life. The dequeue query filters on it.
+:::
+:::gitem attempts
+How many times somebody has tried. It is what lets you give up on a poisonous job.
+:::
+:::gitem run_at
+The earliest time the job may run. Delayed jobs and retry backoff both come from this one column.
+:::
+:::gitem claimed_at
+When a worker took the job. A reaper uses it to find claims that went stale.
+:::
+:::
+
+If you use `run_at`, add `AND run_at <= now()` to the inner query below. The examples that follow keep the shorter form so the locking stays easy to see.
+
+## The whole queue
+
+```sql filename="dequeue.sql" highlight="3,4"
+UPDATE jobs SET status = 'claimed'
+WHERE id = (
+    SELECT id FROM jobs WHERE status = 'pending'
+    ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
+)
+RETURNING *;
+```
+
+Read it from the inside out. The inner `SELECT` walks pending jobs oldest first, tries to lock each one, and returns the first it manages to lock. The outer `UPDATE` marks that row as claimed and hands the whole row back to the caller. It is one statement, so there is no gap between choosing a job and marking it.
+
+:::accordion 1 "Reading the statement" "four clauses, four jobs" blue open
+:::decision WHERE status = 'pending'
+Limits the candidates to work nobody has claimed. It is also what keeps a committed claim out of the next worker's reach.
+:::
+:::decision ORDER BY created_at
+Asks for the oldest job first. It gives a rough first-in, first-out order, not a strict one.
+:::
+:::decision FOR UPDATE SKIP LOCKED
+Takes a row lock on the chosen row, and passes over rows that another transaction has already locked.
+:::
+:::decision LIMIT 1 with RETURNING
+Claims exactly one job and returns it in the same round trip, so the worker needs no second query.
+:::
+:::
+
+Here is the statement running with two workers at once. Follow the locks.
+
+:::diagram-sequence wide
+:::step "Four jobs are pending and two workers are about to ask for one."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="wsl-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  pending</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  pending</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  pending</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">idle</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">idle</text>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">no locks held</text>
+</svg>
+:::
+:::step "Worker A runs the dequeue query. It reaches the oldest pending row first and locks it."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="wsl-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  locked by A</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  pending</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  pending</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">locking</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">idle</text>
+<path d="M170 62 L216 56" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s2)"/>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">row lock on job 1</text>
+</svg>
+:::
+:::step "Worker B runs the same query. Job 1 is locked, so B does not wait: it passes over the row."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="wsl-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  locked by A</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  pending</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  pending</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">holds job 1</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">skips job 1</text>
+<path d="M170 62 L216 56" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s3)"/>
+<path d="M470 104 L424 62" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#wsl-s3)"/>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">SKIP LOCKED: no waiting, no error</text>
+</svg>
+:::
+:::step "B moves to the next candidate, job 2, and locks it. Both workers now have different rows."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="wsl-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  locked by A</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  locked by B</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  pending</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">holds job 1</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">holds job 2</text>
+<path d="M170 62 L216 56" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s4)"/>
+<path d="M470 110 L424 102" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#wsl-s4)"/>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">two claims, zero coordination</text>
+</svg>
+:::
+:::step "Each UPDATE sets the status to claimed and commits. The row locks are released."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="wsl-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  claimed</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  claimed</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  pending</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">working</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">working</text>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">locks gone: the status column now protects the rows</text>
+</svg>
+:::
+:::step "A third worker arrives. Claimed rows no longer match the filter, so it gets job 3."
+<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<defs><marker id="wsl-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="320" y="24" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">jobs, oldest first</text>
+<rect x="220" y="36" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="58.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 1  claimed</text>
+<rect x="220" y="82" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="104.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 2  claimed</text>
+<rect x="220" y="128" width="200" height="36" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="320.0" y="150.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">job 3  locked by C</text>
+<rect x="220" y="174" width="200" height="36" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="320.0" y="196.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">job 4  pending</text>
+<rect x="20" y="44" width="150" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="95.0" y="67.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">Worker A</text>
+<text x="95.0" y="83.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">working</text>
+<rect x="470" y="90" width="150" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
+<text x="545.0" y="113.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
+<text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">working</text>
+<rect x="20" y="156" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
+<text x="95.0" y="179.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker C</text>
+<text x="95.0" y="195.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">takes job 3</text>
+<path d="M170 178 L216 148" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s6)"/>
+<text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">WHERE status = pending does the rest</text>
+</svg>
+:::
+:::
+
+## Why it doesn't block
+
+Without `SKIP LOCKED`, two workers running this query at once would serialize:
+the second blocks on the first's row lock. With it, the second worker *skips* any
+row already locked and grabs the next available one.
+
+:::callout ℹ "The mental model"
+`FOR UPDATE` says "lock these rows." `SKIP LOCKED` adds "...and ignore the ones
+someone else already locked." Together they give you contention-free, concurrent
+dequeue with zero coordination.
+:::
+
+:::aside 🦀 "Ferris' hot tip"
+Pair this with `LISTEN/NOTIFY` to wake workers on insert instead of polling. Push
+for latency, pull (this query) for correctness. That combo is the heart of every
+Postgres-native queue — Graphile Worker, River, and NotiQ.
+:::
+
+:::diagram "Waiting in line versus taking the next free job"
+<svg viewBox="0 0 640 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="With plain FOR UPDATE worker B waits for worker A. With SKIP LOCKED both work at the same time.">
+<defs><marker id="wsl-fig" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<text x="20" y="24" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">FOR UPDATE</text>
+<text x="20" y="58" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">worker A</text>
+<rect x="110" y="44" width="230" height="26" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
+<text x="225.0" y="61.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">holds job 1</text>
+<text x="20" y="94" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">worker B</text>
+<rect x="110" y="80" width="230" height="26" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="225.0" y="97.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">waits for A</text>
+<rect x="350" y="80" width="200" height="26" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
+<text x="450.0" y="97.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">then runs</text>
+<line x1="20" y1="130" x2="620" y2="130" stroke="var(--line)" stroke-width="1"/>
+<text x="20" y="156" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">FOR UPDATE SKIP LOCKED</text>
+<text x="20" y="190" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">worker A</text>
+<rect x="110" y="176" width="230" height="26" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
+<text x="225.0" y="193.0" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">holds job 1</text>
+<text x="20" y="226" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">worker B</text>
+<rect x="116" y="212" width="230" height="26" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
+<text x="231.0" y="229.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">holds job 2 at once</text>
+<path d="M110 256 L600 256" fill="none" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#wsl-fig)"/>
+<text x="620" y="274" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">time</text>
+</svg>
+:::
+
+It helps to set the three locking behaviours side by side. They differ only in what happens when the row you want is already taken.
+
+:::matrix
+| Clause | Row already locked | Good for |
+|---|---|---|
+| `FOR UPDATE` | Wait until the holder finishes | Updating one specific row, such as an account balance |
+| `FOR UPDATE NOWAIT` | Raise an error at once | A request that should fail fast rather than hang |
+| `FOR UPDATE SKIP LOCKED` | Leave it out of the result | Taking any available item from a pile |
+:::
+
+The last column is the whole point. A queue worker does not care which job it gets, only that it gets one. A bank transfer cares very much which account it touches, and skipping a locked account there would be a bug. The PostgreSQL manual is direct about this.
+
+:::quote "PostgreSQL documentation, SELECT: The Locking Clause"
+Skipping locked rows provides an inconsistent view of the data, so this is not suitable for general purpose work, but can be used to avoid lock contention with multiple consumers accessing a queue-like table.
+:::
+
+:::details "What if a row changed after my query started?"
+Under the default READ COMMITTED isolation level, a locking read that meets a row which another transaction has since updated and committed looks at the newest version and checks the `WHERE` clause again. A job that was claimed a moment ago is no longer `pending`, so it drops out. You do not get it a second time just because your query began before the other worker committed.
+:::
+
+:::section when things go wrong
+:::
+
+## What the lock does not protect
+
+A row lock lives exactly as long as the transaction that took it. Run the dequeue statement on its own, in autocommit mode, and the transaction ends as soon as the statement does. From then on, the only thing keeping other workers away is the word `claimed`.
+
+That is fine until a worker dies halfway through a job. Nothing will change the status back, and the job stays claimed for ever. You have two reasonable designs.
+
+:::tabs
+:::tab "Claim and commit"
+:::concept dist "Short lock, long lease"
+Commit the claim at once, record claimed_at, and do the work with no transaction open. A separate reaper returns stale claims to pending. Scales well, but a slow job can be handed out twice if the lease is too short.
+:::
+:::
+:::tab "Hold the transaction"
+:::concept perf "Lock for the whole job"
+Keep the transaction open while working and commit when done. A crash drops the connection, Postgres rolls back, and the job is pending again with no reaper. Costs one connection per running job and holds back vacuum while it runs.
+:::
+:::
+:::
+
+For jobs that finish in milliseconds, holding the transaction is pleasantly simple. For anything that calls a slow outside service, claim and commit. Long transactions stop vacuum from removing dead row versions anywhere they might still be visible, and a queue produces a lot of dead row versions.
+
+```sql filename="reaper.sql"
+UPDATE jobs
+SET status = 'pending', claimed_at = NULL
+WHERE status = 'claimed'
+  AND claimed_at < now() - interval '5 minutes';
+```
+
+To make this work, the dequeue statement also has to set `claimed_at = now()` and add one to `attempts`. Once `attempts` passes your limit, move the job to `failed` and leave it there for a person to look at. Without that step, a job that always crashes its worker comes back for ever.
+
+:::callout warn "At least once, never exactly once"
+A worker can finish the outside effect and die before marking the job done. The job will run again. Make handlers idempotent: give each effect a key, and have the receiver ignore a key it has already seen.
+:::
+
+The full life of a job is a small state machine. The diagram shows the path through pending, claimed, done and failed.
+
+:::mermaid
+stateDiagram-v2
+  [*] --> pending: enqueue
+  pending --> claimed: dequeue
+  claimed --> done: success
+  claimed --> pending: retry or stale lease
+  claimed --> failed: too many attempts
+  done --> [*]
+:::
+
+## Waking workers without hammering the table
+
+A worker that finds nothing has to decide when to look again. Poll too often and an idle system spends its time asking an empty table. Poll too rarely and new jobs sit around. `NOTIFY` closes the gap: the inserting transaction sends it, and listeners receive it only once that transaction commits, so a worker never wakes before the row is visible.
+
+:::timeline
+1 | Enqueue | Insert the job and call pg_notify in the same transaction.
+2 | Commit | Postgres delivers the notification to every listening session.
+3 | Wake | Each listener runs the dequeue query. SKIP LOCKED sorts out who gets what.
+4 | Drain | A worker keeps dequeuing until the query returns no row, then goes back to waiting.
+5 | Safety poll | A slow timer still runs, in case a notification arrived while nobody was connected.
+:::
+
+:::callout tip "Notifications are hints"
+They are not stored for listeners that are offline. Treat one as a reason to look at the table, and never as the job itself. LISTEN also needs a stable session, so it does not work through a transaction-mode pooler.
+:::
+
+## When to reach for a real broker
+
+- Throughput beyond what a single primary can sustain.
+- Cross-region replication of the queue itself.
+- Fan-out to many independent consumer groups.
+
+Until then, the database you already operate is one `SKIP LOCKED` away from being
+a perfectly good job queue.
+
+:::cards
+:::card teal "Postgres queue" "owns: work tied to your data"
+- transactional enqueue
+- one system to run
+Best when a job is a consequence of a database write and the volume fits comfortably on your primary.
+:::
+:::card purple "Log broker" "owns: streams many readers replay"
+- consumer groups
+- retention
+Best when several independent consumers each need the whole stream, or need to rewind it.
+:::
+:::
+
+There is one operational cost to budget for. Every claim and every completion is an `UPDATE`, and in Postgres an update writes a new row version and leaves the old one behind until vacuum removes it. On a busy queue, watch dead tuples on the table, keep transactions short, and delete or archive finished jobs on a schedule so the table does not grow without limit.
+
+:::details "Claiming several jobs at once"
+Batching saves round trips. Put the locking select in a common table expression and join the update to it, so the set of rows is chosen once. Writing it as `id IN (SELECT ... LIMIT 10 FOR UPDATE SKIP LOCKED)` can, under some query plans, run the subquery more than once and claim more rows than you asked for.
+
+```sql
+WITH picked AS (
+    SELECT id FROM jobs WHERE status = 'pending'
+    ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 10
+)
+UPDATE jobs SET status = 'claimed'
+FROM picked WHERE jobs.id = picked.id
+RETURNING jobs.*;
+```
+:::
+
+:::eyebrow take these with you
+:::
+
+:::icon-cards accent
+shield | Lock the row | FOR UPDATE makes sure one transaction owns a candidate at a time.
+network | Skip, do not wait | SKIP LOCKED lets every worker make progress at once.
+clock | Plan for death | Leases, a reaper and an attempt limit recover abandoned work.
+book | Expect repeats | Delivery is at least once, so handlers must be idempotent.
+:::
+
+A queue inside the database will not win a contest against a dedicated broker on raw volume. It does not need to. It gives you transactional enqueue, inspectable state and one less service to keep alive, in a statement short enough to read in one breath. The [pooling pitfalls](/writing/postgres-connection-pooling-pitfalls) article covers what happens when many workers share a few connections.

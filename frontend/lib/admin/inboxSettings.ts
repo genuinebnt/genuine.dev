@@ -1,7 +1,7 @@
 import { authed } from "./client";
 
-/** What may leave suggestions in the inbox and how many may wait (plan §21, P5). */
-export type InboxSettings = { cap: number; routines: boolean; outside: boolean };
+/** What may leave suggestions in the inbox and how many may wait (plan §21, P5; publishing, §34 W5). */
+export type InboxSettings = { cap: number; routines: boolean; outside: boolean; publishing: boolean };
 
 /** The highest cap the server accepts. */
 export const INBOX_CAP_CEILING = 200;

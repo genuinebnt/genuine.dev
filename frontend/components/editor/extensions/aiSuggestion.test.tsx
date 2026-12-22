@@ -85,6 +85,14 @@ describe("carried", () => {
     expect(restored?.stale).toBe(false);
   });
 
+  it.each([
+    ["selecting all and deleting", (state: EditorState) => state.tr.delete(0, state.doc.content.size)],
+    ["refilling the whole draft", (state: EditorState) => state.tr.replaceWith(0, state.doc.content.size, schema.nodes.paragraph.create(null, schema.text("Other.")))],
+  ])("drops the proposal after %s, which leaves no block to hold its card", (_, replace) => {
+    const { state, rewrite } = proposal();
+    expect(carried(rewrite, replace(state))).toBeNull();
+  });
+
   it("drops the proposal when the block's text is deleted", () => {
     const { state, rewrite } = proposal();
     expect(carried(rewrite, state.tr.delete(rewrite.from, rewrite.to))).toBeNull();
@@ -92,7 +100,7 @@ describe("carried", () => {
 });
 
 /**
- * The plugin's state machine with several blocks at once: `set`, `put`, `remove`, `layout`, `ghost` as transaction
+ * The plugin's state machine with several blocks at once: `put`, `remove`, `layout`, `ghost` as transaction
  * metas, and document edits carrying every proposal along. Driven without a view, the way ProseMirror applies it.
  */
 describe("the block diff state machine", () => {
@@ -111,7 +119,7 @@ describe("the block diff state machine", () => {
   const meta = (state: EditorState, value: object) => state.apply(state.tr.setMeta(aiSuggestionKey, value));
   const ids = (state: EditorState) => aiSuggestion(state).rewrites.map((rewrite) => rewrite.id);
   const staleOnes = (state: EditorState) => aiSuggestion(state).rewrites.filter((rewrite) => rewrite.stale).map((rewrite) => rewrite.id);
-  const shown = (rewrites: Rewrite[]) => (state: EditorState) => meta(state, { set: rewrites });
+  const shown = (rewrites: Rewrite[]) => (state: EditorState) => meta(state, { put: rewrites });
 
   it.each([
     {
@@ -128,8 +136,20 @@ describe("the block diff state machine", () => {
     },
     {
       name: "putting a proposal again replaces it instead of adding a second",
-      steps: (r: Rewrite[]) => [shown(r), (state: EditorState) => meta(state, { put: { ...r[1], tweaks: ["shorter"] } })],
+      steps: (r: Rewrite[]) => [shown(r), (state: EditorState) => meta(state, { put: [{ ...r[1], tweaks: ["shorter"] }] })],
       shown: (r: Rewrite[]) => [r[0].id, r[1].id, r[2].id],
+      stale: () => [],
+    },
+    {
+      name: "proposing for one block keeps what waits on the others",
+      steps: (r: Rewrite[]) => [shown([r[0], r[2]]), shown([r[1]])],
+      shown: (r: Rewrite[]) => [r[0].id, r[1].id, r[2].id],
+      stale: () => [],
+    },
+    {
+      name: "a newer proposal over the same words takes the older one's place",
+      steps: (r: Rewrite[]) => [shown(r), shown([{ ...r[1], id: "newer" }])],
+      shown: (r: Rewrite[]) => [r[0].id, "newer", r[2].id],
       stale: () => [],
     },
     {
@@ -152,7 +172,7 @@ describe("the block diff state machine", () => {
     },
     {
       name: "dismissing everything empties the list",
-      steps: (r: Rewrite[]) => [shown(r), (state: EditorState) => meta(state, { set: [] })],
+      steps: (r: Rewrite[]) => [shown(r), (state: EditorState) => meta(state, { remove: r.map((rewrite) => rewrite.id) })],
       shown: () => [],
       stale: () => [],
     },
@@ -184,14 +204,14 @@ describe("the block diff state machine", () => {
     expect(current.doc.textContent).toBe(LINES.map((line) => line.replace("block", "part")).join(""));
   });
 
-  it("keeps the diff layout across edits and ghost text clears the proposals", () => {
+  it("keeps the diff layout across edits, and ghost text leaves the proposals waiting", () => {
     const { state, rewrites } = threeBlocks();
     const side = meta(shown(rewrites)(state), { layout: "side" });
     const typed = side.apply(side.tr.insertText("x", rewrites[0].from));
     expect(aiSuggestion(typed).layout).toBe("side");
-    const ghosted = meta(typed, { ghost: { pos: 3, text: " and more" }, set: [] });
-    expect(ids(ghosted)).toEqual([]);
-    expect(aiSuggestion(ghosted).ghost?.text).toBe(" and more");
+    const ghosted = meta(typed, { ghost: { pos: 3, content: [{ type: "text", text: " and more" }] } });
+    expect(ids(ghosted)).toEqual(ids(typed));
+    expect(aiSuggestion(ghosted).ghost).not.toBeNull();
     expect(aiSuggestion(ghosted.apply(ghosted.tr.insertText("y", 3))).ghost).toBeNull();
   });
 });

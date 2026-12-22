@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { useConfirm } from "../ui/ConfirmDialog";
 import IconButton from "../ui/IconButton";
+import { useConfirm } from "../ui/ConfirmDialog";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
+import { describeChange, describePending } from "../../lib/editor/workingCopy";
+import { adminGet } from "../../lib/admin/client";
 import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
+import { ListenButton } from "./ListenButton";
 import type { EditorSession } from "./useEditorSession";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
@@ -90,10 +92,10 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip="Toggle left panel ⌘B" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip="Toggle left panel ⌘\\" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘B" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘\\" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
         <button type="button" className={isZen(layout) ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: hide both panels ⌘." aria-label="Zen">
@@ -117,25 +119,40 @@ export function useNow(intervalMs: number): number {
   return now;
 }
 
+/**
+ * "Publish changes" on a post with pending changes: says what readers are about to see, then saves the post. The live text
+ * is read first so the dialog can count what changes; if it cannot be read the save still goes ahead.
+ */
+function usePublishChanges(session: EditorSession) {
+  const { persist, initial, markdown } = session;
+  const confirm = useConfirm();
+  return async () => {
+    const live = await adminGet(initial.slug).catch(() => null);
+    const summary = live ? describeChange(live.body_markdown, markdown()) : null;
+    const go = await confirm({
+      title: `Publish changes to “${session.fields.title || "Untitled"}”`,
+      body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
+      confirmLabel: "Publish changes",
+      cancelLabel: "Keep editing",
+    });
+    if (go) await persist();
+  };
+}
+
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
-  const { fields, save, persist } = session;
-  const router = useRouter();
-  const confirm = useConfirm();
+  const { fields, save, persist, workingCopy, leave } = session;
+  const pending = fields.status !== "draft" ? workingCopy.pending : null;
+  const publishChanges = usePublishChanges(session);
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
   const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
-  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : hasUnsavedChanges(save) ? "unsaved" : "saved";
-
-  const close = async () => {
-    if (hasUnsavedChanges(save) && !(await confirm({ title: "Leave without saving?", body: "This draft has changes that aren't saved yet. Leaving drops them.", confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true }))) return;
-    router.push("/admin");
-  };
+  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : pending ? "pending changes" : hasUnsavedChanges(save) ? "unsaved" : "saved";
 
   return (
     <div className="ed-mh">
-      <IconButton label="Close the editor" onClick={() => void close()}>
+      <IconButton label="Close the editor" onClick={() => leave("/admin")}>
         ×
       </IconButton>
       <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
@@ -168,8 +185,8 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </Popover>
       )}
       {live ? (
-        <button className="k-btn go xs" type="button" onClick={() => void persist()} disabled={save.kind === "saving"}>
-          Update
+        <button className="k-btn go xs" type="button" onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
+          {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
         <button className="k-btn go xs" type="button" onClick={onPublish}>
@@ -192,8 +209,21 @@ export function DocBar({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost } = session;
+  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost, workingCopy } = session;
+  const confirm = useConfirm();
+  const publishChanges = usePublishChanges(session);
   const now = useNow(4000);
+  const pending = fields.status !== "draft" ? workingCopy.pending : null;
+  const discard = async () => {
+    const sure = await confirm({
+      title: "Discard your pending changes?",
+      body: "The live post stays as it is. Your pending text is set aside, not deleted: it stays on the server until you edit the post again.",
+      confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
+      danger: true,
+    });
+    if (sure) await workingCopy.discard().catch(() => undefined);
+  };
   const collection = COLLECTIONS[KIND_COLLECTION[fields.kind] ?? "everything"];
   const status = fields.status;
   const live = status === "published";
@@ -215,7 +245,7 @@ export function DocBar({
       </span>
       <div className="sbr">
         <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} data-tip={save.kind === "failed" ? save.message : undefined}>
-          {save.kind === "failed" ? `Not saved · ${save.message}` : describeSaveState(save, now)}
+          {save.kind === "failed" ? `Not saved · ${save.message}` : pending ? describePending(pending, now) : describeSaveState(save, now)}
         </span>
         <span className="k-vr" />
         {aiModel && !startOpen && status === "draft" && (
@@ -233,11 +263,16 @@ export function DocBar({
         </button>
         {live ? (
           <>
+            {pending && (
+              <button className="k-btn xs" type="button" onClick={() => void discard()}>
+                Discard changes
+              </button>
+            )}
             <button className="k-btn xs" type="button" onClick={() => void unpublish()}>
               Unpublish
             </button>
-            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void persist()} disabled={save.kind === "saving"}>
-              Update
+            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
+              {pending ? "Publish changes" : "Update"}
             </button>
           </>
         ) : (
@@ -368,6 +403,7 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
         <b>{stats.words.toLocaleString()} words</b>
       )}
       <span>{stats.readingMinutes} min read</span>
+      {session.editor && session.layout.view === "visual" && <ListenButton editor={session.editor} />}
       {problems > 0 && (
         <button type="button" className="warn" onClick={() => dispatchLayout({ type: "openRight", tab: "checks" })}>
           ▲ {problems} check{problems === 1 ? "" : "s"}

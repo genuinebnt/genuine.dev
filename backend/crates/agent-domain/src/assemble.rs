@@ -868,26 +868,38 @@ impl Domain {
             .iter()
             .find(|decl| decl.spec.name == agent)
             .ok_or_else(|| format!("the domain has no agent `{agent}`"))?;
+        self.compile_spec(&decl.spec, &decl.audience, packs)
+    }
+
+    /// Compiles a spec this domain does not declare (one the owner wrote and turned on) as an agent for `audience`, under the
+    /// same limits and the same tool exclusions as a declared one. A spec cannot raise its own ceiling: the audience's caps
+    /// refuse it here exactly as they refuse a contract's.
+    pub fn compile_spec(
+        &self,
+        agent: &agent_spec::AgentSpec,
+        audience: &str,
+        packs: &PackSet,
+    ) -> Result<CompiledAgent, String> {
         let caps = self
             .limits
-            .get(&decl.audience)
-            .ok_or_else(|| format!("audience `{}` is not one the host serves", decl.audience))?;
+            .get(audience)
+            .ok_or_else(|| format!("audience `{audience}` is not one the host serves"))?;
         let host = HostCaps {
             max_tier: caps.max_tier,
             max_effect: caps.max_effect,
             limits: caps.limits,
         };
         let mut spec =
-            agent_pack::compile(&decl.spec, packs, &host).map_err(|error| error.to_string())?;
+            agent_pack::compile(agent, packs, &host).map_err(|error| error.to_string())?;
         let mut excluded = BTreeSet::new();
-        let policy = self.policy.audiences.get(&decl.audience);
+        let policy = self.policy.audiences.get(audience);
         for tool in spec.role_policy.allowed_tools.clone() {
             // Default deny: a tool from outside the contract is kept only if the host grants it to this audience.
             let open = self
                 .tool_audiences
                 .get(&tool)
                 .or_else(|| self.foreign_audiences.get(tool.as_str()))
-                .is_some_and(|open| open.contains(&decl.audience));
+                .is_some_and(|open| open.contains(audience));
             if !open || !access::permitted(policy, Kind::Tool, tool.as_str()) {
                 spec.role_policy.allowed_tools.remove(&tool);
                 excluded.insert(tool);
@@ -895,7 +907,7 @@ impl Domain {
         }
         Ok(CompiledAgent {
             spec,
-            audience: decl.audience.clone(),
+            audience: audience.to_owned(),
             excluded_by_audience: excluded,
         })
     }

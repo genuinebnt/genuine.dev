@@ -1,0 +1,2 @@
+## Board: a simpler editor window, AI by stage, cuttings and purpose lines
+- `docs/redesign/EditorRoom.dc.html` draws the four editor changes that need the owner's approval before anything is built: three rows above the page instead of five and a Zen that shows only the page; the AI tab's whole-post tools in four stages (Draft, Revise, Check, Publish) with results that stay open together and duplicates merged; paragraphs you cut kept in History; and a purpose line under each heading in the Outline. No product code.

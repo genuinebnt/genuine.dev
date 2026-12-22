@@ -4,7 +4,8 @@
 //! shows and nothing is saved until they allow it.
 //!
 //! The tools are the editor's list, not a second one: `domains/editor/tools.json` is `frontend/lib/editor/tools.ts` written
-//! out as data (a frontend test fails when the two differ), so a tool added to the editor is one the assistant can run.
+//! out as data (a frontend test fails when the two differ), so a tool added to the editor is one the assistant can run, unless
+//! it runs code, which only the editor's own button can do.
 //! The tool runs the same compose route the editor's card uses, with the same budget gate and renderer check.
 
 use std::sync::Arc;
@@ -80,9 +81,16 @@ pub struct EditorTool {
     pub output: Output,
     /// `"document"` for a tool that works on the whole post, otherwise the kinds of place it applies in.
     places: Value,
+    #[serde(default)]
+    handler: Option<String>,
 }
 
 impl EditorTool {
+    /// Running code needs the editor's sandbox button: a model asked to do it would only make the results up.
+    fn runs_code(&self) -> bool {
+        matches!(self.handler.as_deref(), Some("run-block" | "test-blocks"))
+    }
+
     fn is_whole_document(&self) -> bool {
         self.places.as_str() == Some("document")
     }
@@ -98,9 +106,10 @@ impl EditorTool {
     }
 }
 
-/// Every tool in the editor's list.
+/// Every tool in the editor's list that the assistant can do itself.
 pub fn registry() -> Result<Vec<EditorTool>, serde_json::Error> {
-    serde_json::from_str(REGISTRY)
+    let tools: Vec<EditorTool> = serde_json::from_str(REGISTRY)?;
+    Ok(tools.into_iter().filter(|tool| !tool.runs_code()).collect())
 }
 
 #[derive(Deserialize)]
@@ -549,6 +558,20 @@ mod tests {
             .into_iter()
             .find(|tool| tool.id == id)
             .expect("tool")
+    }
+
+    #[test]
+    fn the_assistant_is_not_offered_the_tools_that_run_code() {
+        let ids: Vec<String> = registry()
+            .expect("registry")
+            .into_iter()
+            .map(|tool| tool.id)
+            .collect();
+        assert!(
+            !ids.iter()
+                .any(|id| id == "run-block" || id == "test-blocks")
+        );
+        assert!(ids.iter().any(|id| id == "add-test"));
     }
 
     #[test]

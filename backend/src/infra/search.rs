@@ -11,6 +11,7 @@ use crate::domain::{AiFeature, Kind};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 use crate::infra::ai_usage;
+use crate::infra::embeddings_repo::Scope;
 
 /// Delimiters `ts_headline` wraps matched terms in.
 ///
@@ -206,7 +207,15 @@ pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
     }
     let settings = embeddings::load_settings(pool).await;
     embeddings::resolve_api_key(&settings)?;
-    let chunks = match embeddings::search_similar(pool, &settings, typed, MEANING_CHUNKS).await {
+    let chunks = match embeddings::search_similar(
+        pool,
+        &settings,
+        typed,
+        MEANING_CHUNKS,
+        Scope::PublishedOnly,
+    )
+    .await
+    {
         Ok(chunks) => chunks,
         Err(err) => {
             tracing::warn!(error = %err, "meaning search failed");
@@ -215,9 +224,7 @@ pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
     };
     let mut hits: Vec<MeaningHit> = Vec::new();
     for chunk in chunks {
-        if chunk.document_status != "published"
-            || hits.iter().any(|h| h.slug == chunk.document_slug)
-        {
+        if hits.iter().any(|h| h.slug == chunk.document_slug) {
             continue;
         }
         hits.push(MeaningHit {

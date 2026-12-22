@@ -173,6 +173,15 @@ fn opening_line(name: &str, args: &str) -> String {
     }
 }
 
+/// Puts `block` on its own, just after the block that holds `quote`.
+pub fn insert_after(body: &str, quote: &str, block: &str) -> Result<Edit, BlockError> {
+    let (_, _, anchor) = block_with(body, quote)?;
+    Ok(Edit {
+        quote: anchor.to_owned(),
+        replacement: format!("{anchor}\n\n{block}"),
+    })
+}
+
 /// Wraps the block that holds `quote` in `:::directive args … :::`.
 pub fn wrap_in_directive(
     body: &str,

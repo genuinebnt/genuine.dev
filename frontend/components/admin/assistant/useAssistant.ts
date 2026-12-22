@@ -6,12 +6,13 @@ import { AgentRefused, cancelRun, decideCall, flagAnswer, sayToRun, sendToolResu
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
+import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
 import { getThread, patchThread, viewFromStored } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number; /** Names of what was attached to it. */ attached?: string[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number };
+export type Turn = { id: number; role: "me"; text: string; at: number; /** Names of what was attached to it. */ attached?: string[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean };
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -27,6 +28,9 @@ export function useAssistant() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [mode, setModeState] = useState<ChatMode>("edit");
   const modeNow = useRef<ChatMode>("edit");
+  /** The next message asks for a plan first; it is for one message, so it clears when that is sent. */
+  const [planFirst, setPlanFirst] = useState(false);
+  const planNow = useRef(false);
   const threadId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
@@ -43,6 +47,11 @@ export function useAssistant() {
     modeNow.current = next;
     setModeState(next);
     window.localStorage.setItem(MODE_KEY, next);
+  }, []);
+
+  const togglePlanFirst = useCallback(() => {
+    planNow.current = !planNow.current;
+    setPlanFirst(planNow.current);
   }, []);
 
   const apply = useCallback((turn: number, action: Action) => {
@@ -62,10 +71,16 @@ export function useAssistant() {
       const me = nextId.current++;
       const bot = nextId.current++;
       active.current = { turn: bot };
+      const planned = planNow.current;
+      planNow.current = false;
+      setPlanFirst(false);
+      void loadEstimate()
+        .then((estimate) => apply(bot, { t: "estimated", estimate }))
+        .catch(() => undefined);
       setTurns((all) => [
         ...all,
         { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), attached: attached?.length ? attached : undefined },
-        { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now() },
+        { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
       ]);
       const controller = new AbortController();
       abort.current = controller;
@@ -76,6 +91,7 @@ export function useAssistant() {
             thread: threadId.current,
             context,
             mode: modeNow.current,
+            planFirst: planned,
             onThread: (id) => {
               threadId.current = id;
               setThread((current) => current ?? { id, title: text.split("\n")[0].slice(0, 80), pinned: false });
@@ -235,5 +251,5 @@ export function useAssistant() {
   }, [thread?.pinned]);
 
   const busy = turns.some((turn) => turn.role === "bot" && turn.view.status === "streaming");
-  return { turns, busy, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, markWrong, togglePin, rename };
+  return { turns, busy, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

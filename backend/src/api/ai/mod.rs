@@ -16,6 +16,7 @@ mod edit_fields;
 mod extra_models;
 mod images;
 mod outcomes;
+mod post_brief;
 mod reply;
 mod review;
 mod settings;
@@ -56,6 +57,7 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::domain::AiSettings;
 use crate::infra::ai;
+use crate::infra::embeddings_repo::Scope;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 
 /// Every AI call site is admin-only already, but "authenticated" isn't "free
@@ -202,7 +204,14 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     }
 
     let settings = ai::embeddings::load_settings(pool).await;
-    let chunks = match ai::embeddings::search_similar(pool, &settings, query, RETRIEVAL_TOP_K).await
+    let chunks = match ai::embeddings::search_similar(
+        pool,
+        &settings,
+        query,
+        RETRIEVAL_TOP_K,
+        Scope::EveryDocument,
+    )
+    .await
     {
         Ok(chunks) => chunks,
         Err(err) => {

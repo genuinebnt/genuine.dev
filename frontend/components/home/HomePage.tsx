@@ -78,7 +78,10 @@ export function HomePage({
   const counts = topicCounts(posts);
   const tagCount = new Set(posts.flatMap((p) => postTags(p.metadata))).size;
   const sorted = newestFirst(posts);
-  const continuePosts = posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }));
+  const continuePosts = posts.map((p) => {
+    const look = lookOf(p, looks);
+    return { slug: p.slug, title: p.title, readingMin: p.reading_min, color: look.color, metadata: p.metadata };
+  });
 
   const sections = {
     hero: (

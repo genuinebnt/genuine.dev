@@ -7,6 +7,7 @@
  * as broken), not a second parser's guess.
  */
 
+import { noteToSelf } from "./pickUp";
 import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
 import type { AccessIssue, Rendered } from "./renderWasm";
@@ -19,7 +20,7 @@ import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeRe
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 import { proseCodeFindings } from "./proseCode";
-import { termNotes, type TermNote, type TermSource } from "./assumedTerms";
+import { definedTerms, termNotes, type GlossaryCandidate, type TermNote, type TermSource } from "./assumedTerms";
 import { earlyTerms, repeatsOf, spellingsOf, type PartText } from "./seriesContinuity";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
@@ -27,7 +28,7 @@ import type { DocDrift } from "./voiceDrift";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
-export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
+export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover" | "coverAlt";
 
 /** Where a check belongs in the review report; the report groups and labels by this. */
 export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "claims" | "directives" | "code";
@@ -51,10 +52,17 @@ export type CheckAction =
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
   | { kind: "repairDirective"; line: number; problem: string }
+  /** An audit finding about motion with no reduced-motion path: a CSS rule stops it, when the motion is CSS. */
+  | { kind: "reduceMotion"; line: number }
   /** An audit finding about colour literals in a drawing: the cleaner puts them on theme tokens. */
   | { kind: "themeColours"; line: number }
   /** An audit finding about a figure with no text alternative: the assistant writes a caption from the figure's own words. */
   | { kind: "captionFigure"; line: number }
+  /**
+   * Opens "Define this term": a definition to read and add to the glossary. With `definition`, the draft's own sentence;
+   * without, the assistant writes one. `after` is where an aside would go.
+   */
+  | { kind: "defineTerm"; term: string; after: number; definition?: string }
   /** Opens the Checks tab's Writing style block, where each rule's findings are listed. */
   | { kind: "reviewStyle" }
   /** A paragraph that drifts from the author's voice: the assistant rewrites it toward their usual sentence length and grade. */
@@ -84,6 +92,8 @@ export type CheckInput = {
   hasCoverAnimation: boolean;
   /** The cover picture's address, if one is set. */
   coverImage: string | null;
+  /** The cover picture's alt text. */
+  coverAlt?: string;
   tagCount: number;
   kind: string;
   slugTaken: boolean;
@@ -188,7 +198,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term|series)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term|series|todo)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -201,7 +211,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "mismatch") return { area: "code", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
-  if (["repeat", "readability", "drift", "style", "term", "series"].includes(kind)) return { area: "prose", pos };
+  if (["repeat", "readability", "todo", "drift", "style", "term", "series"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
   if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
   return { area: "seo", pos };
@@ -230,6 +240,18 @@ function addStyleChecks(style: CheckInput["style"], add: (check: Omit<Check, "ar
       action: { label: "✦ rewrite it", ai: true, run: { kind: "rewriteToVoice", from: drift.from, to: drift.to, usualLength: drift.usualLength, usualGrade: drift.usualGrade } },
     });
   }
+}
+
+/** Every paragraph of a top-level block with where it starts: the block itself, or the paragraphs inside a list, quote, callout or table. */
+function proseIn(block: Node, pos: number): { text: string; pos: number }[] {
+  if (block.type.name === "paragraph") return [{ text: block.textContent, pos }];
+  const found: { text: string; pos: number }[] = [];
+  block.descendants((node, offset) => {
+    if (node.type.name !== "paragraph") return true;
+    found.push({ text: node.textContent, pos: pos + 1 + offset });
+    return false;
+  });
+  return found;
 }
 
 export function runChecks(input: CheckInput): Check[] {
@@ -262,6 +284,9 @@ export function runChecks(input: CheckInput): Check[] {
   if (input.kind === "post" && !input.coverImage) {
     add({ id: "cover", severity: "note", title: "No cover picture", detail: "Lists and share cards fall back to the topic's art", action: { label: "add", ai: false, run: { kind: "editField", field: "cover" } } });
   }
+  if (input.coverImage && !input.coverAlt?.trim()) {
+    add({ id: "cover-alt", severity: input.altRequired ? "error" : "warning", title: "Cover has no alt text", detail: "Readers who can't see it are told nothing", action: { label: "add", ai: false, run: { kind: "editField", field: "coverAlt" } } });
+  }
   if (input.kind === "post" && input.tagCount === 0) {
     add({ id: "tags", severity: "note", title: "No tags", detail: "Tags are how readers find related posts", action: { label: "add", ai: false, run: { kind: "editField", field: "tags" } } });
   }
@@ -278,6 +303,7 @@ export function runChecks(input: CheckInput): Check[] {
   let previousLevel = 0;
   let headings = 0;
   let claims = 0;
+  const todos: { block: number; pos: number; note: string }[] = [];
   input.doc.forEach((node, pos) => {
     block += 1;
     const image = soleImage(node);
@@ -285,23 +311,24 @@ export function runChecks(input: CheckInput): Check[] {
       const name = String(image.attrs.src ?? "").split("/").pop() ?? "image";
       add({ id: `alt-${pos}`, severity: input.altRequired ? "error" : "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
-    if (node.type.name === "paragraph") {
-      const text = node.textContent;
+    for (const { text, pos: at } of proseIn(node, pos)) {
+      const note = noteToSelf(text);
+      if (note !== null) todos.push({ block, pos: at, note });
       const repeated = repeatedWord(text);
       if (repeated) {
-        add({ id: `repeat-${pos}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
+        add({ id: `repeat-${at}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
       }
       for (const claim of claimsInBlock(text, input.rendered?.claims ?? [])) {
         if (claims >= MAX_CLAIM_NOTES) break;
         const verdict = input.claimVerdicts?.[claim.id];
         if (isUnsourced(claim)) {
           claims += 1;
-          add({ id: `claim-${pos}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
+          add({ id: `claim-${at}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
         } else if (verdict && needsNote(verdict)) {
           claims += 1;
           const differs = verdict.verdict === "contradicted";
           add({
-            id: `claim-${pos}-${claim.id}`,
+            id: `claim-${at}-${claim.id}`,
             severity: differs ? "warning" : "note",
             title: differs ? "The cited page says something different" : "The cited page does not say this",
             detail: `Block ${block}: “${claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text}” · ${verdictLine(verdict)}`,
@@ -312,15 +339,15 @@ export function runChecks(input: CheckInput): Check[] {
           if (found.claim !== claim.id || claims >= MAX_CLAIM_NOTES) continue;
           claims += 1;
           const note = comparisonNote(found);
-          add({ id: `claim-${pos}-${claim.id}-vs-${found.post_slug}`, severity: note.severity, title: note.title, detail: `Block ${block}: ${note.detail}`, action: null });
+          add({ id: `claim-${at}-${claim.id}-vs-${found.post_slug}`, severity: note.severity, title: note.title, detail: `Block ${block}: ${note.detail}`, action: null });
         }
       }
       const syntax = brokenSyntaxIn(text);
-      if (syntax) add({ id: `syntax-${pos}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });
+      if (syntax) add({ id: `syntax-${at}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });
       if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
-        add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
+        add({ id: `wall-${at}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
       } else if (longestSentence(text) > LONG_SENTENCE_WORDS) {
-        add({ id: `sentence-${pos}`, severity: "note", title: "Very long sentence", detail: `Block ${block} has a ${longestSentence(text)}-word sentence`, action: null });
+        add({ id: `sentence-${at}`, severity: "note", title: "Very long sentence", detail: `Block ${block} has a ${longestSentence(text)}-word sentence`, action: null });
       }
     }
     node.descendants((child) => {
@@ -351,6 +378,10 @@ export function runChecks(input: CheckInput): Check[] {
       previousLevel = level;
     }
   });
+  if (todos.length > 0) {
+    const [first] = todos;
+    add({ id: `todo-${first.pos}`, severity: "warning", title: todos.length === 1 ? "A note to self is still in the text" : `${todos.length} notes to self are still in the text`, detail: `Block ${first.block} · ${first.note}`, action: null });
+  }
 
   if (headings === 0 && wordsIn(input.doc.textContent) > HEADINGLESS_WORDS) {
     add({ id: "no-headings", severity: "note", title: "No headings", detail: "A long post reads better with subheadings, and the outline needs them", action: null });
@@ -381,7 +412,11 @@ export function runChecks(input: CheckInput): Check[] {
     seen.add(link.target);
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
   }
+  // A term note already offers to link its page, so the same phrase is not listed twice.
+  const notedTerms = termNotes(input.doc, input.terms ?? []);
+  const notedPages = new Set(notedTerms.flatMap((note) => (note.page ? [note.page.slug] : [])));
   for (const mention of unlinkedMentions(input.doc, input.linkable ?? [], input.ownSlug ?? "")) {
+    if (notedPages.has(mention.slug)) continue;
     add({
       id: `mention-${mention.blockPos}-${mention.slug}`,
       severity: "note",
@@ -429,7 +464,10 @@ export function runChecks(input: CheckInput): Check[] {
     });
   }
 
-  for (const note of termNotes(input.doc, input.terms ?? [])) addTermCheck(add, note);
+  for (const note of notedTerms) addTermCheck(add, note);
+  if (input.terms) {
+    for (const candidate of definedTerms(input.doc, input.terms.filter((source) => source.definition))) addGlossaryCheck(add, candidate);
+  }
 
   if (input.series && input.series.parts.length > 0) addSeriesChecks(add, input.doc, input.series, (input.terms ?? []).map((source) => source.term));
 
@@ -441,6 +479,7 @@ export function runChecks(input: CheckInput): Check[] {
 function accessAction(issue: AccessIssue): Check["action"] {
   if (issue.rule === "colour") return { label: "use tokens", ai: false, run: { kind: "themeColours", line: issue.line } };
   if (issue.rule === "figure-text") return { label: "✦ caption", ai: true, run: { kind: "captionFigure", line: issue.line } };
+  if (issue.rule === "motion") return { label: "add still version", ai: false, run: { kind: "reduceMotion", line: issue.line } };
   return { label: "go to", ai: false, run: { kind: "showLine", line: issue.line } };
 }
 
@@ -524,15 +563,31 @@ const MAX_CLAIM_NOTES = 4;
 
 type Button = NonNullable<Check["action"]>;
 
-/** The ways to settle an assumed-knowledge note: link the author's own post, put the definition in an aside, or say what the post assumes. */
+/** A term the draft explains that the glossary lacks: its sentence, to read and keep as the entry. */
+function addGlossaryCheck(add: (check: Omit<Check, "area" | "pos">) => void, found: GlossaryCandidate): void {
+  add({
+    id: `term-${found.blockPos}-glossary-${found.term}`,
+    severity: "note",
+    title: `“${found.term}” could go in the glossary`,
+    detail: `Block ${found.block} explains it: “${found.definition}”`,
+    action: { label: "add to glossary", ai: false, run: { kind: "defineTerm", term: found.term, after: found.blockEnd, definition: found.definition } },
+  });
+}
+
+/**
+ * The ways to settle an assumed-knowledge note: link the author's own post, add the term to the glossary, put its definition
+ * in an aside, or say what the post assumes.
+ */
 function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: TermNote): void {
   const link: Button | null = note.page ? { label: "link my post", ai: false, run: { kind: "linkMention", from: note.from, to: note.to, text: note.text, slug: note.page.slug } } : null;
+  // A term known only from a post's title has no glossary entry yet.
+  const entry: Button | null = note.definition ? null : { label: "✦ glossary entry", ai: true, run: { kind: "defineTerm", term: note.term, after: note.blockEnd } };
   const aside: Button | null = note.definition ? { label: "define in an aside", ai: false, run: { kind: "insertMarkdown", at: note.blockEnd, markdown: `:::aside\n**${note.term}.** ${note.definition}\n:::` } } : null;
   const prerequisite: Button | null = note.page
     ? { label: "add a prerequisites line", ai: false, run: { kind: "insertMarkdown", at: 0, markdown: `*Before you start: this post assumes you know ${note.term} (see [[${note.page.slug}]]).*` } }
     : null;
   const there: Button | null = note.definedPos !== null ? { label: "go to the definition", ai: false, run: { kind: "goToBlock", pos: note.definedPos } } : null;
-  const [first, ...rest] = [link, aside, prerequisite, there].filter((button): button is Button => button !== null);
+  const [first, ...rest] = [link, entry, aside, prerequisite, there].filter((button): button is Button => button !== null);
   add({
     id: `term-${note.blockPos}-${note.term}`,
     severity: "note",

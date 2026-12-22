@@ -1,0 +1,6 @@
+## Series recap lines and names, glossary terms from the draft, link suggestions in the inbox
+- AI tab "Series continuity" (N8), for a post in a series: a recap line from the part before and a next line for the part after, shown as diffs with Accept, Tweak and Skip, and a thing this draft calls by another name than an earlier part, with Unify. A figure the source part does not have drops the line, and a pair of names is shown only when each text really uses its own. Only the open draft changes. Tested with a scripted model; no live run.
+- Checks (N10): an assumed-knowledge note for a term known only from a post's title offers "✦ glossary entry"; the other actions of a note are now buttons under it, on the desktop and phone lists, not only in the passes strip.
+- Checks (W5): a bold term the draft explains and the glossary lacks offers "add to glossary" with the draft's own sentence to read first. No model.
+- Checks (W5): an unlinked mention is also found by the two to four words a title leads with (`Hazard pointers, drawn`).
+- Publishing leaves link suggestions in the Inbox ("links", "Stage in editor"), with a switch in Settings > AI (ADR 2026-12-22-publishing-leaves-link-suggestions).

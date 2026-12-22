@@ -1,0 +1,29 @@
+{
+  "format": "agent-domain/1.2",
+  "domain": "interview",
+  "version": 1,
+  "description": "Interview the owner and write from their answers, each sentence checked against them",
+  "tools": [
+    {
+      "name": "interview.write_section",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    }
+  ],
+  "include": {
+    "skills": [
+      {
+        "path": "interview.md",
+        "audiences": [
+          "admin"
+        ]
+      }
+    ]
+  }
+}

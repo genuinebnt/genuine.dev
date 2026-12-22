@@ -2,7 +2,7 @@
   "format": "agent-domain/1.2",
   "domain": "docs",
   "version": 1,
-  "description": "Change a passage of a draft, add a change note to a published post, or set a post's social card, when the owner allows it",
+  "description": "Change a passage of a draft, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
   "tools": [
     {
       "name": "docs.replace_text",
@@ -65,6 +65,42 @@
     },
     {
       "name": "docs.split_section",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.insert_block",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.insert_diagram",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.animate_diagram",
       "tier": "T1",
       "effect": "propose",
       "requires_owner": true,

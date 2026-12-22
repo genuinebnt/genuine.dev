@@ -204,7 +204,6 @@ export function useStartPost(deps: {
         () => adminStartOutlines({ ...context(), facts: liveFacts(flowRef.current).map((fact) => ({ id: fact.id, text: fact.text })) }),
         (out) => {
           dispatchFlow({ type: "shapesLoaded", shapes: out.shapes.map((shape) => ({ name: shape.name, leavesOut: shape.leaves_out, sections: shape.sections.map((section) => ({ title: section.title, factIds: section.fact_ids })) })) });
-          dispatchFlow({ type: "next" });
         },
       ),
     [call, context],

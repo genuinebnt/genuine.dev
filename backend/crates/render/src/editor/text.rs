@@ -6,7 +6,7 @@
 //! block (the paragraphs of a list, the cells of a table). Reading the same way here is what lets the backend find the
 //! passage an anchor was made from in the editor.
 
-use super::{EditorNode, parse_markdown};
+use super::{EditorNode, Mark, parse_markdown};
 
 /// Each top-level block of `markdown` as the editor would give its text, in order.
 pub fn block_texts(markdown: &str) -> Vec<String> {
@@ -24,6 +24,63 @@ pub fn block_texts(markdown: &str) -> Vec<String> {
             text
         })
         .collect()
+}
+
+/// The text of a draft as a linker needs it.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Prose {
+    /// The text of each paragraph, heading, table cell and code block, in order.
+    pub textblocks: Vec<String>,
+    /// Runs of paragraph text outside tables with no link or code mark: where a link can be added.
+    pub plain: Vec<String>,
+    /// Every wikilink target and link address.
+    pub links: Vec<String>,
+}
+
+pub fn prose(markdown: &str) -> Prose {
+    let mut found = Prose::default();
+    walk(&parse_markdown(markdown), true, &mut found);
+    found
+}
+
+fn walk(node: &EditorNode, linkable: bool, found: &mut Prose) {
+    let holds_text = children(node)
+        .iter()
+        .any(|child| matches!(role(child), Role::Words | Role::InlineLeaf));
+    let linkable = linkable
+        && !matches!(
+            node,
+            EditorNode::Heading { .. } | EditorNode::CodeBlock { .. } | EditorNode::Table { .. }
+        );
+    if !holds_text {
+        for child in children(node) {
+            walk(child, linkable, found);
+        }
+        return;
+    }
+    let mut text = String::new();
+    for child in children(node) {
+        match child {
+            EditorNode::Text { text: words, marks } => {
+                text.push_str(words);
+                let mut marked = false;
+                for mark in marks {
+                    match mark {
+                        Mark::Wikilink { attrs } => found.links.push(attrs.target.clone()),
+                        Mark::Link { attrs } => found.links.push(attrs.href.clone()),
+                        Mark::Code => {}
+                        _ => continue,
+                    }
+                    marked = true;
+                }
+                if linkable && !marked {
+                    found.plain.push(words.clone());
+                }
+            }
+            _ => text.push('\n'),
+        }
+    }
+    found.textblocks.push(text);
 }
 
 fn children(node: &EditorNode) -> &[EditorNode] {
@@ -104,6 +161,17 @@ fn collect(node: &EditorNode, text: &mut String, first_text_block: &mut bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prose_leaves_headings_code_tables_and_links_out_of_the_plain_runs() {
+        let found = prose(
+            "# Title\n\nPlain `code` and [[hp|pointers]] here.\n\n| a |\n|---|\n| cell |\n\n```\nfence\n```\n",
+        );
+        assert_eq!(found.plain, ["Plain ", " and ", " here."]);
+        assert_eq!(found.links, ["hp"]);
+        assert!(found.textblocks.contains(&"Title".to_owned()));
+        assert!(found.textblocks.contains(&"cell".to_owned()));
+    }
 
     #[test]
     fn each_top_level_block_is_one_entry_with_hard_breaks_as_line_breaks() {

@@ -180,6 +180,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
 .ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
+.k-chip.cx.off { color: var(--dim); .lk { text-decoration: line-through; } }
 :is(.ag-dk-main, .ag-tr) .msg { padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px; overflow-wrap: anywhere; }
 :is(.ag-dk-main, .ag-tr) .msg.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-end-end-radius: 4px; white-space: pre-wrap; }
 :is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
@@ -382,6 +383,14 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-mem .meta button:hover{color:var(--fg)}
 .ag-mem .meta button.go{color:var(--vio)}
 .ag-mem .meta .tp{padding:1px 7px;border:1px solid var(--line2);border-radius:999px;font:600 10.5px var(--mono);color:var(--c)}
+.ag-part{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-part b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-part ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;overscroll-behavior:contain;overflow:auto;max-block-size:132px}
+.ag-part small{color:var(--dim)}
+.ag-plan{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-plan .m{flex:1;min-inline-size:0}
+.ag-run .rh .usually{color:var(--dim)}
+.cz .tb .k-btn.on{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
 .ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere}
 .ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
 .ag-find .r{font-weight:600;color:var(--fg)}
@@ -611,6 +620,9 @@ main.page:has(.ag-page) { padding-block: 0; }
 .cz .tb .k-btn { color: var(--dim); border-color: transparent; padding-inline: 8px; }
 .cz .tb .k-btn:hover { color: var(--fg); border-color: var(--line2); }
 .cz.phone .tb .lb { display: none; }
+// A narrow composer (the editor's panel, the docked column) keeps Send on the toolbar's row; the keys are in the button tips.
+.cz { container: composer / inline-size; }
+@container composer (max-width: 460px) { .cz .tb :is(.k-hint, .lb) { display: none; } }
 .cz .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; gap: 2px; }
 .cz .seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: none; font: 600 11px var(--mono); color: var(--dim); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .cz .seg button:hover { color: var(--fg); }
