@@ -7,8 +7,11 @@ import ItemAssist from "../assistant/ItemAssist";
 import { IMAGES_HREF, TRASH_HREF, phoneRowFacts, weekSummary, type LibraryRow, type StatusFilter } from "../../../lib/library";
 import { DateTimeField } from "../../ui/DateTimeField";
 import ScrollStrip from "../../ui/ScrollStrip";
+import SwipeRow, { type SwipeAction } from "../../ui/SwipeRow";
 import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
+import type { RowHandlers } from "./RowActions";
+import RowSheet, { type RowSheetView } from "./RowSheet";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the search field, the "This week" card, then the
@@ -103,14 +106,22 @@ export function WeekCard({ rows, now }: { rows: LibraryRow[]; now: Date }) {
   );
 }
 
-export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date }) {
+/** What a swipe does to a row. A live document has nothing here: a slip of the finger never takes a page off the site. */
+function swipes(row: LibraryRow, schedule: () => void, handlers: RowHandlers): { start?: SwipeAction; end?: SwipeAction } {
+  if (row.status === "draft") return { start: { label: "Schedule", tone: "vio", run: schedule }, end: { label: "Move to Trash", tone: "bad", run: handlers.onDelete } };
+  if (row.status === "scheduled") return { start: { label: "Reschedule", tone: "vio", run: schedule }, end: { label: "Unschedule", tone: "warn", run: () => handlers.onLifecycle("draft") } };
+  return {};
+}
+
+export function PhoneRows({ rows, bookTitles, now, handlersOf }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date; handlersOf: (slug: string) => RowHandlers }) {
+  const [open, setOpen] = useState<{ row: LibraryRow; view: RowSheetView } | null>(null);
   if (rows.length === 0) return <p className="k-cap">No documents match. Pick another filter.</p>;
   return (
     <div className="lb-rows">
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <div key={row.slug} className="lb-rw ag-host">
+          <SwipeRow key={row.slug} className="lb-rw" {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
             <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
               <b>{row.title}</b>
               <span className="n">{facts.figure}</span>
@@ -121,10 +132,14 @@ export function PhoneRows({ rows, bookTitles, now }: { rows: LibraryRow[]; bookT
                 {facts.detail}
               </div>
             </Link>
-            <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} />
-          </div>
+            <button type="button" className="lb-more" aria-haspopup="dialog" aria-label={`More for ${row.title}`} onClick={() => setOpen({ row, view: "menu" })}>
+              ⋯
+            </button>
+            <ItemAssist item={{ kind: "document", id: row.slug }} title={row.title} ask={false} />
+          </SwipeRow>
         );
       })}
+      <RowSheet open={open} onView={(view) => setOpen((current) => current && { ...current, view })} onClose={() => setOpen(null)} {...handlersOf(open?.row.slug ?? "")} />
     </div>
   );
 }

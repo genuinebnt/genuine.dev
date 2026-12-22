@@ -220,6 +220,12 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     }
   }
 
+  const handlersOf = (slug: string) => ({
+    onLifecycle: (next: DocStatus, at?: string | null) => void changeLifecycle([slug], next, at ?? null),
+    onDelete: () => void remove([slug]),
+    onDuplicate: () => void duplicate(slug),
+  });
+
   function saveView() {
     const name = viewName.trim();
     if (!name) return;
@@ -303,7 +309,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           />
         ) : (
           <>
-            <PhoneRows rows={pageRows} bookTitles={bookTitles} now={now} />
+            <PhoneRows rows={pageRows} bookTitles={bookTitles} now={now} handlersOf={handlersOf} />
             <Pager
               first={first}
               last={last}
