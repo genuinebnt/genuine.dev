@@ -4,7 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { arriveAt, headingOf } from "../lib/arriveAt";
 import { recordVisit } from "../lib/visitTrail";
-import { readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
+import { currentPlace, letTheBrowserRestore, offsetOf, readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
 
 const currentUrl = () => window.location.pathname + window.location.search;
 
@@ -20,7 +20,7 @@ export default function ScrollMemory() {
     let frame = 0;
     const save = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => rememberScrollPosition(currentUrl(), window.scrollY));
+      frame = requestAnimationFrame(() => rememberScrollPosition(currentUrl(), currentPlace()));
     };
     window.addEventListener("scroll", save, { passive: true });
     return () => {
@@ -41,21 +41,29 @@ export default function ScrollMemory() {
 
   useEffect(() => {
     const cameBack = recordVisit(currentUrl());
+    const keepOurs = letTheBrowserRestore(cameBack);
     // A page never scrolled has no position kept: it was at its top, or at the heading its link named.
-    const target = readScrollPositions()[currentUrl()] ?? (window.location.hash ? null : 0);
-    if (!cameBack || target === null) {
-      return window.location.hash.length > 1 ? arriveAt(headingOf(window.location.hash)) : undefined;
+    const place = readScrollPositions()[currentUrl()] ?? (window.location.hash ? null : { y: 0 });
+    if (!cameBack || place === null) {
+      const stop = window.location.hash.length > 1 ? arriveAt(headingOf(window.location.hash)) : undefined;
+      return () => {
+        keepOurs();
+        stop?.();
+      };
     }
     const started = performance.now();
     let frame = 0;
     const tick = () => {
       const reachable = document.documentElement.scrollHeight - window.innerHeight;
-      const step = restoreStep(target, reachable, performance.now() - started);
+      const step = restoreStep(offsetOf(place), reachable, performance.now() - started);
       if (step.scrollTo !== null) window.scrollTo({ top: step.scrollTo, behavior: "instant" });
       if (!step.done) frame = requestAnimationFrame(tick);
     };
     tick();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      keepOurs();
+      cancelAnimationFrame(frame);
+    };
   }, [pathname, search]);
 
   return null;

@@ -32,6 +32,9 @@ export function noteTransition(url: string, kind: "push" | "replace" | "traverse
   traversingTo = kind === "traverse" ? url : null;
 }
 
+/** Whether `url` is another page than the one showing, not another heading of it. */
+export const leavesPage = (url: string): boolean => current.pages[current.at] !== new URL(url, "http://site").pathname;
+
 /** Records the page now showing, and returns whether Back or Forward brought it. `ScrollMemory` calls it on every route change. */
 export function recordVisit(url: string): boolean {
   const traversed = traversingTo !== null && samePage(traversingTo, url);

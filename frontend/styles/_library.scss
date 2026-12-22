@@ -500,7 +500,7 @@
 }
 .k-sheet {
   .lb-sched { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; .k-btn { min-block-size: 44px; } }
-  .lb-ask { gap: 10px; .ag-ia-q { block-size: 48px; padding-inline: 14px 5px; border-radius: 12px; input { font-size: 16px; } button { block-size: 38px; padding-inline: 14px; border-radius: 9px; } } }
+  .lb-ask { gap: 10px; }
 }
 .lb-sga { padding-inline: 12px; .ag-ia-corner { inset-block-start: -34px; inset-inline-end: 2px; } .ag-ia:has(.ag-ia-strip, .ag-ia-ed, .ag-ia-q, .ag-ia-a) { padding-block: 6px; } }
 

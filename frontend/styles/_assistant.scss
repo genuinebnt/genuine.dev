@@ -524,6 +524,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
 .ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}
 .ag-ia-q button:disabled{opacity:.45;cursor:default}
+// In a phone's sheet it is as tall as a thumb.
+.k-sheet .ag-ia-q{block-size:48px;padding-inline:14px 5px;border-radius:12px;input{font-size:16px}button{block-size:38px;padding-inline:14px;border-radius:9px}}
 .ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ag-ia-strip .track i,.ag-ia-corner{transition:none}}
 
