@@ -5,7 +5,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
+use crate::app::ports::SiteSettingsRepository;
 use crate::error::AppError;
+use crate::infra::secret_box;
 
 const SHOWN: usize = 5;
 
@@ -14,6 +16,52 @@ const QUERY: &str = "query($owner: String!, $name: String!, $first: Int!) { \
       discussions(first: $first, orderBy: {field: UPDATED_AT, direction: DESC}) { nodes { \
         title url updatedAt author { login } \
         comments(last: 1) { totalCount nodes { author { login } } } } } } }";
+
+const TOKEN_KEY: &str = "discussions_token";
+
+/// The GitHub token that reads the Discussions, typed in Settings → Site. GitHub serves
+/// Discussions only through its GraphQL API, which answers no anonymous request.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct StoredToken {
+    sealed: Option<String>,
+    /// The last four characters; a client never sees more.
+    pub hint: Option<String>,
+}
+
+impl StoredToken {
+    pub fn seal(token: &str) -> Result<Self, AppError> {
+        let token = token.trim();
+        if token.is_empty() {
+            return Err(AppError::Validation("paste a token to save".into()));
+        }
+        Ok(Self {
+            sealed: Some(secret_box::seal(token)?),
+            hint: Some(secret_box::hint(token)),
+        })
+    }
+
+    /// The token itself, for calling GitHub. `None` until the owner has saved one.
+    pub fn open(&self) -> Result<Option<String>, AppError> {
+        self.sealed.as_deref().map(secret_box::open).transpose()
+    }
+}
+
+pub async fn load_token(settings: &impl SiteSettingsRepository) -> Result<StoredToken, AppError> {
+    Ok(settings
+        .get(TOKEN_KEY)
+        .await?
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default())
+}
+
+pub async fn save_token(
+    settings: &impl SiteSettingsRepository,
+    token: &StoredToken,
+) -> Result<(), AppError> {
+    let value = serde_json::to_value(token)
+        .map_err(|err| AppError::Config(format!("encode discussions token: {err}")))?;
+    settings.put(TOKEN_KEY, &value).await
+}
 
 /// One discussion as the panel lists it.
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -104,7 +152,7 @@ pub async fn recent(repo: &str, token: &str) -> Result<Vec<Discussion>, AppError
         .map_err(|err| {
             tracing::warn!("github discussions {repo}: {err}");
             AppError::Validation(
-                "GitHub refused the token; check GITHUB_DISCUSSIONS_TOKEN".to_owned(),
+                "GitHub refused the token; replace it in Settings → Site".to_owned(),
             )
         })?
         .json::<Response>()
