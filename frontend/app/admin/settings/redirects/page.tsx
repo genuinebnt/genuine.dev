@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import { Checkbox } from "@/components/ui/Checkbox";
 import InlineEdit from "../../../../components/admin/settings/InlineEdit";
+import MissingPagesPanel from "../../../../components/admin/settings/MissingPagesPanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { SettingsRow, type ListSort } from "../../../../components/admin/settings/SettingsList";
@@ -84,6 +85,7 @@ export default function RedirectSettingsPage() {
 
   return (
     <SettingsFrame section="redirects">
+      <MissingPagesPanel onRedirected={load} />
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Redirects</span>

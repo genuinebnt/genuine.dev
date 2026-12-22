@@ -286,11 +286,21 @@ pub async fn save(
     let revision_repo = PgRevisionRepository::new(pool.clone());
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
-    let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
+    let save = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .authored_by(RevisionAuthor::from_request(req.author.as_deref()))
         .sourced(origin.source, origin.run)
-        .expecting_version(expected_version)
-        .noting(note)
+        .expecting_version(expected_version);
+    let save = match note {
+        Some(note) if drafts_pack::made_by_the_save(&note) => save.noting_built(move |doc| {
+            drafts_pack::noting_made(
+                &note,
+                vec![drafts_pack::snapshot_of_document(doc)],
+                Some(&doc.slug),
+            )
+        }),
+        note => save.noting(note),
+    };
+    let saved = save
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
