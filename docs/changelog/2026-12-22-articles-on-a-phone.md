@@ -1,0 +1,12 @@
+## Articles on a phone
+- Drawings are read at full size: the renderer measures each diagram, player and Mermaid chart (its width and its smallest text), and on a phone or tablet one whose text would fall under 11px scrolls sideways in its own strip instead of shrinking. A left-to-right Mermaid flowchart is turned top to bottom when that makes it fit.
+- Mermaid charts wait for the label font before the boxes are sized, so words no longer spill out of them, and are drawn again when the theme changes.
+- The button that opens a drawing larger has its own place beside the caption, so it never covers the drawing.
+- A diagram player has one height for all its steps (the steps and their captions are stacked in one cell), so the buttons stay under the finger. When a step's drawing is wider than the screen, the strip glides to the part that changed.
+- Play gives every step the time its words need (3 to 10 seconds), and the current tick fills while it runs. The same goes for a code project, which used a fixed 2.4 seconds.
+- A code project shows as much code as the file has, up to most of a screen, and its step text is one compact block under the buttons.
+- Code, tables, drawings and players inside a collapsible, a callout, an aside or an accordion run to the box's edges instead of paying for its padding twice.
+- Cover animations: the wide and the narrow drawing of a motif named their keyframes the same, so one moved by the other's distances and parts ran into each other. The wide ones have their own names, at every screen size.
+- "Most read", the series cards and the next part show their cover as a full-width band on a phone instead of a thumbnail the drawing did not fit in.
+- The captions of a player are part of the page, so they count towards its reading time and can be searched.
+- Two drawings of one player that define the same marker or gradient no longer share it (`RENDERER_VERSION` 24 re-renders stored posts).

@@ -52,6 +52,23 @@ impl Element {
         })
     }
 
+    /// The width and height of the `viewBox`, where it has one.
+    pub fn view_box_size(&self) -> (Option<f64>, Option<f64>) {
+        let numbers: Vec<f64> = self
+            .attribute("viewBox")
+            .map(|value| {
+                value
+                    .split([' ', ','])
+                    .filter_map(|part| part.parse().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
+        match numbers.as_slice() {
+            [_, _, width, height] => (Some(*width), Some(*height)),
+            _ => (None, None),
+        }
+    }
+
     /// The text under this element, whitespace collapsed to single spaces.
     pub fn text(&self) -> String {
         fn collect(element: &Element, out: &mut String) {

@@ -35,12 +35,22 @@ const wideTransform = (transform: string, m: Mapper) =>
     .replace(/translate\((-?[\d.]+)([ ,])/g, (_, x: string, sep: string) => `translate(${m.length(+x)}${sep}`)
     .replace(/rotate\((-?[\d.]+) (-?[\d.]+) /g, (_, degrees: string, x: string) => `rotate(${degrees} ${m.x(+x)} `);
 
+/**
+ * The wide drawing's own name for a script's keyframes. Both drawings are in the page at once and the last keyframes with a name win,
+ * so under the narrow one's name the wide drawing would move the narrow one's shorter distances.
+ */
+const wideName = (name: string) => `${name}w`;
+
 /** Keyframes written by `Script.play`: every stop is `translate(Xpx,Ypx)`. */
-const wideKeyframes = (css: string, m: Mapper) => css.replace(/translate\((-?[\d.]+)px,/g, (_, x: string) => `translate(${m.length(+x)}px,`);
+const wideKeyframes = (css: string, m: Mapper) =>
+  css.replace(/@keyframes ([\w-]+)/g, (_, name: string) => `@keyframes ${wideName(name)}`).replace(/translate\((-?[\d.]+)px,/g, (_, x: string) => `translate(${m.length(+x)}px,`);
 
 const wideStyle = (style: CSSProperties & Record<string, unknown>, m: Mapper) => {
+  const wide = { ...style };
   const dx = style["--dx"];
-  return typeof dx === "string" && dx.endsWith("px") ? { ...style, "--dx": `${m.length(parseFloat(dx))}px` } : style;
+  if (typeof dx === "string" && dx.endsWith("px")) wide["--dx"] = `${m.length(parseFloat(dx))}px`;
+  if (typeof style.animationName === "string") wide.animationName = wideName(style.animationName);
+  return wide;
 };
 
 const ATTRIBUTES: Record<string, (value: unknown, m: Mapper) => unknown> = {

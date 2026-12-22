@@ -41,6 +41,18 @@ describe("cover catalogue", () => {
     errors.mockRestore();
   });
 
+  it("gives each of a cover's two drawings keyframes of its own, so neither moves by the other's distances", () => {
+    for (const { id } of COVER_LIBRARY) {
+      const markup = renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: id, seed: 7 } }));
+      const bodies = new Map<string, string>();
+      for (const [, name, body] of markup.matchAll(/@keyframes ([\w-]+)\{((?:[^{}]*\{[^}]*\})*)\}/g)) {
+        expect(bodies.get(name) ?? body, `${id}: ${name}`).toBe(body);
+        bodies.set(name, body);
+      }
+      for (const [, name] of markup.matchAll(/animation-name:([\w-]+)/g)) expect(bodies.has(name), `${id}: ${name}`).toBe(true);
+    }
+  });
+
   it("draws the same markup for the same seed and a different one for another", () => {
     const draw = (seed: number) => renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: "sec-scan", seed } }));
     expect(draw(5)).toBe(draw(5));

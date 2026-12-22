@@ -103,26 +103,35 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .prose .svc-details { font-size: 12.5px; color: var(--mut); line-height: 1.6; }
 
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
-.mermaid-wrap { margin: 26px 0; overflow-x: auto; overscroll-behavior-x: contain; text-align: center; }
+.mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
 .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
-.mermaid-wrap svg { max-width: 100%; height: auto; }
-// `:::diagram` — hand-authored inline SVG, rendered verbatim, floating on the page.
-.diagram-wrap { margin: 26px 0; overflow-x: auto; overscroll-behavior-x: contain; text-align: center; }
-.diagram-wrap svg { max-width: 100%; height: auto; }
-// A column this narrow draws a figure's lettering too small to read, so the figure opens in the viewer: from its button or a tap.
+.fig-strip {
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; text-align: center;
+  &::-webkit-scrollbar { display: none; }
+  svg { max-width: 100%; height: auto; }
+}
 .fig-open { display: none; }
 @media (max-width: $phone-max), (pointer: coarse) {
-  :is(.diagram-wrap, .mermaid-wrap) { position: relative; svg { cursor: zoom-in; } }
-  .fig-open {
-    position: absolute; inset-block-end: 0; inset-inline-end: 0; display: grid; place-items: end; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
-    &.fig-open > svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
+  // A drawing is as wide as its smallest text needs to be 11px: `--fig-w` is its own width and `--fig-text` that text's size, from
+  // the renderer or `lib/mermaidBlocks.ts`. Where that is wider than the column it scrolls. Without text it only has to fit.
+  .fig-strip {
+    --fig-read: calc(var(--fig-w, 0px) * 11 / var(--fig-text, 1000));
+    display: grid; grid-template-columns: max(100%, var(--fig-read));
+    > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); margin-inline: auto; }
+    .mermaid { display: block; svg { inline-size: 100%; } }
+    svg { cursor: zoom-in; }
   }
-  .diagram-wrap figcaption { padding-inline: 36px; }
-  .pl-stage .fig-open { inset: auto 8px 8px auto; }
-}
-@media (max-width: $phone-max) {
-  // Mermaid sets each drawing's natural width as its limit; up to that it takes the column.
-  .mermaid-wrap .mermaid { display: block; svg { inline-size: 100%; } }
+  .fig-open {
+    display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
+    svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
+  }
+  // The button has the line under the drawing, with the caption where there is one.
+  :is(.diagram-wrap, .mermaid-wrap) {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start;
+    > .fig-strip { grid-column: 1 / -1; }
+    > .fig-open { grid-area: 2 / 3; }
+    > figcaption { grid-area: 2 / 2; align-self: center; }
+  }
 }
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
@@ -132,6 +141,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // weighted mono labels, dashed grouping boxes, thin muted connectors + arrowheads.
 // Colour override: mermaid's own theme is unreliable (init races), so we force the
 // app palette here with `!important` — deterministic and theme-adaptive regardless.
+// Mermaid gives its boxes a shadow of its own, which reads as a thick white glow on a dark page.
+.mermaid-wrap svg :is(.node, .cluster, .node *, .cluster *, .actor, .note, .labelBox) { filter: none !important; }
 .mermaid-wrap .node rect,
 .mermaid-wrap .node polygon,
 .mermaid-wrap .node circle,
