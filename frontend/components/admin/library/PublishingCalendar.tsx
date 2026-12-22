@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   adminChangeLifecycle,
+  adminRestoreLifecycle,
   adminDigestSettings,
   adminDocumentViews,
   adminList,
@@ -57,6 +58,8 @@ import HoverPreview, { PREVIEW_DELAY_MS, type PreviewTarget } from "./calendar/H
 import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { InsightLines } from "../InsightLines";
+import LoadError from "../LoadError";
+import { useLoadError } from "../../../hooks/useLoadError";
 import { motionIsReduced } from "../../../lib/motion";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 import { calendarLink, ghostSlots } from "../../../lib/calendarWeek";
@@ -91,6 +94,7 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export default function PublishingCalendar() {
   const router = useRouter();
+  const { reason: loadError, failed, loaded } = useLoadError();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [slots, setSlots] = useState<PublishingSlot[]>([]);
   const insights = useAgentInsights("calendar");
@@ -121,12 +125,18 @@ export default function PublishingCalendar() {
   const { docOf, ensure } = useDocs(items);
 
   const load = useCallback(() => {
-    adminList().then(setItems, () => router.push("/admin/login"));
+    adminList().then(
+      (list) => {
+        loaded();
+        setItems(list);
+      },
+      failed,
+    );
     adminPublishingSlots().then(setSlots, () => setSlots([]));
     adminIdeas().then(setLane, () => undefined);
     adminDigestSettings().then(setDigest, () => setDigest(null));
     writingStats().then((stats) => setGoal(stats.posts_per_month), () => setGoal(null));
-  }, [router]);
+  }, [failed, loaded]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -180,7 +190,7 @@ export default function PublishingCalendar() {
   };
 
   /** Moving a post onto a day says what it still needs before then (M334); the move itself is never held back. */
-  async function reschedule(slug: string, title: string, next: DocStatus, at: string | null, before: { status: DocStatus; at: string | null }) {
+  async function reschedule(slug: string, title: string, next: DocStatus, at: string | null, before: { status: DocStatus; at: string | null; published: string | null }) {
     let note = "";
     const row = items?.find((candidate) => candidate.slug === slug);
     if (next === "scheduled" && before.status !== "scheduled" && row) {
@@ -191,7 +201,7 @@ export default function PublishingCalendar() {
     return run(() => adminChangeLifecycle(slug, next, at), "That didn't work. Try again.", {
       text:
         (next === "scheduled" && at ? `Moved “${title}” to ${TIME_OF_DAY(at)}` : next === "draft" ? `Moved “${title}” back to drafts` : `Published “${title}”`) + note,
-      undo: () => adminChangeLifecycle(slug, before.status, before.at),
+      undo: () => adminRestoreLifecycle({ slug, status: before.status, scheduled_at: before.at, published_at: before.published }),
     });
   }
 
@@ -216,6 +226,7 @@ export default function PublishingCalendar() {
     void reschedule(what.slug, row?.title ?? what.slug, "scheduled", at, {
       status: what.scheduledAt ? "scheduled" : "draft",
       at: what.scheduledAt,
+      published: null,
     });
   }
 
@@ -286,7 +297,7 @@ export default function PublishingCalendar() {
 
   function applyPlan() {
     if (!plan) return Promise.resolve();
-    return reschedule(plan.slug, plan.title, "scheduled", plan.at, { status: "draft", at: null });
+    return reschedule(plan.slug, plan.title, "scheduled", plan.at, { status: "draft", at: null, published: null });
   }
 
   const dayActions = {
@@ -295,6 +306,7 @@ export default function PublishingCalendar() {
       return reschedule(slug, row?.title ?? slug, next, at, {
         status: row?.status ?? "draft",
         at: row?.scheduled_at ?? null,
+        published: row?.published_at ?? null,
       });
     },
     setDue: (slug: string, due: string | null) =>
@@ -389,6 +401,15 @@ export default function PublishingCalendar() {
     setReveal(false);
   }, [reveal, settled]);
 
+  if (items === null && loadError) {
+    return (
+      <div className="c-page">
+        <div className="c-wrap">
+          <LoadError title="The calendar could not be loaded" reason={loadError} onRetry={load} />
+        </div>
+      </div>
+    );
+  }
   if (items === null) return <div className="c-page" aria-busy="true" />;
 
   const monthStart = new Date(month.year, month.month, 1);
@@ -550,7 +571,7 @@ export default function PublishingCalendar() {
                 onPick={pickDay}
                 onReschedule={(slug, title, at) => {
                   const row = items.find((candidate) => candidate.slug === slug);
-                  void reschedule(slug, title, "scheduled", at, { status: "scheduled", at: row?.scheduled_at ?? null });
+                  void reschedule(slug, title, "scheduled", at, { status: "scheduled", at: row?.scheduled_at ?? null, published: null });
                 }}
                 onDropExternal={(key, minutes) => dropOnDay(key, minutes)}
               />

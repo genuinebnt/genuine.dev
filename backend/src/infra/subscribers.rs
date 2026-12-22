@@ -169,11 +169,23 @@ impl SubscriberRepository for PgSubscriberRepository {
     }
 
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError> {
-        let res = sqlx::query("delete from subscribers where token = $1")
-            .bind(token)
-            .execute(&self.pool)
+        let mut tx = self.pool.begin().await?;
+        let left: Option<String> =
+            sqlx::query_scalar("delete from subscribers where token = $1 returning email")
+                .bind(token)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if let Some(email) = &left {
+            // The address goes with the subscription, also from the emails already queued or sent.
+            outbox::forget(
+                &mut tx,
+                outbox::Recipient::Address(email),
+                outbox::LIST_EVENTS,
+            )
             .await?;
-        Ok(res.rows_affected() > 0)
+        }
+        tx.commit().await?;
+        Ok(left.is_some())
     }
 
     async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError> {

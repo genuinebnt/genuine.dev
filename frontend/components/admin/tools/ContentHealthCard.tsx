@@ -19,11 +19,11 @@ const editHref = (slug: string) => `/admin/edit/${encodeURIComponent(slug)}`;
 
 /**
  * Content health: what's gone stale, broken or lonely. Each row opens the list behind
- * it, with a way into the editor for every post it names.
+ * it, with a way into the editor for every post it names. `initialOpen` is the row a link from elsewhere asked for.
  */
-export default function ContentHealthCard() {
+export default function ContentHealthCard({ initialOpen = null }: { initialOpen?: string | null }) {
   const [report, setReport] = useState<HealthReport | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function ContentHealthCard() {
   const rows = report ? healthRows(report) : [];
 
   return (
-    <section>
+    <section id="content-health">
       <div className="k-eyebrow" style={{ "--c": "var(--warn)" } as CSSProperties}>
         <span className="dot" />
         Content health
@@ -136,6 +136,32 @@ function HealthDetail({ row, report }: { row: HealthRow; report: HealthReport })
             <Link href="/admin/settings/backup">Open Settings → Backup</Link>
           </span>
         </li>
+      </ul>
+    );
+  }
+  if (row.key === "alt") {
+    return (
+      <ul className="at-health-list">
+        {report.images_without_alt.map((page) => (
+          <li key={page.slug}>
+            <Link href={editHref(page.slug)}>{page.title}</Link>
+            <span>
+              {page.images} {page.images === 1 ? "image" : "images"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (row.key === "unindexed") {
+    return (
+      <ul className="at-health-list">
+        {report.unindexed_pages.map((page) => (
+          <li key={page.slug}>
+            <Link href={editHref(page.slug)}>{page.title}</Link>
+            <span>Open it and save it. A page with no words has nothing to find.</span>
+          </li>
+        ))}
       </ul>
     );
   }

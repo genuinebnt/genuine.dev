@@ -10,11 +10,14 @@ import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { initials } from "../../../lib/avatar";
 import { postPath } from "../../../lib/cmsPages";
 import EmptyState from "../../../components/ui/EmptyState";
+import LoadError from "../../../components/admin/LoadError";
+import { useLoadError } from "../../../hooks/useLoadError";
 import { formatDay } from "../../../lib/dates";
 
 export default function AdminCommentsPage() {
   const confirm = useConfirm();
   const router = useRouter();
+  const { reason: loadError, failed, loaded } = useLoadError();
   const [rows, setRows] = useState<AdminComment[] | null>(null);
   const [err, setErr] = useState("");
   const [replying, setReplying] = useState<string | null>(null);
@@ -22,9 +25,13 @@ export default function AdminCommentsPage() {
   const [sending, setSending] = useState(false);
 
   function load() {
-    adminComments()
-      .then(setRows)
-      .catch(() => router.push("/admin/login"));
+    adminComments().then(
+      (comments) => {
+        loaded();
+        setRows(comments);
+      },
+      failed,
+    );
   }
 
   useEffect(() => {
@@ -96,7 +103,9 @@ export default function AdminCommentsPage() {
 
       {err && <p className="k-help err">{err}</p>}
 
-      {rows === null ? (
+      {rows === null && loadError ? (
+        <LoadError title="The comments could not be loaded" reason={loadError} onRetry={load} />
+      ) : rows === null ? (
         <p className="k-help">Loading…</p>
       ) : rows.length === 0 ? (
         <EmptyState title="No comments yet" text="Comments left on posts show up here for review, and ring the bell when they arrive." />

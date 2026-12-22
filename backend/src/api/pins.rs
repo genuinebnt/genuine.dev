@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::api::health::build_report;
+use crate::api::health::owner_report;
 use crate::domain::{PinKind, Refresh};
 use crate::infra::pinned::{self, Reading, StoredPin};
 
@@ -67,7 +67,7 @@ fn out(pin: &StoredPin, kind: PinKind, live: Option<Reading>) -> PinOut {
 async fn count(pool: &PgPool, kind: PinKind) -> Result<Reading, ApiError> {
     Ok(match kind {
         PinKind::BrokenLinks => Reading {
-            value: i64::try_from(build_report(pool).await?.broken_link_count()).unwrap_or(i64::MAX),
+            value: i64::try_from(owner_report(pool).await?.broken_link_count()).unwrap_or(i64::MAX),
             note: None,
         },
         PinKind::DraftsIdle => pinned::idle_drafts(pool).await?,

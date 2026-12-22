@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::analytics::IssueOut;
@@ -30,7 +31,7 @@ use crate::infra::notifications::{NotificationHub, PgNotificationRepository, ins
 use crate::infra::popular::best_posts;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
-use crate::infra::{digest, newsletter};
+use crate::infra::{digest, newsletter, outbox};
 
 #[derive(Deserialize)]
 pub struct SubscribeReq {
@@ -434,6 +435,55 @@ pub async fn send_test(
     };
     AppMailer::from_env().send(&email).await?;
     Ok(Json(json!({ "sent_to": to })))
+}
+
+/// An email that was given up on.
+#[derive(Serialize)]
+pub struct FailedEmailOut {
+    id: Uuid,
+    /// The outbox event, such as `newsletter.new_post`.
+    kind: String,
+    about: Option<String>,
+    to: Option<String>,
+    reason: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    queued_at: OffsetDateTime,
+}
+
+pub async fn failed_emails(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<FailedEmailOut>>, ApiError> {
+    Ok(Json(
+        outbox::failed(&pool)
+            .await?
+            .into_iter()
+            .map(|email| FailedEmailOut {
+                id: email.id,
+                kind: email.event_type,
+                about: email.about,
+                to: email.to,
+                reason: email.reason,
+                queued_at: email.queued_at,
+            })
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct RetryReq {
+    ids: Vec<Uuid>,
+}
+
+/// Queues given-up emails again; the worker takes them within seconds.
+pub async fn retry_failed_emails(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<RetryReq>,
+) -> Result<Json<Value>, ApiError> {
+    Ok(Json(
+        json!({ "queued": outbox::retry(&pool, &req.ids).await? }),
+    ))
 }
 
 #[derive(Serialize)]
