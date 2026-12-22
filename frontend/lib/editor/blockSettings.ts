@@ -29,10 +29,10 @@ const argsOf = (directive: string): Setting[] =>
 /** The settings of a block, in the order its opening line has them. */
 export const settingsOf = (directive: string): Setting[] => argsOf(directive).filter((setting) => LABELS[setting.name] !== null);
 
-type Token = { value: string; quoted: boolean; at: number };
+export type Token = { value: string; quoted: boolean; at: number };
 
 /** Words and quoted strings, as `render::directive::Args` splits them. */
-function tokens(line: string): Token[] {
+export function tokens(line: string): Token[] {
   return [...line.matchAll(/"([^"]*)"?|\S+/g)].map((match) => ({ value: match[1] ?? match[0], quoted: match[0].startsWith('"'), at: match.index }));
 }
 
