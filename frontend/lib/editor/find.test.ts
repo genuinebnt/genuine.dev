@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findMatches, groupBySection, replaceMatches } from "./find";
+import { currentAfterReplace, findMatches, groupBySection, patternProblem, replaceMatches } from "./find";
 import { h, p, testDoc, text } from "./testing";
 import { EditorState } from "@tiptap/pm/state";
 
@@ -40,5 +40,27 @@ describe("replaceMatches", () => {
     const next = state.apply(replaceMatches(state.tr, findMatches(doc, options).matches, options, "Acquire"));
     expect(next.doc.textContent).not.toMatch(/relaxed/i);
     expect(next.doc.textContent.match(/Acquire/g)).toHaveLength(4);
+  });
+});
+
+describe("currentAfterReplace", () => {
+  it("stays in place when the next match moves up into the replaced one's place", () => {
+    expect(currentAfterReplace(1, 4, 3)).toBe(1);
+  });
+
+  it("moves on when the replacement still matches, and wraps round the end", () => {
+    expect(currentAfterReplace(1, 4, 4)).toBe(2);
+    expect(currentAfterReplace(3, 4, 4)).toBe(0);
+  });
+
+  it("rests at the start when nothing is left, or the last one was replaced", () => {
+    expect(currentAfterReplace(0, 1, 0)).toBe(0);
+    expect(currentAfterReplace(2, 3, 2)).toBe(0);
+  });
+});
+
+describe("patternProblem", () => {
+  it("drops the engine's repeat of the pattern", () => {
+    expect(patternProblem("Invalid regular expression: /(/giu: Unterminated group")).toBe("Not a valid pattern: Unterminated group");
   });
 });

@@ -218,7 +218,10 @@
   > .k-inp, .ed-ff .k-inp { height: 28px; }
   .ed-ff { position: relative; .k-inp { width: 100%; box-sizing: border-box; padding-inline-end: 96px; } .meta { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; font: 500 10.5px var(--mono); letter-spacing: 0.02em; color: var(--dim); pointer-events: none; } }
   .ed-fg { display: grid; gap: 2px; .ed-fk { margin: 4px 0 2px; } }
-  .it { font: 400 11.5px var(--sans); }
+  // The room below keeps a row stepped to from hiding behind the buttons at the foot.
+  .it { font: 400 11.5px var(--sans); scroll-margin-block-end: 48px; }
+  .ed-fres { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; &:empty { display: none; } }
+  .cap.bad { color: var(--bad); }
   .old { color: var(--bad); text-decoration: line-through; }
   .new { color: var(--grn); }
   // Kept in view under a long list of results.
