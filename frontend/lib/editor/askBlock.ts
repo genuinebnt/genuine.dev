@@ -3,6 +3,7 @@ import { askForChanges, type Edits, type NumberedPart, type Proposal } from "./a
 import { isPicture, syntaxOf } from "./askKinds";
 import { blockBody, lineEdits } from "./askLines";
 import { svgEdits } from "./askSvg";
+import { strangeNumbers } from "./madeUp";
 import type { Ask } from "./repairLoop";
 import type { Renderer } from "./renderWasm";
 
@@ -34,6 +35,22 @@ export type BlockProposal = {
   /** The block with the changes in `ticked`, or `null` when what is left cannot be drawn. */
   preview: (ticked: ReadonlySet<number>) => BlockPreview | null;
 };
+
+/**
+ * For each change, the numbers it puts into the block that `text`, the block and the question do not have. In code and in the source of a
+ * picture a number is a place or a size and not a claim, so nothing is said about those.
+ */
+export function numbersNotSaid(name: string, proposal: BlockProposal, text: string): string[][] {
+  if (name === "code" || isPicture(name)) return proposal.changes.map(() => []);
+  const said = [proposal.base, proposal.question, text].join("\n");
+  // A change can need the one before it, so each is seen as what it adds to them.
+  const blocks = [proposal.base, ...proposal.changes.map((_, at) => proposal.preview(new Set(Array.from({ length: at + 1 }, (_, index) => index)))?.block ?? null)];
+  return proposal.changes.map((_, at) => {
+    const before = new Set((blocks[at] ?? proposal.base).split("\n"));
+    const added = (blocks[at + 1] ?? "").split("\n").filter((line) => !before.has(line));
+    return strangeNumbers(added.join("\n"), said);
+  });
+}
 
 export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[] };
 

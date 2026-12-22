@@ -144,7 +144,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "diagram-for",
     label: "Add a diagram for it",
-    hint: "nodes and edges laid out and checked in every theme",
+    hint: "three ways to draw it, each with its reason",
     group: "Structure",
     places: ["paragraph"],
     instruction:

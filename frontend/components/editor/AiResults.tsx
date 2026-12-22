@@ -17,6 +17,7 @@ import { MetadataCard } from "./MetadataCard";
 import { ReaderQuestionsCard } from "./ReaderQuestionsCard";
 import { RepurposeCard } from "./RepurposeCard";
 import { ResultContext, type ResultStatus } from "./ResultHead";
+import { PhotoCard } from "./PhotoCard";
 import { READERS, ReviewCard } from "./ReviewCard";
 import { SeriesCard } from "./SeriesCard";
 import { SvgCleanCard } from "./SvgCleanCard";
@@ -26,7 +27,7 @@ import { TldrCard } from "./TldrCard";
 import type { EditorSession } from "./useEditorSession";
 
 /** The results of the AI tab's own tools, whose rows name them; every other result is a registry tool's, found by its handler. */
-const ROW_OF: Partial<Record<AiResult["kind"], string>> = { images: "pictures", questions: "reader-questions", series: "series-continuity", tighten: "tighten-section" };
+const ROW_OF: Partial<Record<AiResult["kind"], string>> = { images: "pictures", "photo-drawing": "photo-drawing", questions: "reader-questions", series: "series-continuity", tighten: "tighten-section" };
 const ROWS = Object.values(STAGE_TOOLS).flat();
 
 function nameOf(result: AiResult): string {
@@ -71,6 +72,8 @@ function cardFor(result: AiResult, session: EditorSession, close: () => void): R
       return <CodeToolCard session={session} tool={result.tool} code={result.code} onClose={close} />;
     case "diagram-spec":
       return <DiagramCard session={session} source={result.source} after={result.after} onClose={close} />;
+    case "photo-drawing":
+      return <PhotoCard session={session} place={result.place} onClose={close} />;
     case "animate-diagram":
       return <ChoreographyCard session={session} svg={result.svg} block={result.block} source={result.source} onClose={close} />;
     case "clean-svg":

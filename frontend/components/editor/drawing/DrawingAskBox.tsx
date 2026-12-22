@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
 import { QUESTION_LIMIT } from "../../../lib/editor/askFlow";
+import { quoted } from "../../../lib/editor/madeUp";
 import type { Suggestion } from "../../../lib/editor/askKinds";
 import { Checkbox } from "../../ui/Checkbox";
 import { InlineMarkdown } from "../Rendered";
@@ -102,11 +103,13 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
           <div className="fa-ticks">
             {phase.proposal.changes.map((change, index) => {
               const held = preview?.held.has(index) ?? false;
+              const notSaid = phase.proposal.notSaid[index];
               return (
                 <Checkbox key={index} checked={phase.ticked.has(index) && !held} disabled={held || phase.before} onChange={(on) => ask.tick(index, on)}>
                   <span>
                     {change.words}
                     {held && <small>needs one that is not ticked</small>}
+                    {notSaid.length > 0 && <small className="warn">{quoted(notSaid)} {notSaid.length > 1 ? "are" : "is"} not in the text around it. Check it.</small>}
                   </span>
                 </Checkbox>
               );

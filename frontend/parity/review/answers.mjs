@@ -54,7 +54,22 @@ const COMPOSE = [
     return JSON.stringify([...posts.matchAll(/^(\S+) \| /gm)].slice(0, 1).map(([, slug]) => ({ phrase: phrase(draft), slug, why: WHY })));
   }],
   [/ONLY a JSON array of \d+ strings/, (text) => JSON.stringify([shorter(text), reworded(text), `${text} That is the whole trade.`])],
-  [/Describe a diagram/, () => JSON.stringify(SPEC)],
+  [/three pictures that explain the text/, () => JSON.stringify({
+    best: 0,
+    pictures: [
+      { kind: "flow", why: "Best for seeing what is asked, and what the question goes to next.", ...SPEC },
+      { kind: "sequence", why: "Best for the order: the map answers before the disk is asked.", people: ["Lookup", "Map of page ids", "Disk"], messages: [{ from: "Lookup", to: "Map of page ids", text: "is the page here?" }, { from: "Map of page ids", to: "Disk", text: "no, read it" }, { from: "Disk", to: "Lookup", text: "the page", reply: true }] },
+      { kind: "compare", why: "Best for one path against the other.", columns: ["In the map", "Not in the map"], rows: [{ name: "Asked", cells: ["the map", "the map, then the disk"] }, { name: "Read", cells: ["nothing", "one page"] }] },
+    ],
+  })],
+  [/photo or a screenshot of a drawing/, () => JSON.stringify({ ...SPEC, unsure: ["Disk"] })],
+  [/^The picture is a drawing in an article|^The first picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
+  [/one drawing of boxes and arrows/, (recipe) => {
+    const [, id, label] = /^(\S+) \w+: (.+)$/m.exec(recipe) ?? [];
+    return JSON.stringify({ answer: id ? "" : WHY, changes: id ? [{ do: "rename", id, label: `${label.slice(0, 20)}, again` }, { do: "colour", id, tone: "warn" }] : [] });
+  }],
+  [/code between two fences/, () => JSON.stringify({ answer: "", changes: [{ words: "Say what the first line is for", edits: [{ do: "after", line: 1, text: "// What to look at first" }] }, { words: "Close it with a note", edits: [{ do: "after", line: 2, text: "// and what follows from it" }] }] })],
+  [/one block of it|one drawing in it/, () => JSON.stringify({ answer: WHY, changes: [] })],
   [/one step at a time, to explain/, (_text, instruction) => {
     const ids = /only these ids: ([^;]+);/.exec(instruction)?.[1].split(", ") ?? [];
     return JSON.stringify({ steps: ids.slice(0, 3).map((id) => ({ do: "show", targets: [id], caption: "This part takes over from the one before it.", with_previous: false, speed: "base", easing: "standard" })) });

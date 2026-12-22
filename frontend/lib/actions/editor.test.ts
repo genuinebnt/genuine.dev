@@ -62,6 +62,7 @@ function open(status: EditorSurface["status"] = "draft") {
     openMedia: vi.fn(),
     openCodebase: vi.fn(),
     openTrace: vi.fn(),
+    openPhotoDrawing: vi.fn(),
     closeOverlay: vi.fn(),
     find: vi.fn(),
     openTabs: ["queues"],

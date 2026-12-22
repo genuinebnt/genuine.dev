@@ -547,7 +547,16 @@
   color: color-mix(in oklab, var(--dim) 80%, transparent); font-style: italic; pointer-events: none;
   kbd { font-style: normal; margin-inline: 6px; font-size: 10px; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 40%, transparent); }
 }
-.ed-ws .ed-aicard { position: absolute; z-index: 6; width: min(520px, calc(100% - 32px)); }
+.ed-ws .ed-aicard {
+  position: absolute; z-index: 6; width: min(520px, calc(100% - 32px)); min-width: min(300px, 100%); container: aicard / inline-size;
+  // With panels on both sides the column has no room for four buttons in a row: the first takes a line, the others share the next.
+  @container aicard (width < 470px) {
+    .k-ai-acts { --rest: 1; display: grid; grid-template-columns: repeat(var(--rest), minmax(0, 1fr)); > :only-child { justify-self: start; } > .go { grid-column: 1 / -1; } }
+    .k-ai-acts:has(> :nth-child(3)) { --rest: 2; }
+  }
+  @container aicard (width < 360px) { .k-ai-acts > :nth-child(4):last-child { grid-column: 1 / -1; } }
+  @container aicard (360px <= width < 470px) { .k-ai-acts:has(> :nth-child(4)) { --rest: 3; } }
+}
 .ed-ws .k-ai-acts button.go, .ed-dialog .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 .ed-ws .k-ai-acts kbd { background: none; border-color: currentColor; color: inherit; }
 

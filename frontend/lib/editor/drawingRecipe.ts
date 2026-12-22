@@ -1,4 +1,4 @@
-import { DIAGRAM_INSTRUCTION, fixable } from "./diagramSpec";
+import { askAgain, fixable, SPEC_FIELDS, SPEC_RULES } from "./diagramSpec";
 import { blockBody } from "./askLines";
 import { askUntilRight, parseJsonObject, type Ask } from "./repairLoop";
 import { drawingFacts, extractSvg } from "./svgClean";
@@ -10,7 +10,8 @@ import type { Renderer } from "./renderWasm";
  */
 
 const recipeInstruction = (as: string) => `The text is a drawing as ${as}. Write the same boxes and arrows down; add nothing and leave nothing out, and keep every label word for word.
-${DIAGRAM_INSTRUCTION.slice(DIAGRAM_INSTRUCTION.indexOf("Shape:"))}
+Shape: {${SPEC_FIELDS}}.
+Rules: ${SPEC_RULES}.
 Answer with the JSON only. If the drawing is not made of boxes joined by arrows (a plot, a memory layout, an illustration), answer {"not": "what it is, in a few words"} instead.`;
 
 /** An SVG longer than this is sent as its words and part names only. */
@@ -72,7 +73,7 @@ export async function writeRecipe(ask: Ask, renderer: Pick<Renderer, "compileDia
   const result = await askUntilRight<Exclude<Recipe, { kind: "failed" }>>(
     ask,
     first,
-    (answer, problems) => `${first}\nYour last answer was:\n${answer.slice(0, 1400)}\nThese problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`,
+    askAgain(first),
     old.text,
     (answer) => {
       const spec = parseJsonObject(answer) as Record<string, unknown> | null;

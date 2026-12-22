@@ -87,8 +87,9 @@ async function explore(cell) {
     const request = route.request();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method())) return route.fallback();
     const answer = answerFor(request.method(), request.url(), request.postData());
-    if (answer) return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: answer });
-    return route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" }, json: { error: "The layout check does not change anything." } });
+    // No CORS headers of our own: Playwright adds the ones a request with the sign-in cookie needs, and "*" is refused for it.
+    if (answer) return route.fulfill({ json: answer });
+    return route.fulfill({ status: 503, json: { error: "The layout check does not change anything." } });
   });
   page.on("dialog", (dialog) => dialog.accept().catch(() => {}));
   page.on("popup", (popup) => popup.close().catch(() => {}));
@@ -267,7 +268,7 @@ const owner = await login();
 const { features } = await (await fetch(`${api}/api/admin/ai/features`, { headers: { authorization: `Bearer ${owner.token}` } })).json();
 const mock = {
   "/api/admin/ai/features": { features: features.map((feature) => ({ ...feature, on: true })) },
-  "/api/admin/ai/availability": { model: "example-model", monthly_cap_cents: 1000, spent_cents: 120, selection_only: false, features: features.map(({ feature }) => ({ feature, state: "ready" })) },
+  "/api/admin/ai/availability": { model: "example-model", monthly_cap_cents: 1000, spent_cents: 120, selection_only: false, reads: { pictures: true, pdf: false }, features: features.map(({ feature }) => ({ feature, state: "ready" })) },
 };
 const cells = starts.flatMap((screen) => (screen.widths ? widths.filter((width) => screen.widths.includes(width)) : widths).map((width) => makeCell(screen, width))).filter((_, index) => index % shards === shard - 1);
 const known = new Set(existsSync(knownPath) ? readFileSync(knownPath, "utf8").split("\n").filter((line) => line && !line.startsWith("#")) : []);

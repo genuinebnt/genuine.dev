@@ -68,6 +68,10 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   };
   /** Visually hidden on purpose (screen-reader-only text): clipped to a pixel or a clip rect. */
   const screenReaderOnly = (element, rect, style) => (style.position === "absolute" && rect.width <= 1 && rect.height <= 1) || /rect\(0(px)?, ?0(px)?, ?0(px)?, ?0(px)?\)|inset\(50%\)/.test(style.clip + style.clipPath);
+  /** Line numbers beside a code field: clipped, and moved along when the field beside them is scrolled. */
+  const followsAScroller = (element) =>
+    element.closest("[aria-hidden=true]") !== null &&
+    [...element.parentElement.querySelectorAll("*")].some((beside) => beside !== element && /(auto|scroll)/.test(styleOf(beside).overflowY) && Math.abs(beside.scrollHeight - element.scrollHeight) <= 2);
   const own = (element) => [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
 
   const all = [...document.body.querySelectorAll("*")].filter((element) => !element.closest("svg") || element.tagName === "svg");
@@ -99,7 +103,7 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     if (own(element) && /(hidden|clip)/.test(style.overflowX) && style.textOverflow !== "ellipsis" && !clamped && element.scrollWidth > element.clientWidth + 1) {
       add("clipped-text", "warn", element, "Text is cut off with no ellipsis", { scrollWidth: element.scrollWidth, clientWidth: element.clientWidth });
     }
-    if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box") {
+    if (own(element) && /(hidden|clip)/.test(style.overflowY) && !style.webkitLineClamp?.match(/\d/) && element.scrollHeight > element.clientHeight + 2 && style.display !== "-webkit-box" && !followsAScroller(element)) {
       add("clipped-text", "warn", element, "Text is cut off at the bottom", { scrollHeight: element.scrollHeight, clientHeight: element.clientHeight });
     }
 
@@ -418,7 +422,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
   // Wrapping: a button label on two lines, or a short row of controls that breaks onto a second one, on a wide screen.
   if (viewportWidth >= 1024) {
     for (const element of drawn) {
-      if (element.matches("button, [role=tab], .k-btn") && rectOf(element).height < 72) {
+      // A button that is a sentence someone wrote (press it to edit it) has as many lines as the sentence, and says so with `data-sentence`.
+      if (element.matches("button, [role=tab], .k-btn") && !element.hasAttribute("data-sentence") && rectOf(element).height < 72) {
         const lines = new Set(textRects(element).map((rect) => Math.round(rect.top / 4)));
         if (lines.size > 1) add("wrapped-row", "error", element, "The button's label wraps onto a second line");
       }

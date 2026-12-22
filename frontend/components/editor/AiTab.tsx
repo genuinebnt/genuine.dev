@@ -23,7 +23,7 @@ import { AiStages, toolsOf } from "./AiStages";
 import { continueWriting } from "./aiTasks";
 import { PendingProposals } from "./PendingProposals";
 import { READERS } from "./ReviewCard";
-import { runTool } from "./runTool";
+import { openPhotoDrawing, runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
 /** "2 to fix, 1 to look at, 3 notes": what waits in Checks, on the row that opens it. */
@@ -81,6 +81,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
         .finally(() => setBusy(false));
     },
     pictures: () => openResult({ kind: "images" }),
+    "photo-drawing": () => openPhotoDrawing(session),
     review: () => openResult({ kind: "review" }),
     "tighten-section": () => {
       if (!editor) return;

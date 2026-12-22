@@ -52,6 +52,14 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
 
 type Range = { from: number; to: number };
 
+/** Offers to redraw a photo at the cursor. */
+export function openPhotoDrawing(session: EditorSession): void {
+  const { editor } = session;
+  if (!editor) return;
+  const { from, to } = insertTargetAt(editor.state.doc, editor.state.selection.to);
+  session.openResult({ kind: "photo-drawing", place: { from, to } });
+}
+
 /** Draws or tests the code block at `pos`, and `line` of it above all; what comes back is offered after the block. */
 export function runCodeTool(session: EditorSession, what: "draw" | "test", pos: number, line: number | null): void {
   const node = session.editor?.state.doc.nodeAt(pos);

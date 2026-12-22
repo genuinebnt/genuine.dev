@@ -133,7 +133,7 @@ export function SplitCard({ session }: { session: EditorSession }) {
           )}
           <div className="k-ai-acts">
             <button type="button" className="go" disabled={state.saving} onClick={() => void split.create()}>
-              {state.saving ? "Making drafts…" : `Create ${state.parts.length} drafts and the series`}
+              {state.saving ? "Making drafts…" : `Create ${state.parts.length} drafts`}
             </button>
             <button type="button" aria-pressed={state.editing} onClick={split.toggleEditing}>
               {state.editing ? "Done editing" : "Edit titles"}
