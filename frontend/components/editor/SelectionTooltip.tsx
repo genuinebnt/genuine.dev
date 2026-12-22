@@ -22,6 +22,7 @@ import { TouchAsk } from "./TouchAsk";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import { afterTableAt } from "../../lib/editor/tables";
 import { runAction } from "../../lib/actions/registry";
 
 const GAP = 10;
@@ -41,7 +42,7 @@ function FormatMenu({ editor }: { editor: Editor }) {
         ...emphasis(editor),
         { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
       ]}
-      extras={[
+      extras={afterTableAt(editor.state.selection.$from) !== null ? [] : [
         { id: "paragraph", label: "Text", glyph: "¶", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
         { id: "h2", label: "Heading 2", glyph: "H2", onSelect: () => void runAction("editor.setBlockStyle", { style: "h2" }) },
         { id: "h3", label: "Heading 3", glyph: "H3", onSelect: () => void runAction("editor.setBlockStyle", { style: "h3" }) },

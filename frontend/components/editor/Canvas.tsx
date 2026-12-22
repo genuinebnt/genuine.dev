@@ -177,17 +177,25 @@ function TableActions({ session, column }: { session: EditorSession; column: HTM
       return null;
     },
   });
-  // The table grows as rows go in; its size moves the buttons.
-  const rows = useEditorState({ editor, selector: ({ editor: e }) => (e && tablePos !== null ? e.state.doc.nodeAt(tablePos)?.childCount ?? 0 : 0) });
-  const [top, setTop] = useState<number | null>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   useLayoutEffect(() => {
-    if (tablePos === null || !editor || !column) return setTop(null);
-    const dom = editor.view.nodeDOM(tablePos);
-    setTop(dom instanceof HTMLElement ? dom.getBoundingClientRect().bottom - column.getBoundingClientRect().top : null);
-  }, [tablePos, editor, column, rows]);
-  if (!editor || tablePos === null || top === null) return null;
+    const table = tablePos === null ? null : editor?.view.nodeDOM(tablePos);
+    if (!column || !(table instanceof HTMLElement)) return setAt(null);
+    const place = () => {
+      const frame = table.getBoundingClientRect();
+      const origin = column.getBoundingClientRect();
+      setAt({ top: frame.bottom - origin.top, left: frame.left - origin.left });
+    };
+    place();
+    // A line that wraps, a new row or a block above that grows moves the table's end without moving the cursor's table.
+    const moved = new ResizeObserver(place);
+    moved.observe(table);
+    moved.observe(column);
+    return () => moved.disconnect();
+  }, [tablePos, editor, column]);
+  if (!editor || tablePos === null || at === null) return null;
   return (
-    <div className="ed-tbl-acts" style={{ position: "absolute", top, left: 0, zIndex: 4 }}>
+    <div className="ed-tbl-acts" style={{ position: "absolute", ...at, zIndex: 4 }}>
       <button className="ed-add" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
         + row
       </button>
