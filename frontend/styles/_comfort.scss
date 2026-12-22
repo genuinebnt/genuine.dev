@@ -20,10 +20,10 @@ html[data-slow-motion="x5"]:root { --motion-scale: 5; }
 @mixin heavier-controls {
   :is(.k-btn, .k-chip, .k-seg, .rdl-chip) { border-width: 2px; border-color: var(--fg); }
 }
-:root[data-contrast="high"][data-theme] { @include more-contrast; }
+:root[data-contrast="high"][data-theme], :root[data-contrast="high"] .pvw { @include more-contrast; }
 html[data-contrast="high"] { @include heavier-controls; }
 @media (prefers-contrast: more) {
-  :root:not([data-contrast])[data-theme] { @include more-contrast; }
+  :root:not([data-contrast])[data-theme], :root:not([data-contrast]) .pvw { @include more-contrast; }
   html:not([data-contrast]) { @include heavier-controls; }
 }
 

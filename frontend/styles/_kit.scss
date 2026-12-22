@@ -1011,3 +1011,25 @@ html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
 }
 .k-disc-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block-end: 14px; }
 .k-disc-end { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: flex; align-items: center; block-size: 52px; }
+
+// ── accent swatches (Themes board `.thp-acs`) ───────────────────────────────
+// The round accent choices of the header's Appearance menu and of Settings → Appearance.
+.k-accents {
+  display: flex; flex-wrap: wrap; gap: 10px 7px;
+  button {
+    flex: none; inline-size: 28px; block-size: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); cursor: pointer;
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, #000 18%, transparent);
+    transition: transform var(--dur) var(--ease), box-shadow var(--dur);
+    @include lit { transform: scale(1.12); }
+    &.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sw); }
+  }
+}
+.k-accent-custom {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-start: 8px;
+  small { font: 500 10px var(--mono); color: var(--dim); text-align: end; }
+}
+// On a phone they are sized for a thumb, and no text is under 11px.
+@media (max-width: $phone-max) {
+  .k-accents { gap: 14px 12px; padding-block: 3px; padding-inline: 4px; button { inline-size: 36px; block-size: 36px; } }
+  .k-accent-custom { small { font-size: 11px; } .k-swatch { height: 40px; } }
+}

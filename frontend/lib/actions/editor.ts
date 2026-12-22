@@ -5,6 +5,7 @@ import { NodeSelection, Selection, TextSelection, type Transaction } from "@tipt
 import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
+import { afterTableAt } from "../editor/tables";
 import { findMatches, replaceMatches } from "../editor/find";
 import type { EditorFields } from "../editor/formState";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
@@ -72,6 +73,13 @@ const schema = (properties: Schema["properties"], required: readonly string[] = 
 
 /** Formatting and blocks act on the visual document; in the Markdown view the text is the body and you type the syntax. */
 const visual = (surface: EditorSurface) => (surface.layout.view === "visual" ? true : "Switch to the visual view first.");
+
+/** Headings, quotes, code and lists: a table cell holds none of them. */
+const inText = (surface: EditorSurface) => {
+  const view = visual(surface);
+  if (view !== true) return view;
+  return afterTableAt(surface.editor.state.selection.$from) === null ? true : "A table cell holds text only.";
+};
 
 const onBlock = (surface: EditorSurface) => {
   const view = visual(surface);
@@ -405,7 +413,7 @@ const setBlockStyle: EditorAction<{ style: BlockStyle }> = {
   id: "editor.setBlockStyle",
   tier: "T1",
   input: schema({ style: { type: "string", enum: BLOCK_STYLES } }, ["style"]),
-  enabled: visual,
+  enabled: inText,
   run: ({ editor }, { style }) => {
     const chain = editor.chain().focus();
     if (style === "paragraph") chain.setParagraph().run();
@@ -436,7 +444,7 @@ const toggleList: EditorAction<{ list: (typeof LISTS)[number] }> = {
   id: "editor.toggleList",
   tier: "T1",
   input: schema({ list: { type: "string", enum: LISTS } }, ["list"]),
-  enabled: visual,
+  enabled: inText,
   run: ({ editor }, { list }) => {
     const chain = editor.chain().focus();
     if (list === "bullet") chain.toggleBulletList().run();

@@ -70,7 +70,7 @@ export async function saveTopics(topics: Topic[]): Promise<void> {
  * topic, and the accent a `[data-topic]` scope takes. Rendered on the server so
  * every topic colour is right on first paint, in server and client components
  * alike, without a lookup table in the bundle. Keys and colours are re-checked
- * because they're interpolated into CSS.
+ * because they're interpolated into CSS. `.pvw`, the Appearance preview, has a theme of its own, so it resolves them again.
  */
 export function topicsCss(topics: Topic[]): string {
   const valid = topics.filter(
@@ -78,7 +78,7 @@ export function topicsCss(topics: Topic[]): string {
   );
   const vars = valid.map((t) => `--t-${t.key}:${topicInk(t)}`).join(";");
   const scopes = valid.map((t) => `[data-topic="${t.key}"]{--acc:var(--t-${t.key})}`).join("");
-  return `:root{${vars}}${scopes}`;
+  return `:root,.pvw{${vars}}${scopes}`;
 }
 
 /** Derive a topic from metadata, falling back to the first tag. */
