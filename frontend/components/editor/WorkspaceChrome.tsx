@@ -126,10 +126,10 @@ export function DocRow({
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip="Toggle left panel ⌘\\" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘\\" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
         <button type="button" onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: only the page ⌘." aria-label="Zen">
@@ -183,11 +183,12 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
     { label: "Discard changes", shown: status === "published" && Boolean(workingCopy.pending), run: () => void discard() },
   ].filter((item) => item.shown);
   return (
-    <Popover anchor={anchor} align="end" onClose={onClose} className="ed-list">
+    <Popover anchor={anchor} align="end" onClose={onClose} className="ed-list" menu="Document actions">
       {items.map((item) => (
         <button
           key={item.label}
           type="button"
+          role="menuitem"
           onClick={() => {
             onClose();
             item.run();
@@ -377,7 +378,7 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
           ▲ {problems} check{problems === 1 ? "" : "s"}
         </button>
       )}
-      <span>{where}</span>
+      <span className="where">{where}</span>
       <span className="sp" />
       <span className={aiModel ? "vio" : undefined}>✦ AI {aiModel ? "on" : "off"}</span>
       <button type="button" onClick={onShortcuts}>

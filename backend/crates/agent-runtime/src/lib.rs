@@ -582,7 +582,7 @@ where
             };
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
-                && attempt < retries_for(error.class)
+                && attempt < retries_for(error.class, error.retry_after_ms)
                 && state.wire_attempts < MAX_WIRE_ATTEMPTS_PER_RUN
             {
                 attempt += 1;
@@ -595,7 +595,7 @@ where
             }
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
-                && attempt < retries_for(error.class)
+                && attempt < retries_for(error.class, error.retry_after_ms)
             {
                 tracing::warn!(run = %state.run.id, class = ?error.class, wire_attempts = state.wire_attempts, "the run's model-call ceiling is reached; not trying again");
             }
@@ -1132,8 +1132,11 @@ fn last_request(messages: &[Message]) -> String {
 
 /// How many times a call that failed before it said anything is tried again: a provider hiccup twice, a rate limit
 /// four times, because a per-minute limit (a free key) clears within a minute and the run is worth waiting for.
-fn retries_for(class: ErrorClass) -> u32 {
+fn retries_for(class: ErrorClass, asked_ms: Option<u64>) -> u32 {
     match class {
+        // A limit that resets further off than this is not the per-minute one (a free key's day is spent, say), and the
+        // run would only reach its time limit waiting for it.
+        ErrorClass::RateLimited if asked_ms.is_some_and(|ms| ms > MAX_RATE_LIMIT_HINT_MS) => 0,
         ErrorClass::RateLimited => RATE_LIMIT_RETRIES,
         ErrorClass::Transient => MODEL_RETRIES,
         _ => 0,
@@ -1153,6 +1156,8 @@ const RATE_LIMIT_RETRIES: u32 = 4;
 const MAX_RETRY_WAIT_MS: u64 = 20_000;
 /// The longest a rate-limit retry waits: just over the provider's one-minute window.
 const MAX_RATE_LIMIT_WAIT_MS: u64 = 65_000;
+/// The longest a provider may ask a rate-limited call to wait and still be worth trying again.
+const MAX_RATE_LIMIT_HINT_MS: u64 = 120_000;
 
 /// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, 4 s...; a rate limit
 /// without a hint waits 5 s, 10 s, 20 s, 40 s so that four tries span a minute.

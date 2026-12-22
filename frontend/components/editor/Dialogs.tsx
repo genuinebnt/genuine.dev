@@ -505,29 +505,29 @@ export function NewDocumentMenu({ session, anchor, onClose, onFromNotes }: { ses
   const { series } = session;
   const growing = series.filter((s) => s.status === "in_progress").slice(0, 3);
   return (
-    <Popover anchor={anchor} onClose={onClose} className="ed-list" align="start">
+    <Popover anchor={anchor} onClose={onClose} className="ed-list" align="start" menu="New document">
       <div style={{ display: "grid", gap: 8, padding: 6, width: 280 }}>
-        <a className="ly-it" href="/admin/new" style={{ "--c": "var(--acc)" } as CSSProperties}>
+        <a role="menuitem" className="ly-it" href="/admin/new" style={{ "--c": "var(--acc)" } as CSSProperties}>
           <div className="ly-itt">
             <h5>Blank post</h5>
             <span>N</span>
           </div>
         </a>
         {growing.map((s) => (
-          <a key={s.slug} className="ly-it" href={`/admin/new?series=${encodeURIComponent(s.slug)}`} style={{ "--c": "var(--vio)" } as CSSProperties}>
+          <a key={s.slug} role="menuitem" className="ly-it" href={`/admin/new?series=${encodeURIComponent(s.slug)}`} style={{ "--c": "var(--vio)" } as CSSProperties}>
             <div className="ly-itt">
               <h5>Next part of {s.name}</h5>
               <span>part {s.parts.length + 1}</span>
             </div>
           </a>
         ))}
-        <a className="ly-it" href="/admin/new?template=bug-bounty" style={{ "--c": "var(--bad)" } as CSSProperties}>
+        <a role="menuitem" className="ly-it" href="/admin/new?template=bug-bounty" style={{ "--c": "var(--bad)" } as CSSProperties}>
           <div className="ly-itt">
             <h5>Bug-bounty write-up</h5>
             <span>template</span>
           </div>
         </a>
-        <button className="ly-it" type="button" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={onFromNotes}>
+        <button className="ly-it" type="button" role="menuitem" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={onFromNotes}>
           <div className="ly-itt">
             <h5>✦ From an outline or notes</h5>
             <span>AI</span>

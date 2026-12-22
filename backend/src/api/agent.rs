@@ -6,7 +6,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{CallId, Frame, Provenance, RunId, ToolErrorClass};
+use agent_core::{CallId, Frame, Provenance, RunId, RunState, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
@@ -199,7 +199,7 @@ impl TurnRecorder {
     fn hear(&mut self, frame: &Frame) {
         match frame {
             Frame::Text { text } => self.said.push_str(text),
-            Frame::Finished { .. } => self.end(Ending::Finished),
+            Frame::Finished { run } => self.end(turn_ending(&run.state)),
             Frame::Failed { .. } => self.end(Ending::Failed),
             _ => {}
         }
@@ -218,6 +218,16 @@ impl TurnRecorder {
                 tracing::warn!(?error, "a conversation's summary could not be written");
             }
         });
+    }
+}
+
+/// How a turn ended. A run that says `finished` may still have been stopped by a rule or a failing model with nothing
+/// said; kept as a finished turn it would reopen as an empty answer with no reason and no Retry.
+fn turn_ending(state: &RunState) -> Ending {
+    match run_index::ending_of(state) {
+        "finished" => Ending::Finished,
+        "failed" => Ending::Failed,
+        _ => Ending::Stopped,
     }
 }
 
@@ -1998,7 +2008,20 @@ pub async fn put_run_limits(
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_PROMPT_CHARS, checked, checked_prompt};
+    use super::{MAX_PROMPT_CHARS, checked, checked_prompt, turn_ending};
+    use crate::infra::agent::threads::Ending;
+    use agent_core::{Failure, RunState, StopReason};
+
+    #[test]
+    fn a_run_a_rule_stopped_is_not_kept_as_a_finished_turn() {
+        // What a live model did: rate limits held the run past its time limit, and it ended with nothing said.
+        let out_of_time = RunState::Failed(Failure::Stopped {
+            reason: StopReason::WallTime,
+        });
+        assert!(matches!(turn_ending(&out_of_time), Ending::Failed));
+        assert!(matches!(turn_ending(&RunState::Cancelled), Ending::Stopped));
+        assert!(matches!(turn_ending(&RunState::Done), Ending::Finished));
+    }
 
     #[test]
     fn an_uploaded_skill_is_checked_for_its_tools_and_for_the_folder_it_sits_in() {

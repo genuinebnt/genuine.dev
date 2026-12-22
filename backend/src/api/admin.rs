@@ -24,7 +24,9 @@ use crate::app::ports::{
     StorageBackend,
 };
 use crate::domain::media_settings::MediaSettings;
-use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName, RevisionSource};
+use crate::domain::{
+    Document, DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status,
+};
 use crate::error::AppError;
 use crate::infra::agent::drafts_pack;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -124,13 +126,41 @@ pub struct SaveReq {
     journal: Option<JournalNote>,
 }
 
+/// Narrows the list for a caller that cannot read all of it: the assistant's reads are cut to a size, and a cut list loses
+/// whatever sits past the cut.
+#[derive(Deserialize)]
+pub struct ListFilter {
+    status: Option<String>,
+    kind: Option<String>,
+}
+
+impl ListFilter {
+    /// Refuses a word that names nothing, which would otherwise read as "there are none".
+    fn parsed(&self) -> Result<(Option<Status>, Option<Kind>), ApiError> {
+        let status = self.status.as_deref().map(|word| {
+            Status::parse(word).ok_or_else(|| {
+                ApiError::BadRequest("status is draft, scheduled or published".to_owned())
+            })
+        });
+        let kind = self.kind.as_deref().map(|word| {
+            Kind::parse(word)
+                .ok_or_else(|| ApiError::BadRequest("kind is post, page, wiki or til".to_owned()))
+        });
+        Ok((status.transpose()?, kind.transpose()?))
+    }
+}
+
 pub async fn list(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
+    Query(filter): Query<ListFilter>,
 ) -> Result<Json<Vec<AdminItem>>, ApiError> {
+    let (status, kind) = filter.parsed()?;
     let docs = content_repo.list_all().await?;
     Ok(Json(
         docs.into_iter()
+            .filter(|d| status.is_none_or(|status| d.status() == status))
+            .filter(|d| kind.is_none_or(|kind| d.kind == kind))
             .map(|d| AdminItem {
                 status: d.status().as_str().to_owned(),
                 published_at: d.published_at(),

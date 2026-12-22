@@ -37,7 +37,9 @@ fn answer_id(at: usize) -> String {
 /// they stay word for word however long the conversation grows.
 pub fn mode_note(skill: &str, answers: &[String]) -> String {
     let mut note = format!(
-        "The owner is in Interview mode: follow this skill. You cannot change anything in this mode.\n\n{skill}\n\n\
+        "The owner is in Interview mode: follow this skill. You cannot change anything in this mode. A section exists only as \
+         what `interview.write_section` returns: call it every time you show one, also to write one again. An earlier reply \
+         that shows a section is its result, not a way to make one.\n\n{skill}\n\n\
          The owner's messages in this conversation so far, as quotes. Cite them by number:\n"
     );
     for (at, answer) in answers.iter().enumerate() {
@@ -88,7 +90,7 @@ fn write(args: Value, answers: &[String]) -> Result<Value, ToolError> {
         "markdown": section.markdown,
         "sources": section.sources,
         "held_back": section.refused,
-        "note": "Show the markdown exactly as it is. Say what was held back, and why, so the owner can answer it.",
+        "note": "Show the markdown exactly as it is, in a ```markdown block, with no answer numbers or edits of your own. Then say what was held back, and why, so the owner can answer it.",
     }))
 }
 
@@ -151,7 +153,7 @@ pub fn tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
                         "items": {
                             "type": "object",
                             "properties": {
-                                "sentence": { "type": "string", "description": "One sentence, in the owner's words where you can." },
+                                "sentence": { "type": "string", "description": "One sentence, in the owner's words where you can. No answer numbers in the text; they go in `sources`." },
                                 "sources": { "type": "array", "items": { "type": "string" }, "description": "The answers it comes from, such as a2." },
                                 "code": { "type": "string", "description": "An answer to show as a code block; its text is copied for you." },
                                 "todo": { "type": "string", "description": "What the owner still has to say here." }

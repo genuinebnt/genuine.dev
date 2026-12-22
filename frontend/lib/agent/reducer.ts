@@ -80,7 +80,7 @@ export type Action =
 const MODEL_FAILURES: Record<string, string> = {
   timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
   transient: "The model's service had a problem. Retry in a moment.",
-  rate_limited: "The model's service asked us to slow down. Retry in a minute.",
+  rate_limited: "The model's service has reached a limit. Retry in a minute; if it fails again, today's quota for this model may be used up, so choose another in Settings → AI.",
   auth: "The model's key was refused. Check it in Settings → AI.",
   context_too_long: "This conversation is too long for the model. Start a new chat.",
   refused: "The model declined to answer this. Try rewording it.",
