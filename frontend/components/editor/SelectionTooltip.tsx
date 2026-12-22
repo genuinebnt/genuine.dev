@@ -2,7 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import type { ChainedCommands, Editor } from "@tiptap/core";
+import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
@@ -22,35 +22,32 @@ import { TouchAsk } from "./TouchAsk";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
 
 const GAP = 10;
 
-type Run = (change: (chain: ChainedCommands) => ChainedCommands) => () => void;
-const runOn = (editor: Editor): Run => (change) => () => void change(editor.chain().focus()).run();
-
 const emphasis = (editor: Editor): SelectionMenuAction[] => [
-  { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: runOn(editor)((chain) => chain.toggleBold()) },
-  { id: "italic", label: "Italic", glyph: "I", on: editor.isActive("italic"), onSelect: runOn(editor)((chain) => chain.toggleItalic()) },
+  { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: () => void runAction("editor.toggleMark", { mark: "bold" }) },
+  { id: "italic", label: "Italic", glyph: "I", on: editor.isActive("italic"), onSelect: () => void runAction("editor.toggleMark", { mark: "italic" }) },
 ];
 
 /** The bar with the assistant off (W5): what formatting a selection needs, in the same menu. */
 function FormatMenu({ editor }: { editor: Editor }) {
-  const run = runOn(editor);
   return (
     <SelectionMenu
       ariaLabel="Format the selection"
       side="above"
       actions={[
         ...emphasis(editor),
-        { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+        { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
       ]}
       extras={[
-        { id: "paragraph", label: "Text", glyph: "¶", onSelect: run((chain) => chain.setParagraph()) },
-        { id: "h2", label: "Heading 2", glyph: "H2", onSelect: run((chain) => chain.setHeading({ level: 2 })) },
-        { id: "h3", label: "Heading 3", glyph: "H3", onSelect: run((chain) => chain.setHeading({ level: 3 })) },
-        { id: "quote", label: "Quote", glyph: "“", onSelect: run((chain) => chain.toggleBlockquote()) },
-        { id: "bullets", label: "List", glyph: "•", onSelect: run((chain) => chain.toggleBulletList()) },
-        { id: "numbers", label: "Numbered list", glyph: "1.", onSelect: run((chain) => chain.toggleOrderedList()) },
+        { id: "paragraph", label: "Text", glyph: "¶", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
+        { id: "h2", label: "Heading 2", glyph: "H2", onSelect: () => void runAction("editor.setBlockStyle", { style: "h2" }) },
+        { id: "h3", label: "Heading 3", glyph: "H3", onSelect: () => void runAction("editor.setBlockStyle", { style: "h3" }) },
+        { id: "quote", label: "Quote", glyph: "“", onSelect: () => void runAction("editor.setBlockStyle", { style: "quote" }) },
+        { id: "bullets", label: "List", glyph: "•", onSelect: () => void runAction("editor.toggleList", { list: "bullet" }) },
+        { id: "numbers", label: "Numbered list", glyph: "1.", onSelect: () => void runAction("editor.toggleList", { list: "ordered" }) },
       ]}
     />
   );
@@ -252,7 +249,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   // The shared menu's order (M346): Ask ✦ and Link in the bar; what only the editor does is behind "⋯".
   const actions: SelectionMenuAction[] = [
     { id: "ask", label: "Ask", glyph: "✦", on: mode === "ask", onSelect: () => setMode("ask") },
-    { id: "link", label: "Link", glyph: "#", onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+    { id: "link", label: "Link", glyph: "#", onSelect: () => void runAction("editor.openLink") },
     // Zen has no formatting strip, so the bar carries it.
     ...(zenText ? emphasis(editor) : []),
   ];
@@ -268,7 +265,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ...commonExtras,
         ]
       : [
-          ...(zenText ? [{ id: "code", label: "Inline code", onSelect: runOn(editor)((chain) => chain.toggleCode()) }] : []),
+          ...(zenText ? [{ id: "code", label: "Inline code", onSelect: () => void runAction("editor.toggleMark", { mark: "code" }) }] : []),
           ...AI_ACTIONS.map((action) => ({ id: action, label: action, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
           ...commonExtras,
           submenuExtra("make", "Make block"),

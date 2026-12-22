@@ -5,6 +5,7 @@ import { adminRevisions } from "../../lib/admin/client";
 import { MATURITIES, MATURITY_GLYPH, postMaturity, promotion, type PostMaturity } from "../../lib/maturity";
 import { Select } from "@/components/ui/Select";
 import type { EditorSession } from "./useEditorSession";
+import { useSetField } from "./useSetField";
 
 const dismissKey = (slug: string) => `maturity-dismissed:${slug}`;
 const label = (maturity: PostMaturity) => `${MATURITY_GLYPH[maturity]} ${maturity[0].toUpperCase()}${maturity.slice(1)}`;
@@ -15,7 +16,8 @@ const label = (maturity: PostMaturity) => `${MATURITY_GLYPH[maturity]} ${maturit
  * its age; the offer is the author's to take, and "Not yet" is remembered for 90 days.
  */
 export function MaturityField({ session }: { session: EditorSession }) {
-  const { fields, setField, initial, docs } = session;
+  const { fields, initial, docs } = session;
+  const setField = useSetField();
   const slug = initial.slug;
   const publishedAt = docs.find((doc) => doc.slug === slug)?.published_at ?? null;
   const [counts, setCounts] = useState<{ edits: number; backlinks: number } | null>(null);

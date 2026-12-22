@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { runAction } from "../../lib/actions/registry";
 import { listExportedRuns, traceDirective, type ExportedRun } from "../../lib/agent/client";
 import { formatDay } from "../../lib/dates";
 import { Dialog } from "./Dialogs";
-import type { EditorSession } from "./useEditorSession";
 
 /**
  * "Recorded run" (board A13): the runs exported with "Export for a post", newest first. Picking one writes its `:::trace` block
  * where the cursor is; the block shows the run in the preview like it will on the site.
  */
-export function TraceDialog({ session, onClose }: { session: EditorSession; onClose: () => void }) {
-  const { editor, renderer } = session;
+export function TraceDialog({ onClose }: { onClose: () => void }) {
   const [runs, setRuns] = useState<ExportedRun[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -19,8 +18,7 @@ export function TraceDialog({ session, onClose }: { session: EditorSession; onCl
   }, []);
 
   const insert = (run: ExportedRun) => {
-    if (!editor) return;
-    editor.chain().focus().insertContent(renderer.parse(traceDirective(run.hash, run.asked ?? "")).content ?? []).run();
+    runAction("editor.insertMarkdown", { source: traceDirective(run.hash, run.asked ?? "") });
     onClose();
   };
 

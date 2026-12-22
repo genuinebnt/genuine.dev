@@ -22,7 +22,7 @@ type ResizeHandler = (side: "left" | "right", width: number | null, final?: bool
 const TITLES = { files: "Explorer", outline: "Outline", find: "Find", history: "History", checks: "Checks", ai: "✦ AI" } as const;
 
 /** The left panel: Explorer, Outline, Find or History, per the activity bar, and Checks or AI once they are moved here (M315). */
-export function LeftPanel({ session, width, onResize, onResizing, history, cuttings, purposes, onCompare, onCheckAction, aiHost }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; history: RevisionsState; cuttings: CuttingsState; purposes: PurposeCheck; onCompare: (revision: RevisionDetail, label: string) => void; onCheckAction: (check: Check) => void; aiHost: HTMLElement }) {
+export function LeftPanel({ session, width, onResize, onResizing, history, cuttings, purposes, onCompare, onCheckAction, aiHost, findSeed, onFindSeeded }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; history: RevisionsState; cuttings: CuttingsState; purposes: PurposeCheck; onCompare: (revision: RevisionDetail, label: string) => void; onCheckAction: (check: Check) => void; aiHost: HTMLElement; findSeed: string | null; onFindSeeded: () => void }) {
   const { layout, initial } = session;
   const [pins, setPins] = useStoredList(PINS_STORAGE_KEY);
   const [recent, setRecent] = useStoredList(RECENT_STORAGE_KEY);
@@ -39,7 +39,7 @@ export function LeftPanel({ session, width, onResize, onResizing, history, cutti
         <div className="pbody">
           {layout.left === "files" && <Explorer session={session} pins={pins} onPin={(slug) => setPins((current) => togglePin(current, slug))} recent={recent} />}
           {layout.left === "outline" && <Outline session={session} check={purposes} />}
-          {layout.left === "find" && <Find session={session} />}
+          {layout.left === "find" && <Find session={session} seed={findSeed} onSeeded={onFindSeeded} />}
           {layout.left === "history" && <History session={session} history={history} cuttings={cuttings} onCompare={onCompare} />}
           {layout.left === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
           {layout.left === "ai" && <AiSlot host={aiHost} />}

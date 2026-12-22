@@ -15,6 +15,7 @@ import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
 import { useNowEvery } from "../../hooks/useNowEvery";
 import type { EditorSession } from "./useEditorSession";
+import { useSetField } from "./useSetField";
 
 /** Written when a publish lands, so the share step survives the editor reloading under a new slug. */
 const JUST_PUBLISHED_KEY = "editor-just-published";
@@ -124,7 +125,8 @@ export function PublishDialog({
   onClose: () => void;
   onFix: (check: Check) => void;
 }) {
-  const { fields, setField, checks, stats, rendered, persist, createStub, notify, aiModel, aiReason } = session;
+  const { fields, checks, stats, rendered, persist, createStub, notify, aiModel, aiReason } = session;
+  const setField = useSetField();
   const [mode, setMode] = useState(initialMode);
   const [at, setAt] = useState(() => fields.scheduleAt || toLocalInput(new Date(Date.now() + 24 * 3600 * 1000)));
   const [slotNote, setSlotNote] = useState("✦ best slot for your readers");

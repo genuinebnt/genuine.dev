@@ -1561,7 +1561,16 @@ stop = ["budget", "owner_cancel"]
                 "skills.load",
                 "tags.merge",
                 "tags.remove",
+                "ui.close_panels",
+                "ui.find",
+                "ui.go_to_heading",
+                "ui.move_view",
                 "ui.open_page",
+                "ui.open_panel",
+                "ui.set_grammar",
+                "ui.set_preview",
+                "ui.set_typewriter",
+                "ui.set_view",
                 "ui.snapshot"
             ]
         );
@@ -1581,7 +1590,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 88);
+        assert_eq!(registered(&admin).len(), 97);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
@@ -1595,7 +1604,9 @@ stop = ["budget", "owner_cancel"]
             let contract: Value = serde_json::from_str(contract).expect("a contract is JSON");
             for tool in contract["tools"].as_array().into_iter().flatten() {
                 let name = tool["name"].as_str().expect("a tool has a name");
-                if tool["tier"] == "T2"
+                // A browser tool changes only what that browser shows: nothing is written down for the limit to count.
+                if tool["bind"]["kind"] != "client"
+                    && tool["tier"] == "T2"
                     && !crate::infra::agent::journal::counts_toward_daily_limit(name)
                 {
                     uncounted.push(name.to_owned());
@@ -1606,6 +1617,120 @@ stop = ["budget", "owner_cancel"]
             uncounted.is_empty(),
             "T2 tools the daily limit would not count (add them to journal::DAILY_LIMITED): {uncounted:?}"
         );
+    }
+
+    /// The tools of the built-in contracts, as declared: name, tier and how they are bound.
+    fn declared_tools() -> Vec<(String, String, String)> {
+        BUILT_IN
+            .iter()
+            .flat_map(|contract| {
+                let contract: Value = serde_json::from_str(contract).expect("a contract is JSON");
+                contract["tools"].as_array().cloned().unwrap_or_default()
+            })
+            .map(|tool| {
+                let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+                (
+                    text(&tool["name"]),
+                    text(&tool["tier"]),
+                    text(&tool["bind"]["kind"]),
+                )
+            })
+            .collect()
+    }
+
+    /// Publish-class tools exist only as prepared actions: the owner's Allow card is the press (§31, §60, decided
+    /// 2026-12-18). A new name here is a decision to let the assistant ask for one more thing readers can see or lose.
+    #[tokio::test]
+    async fn every_publish_class_tool_is_listed_here_and_waits_for_the_owner_in_every_mode() {
+        let mut publish_class: Vec<String> = declared_tools()
+            .into_iter()
+            .filter(|(_, tier, _)| tier == "T3")
+            .map(|(name, ..)| name)
+            .collect();
+        publish_class.sort();
+        assert_eq!(
+            publish_class,
+            [
+                "backup.run",
+                "comments.delete",
+                "docs.delete",
+                "docs.remove_change_note",
+                "docs.set_status",
+                "github.sync",
+                "glossary.delete",
+                "guestbook.approve",
+                "guestbook.delete",
+                "ideas.delete",
+                "media.delete",
+                "newsletter.send_test",
+                "redirects.delete",
+                "reviews.reply",
+                "reviews.revoke_link",
+                "sample.set_shown",
+                "series.delete"
+            ]
+        );
+        let registered = roster(Audience::Admin);
+        let auto = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read")
+            .auto_tools();
+        for name in publish_class {
+            let tool = registered
+                .tools
+                .iter()
+                .find(|tool| tool.descriptor().name.as_str() == name)
+                .unwrap_or_else(|| panic!("{name} is registered"));
+            assert!(
+                tool.descriptor().requires_owner,
+                "{name} runs without the owner"
+            );
+            assert!(
+                !auto.contains(&tool.descriptor().name),
+                "Auto applies {name}"
+            );
+        }
+    }
+
+    /// The assistant's own switches, caps, keys and permissions are under Settings → AI and Account. No tool writes them:
+    /// these are all the settings tools there are.
+    #[test]
+    fn no_tool_changes_the_assistants_own_limits_or_keys() {
+        let mut settings: Vec<String> = declared_tools()
+            .into_iter()
+            .map(|(name, ..)| name)
+            .filter(|name| name.starts_with("settings."))
+            .collect();
+        settings.sort();
+        assert_eq!(
+            settings,
+            [
+                "settings.set_digest",
+                "settings.set_featured",
+                "settings.set_fonts",
+                "settings.set_layout",
+                "settings.set_navigation",
+                "settings.set_profile",
+                "settings.set_theme",
+                "settings.set_topic",
+                "settings.set_writing_goal"
+            ]
+        );
+    }
+
+    /// A browser tool runs on the owner's screen with no card, so it may only look (T0) or change that browser's own
+    /// preferences (T2). Draft edits go through the journaled `docs.*` tools and publishing has no browser tool at all.
+    #[test]
+    fn a_browser_tool_never_edits_a_draft_or_publishes() {
+        let browser: Vec<(String, String)> = declared_tools()
+            .into_iter()
+            .filter(|(_, _, bound)| bound == "client")
+            .map(|(name, tier, _)| (name, tier))
+            .collect();
+        assert!(!browser.is_empty());
+        for (name, tier) in browser {
+            assert!(tier == "T0" || tier == "T2", "{name} is {tier}");
+            assert!(name.starts_with("ui."), "{name} is outside the ui pack");
+        }
     }
 
     #[tokio::test]

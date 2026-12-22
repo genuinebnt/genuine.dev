@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
-import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
+import { registerSurface } from "../../../lib/actions/surfaces";
+import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
@@ -18,10 +19,15 @@ export type Turn = { id: number; role: "me"; text: string; at: number; /** Names
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
   const router = useRouter();
-  const pageContext = useRef<ActionContext>({
-    navigate: (path) => router.push(path),
-    read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
-  });
+  // What the page-level actions (look at the page, open another) act on.
+  useEffect(
+    () =>
+      registerSurface("page", () => ({
+        navigate: (path) => router.push(path),
+        read: () => ({ pathname: window.location.pathname, title: document.title, selection: window.getSelection()?.toString() ?? "", content: readPageContent() }),
+      })),
+    [router],
+  );
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thread, setThread] = useState<{ id: string; title: string; pinned: boolean } | null>(null);
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
@@ -82,7 +88,7 @@ export function useAssistant() {
           const run = mine.run;
           const call = frame.effect.call;
           // Asked before this page was listening: most likely done then, and doing it now could move the owner to another page.
-          const done = past ? Promise.resolve({ ok: false as const, message: "The page was reloaded before this was done." }) : answerCall(call, pageContext.current);
+          const done = past ? Promise.resolve({ ok: false as const, message: "The page was reloaded before this was done." }) : answerCall(call);
           void done
             .then((result) => sendToolResult(run, call.id, result))
             .catch(() => undefined)

@@ -14,6 +14,7 @@ import { Popover } from "./Popover";
 import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
 
 const slugify = (text: string) =>
   text
@@ -125,7 +126,7 @@ const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
  * The `/` menu: the best-matching group in full, other matches below, and "Ask AI to write"
  * the thing typed (Editor board, `.ed-slash`). Tab shows every block.
  */
-export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: EditorSession; onImage: (mode: "upload" | "library") => void; onCodebase: () => void; onTrace: () => void }) {
+export function SlashMenu({ session }: { session: EditorSession }) {
   const { slash, editor, renderer } = session;
   const [all, setAll] = useState(false);
   const query = slash?.query ?? "";
@@ -178,7 +179,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     void session.composer.run(instruction, target);
   };
   /** A registry tool decides for itself where its answer goes, so only the typed text is taken away: an emptied line stays. */
-  const runAction = (tool: Tool) => {
+  const runAssistantTool = (tool: Tool) => {
     if (!editor || !slash) return;
     editor.chain().focus().deleteRange(slash.range).run();
     runTool(session, tool);
@@ -187,23 +188,9 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
   const insert = async (item: InsertItem | null) => {
     if (!editor || !slash) return;
     const range = triggerRange(session, slash.range);
-    if (item?.insert.kind === "image") {
-      editor.chain().focus().deleteRange(range).run();
-      onImage("upload");
-      return;
-    }
-    if (item?.insert.kind === "codebase") {
-      editor.chain().focus().deleteRange(range).run();
-      onCodebase();
-      return;
-    }
-    if (item?.insert.kind === "trace") {
-      editor.chain().focus().deleteRange(range).run();
-      onTrace();
-      return;
-    }
-    if (item?.insert.kind === "markdown") {
-      editor.chain().focus().insertContentAt(range, renderer.parse(item.insert.source).content ?? []).run();
+    if (item) {
+      // The typed "/query" gives way to the block it chose.
+      runAction("editor.insertItem", { item: item.id, ...range });
       return;
     }
     askAssistant(aiRequest);
@@ -212,7 +199,7 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
   const choose = (index: number) => {
     const option = options[index];
     if (!option) return;
-    if (option.kind === "action") runAction(option.tool);
+    if (option.kind === "action") runAssistantTool(option.tool);
     else void insert(option.kind === "item" ? option.match.item : null);
   };
   const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, slash === null ? "" : `/${query}`, (event) => {

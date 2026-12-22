@@ -27,6 +27,25 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Every control of the editor runs an action from lib/actions (docs/AGENT-PLAN.md §31), so the assistant and ⌘K can do
+    // what a button does. This holds the surfaces already moved: the layout, formatting and whole blocks.
+    files: ["components/editor/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.name='dispatchLayout']",
+          message: "Run an action from lib/actions instead of changing the layout in an event handler.",
+        },
+        {
+          selector:
+            "JSXAttribute[name.name=/^on[A-Z]/] CallExpression[callee.property.name=/^(toggle(Bold|Italic|Strike|Code|BulletList|TaskList|Blockquote|CodeBlock)|setHeading|insertTable|duplicateBlock|moveBlock|deleteBlock|undo|redo)$/]:has(MemberExpression[property.name=/^(chain|commands)$/])",
+          message: "Run an action from lib/actions instead of editing in an event handler.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

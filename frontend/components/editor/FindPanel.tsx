@@ -3,9 +3,10 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useEditorState } from "@tiptap/react";
-import { currentAfterReplace, findMatches, groupBySection, patternProblem, replaceMatches, replacementFor, type FindOptions } from "../../lib/editor/find";
+import { runAction } from "../../lib/actions/registry";
+import { currentAfterReplace, findMatches, groupBySection, patternProblem, replacementFor, type FindOptions } from "../../lib/editor/find";
 import { KeyHint } from "../KeyHint";
-import { jumpTo, walkTree } from "./panelTree";
+import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
 
 /** The most results listed; the count above them still says how many there are. */
@@ -28,7 +29,7 @@ function seedFrom({ editor }: EditorSession): string {
  * sit in, with their context, and marked in the text; once a replacement is typed each shows the old words struck through and the new ones
  * beside them, so "Replace all" is no surprise.
  */
-export function Find({ session }: { session: EditorSession }) {
+export function Find({ session, seed, onSeeded }: { session: EditorSession; /** Words another action asked to look for; taken once. */ seed: string | null; onSeeded: () => void }) {
   const { editor } = session;
   const [options, setOptions] = useState<FindOptions>(() => ({ query: seedFrom(session), caseSensitive: false, wholeWord: false, regex: false }));
   const [replacement, setReplacement] = useState("");
@@ -36,6 +37,13 @@ export function Find({ session }: { session: EditorSession }) {
   /** How many "Replace all" just changed, said until the next search. */
   const [replaced, setReplaced] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (seed === null) return;
+    setOptions((current) => ({ ...current, query: seed }));
+    setReplaced(0);
+    setCurrent(0);
+    onSeeded();
+  }, [seed, onSeeded]);
   const version = useEditorState({ editor, selector: ({ editor: e }) => e?.state.doc ?? null });
   const result = useMemo(() => (version ? findMatches(version, options) : { matches: [], blocks: 0, error: null }), [version, options]);
   const groups = useMemo(() => groupBySection(result.matches.slice(0, LISTED)), [result.matches]);
@@ -59,30 +67,22 @@ export function Find({ session }: { session: EditorSession }) {
     list.current?.querySelector(".it.on")?.scrollIntoView({ block: "nearest" });
   }, [current]);
 
-  const select = (index: number) => {
+  const select = (index: number, keepFocus = false) => {
     const match = result.matches[index];
-    if (!match || !editor) return;
+    if (!match) return;
     setCurrent(index);
-    if (match.source) jumpTo(session, match.from);
-    else editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
+    runAction("editor.goTo", match.source ? { pos: match.from, keepFocus } : { pos: match.from, to: match.to, keepFocus });
   };
   const replace = (all: boolean) => {
-    if (!editor) return;
-    const targets = all ? result.matches : result.matches.slice(current, current + 1);
-    if (targets.length === 0) return;
-    editor.view.dispatch(replaceMatches(editor.state.tr, targets, options, replacement));
-    if (all) setReplaced(targets.length);
+    const replaced = runAction("editor.replace", { ...options, replacement, all, index: current });
+    if (!replaced.ok || !editor) return;
+    if (all) setReplaced((replaced.content as { replaced: number }).replaced);
     else setCurrent(currentAfterReplace(current, total, findMatches(editor.state.doc, options).matches.length));
   };
 
   /** The next match (or the one before), round the ends. The focus stays in the box, so Enter can go on. */
   const step = (by: number) => {
-    if (total === 0) return;
-    const next = (current + by + total) % total;
-    const match = result.matches[next];
-    setCurrent(next);
-    if (match.source) jumpTo(session, match.from, { keepFocus: true });
-    else editor?.chain().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
+    if (total > 0) select((current + by + total) % total, true);
   };
   const onQueryKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
