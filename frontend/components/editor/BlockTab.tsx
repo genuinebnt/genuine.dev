@@ -17,6 +17,8 @@ import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
 import { KeyHint } from "../KeyHint";
 import { runAction } from "../../lib/actions/registry";
+import type { TurnTarget } from "../../lib/editor/turnTargets";
+import { turnBlock } from "./turnBlock";
 
 type Selected = { pos: number; index: number; count: number; node: Node };
 
@@ -80,31 +82,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
       })
       .run();
 
-  /** Rewraps the block's content in another container, or unwraps it into plain blocks. */
-  const turnInto = (target: "aside" | "blockquote" | "details" | "paragraph") => {
-    const range = { from: pos, to: pos + node.nodeSize };
-    const title = String(attrs.title ?? "");
-    if (target === "paragraph") {
-      editor.chain().focus().insertContentAt(range, node.content.toJSON() ?? []).run();
-      return;
-    }
-    if (target === "details") {
-      // A toggle is a `:::details` directive, edited as source: write the content out once.
-      const inner = renderer.serialize(editor.schema.topNodeType.create(null, node.content));
-      const source = `:::details "${title.replace(/"/g, "'") || "Details"}"\n${inner.trim()}\n:::`;
-      editor.chain().focus().replaceBlock(renderer.parse(source).content ?? []).run();
-      return;
-    }
-    editor
-      .chain()
-      .focus()
-      .command(({ tr }) => {
-        const type = editor.schema.nodes[target];
-        tr.setNodeMarkup(pos, type, target === "aside" ? { avatar: "", title } : null);
-        return true;
-      })
-      .run();
-  };
+  const turnInto = (target: TurnTarget) => turnBlock(editor, renderer, pos, target);
 
   /** A keycap where there is a keyboard, a glyph where there is only a finger. */
   const blockKey = (label: string, key: string, glyph: string, run: () => void, disabled = false) => (
@@ -180,7 +158,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
               </button>
             )}
             {node.type.name !== "blockquote" && (
-              <button className="k-chip sm" type="button" onClick={() => turnInto("blockquote")}>
+              <button className="k-chip sm" type="button" onClick={() => turnInto("quote")}>
                 Quote
               </button>
             )}

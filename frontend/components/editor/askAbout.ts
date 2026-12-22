@@ -1,7 +1,7 @@
 import { attachSelection } from "../../lib/agent/attached";
 import { openAssistant } from "../../lib/agent/dock";
 import { selectionLabel } from "../../lib/agent/editorContext";
-import { locateQuote } from "../../lib/editor/rewriteTargets";
+import { locateQuote, quoteOf } from "../../lib/editor/rewriteTargets";
 import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { requestEdit } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
@@ -13,7 +13,7 @@ import type { EditorSession } from "./useEditorSession";
 export function askAboutSelection(session: EditorSession, kind: SelectionKind, range: { from: number; to: number }, asked: string): void {
   const { editor } = session;
   if (!editor) return;
-  const quote = editor.state.doc.textBetween(range.from, range.to, "\n");
+  const quote = quoteOf(editor.state.doc, range.from, range.to);
   attachSelection({
     quote,
     label: selectionLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
