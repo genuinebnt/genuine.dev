@@ -28,6 +28,7 @@ import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { TraceDialog } from "./TraceDialog";
 import { SavedElsewhere } from "./SavedElsewhere";
 import { SessionGuard } from "./SessionGuard";
+import { useSaveOrPublish } from "./useSaveOrPublish";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
@@ -143,7 +144,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
   useKeptRewrites(session);
   useStagedEdits(session);
-  const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
+  const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
+  const saveOrPublish = useSaveOrPublish(session);
   const router = useRouter();
   const history = useRevisions(session);
   const cuttings = useCuttings(session);
@@ -270,7 +272,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         if (!mod) return false;
         switch (event.code) {
           case "KeyS":
-            return (void persist(), true);
+            return (void saveOrPublish(), true);
           case "KeyF":
             // The Markdown view has the browser's own search over its plain text.
             if (event.shiftKey || event.altKey || onPhone || layout.view === "markdown") return false;
@@ -310,14 +312,14 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [session, editor, layout, persist, dispatchLayout, fields.status, preview, onPhone, aiHost]);
+  }, [session, editor, layout, saveOrPublish, dispatchLayout, fields.status, preview, onPhone, aiHost]);
 
   // ⌘K's author commands (lib/search/commands.ts).
   useEffect(() => {
     const onCommand = (event: Event) => {
       switch ((event as CustomEvent<EditorCommand>).detail) {
         case "save":
-          return void persist();
+          return void saveOrPublish();
         case "preview":
           return setPreview((on) => !on);
         case "typewriter":
@@ -332,7 +334,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener(EDITOR_COMMAND_EVENT, onCommand);
     return () => window.removeEventListener(EDITOR_COMMAND_EVENT, onCommand);
-  }, [session, persist, fields.status, setTypewriter]);
+  }, [session, saveOrPublish, fields.status, setTypewriter]);
 
   // ⌘K's "insert into the post" (utility answers and block templates).
   useEffect(() => {

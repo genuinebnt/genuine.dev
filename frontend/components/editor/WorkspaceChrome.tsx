@@ -8,14 +8,13 @@ import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { hasUnsavedChanges } from "../../lib/editor/saveState";
-import { describeChange } from "../../lib/editor/workingCopy";
-import { adminGet } from "../../lib/admin/client";
 import { isMovable, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
 import { SaveNote } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
+import { useSaveOrPublish } from "./useSaveOrPublish";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
 
@@ -38,26 +37,6 @@ function PanelIcon({ side }: { side: "left" | "right" }) {
       <path d={fill.line} />
     </svg>
   );
-}
-
-/**
- * "Publish changes" on a post with pending changes: says what readers are about to see, then saves the post. The live text
- * is read first so the dialog can count what changes; if it cannot be read the save still goes ahead.
- */
-function usePublishChanges(session: EditorSession) {
-  const { persist, initial, markdown } = session;
-  const confirm = useConfirm();
-  return async () => {
-    const live = await adminGet(initial.slug).catch(() => null);
-    const summary = live ? describeChange(live.body_markdown, markdown()) : null;
-    const go = await confirm({
-      title: `Publish changes to “${session.fields.title || "Untitled"}”`,
-      body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
-      confirmLabel: "Publish changes",
-      cancelLabel: "Keep editing",
-    });
-    if (go) await persist();
-  };
 }
 
 const STATUS_WORD = { draft: "draft", scheduled: "scheduled", published: "live" } as const;
@@ -88,8 +67,8 @@ export function DocRow({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { openTabs, tab, docs, layout, dispatchLayout, save, fields, initial, persist, workingCopy } = session;
-  const publishChanges = usePublishChanges(session);
+  const { openTabs, tab, docs, layout, dispatchLayout, save, fields, initial, workingCopy } = session;
+  const saveOrPublish = useSaveOrPublish(session);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const dirty = hasUnsavedChanges(save);
   const live = fields.status === "published";
@@ -164,7 +143,7 @@ export function DocRow({
           Preview <span className="kb">⌘P</span>
         </button>
         {live ? (
-          <button className="k-btn go xs" type="button" onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
+          <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
             {pending ? "Publish changes" : "Update"}
           </button>
         ) : (
@@ -225,7 +204,7 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
   const { fields, save, persist, workingCopy, leave } = session;
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
-  const publishChanges = usePublishChanges(session);
+  const saveOrPublish = useSaveOrPublish(session);
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
@@ -267,7 +246,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </Popover>
       )}
       {live ? (
-        <button className="k-btn go xs" type="button" onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
+        <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
           {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
