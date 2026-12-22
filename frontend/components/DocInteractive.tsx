@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
 import { openDrawing, openImageLightbox } from "../lib/imageLightbox";
-import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
@@ -494,80 +492,4 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     root.removeEventListener("keydown", handleDirectiveKeydown);
     players.stopAll();
   };
-}
-
-/**
- * Attaches client-side interactivity to server-rendered markdown HTML.
- */
-export function DocInteractive() {
-  useEffect(() => {
-    const readingTarget = document.getElementById("reading-target");
-    const proseRoot = readingTarget ?? document.querySelector<HTMLElement>(
-      ".article-col, .uses-body, .now-body, .article, .article-solo .article",
-    );
-
-    const deactivate = proseRoot ? activateRenderedDoc(proseRoot) : undefined;
-    if (proseRoot) highlightCodeLineFromHash();
-
-    const onHash = () => highlightCodeLineFromHash();
-    window.addEventListener("hashchange", onHash);
-
-    if (!proseRoot) {
-      return () => {
-        deactivate?.();
-        window.removeEventListener("hashchange", onHash);
-      };
-    }
-
-    const scrollRoot = findScrollRoot(proseRoot);
-    const observerRoot: Element | null = scrollRoot === window ? null : (scrollRoot as HTMLElement);
-    const headings = proseRoot.querySelectorAll<HTMLElement>(".prose h2, .prose h3, h2, h3");
-    const tocLinks = document.querySelectorAll<HTMLAnchorElement>(".toc a, .toc-link");
-
-    const headingId = (h: HTMLElement) => h.querySelector("a[id]")?.id ?? h.id;
-
-    const setCurrentLink = (id: string) => {
-      tocLinks.forEach((link) => {
-        link.classList.remove("cur", "active", "toc-cur");
-        if (link.getAttribute("href") === `#${id}`) link.classList.add("cur", "toc-cur");
-      });
-    };
-
-    const handleTocClick = (e: Event) => {
-      const link = e.currentTarget as HTMLAnchorElement;
-      const href = link.getAttribute("href");
-      if (!href?.startsWith("#")) return;
-      const target = document.getElementById(href.slice(1));
-      if (!target) return;
-      if (scrollRoot !== window) {
-        e.preventDefault();
-        scrollToHashTarget(scrollRoot, target);
-        setCurrentLink(target.id);
-      }
-    };
-    tocLinks.forEach((link) => link.addEventListener("click", handleTocClick));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting);
-        if (visible.length === 0) return;
-        const current = visible.reduce((best, entry) =>
-          entry.boundingClientRect.top < best.boundingClientRect.top ? entry : best,
-        );
-        const id = headingId(current.target as HTMLElement);
-        if (id) setCurrentLink(id);
-      },
-      { root: observerRoot, rootMargin: "-12% 0px -75% 0px", threshold: 0 },
-    );
-    headings.forEach((h) => observer.observe(h));
-
-    return () => {
-      deactivate?.();
-      tocLinks.forEach((link) => link.removeEventListener("click", handleTocClick));
-      observer.disconnect();
-      window.removeEventListener("hashchange", onHash);
-    };
-  }, []);
-
-  return null;
 }

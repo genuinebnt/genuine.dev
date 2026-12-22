@@ -725,6 +725,18 @@ export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledA
     body: JSON.stringify({ status, scheduled_at: scheduledAt }),
   });
 
+/** Undo of a lifecycle change: puts a document back to the state it was read in. A published one keeps its date, and
+ *  subscribers are not told of it again. */
+export const adminRestoreLifecycle = (before: Pick<AdminItem, "slug" | "status" | "scheduled_at" | "published_at">) =>
+  authed(`/api/admin/docs/${before.slug}/lifecycle`, {
+    method: "PUT",
+    body: JSON.stringify(
+      before.status === "published"
+        ? { status: before.status, published_at: before.published_at }
+        : { status: before.status, scheduled_at: before.scheduled_at },
+    ),
+  });
+
 /** Sets a draft's due date (`YYYY-MM-DD`), or clears it with `null`. */
 export const adminSetDueDate = (slug: string, due: string | null) =>
   authed(`/api/admin/docs/${slug}/due`, { method: "PUT", body: JSON.stringify({ due }) });
@@ -915,6 +927,23 @@ export type NewsletterStats = {
 
 export const adminNewsletterStats = async (): Promise<NewsletterStats> =>
   (await authed("/api/admin/newsletter/stats")).json();
+
+/** An email that was given up on after its last try. */
+export type FailedEmail = {
+  id: string;
+  /** The outbox event, such as `newsletter.new_post`. */
+  kind: string;
+  about: string | null;
+  to: string | null;
+  /** What the mail server said last. */
+  reason: string | null;
+  queued_at: string;
+};
+
+export const adminFailedEmails = async (): Promise<FailedEmail[]> => (await authed("/api/admin/newsletter/failed")).json();
+
+export const adminRetryFailedEmails = async (ids: string[]): Promise<{ queued: number }> =>
+  (await authed("/api/admin/newsletter/failed/retry", { method: "POST", body: JSON.stringify({ ids }) })).json();
 
 export type SavedViewFields = { name: string; status: string; query: string; sort: string };
 

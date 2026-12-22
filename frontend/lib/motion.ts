@@ -69,6 +69,11 @@ export function countUpValue(from: number, to: number, elapsedMs: number, durati
   return Math.round(from + (to - from) * easeOutCubic(elapsedMs / durationMs));
 }
 
+/** The site's speed setting for script-driven motion: the same `--motion-scale` the stylesheet's tokens use. */
+export function motionScale(): number {
+  return Number(getComputedStyle(document.documentElement).getPropertyValue("--motion-scale")) || 1;
+}
+
 export function motionIsReduced(): boolean {
   if (typeof window === "undefined") return false;
   return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;

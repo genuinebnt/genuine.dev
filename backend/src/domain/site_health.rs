@@ -2,7 +2,7 @@
 //! about each page. The board's rules live here so they can be tested without a database: which pages count as untouched,
 //! how bad each kind of finding is, and what the owner chose to ignore.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use time::{Duration, OffsetDateTime};
@@ -85,6 +85,18 @@ impl Default for SiteHealthSettings {
 
 impl SiteHealthSettings {
     pub const SETTINGS_KEY: &'static str = "site_health";
+
+    /// A post last edited before this moment counts as untouched.
+    pub fn untouched_before(&self, now: OffsetDateTime) -> OffsetDateTime {
+        now - Duration::seconds(i64::from(self.untouched_months) * SECONDS_PER_MONTH)
+    }
+
+    /// Whether the owner chose to leave this finding alone.
+    pub fn ignores(&self, check: Check, slug: &str) -> bool {
+        self.ignored
+            .iter()
+            .any(|entry| entry.check == check && entry.slug == slug)
+    }
 
     pub fn validate(&self) -> Result<(), DomainError> {
         if !(1..=MAX_UNTOUCHED_MONTHS).contains(&self.untouched_months) {
@@ -188,8 +200,8 @@ pub struct Finding {
 }
 
 /// The pages whose last edit is older than the threshold, oldest first.
-fn untouched(pages: &[PageFacts], months: u8, now: OffsetDateTime) -> Vec<Item> {
-    let limit = now - Duration::seconds(i64::from(months) * SECONDS_PER_MONTH);
+fn untouched(pages: &[PageFacts], settings: &SiteHealthSettings, now: OffsetDateTime) -> Vec<Item> {
+    let limit = settings.untouched_before(now);
     let mut old: Vec<(&PageFacts, u32)> = pages
         .iter()
         .filter(|page| page.is_post && page.updated_at < limit)
@@ -269,10 +281,7 @@ pub fn evaluate(
         }),
     );
     found.insert(Check::SeriesGap, series_gaps(series));
-    found.insert(
-        Check::Untouched,
-        untouched(pages, settings.untouched_months, now),
-    );
+    found.insert(Check::Untouched, untouched(pages, settings, now));
     found.insert(
         Check::NoCover,
         per_page(&|page| {
@@ -290,17 +299,12 @@ pub fn evaluate(
         }),
     );
 
-    let ignored: HashSet<(Check, &str)> = settings
-        .ignored
-        .iter()
-        .map(|entry| (entry.check, entry.slug.as_str()))
-        .collect();
     found
         .into_iter()
         .map(|(check, items)| {
             let (ignored_items, items) = items
                 .into_iter()
-                .partition(|item| ignored.contains(&(check, item.slug.as_str())));
+                .partition(|item| settings.ignores(check, &item.slug));
             Finding {
                 check,
                 severity: check.severity(),

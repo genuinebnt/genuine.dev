@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   REVIEW_EXPIRIES,
   createReviewLink,
-  currentLink,
+  linksToShow,
   replyOnReviewLink,
   reviewLinkComments,
   reviewUrl,
@@ -23,35 +23,38 @@ import { useAiGate } from "../../../lib/ai/useAiGate";
 import { groupComments, triageSummary, type TriageView } from "../../../lib/admin/reviewTriage";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
-import { formatDay } from "../../../lib/dates";
+import { formatDateTime, formatDay } from "../../../lib/dates";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
 
 /**
- * Draft review links: one private link per draft, for a fixed time, that reviewers
- * read (and, if allowed, comment on) without an account. The owner answers and
- * resolves their comments here.
+ * Draft review links: private links to a draft, each for a fixed time, that reviewers
+ * read (and, if allowed, comment on) without an account. Making another link leaves the
+ * earlier ones open, so every open one is listed with its own Copy and Revoke. The owner
+ * answers and resolves the comments here.
  */
 export default function ReviewLinksCard({ slug }: { slug: string | null }) {
   const [links, setLinks] = useState<ReviewLink[] | null>(null);
-  const [comments, setComments] = useState<ReviewComment[]>([]);
+  const [comments, setComments] = useState<Record<string, ReviewComment[]>>({});
   const [expires, setExpires] = useState<ReviewExpiry>("7d");
   const [access, setAccess] = useState<ReviewAccess>("comment");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState("");
   const [title, setTitle] = useState("");
 
-  const link = links ? currentLink(links) : null;
+  const shown = links ? linksToShow(links) : [];
+  const open = shown.filter((link) => link.state === "open");
+  const commented = shown.filter((link) => (comments[link.token] ?? []).length > 0);
 
   const load = useCallback(async (docSlug: string) => {
     setError(null);
     try {
       const loaded = await listReviewLinks(docSlug);
+      const read = await Promise.all(linksToShow(loaded).map(async (link) => [link.token, await reviewLinkComments(link.token)] as const));
       setLinks(loaded);
-      const open = currentLink(loaded);
-      setComments(open ? await reviewLinkComments(open.token) : []);
+      setComments(Object.fromEntries(read));
     } catch (err) {
       setError(failureReason(err, "Couldn't load the review links. Try again."));
     }
@@ -59,7 +62,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
 
   useEffect(() => {
     setLinks(null);
-    setComments([]);
+    setComments({});
     setMarkdown("");
     setTitle("");
     if (slug) {
@@ -83,11 +86,11 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     }
   };
 
-  const revoke = async () => {
-    if (!slug || !link) return;
+  const revoke = async (token: string) => {
+    if (!slug) return;
     setBusy(true);
     try {
-      await revokeReviewLink(link.token);
+      await revokeReviewLink(token);
       await load(slug);
     } catch (err) {
       setError(failureReason(err, "Couldn't revoke the link. Try again."));
@@ -96,11 +99,10 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     }
   };
 
-  const copy = async () => {
-    if (!link) return;
-    await navigator.clipboard.writeText(reviewUrl(window.location.origin, link.token));
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+  const copy = async (token: string) => {
+    await navigator.clipboard.writeText(reviewUrl(window.location.origin, token));
+    setCopied(token);
+    window.setTimeout(() => setCopied(null), 1500);
   };
 
   return (
@@ -112,47 +114,58 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       <h3>Send a draft, collect comments, no accounts.</h3>
 
       <div className="ly-pn">
-        <div className="k-fld">
-          <span className="k-fld-l">Link</span>
-          <div className="k-inpw" style={{ "--pr": link ? "148px" : "96px" } as CSSProperties}>
-            <input {...fieldProps("url")}
-              className="k-inp mono"
-              readOnly
-              aria-label="Review link"
-              value={link ? reviewUrl(window.location.origin, link.token).replace(/^https?:\/\//, "") : ""}
-              placeholder="No open link yet"
-            />
-            <span className="suf">
-              {link ? (
-                <>
-                  <button className="k-btn xs" type="button" onClick={() => void copy()}>
-                    {copied ? "Copied" : "Copy"}
-                  </button>
-                  <button className="k-btn xs" type="button" disabled={busy} onClick={() => void revoke()}>
-                    Revoke
-                  </button>
-                </>
-              ) : (
+        {open.length === 0 && (
+          <div className="k-fld">
+            <span className="k-fld-l">Link</span>
+            <div className="k-inpw" style={{ "--pr": "96px" } as CSSProperties}>
+              <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Review link" value="" placeholder="No open link yet" />
+              <span className="suf">
                 <button className="k-btn xs" type="button" disabled={busy || !slug} onClick={() => void create()}>
                   Make link
                 </button>
-              )}
-            </span>
+              </span>
+            </div>
           </div>
-          {link && (
-            <span className="k-help">
-              {link.access === "comment" ? "Readers can comment" : "Read only"} · closes{" "}
-              {formatDay(link.expires_at, { local: true })}
-              {" · "}
-              {link.views === 1 ? "opened once" : `opened ${link.views} times`}
-              {" · "}
-              {/* The choices below make the next link; one already sent keeps its own. */}
-              <button className="at-inline" type="button" disabled={busy} onClick={() => void create()}>
-                new link with the settings below
-              </button>
-            </span>
-          )}
-        </div>
+        )}
+        {open.map((link, index) => {
+          const name = open.length === 1 ? "Link" : linkName(link);
+          return (
+            <div key={link.token} className="k-fld">
+              <span className="k-fld-l">{name}</span>
+              <div className="k-inpw" style={{ "--pr": "148px" } as CSSProperties}>
+                <input {...fieldProps("url")}
+                  className="k-inp mono"
+                  readOnly
+                  aria-label={open.length === 1 ? "Review link" : `Review ${name.toLowerCase()}`}
+                  value={reviewUrl(window.location.origin, link.token).replace(/^https?:\/\//, "")}
+                />
+                <span className="suf">
+                  <button className="k-btn xs" type="button" onClick={() => void copy(link.token)}>
+                    {copied === link.token ? "Copied" : "Copy"}
+                  </button>
+                  <button className="k-btn xs" type="button" disabled={busy} onClick={() => void revoke(link.token)}>
+                    Revoke
+                  </button>
+                </span>
+              </div>
+              <span className="k-help">
+                {link.access === "comment" ? "Readers can comment" : "Read only"} · closes{" "}
+                {formatDay(link.expires_at, { local: true })}
+                {" · "}
+                {link.views === 1 ? "opened once" : `opened ${link.views} times`}
+                {index === 0 && (
+                  <>
+                    {" · "}
+                    {/* The choices below make the next link; one already sent keeps its own. */}
+                    <button className="at-inline" type="button" disabled={busy} onClick={() => void create()}>
+                      new link with the settings below
+                    </button>
+                  </>
+                )}
+              </span>
+            </div>
+          );
+        })}
         <div className="at-g2">
           <div className="k-fld">
             <span className="k-fld-l">Expires</span>
@@ -178,17 +191,27 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       </div>
 
       {error && <p className="k-help err">{error}</p>}
-      {link && slug && (
-        <CommentThread
-          token={link.token}
-          comments={comments}
-          markdown={markdown}
-          title={title}
-          onChange={() => void load(slug)}
-          onError={setError}
-        />
-      )}
-      {links && links.length > 0 && !link && (
+      {open.length > 0 && commented.length === 0 && <p className="k-cap">No comments yet.</p>}
+      {slug &&
+        commented.map((link) => (
+          <div key={link.token}>
+            {(shown.length > 1 || link.state !== "open") && (
+              <p className="k-cap">
+                {linkName(link)}
+                {link.state !== "open" && ` · ${link.state}`}
+              </p>
+            )}
+            <CommentThread
+              token={link.token}
+              comments={comments[link.token]}
+              markdown={markdown}
+              title={title}
+              onChange={() => void load(slug)}
+              onError={setError}
+            />
+          </div>
+        ))}
+      {links && links.length > 0 && open.length === 0 && (
         <p className="k-cap">
           {links.length} closed link{links.length === 1 ? "" : "s"} on this draft. Make a new one to send it again.
         </p>
@@ -196,6 +219,9 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     </section>
   );
 }
+
+/** Tells one link from another when a draft has several: the day and time it was made. */
+const linkName = (link: ReviewLink) => `Link from ${formatDateTime(link.created_at, { local: true })}`;
 
 /** A link's comments, each reviewer comment with the owner's replies under it. */
 function CommentThread({
@@ -223,7 +249,6 @@ function CommentThread({
   const now = new Date();
   const reviewer = comments.filter((c) => !c.from_owner);
 
-  if (reviewer.length === 0) return <p className="k-cap">No comments yet.</p>;
 
   const send = async (anchor: string) => {
     try {

@@ -1,5 +1,6 @@
 "use client";
 
+import Reflow from "../motion/Reflow";
 import Link from "next/link";
 import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { displayTitle } from "../../lib/displayTitle";
@@ -250,21 +251,23 @@ function MonthBlock({ label, count, runs, seam, look, reader, now }: MonthBlockP
     const percent = reader.history[post.slug] ? readPercent(reader.history, post.slug) : null;
     const status = postStatus(percent, now !== null && isNewPost(post.date, now));
     return (
-      <Link key={post.slug} className="wri-r" href={postPath(post.slug)}>
-        <b data-vt-title>{displayTitle(post.title)}</b>
-        <span className="m">
-          {topic && (
-            <TopicPill label={topic.label} color={topic.color} />
-          )}
-          <span>{post.reading_min} min</span>
-          {status && (
-            <span className="k">
-              <StatusLabel kind={status.kind} percent={status.percent} />
-            </span>
-          )}
-        </span>
-        {status?.kind === "progress" && <span className="pb" style={{ "--w": `${status.percent}%` } as CSSProperties} />}
-      </Link>
+      <Reflow key={post.slug}>
+        <Link className="wri-r" href={postPath(post.slug)}>
+          <b data-vt-title>{displayTitle(post.title)}</b>
+          <span className="m">
+            {topic && (
+              <TopicPill label={topic.label} color={topic.color} />
+            )}
+            <span>{post.reading_min} min</span>
+            {status && (
+              <span className="k">
+                <StatusLabel kind={status.kind} percent={status.percent} />
+              </span>
+            )}
+          </span>
+          {status?.kind === "progress" && <span className="pb" style={{ "--w": `${status.percent}%` } as CSSProperties} />}
+        </Link>
+      </Reflow>
     );
   };
   return (

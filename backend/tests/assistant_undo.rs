@@ -2601,11 +2601,11 @@ async fn a_post_is_published_and_moved_back_and_undo_never_publishes_it_a_second
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 2);
-    // Taking the schedule back puts the post to published, which would email again: refused, nothing changes.
+    // Taking the schedule back puts the post to published, and making it public is the owner's press: refused, nothing changes.
     let Undo::Refused(why) = undo(&*shelf, &pool, &entries[1], None).await.expect("undo") else {
         panic!("a second publish is refused");
     };
-    assert!(why.contains("email"), "{why}");
+    assert!(why.contains("public again"), "{why}");
     assert_eq!(shelf.status_of("wal").as_deref(), Some("scheduled"));
     // Taking the publish back (draft is where it was) is fine, but not while it was changed since: it is scheduled now.
     assert!(matches!(
