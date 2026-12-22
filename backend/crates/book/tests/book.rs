@@ -173,6 +173,22 @@ fn an_animation_becomes_its_steps_in_order_and_a_link_to_the_live_one() {
 }
 
 #[test]
+fn boxes_and_arrows_with_a_layout_for_phones_are_drawn_once() {
+    let boxes: String = ["first", "second", "third", "fourth", "fifth"]
+        .map(|id| format!("{id}: The {id} service\n"))
+        .concat();
+    let body = html(&format!(
+        ":::flow \"How it goes\"\n@about One after another.\n{boxes}first -> second: a\nsecond -> third: b\nthird -> fourth: c\nfourth -> fifth: d\n:::\n"
+    ));
+    assert!(
+        body.contains("flow-tall"),
+        "the drawing is wide enough to have two layouts"
+    );
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    assert_eq!(opened.chapter(1).matches("<img").count(), 1);
+}
+
+#[test]
 fn tabs_and_folded_parts_are_laid_out_in_full() {
     let opened = {
         let body = html(

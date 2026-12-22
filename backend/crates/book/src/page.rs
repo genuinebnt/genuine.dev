@@ -531,7 +531,13 @@ impl Writer<'_> {
         let drawings = element.descendent_elements().filter(|child| {
             child.value().name() == "svg" && child.value().attr("aria-hidden") != Some("true")
         });
-        for svg in drawings.filter(|svg| !inside_a_drawing(*svg)) {
+        // A `:::flow` laid out twice, for a wide and a narrow column, is read on a phone more often than not.
+        let has_narrow = by_class(element, "flow-tall").next().is_some();
+        let for_wide = |svg: ElementRef<'_>| {
+            let strip = svg.parent().and_then(ElementRef::wrap);
+            has_narrow && strip.is_some_and(|strip| has_class(strip, "flow-wide"))
+        };
+        for svg in drawings.filter(|svg| !inside_a_drawing(*svg) && !for_wide(*svg)) {
             if let Some(picture) = drawing::from_element(svg) {
                 self.picture(picture);
             }
