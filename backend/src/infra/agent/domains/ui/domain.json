@@ -2,12 +2,12 @@
   "format": "agent-domain/1.2",
   "domain": "ui",
   "version": 1,
-  "description": "Look at the page the owner has open and take them to another admin page; the browser runs these, never the server",
+  "description": "Look at the page the owner has open, move around the editor and take them to another admin page; the browser runs these, never the server",
   "tools": [
     {
       "name": "ui.snapshot",
       "title": "Look at the open page",
-      "description": "What the owner has open right now: the page's address and kind, its title, the words they have selected and the page's own text (the whole Markdown of a draft in the editor; what is on screen on other pages, cut when long). Read only.",
+      "description": "What the owner has open right now: the page's address and kind, its title, the words they have selected and the page's own text (the whole Markdown of a draft in the editor; what is on screen on other pages, cut when long). In the editor it also says which view, panels and tabs are open, the document's blocks (`cursor_at` is the outline entry the cursor is in) and which ui tools can run now. Read only.",
       "tier": "T0",
       "effect": "read",
       "audiences": [
@@ -48,6 +48,263 @@
       "bind": {
         "kind": "client",
         "action": "ui.open_page"
+      }
+    },
+    {
+      "name": "ui.set_view",
+      "title": "Switch the editor's view",
+      "description": "Shows the open draft as the visual page or as its Markdown. It changes nothing in the draft.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "visual",
+              "markdown"
+            ]
+          }
+        },
+        "required": [
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.setView"
+      }
+    },
+    {
+      "name": "ui.open_panel",
+      "title": "Open an editor panel",
+      "description": "Opens one of the editor's panels: files, outline, find, history, block, document, checks, ai, tools or start (only while Start a post is open).",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "panel": {
+            "type": "string",
+            "enum": [
+              "files",
+              "outline",
+              "find",
+              "history",
+              "block",
+              "document",
+              "checks",
+              "ai",
+              "tools",
+              "start"
+            ]
+          }
+        },
+        "required": [
+          "panel"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.openPanel"
+      }
+    },
+    {
+      "name": "ui.close_panels",
+      "title": "Close the editor's panels",
+      "description": "Closes both side panels so the draft has the whole screen.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.closePanels"
+      }
+    },
+    {
+      "name": "ui.set_preview",
+      "title": "Show or close the preview",
+      "description": "Shows the draft as readers would see it, or goes back to editing.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.setPreview"
+      }
+    },
+    {
+      "name": "ui.go_to_heading",
+      "title": "Scroll to a heading",
+      "description": "Puts the cursor at a heading of the open draft and scrolls it into view. Give the heading's words.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "description": "The heading's words"
+          }
+        },
+        "required": [
+          "heading"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.goTo"
+      }
+    },
+    {
+      "name": "ui.find",
+      "title": "Find in the draft",
+      "description": "Opens the editor's Find panel with these words in it, so the owner sees every match. It replaces nothing.",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.find"
+      }
+    },
+    {
+      "name": "ui.set_typewriter",
+      "title": "Set typewriter mode",
+      "description": "Turns the editor's typewriter mode (the line being written stays centred, the rest dims) on or off in this browser.",
+      "tier": "T2",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.setTypewriter"
+      }
+    },
+    {
+      "name": "ui.set_grammar",
+      "title": "Set the grammar check",
+      "description": "Turns the editor's grammar and style underlines on or off.",
+      "tier": "T2",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.setGrammar"
+      }
+    },
+    {
+      "name": "ui.move_view",
+      "title": "Move a view to the other side",
+      "description": "Moves Outline, Checks or AI to the left or the right panel in this browser.",
+      "tier": "T2",
+      "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "outline",
+              "checks",
+              "ai"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "view",
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "bind": {
+        "kind": "client",
+        "action": "editor.moveView"
       }
     }
   ]

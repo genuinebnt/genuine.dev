@@ -21,6 +21,8 @@ import { ImageAssistCard } from "./ImageAssistCard";
 import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
+import { useSetField } from "./useSetField";
 
 /** Grows a textarea to its content, so the title and dek wrap like the page they become. */
 function fit(element: HTMLTextAreaElement | null) {
@@ -55,14 +57,15 @@ function blockAt(session: EditorSession, target: EventTarget | null, column: HTM
 
 /** Meta chips above the title: topic, series, tags, and the ✦ and + shortcuts (Editor board `.ed-meta`). */
 function MetaChips({ session }: { session: EditorSession }) {
-  const { fields, setField, topics, docs, dispatchLayout } = session;
+  const { fields, topics, docs } = session;
+  const setField = useSetField();
   const [adding, setAdding] = useState(false);
   const [suggested, setSuggested] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const tags = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
   const topic = topics.find((t) => t.key === fields.topic);
   const openField = (field: Parameters<typeof fieldId>[0]) => {
-    dispatchLayout({ type: "openRight", tab: "document" });
+    runAction("editor.openPanel", { panel: "document" });
     window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
   };
   const addTag = (tag: string) => {
@@ -96,7 +99,7 @@ function MetaChips({ session }: { session: EditorSession }) {
         )}
       </button>
       {fields.kind === "post" && fields.seriesName && (
-        <button type="button" className="k-chip sm on" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => dispatchLayout({ type: "openRight", tab: "document" })}>
+        <button type="button" className="k-chip sm on" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => void runAction("editor.openPanel", { panel: "document" })}>
           {fields.seriesName} · part {fields.seriesPart}
         </button>
       )}
@@ -208,7 +211,8 @@ function TableActions({ session, column }: { session: EditorSession; column: HTM
  * block gutter, AI suggestions, table actions). Laid out in `.px` so it reads as the post will.
  */
 export function Canvas({ session }: { session: EditorSession }) {
-  const { editor, fields, setField, dispatchLayout } = session;
+  const { editor, fields } = session;
+  const setField = useSetField();
   const [column, setColumn] = useState<HTMLDivElement | null>(null);
   const dek = useRef<HTMLTextAreaElement>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
@@ -233,20 +237,13 @@ export function Canvas({ session }: { session: EditorSession }) {
   };
 
   const addBelow = () => {
-    if (!editor || !hovered) return;
-    const node = editor.state.doc.child(hovered.index);
-    // An empty line is already the place for the new block.
-    const empty = node.type.name === "paragraph" && node.content.size === 0;
-    const at = empty ? hovered.pos : hovered.pos + node.nodeSize;
-    const chain = editor.chain();
-    if (!empty) chain.insertContentAt(at, { type: "paragraph" });
-    chain.setTextSelection(at + 1).insertContent("/").focus().run();
+    if (hovered) runAction("editor.insertBlockBelow", { pos: hovered.pos });
   };
 
   const selectBlock = () => {
     if (!editor || !hovered) return;
     editor.chain().focus().setNodeSelection(hovered.pos).run();
-    dispatchLayout({ type: "openRight", tab: "block" });
+    runAction("editor.openPanel", { panel: "block" });
   };
 
   const startDrag = (event: React.DragEvent) => {

@@ -24,6 +24,7 @@ import { failureReason } from "../../lib/admin/client";
 import { blockRangeAt } from "../../lib/editor/composeTargets";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
 
 const KINDS: { id: ImageKind; label: string }[] = [
   { id: "header", label: "Header" },
@@ -133,7 +134,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
         <span className="ab-k">Vector first, free</span>
         <div className="ab-row" style={{ flexWrap: "wrap" }}>
           <button type="button" className="ab-btn sm" disabled={!session.aiModel} onClick={drawAsSvg}>Draw it as SVG</button>
-          <button type="button" className="ab-btn sm ghost" onClick={() => session.dispatchLayout({ type: "openRight", tab: "document" })}>Pick from the covers</button>
+          <button type="button" className="ab-btn sm ghost" onClick={() => void runAction("editor.openPanel", { panel: "document" })}>Pick from the covers</button>
           <span className="ab-m r">no key, no cost</span>
         </div>
       </div>

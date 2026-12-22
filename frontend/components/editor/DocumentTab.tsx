@@ -26,6 +26,8 @@ import EditWithAi from "../admin/editAi/EditWithAi";
 import type { FormValues } from "../../lib/admin/editWithAi";
 import { Select } from "@/components/ui/Select";
 import { MaturityField } from "./MaturityField";
+import { runAction } from "../../lib/actions/registry";
+import { useSetField } from "./useSetField";
 
 const SUMMARY_LIMIT = 160;
 /** How much of the draft a "Edit with AI" question carries as background: enough for a summary or tags, not the whole post. */
@@ -68,7 +70,8 @@ const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange:
  * cover, wiki placement, CTF facts, SEO) and the publish options (Editor board, "Document").
  */
 export function DocumentTab({ session }: { session: EditorSession }) {
-  const { fields, setField, setFields, docs, topics, series, slugTaken } = session;
+  const { fields, docs, topics, series, slugTaken } = session;
+  const setField = useSetField();
   const [menu, setMenu] = useState<{ kind: "topic" | "series"; anchor: HTMLElement } | null>(null);
   // A second press of the button closes what the first one opened.
   const toggleMenu = (kind: "topic" | "series", anchor: HTMLElement) => setMenu((open) => (open?.kind === kind ? null : { kind, anchor }));
@@ -273,7 +276,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       )}
       {menu?.kind === "series" && (
         <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Series">
-          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
+          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => (runAction("editor.setFields", { fields: { seriesName: "", seriesPart: "", seriesLabel: "" } }), setMenu(null))}>
             Not in a series
           </button>
           {series.map((s) => {
@@ -286,8 +289,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
                 aria-checked={s.name === fields.seriesName}
                 className={s.name === fields.seriesName ? "on" : ""}
                 onClick={() => {
-                  setFields((f) => ({ ...f, seriesName: s.name, seriesPart: part }));
-                  session.dispatchSave({ type: "edited" });
+                  runAction("editor.setFields", { fields: { seriesName: s.name, seriesPart: part } });
                   setMenu(null);
                 }}
               >
@@ -428,7 +430,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           <Select
             ariaLabel="Book"
             value={fields.wikiBook}
-            onChange={(wikiBook) => setFields((f) => ({ ...f, wikiBook, wikiParent: "" }))}
+            onChange={(wikiBook) => void runAction("editor.setFields", { fields: { wikiBook, wikiParent: "" } })}
             options={[{ value: "", label: "This page starts a new book" }, ...books.map((book) => ({ value: book.slug, label: book.title }))]}
           />
           {fields.wikiBook && (

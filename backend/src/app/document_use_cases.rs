@@ -236,6 +236,12 @@ where
             now,
         )?;
         let went_live = lifecycle.went_live_from(existing.as_ref().map(|doc| doc.lifecycle));
+        // A run pins the version it started from, so that version has to be in history first. One last changed outside this
+        // save (or older than revisions) is not; one that is there already writes nothing.
+        if let (Some(_), Some(before)) = (self.run_id, existing.as_ref()) {
+            self.snapshot(before, RevisionAuthor::You, RevisionSource::Owner, None)
+                .await;
+        }
         let is_new = existing.is_none();
         let id = existing.map_or_else(Uuid::now_v7, |existing| existing.id);
         let doc = Document {
@@ -280,25 +286,9 @@ where
             .replace_claims(doc.id, &render::claims::extract(&doc.body_markdown))
             .await?;
 
-        // A revision failing to write must not fail the save itself.
-        let snapshot = RevisionSnapshot {
-            title: &doc.title,
-            summary: doc.summary.as_deref(),
-            body_markdown: &doc.body_markdown,
-            cover_image: doc.cover_image.as_deref(),
-            status: doc.status().as_str(),
-            metadata: &doc.metadata,
-            author: self.author,
-            source: self.source,
-            run_id: self.run_id,
-        };
-        let revision = match self.revision_repo.insert(&doc.slug, &snapshot).await {
-            Ok(revision) => revision,
-            Err(err) => {
-                tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
-                None
-            }
-        };
+        let revision = self
+            .snapshot(&doc, self.author, self.source, self.run_id)
+            .await;
 
         if is_new {
             self.repair_referrers(&doc, &targets).await;
@@ -309,6 +299,34 @@ where
             went_live,
             revision,
         })
+    }
+
+    /// Records `doc` in its history. A revision failing to write must not fail the save itself.
+    async fn snapshot(
+        &self,
+        doc: &Document,
+        author: RevisionAuthor,
+        source: RevisionSource,
+        run_id: Option<Uuid>,
+    ) -> Option<Uuid> {
+        let snapshot = RevisionSnapshot {
+            title: &doc.title,
+            summary: doc.summary.as_deref(),
+            body_markdown: &doc.body_markdown,
+            cover_image: doc.cover_image.as_deref(),
+            status: doc.status().as_str(),
+            metadata: &doc.metadata,
+            author,
+            source,
+            run_id,
+        };
+        match self.revision_repo.insert(&doc.slug, &snapshot).await {
+            Ok(revision) => revision,
+            Err(err) => {
+                tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
+                None
+            }
+        }
     }
 
     /// Re-renders the documents that already link to `doc`'s slug.

@@ -31,6 +31,7 @@ import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
 import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
+import { runAction } from "../../lib/actions/registry";
 
 const TABS: Record<RightTab, { label: string; name: string }> = {
   block: { label: "Block", name: "Block" },
@@ -259,7 +260,7 @@ export function PanelRail({ session }: { session: EditorSession }) {
             aria-label={tab.name}
             aria-pressed={on}
             data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}`}
-            onClick={() => dispatchLayout(on ? { type: "toggleRight" } : { type: "openRight", tab: id })}
+            onClick={() => void (on ? runAction("editor.togglePanel", { side: "right" }) : runAction("editor.openPanel", { panel: id }))}
           >
             {TAB_GLYPH[id]}
             {counts[id] > 0 && <b>{counts[id]}</b>}
@@ -337,7 +338,7 @@ export function RightPanel({
                   aria-label={tab.name}
                   className={`ed-pt ${id}${on ? " on" : ""}`}
                   data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}${isMovable(id) ? " · drag to the left panel" : ""}`}
-                  onClick={() => dispatchLayout({ type: "openRight", tab: id })}
+                  onClick={() => void runAction("editor.openPanel", { panel: id })}
                   {...viewSource(id)}
                 >
                   <span className="gl" aria-hidden="true">

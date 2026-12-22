@@ -89,6 +89,7 @@ import { useSaveQueue } from "./useSaveQueue";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
+import { runAction } from "../../lib/actions/registry";
 
 declare global {
   interface Window {
@@ -224,7 +225,7 @@ export function useEditorSession(initial: EditDoc) {
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !view.state.selection.empty) {
           event.preventDefault();
           event.stopPropagation();
-          window.dispatchEvent(new CustomEvent("editor-link"));
+          runAction("editor.openLink");
           return true;
         }
         return false;

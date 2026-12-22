@@ -11,7 +11,7 @@ import { closeTopLayer } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
-import { insertIntoEditor } from "../../lib/editor/commands";
+import { runAction } from "../../lib/actions/registry";
 import { hashResult, parseHashRequest, runTools, type ToolKind, type ToolResult } from "../../lib/tools";
 import { showToast } from "../../lib/toast";
 import { isEditor, paletteCommands } from "../../lib/search/commands";
@@ -546,7 +546,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       rememberSearch(state.query);
       close();
       // ⌘↵ writes the answer into the post being edited; anywhere else it is just copied.
-      if (newTab && insertable) insertIntoEditor(item.tool.copy);
+      if (newTab && insertable) runAction("editor.insertMarkdown", { source: item.tool.copy });
       else {
         const shown = item.tool.copy.length > 60 ? `${item.tool.copy.slice(0, 60)}…` : item.tool.copy;
         navigator.clipboard.writeText(item.tool.copy).then(

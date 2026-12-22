@@ -191,6 +191,58 @@ async fn an_agent_save_writes_the_assistants_revision_with_its_run_and_reports_i
     assert_eq!(revision.author, RevisionAuthor::Assistant);
 }
 
+/// A draft that reached the database without a save (or before history existed) still has its starting text kept.
+#[tokio::test]
+async fn a_runs_first_save_keeps_the_text_it_started_from_even_when_history_had_none() {
+    use genuine_dev::app::document_use_cases::{SaveDocument, SaveDocumentInput};
+    use genuine_dev::infra::document_index::PgDocumentIndexRepository;
+    use genuine_dev::infra::links::load_slug_index;
+    use genuine_dev::infra::repo::PgContentRepository;
+    use render::MarkdownRenderer;
+
+    let pool = fresh_database().await;
+    draft(&pool, "wal").await;
+    let content = PgContentRepository::new(pool.clone());
+    let revisions = PgRevisionRepository::new(pool.clone());
+    let index = PgDocumentIndexRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    let targets = load_slug_index(&pool).await.expect("targets");
+    let run = Uuid::now_v7();
+
+    SaveDocument::new(&content, &renderer, &revisions, &index)
+        .sourced(RevisionSource::Agent, Some(run))
+        .execute(
+            SaveDocumentInput {
+                slug: "wal".to_owned(),
+                kind: "post".to_owned(),
+                title: "wal".to_owned(),
+                summary: String::new(),
+                status: "draft".to_owned(),
+                scheduled_at: None,
+                body_markdown: "the assistant's words".to_owned(),
+                cover_image: None,
+                series: None,
+                metadata: json!({}),
+            },
+            &targets,
+        )
+        .await
+        .expect("saved");
+
+    let history = revisions.list("wal").await.expect("list");
+    let bodies: Vec<&str> = history
+        .iter()
+        .map(|revision| revision.body_markdown.as_str())
+        .collect();
+    assert_eq!(bodies, ["the assistant's words", "body"]);
+    let pinned: Vec<String> =
+        sqlx::query_scalar("select body_markdown from document_revisions where pinned")
+            .fetch_all(&pool)
+            .await
+            .expect("pinned");
+    assert_eq!(pinned, ["body"]);
+}
+
 async fn repo_revision(
     repo: &PgRevisionRepository,
     id: Option<Uuid>,
