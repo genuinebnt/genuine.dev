@@ -265,7 +265,7 @@ html[data-code-lines="off"] { @include code-lines-off; }
 .cb:is([data-lang=""], [data-lang="text"], [data-lang="txt"], [data-lang="output"], [data-lang="terminal"], [data-lang="ansi"], [data-lang="console"], [data-lang="sh"], [data-lang="shell"], [data-lang="bash"], [data-lang="zsh"], [data-lang="http"], [data-lang="sql"], [data-lang="psql"]) pre { @include unjoined-letters; }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
-:is(.px, .post-changes, .k-ai-body, .ag-ans) :not(pre) > code {
+:is(.px, .post-changes, .ag-ans) :not(pre) > code {
   font: 500 max(0.84em, var(--fs-min)) var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
   @include unjoined-letters; text-transform: none;
   // A chip that wraps keeps its padding and rounding on both lines.

@@ -169,4 +169,88 @@ mod tests {
         let html = render("COMMENTCODE0END\n\n```\nx\n```");
         assert!(html.contains("COMMENTCODE0END"), "{html}");
     }
+
+    /// Every tag in `html`, without its brackets. Text the reader typed cannot appear here: its `<` is escaped.
+    fn tags(html: &str) -> Vec<&str> {
+        html.split('<')
+            .skip(1)
+            .map(|rest| rest.split('>').next().unwrap_or(rest))
+            .collect()
+    }
+
+    #[test]
+    fn nothing_a_stranger_types_becomes_a_tag_or_an_attribute() {
+        const PAYLOAD: &str = r#""'><img src=x onerror=alert(1)><script>alert(1)</script>"#;
+        const DRAWN: [&str; 24] = [
+            "p",
+            "a",
+            "em",
+            "strong",
+            "del",
+            "code",
+            "pre",
+            "ul",
+            "ol",
+            "li",
+            "blockquote",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "hr",
+            "br",
+            "br /",
+            "hr /",
+            "figure",
+            "div",
+            "span",
+        ];
+        let forged_block = "<pre><code>COMMENTCODE1END\n</code></pre>";
+        let attacks = [
+            PAYLOAD.to_owned(),
+            format!("```{PAYLOAD}\nx\n```"),
+            format!("```a\"onmouseover=\"alert(1)\nx\n```"),
+            format!("```rust\n{PAYLOAD}\n```"),
+            format!("```no-such-language\n{PAYLOAD}\n```"),
+            format!("```ansi\n\u{1b}[31m{PAYLOAD}\u{1b}[0m\n```"),
+            format!("```terminal\n\u{1b}]8;;javascript:alert(1)\u{7}{PAYLOAD}\u{1b}]8;;\u{7}\n```"),
+            format!("    {PAYLOAD}"),
+            format!("`{PAYLOAD}`"),
+            format!("[{PAYLOAD}](https://a.example/{PAYLOAD} \"{PAYLOAD}\")"),
+            format!("[a](<https://a.example/\" onclick=\"alert(1)> 'x\" onclick=\"alert(1)')"),
+            format!("![{PAYLOAD}](https://a.example/x '<a href=')"),
+            "<https://a.example/\"onclick=alert(1)>".to_owned(),
+            "[x](JaVaScRiPt:alert(1)) [y](data:text/html,<script>1</script>) [z](vbscript:x)"
+                .to_owned(),
+            "[x][r]\n\n[r]: javascript:alert(1) \"t\"".to_owned(),
+            // A block that spells out the next block's placeholder cannot be swapped for it.
+            format!("{forged_block}\n\n```html\n{forged_block}\n```\n\n```\n{PAYLOAD}\n```"),
+            format!(
+                "COMMENTCODE0END COMMENTCODE1END\n\n```COMMENTCODE1END\n{PAYLOAD}\n```\n\n```\nb\n```"
+            ),
+        ];
+        for attack in attacks {
+            let html = render(&attack);
+            for tag in tags(&html) {
+                let name = tag.trim_start_matches('/').split(' ').next().unwrap_or("");
+                assert!(
+                    DRAWN.contains(&name) || name == "button",
+                    "<{tag}> from {attack}\n{html}"
+                );
+                // Outside its quoted values a tag may hold attribute names only, and none that runs code.
+                let names: String = tag.split('"').step_by(2).collect();
+                assert!(!names.contains(" on"), "<{tag}> from {attack}");
+                assert_eq!(tag.matches('"').count() % 2, 0, "<{tag}> from {attack}");
+            }
+            let shown = html.to_lowercase();
+            for scheme in ["javascript:", "vbscript:", "data:"] {
+                assert!(
+                    !shown.contains(&format!("href=\"{scheme}")),
+                    "{attack}\n{html}"
+                );
+            }
+        }
+    }
 }
