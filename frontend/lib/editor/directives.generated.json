@@ -255,6 +255,38 @@
       "whenToUse": "A formula that deserves its own line."
     },
     {
+      "a11y": "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "word",
+          "name": "hash",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "caption",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::trace 0000000000000000000000000000000000000000000000000000000000000000 \"What the assistant did\"\n:::",
+      "fallback": "figure",
+      "name": "trace",
+      "since": 21,
+      "summary": "A recorded run of the assistant that readers step through.",
+      "syntax": "`:::trace <hash> \"Caption\"` then a closing `:::` on the next line. The hash is the 64-character name the run export gives. No body.",
+      "whenToUse": "To show how the assistant worked on something: what it was asked, each step, the tools it called, what it cost. Replay only; the run is exported from the assistant's history."
+    },
+    {
       "a11y": "",
       "aiActions": [
         "improve_inside",

@@ -143,3 +143,16 @@ export async function flagAnswer(run: string, note: string | null): Promise<void
   });
   if (!res.ok) throw await refusal(res);
 }
+
+/** Makes the scrubbed, content-addressed copy of a finished run and returns its hash; exporting again gives the same hash. */
+export async function exportRun(run: string): Promise<{ hash: string; steps: number }> {
+  const res = await fetch(`${API}/api/admin/agent/runs/${run}/export`, { method: "POST", headers: headers(), cache: "no-store" });
+  if (!res.ok) throw await refusal(res);
+  return (await res.json()) as { hash: string; steps: number };
+}
+
+/** The two lines that put the copy `hash` in a post; the caption is the question that started the run, on one line and without quotes. */
+export function traceDirective(hash: string, question: string): string {
+  const caption = question.replace(/\s+/g, " ").replace(/"/g, "'").trim().slice(0, 80);
+  return caption ? `:::trace ${hash} "${caption}"\n:::` : `:::trace ${hash}\n:::`;
+}

@@ -290,6 +290,32 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         example: ":::math\ne^{i\\pi} + 1 = 0\n:::",
     },
     DirectiveSpec {
+        name: "trace",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A recorded run of the assistant that readers step through.",
+        when_to_use: "To show how the assistant worked on something: what it was asked, each step, the tools it called, what it cost. Replay only; the run is exported from the assistant's history.",
+        syntax: "`:::trace <hash> \"Caption\"` then a closing `:::` on the next line. The hash is the 64-character name the run export gives. No body.",
+        children: &[],
+        since: 21,
+        fallback: Fallback::Figure,
+        args: &[
+            ArgSpec {
+                name: "hash",
+                kind: ArgKind::Word,
+                required: true,
+            },
+            ArgSpec {
+                name: "caption",
+                kind: ArgKind::Quoted,
+                required: false,
+            },
+        ],
+        a11y: "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
+        animates: false,
+        example: ":::trace 0000000000000000000000000000000000000000000000000000000000000000 \"What the assistant did\"\n:::",
+    },
+    DirectiveSpec {
         name: "timeline",
         aliases: &[],
         scope: Scope::Content,
