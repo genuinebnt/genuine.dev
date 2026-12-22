@@ -87,6 +87,9 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
             <span className="ab-k a">
               Pass {position + 1} of {statuses.length} · {now.index + 1} of {now.total}
             </span>
+            <button type="button" className="ab-btn sm ghost r" onClick={() => dispatch({ type: "skip", pass: now.pass! })}>
+              Skip pass
+            </button>
           </div>
           <b>{now.item.title}</b>
           <p>{now.item.detail}</p>
@@ -115,9 +118,6 @@ export function PassesStrip({ session, onAction, phone = false }: { session: Edi
             )}
             <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "ignoreKind", kind: now.item!.kind })}>
               Ignore this kind
-            </button>
-            <button type="button" className="ab-btn sm ghost" onClick={() => dispatch({ type: "skip", pass: now.pass! })}>
-              Skip pass
             </button>
           </div>
         </div>

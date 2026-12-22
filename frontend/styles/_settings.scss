@@ -379,7 +379,7 @@
 .set-f.wide > .c:has(> .set-posts) { flex-wrap: wrap; }
 .set-f > .c > .set-posts {
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; flex: 1 0 100%; min-inline-size: 0;
-  .k-chips { max-block-size: 260px; overflow-y: auto; overscroll-behavior: contain; }
+  .k-chips { justify-self: stretch; max-block-size: 260px; overflow-y: auto; overscroll-behavior: contain; }
   .k-chip { max-inline-size: 100%; span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; } }
 }
 .set-never { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 500 12px var(--mono); color: var(--mut); }

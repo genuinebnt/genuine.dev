@@ -33,6 +33,8 @@ const outDir = option("out", join(here, "..", "hidden-out"));
 
 /** Presses per page and width. A page that needs more is reported as not covered, never quietly cut short. */
 const MAX_PRESSES = 600;
+/** How long a press may load before the page is judged as it is; a request that stays open (a stream) is not waited for longer. */
+const LOADING_MS = 2000;
 /** How often a page may be loaded again after it moved on by itself, before it counts as broken. */
 const MOST_STUMBLES = 8;
 /** How many controls that sit in the same place in the markup get pressed: the rows of a list open the same thing. */
@@ -91,6 +93,17 @@ async function explore(cell) {
   page.on("dialog", (dialog) => dialog.accept().catch(() => {}));
   page.on("popup", (popup) => popup.close().catch(() => {}));
 
+  // What a press loads (a list, a preview) is part of what it brings up, so it is waited for before the page is judged.
+  const loading = new Set();
+  page.on("request", (request) => ["fetch", "xhr"].includes(request.resourceType()) && loading.add(request));
+  for (const event of ["requestfinished", "requestfailed"]) page.on(event, (request) => loading.delete(request));
+  const loaded = async () => {
+    const limit = Date.now() + LOADING_MS;
+    while (loading.size > 0 && Date.now() < limit) await new Promise((done) => setTimeout(done, 50));
+    loading.clear();
+    await quiet(page, 100, 700);
+  };
+
   let trail = [];
   /** The press a control came up on: with that one's own way there, the shortest way back to it. */
   let latest = null;
@@ -123,6 +136,7 @@ async function explore(cell) {
     trail.push(control);
     latest = control;
     await quiet(page, 100, 700);
+    if (loading.size > 0) await loaded();
   };
   const look = async () => {
     for (const finding of await layoutFindings(page)) {

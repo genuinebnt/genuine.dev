@@ -91,8 +91,16 @@ export const quiet = (page, still, limit) =>
     [still, limit],
   );
 
-/** The layout problems on the page as it is now. */
+/** Lets a fold or a menu that is still opening come to rest: half open, its content reaches past its own box. */
+const atRest = (page) =>
+  page.evaluate(() => {
+    const moving = document.getAnimations().filter((animation) => animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    return Promise.race([Promise.allSettled(moving.map((animation) => animation.finished)), new Promise((done) => setTimeout(done, 1500))]).then(() => {});
+  });
+
+/** The layout problems on the page once it is at rest. */
 export async function layoutFindings(page) {
+  await atRest(page);
   // Every size here depends on the text's width, so a run on the fallback font would report other things.
   if (!(await page.evaluate(() => [...document.fonts].some((face) => face.status === "loaded")))) throw new Error("the web fonts did not load");
   return (await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH })).filter(blocks);
