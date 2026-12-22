@@ -258,6 +258,14 @@ export const SCREENS = [
       await p.locator(".ed-askpop, .ed-ssh").waitFor();
     },
   }),
+  // A block's code in the large window, its preview beside it.
+  admin("editor-code-window", `/admin/edit/${MVCC.split("/").pop()}`, {
+    open: async (p) => {
+      await p.locator(".nv-dir").first().click();
+      await p.keyboard.press("ControlOrMeta+Shift+E");
+      await p.locator(".ed-cw").waitFor();
+    },
+  }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {

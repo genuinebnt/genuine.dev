@@ -129,6 +129,8 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
               editor.commands.closeSource();
               editor.view.focus();
             }}
+            editor={editor}
+            getPos={getPos}
           />
         )}
       </div>

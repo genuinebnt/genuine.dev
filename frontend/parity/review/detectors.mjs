@@ -348,7 +348,9 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     if (!element.matches(`${CONTROL}, ${POPUP}`)) continue;
     const rect = element.getBoundingClientRect();
     let reachable = false;
-    for (let node = element.parentElement; node && node !== document.body && !reachable; node = node.parentElement) {
+    // What is fixed is placed on the window, so the boxes around it clip nothing of it or of what it holds.
+    for (let node = element; node && node !== document.body && !reachable; node = getComputedStyle(node).position === "fixed" ? null : node.parentElement) {
+      if (node === element) continue;
       const style = getComputedStyle(node);
       if (SCROLLS.test(style.overflowX) || SCROLLS.test(style.overflowY)) reachable = true;
       else if (CLIPS.test(style.overflowX) || CLIPS.test(style.overflowY)) {

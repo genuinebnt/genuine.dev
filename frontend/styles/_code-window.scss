@@ -1,0 +1,85 @@
+// A block's code in a window over the page, its drawing beside it (components/editor/CodeWindow.tsx). The code area's
+// own rules are shared with the code project's in _editor.scss.
+.ed-ws .ed-cw {
+  position: fixed; inset: 20px; z-index: 90; display: flex; flex-direction: column; border: 2px solid var(--acc); border-radius: 16px; background: var(--bg); color: var(--fg);
+  // As with the code project's popup, its own shadow dims the page: the panels' stacking contexts could land over a scrim.
+  box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.5), 0 30px 80px -20px var(--shadow);
+  .sp { flex: 1; }
+  .k-btn.ask { color: var(--vio); }
+  .nv-render { inline-size: 100%; > :first-child { margin-block-start: 0; } > :last-child { margin-block-end: 0; } }
+  .nv-render.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--dim); font: 500 12px var(--mono); }
+}
+.ed-ws .ed-cw-h {
+  flex: none; display: flex; align-items: center; gap: 10px; min-block-size: 52px; padding-inline: 18px 14px; border-block-end: 1px solid var(--line2); border-start-start-radius: 14px; border-start-end-radius: 14px; background: var(--panel);
+  b { flex: none; font: 600 12px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+  small { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px var(--mono); color: var(--dim); }
+  .cb-lang { flex: none; inline-size: auto; block-size: 30px; padding-inline: 10px; font: 500 12px var(--mono); }
+  .k-btn { flex: none; white-space: nowrap; }
+}
+.ed-ws .ed-cw-ask { position: relative; flex: none; }
+.ed-ws .ed-cw-panes { display: none; }
+.ed-ws .ed-cw-b { flex: 1; min-block-size: 0; display: grid; grid-template-columns: minmax(0, var(--code-w)) 9px minmax(0, 1fr); }
+.ed-ws .ed-cw.solo .ed-cw-b { grid-template-columns: minmax(0, 1fr); }
+.ed-ws .ed-cw-code {
+  --code-size: 14.5px; --code-lh: 1.85;
+  min-inline-size: 0; min-block-size: 0; display: flex; flex-direction: column; padding-block-start: 12px; background: var(--inset);
+  .ln.foc { --c: var(--acc); }
+  // The lit line and the caret show where the typing goes; a ring around half of the window says no more.
+  .cpe-code:has(.cpe-ta:focus-visible)::after { content: none; }
+}
+.ed-ws .ed-cw-grip {
+  position: relative; display: grid; place-items: center; border-inline: 1px solid var(--line2); background: var(--panel); cursor: col-resize; touch-action: none;
+  &::after { content: ""; inline-size: 3px; block-size: 34px; border-radius: 2px; background: var(--line); transition: background var(--dur-fast); }
+  // Drawn thin, caught wide.
+  &::before { content: ""; position: absolute; z-index: 1; inset-block: 0; inset-inline: -6px; @media (pointer: coarse) { inset-inline: -18px; } }
+  &:is(:hover, :focus-visible)::after { background: var(--acc); }
+  &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -2px; }
+}
+.ed-ws .ed-cw-pv { min-inline-size: 0; min-block-size: 0; display: flex; flex-direction: column; }
+.ed-ws .ed-cw-pvh {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-block-end: 1px solid var(--line2);
+  .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+}
+.ed-ws .ed-cw-pvb {
+  position: relative; flex: 1; min-block-size: 0; display: grid; align-items: safe center; justify-items: center; padding: 24px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.ed-ws .ed-cw-page {
+  // A block lays itself out by the room it has, so a phone's width here draws the phone's version.
+  grid-area: 1 / 1; inline-size: 100%; max-inline-size: 760px; min-inline-size: 0;
+  // A 390px phone, its page gutter and the frame around it: what is inside has the 358px a real one leaves.
+  &[data-width="phone"] { max-inline-size: 392px; padding: 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); }
+  &.coming { visibility: hidden; pointer-events: none; }
+}
+.ed-ws .ed-cw-pvb[data-width="phone"] { background: var(--inset); }
+.ed-ws .ed-cw-pvb.picks g.node { cursor: pointer; }
+.ed-ws .ed-cw-pvb g.node.lit :is(rect, polygon, circle, ellipse, path) {
+  // Mermaid writes its colours with `!important` in a style element of its own.
+  stroke: var(--acc) !important; stroke-width: 2.5px !important; fill: color-mix(in oklab, var(--acc) 12%, var(--panel)) !important;
+}
+.ed-ws .ed-cw-f {
+  flex: none; display: flex; align-items: center; gap: 18px; min-block-size: 34px; padding-inline: 16px; border-block-start: 1px solid var(--line2); border-end-start-radius: 14px; border-end-end-radius: 14px; background: var(--panel); white-space: nowrap;
+  font: 400 11.5px var(--mono); color: var(--dim);
+  .ok { color: var(--grn); }
+  .bad { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; border: 0; background: none; font: inherit; color: var(--bad); text-align: start; &:not(:disabled):hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .k-switch { font: inherit; color: inherit; }
+}
+// A narrow window shows the code or the preview; a phone's covers the screen.
+@media (max-width: 860px) {
+  .ed-ws .ed-cw { inset: 0; border: 0; border-radius: 0; box-shadow: none; padding-block-end: env(safe-area-inset-bottom, 0px); background: var(--panel); }
+  .ed-ws .ed-cw-h { min-block-size: 56px; padding-inline: 14px 10px; border-radius: 0; gap: 6px; small { display: none; } }
+  .ed-ws .ed-cw-panes { flex: none; display: block; padding: 10px 14px; border-block-end: 1px solid var(--line2); background: var(--panel); .k-seg button { block-size: 40px; } }
+  .ed-ws .ed-cw-b { grid-template-columns: minmax(0, 1fr); background: var(--bg); }
+  .ed-ws .ed-cw-grip { display: none; }
+  // Out of sight but laid out: a drawing is fitted to the room its page has.
+  .ed-ws .ed-cw-b > * { grid-area: 1 / 1; }
+  .ed-ws .ed-cw[data-pane="code"] .ed-cw-pv, .ed-ws .ed-cw[data-pane="preview"] .ed-cw-code { visibility: hidden; }
+  .ed-ws .ed-cw-f { min-block-size: 44px; border-radius: 0; gap: 14px; }
+}
+@media (max-width: 560px) {
+  // The preview is already a phone's.
+  .ed-ws .ed-cw-pvh { display: none; }
+  .ed-ws .ed-cw-pvb { padding: 16px; }
+  .ed-ws .ed-cw-f .at { display: none; }
+}
+@media (pointer: coarse) { .ed-ws .ed-cw-h :is(.k-btn, .cb-lang) { min-block-size: 44px; } .ed-ws .ed-cw-f .k-switch { min-block-size: 44px; } }
