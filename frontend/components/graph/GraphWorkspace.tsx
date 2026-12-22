@@ -292,7 +292,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     const pageLeft = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     const by = covered - top < MIN_STRIP_PX ? Math.max(0, Math.min(top - under, pageLeft)) : 0;
     if (by > 0) window.scrollBy({ top: by, behavior: motionIsReduced() ? "instant" : "smooth" });
-    canvasRef.current?.reveal(selected, Math.max(0, under - (top - by)), covered - (top - by));
+    const canvas = canvasRef.current;
+    canvas?.reveal(selected, Math.max(0, under - (top - by)), covered - (top - by));
+    return () => canvas?.unreveal();
   }, [overlays, sheet, selected]);
 
   // `?node=slug` (from the search palette's "Show in the graph") opens on that page.

@@ -124,8 +124,8 @@ export function areaForPath(pathname: string): HeaderArea {
   return best ? best[0] : "home";
 }
 
-/** What an area's tab shows: the small count and what the tab's tooltip says after its name. */
-export type Progress = { small: string; tip: string };
+/** What an area's tab shows: the small count and what that count means, for the tooltip and for a screen reader. */
+export type Progress = { small: string; detail: string };
 
 /** Per-area small count beside the label, and the tooltip's second half. */
 export function areaProgress(summary: NavSummary, read: Set<string>): Record<PublicArea, Progress> {
@@ -138,17 +138,17 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
   return {
     writing: {
       small: `${writingRead}/${summary.writing.length}`,
-      tip: `${writingRead} of ${summary.writing.length} read`,
+      detail: `${writingRead} of ${summary.writing.length} read`,
     },
     series: {
       small: `${finishedSeries}/${summary.series.length}`,
-      tip: `${finishedSeries} of ${summary.series.length} finished`,
+      detail: `${finishedSeries} of ${summary.series.length} finished`,
     },
     wiki: {
       small: wikiRead > 0 ? String(wikiRead) : "",
-      tip: `${wikiRead} of ${wikiPages.length} pages read`,
+      detail: `${wikiRead} of ${wikiPages.length} pages read`,
     },
-    explore: { small: "", tip: "the knowledge graph" },
+    explore: { small: "", detail: "the knowledge graph" },
   };
 }
 

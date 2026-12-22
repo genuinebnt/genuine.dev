@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { IndexDocument, SearchResponse } from "../api";
-import { buildGroups, CLOSED, fuse, onlyTopic, paletteReducer, scopeCounts, topicHits, type Command, type GroupInput } from "./palette";
+import { buildGroups, CLOSED, fuse, onlyTopic, paletteReducer, scopeCounts, tallyText, topicHits, type Command, type GroupInput } from "./palette";
 
 const doc = (slug: string, kind: string, tags: string[] = []): IndexDocument => ({
   slug,
@@ -108,15 +108,25 @@ describe("scopeCounts", () => {
 
   it("counts what each tab would list, and counts everything under All although All shows a few of each kind", () => {
     const found = input({ documents: many, typeahead: [...typeahead, { id: "atomics", field: "title", score: 1 }], tags: [{ tag: "queues", count: 2 }] });
-    expect(scopeCounts(found)).toEqual({ all: 12, post: 9, wiki: 1, code: 0, cmd: 1 });
-    expect(buildGroups(found).find((g) => g.key === "post")!.items.length).toBeLessThan(9);
+    expect(scopeCounts(found)).toMatchObject({ all: { count: 12, more: false }, post: { count: 9 }, wiki: { count: 1 }, code: { count: 0 }, cmd: { count: 1 } });
+    const shown = buildGroups(found).find((g) => g.key === "post")!;
+    expect(shown.items.length).toBeLessThan(9);
+    expect(shown.found).toBe(9);
+  });
+
+  it("says that a tab stops at its cap while more were found", () => {
+    const hits = Array.from({ length: 14 }, (_, i) => doc(`hit-${i}`, "post"));
+    const counts = scopeCounts(input({ documents: hits, typeahead: hits.map(({ slug }) => ({ id: slug, field: "title", score: 1 })) }));
+    expect(tallyText(counts.post)).toBe("12+");
+    expect(counts.all.more).toBe(true);
+    expect(tallyText({ count: 12, more: false })).toBe("12");
   });
 
   it("gives the same numbers whichever tab is open, and leaves out the offer to ask", () => {
     const ask: Command = { ...theme, id: "ask-query", section: "ask" };
     const found = input({ documents: many, typeahead, commands: [ask, theme] });
     expect(scopeCounts({ ...found, scope: "post" })).toEqual(scopeCounts(found));
-    expect(scopeCounts(found).cmd).toBe(1);
+    expect(scopeCounts(found).cmd.count).toBe(1);
   });
 });
 
