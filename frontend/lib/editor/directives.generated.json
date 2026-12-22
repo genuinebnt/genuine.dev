@@ -130,7 +130,6 @@
     {
       "a11y": "",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -257,7 +256,6 @@
     {
       "a11y": "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"

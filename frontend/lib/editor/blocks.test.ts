@@ -5,9 +5,17 @@ import { INSERT_ITEMS } from "./blocks";
 describe("INSERT_ITEMS", () => {
   it("offers every content directive in the registry, written with the registry's own example", () => {
     const written = new Set(INSERT_ITEMS.flatMap((item) => (item.insert.kind === "markdown" ? [item.insert.source] : [])));
+    // A block that needs a choice first (a recorded run) is offered by its own picker, under the directive's name.
+    const picked = new Set(INSERT_ITEMS.filter((item) => item.insert.kind === "trace").map((item) => item.id));
     for (const entry of registry.directives.filter((directive) => directive.content)) {
-      expect(written.has(entry.example), `${entry.name} is missing from the menu`).toBe(true);
+      expect(written.has(entry.example) || picked.has(entry.name), `${entry.name} is missing from the menu`).toBe(true);
     }
+  });
+
+  it("offers the recorded run once, through its picker and not as an example with a hash of zeros", () => {
+    const item = INSERT_ITEMS.filter((one) => one.id === "trace");
+    expect(item).toHaveLength(1);
+    expect(item[0].insert.kind).toBe("trace");
   });
 
   it("lists a directive the menu never drew (icon cards) from its summary, once", () => {

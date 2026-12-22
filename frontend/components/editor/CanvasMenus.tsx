@@ -90,7 +90,7 @@ const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
  * The `/` menu: the best-matching group in full, other matches below, and "Ask AI to write"
  * the thing typed (Editor board, `.ed-slash`). Tab shows every block.
  */
-export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSession; onImage: (mode: "upload" | "library") => void; onCodebase: () => void }) {
+export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: EditorSession; onImage: (mode: "upload" | "library") => void; onCodebase: () => void; onTrace: () => void }) {
   const { slash, editor, renderer } = session;
   const [all, setAll] = useState(false);
   const query = slash?.query ?? "";
@@ -144,6 +144,11 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
     if (item?.insert.kind === "codebase") {
       editor.chain().focus().deleteRange(range).run();
       onCodebase();
+      return;
+    }
+    if (item?.insert.kind === "trace") {
+      editor.chain().focus().deleteRange(range).run();
+      onTrace();
       return;
     }
     if (item?.insert.kind === "markdown") {

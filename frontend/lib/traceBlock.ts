@@ -146,6 +146,10 @@ export function activateTraceBlocks(root: ParentNode): () => void {
     block.dataset.traceLoaded = "1";
     try {
       const res = await fetch(`${API}/api/agent/snapshots/${hash}`);
+      if (res.status === 404) {
+        body.replaceChildren(el("p", "trace-note", "No recording has this name. In the assistant, choose Export for a post on an answer, then insert the run it gives."));
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
       const snapshot = (await res.json()) as TraceSnapshot;
       if (!cancelled) undo.push(mountTrace(body, hash, snapshot));
