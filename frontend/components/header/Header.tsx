@@ -36,7 +36,7 @@ import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../
 import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY } from "../../lib/phone";
 import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
-import { isLightTheme, setSessionMode } from "../../lib/theme";
+import { isLightTheme, toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
@@ -341,7 +341,6 @@ export default function Header() {
   const oneTier = inEditor || shutOut;
   const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", oneTier && "one-tier"].filter(Boolean).join(" ");
 
-  const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
   const edit = signedIn ? editHref(pathname) : null;
   const widgets = navigation.widgets;

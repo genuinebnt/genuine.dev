@@ -89,16 +89,53 @@ export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
   return picks.length > 0 ? picks : THEME_FAMILIES;
 }
 
-export const STORAGE = {
-  // A reader's picks for this tab (sessionStorage: survive reloads, gone with the
-  // session). Family and mode are kept apart so "Nord, following my system" is
-  // expressible: no mode stored means the system decides.
-  sessionFamily: "themeFamilySession",
-  sessionMode: "themeModeSession",
-  sessionAccent: "accentSession",
-  // The dark and light values a custom accent was adjusted to, so the boot script applies them without recomputing.
-  sessionAccentTones: "accentTonesSession",
-} as const;
+export const THEME_PREFS_KEY = "themePrefs";
+
+/**
+ * A reader's own picks, kept in this browser. A missing field means no pick: the owner's family, the device's light or dark,
+ * the theme's own accent. Family and mode are kept apart so "Nord, following my device" can be expressed.
+ */
+export interface ThemePrefs {
+  family?: string;
+  mode?: "dark" | "light";
+  accent?: string;
+  /** The dark and light values a custom accent was adjusted to, so the boot script applies them without recomputing. */
+  tones?: [string, string];
+}
+
+export function parseThemePrefs(raw: string | null): ThemePrefs {
+  let stored: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
+  } catch {
+    // An unreadable value is the same as none.
+  }
+  const { family, mode, accent, tones } = stored;
+  return {
+    family: typeof family === "string" ? family : undefined,
+    mode: mode === "dark" || mode === "light" ? mode : undefined,
+    accent: typeof accent === "string" ? accent : undefined,
+    tones: Array.isArray(tones) && tones.length === 2 && tones.every((tone) => typeof tone === "string") ? (tones as [string, string]) : undefined,
+  };
+}
+
+export function readThemePrefs(): ThemePrefs {
+  if (typeof window === "undefined") return {};
+  try {
+    return parseThemePrefs(localStorage.getItem(THEME_PREFS_KEY));
+  } catch {
+    return {};
+  }
+}
+
+function writeThemePrefs(change: ThemePrefs) {
+  try {
+    localStorage.setItem(THEME_PREFS_KEY, JSON.stringify({ ...readThemePrefs(), ...change }));
+  } catch {
+    // Storage refused: there is nowhere to keep the pick.
+  }
+}
 
 /** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
  *  switch preserves the active family (Nord, Gruvbox, ...) instead of reverting
@@ -124,48 +161,31 @@ function systemPrefersLight(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
-function isFamilyKey(value: string | null): value is string {
-  return THEME_FAMILIES.some((f) => f.key === value);
-}
-
 /**
  * The theming precedence, as a pure function so it can be tested in one place: the
- * reader's family for this session, else the owner's default; in the reader's mode
- * for this session, else their system's. The inline boot script
- * (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
+ * reader's family if the owner still offers it, else the owner's default; in the
+ * reader's mode, else the device's. The inline boot script (`__applyRouteTheme`)
+ * MUST mirror this, or the theme flashes on hydration.
  */
 export function resolveTheme(input: {
   site: SiteTheme;
-  sessionFamily: string | null;
-  sessionMode: string | null;
-  sessionAccent: string | null;
+  prefs: ThemePrefs;
   systemPrefersLight: boolean;
 }): { theme: ThemeKey; accent: string | null } {
-  const family = isFamilyKey(input.sessionFamily) ? input.sessionFamily : input.site.theme;
-  const light =
-    input.sessionMode === "light" || input.sessionMode === "dark"
-      ? input.sessionMode === "light"
-      : input.systemPrefersLight;
-  return { theme: resolveFamily(family, light), accent: input.sessionAccent || null };
+  const { site, prefs } = input;
+  const picked = pickableFamilies(site).find((f) => f.key === prefs.family);
+  const light = prefs.mode ? prefs.mode === "light" : input.systemPrefersLight;
+  return { theme: resolveFamily(picked?.key ?? site.theme, light), accent: prefs.accent || null };
 }
 
 /** The theme and accent this page renders with right now. */
 export function currentTheme(): { theme: ThemeKey; accent: string | null } {
-  const session = (key: string) => (typeof window !== "undefined" ? sessionStorage.getItem(key) : null);
-  return resolveTheme({
-    site: siteTheme(),
-    sessionFamily: session(STORAGE.sessionFamily),
-    sessionMode: session(STORAGE.sessionMode),
-    sessionAccent: session(STORAGE.sessionAccent),
-    systemPrefersLight: systemPrefersLight(),
-  });
+  return resolveTheme({ site: siteTheme(), prefs: readThemePrefs(), systemPrefersLight: systemPrefersLight() });
 }
 
-/** The reader's mode for this session; `system` until they pick one. */
-export function sessionMode(): ThemeMode {
-  if (typeof window === "undefined") return "system";
-  const mode = sessionStorage.getItem(STORAGE.sessionMode);
-  return mode === "dark" || mode === "light" ? mode : "system";
+/** The reader's mode; `system` until they pick one. */
+export function readerMode(): ThemeMode {
+  return readThemePrefs().mode ?? "system";
 }
 
 declare global {
@@ -193,9 +213,9 @@ export function isCustomAccent(value: string | null | undefined): value is strin
 /** Applies the reader's accent pick by attribute (per-mode CSS), or the theme's own. */
 function applyAccent(accent: string | null) {
   const root = document.documentElement;
-  const tones = sessionStorage.getItem(STORAGE.sessionAccentTones)?.split(",");
+  const { tones } = readThemePrefs();
   if (isAccentPreset(accent)) root.setAttribute("data-accent", accent);
-  else if (isCustomAccent(accent) && tones?.length === 2) {
+  else if (isCustomAccent(accent) && tones) {
     root.setAttribute("data-accent", "custom");
     root.style.setProperty("--acc-custom-dark", tones[0]);
     root.style.setProperty("--acc-custom-light", tones[1]);
@@ -220,7 +240,7 @@ export function applyTheme() {
 export function applyPostTopic(topic: string) {
   if (typeof window === "undefined") return;
   // A named accent outranks the topic's colour; a custom one yields to it (the CSS drops it where a topic is set).
-  if (isAccentPreset(sessionStorage.getItem(STORAGE.sessionAccent))) return;
+  if (isAccentPreset(readThemePrefs().accent)) return;
 
   const normalized = topic.toLowerCase();
   const root = document.documentElement;
@@ -241,29 +261,34 @@ export function clearPostTopic() {
 }
 
 /**
- * Save the owner's appearance settings, then apply them here. Saving the site default
- * clears this tab's header picks so the owner sees what a new visitor will. The page
- * only changes once the write succeeds.
+ * Save the owner's appearance settings, then apply them here. A new default family drops this browser's pick so the owner
+ * sees what a new visitor will. The page only changes once the write succeeds.
  */
 export async function persistSiteTheme(next: SiteTheme): Promise<void> {
+  const previous = siteTheme().theme;
   await saveSiteTheme(next);
   window.__siteTheme = next;
-  for (const key of Object.values(STORAGE)) sessionStorage.removeItem(key);
+  if (next.theme !== previous) writeThemePrefs({ family: undefined });
   applyMotion(readMotionPrefs(), next.accent_words);
   applyTheme();
 }
 
-/** Header picker: this reader's family for the session, in whatever mode they're in. */
-export function setSessionFamily(familyKey: string) {
-  sessionStorage.setItem(STORAGE.sessionFamily, familyKey);
+/** Header picker: this reader's family, in whatever mode they're in. */
+export function setReaderFamily(family: string) {
+  writeThemePrefs({ family });
   applyTheme();
 }
 
-/** Header picker and `T`: this reader's mode for the session; `system` follows the OS again. */
-export function setSessionMode(mode: ThemeMode) {
-  if (mode === "system") sessionStorage.removeItem(STORAGE.sessionMode);
-  else sessionStorage.setItem(STORAGE.sessionMode, mode);
+/** Header picker: this reader's mode; `system` follows the device again. */
+export function setReaderMode(mode: ThemeMode) {
+  writeThemePrefs({ mode: mode === "system" ? undefined : mode });
   revealChange(applyTheme);
+}
+
+/** The header's sun/moon button and `T`: the other of light and dark. Landing on the device's own setting follows the device again. */
+export function toggleMode() {
+  const wanted = isLightTheme() ? "dark" : "light";
+  setReaderMode((wanted === "light") === systemPrefersLight() ? "system" : wanted);
 }
 
 /** The site's accent-words default, for the reader's own Motion switch. */
@@ -271,14 +296,10 @@ export function siteAccentWords(): boolean {
   return siteTheme().accent_words;
 }
 
-/** Header picker: this reader's accent for the session; empty means the theme's own. */
-export function setSessionAccent(accent: string) {
-  if (accent) sessionStorage.setItem(STORAGE.sessionAccent, accent);
-  else sessionStorage.removeItem(STORAGE.sessionAccent);
-  if (isCustomAccent(accent)) {
-    const { dark, light } = customAccent(accent);
-    sessionStorage.setItem(STORAGE.sessionAccentTones, `${dark.hex},${light.hex}`);
-  } else sessionStorage.removeItem(STORAGE.sessionAccentTones);
+/** Header picker: this reader's accent; empty means the theme's own. */
+export function setReaderAccent(accent: string) {
+  const custom = isCustomAccent(accent) ? customAccent(accent) : null;
+  writeThemePrefs({ accent: accent || undefined, tones: custom ? [custom.dark.hex, custom.light.hex] : undefined });
   applyTheme();
 }
 
@@ -314,9 +335,8 @@ export function themeBootScript(
   const widths = layoutProperties(layout);
   const readerDefaults = readingDefaults(reading);
   return `(function(){
-var __site=${scriptSafeJson(site)};
 var __fam=${scriptSafeJson(families)};
-window.__siteTheme=__site;
+window.__siteTheme=${scriptSafeJson(site)};
 var __sr=${scriptSafeJson(readerDefaults)};
 window.__siteReading=__sr;
 function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme',t);var l=/light$/.test(t);r.dataset.scheme=l?'light':'dark';__browserBar(l);}
@@ -324,27 +344,28 @@ function __setTheme(t){var r=document.documentElement;r.setAttribute('data-theme
 function __browserBar(l){var h=document.head;if(!h)return;var m=document.getElementById('${BROWSER_COLOR_META_ID}');if(!m){m=document.createElement('meta');m.id='${BROWSER_COLOR_META_ID}';m.name='theme-color';h.appendChild(m);}m.content=l?'${FALLBACK_BROWSER_COLOR.light}':'${FALLBACK_BROWSER_COLOR.dark}';var i=document.getElementById('${BROWSER_COLOR_META_ID}-ios');if(!i){i=document.createElement('meta');i.id='${BROWSER_COLOR_META_ID}-ios';i.name='apple-mobile-web-app-status-bar-style';h.appendChild(i);}i.content=l?'default':'black-translucent';}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
-  // Mirrors resolveTheme: the reader's family else the owner's, in the reader's mode
-  // else their system's. Keep the two in lockstep.
-  var d=document.documentElement;
-  var sessionFamily=sessionStorage.getItem('${STORAGE.sessionFamily}');
-  var sessionMode=sessionStorage.getItem('${STORAGE.sessionMode}');
-  var sessionAccent=sessionStorage.getItem('${STORAGE.sessionAccent}');
-  var f=__fam[sessionFamily]||__fam[__site.theme]||__fam.genuine;
-  var light=sessionMode==='light'||sessionMode==='dark'?sessionMode==='light':matchMedia('(prefers-color-scheme: light)').matches;
+  // Mirrors resolveTheme: the reader's family if still offered else the owner's, in the reader's mode
+  // else the device's. Keep the two in lockstep.
+  var d=document.documentElement,s=window.__siteTheme,p={};
+  try{p=JSON.parse(localStorage.getItem('${THEME_PREFS_KEY}')||'{}')||{};}catch(e){}
+  var known=function(k){return Object.prototype.hasOwnProperty.call(__fam,k);};
+  var offered=s.reader_families.filter(known);
+  var pick=known(p.family)&&(!offered.length||offered.indexOf(p.family)>=0)?p.family:s.theme;
+  var f=known(pick)?__fam[pick]:__fam.genuine;
+  var light=p.mode==='light'||p.mode==='dark'?p.mode==='light':matchMedia('(prefers-color-scheme: light)').matches;
   __setTheme(light?(f.l||f.d):(f.d||f.l));
-  var tones=(sessionStorage.getItem('${STORAGE.sessionAccentTones}')||'').split(',');
   d.style.removeProperty('--acc-custom-dark');d.style.removeProperty('--acc-custom-light');
-  if(sessionAccent&&__presets.indexOf(sessionAccent)>=0)d.setAttribute('data-accent',sessionAccent);
-  else if(/^#[0-9a-f]{6}$/.test(sessionAccent||'')&&tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',tones[0]);d.style.setProperty('--acc-custom-light',tones[1]);}
+  if(__presets.indexOf(p.accent)>=0)d.setAttribute('data-accent',p.accent);
+  else if(/^#[0-9a-f]{6}$/.test(p.accent)&&p.tones&&p.tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',p.tones[0]);d.style.setProperty('--acc-custom-light',p.tones[1]);}
   else d.removeAttribute('data-accent');
 }
 window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme();}catch(e){}
-// A reader following their system sees it change live.
-try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){try{if(!document.documentElement.dataset.zenPage)__applyRouteTheme();}catch(e){}});}catch(e){}
+// The device switching light or dark, or a pick made in another tab, shows live.
+function __follow(){try{if(!document.documentElement.dataset.zenPage)__applyRouteTheme();}catch(e){}}
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',__follow);window.addEventListener('storage',function(e){if(e.key==='${THEME_PREFS_KEY}'||e.key===null)__follow();});}catch(e){}
 // Motion: the reader's own switches, else the owner's accent-words default (mirrors applyMotion).
-try{var __sm=${scriptSafeJson(motionAttributes(reading))};for(var __a in __sm){if(Object.prototype.hasOwnProperty.call(__sm,__a))document.documentElement.dataset[__a]=__sm[__a];}var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:__site.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
+try{var __sm=${scriptSafeJson(motionAttributes(reading))};for(var __a in __sm){if(Object.prototype.hasOwnProperty.call(__sm,__a))document.documentElement.dataset[__a]=__sm[__a];}var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:window.__siteTheme.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
 // Comfort: page size, high contrast, readable font, slow motion and list density (mirrors applyComfort).
 try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';if(__cp.readableFont===true)document.documentElement.dataset.readable='on';if(__cp.slowMotion===true)document.documentElement.dataset.slowMotion='x5';if(__cp.density==='compact')document.documentElement.dataset.density='compact';if(__cp.adminDensity==='compact')document.documentElement.dataset.adminDensity='compact';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
