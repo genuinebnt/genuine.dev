@@ -57,7 +57,6 @@ export const SCREENS = [
     ["calendar", "/admin/calendar"],
     ["analytics", "/admin/analytics"],
     ["analytics-server", "/admin/analytics/server"],
-    ["comments", "/admin/comments"],
     ["guestbook-admin", "/admin/guestbook"],
     ["glossary-admin", "/admin/glossary"],
     ["images", "/admin/images"],
