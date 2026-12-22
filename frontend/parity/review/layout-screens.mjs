@@ -68,6 +68,46 @@ const openBell = async (p) => {
   await p.getByRole("button", { name: /A series plan/ }).waitFor();
 };
 
+/** The assistant with changes from earlier conversations waiting, which a seeded site does not have: the cards with Accept all under them, then what stands there after it. */
+const EDITS = [
+  ["wal-crash-recovery", "The log is flushed when the transaction commits.", "The log is flushed before the commit returns, so a crash loses nothing the client was told is safe."],
+  ["postgres-mvcc-dead-tuples-and-vacuum", "Vacuum is slow.", "Vacuum reads every page the visibility map cannot rule out."],
+  ["how-a-b-tree-survives-a-crash", "Pages split.", "A full page splits in two and the parent learns the new key."],
+];
+const WAITING = {
+  "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/jobs": {
+    running: [],
+    recent: [],
+    needs_you: EDITS.map(([slug, quote, replacement], index) => ({
+      run: `p${index}`,
+      call: `proposal:p${index}`,
+      tool: "docs.replace_text",
+      args: { slug, quote, replacement },
+      asked_at: "2026-12-22T10:00:00Z",
+      thread: null,
+      proposal: { id: `p${index}`, source: "publishing" },
+    })),
+  },
+  "/api/admin/agent/proposals/*/accept": {},
+  ...Object.fromEntries(
+    EDITS.map(([slug, quote, replacement], index) => [
+      `/api/admin/agent/journal?run=p${index}`,
+      [{ id: `e${index}`, run_id: `p${index}`, actor: "assistant", tool: "docs.replace_text", target_kind: "document", target_id: slug, before: { text: quote }, after: { text: replacement }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${index}:00Z` }],
+    ]),
+  ),
+};
+const openWaiting = async (p) => {
+  await p.locator("button.ag-ask").first().click();
+  await p.getByRole("button", { name: "Accept all 3" }).waitFor();
+};
+const acceptWaiting = async (p) => {
+  await openWaiting(p);
+  await p.getByRole("button", { name: "Accept all 3" }).click();
+  await p.getByRole("button", { name: "Undo all" }).waitFor();
+};
+
 /** The assistant's message box with files on it, and while it listens: a seeded site has neither a model nor a microphone. */
 const HEARING = {
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
@@ -190,6 +230,8 @@ export const SCREENS = [
     },
   }),
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
+  admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
+  admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("notification-whole", "/admin", {
     mock: BELL,
     open: async (p) => {

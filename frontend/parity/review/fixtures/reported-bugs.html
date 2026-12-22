@@ -10,6 +10,8 @@
   .meter i { position: absolute; inset-block: -6px; inset-inline-start: 98%; width: 26px; background: #246; }
   /* A tooltip wholly outside its button is not a spill. */
   .tipped { position: relative; }
+  .counted { position: relative; }
+  .counted span { position: absolute; top: -5px; right: -5px; height: 17px; min-width: 17px; background: #246; color: #fff; font: 10px/17px monospace; }
   .tipped span { position: absolute; bottom: 46px; left: 0; background: #000; color: #fff; }
   /* A control clipped by a box that does not scroll. */
   .clip { width: 200px; height: 30px; overflow: hidden; border: 1px solid #888; }
@@ -36,6 +38,8 @@
   <aside id="hang">View</aside>
   <section><div class="card" id="times"><div class="meter"><i></i></div></div></section>
   <section style="padding-top: 30px"><button class="tipped" id="tip">Aa<span>Reading settings</span></button></section>
+  <section style="padding-top: 10px"><button class="counted" id="count">Aa<span>3</span></button></section>
+  <section><div class="flowing" style="display: flex; flex-wrap: wrap; width: 200px"><button class="k-chip">Find stale posts</button><button class="k-chip">Check all links</button><button class="k-chip">Plan next week</button></div></section>
   <section><div class="clip"><button id="under" style="margin-top: 14px">Labels</button></div></section>
   <section><div class="acts" id="acts"><button>Copy link</button><button>Share</button><button>Cite</button></div>
     <button class="narrow" id="two-lines">Path from here</button></section>

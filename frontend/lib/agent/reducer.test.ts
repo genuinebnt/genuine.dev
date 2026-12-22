@@ -268,3 +268,16 @@ describe("long work", () => {
     expect(view.partials).toBeUndefined();
   });
 });
+
+describe("an answer that did not get through", () => {
+  const item = { kind: "owner" as const, call: { id: "c1", tool: "docs.replace_text", args: {} }, unsent: "accept" as const };
+
+  it("asks again after the connection to the run was lost, since the run may still wait", () => {
+    const lost = reduce({ ...emptyView, status: "streaming", runId: "r1" }, { t: "connection_lost" });
+    expect(reduce(lost, { t: "unanswered", item }).pending).toEqual([item]);
+  });
+
+  it("asks nothing more of a run that ended", () => {
+    expect(reduce({ ...emptyView, status: "done" }, { t: "unanswered", item }).pending).toEqual([]);
+  });
+});

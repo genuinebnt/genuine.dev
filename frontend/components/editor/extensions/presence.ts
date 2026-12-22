@@ -28,9 +28,11 @@ export type Proposal = Span & {
   number: number;
   /** The owner edited the block since: the change is not applied. */
   stale: boolean;
+  /** How many changes of this draft wait for an answer, this one included. */
+  waiting: number;
 };
 
-export type ProposalPresses = { accept: (id: string) => void; discard: (id: string) => void; again: (id: string) => void };
+export type ProposalPresses = { acceptAll: () => void; accept: (id: string) => void; discard: (id: string) => void; again: (id: string) => void };
 
 export type Marked =
   | { kind: "words"; from: number; to: number; step: number }
@@ -179,6 +181,7 @@ function proposalOf(doc: ProseNode, proposal: Proposal, presses: ProposalPresses
       const accept = button("Accept ", "go", () => presses?.accept(id));
       accept.append(element("kbd", "pr-kbd", "⌘↵"));
       acts.append(accept, button("Discard", "", () => presses?.discard(id)));
+      if (proposal.waiting > 1) acts.append(button(`Accept all ${proposal.waiting}`, "", () => presses?.acceptAll()));
       return acts;
     }
     const card = element("div", "pr-stale");
@@ -188,7 +191,7 @@ function proposalOf(doc: ProseNode, proposal: Proposal, presses: ProposalPresses
     acts.append(button("Ask again", "", () => presses?.again(id)), button("Discard", "", () => presses?.discard(id)));
     card.append(head, element("p", "", "You changed it, so it was not applied."), acts);
     return card;
-  }, { side: 1, key: `acts-${id}-${stale}`, ignoreSelection: true, stopEvent: () => true }));
+  }, { side: 1, key: `acts-${id}-${stale}-${proposal.waiting}`, ignoreSelection: true, stopEvent: () => true }));
   return out;
 }
 
