@@ -24,17 +24,21 @@ interface CodeAreaProps {
   onCursor: (cursor: Cursor) => void;
   onUndo: () => void;
   onRedo: () => void;
-  /** Ctrl or ⌘ with Shift and a letter the block owns (H, P, S); says whether it took the key. */
+  /** Ctrl or ⌘ with Shift and a letter the block owns; says whether it took the key. */
   onChord: (key: string) => boolean;
-  /** Where to put the cursor when the area opens; a step's first line. */
+  /** Where to put the cursor when the area opens, and again whenever it changes: a step's first line. */
   focusLine?: number;
+  /** Which column of that line, from 1. */
+  focusColumn?: number;
   /** The language to colour the text in, or `null` for none. */
   language: string | null;
   marks: LineMarks;
-  /** The bubble over a selection: add a step on the lines, or light them. */
-  onStepFromLines: () => void;
-  onHighlight: (from: number, to: number) => void;
-  /** The assistant behind the bubble's ✦ actions, read when one is used; none and the bubble offers only the two above. */
+  /** How to leave the field with the keyboard, as Tab indents; said to a screen reader. */
+  leaveHint?: string;
+  /** What the bubble over a selection offers: add a step on the lines, or light them. With nothing to offer there is no bubble. */
+  onStepFromLines?: () => void;
+  onHighlight?: (from: number, to: number) => void;
+  /** The assistant behind the bubble's ✦ actions, read when one is used; none and the bubble leaves them out. */
   assist?: () => CodeAssistHandle;
   /** ✦ Explain: asks in the AI tab, quoting the selected code verbatim. */
   onExplain?: (code: string, language: string) => void;
@@ -48,7 +52,7 @@ interface CodeAreaProps {
  * for it loses the cursor. The document's own text wins whenever it changes to something this draft did
  * not make (an undo).
  */
-export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, language, marks, onStepFromLines, onHighlight, assist, onExplain }: CodeAreaProps) {
+export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onChord, focusLine, focusColumn = 1, language, marks, leaveHint = "press Escape, then Tab", onStepFromLines, onHighlight, assist, onExplain }: CodeAreaProps) {
   const hintId = useId();
   const [draft, setDraft] = useState({ text: code, doc: code });
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -91,7 +95,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
         if (next === -1) break;
         at = next + 1;
       }
-      area.setSelectionRange(at, at);
+      area.setSelectionRange(at + focusColumn - 1, at + focusColumn - 1);
       const lineHeight = parseFloat(getComputedStyle(area).lineHeight);
       if (lineHeight > 0) area.scrollTop = Math.max(0, (focusLine - 1) * lineHeight - area.clientHeight / 3);
     }
@@ -99,7 +103,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
     onCursor(cursorAt(area.value, area.selectionStart, area.selectionEnd));
     // Only when the area opens or its step changes: `onCursor` is a new function on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusLine]);
+  }, [focusLine, focusColumn]);
 
   const change = (next: string, selection: [number, number]) => {
     if (onChange(next)) {
@@ -195,7 +199,7 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
     <>
     <div className="cpe-code">
       <span id={hintId} className="cpe-sr">
-        Tab indents. To leave the field with the keyboard, press Escape, then Tab.
+        Tab indents. To leave the field with the keyboard, {leaveHint}.
       </span>
       <pre ref={gutter} className="cpe-gutter" aria-hidden="true">
         {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
@@ -235,14 +239,18 @@ export function CodeArea({ code, label, onChange, onCursor, onUndo, onRedo, onCh
           }
         }}
       />
-      {bubble && (
+      {bubble && (onStepFromLines || onHighlight || assist) && (
         <div className="cpe-bub" role="toolbar" aria-label="Selection" style={{ insetBlockStart: bubble.top }} onMouseDown={(event) => event.preventDefault()}>
-          <button type="button" onClick={onStepFromLines}>＋ Step from lines {rangeLabel([bubble.from, bubble.to])}</button>
-          <i aria-hidden="true" />
-          <button type="button" onClick={() => onHighlight(bubble.from, bubble.to)}>{inRanges(bubble.from, marks.highlight) && inRanges(bubble.to, marks.highlight) ? "Remove highlight" : "Highlight"}</button>
+          {onStepFromLines && (
+            <>
+              <button type="button" onClick={onStepFromLines}>＋ Step from lines {rangeLabel([bubble.from, bubble.to])}</button>
+              <i aria-hidden="true" />
+            </>
+          )}
+          {onHighlight && <button type="button" onClick={() => onHighlight(bubble.from, bubble.to)}>{inRanges(bubble.from, marks.highlight) && inRanges(bubble.to, marks.highlight) ? "Remove highlight" : "Highlight"}</button>}
           {assist && (
             <>
-              <i aria-hidden="true" />
+              {onHighlight && <i aria-hidden="true" />}
               {onExplain && <button type="button" className="ai" onClick={explainSelection}>✦ Explain</button>}
               <button type="button" className="ai" onClick={() => askAssistant("add-comments")}>✦ Add comments</button>
               <button type="button" className="ai" onClick={() => askAssistant("tighten-code")}>✦ Tighten</button>

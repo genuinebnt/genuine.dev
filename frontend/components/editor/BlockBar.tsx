@@ -212,7 +212,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
           </button>
         )}
         {hasSource && (
-          <button type="button" className={`k-btn xs ghost${sourceOpen ? " on" : ""}`} onClick={() => (sourceOpen ? editor.chain().closeSource().focus().run() : editor.commands.openSource(pos))}>
+          <button type="button" className={`k-btn xs ghost${sourceOpen ? " on" : ""}`} onClick={() => (sourceOpen ? editor.chain().closeSource().focus().run() : phone ? editor.commands.openCodeWindow(pos) : editor.commands.openSource(pos))}>
             {sourceOpen ? "✕ Close" : "Edit source"}
           </button>
         )}

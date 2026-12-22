@@ -8,6 +8,7 @@ import { parseLineRanges } from "../../lib/editor/blocks";
 import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
+import { EXPAND_KEYS, ExpandIcon } from "./ExpandIcon";
 import { openSourceAt } from "./extensions/sourceView";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
@@ -99,8 +100,26 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
   );
 }
 
+/** Opens the block in the code window. */
+function ExpandButton({ editor, getPos }: Pick<NodeViewProps, "editor" | "getPos">) {
+  return (
+    <button
+      type="button"
+      className="nv-expand"
+      aria-label="Expand the code"
+      data-tip={`Expand (${typeof navigator === "undefined" ? "" : EXPAND_KEYS()})`}
+      onClick={() => {
+        const pos = getPos();
+        if (typeof pos === "number") editor.commands.openCodeWindow(pos);
+      }}
+    >
+      <ExpandIcon />
+    </button>
+  );
+}
+
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
-export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps) {
+export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
@@ -152,6 +171,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
         <button type="button" className="cb-cp" onClick={() => editor.storage.bridge.explainCode(node.textContent, language)}>
           ✦ explain
         </button>
+        <ExpandButton editor={editor} getPos={getPos} />
       </div>
       <div className="cb-body">
         {lineNumbers && (
@@ -213,17 +233,25 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
         )}
         <Rendered markdown={source} />
         {open && (
-          <textarea {...areaProps("code")}
-            value={source}
-            aria-label={`${name} source`}
-            autoFocus
-            onChange={(event) => updateAttributes({ source: event.target.value })}
-            onKeyDown={(event) => {
-              // Keys typed here belong to the textarea, not the editor's shortcuts.
-              event.stopPropagation();
-              if (event.key === "Escape") done();
-            }}
-          />
+          <div className="nv-src">
+            <textarea {...areaProps("code")}
+              value={source}
+              aria-label={`${name} source`}
+              autoFocus
+              onChange={(event) => updateAttributes({ source: event.target.value })}
+              onKeyDown={(event) => {
+                // Keys typed here belong to the textarea, not the editor's shortcuts.
+                event.stopPropagation();
+                if (event.key === "Escape") done();
+                const pos = getPos();
+                if (event.key.toLowerCase() === "e" && event.shiftKey && (event.metaKey || event.ctrlKey) && typeof pos === "number") {
+                  event.preventDefault();
+                  editor.commands.openCodeWindow(pos);
+                }
+              }}
+            />
+            <ExpandButton editor={editor} getPos={getPos} />
+          </div>
         )}
       </div>
     </NodeViewWrapper>

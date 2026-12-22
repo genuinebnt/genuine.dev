@@ -219,4 +219,12 @@ export const SCREENS = [
       await p.locator(".ed-askpop, .ed-ssh").waitFor();
     },
   }),
+  // A block's code in the large window, its preview beside it.
+  admin("editor-code-window", `/admin/edit/${MVCC.split("/").pop()}`, {
+    open: async (p) => {
+      await p.locator(".nv-dir").first().click();
+      await p.keyboard.press("ControlOrMeta+Shift+E");
+      await p.locator(".ed-cw").waitFor();
+    },
+  }),
 ];

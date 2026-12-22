@@ -17,6 +17,7 @@ import { runBlocker, suggestedEntry } from "../../../lib/codeProject/runnable";
 import { stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import type { TreeRow } from "../../../lib/codeProject/tree";
 import { moveFrom } from "../../../lib/codeProject/popup";
+import { EXPAND_KEYS, ExpandIcon } from "../ExpandIcon";
 import { clampTreeWidth, loadMemory, saveMemory } from "../../../lib/codeProject/memory";
 import { CodeArea } from "./CodeArea";
 import { FileTree } from "./FileTree";
@@ -30,15 +31,6 @@ import EmptyState from "../../ui/EmptyState";
 
 interface CodebaseFormProps extends NodeViewProps {
   codebase: { project: CodeProject; run: (commands: ProjectCommand | readonly ProjectCommand[]) => RunResult };
-}
-
-/** The reader header's expand glyph (board CodebaseExpand), so the block reads the same before and after it is selected. */
-function ExpandIcon() {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" />
-    </svg>
-  );
 }
 
 /**
@@ -385,7 +377,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 className={expanded ? "k-btn xs ghost" : "cp-x"}
                 aria-label={expanded ? "Collapse project editor" : "Expand project editor"}
                 aria-pressed={expanded}
-                data-tip={`${expanded ? "Collapse" : "Expand"} (${/Mac/.test(navigator.platform) ? "⌘⇧E" : "Ctrl+Shift+E"})`}
+                data-tip={`${expanded ? "Collapse" : "Expand"} (${EXPAND_KEYS()})`}
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? <><span className="wide">Collapse</span><span className="narrow">Done</span></> : <ExpandIcon />}
