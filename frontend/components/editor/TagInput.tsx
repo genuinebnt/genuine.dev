@@ -27,7 +27,15 @@ export function TagInput({ tags, known, onChange, id }: { tags: string[]; known:
         {tags.map((tag) => (
           <span key={tag} className="k-chip sm on">
             <span data-tip={tag}>{tag}</span>
-            <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(tags.filter((t) => t !== tag))}>
+            <button
+              type="button"
+              aria-label={`Remove ${tag}`}
+              onClick={(event) => {
+                // From the keyboard the focus would go with the chip; a finger keeps its place, with no keyboard popping up.
+                if (event.detail === 0) event.currentTarget.closest(".ed-tags")?.querySelector("input")?.focus();
+                onChange(tags.filter((t) => t !== tag));
+              }}
+            >
               ×
             </button>
           </span>
