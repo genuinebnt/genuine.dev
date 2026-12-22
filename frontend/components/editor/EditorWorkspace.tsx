@@ -158,6 +158,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
   const close = useCallback(() => setOverlay(null), []);
+  // The popover leaves clicks on its own button to the button, so a second press is what closes it.
+  const toggleInsert = (anchor: HTMLElement) => setOverlay((current) => (current?.kind === "insert" ? null : { kind: "insert", anchor }));
 
   // A first publish moves a new document to its own address and reloads the editor there;
   // the share step carries on from the publish that caused it.
@@ -449,7 +451,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           <FormatStrip
             session={session}
             onInsertMarkdown={insertMarkdown}
-            onInsertMenu={(anchor) => setOverlay({ kind: "insert", anchor })}
+            onInsertMenu={toggleInsert}
             onImage={(mode) => setOverlay({ kind: "media", mode })}
             onLink={(anchor) => setOverlay({ kind: "link", anchor })}
             onAi={onAi}
@@ -486,7 +488,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <PhoneToolbar
           session={session}
           onInsertMarkdown={insertMarkdown}
-          onInsertMenu={(anchor) => setOverlay({ kind: "insert", anchor })}
+          onInsertMenu={toggleInsert}
           onContinue={() => void continueWriting(session).catch(session.aiFailed)}
         />
       )}
