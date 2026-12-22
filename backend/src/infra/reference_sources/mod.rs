@@ -10,6 +10,7 @@
 //! added by pasting its link, which the lookup then reads.
 
 mod docs;
+mod open_web;
 mod papers;
 mod standards;
 mod talks;
@@ -26,6 +27,7 @@ use crate::domain::{ReferenceSearchSettings, Suggested};
 use crate::infra::linkcheck::read_capped;
 
 pub use docs::{DocsRs, Mdn};
+pub use open_web::{HackerNews, Wikipedia};
 pub use papers::{Arxiv, OpenAlex};
 pub use standards::Ietf;
 pub use talks::MediaCcc;
@@ -142,6 +144,8 @@ pub enum IndexSource {
     Mdn(Mdn),
     DocsRs(DocsRs),
     MediaCcc(MediaCcc),
+    HackerNews(HackerNews),
+    Wikipedia(Wikipedia),
     Web(WebSearch),
 }
 
@@ -154,6 +158,8 @@ impl ReferenceSource for IndexSource {
             Self::Mdn(source) => source.name(),
             Self::DocsRs(source) => source.name(),
             Self::MediaCcc(source) => source.name(),
+            Self::HackerNews(source) => source.name(),
+            Self::Wikipedia(source) => source.name(),
             Self::Web(source) => source.name(),
         }
     }
@@ -166,6 +172,8 @@ impl ReferenceSource for IndexSource {
             Self::Mdn(source) => source.search(phrase).await,
             Self::DocsRs(source) => source.search(phrase).await,
             Self::MediaCcc(source) => source.search(phrase).await,
+            Self::HackerNews(source) => source.search(phrase).await,
+            Self::Wikipedia(source) => source.search(phrase).await,
             Self::Web(source) => source.search(phrase).await,
         }
     }
@@ -285,6 +293,7 @@ mod tests {
         let settings = |provider, key: Option<&str>| ReferenceSearchSettings {
             provider,
             api_key: key.map(str::to_owned),
+            ..ReferenceSearchSettings::default()
         };
         assert!(web_search(&client, &settings(SearchProviderKind::Off, Some("k"))).is_none());
         assert!(web_search(&client, &settings(SearchProviderKind::Brave, None)).is_none());

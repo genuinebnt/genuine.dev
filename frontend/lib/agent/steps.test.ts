@@ -13,6 +13,11 @@ describe("stepLabel", () => {
     expect(stepLabel(call("site.search", { query: "hazard pointers" }))).toBe("Searched the site for “hazard pointers”");
     expect(stepLabel(call("tags.merge"))).toBe("Tags merge");
   });
+
+  it("shortens a research question that runs to a paragraph", () => {
+    expect(stepLabel(call("web.research", { question: "How does RCU work?" }))).toBe("Searched the web for “How does RCU work?”");
+    expect(stepLabel(call("web.research", { question: "word ".repeat(60) })).length).toBeLessThan(110);
+  });
 });
 
 describe("took and tokensText", () => {

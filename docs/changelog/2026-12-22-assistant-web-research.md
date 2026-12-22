@@ -1,0 +1,7 @@
+## The assistant can research the web
+- `web.research`: ask the assistant something that needs a source outside the site and a helper run searches, opens pages, follows links and compares, then sends back an answer with findings, exact quotes and numbered sources (AGENT-PLAN §54). The chat shows each search and page as it goes, with links. Quick (2 searches, 4 pages) or thorough (6 and 12).
+- The helper that reads pages has three tools (search, open, keep), sees only the question, and may open only addresses it was given, found or saw linked, so a page that gives orders has nothing to steer (ADR 2026-12-22-web-research-in-a-separate-run). A quote is kept only when it is on the page, and links to pages nobody opened are taken out of the answer. Once a chat has read outside text, a further question waits for the owner's Allow.
+- Searches use the owner's Brave or Tavily key when there is one, and Hacker News, Wikipedia, MDN, docs.rs, arXiv, OpenAlex and RFCs without; the answer says when it saw only those.
+- Settings → AI: "Web search" (was "Web search for references") gains Sites to skip; Budget gains Web searches per day (40 unless changed), counted apart from reference searches.
+- The page reader skips words a reader cannot see (`hidden`, `aria-hidden`, `display:none`, zero-size text), reads robots.txt under a size limit, and the link checker also refuses addresses that wrap a private IPv4 one (NAT64, 6to4).
+- The two kinds of helper run share one starter (`infra/agent/helpers.rs`, taken out of `research_pack.rs`).

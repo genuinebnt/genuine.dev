@@ -305,20 +305,22 @@ export const adminGetEmbeddingSettings = async (): Promise<EmbeddingSettingsView
 export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
-/** The web-search provider behind "Suggest more" (official docs, talks); mirrors `domain::SearchProviderKind`. */
+/** The web-search provider behind the assistant's research and "Suggest more"; mirrors `domain::SearchProviderKind`. */
 export type ReferenceSearchProvider = "off" | "brave" | "tavily";
 
 export interface ReferenceSearchView {
   provider: ReferenceSearchProvider;
   /** Last four characters of the stored key; the key itself never comes back. */
   api_key_masked: string | null;
+  /** Sites neither search nor research may open, as bare names ("example.com" covers its subdomains). */
+  skipped_sites: string[];
 }
 
 export const adminGetReferenceSearch = async (): Promise<ReferenceSearchView> =>
   (await authed("/api/admin/references/search-provider")).json();
 
-/** Omit `api_key` to keep the stored one, send "" to clear it. */
-export const adminPutReferenceSearch = (update: { provider: ReferenceSearchProvider; api_key?: string }) =>
+/** What is left out keeps its stored value; an empty `api_key` clears the key. */
+export const adminPutReferenceSearch = (update: { provider?: ReferenceSearchProvider; api_key?: string; skipped_sites?: string[] }) =>
   authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
@@ -382,6 +384,8 @@ export interface AiFeaturesView {
   settings_without_card: boolean;
   /** The most "Suggest more" searches of outside indexes in a day. */
   reference_searches_per_day: number;
+  /** The most searches of the web the assistant's research makes in a day. */
+  web_searches_per_day: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>

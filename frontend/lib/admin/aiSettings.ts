@@ -119,3 +119,5 @@ export function parseWholeIn(text: string, min: number, max: number): number | n
 
 /** The most reference searches a day the server accepts. */
 export const MAX_REFERENCE_SEARCHES_PER_DAY = 200;
+/** The most web searches a day the server accepts. */
+export const MAX_WEB_SEARCHES_PER_DAY = 500;

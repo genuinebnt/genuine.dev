@@ -169,7 +169,7 @@ async fn a_child_run_remembers_its_parent_and_is_never_carried_on_by_a_restart()
     run_index::register(&pool, parent, Audience::Admin, Some(Uuid::now_v7()), None)
         .await
         .expect("register");
-    run_index::register_child(&pool, child, parent)
+    run_index::register_child(&pool, child, Some(parent))
         .await
         .expect("register child");
     step(&pool, parent).await;
@@ -208,7 +208,7 @@ async fn a_runs_summary_goes_a_year_after_it_ended_and_never_while_it_has_steps_
             .await
             .expect("register");
     }
-    run_index::register_child(&pool, child, parent)
+    run_index::register_child(&pool, child, Some(parent))
         .await
         .expect("register child");
     step(&pool, with_steps).await;

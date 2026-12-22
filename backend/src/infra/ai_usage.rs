@@ -77,32 +77,43 @@ pub async fn admit(pool: &PgPool, feature: AiFeature) -> Result<AiFeatures, AppE
 
 /// `ai_calls.feature` of a reference search; one row per search is the day's tally.
 const REFERENCE_SEARCH_KEY: &str = "reference-search";
+const WEB_SEARCH_KEY: &str = "web-search";
 
 /// `ai_calls.feature` of a generated picture; one row per picture is the day's tally.
 const IMAGE_KEY: &str = "image";
 
 /// How many pictures have been generated since midnight UTC.
 pub async fn images_today(pool: &PgPool) -> Result<u32, AppError> {
-    let pictures: i64 = sqlx::query_scalar(
-        "select count(*) from ai_calls where feature = $1 \
-         and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
-    )
-    .bind(IMAGE_KEY)
-    .fetch_one(pool)
-    .await?;
-    Ok(u32::try_from(pictures).unwrap_or(u32::MAX))
+    calls_today(pool, IMAGE_KEY).await
 }
 
 /// How many reference searches have run since midnight UTC.
 pub async fn reference_searches_today(pool: &PgPool) -> Result<u32, AppError> {
-    let searches: i64 = sqlx::query_scalar(
+    calls_today(pool, REFERENCE_SEARCH_KEY).await
+}
+
+async fn calls_today(pool: &PgPool, key: &str) -> Result<u32, AppError> {
+    let calls: i64 = sqlx::query_scalar(
         "select count(*) from ai_calls where feature = $1 \
          and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'",
     )
-    .bind(REFERENCE_SEARCH_KEY)
+    .bind(key)
     .fetch_one(pool)
     .await?;
-    Ok(u32::try_from(searches).unwrap_or(u32::MAX))
+    Ok(u32::try_from(calls).unwrap_or(u32::MAX))
+}
+
+/// Takes one search of the assistant's web research from today's limit, or refuses when it is spent. Written down before it
+/// runs, like a reference search.
+pub async fn take_web_search(pool: &PgPool, label: &str) -> Result<(), AppError> {
+    let limit = load_features(pool).await.web_searches_per_day;
+    if calls_today(pool, WEB_SEARCH_KEY).await? >= limit {
+        return Err(AppError::AiPaused(format!(
+            "all {limit} web searches for today are used; it opens again at midnight UTC, or raise the limit in Settings → AI"
+        )));
+    }
+    record(pool, CallKind::WebSearch, label, &AiUsage::default()).await;
+    Ok(())
 }
 
 /// Where today's reference searches stand, for the card that says "budget 2 of 20 searches today".
@@ -139,6 +150,8 @@ pub enum CallKind {
     ConnectionTest,
     /// A "Suggest more" search of outside indexes: no tokens, counted against the daily search budget.
     ReferenceSearch,
+    /// A search of the web by the assistant's research: no tokens, counted against its daily limit.
+    WebSearch,
     /// One generated picture: no tokens, counted against the daily picture cap.
     Image,
 }
@@ -150,6 +163,7 @@ impl CallKind {
             CallKind::Embeddings => "embeddings",
             CallKind::ConnectionTest => "test",
             CallKind::ReferenceSearch => REFERENCE_SEARCH_KEY,
+            CallKind::WebSearch => WEB_SEARCH_KEY,
             CallKind::Image => IMAGE_KEY,
         }
     }
