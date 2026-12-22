@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { areaPath, linePath, peak } from "../../../lib/admin/analytics";
 import { gaugeLevel, type GaugeLevel } from "../../../lib/admin/liveMotion";
-import { useCrossings, useHeldWhileHovered, useTweenedSeries } from "./liveHooks";
+import { useCrossings, useHeldWhileHovered, useStepPick, useTweenedSeries } from "./liveHooks";
 
 /**
  * A KPI tile: label, figure, a sparkline of the period, and a note under it. The sparkline eases to each new
@@ -82,9 +82,9 @@ export interface ChartPoint {
  * above the chart, where it covers nothing.
  */
 export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoint[]; /** Steps an insight names, drawn as a ring on the line. */ marks?: number[] }) {
-  const [picked, setPicked] = useState<number | null>(null);
   // Nothing under the pointer moves until it leaves (M245); the chart then eases to the newest figures.
   const { shown: points, handlers } = useHeldWhileHovered(latest);
+  const { picked, handlers: picking } = useStepPick(points.length);
   const values = useTweenedSeries(points.map((p) => p.value));
   const tweenedPrevious = useTweenedSeries(points.map((p) => p.previous ?? 0));
   const previous = tweenedPrevious.map((v, i) => (points[i]?.previous === null ? null : v));
@@ -95,12 +95,6 @@ export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoi
   const x = points.length > 1 ? (shown / (points.length - 1)) * 100 : 50;
   const y = point ? 100 - (point.value / max) * 98 : 100;
   const hasPrevious = previous.some((v) => v !== null);
-
-  function pick(event: React.PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - rect.left) / rect.width;
-    setPicked(Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1)))));
-  }
 
   const label = point && (
     <>
@@ -120,11 +114,10 @@ export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoi
       </p>
       <div
         className="ax-ch"
-        onPointerDown={pick}
-        onPointerMove={pick}
+        {...picking}
         onPointerEnter={handlers.onPointerEnter}
         onPointerLeave={(event) => {
-          if (event.pointerType === "mouse") setPicked(null);
+          picking.onPointerLeave(event);
           handlers.onPointerLeave(event);
         }}
       >
@@ -169,42 +162,87 @@ export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoi
   );
 }
 
-/** A line chart for the Server view; `fill` shades under the first series. Each line eases to its new shape (M239). */
+export interface LineSeries {
+  name: string;
+  values: (number | null)[];
+  color: string;
+  fill?: boolean;
+  /** What a value reads as, with its unit. */
+  text: (value: number) => string;
+}
+
+/**
+ * A line chart for the Server view; `fill` shades under a series. Each line eases to its new shape (M239). The step the pointer
+ * reads is named with its figures, as in `VisitorsChart`: in a label on the line, or above the chart on a phone, where the newest
+ * step stands until another is picked.
+ */
 export function LineChart({
   label,
   series,
   max,
   budget,
+  when,
 }: {
   label: string;
-  series: { values: (number | null)[]; color: string; fill?: boolean }[];
+  series: LineSeries[];
   max: number;
   budget?: number;
+  /** When a step was: "23 min ago". */
+  when: (step: number) => string;
 }) {
+  const count = Math.max(0, ...series.map((s) => s.values.length));
+  const { picked, handlers } = useStepPick(count);
+  const newest = series.reduce((latest, s) => Math.max(latest, s.values.findLastIndex((v) => v !== null)), -1);
+  const step = Math.min(picked ?? newest, count - 1);
+  const x = count > 1 ? (step / (count - 1)) * 100 : 50;
+  const known = step < 0 ? [] : series.flatMap((s) => (s.values[step] == null ? [] : [{ ...s, value: s.values[step] }]));
+  const reading = step >= 0 && (
+    <>
+      <b>{when(step)}</b>
+      {known.length === 0 && " · no sample"}
+      {known.map((s) => (
+        <span key={s.name}>
+          {" · "}
+          {s.name} {s.text(s.value)}
+        </span>
+      ))}
+    </>
+  );
   return (
-    <div className="ax-ln">
-      <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label={label}>
-        {budget !== undefined && <line x1="0" y1={100 - (budget / max) * 96} x2="300" y2={100 - (budget / max) * 96} />}
-        {series.map((s, i) => (
-          <TweenedLine key={i} values={s.values} color={s.color} fill={s.fill} max={max} />
-        ))}
-      </svg>
-    </div>
+    <>
+      <p className="ax-read" aria-live={picked === null ? "off" : "polite"}>
+        {reading}
+      </p>
+      <div className="ax-ln" {...handlers}>
+        <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label={label}>
+          {budget !== undefined && <line x1="0" y1={100 - (budget / max) * 96} x2="300" y2={100 - (budget / max) * 96} />}
+          {series.map((s) => (
+            <TweenedLine key={s.name} values={s.values} color={s.color} fill={s.fill} max={max} />
+          ))}
+        </svg>
+        {picked !== null && step >= 0 && (
+          <>
+            <span className="vline" style={{ left: `${x}%` }} />
+            {known.map((s) => (
+              <span key={s.name} className="pt" style={{ "--c": s.color, left: `${x}%`, top: `${100 - (Math.min(s.value, max) / max) * 96}%` } as CSSProperties} />
+            ))}
+            <span className="tip" style={{ "--x": `${x}%` } as CSSProperties}>
+              {reading}
+            </span>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 
 function TweenedLine({ values, color, fill, max }: { values: (number | null)[]; color: string; fill?: boolean; max: number }) {
   const eased = useTweenedSeries(values.map((v) => v ?? 0));
-  const line = linePath(
-    eased.map((v, i) => (values[i] === null ? null : v)),
-    300,
-    100,
-    max,
-  );
+  const drawn = eased.map((v, i) => (values[i] === null ? null : v));
   return (
     <g>
-      {fill && line && <path className="f" d={`${line} L300 100 L0 100 Z`} style={{ fill: color }} />}
-      <path d={line} style={{ stroke: color }} />
+      {fill && <path className="f" d={areaPath(drawn, 300, 100, max)} style={{ fill: color }} />}
+      <path d={linePath(drawn, 300, 100, max)} style={{ stroke: color }} />
     </g>
   );
 }

@@ -10,6 +10,7 @@ import {
   peak,
   shortDuration,
   shortSpan,
+  stepAgo,
   type Server,
   type ServerRange,
 } from "../../../lib/admin/analytics";
@@ -21,6 +22,8 @@ import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
 import EmptyState from "../../ui/EmptyState";
 import { formatDateTime } from "../../../lib/dates";
+import { usePhone } from "../../../lib/phone";
+import { useStepPick } from "./liveHooks";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -51,6 +54,8 @@ function useServer(range: ServerRange) {
   return { data, failed };
 }
 
+const percent = (value: number) => `${Math.round(value)}%`;
+const milliseconds = (value: number) => `${Math.round(value)} ms`;
 const pct = (used: number, total: number) => (total > 0 ? Math.round((used / total) * 100) : 0);
 const AXIS: Record<ServerRange, [string, string, string]> = {
   "1h": ["-60 min", "-30 min", "now"],
@@ -62,6 +67,7 @@ const AXIS: Record<ServerRange, [string, string, string]> = {
 export default function AnalyticsServer() {
   const [range, setRange] = useState<ServerRange>("1h");
   const { data, failed } = useServer(range);
+  const phone = usePhone();
   const now = data?.now;
 
   const tiles = now && (
@@ -104,7 +110,7 @@ export default function AnalyticsServer() {
       {data && (
         <div className="k-ly-lay">
           <aside className="k-ly-lp" data-panel="left">
-            <section className="k-pn">
+            <section className="k-pn ax-range">
               <h5 className="k-pnh">
                 <span>Range</span>
               </h5>
@@ -117,7 +123,7 @@ export default function AnalyticsServer() {
               </div>
               <p>Sampled every minute, kept for a day.</p>
             </section>
-            <Health data={data} />
+            {!phone && <Health data={data} />}
           </aside>
 
           <div className="k-ly-cp" data-panel-main>
@@ -137,9 +143,10 @@ export default function AnalyticsServer() {
                   label="CPU and load"
                   max={100}
                   series={[
-                    { values: data.series.cpu_pct, color: "var(--grn)" },
-                    { values: data.series.load.map((l) => (l === null ? null : l * 10)), color: "var(--warn)" },
+                    { name: "cpu", values: data.series.cpu_pct, color: "var(--grn)", text: percent },
+                    { name: "load", values: data.series.load.map((l) => (l === null ? null : l * 10)), color: "var(--warn)", text: (v) => (v / 10).toFixed(2) },
                   ]}
+                  when={(step) => stepAgo(range, step, data.series.cpu_pct.length)}
                 />
                 <Axis range={range} />
               </section>
@@ -157,13 +164,15 @@ export default function AnalyticsServer() {
                   label="Memory and swap"
                   max={100}
                   series={[
-                    { values: data.series.mem_pct, color: "var(--vio)", fill: true },
-                    { values: data.series.swap_pct, color: "var(--bad)" },
+                    { name: "used", values: data.series.mem_pct, color: "var(--vio)", fill: true, text: percent },
+                    { name: "swap", values: data.series.swap_pct, color: "var(--bad)", text: percent },
                   ]}
+                  when={(step) => stepAgo(range, step, data.series.mem_pct.length)}
                 />
                 <Axis range={range} />
               </section>
             </div>
+            {phone && <Health data={data} />}
             <ApiProcess data={data} />
             <div className="ax-grid">
               <RequestBars data={data} range={range} />
@@ -373,7 +382,7 @@ export function ServerKpis({ data }: { data: Server }) {
         value={now?.load ? now.load[0].toFixed(2) : "–"}
         spark={numbers(series.load)}
         color="var(--warn)"
-        note="1 minute"
+        note={now?.load ? `5 min ${now.load[1].toFixed(2)}, 15 min ${now.load[2].toFixed(2)}` : "1 minute"}
       />
       <Kpi
         label="Requests"
@@ -430,19 +439,25 @@ function ApiProcess({ data }: { data: Server }) {
 function RequestBars({ data, range }: { data: Server; range: ServerRange }) {
   const steps = data.requests.steps;
   const top = peak(steps.map((s) => s.requests));
+  // A mouse reads a bar in its tooltip; a finger in the panel's header.
+  const { picked, handlers } = useStepPick(steps.length, { mouse: false });
+  const figures = (s: (typeof steps)[number]) => `${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`;
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
         <span>Requests per {range === "1h" ? "minute" : `${range === "6h" ? 6 : 24} minutes`}</span>
-        <span className="ax-note">{data.requests.last_day.toLocaleString()} in 24h</span>
+        <span className="ax-note" aria-live={picked === null ? "off" : "polite"}>
+          {picked !== null && steps[picked] ? `${stepAgo(range, picked, steps.length)} · ${figures(steps[picked])}` : `${data.requests.last_day.toLocaleString()} in 24h`}
+        </span>
       </h5>
-      <div className="ax-bars" aria-label="Requests per step">
+      <div className="ax-bars" aria-label="Requests per step" {...handlers}>
         {steps.map((s, i) => (
           <i
             key={i}
             className={s.errors > 0 ? "err" : ""}
             style={{ height: `${(s.requests / top) * 100}%` }}
-            data-tip={`${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`}
+            data-picked={picked === i ? "" : undefined}
+            data-tip={figures(s)}
           />
         ))}
       </div>
@@ -523,10 +538,11 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
         max={max}
         budget={BUDGET_MS}
         series={[
-          { values: p99, color: "var(--bad)" },
-          { values: p95, color: "var(--warn)" },
-          { values: p50, color: "var(--grn)", fill: true },
+          { name: "p99", values: p99, color: "var(--bad)", text: milliseconds },
+          { name: "p95", values: p95, color: "var(--warn)", text: milliseconds },
+          { name: "p50", values: p50, color: "var(--grn)", fill: true, text: milliseconds },
         ]}
+        when={(step) => stepAgo(range, step, steps.length)}
       />
       <div className="ax-ax">
         <span>{AXIS[range][0]}</span>

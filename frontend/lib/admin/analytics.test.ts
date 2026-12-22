@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  areaPath,
+  stepAgo,
   changeText,
   compactNumber,
   durationText,
@@ -115,5 +117,25 @@ describe("rangeSince", () => {
     expect(rangeSince("2027-01-02", now)).toBeNull();
     expect(rangeSince("soon", now)).toBeNull();
     expect(rangeSince("2024-01-01", now)).toBeNull();
+  });
+});
+
+describe("areaPath", () => {
+  it("closes each run of values on its own, so a gap stays empty", () => {
+    expect(areaPath([5, 5, null, 5, 5], 40, 10, 5)).toBe("M0.0 4.0 L10.0 4.0 L10.0 10 L0.0 10 Z M30.0 4.0 L40.0 4.0 L40.0 10 L30.0 10 Z");
+  });
+
+  it("draws nothing for a lone value or none", () => {
+    expect(areaPath([null, 5, null], 40, 10, 5)).toBe("");
+    expect(areaPath([], 40, 10, 5)).toBe("");
+  });
+});
+
+describe("stepAgo", () => {
+  it("counts back from the newest step in the range's own steps", () => {
+    expect(stepAgo("1h", 59, 60)).toBe("now");
+    expect(stepAgo("1h", 36, 60)).toBe("23 min ago");
+    expect(stepAgo("6h", 27, 60)).toBe("3 h 12 min ago");
+    expect(stepAgo("6h", 49, 60)).toBe("1 h ago");
   });
 });
