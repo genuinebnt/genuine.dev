@@ -5,17 +5,14 @@
 //! deliberately generous; whether the two really disagree ("with 4 producers" against "with 8") is for a reader, so a
 //! candidate is only ever shown with both sentences, never reported as a fact.
 
-use super::Claim;
 use super::evidence::{figures_in, word_set};
+use super::{Claim, normalise};
 
 /// Subject words two sentences must share to be about the same thing.
 const MIN_SHARED_WORDS: usize = 3;
 /// The share of the shorter sentence's subject words the other must also have, so a long sentence that merely
 /// mentions a short one's words does not count.
 const MIN_SHARED_FRACTION: f64 = 0.5;
-/// The share of all subject words of two sentences that makes them the same statement. Then one figure in common
-/// ("0.05 ms with it off" in both) does not excuse another that differs.
-const SAME_STATEMENT_FRACTION: f64 = 0.9;
 
 /// One of `mine` and one of `theirs` that may disagree, by their positions in the slices given to [`candidates`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -57,6 +54,8 @@ struct Profile {
     subject: Vec<String>,
     /// Every figure that can be compared across posts, in a unit shared by all its multiples.
     figures: Vec<Measured>,
+    /// The sentence with every number blanked, to recognise the same sentence with a figure changed.
+    wording: String,
 }
 
 impl Profile {
@@ -70,10 +69,13 @@ impl Profile {
         Self {
             subject: word_set(&claim.text),
             figures,
+            wording: wording_of(&claim.text),
         }
     }
 
-    /// The subject similarity when both are about the same thing and some unit has no figure in common.
+    /// The subject similarity when both are about the same thing and give a different figure in the same unit. One
+    /// figure in common usually means the two describe the same result, so it clears the pair, unless the sentences
+    /// are word for word the same: then the changed figure is the only difference there is.
     fn disagrees_with(&self, other: &Profile) -> Option<f64> {
         let similarity = self.similarity(other)?;
         let differs = self.figures.iter().any(|figure| {
@@ -88,24 +90,15 @@ impl Profile {
             .figures
             .iter()
             .any(|figure| other.figures.contains(figure));
-        (differs && (!agrees_somewhere || self.states_the_same_as(other))).then_some(similarity)
-    }
-
-    fn shared_words(&self, other: &Profile) -> usize {
-        self.subject
-            .iter()
-            .filter(|word| other.subject.contains(word))
-            .count()
-    }
-
-    fn states_the_same_as(&self, other: &Profile) -> bool {
-        let shared = self.shared_words(other);
-        let longer = self.subject.len().max(other.subject.len());
-        shared as f64 >= SAME_STATEMENT_FRACTION * longer as f64
+        (differs && (!agrees_somewhere || self.wording == other.wording)).then_some(similarity)
     }
 
     fn similarity(&self, other: &Profile) -> Option<f64> {
-        let shared = self.shared_words(other);
+        let shared = self
+            .subject
+            .iter()
+            .filter(|word| other.subject.contains(word))
+            .count();
         let shorter = self.subject.len().min(other.subject.len());
         if shared < MIN_SHARED_WORDS || shorter == 0 {
             return None;
@@ -113,6 +106,23 @@ impl Profile {
         let fraction = shared as f64 / shorter as f64;
         (fraction >= MIN_SHARED_FRACTION).then_some(fraction)
     }
+}
+
+fn wording_of(text: &str) -> String {
+    let normalised = normalise(text);
+    let mut words: Vec<&str> = normalised
+        .split_whitespace()
+        .map(|word| {
+            if word.contains(|c: char| c.is_ascii_digit()) {
+                "#"
+            } else {
+                word
+            }
+        })
+        .collect();
+    // "1.8" is two words by now and "7" is one; both are one number.
+    words.dedup_by(|next, previous| *next == "#" && *previous == "#");
+    words.join(" ")
 }
 
 /// A figure in the base unit of its kind, so `2 GB` and `2048 MB` are the same amount.
@@ -177,7 +187,7 @@ mod tests {
     }
 
     #[test]
-    fn one_figure_in_common_does_not_hide_another_that_differs_in_the_same_statement() {
+    fn one_figure_in_common_does_not_hide_a_changed_one_in_the_same_sentence() {
         let mine = claims(
             "On my laptop a single commit takes 1.8 ms with fsync on and 0.05 ms with it off.",
         );
