@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { CODE_EDITS, CONVERT_LANGUAGES, convertInstruction, fixErrorInstruction } from "../../lib/editor/codeActions";
+import { linePart } from "../../lib/editor/askCode";
 import { addColumnInstruction, BLOCK_ACTION_LABELS } from "../../lib/editor/blockActions";
 import { blockAiActions, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { describeBlock } from "../../lib/editor/blocks";
@@ -15,6 +16,7 @@ import { requestEdit, requestRewrite } from "./aiTasks";
 import { captionImage, runnerErrorAt, sortTable, tableColumns } from "./blockAssist";
 import { errorDigest } from "../../lib/runnerReport";
 import { useAssistantOn } from "../../lib/agent/available";
+import { focusAskField } from "./drawing/useAskPlace";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
@@ -184,9 +186,20 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
     </>
   );
 
+  // The line the cursor is on, for a keyboard and for a block without line numbers to tap.
+  const { $from: cursor } = editor.state.selection;
+  const inText = what === "code" && cursor.parent.type.name === "codeBlock";
+  const codeAt = inText ? cursor.before() : 0;
+  const cursorLine = inText ? cursor.parent.textBetween(0, cursor.parentOffset).split("\n").length : null;
+  const askLine = () => {
+    if (cursorLine === null) return;
+    editor.commands.askDrawing(codeAt, linePart(cursorLine).id);
+    focusAskField(editor);
+  };
   const codeRows = (
     <>
       <div className="row hd">Code</div>
+      {cursorLine !== null && row("Ask about this line", act(askLine), `line ${cursorLine}`)}
       {registryRow("explain-code", "Explain")}
       {CODE_EDITS.map((codeEdit) => row(codeEdit.label, () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction })))}
       {registryRow("add-test", "Add a test")}

@@ -23,6 +23,7 @@ import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
+import { runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
@@ -171,10 +172,18 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [sheet, setSheet] = useState<SheetState>(null);
   const [blockSheet, setBlockSheet] = useState(false);
   const onPhone = usePhoneEditor();
-  const floating = useFloatingPanels();
+  // A phone has sheets in place of both panels, so nothing floats there.
+  const floating = useFloatingPanels() && !onPhone;
   // Panels that float over the text and the phone's sheet are layers: Back closes them before it leaves the editor.
   useLayer(floating && (layout.leftOpen || layout.rightOpen), () => runAction("editor.closePanels"));
   useLayer(onPhone && sheet !== null, () => setSheet(null));
+  // A tool's answer opens the AI tab beside the text; on a phone that is the sheet.
+  const newestResult = session.aiResults[0]?.run ?? 0;
+  const [seenResult, setSeenResult] = useState(newestResult);
+  if (newestResult !== seenResult) {
+    setSeenResult(newestResult);
+    if (onPhone && newestResult > seenResult) setSheet((open) => (open?.tab === "ai" ? open : { tab: "ai", size: "half" }));
+  }
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -219,20 +228,15 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
   }, [editor, dispatchLayout, sendChat, onPhone]);
 
+  useEffect(() => {
+    if (editor) editor.storage.bridge.codeTool = (tool, pos, line) => runCodeTool(session, tool, pos, line);
+  }, [editor, session]);
+
   // Code projects and drawings ask the assistant through the editor's storage, as they have no session of their own.
   useEffect(() => {
     if (!editor) return;
     editor.storage.bridge.assist = { unavailable: session.aiModel ? null : (session.aiReason ?? "No model is set up"), ask: session.ask, failed: session.aiFailed };
   }, [editor, session.aiModel, session.aiReason, session.ask, session.aiFailed]);
-  const { run: compose } = session.composer;
-  useEffect(() => {
-    if (!editor) return;
-    editor.storage.bridge.rewriteBlock = (pos, instruction) => {
-      const node = editor.state.doc.nodeAt(pos);
-      if (node) void compose(instruction, { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true });
-    };
-  }, [editor, compose]);
-
   const focusField = useCallback(
     (field: EditableField) => {
       if (field !== "title") {

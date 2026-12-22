@@ -227,6 +227,8 @@
   display: grid; place-items: center; inline-size: 100%; block-size: 32px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 12px var(--mono); color: var(--mut); text-align: center; cursor: pointer;
   &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); color: var(--fg); }
 }
+// Scrolled into view when an answer starts, with room for what it grows to: the box to write in lies over the end of the tab.
+.ed-ai-top { scroll-margin-block-end: 480px; }
 .ed-ai-top:empty { display: none; }
 .ed-res-h {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
