@@ -14,7 +14,7 @@ export function IssueList({ issues, summaries }: { issues: NewsletterIssue[]; su
   if (issues.length === 0) {
     return (
       <div className="xt-panel nl-empty">
-        <b aria-hidden>01</b>
+        <b aria-hidden data-n="01" />
         <p>No issues yet. The first one goes out with the next post.</p>
       </div>
     );

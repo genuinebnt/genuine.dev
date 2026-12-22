@@ -295,7 +295,9 @@ $between: 1.25;
   --fs-crumb: 13px; --fs-sub: 16px; --fs-lab: 12px; --fs-cap: 12px;
   // The smallest words anywhere: a tag, a share, the label in a card.
   --fs-min: 10px;
-  @media (max-width: $phone-max) { --fs-min: 11px; }
+  // The sentence in a content block's card, and the name above it. Beside 18px prose on a phone 13px reads as a footnote.
+  --fs-card: 13px; --fs-card-name: 14px;
+  @media (max-width: $phone-max) { --fs-min: 11px; --fs-card: 15px; --fs-card-name: 16px; }
   // Every block of code, rendered or in the editor, takes its size and line height from these two. The reader's
   // text-size setting rescales `--code-size` along with the prose (`.px` in _post.scss), so blocks never fall behind it.
   --code-size: 13.5px; --code-lh: 1.72;

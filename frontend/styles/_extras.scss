@@ -192,9 +192,10 @@
   .xt-meta { color: var(--c); }
   > p:last-child { margin: 8px 0 0; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 }
+// The numeral is drawn, as on a Wiki book: decoration, too faint to be text.
 .gb-blank {
   display: flex; align-items: baseline; gap: 22px; padding: 26px 24px;
-  b { font: 800 60px/1 var(--mono); letter-spacing: -0.08em; color: var(--line); }
+  b { font: 800 60px/1 var(--mono); letter-spacing: -0.08em; color: var(--line); &::before { content: attr(data-n); } }
   p { margin: 0; color: var(--mut); }
 }
 
@@ -307,7 +308,7 @@
 }
 .nl-empty {
   display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; min-height: 120px;
-  b { padding-inline-start: 26px; font: 800 88px/1 var(--mono); letter-spacing: -0.1em; color: var(--line); }
+  b { padding-inline-start: 26px; font: 800 88px/1 var(--mono); letter-spacing: -0.1em; color: var(--line); &::before { content: attr(data-n); } }
   p { margin: 0; padding-inline-end: 24px; color: var(--mut); }
 }
 

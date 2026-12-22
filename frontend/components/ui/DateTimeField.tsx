@@ -21,6 +21,7 @@ interface DateTimeFieldProps {
   onChange: (value: string) => void;
   ariaLabel: string;
   className?: string;
+  /** Takes the focus as it opens, for a keyboard; a touch screen waits for a tap. */
   autoFocus?: boolean;
   /** A date with no time of day: a filter or a range's start. */
   dateOnly?: boolean;
@@ -76,7 +77,8 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
   const { placement } = useFloatingMenu({ open, triggerRef: rowRef, menuRef: popRef, onClose: close, minWidth: 264, measureKey: cursor.slice(0, 7) });
 
   useEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
+    // Under a finger the focus brings the keyboard up over the presets and the month, which need no typing.
+    if (autoFocus && !window.matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
   }, [autoFocus]);
 
   useEffect(() => {

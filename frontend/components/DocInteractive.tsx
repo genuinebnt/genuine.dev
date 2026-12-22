@@ -6,11 +6,14 @@ import { fadeEdges } from "../lib/edgeFade";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
+import { openConceptTab } from "../lib/conceptTabs";
+import { attachCodeEnds } from "../lib/codeEnd";
 import { attachCodeToggles } from "../lib/codeToggles";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
+import { fitFormulas } from "../lib/formulaFit";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -42,44 +45,17 @@ async function loadKatex(): Promise<typeof import("katex")["default"]> {
   return (await import("katex")).default;
 }
 
-async function renderMathBlocks(root: ParentNode) {
-  const blocks = Array.from(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
-  const paragraphs = Array.from(root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p")).filter(
-    (p) => !p.querySelector(".katex") && (p.innerHTML.includes("$$") || /(?<!\$)\$(?!\$)/.test(p.innerHTML)),
-  );
-  if (blocks.length === 0 && paragraphs.length === 0) return;
+/** Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. */
+async function renderMath(root: ParentNode) {
+  const formulas = root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]");
+  if (formulas.length === 0) return;
   const katex = await loadKatex();
-
-  blocks.forEach((el) => {
-    if (el.dataset.rendered) return;
-    const tex = el.textContent?.trim() ?? "";
-    if (!tex) return;
-    try {
-      katex.render(tex, el, { displayMode: true, throwOnError: false });
-      el.dataset.rendered = "1";
-    } catch {
-      /* keep raw text */
-    }
+  formulas.forEach((formula) => {
+    const tex = formula.textContent?.trim();
+    if (!tex || formula.querySelector(".katex")) return;
+    katex.render(tex, formula, { displayMode: formula.dataset.mathStyle !== "inline", throwOnError: false });
   });
-
-  paragraphs.forEach((p) => {
-    const html = p.innerHTML;
-    let next = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex: string) => {
-      try {
-        return katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
-      } catch {
-        return `$$${tex}$$`;
-      }
-    });
-    next = next.replace(/(?<!\$)\$([^$\n]+?)\$(?!\$)/g, (_, tex: string) => {
-      try {
-        return katex.renderToString(tex.trim(), { displayMode: false, throwOnError: false });
-      } catch {
-        return `$${tex}$`;
-      }
-    });
-    if (next !== html) p.innerHTML = next;
-  });
+  await fitFormulas(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
 }
 
 /**
@@ -201,8 +177,8 @@ export function highlightCodeLineFromHash() {
   line.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths. */
-const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .math-block";
+/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths, a row of tabs. */
+const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .math-block, .tabs-wrap > .tabs";
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
@@ -253,19 +229,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     if (!target || openFigureAt(target, players)) return;
     const tab = target.closest<HTMLElement>(".tab");
     if (tab) {
-      const wrap = tab.closest(".tabs-wrap");
-      if (!wrap) return;
-      const allTabs = Array.from(wrap.querySelectorAll<HTMLElement>(".tab"));
-      const index = allTabs.indexOf(tab);
-      if (index === -1) return;
-      allTabs.forEach((t) => {
-        t.classList.toggle("active", t === tab);
-        t.setAttribute("aria-selected", String(t === tab));
-        t.tabIndex = t === tab ? 0 : -1;
-      });
-      const panels = wrap.querySelectorAll(".tab-panel");
-      panels.forEach((p) => p.classList.remove("active"));
-      panels[index]?.classList.add("active");
+      openConceptTab(tab);
       return;
     }
     const control = target.closest<HTMLElement>(".pl-back, .pl-next, .pl-play, .pl-restart, .pl-tick");
@@ -305,6 +269,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   };
   root.addEventListener("keydown", handleDirectiveKeydown);
 
+  const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
   const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow].map((attach) => attach(root));
   attachNoteBodies(root);
@@ -312,7 +277,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   attachHeadingAnchors(root);
   attachImageLightbox(root);
   const stopMermaid = drawMermaid(root);
-  void renderMathBlocks(root);
+  void renderMath(root);
 
   return () => {
     stopFades.forEach((stop) => stop());
@@ -320,6 +285,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     deactivateRunnable();
     deactivateCodeProjects();
     deactivateTraces();
+    detachCodeEnds();
     detachCodeToggles();
     detachDataBlocks.forEach((detach) => detach());
     detachNoteControls();

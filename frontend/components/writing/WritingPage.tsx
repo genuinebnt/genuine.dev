@@ -584,7 +584,7 @@ function PostTable({
       <div className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
-        <Link className="pt" href={postPath(post.slug)}>
+        <Link className="pt" href={postPath(post.slug)} data-vt-series={post.series?.name}>
           <span data-vt-title>{displayTitle(post.title)}</span>
           {post.summary && <small>{post.summary}</small>}
         </Link>
@@ -654,7 +654,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
             </Link>
             <h3>
               {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
-              <Link href={postPath(post.slug)}>{displayTitle(post.title)}</Link>
+              <Link href={postPath(post.slug)} data-vt-series={post.series?.name}>{displayTitle(post.title)}</Link>
             </h3>
             {post.summary && <p>{post.summary}</p>}
             <div className="ft">

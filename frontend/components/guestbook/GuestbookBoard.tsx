@@ -66,7 +66,7 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
       <div className="xt-panel gb-book">
         {months.length === 0 && (
           <div className="gb-blank">
-            <b aria-hidden>01</b>
+            <b aria-hidden data-n="01" />
             <p>No notes yet. The first page is yours.</p>
           </div>
         )}
