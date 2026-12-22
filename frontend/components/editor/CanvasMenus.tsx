@@ -201,6 +201,9 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     setAll(true);
     return true;
   });
+  // The menu stays mounted between openings, so without this a new list would open on the last one's highlight.
+  const closed = slash === null;
+  useEffect(() => setActive(0), [closed, query, setActive]);
   const listId = useId();
   // In code with no assistant there is nothing to offer, so no menu gets in the way of typing.
   const open = Boolean(slash?.rect) && !(kind === "code" && !session.aiModel);
