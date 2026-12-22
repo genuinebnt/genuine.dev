@@ -17,6 +17,10 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Rings and bars grow from empty | `%bar-grows` with `--grow` | `_motion.scss` |
 | Diagrams draw when first read | `.diagram-wrap` in a post | `lib/drawDiagrams.ts` |
 | Rows move, enter and leave on filter and sort (M73) | `motion/Reflow` | `_transitions.scss` |
+| Menus, dialogs and toasts leave (M137) | `ref={leaveMotion}` / `useLeaveRef(ref)`; new popups need one of the two | `lib/leaveMotion.ts`, `_transitions.scss` |
+| Undo toast time bar, held while read (M119) | `.k-toast .ttl`, `holdToast`/`releaseToast` | `lib/toast.ts`, `_kit.scss` |
+| Sliding pill on segmented controls (M135) | `.k-seg` (not `.tones`), pure CSS over equal columns | `_kit.scss` |
+| A picture grows from its place into the viewer (M164) | `openImageLightbox` | `lib/imageLightbox.ts` |
 | Panel/tile rise stagger (`ly-rise`), `s-rise`, `cat-rise` | `.ly-page` stagger, `.k-rv`, `.k-stag` | `_reading-kit.scss`, `_motion.scss` |
 | CTA shine, `.shine` | `.k-shine`, `.k-btn.go` | `_motion.scss`, `_kit.scss` |
 | Text sheen | `.k-sheen` | `_motion.scss` |

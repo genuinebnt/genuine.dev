@@ -1,5 +1,8 @@
 import { openLayer } from "./layerHistory";
+import { leaveMotion } from "./leaveMotion";
 import { MIN_ZOOM, clampZoom, pictureCaption, pinchZoom, stepPicture } from "./lightboxMath";
+import { motionIsReduced, motionScale } from "./motion";
+import { DURATION_MS, EASING } from "./motionTokens";
 import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
 const ZOOM_KEY_STEP = 0.5;
@@ -18,6 +21,26 @@ function button(label: string, glyph: string, className: string): HTMLButtonElem
   el.setAttribute("aria-label", label);
   el.textContent = glyph;
   return el;
+}
+
+/** The viewer's picture grows from where the pressed one sits on the page (M164). */
+function growFrom(shown: HTMLImageElement, source: HTMLImageElement) {
+  if (motionIsReduced() || typeof shown.animate !== "function") return;
+  const from = source.getBoundingClientRect();
+  shown
+    .decode()
+    .then(() => {
+      const to = shown.getBoundingClientRect();
+      if (!from.width || !to.width) return;
+      const x = from.x + from.width / 2 - (to.x + to.width / 2);
+      const y = from.y + from.height / 2 - (to.y + to.height / 2);
+      shown.animate([{ transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` }, { transform: "none" }], {
+        duration: DURATION_MS.slow * motionScale(),
+        easing: EASING.standard,
+      });
+    })
+    // A picture that can't be decoded is simply shown.
+    .catch(() => {});
 }
 
 /**
@@ -78,6 +101,10 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   };
   const step = (by: 1 | -1) => show(stepPicture(index, by, pictures.length));
   const teardown = () => {
+    // Closing releases the Back entry, which calls this again.
+    if (!overlay.isConnected) return;
+    const leave = leaveMotion(overlay);
+    leave?.();
     overlay.remove();
     document.body.classList.remove("lightbox-open");
     document.removeEventListener("keydown", onKey, true);
@@ -159,5 +186,6 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   document.body.classList.add("lightbox-open");
   document.addEventListener("keydown", onKey, true);
   show(index);
+  growFrom(image, images[startAt]);
   close.focus();
 }

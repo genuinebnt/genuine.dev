@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -892,7 +893,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     );
   }
   return (
-    <div className="sp-veil" onMouseDown={close}>
+    <div ref={leaveMotion} className="sp-veil" onMouseDown={close}>
       <div ref={paletteRef} className="sp-pal" style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
         {field}
         {results}

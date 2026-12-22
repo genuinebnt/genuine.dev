@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -36,6 +37,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
   const row = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menu);
   const [folded, setFolded] = useState(0);
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const [open, setOpen] = useState(false);
@@ -117,7 +119,7 @@ export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: Head
           {open &&
             createPortal(
               <div
-                ref={menu}
+                ref={menuLeave}
                 role="menu"
                 className="k-menu"
                 style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}

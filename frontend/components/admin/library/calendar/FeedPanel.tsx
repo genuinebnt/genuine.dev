@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
 import { adminCalendarFeed, adminNewCalendarFeed, failureReason } from "../../../../lib/admin/client";
@@ -72,7 +73,7 @@ export default function FeedPanel() {
         Subscribe ⌁
       </button>
       {open && (
-        <div className="c-feed-pop" role="dialog" aria-label="Calendar feed">
+        <div ref={leaveMotion} className="c-feed-pop" role="dialog" aria-label="Calendar feed">
           <span className="k-lab">Subscribe in your calendar</span>
           <input {...fieldProps("url")} className="k-inp mono" readOnly aria-label="Calendar feed address" value={url ? webcalOf(url) : "Making the link…"} onFocus={(e) => e.currentTarget.select()} />
           <div className="c-acts">

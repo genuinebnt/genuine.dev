@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
@@ -136,7 +137,7 @@ export default function ThreadList({ beside = false }: { beside?: boolean }) {
   };
 
   return (
-    <div className="ag-hl" role="dialog" aria-label="Conversations">
+    <div ref={leaveMotion} className="ag-hl" role="dialog" aria-label="Conversations">
       <div className="top">
         <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" />
         <button type="button" className="new" onClick={newChat} disabled={busy}>

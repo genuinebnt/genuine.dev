@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -10,6 +11,7 @@ import { useFloatingMenu } from "./useFloatingMenu";
 export function ColorField({ value, onChange, ariaLabel, swatches = [] }: { value: string; onChange: (hex: string) => void; ariaLabel: string; swatches?: string[] }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const popLeave = useLeaveRef(popRef);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -48,7 +50,7 @@ export function ColorField({ value, onChange, ariaLabel, swatches = [] }: { valu
       {open &&
         createPortal(
           <div
-            ref={popRef}
+            ref={popLeave}
             role="dialog"
             aria-label={ariaLabel}
             className="k-menu k-colour"

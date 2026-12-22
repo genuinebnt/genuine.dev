@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TOAST_LIMIT, TOAST_MS, TOAST_WITH_ACTION_MS, dismissToast, getToasts, showToast, showUndoToast } from "./toast";
+import { TOAST_LIMIT, TOAST_MS, TOAST_WITH_ACTION_MS, dismissToast, getToasts, holdToast, releaseToast, showToast, showUndoToast } from "./toast";
 
 describe("toasts", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -14,6 +14,19 @@ describe("toasts", () => {
     vi.advanceTimersByTime(TOAST_MS);
     expect(getToasts().map((toast) => toast.id)).toEqual([withUndo]);
     vi.advanceTimersByTime(TOAST_WITH_ACTION_MS - TOAST_MS);
+    expect(getToasts()).toHaveLength(0);
+  });
+
+  it("waits while held and then runs only the time that was left", () => {
+    const id = showToast({ text: "Saved" });
+    vi.advanceTimersByTime(TOAST_MS - 1000);
+    holdToast(id);
+    vi.advanceTimersByTime(TOAST_MS * 3);
+    expect(getToasts()).toHaveLength(1);
+    releaseToast(id);
+    vi.advanceTimersByTime(999);
+    expect(getToasts()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
     expect(getToasts()).toHaveLength(0);
   });
 
