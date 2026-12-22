@@ -14,6 +14,16 @@ describe("describeCall", () => {
     expect(described.allow).toBe("Change the draft");
   });
 
+  it("says what a diagram would hold by the names on its boxes", () => {
+    const described = describeCall({
+      id: "c5",
+      tool: "docs.insert_diagram",
+      args: { slug: "wal", after: "Writes go to the log", nodes: [{ id: "api", label: "API" }, { id: "log", label: "Log" }], edges: [{ from: "api", to: "log", label: "append" }] },
+    });
+    expect(described.title).toBe("Add a diagram to “wal”");
+    expect(described.detail).toBe("After “Writes go to the log”\nBoxes: API, Log\nAPI → Log (append)");
+  });
+
   it("shows the note a memory proposal would keep, with buttons that say what they do", () => {
     const described = describeCall({ id: "c1", tool: "memory.remember", args: { text: "  Prefers short posts " } });
     expect(described).toMatchObject({ title: "Remember this", detail: "Prefers short posts", allow: "Remember", refuse: "Not now" });
