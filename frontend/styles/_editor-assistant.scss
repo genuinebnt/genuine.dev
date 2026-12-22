@@ -229,7 +229,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   .cap { border: 0; background: none; cursor: pointer; &:hover { color: var(--fg); } }
 }
-.ed-ws .ed-fold {
+.ed-ws .ed-res-fold {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; inline-size: 100%; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
   font-size: 13px; text-align: start; color: var(--fg); cursor: pointer;
   &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
@@ -310,7 +310,7 @@
 }
 
 /* References · found in the draft: dashed violet rows, nothing added until Add. */
-.ed-ws .ed-refs-find { justify-self: start; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
+.ed-ws .ed-refs-find { justify-self: start; }
 .ed-ws .ed-found-list { display: grid; gap: 6px; }
 .ed-ws .ed-found-hd { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
 .ed-ws .ed-found {
