@@ -1855,6 +1855,8 @@
             "spent": {
               "$ref": "#/$defs/Usage",
               "default": {
+                "cache_read_tokens": 0,
+                "cache_write_tokens": 0,
                 "cost_micros": 0,
                 "input_tokens": 0,
                 "output_tokens": 0
@@ -1896,6 +1898,20 @@
     "Usage": {
       "description": "Tokens and money used so far. Money is in millionths of a dollar so it stays an integer.",
       "properties": {
+        "cache_read_tokens": {
+          "default": 0,
+          "description": "The part of `input_tokens` the provider read from its prompt cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_write_tokens": {
+          "default": 0,
+          "description": "The part of `input_tokens` the provider wrote to its prompt cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "cost_micros": {
           "description": "Cost in millionths of a dollar.",
           "format": "uint64",
@@ -1974,5 +1990,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.8.0"
+  "version": "0.9.0"
 }
