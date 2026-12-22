@@ -40,6 +40,9 @@ import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
+import { currentAttached, useAttached } from "../../lib/agent/attached";
+import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
@@ -71,7 +74,6 @@ import type { SeriesRecord } from "../../lib/series";
 import { isConnectionDown, isNetworkError, markConnectionDown, subscribeConnection } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
-import { draftAsContext, type EditorPlace } from "../../lib/editor/draftContext";
 import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
@@ -119,7 +121,6 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
-/** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
@@ -263,6 +264,8 @@ export function useEditorSession(initial: EditDoc) {
     if (first.depth === 0) return null;
     const topLevel = first.node(1);
     return {
+      from: selection.from,
+      to: selection.to,
       selected: doc.textBetween(selection.from, selection.to, "\n"),
       block: topLevel.textContent,
       blockNumber: first.index(0) + 1,
@@ -844,18 +847,35 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
+  // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
+  const attached = useAttached();
+  useEffect(() => {
+    const off = provideContext(() => {
+      const current = fieldsRef.current;
+      return editorContext(
+        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
+        // Words quoted by "Ask about this" already have their own chip and sentence.
+        () => (currentAttached() ? null : placeInEditor()),
+      );
+    });
+    editor.on("selectionUpdate", refreshContext);
+    return () => {
+      editor.off("selectionUpdate", refreshContext);
+      off();
+    };
+  }, [editor, markdown, placeInEditor]);
+  useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
-   * the thread shows for a long prompt. The draft goes with the message and is never stored in the conversation.
+   * the thread shows for a long prompt. An ask about the draft puts its chip back; the draft is never stored in the conversation.
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
     (message: string, shown: string = message) => {
-      const open = docContext();
-      const text = draftAsContext({ ...open, slug: fieldsRef.current.slug, place: placeInEditor() });
-      return sendAssistant(message, text, shown);
+      restoreContext(DRAFT_CHIP);
+      return sendAssistant(message, contextText(), shown);
     },
-    [docContext, placeInEditor, sendAssistant],
+    [sendAssistant],
   );
 
   // ── derived ──

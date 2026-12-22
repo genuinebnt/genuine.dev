@@ -90,7 +90,7 @@ export function PhoneSheet({
       <div className="body">
         {sheet.tab === "ai" && (
           <div className="pad">
-            <AiSlot host={aiHost} />
+             <AiSlot host={aiHost} />
           </div>
         )}
         {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}

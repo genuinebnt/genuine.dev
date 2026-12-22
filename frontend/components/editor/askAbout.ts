@@ -1,15 +1,10 @@
 import { attachSelection } from "../../lib/agent/attached";
 import { openAssistant } from "../../lib/agent/dock";
+import { selectionLabel } from "../../lib/agent/editorContext";
 import { locateQuote } from "../../lib/editor/rewriteTargets";
 import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { requestEdit } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
-
-/** The words the quote of "Ask about this" is labelled with: "¶ 4 · 2 sentences". */
-function quoteLabel(paragraph: number, quote: string): string {
-  const sentences = Math.max(1, (quote.match(/[.!?]+(\s|$)/g) ?? []).length);
-  return `¶ ${paragraph} · ${sentences} sentence${sentences === 1 ? "" : "s"}`;
-}
 
 /**
  * "Ask about this" (S3), the same from the desktop bar and the phone sheet: the selection is attached to the assistant
@@ -21,7 +16,7 @@ export function askAboutSelection(session: EditorSession, kind: SelectionKind, r
   const quote = editor.state.doc.textBetween(range.from, range.to, "\n");
   attachSelection({
     quote,
-    label: quoteLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
+    label: selectionLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
     document: session.fields.title,
     suggestFix: (answer) => {
       const found = locateQuote(editor.state.doc, quote, range);

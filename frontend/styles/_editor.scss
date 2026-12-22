@@ -712,11 +712,13 @@
   .k-src { margin-top: 8px; }
 }
 .ed-ws .k-msg.me { font-size: 13px; }
-.ed-ws .ask {
-  display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
-  textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: none; min-height: 36px; max-height: 160px; padding: 8px 6px; font: 400 13px var(--sans); color: var(--fg); resize: none; overscroll-behavior: contain; }
-  .k-btn { height: 32px; padding: 0 12px; background: var(--vio); border-color: var(--vio); color: var(--on-acc); font-weight: 600; }
-}
+// The AI tab, in the side panel, popped out and in the phone sheet: the conversation scrolls, the composer stays at its foot.
+.ed-ai { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ed-ai > .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-ai-ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.ed-ai-ctx .k-chip { min-width: 0; max-width: 100%; cursor: pointer; .lk { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.ed-ai-end { scroll-margin-block-end: 170px; }
+.ed-ai-comp { position: sticky; bottom: -10px; z-index: 2; display: grid; gap: 6px; padding-block: 8px 2px; background: var(--panel); }
 
 // ── status bar ──────────────────────────────────────────────────────────────
 .ed-ws .statusb .goal {
@@ -1415,5 +1417,5 @@
 // view at the bottom; what it leaves behind in the panel is a short note with a way back.
 .ed-ws .ed-ai-body, .ed-ai-fl .ed-ai-body { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ed-ai-fl .ed-ai-body::-webkit-scrollbar { display: none; }
-.ed-ai-fl .ed-ai-body .ask { position: sticky; bottom: -14px; padding-block: 8px; background: var(--panel); }
+.ed-ai-fl .ed-ai-comp { bottom: -14px; }
 .ed-ws .ed-ai-away { display: grid; gap: 10px; justify-items: start; padding: 4px 2px; font: 400 13px/1.5 var(--sans); color: var(--mut); p { margin: 0; } }
