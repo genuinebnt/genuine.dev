@@ -75,6 +75,7 @@
   .at-page > section { padding: 18px; }
   .at-imp { grid-template-columns: minmax(0, 1fr); }
   .at-g2 { grid-template-columns: minmax(0, 1fr); }
+  .at-sort { flex-wrap: wrap; > .k-scroll { flex: 1 0 100%; } }
 }
 
 // The review page: the draft in the reading column, comments beside it.

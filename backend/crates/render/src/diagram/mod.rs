@@ -14,6 +14,8 @@ pub use verify::{Problem, Severity};
 const MAX_NODES: usize = 24;
 const MAX_EDGES: usize = 48;
 const MAX_LABEL_CHARS: usize = 32;
+/// The post's column: a drawing wider than this is shrunk until its 11px text no longer reads.
+const COLUMN_WIDTH: u32 = 720;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -169,9 +171,6 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
                 ));
             }
         }
-        if edge.from == edge.to {
-            problems.push(format!("`{}` cannot point at itself", edge.from));
-        }
         if edge
             .label
             .as_deref()
@@ -193,7 +192,17 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
 /// Lays out `spec` and draws it. `Err` lists what is wrong with the spec; `Ok` may still carry problems with the picture.
 pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
     validate(spec)?;
-    let placed = layout::layout(spec);
+    let mut placed = layout::layout(spec);
+    // Too wide for the column read left to right, so it is drawn top to bottom when that is narrower.
+    if spec.direction == Direction::Right && placed.width > COLUMN_WIDTH {
+        let down = layout::layout(&Spec {
+            direction: Direction::Down,
+            ..spec.clone()
+        });
+        if down.width < placed.width {
+            placed = down;
+        }
+    }
     let svg = emit::svg(spec, &placed);
     let problems = verify::verify(spec, &placed);
     Ok(Compiled {

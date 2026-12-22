@@ -2,7 +2,7 @@
 //! theme variable, so the picture follows the light and dark themes.
 
 use super::Spec;
-use super::layout::Layout;
+use super::layout::{LABEL_LINE, Layout, label_size};
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -62,13 +62,36 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
             edge.path,
             if edge.dashed { " stroke-dasharray=\"5 4\"" } else { "" }
         ));
-        if let Some(label) = &edge.label {
+        if !edge.label.is_empty() {
+            let (x, y) = (number(edge.label_at.0), edge.label_at.1);
+            let top = y - (edge.label.len() - 1) as f64 * LABEL_LINE / 2.0;
+            // The page's colour behind the words, so the line stops at them instead of running through.
+            let (width, height) = label_size(&edge.label);
             out.push_str(&format!(
-                "    <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"11\" fill=\"var(--mut)\" stroke=\"var(--bg)\" stroke-width=\"4\" stroke-linejoin=\"round\" paint-order=\"stroke\">{}</text>\n",
-                number(edge.label_at.0),
-                number(edge.label_at.1),
-                escape(label.trim())
+                "    <rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"4\" fill=\"var(--bg)\"/>\n",
+                number(edge.label_at.0 - width / 2.0 - 3.0),
+                number(y - height / 2.0),
+                number(width + 6.0),
+                number(height)
             ));
+            out.push_str(&format!(
+                "    <text x=\"{x}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"11\" fill=\"var(--mut)\">",
+                number(top)
+            ));
+            match edge.label.as_slice() {
+                [line] => out.push_str(&escape(line)),
+                lines => {
+                    for (index, line) in lines.iter().enumerate() {
+                        let step = if index == 0 { 0.0 } else { LABEL_LINE };
+                        out.push_str(&format!(
+                            "<tspan x=\"{x}\" dy=\"{}\">{}</tspan>",
+                            number(step),
+                            escape(line)
+                        ));
+                    }
+                }
+            }
+            out.push_str("</text>\n");
         }
         out.push_str("  </g>\n");
     }

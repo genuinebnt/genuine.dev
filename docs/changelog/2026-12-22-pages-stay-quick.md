@@ -1,0 +1,9 @@
+## Pages stay quick, and a drawing opens and moves where it is read
+
+- **One style rule made the browser restyle and lay out the whole page each time anything was added to it.** `.set-f:has(> .c > .k-switch) > .c > *` (Settings) named no class for what it styles, so on every page an added element, a menu, a toast, a label Mermaid measures, cost the full article: 29,480 elements and about 400 ms on a long post. It is said from the switch now, and four smaller rules of the same kind (zen, a cover with a caption, the library row, a code project's head) name what they mean: 53 elements and 4 ms. `lib/stylesheet.test.ts` compiles the stylesheet and fails on a new one.
+- **The reading progress works on posts with a code project.** It looked for a scrolling panel in the article, found the code pane and stayed at 0 from top to bottom, for the header's line, "min left" and the read depth in Analytics. The article scrolls with the page everywhere, so it measures that, and no longer asks every element of the article for its style on each frame. `lib/scrollRoot.ts` is gone.
+- Charts are drawn nearest to the screen first, one at a time, and those far off when the browser has nothing else to do. A chart drawn above the reader no longer pushes the text on the screen down (598px on one post).
+- The fades of a post's strips are measured together instead of one after the other (`lib/edgeFade.ts`).
+- A chart wider than the phone opens at the box where reading starts, also with two groups beside each other (`firstRead`).
+- A step player's drawing goes to what lit up: an arrow or a box in colour weighs more than words, and what only went dim or back to normal weighs nothing (`partWeight`).
+- An open page also shows text the assistant writes at the end of a draft (`docs.append_text` was missing from `lib/live/changes.ts`, which kept master's tests red).

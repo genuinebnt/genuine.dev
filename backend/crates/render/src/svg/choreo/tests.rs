@@ -106,12 +106,14 @@ fn steps_run_one_after_another_with_a_pause_and_together_when_asked() {
         starts,
         [
             ("node-queue", 0),
+            // The edge into it, which no step names, appears with it.
+            ("edge-producer-queue", 0),
             ("part-token", 180 + HOLD_MS),
             ("node-producer", 180 + HOLD_MS)
         ]
     );
     assert_eq!(compiled.total_ms, 180 + HOLD_MS + 180);
-    let token = &compiled.timeline[1];
+    let token = &compiled.timeline[2];
     assert_eq!(
         (token.property, token.from.as_str(), token.to.as_str()),
         ("transform", "translate(0px, 0px)", "translate(100px, 0px)")
@@ -129,7 +131,7 @@ fn the_css_uses_the_motion_tokens_holds_hidden_parts_and_ends_with_a_reduced_mot
         "{css}"
     );
     assert!(
-        css.contains("choreo-2 var(--dur) var(--spring) 780ms forwards"),
+        css.contains("choreo-3 var(--dur) var(--spring) 780ms forwards"),
         "{css}"
     );
     let reduced = css
@@ -239,5 +241,38 @@ fn text_that_is_not_an_svg_is_refused_with_words() {
             .expect_err("refused")
             .problems[0]
             .contains("could not be read")
+    );
+}
+
+const LINKED: &str = r#"<svg viewBox="0 0 400 120" xmlns="http://www.w3.org/2000/svg">
+  <g id="edge-read-write-ahead"><path d="M100 60H150"/></g>
+  <g id="edge-write-ahead-read"><path d="M150 80H100"/></g>
+  <g id="node-read"><rect x="10" y="40" width="90" height="40"/></g>
+  <g id="node-write-ahead"><rect x="150" y="40" width="90" height="40"/></g>
+</svg>"#;
+
+#[test]
+fn an_edge_no_step_names_waits_for_both_its_nodes_and_an_empty_start_is_not_shown() {
+    let compiled = compile(
+        LINKED,
+        &spec(r#"{"steps":[{"do":"show","targets":["node-read"],"caption":"A read"},{"do":"show","targets":["node-write-ahead"],"caption":"The log"}]}"#),
+    )
+    .expect("compiled");
+    let hidden = |frame: usize, id: &str| {
+        compiled.frames[frame]
+            .svg
+            .lines()
+            .any(|line| line.contains(&format!("id=\"{id}\"")) && line.contains("opacity=\"0\""))
+    };
+    for edge in ["edge-read-write-ahead", "edge-write-ahead-read"] {
+        assert!(hidden(1, edge), "{edge} before both ends are there");
+        assert!(!hidden(2, edge), "{edge} once they are");
+    }
+    assert!(
+        compiled
+            .block
+            .starts_with(":::diagram-sequence\n:::step \"A read\"\n<svg"),
+        "{}",
+        compiled.block
     );
 }

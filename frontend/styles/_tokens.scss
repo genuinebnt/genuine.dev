@@ -70,7 +70,7 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   position: relative; inset: auto; display: block; block-size: 156px; min-inline-size: 0; overflow: hidden; border-block-end: 1px solid var(--line2);
   background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 22%, transparent), transparent 65%), var(--inset);
   .cva svg { inset-block: 10px auto; height: calc(100% - 20px); }
-  .cva:has(> em) svg { height: calc(100% - 44px); }
+  .cva > svg:has(~ em) { height: calc(100% - 44px); }
 }
 
 @function a($c, $alpha) {

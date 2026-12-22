@@ -84,7 +84,7 @@ impl Element {
         }
         let mut raw = String::new();
         collect(self, &mut raw);
-        decode_entities(&raw.split_whitespace().collect::<Vec<_>>().join(" "))
+        decoded(&raw.split_whitespace().collect::<Vec<_>>().join(" "))
     }
 }
 
@@ -343,7 +343,7 @@ impl Reader<'_> {
 }
 
 /// Decodes the five predefined entities and numeric references, for reading text and labels.
-pub(super) fn decode_entities(text: &str) -> String {
+pub(super) fn decoded(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find('&') {
@@ -396,7 +396,7 @@ fn escape_attribute(value: &str) -> String {
         match ch {
             '&' if rest
                 .find(';')
-                .is_some_and(|end| end <= 10 && decode_entities(&rest[..=end]) != rest[..=end]) =>
+                .is_some_and(|end| end <= 10 && decoded(&rest[..=end]) != rest[..=end]) =>
             {
                 out.push('&')
             }

@@ -3,12 +3,30 @@
  * the strip has to be to show it. Pure geometry; `DocInteractive` reads the drawings and scrolls.
  */
 
-/** One shape or word of a drawing: what it looks like, and how far across the drawing it reaches. */
-export type Part = { look: string; left: number; right: number };
+/**
+ * One shape or word of a drawing: what it looks like, how far across the drawing it reaches, how much it says about where the step
+ * happens (`partWeight`), and how strongly it is drawn, to tell a part that lit up from one that went back to normal.
+ */
+export type Part = { look: string; left: number; right: number; weight: number; strength: number };
 
-/** What `next` draws that `previous` did not; when it only takes things away, what is gone. */
+/** The colours a drawing uses for what is not the point of a step. */
+const QUIET_INK = new Set(["none", "var(--line)", "var(--dim)"]);
+/** A group drawn fainter than this stands in the background. */
+const FAINT = 0.6;
+/** An arrow or a box in colour is where the step happens; the words beside it only tell of it. */
+const LIT_SHAPE = 3;
+const WORDS = 1;
+
+/** What a part weighs as `ink` (its stroke and its fill) and `opacity` draw it. What only went dim weighs nothing. */
+export function partWeight(part: { words: boolean; ink: readonly string[]; opacity: number }): number {
+  if (part.opacity < FAINT || part.ink.every((colour) => QUIET_INK.has(colour))) return 0;
+  return part.words ? WORDS : LIT_SHAPE;
+}
+
+/** What `next` draws that `previous` did not, or draws more strongly; when it only takes things away, what is gone. */
 export function changedParts(previous: readonly Part[], next: readonly Part[]): Part[] {
-  const added = missingFrom(previous, next);
+  const wasStronger = (part: Part) => previous.some((old) => old.left === part.left && old.right === part.right && old.strength > part.strength);
+  const added = missingFrom(previous, next).filter((part) => !wasStronger(part));
   return added.length > 0 ? added : missingFrom(next, previous);
 }
 
@@ -24,22 +42,25 @@ function missingFrom(known: readonly Part[], parts: readonly Part[]): Part[] {
 
 /** Room kept beside a part, so it does not end under the strip's fade. */
 const AIR_PX = 28;
+/** The share of what a place shows that has to be out of view now: for less, moving what the reader looks at costs more than it shows. */
+const WORTH_MOVING = 0.15;
 
 /**
- * Where the strip goes to show the most of `changed`. It stays where it is unless another place shows more, and then takes the
- * nearest one that does.
+ * Where the strip goes to show the most of `changed`, by weight. It stays where it is unless another place shows clearly more, and then
+ * takes the nearest one that shows the most.
  */
 export function followTo(changed: readonly Part[], strip: { scroll: number; width: number; content: number }): number {
   const end = Math.max(0, strip.content - strip.width);
   const within = (scroll: number) => Math.min(end, Math.max(0, scroll));
-  const shown = (scroll: number) => changed.filter((part) => part.left >= scroll && part.right <= scroll + strip.width).length;
+  // A part wider than the strip counts by the share of it that is in view.
+  const shown = (scroll: number) =>
+    changed.reduce((sum, { left, right, weight }) => {
+      const inView = Math.min(right, scroll + strip.width) - Math.max(left, scroll);
+      return sum + weight * Math.max(0, inView / Math.max(1, right - left));
+    }, 0);
   const places = changed.flatMap((part) => [within(part.left - AIR_PX), within(part.right + AIR_PX - strip.width)]);
-  let best = strip.scroll;
-  let most = shown(best);
-  // Nearest first, so of two places that show as much the shorter way wins.
-  for (const place of places.sort((a, b) => Math.abs(a - strip.scroll) - Math.abs(b - strip.scroll))) {
-    const count = shown(place);
-    if (count > most) [best, most] = [place, count];
-  }
-  return best;
+  const most = Math.max(...places.map(shown));
+  if (places.length === 0 || most - shown(strip.scroll) <= most * WORTH_MOVING) return strip.scroll;
+  const away = (place: number) => Math.abs(place - strip.scroll);
+  return places.filter((place) => most - shown(place) < 0.01).reduce((nearest, place) => (away(place) < away(nearest) ? place : nearest));
 }
