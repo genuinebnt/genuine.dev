@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLayer } from "../../hooks/useLayer";
+import { useEdgeFade } from "../../hooks/useEdgeFade";
 import Sheet from "../ui/Sheet";
 import { useMediaQuery } from "../../lib/phone";
 import { motionIsReduced } from "../../lib/motion";
@@ -115,6 +116,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const findRef = useRef<HTMLInputElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const minimapRef = useRef<HTMLCanvasElement>(null);
+  const leftRef = useRef<HTMLElement>(null);
+  const rightRef = useRef<HTMLElement>(null);
   const searchParams = useSearchParams();
 
   const starts = useMemo(() => startCandidates(graph.nodes, 5), [graph.nodes]);
@@ -139,6 +142,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [sheet, setSheet] = useState(false);
   // Below this width the modes column is a drawer and the selected page a bottom sheet (`_graph.scss`); both close with Back.
   const overlays = useMediaQuery(GRAPH_OVERLAY_QUERY);
+  // The side columns scroll with no scrollbar, so a fade says there is more. Not in the drawer, whose own background it would fade.
+  useEdgeFade(leftRef, "y", !overlays);
+  useEdgeFade(rightRef, "y", !overlays);
   useLayer(overlays && panelOpen, () => setPanelOpen(false));
   const [view, setView] = useState<GraphView>(() => (searchParams.get("view") === "list" ? "list" : "graph"));
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -515,7 +521,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       </div>
 
       <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}`}>
-        <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
+        <aside ref={leftRef} className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
         {mode === "start" && (
@@ -622,7 +628,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           </>
         )}
         <section className="gr-sec gr-view">
-          <p className="gr-intro">View</p>
+          <h5 className="ly-pnh"><span>View</span></h5>
           <div className="gr-opt-row">
             <span className="ly-lab">Reach</span>
             <div className="k-seg" role="radiogroup" aria-label="How far a selection reaches">
@@ -786,7 +792,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </div>
 
         {!overlays && (
-          <aside className="ly-rp gr-insp-card" aria-label="Selected page">
+          <aside ref={rightRef} className="ly-rp gr-insp-card" aria-label="Selected page">
             {inspector}
           </aside>
         )}
