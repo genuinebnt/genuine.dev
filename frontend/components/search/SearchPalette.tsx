@@ -51,6 +51,7 @@ import { findTerms } from "../../lib/search/findInText";
 import { readableSlug } from "../../lib/navigation";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
+import { useAskPublish } from "../../hooks/useAskPublish";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
 import { InlineAnswer, type InlineAsk } from "./InlineAnswer";
@@ -447,11 +448,12 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   // "publish …", "unpublish …", "schedule … friday 9am": the documents the verb applies to, above the search results.
   const lifecycleItems = useLifecycleItems(state.open && !!intent.lifecycle);
+  const askPublish = useAskPublish();
   const workflowItems = useWorkflowItems(state.open && !!intent.run);
   const workflowRows = useMemo(() => (intent.run ? workflowCommands(intent.run.text, workflowItems, (name) => void startWorkflow(name)) : []), [intent.run, workflowItems]);
   const lifecycleRows = useMemo(
-    () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), applyLifecycle) : []),
-    [intent.lifecycle, lifecycleItems],
+    () => (intent.lifecycle ? lifecycleCommands(intent.lifecycle, lifecycleItems, new Date(), (item, next, at) => void applyLifecycle(item, next, at, askPublish)) : []),
+    [intent.lifecycle, lifecycleItems, askPublish],
   );
 
   const groupInput = useMemo<GroupInput>(() => {

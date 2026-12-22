@@ -5,22 +5,18 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { useLoadError } from "../../../../hooks/useLoadError";
 import LoadError from "../../../../components/admin/LoadError";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
-import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { SecretField, Switch } from "../../../../components/admin/settings/controls";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
-  adminBackups,
   adminDiscussionsTokenHint,
   adminList,
   adminPutDiscussionsToken,
   failureReason,
   uploadImage,
-  type BackupRun,
 } from "../../../../lib/admin/client";
-import { summariseBackups } from "../../../../lib/admin/backups";
 import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
 import {
@@ -165,10 +161,6 @@ export default function SiteSettingsPage() {
         <DiscussionsToken />
       </section>
 
-      <BackupsPanel />
-
-      <ErrorsPanel />
-
     </SettingsFrame>
   );
 }
@@ -258,49 +250,5 @@ function ImageField({
         }}
       />
     </SettingField>
-  );
-}
-
-function BackupsPanel() {
-  const [runs, setRuns] = useState<BackupRun[] | null>(null);
-
-  const { reason: loadError, failed, loaded } = useLoadError();
-
-  const load = useCallback(() => {
-    adminBackups().then(
-      (found) => {
-        loaded();
-        setRuns(found);
-      },
-      failed,
-    );
-  }, [failed, loaded]);
-  useEffect(load, [load]);
-
-  if (!runs && loadError) {
-    return (
-      <section className="ly-pn set-pn">
-        <h5 className="ly-pnh">
-          <span>Backups</span>
-        </h5>
-        <LoadError title="The backup record could not be loaded" reason={loadError} onRetry={load} />
-      </section>
-    );
-  }
-  if (!runs) return null;
-  const summary = summariseBackups(runs, new Date());
-  return (
-    <section className="ly-pn set-pn">
-      <h5 className="ly-pnh">
-        <span>Backups</span>
-      </h5>
-      <SettingField
-        id="db-backup"
-        label="Database"
-        help="Written nightly by scripts/backup.sh; scripts/restore-check.sh then restores each dump into a throwaway database."
-      >
-        <span style={{ font: "500 12px var(--sans)", color: summary.tone === "warn" ? "var(--bad)" : undefined }}>{summary.text}</span>
-      </SettingField>
-    </section>
   );
 }

@@ -41,6 +41,14 @@ describe("paletteCommands", () => {
     expect(on).toEqual(expect.arrayContaining(["assistant-open", "assistant-jobs", "go-/admin/assistant/inbox"]));
   });
 
+  it("sends the owner's own words to the page that has them", () => {
+    const commands = paletteCommands({ signedIn: true, pathname: "/", topics: [], run: () => {}, navigate: () => {} });
+    const pagesFor = (word: string) => commands.filter((c) => c.keywords?.includes(word)).map((c) => c.id);
+    expect(pagesFor("errors")).toEqual(["go-/admin/analytics/server"]);
+    expect(pagesFor("export")).toEqual(["settings-backup"]);
+    expect(pagesFor("broken links")).toEqual(["go-/admin/health"]);
+  });
+
   it("offers the Library tabs to the owner only", () => {
     expect(ids({ signedIn: true })).toContain("library-posts");
     expect(ids({})).not.toContain("library-posts");

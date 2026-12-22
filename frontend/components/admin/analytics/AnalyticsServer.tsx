@@ -14,6 +14,8 @@ import {
   type ServerRange,
 } from "../../../lib/admin/analytics";
 import AnalyticsHead from "./AnalyticsHead";
+import BackupsPanel from "./BackupsPanel";
+import ErrorsPanel from "./ErrorsPanel";
 import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
 import EmptyState from "../../ui/EmptyState";
@@ -96,6 +98,8 @@ export default function AnalyticsServer() {
     <div className="k-ly-page">
       <AnalyticsHead view="server" tiles={tiles} />
       {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
+      {/* The records do not come from the sampler, so they still show when its figures do not. */}
+      {failed && !data && <Records />}
       {data && (
         <div className="k-ly-lay">
           <aside className="k-ly-lp">
@@ -191,6 +195,7 @@ export default function AnalyticsServer() {
                 </p>
               </section>
             )}
+            <Records />
           </div>
 
           <aside className="k-ly-rp">
@@ -271,6 +276,15 @@ export default function AnalyticsServer() {
           </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+function Records() {
+  return (
+    <div className="ax-grid">
+      <ErrorsPanel />
+      <BackupsPanel />
     </div>
   );
 }

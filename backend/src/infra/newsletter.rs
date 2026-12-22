@@ -4,11 +4,11 @@
 use std::collections::HashSet;
 
 use serde_json::json;
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::app::ports::{SiteSettingsRepository, SubscriberRepository};
-use crate::domain::{SiteProfile, post_path};
+use crate::domain::{SiteProfile, emails_subscribers, post_path};
 use crate::error::AppError;
 use crate::infra::email_templates::{AlsoNew, NewPostMail, SeriesPart, Site};
 use crate::infra::outbox;
@@ -177,10 +177,73 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
     Ok(())
 }
 
+/// Who publishing these documents now would tell, for the question the owner answers before it happens.
+#[derive(Debug, Default, PartialEq, Eq, serde::Serialize)]
+pub struct Audience {
+    /// Readers who would get at least one email.
+    pub readers: usize,
+    /// Readers who chose the digest and would find at least one of the posts in the next one.
+    pub digest_readers: usize,
+    /// Readers left out of `readers` because every one of these posts they would get was emailed to them before.
+    pub emailed_before: usize,
+    /// Posts whose own "Email subscribers" switch is off.
+    pub switched_off: usize,
+}
+
+/// Counts [`Audience`] with the same rules [`enqueue_new_post`] sends by.
+pub async fn audience(pool: &PgPool, slugs: &[String]) -> Result<Audience, AppError> {
+    let posts: Vec<(Uuid, String, Option<String>, serde_json::Value)> = sqlx::query_as(concat!(
+        "select id, slug, ",
+        topic_sql!(),
+        ", metadata from documents where kind = 'post' and slug = any($1)"
+    ))
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+    let digest_offered = crate::infra::digest::load_settings(pool).await?.enabled;
+    let repository = PgSubscriberRepository::new(pool.clone());
+    let mut conn = pool.acquire().await?;
+    let (mut readers, mut digest_readers, mut had_it) =
+        (HashSet::new(), HashSet::new(), HashSet::new());
+    let mut switched_off = 0;
+    for (id, slug, topic, metadata) in posts {
+        if !emails_subscribers(&metadata) {
+            switched_off += 1;
+            continue;
+        }
+        let mailed = already_mailed(&mut conn, id, &slug).await?;
+        let everyone = repository
+            .recipients_for(&slug, topic.as_deref(), false)
+            .await?;
+        let by_post: HashSet<String> = repository
+            .recipients_for(&slug, topic.as_deref(), digest_offered)
+            .await?
+            .into_iter()
+            .map(|subscriber| subscriber.email)
+            .collect();
+        for subscriber in everyone {
+            let kept = if !by_post.contains(&subscriber.email) {
+                &mut digest_readers
+            } else if mailed.contains(&subscriber.email) {
+                &mut had_it
+            } else {
+                &mut readers
+            };
+            kept.insert(subscriber.email);
+        }
+    }
+    Ok(Audience {
+        emailed_before: had_it.difference(&readers).count(),
+        readers: readers.len(),
+        digest_readers: digest_readers.len(),
+        switched_off,
+    })
+}
+
 /// The addresses this post's email was already queued for. Rows from before the post's id was kept on them are matched by
 /// slug, unless that id is another post's: a slug can be given to a new post once its first one was renamed.
 async fn already_mailed(
-    tx: &mut Transaction<'_, Postgres>,
+    conn: &mut PgConnection,
     post_id: Uuid,
     slug: &str,
 ) -> Result<HashSet<String>, AppError> {
@@ -193,7 +256,7 @@ async fn already_mailed(
     .bind(outbox::NEW_POST)
     .bind(post_id)
     .bind(slug)
-    .fetch_all(&mut **tx)
+    .fetch_all(conn)
     .await?;
     Ok(addresses.into_iter().collect())
 }

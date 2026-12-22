@@ -125,7 +125,7 @@ pub async fn record(
             "error_new",
             "New error on the site",
             &format!("{place}: {message}"),
-            Some("/admin/settings/site"),
+            Some("/admin/analytics/server#errors"),
             None,
         )
         .await?;

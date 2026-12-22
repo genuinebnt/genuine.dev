@@ -7,6 +7,7 @@ import { failureReason } from "../../../lib/admin/client";
 import { timeAgo } from "../../../lib/admin/notifications";
 import {
   UNTOUCHED_CHOICES,
+  backupsRow,
   boardRows,
   fetchHealthBoard,
   itemNote,
@@ -16,6 +17,7 @@ import {
   saveHealthSettings,
   suggestPrompt,
   withIgnore,
+  type BackupsRow,
   type Check,
   type HealthBoard,
   type HealthItem,
@@ -110,6 +112,10 @@ export default function SiteHealthBoard() {
   const loud = loudRows(rows);
   const quiet = quietRows(rows);
   const shown = showQuiet ? [...loud, ...quiet] : loud;
+  const backups = board ? backupsRow(board.backups) : null;
+  const backupsAreQuiet = backups?.severity === "info";
+  const shownBackups = backups && (showQuiet || !backupsAreQuiet) ? backups : null;
+  const quietCount = quiet.length + (backupsAreQuiet ? 1 : 0);
   const ignored = board ? board.findings.flatMap((finding) => finding.ignored.map((item) => ({ check: finding.check, item }))) : [];
   const refusal = ignores.refusalOf("ignores");
 
@@ -153,7 +159,7 @@ export default function SiteHealthBoard() {
       </div>
 
       {!board && !problem && <p className="k-help">Checking the site…</p>}
-      {board && shown.length === 0 && (
+      {board && shown.length === 0 && !shownBackups && (
         <EmptyState
           title="Nothing needs care"
           text={
@@ -165,15 +171,17 @@ export default function SiteHealthBoard() {
       )}
 
       <div className="sh-rows" data-tile="site-health-rows">
+        {shownBackups?.severity === "error" && <BackupsRowView row={shownBackups} />}
         {shown.map((row) => (
           <HealthRowView key={row.check} row={row} open={open === row.check} onToggle={() => setOpen(open === row.check ? null : row.check)} onIgnore={(item) => void ignores.run({ check: row.check, slug: item.slug, ignore: true })} />
         ))}
+        {shownBackups && shownBackups.severity !== "error" && <BackupsRowView row={shownBackups} />}
       </div>
 
       <div className="sh-foot">
-        {quiet.length > 0 && (
+        {quietCount > 0 && (
           <button type="button" className="k-btn xs ghost" aria-pressed={showQuiet} onClick={() => setShowQuiet(!showQuiet)}>
-            {showQuiet ? "Hide suggestions" : `Show suggestions (${quiet.length})`}
+            {showQuiet ? "Hide suggestions" : `Show suggestions (${quietCount})`}
           </button>
         )}
         {ignored.length > 0 && (
@@ -204,13 +212,32 @@ export default function SiteHealthBoard() {
 
 const CHECK_WORD: Record<Check, string> = {
   broken_links: "Broken links",
+  unreachable_links: "Did not answer",
+  old_versions: "Old crate version",
   missing_alt: "Missing alt text",
+  not_in_search: "Missing from search",
   series_gap: "Series gap",
   untouched: "Untouched",
   no_cover: "No cover",
   no_backlinks: "No backlinks",
 };
 const checkWord = (check: Check) => CHECK_WORD[check];
+
+function BackupsRowView({ row }: { row: BackupsRow }) {
+  return (
+    <div className="sh-row-wrap" data-severity={row.severity}>
+      <div className="sh-row">
+        <span className="sh-what">
+          {row.title}
+          <span className="sh-meta">{row.reason}</span>
+        </span>
+        <Link className="k-btn xs" href="/admin/settings/backup">
+          Open
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 function HealthRowView({ row, open, onToggle, onIgnore }: { row: HealthRow; open: boolean; onToggle: () => void; onIgnore: (item: HealthItem) => void }) {
   const only = row.items.length === 1 ? row.items[0] : null;
@@ -243,6 +270,16 @@ function HealthRowView({ row, open, onToggle, onIgnore }: { row: HealthRow; open
               <span className="sh-what">
                 <Link href={hrefOf(row.check, item)}>{item.title}</Link>
                 <span className="meta">{itemNote(row.check, item)}</span>
+                {item.details?.map((detail) => (
+                  <span key={detail.url ?? detail.text} className="meta">
+                    {detail.url && (
+                      <a href={detail.url} target="_blank" rel="noreferrer noopener">
+                        {detail.url}
+                      </a>
+                    )}{" "}
+                    {detail.text}
+                  </span>
+                ))}
                 {item.link_from && item.link_from.length > 0 && (
                   <span className="meta">
                     Could link from{" "}

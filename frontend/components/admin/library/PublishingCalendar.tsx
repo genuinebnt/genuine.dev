@@ -59,6 +59,7 @@ import QuickAdd from "./calendar/QuickAdd";
 import WeekView from "./calendar/WeekView";
 import { InsightLines } from "../InsightLines";
 import LoadError from "../LoadError";
+import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { motionIsReduced } from "../../../lib/motion";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
@@ -94,6 +95,7 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export default function PublishingCalendar() {
   const router = useRouter();
+  const askPublish = useAskPublish();
   const { reason: loadError, failed, loaded } = useLoadError();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [slots, setSlots] = useState<PublishingSlot[]>([]);
@@ -193,12 +195,14 @@ export default function PublishingCalendar() {
   async function reschedule(slug: string, title: string, next: DocStatus, at: string | null, before: { status: DocStatus; at: string | null; published: string | null }) {
     let note = "";
     const row = items?.find((candidate) => candidate.slug === slug);
+    const answer = next === "published" ? await askPublish([row ?? { slug, title, kind: "post" }]) : { email: true };
+    if (!answer) return;
     if (next === "scheduled" && before.status !== "scheduled" && row) {
       const doc = await ensure(row);
       const missing = doc ? missingOfDoc(doc) : missingFor(slug);
       if (missing.length) note = `. Still needs ${listMissing(missing).toLowerCase()}`;
     }
-    return run(() => adminChangeLifecycle(slug, next, at), "That didn't work. Try again.", {
+    return run(() => adminChangeLifecycle(slug, next, at, answer), "That didn't work. Try again.", {
       text:
         (next === "scheduled" && at ? `Moved “${title}” to ${TIME_OF_DAY(at)}` : next === "draft" ? `Moved “${title}” back to drafts` : `Published “${title}”`) + note,
       undo: () => adminRestoreLifecycle({ slug, status: before.status, scheduled_at: before.at, published_at: before.published }),

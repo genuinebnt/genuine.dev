@@ -1,22 +1,33 @@
 //! The site health board (M354): what needs care across the published site, with the owner's threshold and ignores applied.
-//! The findings come from the content-health report and the pages themselves; the rules are `domain::site_health`.
+//! This is the one health list; the Library panel, Author tools and the pinned "Broken links" card count from it. The rules
+//! are `domain::site_health`; this file gathers the facts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use axum::Json;
 use axum::extract::State;
 use serde::Serialize;
 use sqlx::PgPool;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 
 use crate::api::auth::AuthUser;
-use crate::api::health::build_report;
 use crate::api::{ApiError, site_blob};
+use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository, SiteSettingsRepository};
 use crate::domain::site_health::{
-    Finding, PageFacts, SeriesFacts, SeriesPartFacts, SiteHealthSettings, evaluate,
+    Check, Detail, Finding, PageFacts, PageRef, SeriesFacts, SeriesPartFacts, SiteHealthSettings,
+    evaluate,
 };
+use crate::domain::{Kind, is_outdated, public_path};
+use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedSiteSettingsRepo;
-use crate::infra::health::PgContentHealth;
+use crate::infra::health::{
+    PgContentHealth, SeriesPartRow, images_without_alt, link_index, own_host, page_links, pinned_in,
+};
+use crate::infra::linkcheck::LinkState;
+use crate::infra::repo::{PgDocumentAdjacencyRepository, PgSiteSettingsRepository};
+use crate::infra::restore_drill::{self, DrillStatus};
+
+const SUGGESTIONS_PER_ORPHAN: usize = 3;
 
 #[derive(Serialize)]
 pub struct SiteHealthBoard {
@@ -25,6 +36,8 @@ pub struct SiteHealthBoard {
     /// When the newest link check ran; absent before the first, so "no broken links" is not read as "all clear".
     #[serde(with = "time::serde::rfc3339::option")]
     links_checked_at: Option<OffsetDateTime>,
+    /// Whether the backups are fresh and a restore drill has proven them.
+    backups: DrillStatus,
 }
 
 /// `GET /api/admin/site-health`
@@ -34,30 +47,162 @@ pub async fn board(
     State(settings): State<SharedSiteSettingsRepo>,
 ) -> Result<Json<SiteHealthBoard>, ApiError> {
     let settings = site_blob::load::<SiteHealthSettings>(&settings).await?;
-    let health = PgContentHealth::new(pool.clone());
-    let (report, pages, parts) = tokio::try_join!(
-        async { build_report(&pool, &settings).await },
-        async { Ok(health.board_pages().await?) },
-        async { Ok::<_, ApiError>(health.series_parts().await?) },
-    )?;
+    Ok(Json(build_board(&pool, settings).await?))
+}
 
-    let mut broken = report.broken_links_per_page();
-    let mut without_alt = report.images_without_alt_per_page();
-    let mut orphans = report.orphans_with_suggestions();
+/// The dead links the board lists, without what the owner ignores: what the pinned "Broken links" card shows.
+pub(crate) async fn broken_link_count(pool: &PgPool) -> Result<usize, ApiError> {
+    let settings = PgSiteSettingsRepository::new(pool.clone())
+        .get(SiteHealthSettings::SETTINGS_KEY)
+        .await?
+        .and_then(|stored| serde_json::from_value(stored).ok())
+        .unwrap_or_default();
+    let board = build_board(pool, settings).await?;
+    Ok(board
+        .findings
+        .iter()
+        .filter(|finding| finding.check == Check::BrokenLinks)
+        .flat_map(|finding| &finding.items)
+        .filter_map(|item| item.count)
+        .sum())
+}
+
+async fn build_board(
+    pool: &PgPool,
+    settings: SiteHealthSettings,
+) -> Result<SiteHealthBoard, ApiError> {
+    let health = PgContentHealth::new(pool.clone());
+    let analytics = PgAnalyticsRepository::new(pool.clone());
+    let now = OffsetDateTime::now_utc();
+    let (pages, blocks, checks, versions, orphans, parts, views) = tokio::try_join!(
+        health.published_pages(),
+        health.published_code_blocks(),
+        health.link_checks(),
+        health.crate_versions(),
+        health.orphans(),
+        health.series_parts(),
+        analytics.views_by_path(now - Duration::days(30), now),
+    )?;
+    let links_checked_at = checks.iter().map(|check| check.checked_at).max();
+
+    let checks = link_index(checks);
+    let host = own_host();
+    let latest: HashMap<String, String> = versions
+        .into_iter()
+        .map(|version| (version.name, version.latest))
+        .collect();
+    let mut old_versions: HashMap<&str, BTreeSet<String>> = HashMap::new();
+    for (block, pinned) in pinned_in(&blocks) {
+        if let Some(newest) = latest.get(&pinned.name)
+            && is_outdated(&pinned.version, newest)
+        {
+            old_versions.entry(&block.slug).or_default().insert(format!(
+                "{} {}, crates.io has {newest}",
+                pinned.name, pinned.version
+            ));
+        }
+    }
+    let mut lonely = link_suggestions(pool, orphans).await?;
+    let views: HashMap<String, i64> = views.into_iter().collect();
+
     let pages: Vec<PageFacts> = pages
         .into_iter()
-        .map(|page| PageFacts {
-            broken_links: broken.remove(&page.slug).unwrap_or(0),
-            images_without_alt: without_alt.remove(&page.slug).unwrap_or(0),
-            no_inbound_links: orphans.remove(&page.slug),
-            is_post: page.kind == "post",
-            slug: page.slug,
-            title: page.title,
-            updated_at: page.updated_at,
-            has_cover: page.has_cover,
+        .map(|page| {
+            let mut broken_links = Vec::new();
+            let mut unreachable_links = Vec::new();
+            for url in page_links(&page, host.as_deref()) {
+                let Some(check) = checks.get(&url) else {
+                    continue;
+                };
+                match LinkState::from_stored(check.status, check.outcome.as_deref()) {
+                    LinkState::Broken => broken_links.push(Detail {
+                        text: check
+                            .status
+                            .map_or_else(|| "gone".to_owned(), |s| s.to_string()),
+                        url: Some(url),
+                    }),
+                    state => {
+                        if let Some(why) = unanswered(state) {
+                            unreachable_links.push(Detail {
+                                text: why.to_owned(),
+                                url: Some(url),
+                            });
+                        }
+                    }
+                }
+            }
+            let kind = Kind::parse(&page.kind);
+            let views_30d = kind
+                .and_then(|kind| public_path(kind, &page.slug, &page.metadata))
+                .and_then(|path| views.get(&path).copied())
+                .unwrap_or(0);
+            PageFacts {
+                broken_links,
+                unreachable_links,
+                old_versions: old_versions
+                    .remove(page.slug.as_str())
+                    .into_iter()
+                    .flatten()
+                    .map(|text| Detail { text, url: None })
+                    .collect(),
+                in_search: page.in_search,
+                views_30d,
+                images_without_alt: images_without_alt(&page.body_html),
+                no_inbound_links: lonely.remove(&page.slug),
+                is_post: kind == Some(Kind::Post),
+                updated_at: page.updated_at,
+                has_cover: page.has_cover,
+                slug: page.slug,
+                title: page.title,
+            }
         })
         .collect();
 
+    Ok(SiteHealthBoard {
+        findings: evaluate(&pages, &series_facts(parts), &settings, now),
+        settings,
+        links_checked_at,
+        backups: restore_drill::status(pool, now).await?,
+    })
+}
+
+/// Why a link that is not dead still needs a look, or nothing when it is fine or not judged yet.
+fn unanswered(state: LinkState) -> Option<&'static str> {
+    match state {
+        LinkState::Timeout => Some("timed out"),
+        LinkState::Unreachable => Some("could not be reached"),
+        LinkState::Refused => Some("points at a private address, so it was not fetched"),
+        LinkState::Fine
+        | LinkState::Broken
+        | LinkState::Skipped
+        | LinkState::Unknown
+        | LinkState::Pending => None,
+    }
+}
+
+/// The posts nothing links to, by slug, each with the posts sharing a tag with it: the likeliest places to link from.
+async fn link_suggestions(
+    pool: &PgPool,
+    orphans: Vec<crate::infra::health::PageRef>,
+) -> Result<HashMap<String, Vec<PageRef>>, ApiError> {
+    let adjacency = PgDocumentAdjacencyRepository::new(pool.clone());
+    let mut suggestions = HashMap::with_capacity(orphans.len());
+    for orphan in orphans {
+        let link_from = adjacency
+            .related_posts(&orphan.slug, SUGGESTIONS_PER_ORPHAN)
+            .await?
+            .into_iter()
+            .map(|post| PageRef {
+                slug: post.slug,
+                title: post.title,
+            })
+            .collect();
+        suggestions.insert(orphan.slug, link_from);
+    }
+    Ok(suggestions)
+}
+
+fn series_facts(parts: Vec<SeriesPartRow>) -> Vec<SeriesFacts> {
     let mut series: BTreeMap<String, SeriesFacts> = BTreeMap::new();
     for part in parts {
         series
@@ -73,11 +218,5 @@ pub async fn board(
                 published: part.published,
             });
     }
-    let series: Vec<SeriesFacts> = series.into_values().collect();
-
-    Ok(Json(SiteHealthBoard {
-        findings: evaluate(&pages, &series, &settings, OffsetDateTime::now_utc()),
-        settings,
-        links_checked_at: report.links_checked_at(),
-    }))
+    series.into_values().collect()
 }

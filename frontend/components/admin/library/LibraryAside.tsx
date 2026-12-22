@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { DiscussionsPanelData, NewsletterStats } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
-import type { HealthReport } from "../../../lib/admin/authorTools";
-import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
+import { checkTotal, healthHref, type HealthBoard } from "../../../lib/admin/siteHealth";
+import { CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
 import EmptyState from "../../ui/EmptyState";
 import PinnedCards from "../assistant/PinnedCards";
 import { formatDay } from "../../../lib/dates";
@@ -22,7 +22,7 @@ export default function LibraryAside({
   rows: AdminItem[];
   newsletter: NewsletterStats | null;
   discussions: DiscussionsPanelData | "unreachable" | null;
-  health: HealthReport | null;
+  health: HealthBoard | null;
   now: Date;
   onShowStatus: (status: StatusFilter) => void;
 }) {
@@ -86,7 +86,7 @@ export default function LibraryAside({
       <PinnedCards />
       {discussions && <DiscussionsPanel data={discussions} now={now} />}
       {newsletter && <NewsletterPanel stats={newsletter} />}
-      {health && <SiteHealthPanel report={health} />}
+      {health && <SiteHealthPanel board={health} />}
     </aside>
   );
 }
@@ -123,33 +123,33 @@ function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
 }
 
 /** What needs fixing across the published site, each row opening the list behind it. */
-function SiteHealthPanel({ report }: { report: HealthReport }) {
-  const images = report.images_without_alt.reduce((total, page) => total + page.images, 0);
-  const broken = report.broken_links.length;
-  const unindexed = report.unindexed_pages.length;
+function SiteHealthPanel({ board }: { board: HealthBoard }) {
+  const images = checkTotal(board, "missing_alt");
+  const broken = checkTotal(board, "broken_links");
+  const unindexed = checkTotal(board, "not_in_search");
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
         <span>Site health</span>
-        {images + broken + unindexed > 0 && <Link href="/admin/health">Open</Link>}
+        <Link href={healthHref()}>Open</Link>
       </h5>
       <ul className="gr-nb">
         <li>
-          <Link href="/admin/health?open=missing_alt">
+          <Link href={healthHref("missing_alt")}>
             <i style={{ background: images > 0 ? "var(--bad)" : "var(--grn)" }} />
             <span>Images without alt</span>
             <em>{images > 0 ? images : "none"}</em>
           </Link>
         </li>
         <li>
-          <Link href="/admin/health?open=broken_links">
+          <Link href={healthHref("broken_links")}>
             <i style={{ background: broken > 0 ? "var(--warn)" : "var(--grn)" }} />
             <span>Broken links</span>
             <em>{broken > 0 ? broken : "none"}</em>
           </Link>
         </li>
         <li>
-          <Link href={`${AUTHOR_TOOLS_HREF}?open=unindexed#content-health`}>
+          <Link href={healthHref("not_in_search")}>
             <i style={{ background: unindexed > 0 ? "var(--warn)" : "var(--grn)" }} />
             <span>Search index</span>
             <em>{unindexed > 0 ? `${unindexed} missing` : "fresh"}</em>
