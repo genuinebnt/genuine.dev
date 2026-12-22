@@ -1,7 +1,9 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
+import Link from "next/link";
 import { useId, type KeyboardEvent } from "react";
+import { shortReason } from "../../../lib/ai/gate";
 import { FIELD_LABEL, KIND_NOUN, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { applyLabel } from "../../../lib/admin/editWithAiState";
 import { FieldDiff, UnchangedField } from "./FieldDiff";
@@ -9,11 +11,19 @@ import { tickedCount, useEditWithAi } from "./useEditWithAi";
 
 const MAX_INSTRUCTION = 4000;
 
+function Spark() {
+  return (
+    <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
+    </svg>
+  );
+}
+
 /**
  * "Edit with AI" on one admin form (board "Admin · Edit with AI"): an instruction field, then the answer as a diff per
  * field with a tick on each, and Apply, Try again and Discard. Apply writes the ticked fields into the form only; the
- * form's own Save keeps them, and Undo puts back what Apply wrote. It draws nothing until the AI gate has answered, and
- * only the fields the server lists for `kind` are ever sent.
+ * form's own Save keeps them, and Undo puts back what Apply wrote. It draws nothing until the AI gate has answered,
+ * one line that leads to Settings → AI when it cannot be used, and only the fields the server lists for `kind` are ever sent.
  */
 export default function EditWithAi({
   kind,
@@ -33,9 +43,17 @@ export default function EditWithAi({
   const { state, gate } = edit;
   const inputId = useId();
   if (gate.state === "checking") return null;
+  if (!gate.ready) {
+    return (
+      <Link className={`ea-off${className ? ` ${className}` : ""}`} href="/admin/settings/ai">
+        <Spark />
+        <span>{shortReason(gate.state, "Edit with AI")}</span>
+        <b>Settings → AI</b>
+      </Link>
+    );
+  }
   const noun = KIND_NOUN[kind].one;
   const asking = state.phase === "asking";
-  const disabled = !gate.ready || asking;
   const labels = FIELD_LABEL[kind];
   const count = tickedCount(state);
 
@@ -49,19 +67,16 @@ export default function EditWithAi({
   return (
     <div className={`ea-card${className ? ` ${className}` : ""}`} role="group" aria-label="Edit with AI" data-phase={state.phase}>
       <div className="ea-ins">
-        <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
-        </svg>
+        <Spark />
         <input
           {...fieldProps("chat")}
           id={inputId}
           className="ea-in"
           aria-label={`Edit this ${noun} with AI`}
-          placeholder={gate.ready ? `Say what to change, for example “make it shorter”` : (gate.reason ?? "")}
+          placeholder="Say what to change, for example “make it shorter”"
           maxLength={MAX_INSTRUCTION}
           value={state.instruction}
-          disabled={disabled}
-          data-tip={gate.ready ? undefined : (gate.reason ?? undefined)}
+          disabled={asking}
           onChange={(event) => edit.type(event.target.value)}
           onKeyDown={onKeyDown}
         />

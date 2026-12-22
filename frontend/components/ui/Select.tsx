@@ -61,12 +61,13 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
     setOpen(true);
   };
 
+  const { placement, leave } = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 180, measureKey: shown.length });
+
   const choose = (option: SelectOption) => {
-    if (option.value !== value) onChange(option.value);
+    // Some choices change the address, so the menu's own history entry has to be gone first.
+    if (option.value !== value) void leave().then(() => onChange(option.value));
     close();
   };
-
-  const placement = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 180, measureKey: shown.length });
 
   useEffect(() => {
     if (open && filterable) searchRef.current?.focus();

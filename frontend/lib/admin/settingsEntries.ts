@@ -1,0 +1,115 @@
+/**
+ * The single settings worth searching for by name, with the row each one is (`#set-<id>`), so a search on Settings finds "Smart quotes"
+ * and not only the section it happens to be in. The words are what a person would look for, which is not always the row's own label:
+ * three rows on the AI page are called "Provider".
+ */
+
+import type { SettingsSection } from "./settingsSections";
+
+export type SettingEntry = { section: SettingsSection; id: string; label: string };
+
+const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
+  site: {
+    "site-name": "Site name",
+    "site-tagline": "Tagline",
+    "site-domain": "Canonical domain",
+    "site-card": "Social card",
+    "discussions-repo": "GitHub Discussions",
+    "discussions-token": "Discussions token",
+    "db-backup": "Database copy",
+  },
+  appearance: {
+    "default-theme": "Default theme",
+    "reader-themes": "Themes readers can pick",
+    "reading-font": "Reading font",
+    "code-font": "Code font",
+    ligatures: "Ligatures",
+    "accent-words": "Animated accent words",
+    "width-index_pages": "Width of index pages",
+    "post-rails": "Panels on articles",
+  },
+  home: { "home-sections": "Sections on Home" },
+  reading: {
+    "text-size": "Text size",
+    "line-spacing": "Line spacing",
+    footnotes: "Footnotes",
+    "code-lines": "Code line numbers",
+    motion: "Site motion",
+    "reader-shortcuts": "Single-key shortcuts for readers",
+  },
+  navigation: { areas: "Header areas", "header-widgets": "Header widgets" },
+  featured: { order: "Order of featured articles", "add-article": "Add a featured article" },
+  topics: { "topic-new": "Add a topic" },
+  redirects: { "redirect-from": "Add a redirect" },
+  feeds: { "feed-content": "Summary or full text in feeds", "feed-items": "Newest items per feed", "feed-topics": "Topic and series feeds" },
+  writing: {
+    "writing-topic": "Topic for new posts",
+    "writing-template": "Template for new posts",
+    "writing-autosave": "How soon drafts save",
+    "writing-smart-quotes": "Smart quotes",
+    "writing-spellcheck": "Spellcheck language",
+  },
+  search: { "synonym-term": "Words that mean the same", "pin-query": "Pinned search results" },
+  media: { "media-width": "Widest image kept", "media-quality": "Image quality", "media-strip": "Remove location data from photos", "media-alt": "Alt text is required" },
+  device: { "admin-density": "List density in admin", "reader-density": "List density on reading pages", "home-device": "Cards on the admin home" },
+  notice: { "notice-enabled": "Show a site notice", "notice-ends": "Hide the notice after", "notice-read-only": "Read-only while a deploy runs" },
+  time: { "time-zone": "Time zone", "time-style": "How a day is written", "time-clock": "12 or 24 hour clock", "time-week": "First day of the week" },
+  "sample-content": { "show-sample": "Show the sample posts" },
+  backup: {
+    "backup-repo": "Backup repository",
+    "backup-token": "Backup access token",
+    "backup-schedule": "Backup schedule",
+    "backup-run": "Back up now",
+    "backup-import": "Import a backup",
+    "backup-download": "Download everything",
+    "drill-run": "Restore drill",
+  },
+  ai: {
+    "ai-provider": "AI provider",
+    "ai-model": "AI model",
+    "ai-fast-model": "Fast AI model",
+    "ai-key": "AI API key",
+    "embed-provider": "Embedding provider",
+    "embed-reindex": "Reindex embeddings",
+    "ref-search-provider": "Web search provider",
+    "ai-cap": "Monthly AI cap",
+    "ai-reference-searches": "Reference searches per day",
+    "audience-admin": "Assistant for you",
+    "audience-guests": "Helper for guests",
+    "guest-hourly": "Questions per hour, per visitor",
+    "voice-sample": "Voice sample",
+    "images-on": "Image generation",
+    "images-cap": "Pictures a day",
+    "journal-days": "How long Undo is kept",
+    "inbox-cap": "Most suggestions waiting at once",
+  },
+  newsletter: { "digest-enabled": "Newsletter digest", "digest-cadence": "How often the digest goes out", "newsletter-test": "Send a test email" },
+  publish: {
+    "pub-repo": "Public repository",
+    "pub-token": "Publish token",
+    "pub-license": "License",
+    "pub-discussions": "One GitHub Discussion per post",
+    "pub-auto-sync": "Sync on every publish",
+  },
+  deploy: { "deploy-token": "Deploy access token" },
+  comments: {
+    "comments-enabled": "Readers can comment",
+    "comments-hold": "Approve comments first",
+    "analytics-skip-owner": "Leave out my own visits",
+    "analytics-read-depth": "What counts as a read",
+    "analytics-live-view": "Live view of visitors",
+  },
+  account: { "sign-out-everywhere": "Sign out everywhere", passkeys: "Sign in with this device", "pw-current": "Change your passphrase" },
+  notifications: { "alert-email": "Address for email alerts" },
+};
+
+export const SETTING_ENTRIES: SettingEntry[] = Object.entries(ENTRIES).flatMap(([section, rows]) =>
+  Object.entries(rows).map(([id, label]) => ({ section: section as SettingsSection, id, label })),
+);
+
+/** Settings whose name holds every typed word, in any order. */
+export function findSettings(query: string): SettingEntry[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return SETTING_ENTRIES.filter((entry) => words.every((word) => entry.label.toLowerCase().includes(word)));
+}

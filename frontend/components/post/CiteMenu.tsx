@@ -37,7 +37,7 @@ export function CiteMenu({ source, slug }: { source: CitationSource; slug: strin
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus();
   }, []);
-  const placement = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 200 });
+  const { placement } = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 200 });
 
   useEffect(() => {
     if (open) menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();

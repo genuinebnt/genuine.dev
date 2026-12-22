@@ -8,7 +8,7 @@ import { readRecentSearches, rememberSearch } from "@/lib/search/recent";
 import { highlightParts, rankSuggestions, type Suggestion } from "@/lib/search/suggest";
 import { useRemoteSuggestions } from "@/lib/search/useSuggestions";
 import { stepIndex } from "@/lib/select";
-import { useFloatingMenu } from "./useFloatingMenu";
+import { useFloatingPlacement } from "./useFloatingMenu";
 
 interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onSubmit" | "role" | "list"> {
   value: string;
@@ -75,7 +75,7 @@ export function Typeahead({
     setActive(-1);
     if (returnFocus) inputRef.current?.focus();
   };
-  const placement = useFloatingMenu({ open: visible, triggerRef: inputRef, menuRef, onClose: close, minWidth: 240, measureKey: listed.length });
+  const placement = useFloatingPlacement({ open: visible, triggerRef: inputRef, menuRef, onClose: close, minWidth: 240, measureKey: listed.length });
 
   useEffect(() => {
     if (visible && active >= 0) menuRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });

@@ -64,6 +64,23 @@ describe("layer history", () => {
         expect(stack.openCount()).toBe(0);
     });
 
+    it("lets a choice made in a layer change the address only once the layer's entry is gone", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        const seen: number[] = [];
+        const menu = stack.openLayer(() => {});
+        const left = menu.leave().then(() => seen.push(browser.depth()));
+        await Promise.resolve();
+        expect(seen).toEqual([]);
+        browser.flush();
+        await left;
+        expect(seen).toEqual([0]);
+        // Already closed: nothing to wait for, and no second pop.
+        await menu.leave();
+        browser.flush();
+        expect(browser.depth()).toBe(0);
+    });
+
     it("keeps the entry when a layer closes and reopens in the same tick", async () => {
         const browser = fakeBrowser();
         const stack = createLayerStack(browser.host);
@@ -197,6 +214,36 @@ describe("layer history", () => {
         await Promise.resolve();
         browser.flush();
         expect(browser.depth()).toBe(0);
+    });
+
+    it("gives a layer opened while another one's entry is on its way out an entry of its own on the page", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        const dialog = stack.openLayer(() => {});
+        dialog.release();
+        await Promise.resolve();
+        let closed = false;
+        stack.openLayer(() => { closed = true; });
+        browser.flush();
+        expect(browser.depth()).toBe(1);
+        browser.back();
+        expect(closed).toBe(true);
+        expect(browser.page()).toBe("/a");
+        expect(browser.depth()).toBe(0);
+    });
+
+    it("waits for an entry that is already on its way out before a navigation may follow", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        stack.openLayer(() => {}).release();
+        await Promise.resolve();
+        const done = stack.closeAllLayers().then(() => browser.navigate("/b"));
+        await Promise.resolve();
+        expect(browser.page()).toBe("/a");
+        browser.flush();
+        await done;
+        expect(browser.page()).toBe("/b");
+        expect(browser.depth()).toBe(1);
     });
 
     it("resolves at once when nothing is open", async () => {

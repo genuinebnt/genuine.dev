@@ -5,7 +5,9 @@
 
 export type SettingsSection = "site" | "appearance" | "home" | "reading" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "feeds" | "history" | "writing" | "search" | "media" | "features" | "device" | "notice" | "time" | "insights" | "ai" | "newsletter" | "publish" | "deploy" | "comments" | "account" | "notifications" | "security" | "sample-content" | "backup" | "workflows" | "packs" | "agents";
 
-export type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
+export const SETTINGS_GROUPS = ["Site", "Content", "Services"] as const;
+
+export type SectionDef = { id: SettingsSection; group: (typeof SETTINGS_GROUPS)[number]; title: string; why: string; color: string };
 
 export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
@@ -41,3 +43,9 @@ export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "notifications", group: "Services", title: "Notifications", why: "Which events reach you, and by tray or email.", color: "var(--vio)" },
   { id: "security", group: "Services", title: "Security", why: "Audit log, rate limits and CSP reports.", color: "var(--bad)" },
 ];
+
+/** Sections whose title or description holds the typed text; all of them while nothing is typed. */
+export function sectionsMatching(query: string): SectionDef[] {
+  const needle = query.trim().toLowerCase();
+  return SETTINGS_SECTIONS.filter((section) => section.title.toLowerCase().includes(needle) || section.why.toLowerCase().includes(needle));
+}

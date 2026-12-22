@@ -392,7 +392,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   // Search and the mode switch don't fit beside them at 390, so the admin top bar leaves them to the desktop header.
   .k-logo b, .hd-scope, .hdr-r > span.k-av { display: none; }
   .hdr.admin {
-    .hd-srch, .hdr-r > .thp-wrap, .hdr-r > button.hd-ib { display: none; }
+    .hd-srch, .hdr-r > .thp-wrap, .hdr-r > button.hd-ib:not(.ag-ask) { display: none; }
     .hd-long { display: none; }
     .hdr-r > .hd-cta.go { border-radius: 4px; font: 700 13px var(--sans); }
   }
@@ -400,16 +400,16 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
     order: -1; display: inline-flex; width: auto; gap: 6px; padding: 0 10px; font: 600 12px var(--mono);
     svg { width: 14px; height: 14px; }
     span { display: inline; }
+    // On the narrowest phones the page's own name needs that room more.
+    @media (max-width: 389px) { width: 34px; padding: 0; justify-content: center; span { display: none; } }
   }
 
-  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .hd-t2 { height: 40px; padding: 0 14px; }
   .hd-tabs.pd-host, .hd-lib-row.pd-host { touch-action: auto; }
   .hd-lib-more { display: none; }
-  // The Library's bar is one chip row that scrolls sideways, its right edge fading out (M300).
-  .hd-lib-row {
-    overflow-x: auto; overscroll-behavior-x: contain; flex: 1;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
-  }
+  // The Library's bar is one chip row that scrolls sideways (M300). Its tools are icons, and the one that is open says its name.
+  .hd-lib-row { overflow-x: auto; overscroll-behavior-x: contain; }
+  .hd-lib-row a.on:has(> svg) { font-size: 12.5px; gap: 7px; padding: 0 11px; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
 
   .dock {

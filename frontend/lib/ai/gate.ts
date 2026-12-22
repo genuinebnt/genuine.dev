@@ -33,6 +33,20 @@ export function reasonFor(state: AiState): string | null {
   }
 }
 
+/** The same in half a line, where a link to Settings → AI stands beside it. */
+export function shortReason(state: AiState, what: string): string {
+  switch (state) {
+    case "no-key":
+      return `${what} needs a key`;
+    case "cap-reached":
+      return "This month’s AI budget is used up";
+    case "unreachable":
+      return "Couldn’t check the AI settings";
+    default:
+      return `${what} is switched off`;
+  }
+}
+
 const dollars = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 
 /** "$1.20 of $10 used this month", the cost hint shown next to every Ask AI control. */

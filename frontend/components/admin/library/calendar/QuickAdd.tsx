@@ -5,6 +5,8 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Typeahead } from "@/components/ui/Typeahead";
 import type { AdminItem } from "../../../../lib/admin/types";
+import { useLayer } from "../../../../hooks/useLayer";
+import { usePhone } from "../../../../lib/phone";
 import { parseDayKey } from "../../../../lib/publishingCalendar";
 import { LONG_DATE } from "./constants";
 
@@ -36,6 +38,7 @@ export default function QuickAdd({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const boxLeave = useLeaveRef(box);
+  const leave = useLayer(usePhone(), onClose);
   const [draft, setDraft] = useState("");
   const [idea, setIdea] = useState("");
   const items = useMemo(() => drafts.map((row) => ({ value: row.title, detail: `${row.reading_min} min`, keywords: [row.slug] })), [drafts]);
@@ -99,7 +102,7 @@ export default function QuickAdd({
           Add idea
         </button>
       </form>
-      <button className="k-btn xs go" type="button" onClick={onNewPost}>
+      <button className="k-btn xs go" type="button" onClick={() => void leave().then(onNewPost)}>
         New post, due this day
       </button>
     </div>

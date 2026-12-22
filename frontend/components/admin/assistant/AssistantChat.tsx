@@ -8,7 +8,7 @@ import { isGoing } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
-import ThreadList from "./ThreadList";
+import History from "./History";
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import SetupCard from "./SetupCard";
@@ -216,7 +216,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   return (
     <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}`}>
       {header}
-      {historyOpen && <ThreadList beside={beside} />}
+      <History beside={beside} />
         <div
           className="fd"
           ref={feed}

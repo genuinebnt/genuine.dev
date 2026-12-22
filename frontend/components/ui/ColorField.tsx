@@ -19,7 +19,7 @@ export function ColorField({ value, onChange, ariaLabel, swatches = [] }: { valu
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus();
   };
-  const placement = useFloatingMenu({ open, triggerRef, menuRef: popRef, onClose: close, minWidth: 200 });
+  const { placement } = useFloatingMenu({ open, triggerRef, menuRef: popRef, onClose: close, minWidth: 200 });
 
   const commit = (text: string) => {
     const hex = normaliseHex(text);

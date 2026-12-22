@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { usePathname } from "next/navigation";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminGuestbook, adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -19,11 +19,13 @@ import {
   editHref,
   isAdminPath,
   isEditorPath,
+  isReadPage,
   parseNavigation,
   readableSlug,
   tabsFor,
   type AdminArea,
   type HeaderArea,
+  type HeaderTab,
   type NavSummary,
   type NavigationSettings,
   type PublicArea,
@@ -31,6 +33,7 @@ import {
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
+import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY } from "../../lib/phone";
 import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
@@ -42,11 +45,13 @@ import { AreaIcon } from "./AreaIcon";
 import { Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { useChromeAway } from "./useChromeAway";
+import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import { LibraryBar } from "./LibraryBar";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
 import IconButton from "../ui/IconButton";
+import { bringIntoView } from "../ui/ScrollStrip";
 import { KeyHint } from "../KeyHint";
 
 /** How often the owner's header re-measures the API's round trip. */
@@ -118,8 +123,7 @@ type AreaPill = DockArea;
  */
 function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }) {
   const nav = useRef<HTMLElement>(null);
-  const router = useRouter();
-  usePillDrag(nav, "a", useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/"), [router]));
+  usePillDrag(nav, "a");
   const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
   const measure = pills.map((pill) => `${pill.id}${pill.small}`).join();
   useLayoutEffect(() => {
@@ -165,6 +169,39 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
   );
 }
 
+/** Tier two's tabs for the area the reader is in. */
+function SubTabs({ tabs, current, color }: { tabs: HeaderTab[]; current: HeaderTab | undefined; color: string }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // On a phone they scroll sideways, so there a sideways press is a scroll.
+  usePillDrag(strip, "a", PHONE_QUERY);
+  useEdgeFade(strip, "x");
+  return (
+    <div className="hd-tabs pd-host" ref={strip} style={{ "--c": color } as CSSProperties}>
+      {tabs.map((tab) => {
+        const on = tab === current;
+        return (
+          <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
+            {tab.label}
+            {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
+/** How far down the page the reader is, along the header's lower edge. */
+function ReadingLine({ pathname, progress }: { pathname: string; progress: number }) {
+  const line = useRef<HTMLDivElement>(null);
+  useScrollProgressLine(line, pathname);
+  return (
+    <div className="hd-prog" ref={line} role="progressbar" aria-label="Reading progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+      <span className="hd-prog-fill" />
+      <span className="hd-prog-tip" />
+    </div>
+  );
+}
+
 /**
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
  * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
@@ -176,8 +213,6 @@ export default function Header() {
   const signedIn = useSignedIn();
   const light = useLightMode();
   const progress = useScrollProgress(pathname);
-  const progressLine = useRef<HTMLDivElement>(null);
-  useScrollProgressLine(progressLine, pathname);
   const latency = useApiLatency(admin && signedIn);
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
@@ -219,10 +254,6 @@ export default function Header() {
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
   const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
-  const router = useRouter();
-  const subTabs = useRef<HTMLDivElement>(null);
-  // Phone sub-tabs scroll sideways, so there a sideways press is a scroll.
-  usePillDrag(subTabs, "a", useCallback((item: HTMLElement) => router.push(item.getAttribute("href") ?? "/"), [router]), PHONE_QUERY);
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
@@ -234,7 +265,9 @@ export default function Header() {
     if (!window.matchMedia(PHONE_QUERY).matches) return;
     let stale = false;
     const reveal = () => {
-      if (!stale) document.querySelector(".hd-t2 :is(.hd-tabs, .hd-lib-row) a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const on = document.querySelector<HTMLElement>(".hd-t2 :is(.hd-tabs, .hd-lib-row) a.on");
+      const strip = on?.closest<HTMLElement>(".hd-tabs, .hd-lib-row");
+      if (!stale && on && strip) bringIntoView(strip, on, false);
     };
     reveal();
     void document.fonts.ready.then(reveal);
@@ -290,8 +323,9 @@ export default function Header() {
   useChromeAway(!inEditor);
   const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
-  // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
-  const phoneTabs = !reading && !inEditor && area !== "home" && tabs.length > 1;
+  // On a phone these go without them: Home's tabs jump within the page, Settings has its own picker of every section, and the
+  // Assistant's screens are none of the Library's tabs.
+  const phoneTabs = !reading && !inEditor && area !== "home" && area !== "settings" && !isAssistantScreen(pathname) && tabs.length > 1;
   const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", inEditor && "one-tier"].filter(Boolean).join(" ");
 
   const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
@@ -315,18 +349,7 @@ export default function Header() {
         Skip to content
       </a>
       <header className={headerClass}>
-        <div
-          className="hd-prog"
-          ref={progressLine}
-          role="progressbar"
-          aria-label="Reading progress"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <span className="hd-prog-fill" />
-          <span className="hd-prog-tip" />
-        </div>
+        {isReadPage(pathname) && <ReadingLine pathname={pathname} progress={progress} />}
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
@@ -464,17 +487,7 @@ export default function Header() {
                     </Fragment>
                   ))}
                 </nav>
-                <div className="hd-tabs pd-host" ref={subTabs} style={{ "--c": areaColor(area) } as CSSProperties}>
-                  {tabs.map((tab) => {
-                    const on = tab === current;
-                    return (
-                      <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
-                        {tab.label}
-                        {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
+                <SubTabs key={area} tabs={tabs} current={current} color={areaColor(area)} />
                 <span className="hd-sp" />
                 <div className="hd-chips">
                   {chips.map((chip) => (

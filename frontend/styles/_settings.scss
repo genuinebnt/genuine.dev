@@ -184,6 +184,13 @@
   > div { grid-template-columns: 92px 74px minmax(0, 1fr) 54px 36px; }
   .act { color: var(--fg); }
 }
+// A phone gives each entry two lines: when, what and how it ended, then the address it was about.
+@media (max-width: 640px) {
+  .sec-log > div {
+    grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 6px 10px; height: auto; padding-block: 8px; border-block-start: 1px solid var(--line2); border-radius: 0;
+    > :nth-child(3) { grid-row: 2; grid-column: 1 / -1; }
+  }
+}
 .sec-filter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .sec-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line2);
@@ -253,7 +260,7 @@
 // One settings row: label (with its changed dot and anchor) and help on the left, the control on the right.
 .set-f {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line2);
-  min-width: 0; scroll-margin-block: 16px;
+  min-width: 0; scroll-margin-block: calc(var(--nav-h) + 16px) 16px;
   &:last-child { border-bottom: 0; }
   > b { grid-column: 1; display: flex; align-items: center; gap: 6px; font: 600 12.5px var(--sans); color: var(--fg); min-width: 0; label, span { font: inherit; } }
   > small { grid-column: 1; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
@@ -263,16 +270,23 @@
   &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
   > .set-err { grid-column: 1 / -1; font: 500 11.5px var(--sans); color: var(--bad); }
   .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
-  .k-seg { width: auto; }
+  .k-seg { width: auto; max-width: 100%; }
   .k-select { width: auto; min-width: 140px; height: 30px; padding: 0 10px; font-size: 12.5px; }
   // A choice with many options keeps one line and scrolls inside its own box rather than widening the page.
-  &.wide > .c > .k-seg { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .k-seg { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 }
-// On a phone a control wider than a switch goes under its label, so neither is squeezed.
+// On a phone a switch closes the line of its title, on every row alike, and anything else goes under the help text: nearer to the words
+// it belongs to than to the next setting.
 @media (max-width: 640px) {
-  .set-f:not(:has(> .c > .k-switch:only-child)) {
-    grid-template-columns: minmax(0, 1fr);
-    > .c { grid-row: auto; grid-column: 1; flex-wrap: wrap; }
+  .set-f {
+    padding-block: 0 14px; // The panel's own gap is the other 14px.
+    > small { grid-column: 1 / -1; }
+    > .c { grid-row: auto; grid-column: 1 / -1; flex-wrap: wrap; margin-block-start: 6px; }
+    &:has(> .c > .k-switch) > .c {
+      display: contents;
+      > * { grid-column: 1 / -1; justify-self: start; margin-block-start: 6px; }
+      > .k-switch { grid-row: 1; grid-column: 2; margin-block-start: 0; }
+    }
   }
 }
 .set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
@@ -297,12 +311,16 @@
 }
 .set-kbd { font: 500 10.5px var(--mono); border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; }
 
-// The save bar: stuck to the bottom of the panels while anything is unsaved.
+// The save bar: stuck to the bottom of the panels while anything is unsaved. On a phone that is above the dock, and it follows the dock
+// down to the screen's edge when a scroll puts the dock away.
 .set-save {
-  position: sticky; inset-block-end: 12px; z-index: 5; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
+  position: sticky; inset-block-end: calc(var(--dock-h, 0px) + 12px); z-index: 5; height: 36px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--raise);
   display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; font: 500 12px var(--sans); color: var(--fg);
-  box-shadow: 0 -10px 24px -14px #000; animation: set-save-in var(--dur) var(--ease) both;
+  box-shadow: 0 -10px 24px -14px #000; animation: set-save-in var(--dur) var(--ease) backwards;
+  transition: transform var(--dur) var(--ease);
+  html[data-chrome="away"] & { transform: translateY(var(--dock-h, 0px)); }
 }
+@media (prefers-reduced-motion: reduce) { .set-save { transition: none; } }
 @keyframes set-save-in { from { opacity: 0; transform: translateY(8px); } }
 
 // A Test: its status label sits left of the button.
@@ -310,7 +328,7 @@
 
 // A list of things in Settings (M221): filter, sort, select, inline edit, and the shared empty state.
 .set-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-.set-list-bar { display: flex; gap: 6px; align-items: center; }
+.set-list-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .set-li {
   display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px;
   font: 500 12px var(--sans); color: var(--fg); background: var(--panel); min-width: 0;
@@ -348,7 +366,7 @@
 // Where a feature shows up, under its help line.
 .set-where { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
 .set-f.wide > .c > .set-card { flex: none; }
-.set-list-filter { flex: 1; min-width: 0; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 500 12px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--acc); } &::placeholder { color: var(--dim); } }
+.set-list-filter { flex: 1 1 150px; min-width: 0; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 500 12px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--acc); } &::placeholder { color: var(--dim); } }
 .set-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-edit { height: 22px; width: min(220px, 100%); }
 // A row that is still loading: the row's own size, a slow breath instead of a spinner (M224).
@@ -371,6 +389,39 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .set-page .rail-row { display: flex; align-items: center; min-height: 44px; width: auto; margin: 0; padding: 0 14px; border-radius: 9px; animation: none; &:hover { transform: none; } }
   .set-page .rail-g + .rail-g { margin-top: 0; }
 }
+
+// On a phone the rail is one row under the title that names the section and opens the index of all of them (plan M13).
+.set-pick { display: none; }
+@media (max-width: $phone-max) {
+  .set-page .ly-lp.rail { display: none; }
+  .set-pick {
+    flex: 1 0 100%; display: flex; align-items: center; gap: 6px; min-block-size: 44px; padding-inline: 14px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel); color: var(--fg); font: 600 14px var(--sans); text-align: start; cursor: pointer;
+    b { font: inherit; }
+    span { color: var(--dim); font-weight: 500; }
+    svg { inline-size: 14px; block-size: 14px; margin-inline-start: auto; color: var(--dim); }
+  }
+}
+.set-nav-sheet { --sheet-size: 0.86; --sheet-max: 0.86; }
+.set-nav {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start;
+  .k-srch { min-inline-size: 0; block-size: 44px; }
+  .rail-gh { margin: 0; padding: 0 4px 8px; }
+  ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  li + li { border-block-start: 1px solid var(--line2); }
+  a {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; min-block-size: 48px; padding-inline: 14px; color: var(--fg); text-decoration: none;
+    @include lit { background: var(--raise); }
+    &[aria-current="page"] { background: var(--acc-bg); b { color: var(--acc); } }
+    &:focus-visible { outline-offset: -2px; }
+  }
+  b { min-inline-size: 0; font: 600 14.5px/1.3 var(--sans); }
+  a > span { flex: none; display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); color: var(--dim); }
+  a i { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--warn); }
+  > p { margin: 0; color: var(--dim); }
+}
+.set-nav-sheet .set-nav ul { background: var(--bg); }
+@media (min-width: calc(#{$phone-max} + 1px)) { .set-home { visibility: hidden; } }
 
 // A finger needs 44px: the shared parts keep their drawn size with a mouse and grow on touch.
 @media (pointer: coarse) {
@@ -430,7 +481,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-error { font: 600 12px var(--sans); color: var(--bad); }
 .wf-empty { font: 500 12px var(--sans); color: var(--dim); padding: 14px; border: 1px dashed var(--line2); border-radius: 10px; }
 .wf-card { display: grid; gap: 10px; }
-.wf-head { display: inline-flex; align-items: center; gap: 10px; }
+.wf-head { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .wf-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11px var(--mono); color: var(--dim); }
 .wf-banner {
   padding: 8px 10px; border-radius: 8px; font: 600 12px var(--sans); color: var(--bad);
@@ -525,11 +576,12 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .rc-tb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .rc-tabs { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } button { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; font: 600 11.5px var(--mono); color: var(--dim); cursor: pointer; &.on { background: color-mix(in oklab, var(--vio) 12%, transparent); color: var(--vio); } } }
 .rc-in { flex: 1; min-width: 180px; }
-.rc-ls { display: grid; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+// `max-content` rows: in a box with a height limit a grid would otherwise squeeze every row to its minimum and print them over each other.
+.rc-ls { display: grid; grid-auto-rows: max-content; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 .rc-r { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto; gap: 10px; align-items: center; min-height: 38px; padding: 6px 12px; border-top: 1px solid var(--line2); font: 400 12.5px var(--sans); color: var(--mut); &:first-child { border-top: 0; } b { font: 600 12px var(--mono); color: var(--fg); overflow-wrap: anywhere; } .tp { justify-self: end; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line2); font: 600 10.5px var(--mono); color: var(--c); white-space: nowrap; } &.th { position: sticky; top: 0; min-height: 30px; background: var(--inset); font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); } }
 .rc-none { margin: 0; padding: 12px; font: 400 13px var(--sans); color: var(--dim); }
 .rc-retry { border: 0; background: transparent; font: 600 12px var(--sans); color: var(--fg); text-decoration: underline; cursor: pointer; }
-@media (max-width: 640px) { .rc-st { grid-template-columns: 1fr; } .rc-r { grid-template-columns: minmax(0, 1fr) auto; span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } } }
+@media (max-width: 640px) { .rc-st { grid-template-columns: 1fr; } .rc-r { grid-template-columns: minmax(0, 1fr) auto; &.th { display: none; } span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } } }
 .pk-error { font: 600 12px var(--sans); color: var(--bad); }
 .pk-count { font: 600 11px var(--mono); color: var(--dim); }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }

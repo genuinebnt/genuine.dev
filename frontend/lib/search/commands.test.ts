@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_FACTS } from "../admin/settingsFacts";
 import { defaultNavigation } from "../navigation";
 import { paletteCommands } from "./commands";
 
@@ -69,7 +70,7 @@ describe("paletteCommands", () => {
   });
 
   it("lists a section's current value under it and finds it by that value", () => {
-    const settingsFacts = { meta: { comments: "off" as const }, values: {} };
+    const settingsFacts = { ...NO_FACTS, meta: { comments: "off" } };
     const commands = paletteCommands({ signedIn: true, pathname: "/", topics: [], run: () => {}, navigate: () => {}, settingsFacts });
     const comments = commands.find((c) => c.id === "settings-comments");
     expect(comments?.sub).toBe("off");

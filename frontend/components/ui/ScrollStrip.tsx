@@ -5,7 +5,7 @@ import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { motionIsReduced } from "../../lib/motion";
 
 /** Centres `item`, so the neighbours on both sides show. The row alone moves: `scrollIntoView` would move the page too. */
-function bringIntoView(row: HTMLElement, item: HTMLElement, smooth: boolean) {
+export function bringIntoView(row: HTMLElement, item: HTMLElement, smooth: boolean) {
   const from = row.getBoundingClientRect();
   const at = item.getBoundingClientRect();
   const by = at.left + at.width / 2 - (from.left + from.width / 2);

@@ -73,7 +73,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
     setOpen(false);
     if (returnFocus) openerRef.current?.focus();
   };
-  const placement = useFloatingMenu({ open, triggerRef: rowRef, menuRef: popRef, onClose: close, minWidth: 264, measureKey: cursor.slice(0, 7) });
+  const { placement } = useFloatingMenu({ open, triggerRef: rowRef, menuRef: popRef, onClose: close, minWidth: 264, measureKey: cursor.slice(0, 7) });
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus();
