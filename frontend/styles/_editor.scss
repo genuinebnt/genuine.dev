@@ -699,6 +699,9 @@
   &.e { --c: var(--bad); } &.w { --c: var(--warn); } &.i { --c: var(--fnc); }
   em.ai { color: var(--vio); }
 }
+.ed-ws .ed-upgrade { cursor: default; }
+.ed-ws .ed-upgrade-acts { display: flex; gap: 6px; }
+
 .ed-ws .chat { display: grid; gap: 10px; font-size: 13px; }
 .ed-ws .k-msg.ai {
   background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg);

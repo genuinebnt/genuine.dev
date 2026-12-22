@@ -21,6 +21,7 @@ import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
+import { BlockUpgrades } from "./BlockUpgrades";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { SplitCard } from "./SplitCard";
 import { StartPanel } from "./startPost/StartPost";
@@ -115,6 +116,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
         </button>
       ))}
+      <BlockUpgrades session={session} />
       <CodeBlocksGroup session={session} />
       <VisualPassCard session={session} onAction={onAction} />
       <SplitCard session={session} />
