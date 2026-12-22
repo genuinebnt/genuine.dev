@@ -11,7 +11,7 @@ import { findStyleIssues } from "../../lib/editor/styleChecks";
 import { disabledStyleRules } from "../../lib/editor/styleSettings";
 import { glossaryTerms } from "../../lib/editor/glossaryTerms";
 import { inlineAnswer, rangeMarkdown } from "./aiTasks";
-import { createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
+import { asking, createRewrite, type Rewrite } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
 
 type Prose = ReturnType<typeof extractProseWithMap>;
@@ -68,11 +68,13 @@ async function runFlaggedPass(
   }
   if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `${pass.label}: the first ${MAX_REWRITE_BLOCKS} paragraphs`, detail: "select fewer to choose which" });
   const markdownOf = (block: FlaggedBlock) => rangeMarkdown(session, doc, block);
-  const held = new Map(blocks.map((block) => [block, trackRange(editor, block)]));
-  const answer = await session.ask(passInstruction(pass.purpose), passMaterial(blocks, markdownOf), { before: "", after: "" });
-  const { proposals, rejections, unreadable } = parsePassAnswer(answer, blocks, markdownOf);
-  const places = new Map(blocks.map((block) => [block, held.get(block)!.now()]));
-  for (const range of held.values()) range.release();
+  const answered = await asking(editor, pass.label, async ({ signal, mark }) => {
+    const held = blocks.map((block) => [block, mark(block)] as const);
+    const answer = await session.ask(passInstruction(pass.purpose), passMaterial(blocks, markdownOf), { before: "", after: "" }, signal);
+    return { ...parsePassAnswer(answer, blocks, markdownOf), places: new Map(held.map(([block, range]) => [block, range.now()])) };
+  });
+  if (!answered) return;
+  const { proposals, rejections, unreadable, places } = answered;
   if (unreadable) throw new Error("The model's answer was not a list of paragraphs. Nothing was changed; try again.");
 
   // A paragraph edited while the model wrote would be diffed against text it never saw.

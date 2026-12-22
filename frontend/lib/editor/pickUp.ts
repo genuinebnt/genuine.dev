@@ -22,14 +22,20 @@ export const daysAway = (updatedAt: string, now: number): number => Math.floor((
 
 const agoWords = (days: number): string => (days === 1 ? "yesterday" : `${days} days ago`);
 
+/** What a line's `TODO` says, or `null` for a line that is not a note to self. */
+export function noteToSelf(line: string): string | null {
+  const note = /^\s*(?:[-*]\s+)?TODO\b(?:: you)?:?\s*(.*)$/i.exec(line);
+  return note && (note[1].trim() || "TODO");
+}
+
 /** Notes to self: lines that start with `TODO`, outside code fences. */
 export function notesToSelf(markdown: string): string[] {
   const found: string[] = [];
   let fenced = false;
   for (const line of markdown.split("\n")) {
     if (/^\s*```/.test(line)) fenced = !fenced;
-    const note = fenced ? null : /^\s*(?:[-*]\s+)?TODO(?:: you)?:?\s*(.*)$/i.exec(line);
-    if (note) found.push(note[1].trim() || "TODO");
+    const note = fenced ? null : noteToSelf(line);
+    if (note !== null) found.push(note);
   }
   return found;
 }

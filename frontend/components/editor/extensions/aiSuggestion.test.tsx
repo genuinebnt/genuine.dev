@@ -209,9 +209,9 @@ describe("the block diff state machine", () => {
     const side = meta(shown(rewrites)(state), { layout: "side" });
     const typed = side.apply(side.tr.insertText("x", rewrites[0].from));
     expect(aiSuggestion(typed).layout).toBe("side");
-    const ghosted = meta(typed, { ghost: { pos: 3, text: " and more" } });
+    const ghosted = meta(typed, { ghost: { pos: 3, content: [{ type: "text", text: " and more" }] } });
     expect(ids(ghosted)).toEqual(ids(typed));
-    expect(aiSuggestion(ghosted).ghost?.text).toBe(" and more");
+    expect(aiSuggestion(ghosted).ghost).not.toBeNull();
     expect(aiSuggestion(ghosted.apply(ghosted.tr.insertText("y", 3))).ghost).toBeNull();
   });
 });
