@@ -1,7 +1,7 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
 import { followTo } from "./figureFollow";
-import { fitsColumn, stackedFlowchart } from "./mermaidSource";
+import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { PHONE_QUERY } from "./phone";
 
 /**
@@ -129,14 +129,16 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
     if (fitsColumn(turned, column)) chart = turned;
   }
   const first = block.dataset.processed !== "true";
+  const before = block.getBoundingClientRect();
   block.innerHTML = chart.svg;
   block.dataset.processed = "true";
   const strip = block.closest<HTMLElement>(".fig-strip");
-  if (!strip) return;
   // What the stylesheet needs to know (`.fig-strip`), as the renderer writes it for a hand drawn figure.
-  strip.style.setProperty("--fig-w", `${chart.width}px`);
-  if (chart.text !== null) strip.style.setProperty("--fig-text", `${chart.text}`);
-  if (first) startAtFirstBox(strip);
+  strip?.style.setProperty("--fig-w", `${chart.width}px`);
+  if (chart.text !== null) strip?.style.setProperty("--fig-text", `${chart.text}`);
+  // A chart the reader has passed takes another height than its source did: the words on the screen stay where they are.
+  if (before.bottom < 0) window.scrollBy({ top: block.getBoundingClientRect().height - before.height, behavior: "instant" });
+  if (strip && first) startAtFirstBox(strip, source);
 }
 
 /** The width the block has, or will have once what hides it opens: that of the nearest box around it that is laid out. */
@@ -146,15 +148,21 @@ function columnOf(block: HTMLElement): number {
 }
 
 /** A chart wider than its column scrolls, and its first box may stand anywhere across it: the strip opens there, once it is on the page. */
-function startAtFirstBox(strip: HTMLElement) {
+function startAtFirstBox(strip: HTMLElement, source: string) {
   const shown = new ResizeObserver(() => {
     if (strip.clientWidth === 0) return;
     shown.disconnect();
-    // Mermaid numbers the boxes in the order they are written.
-    const box = strip.querySelector<SVGGElement>('.node[id$="-0"]')?.getBoundingClientRect();
-    if (!box || strip.scrollWidth <= strip.clientWidth) return;
+    if (strip.scrollWidth <= strip.clientWidth) return;
+    const boxes = [...strip.querySelectorAll(".node")].map((node) => {
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      // `mermaid-3-flowchart-name-0`
+      return { name: node.id.replace(/^.*?-flowchart-(.*)-\d+$/, "$1"), left, right, top, bottom };
+    });
+    const links = [...strip.querySelectorAll<SVGElement>("[data-edge]")].map((link) => link.dataset.id ?? "");
+    const box = firstRead(boxes, source, links);
+    if (!box) return;
     const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
-    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
+    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin, weight: 1, strength: 1 }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
   });
   shown.observe(strip);
 }
@@ -163,18 +171,59 @@ function startAtFirstBox(strip: HTMLElement) {
 // debounced keystroke. Chained onto one promise they take turns, without the callers knowing of each other.
 let queue: Promise<void> = Promise.resolve();
 
+type Next = { block: HTMLElement; near: boolean; passed: boolean };
+
+/** The block of `waiting` nearest to the screen: whether it is on it or about to be, and whether the reader has gone past it. */
+function nextToDraw(waiting: Set<HTMLElement>): Next {
+  const [nearest] = [...waiting]
+    .map((block) => {
+      const { top, bottom } = block.getBoundingClientRect();
+      return { block, passed: bottom < 0, away: Math.max(top - window.innerHeight, -bottom, 0) };
+    })
+    .sort((a, b) => a.away - b.away);
+  return { ...nearest, near: nearest.away < window.innerHeight };
+}
+
+/** Lets the page answer the reader between two charts. One that is far off waits until there is nothing else to do. */
+function pause(near: boolean): Promise<void> {
+  return new Promise((resolve) => {
+    // Safari has no requestIdleCallback.
+    if (near || !("requestIdleCallback" in window)) window.setTimeout(resolve);
+    else window.requestIdleCallback(() => resolve(), { timeout: 2000 });
+  });
+}
+
+/** A page that has not moved for this long is not being scrolled. */
+const SCROLL_REST_MS = 150;
+
 /** Draws the `pre.mermaid` blocks under `root`, and again when the page's colours change. Returns the cleanup. */
 export function drawMermaid(root: ParentNode): () => void {
   const blocks = [...root.querySelectorAll<HTMLElement>("pre.mermaid")];
   if (blocks.length === 0) return () => {};
   let stopped = false;
+  let scrolledAt = -Infinity;
+  const onScroll = () => {
+    scrolledAt = performance.now();
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
   const drawAll = () => {
     queue = queue.then(async () => {
       if (stopped) return;
       const [{ default: mermaid }] = await Promise.all([import("mermaid"), labelFontReady()]);
       configureMermaid(mermaid);
-      for (const block of blocks) {
+      const waiting = new Set(blocks);
+      while (waiting.size > 0) {
+        await pause(nextToDraw(waiting).near);
         if (stopped) return;
+        // Asked again: the reader may have scrolled in the meantime.
+        const { block, passed } = nextToDraw(waiting);
+        const sinceScroll = performance.now() - scrolledAt;
+        if (passed && sinceScroll < SCROLL_REST_MS) {
+          // Holding the page still under a chart that was passed would stop the scroll that is going on.
+          await new Promise((resolve) => window.setTimeout(resolve, SCROLL_REST_MS - sinceScroll));
+          continue;
+        }
+        waiting.delete(block);
         await draw(mermaid, block).catch((error: unknown) => console.error("Mermaid render failed", error));
       }
     });
@@ -185,5 +234,6 @@ export function drawMermaid(root: ParentNode): () => void {
   return () => {
     stopped = true;
     recoloured.disconnect();
+    window.removeEventListener("scroll", onScroll);
   };
 }

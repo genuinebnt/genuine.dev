@@ -497,7 +497,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 
 // On a phone the caption's plate would cover the drawing, so it has a line of its own under it, as the badge has one above.
-@media (max-width: $phone-max) { .k-pc { grid-template-rows: 176px auto 1fr auto; .cv .cva:has(> em) svg { inset-block: 36px auto; height: calc(100% - 66px); } } }
+@media (max-width: $phone-max) { .k-pc { grid-template-rows: 176px auto 1fr auto; .cv .cva > svg:has(~ em) { inset-block: 36px auto; height: calc(100% - 66px); } } }
 
 // The frame a post's cover animation (`.cva`, `_cover-art.scss`) fills.
 // Markup: <span class="cov cva"><svg/><em>caption</em></span> inside `.k-pc .cv`.
@@ -1122,7 +1122,7 @@ a.cp-x { text-decoration: none; }
   .cp-fb { display: grid; }
   .cp-h { padding-left: 14px; .lab { display: none; } }
   // Beside all the tools nothing would be left of the name, so it shares the first line with Expand only and the rest go under it.
-  .cp:not(.expanded) > .cp-h:has(> b) {
+  .cp[data-cp]:not(.expanded) > .cp-h {
     flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px 10px 14px;
     b { order: -2; flex: 1 1 60%; }
     .cp-grp:has(> .cp-expand) { order: -1; }

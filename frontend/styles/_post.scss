@@ -1133,8 +1133,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 
 // ── zen ──────────────────────────────────────────────────────────────────────
 // Everything but the words fades; the header and footer come back on hover. Keyed
-// on the zen bar so a stored zen pref changes nothing on pages without a reader.
-html.focus-mode:has(.zen-bar) {
+// on `data-zen`, which the reader sets, so a stored zen pref changes nothing on pages without one.
+html.focus-mode[data-zen] {
   .hdr, .ft2 { opacity: 0; transition: opacity 0.4s var(--ease); }
   .hdr:hover, .hdr:focus-within, .ft2:hover, .ft2:focus-within { opacity: 1; }
 }
@@ -1154,11 +1154,11 @@ html.focus-mode:has(.zen-bar) {
     background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
   }
 }
-html.focus-mode.focus-para:has(.zen-bar) :is(.px-lede, .px-body > p, .prose > p) {
+html.focus-mode[data-zen].focus-para :is(.px-lede, .px-body > p, .prose > p) {
   opacity: 0.3; transition: opacity 0.45s var(--ease);
   &.zcur { opacity: 1; }
 }
-html.focus-mode.hide-images:has(.zen-bar) :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
+html.focus-mode[data-zen].hide-images :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
 // Paper: warm page tokens over the reader's light variant. Sepia (M86, Aa > Page) is the same paper outside Zen.
 html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   --bg: #f6f1e7; --panel: #fbf8f1; --raise: #efe8da; --line: #d9cfbd; --line2: #e7dfcf;

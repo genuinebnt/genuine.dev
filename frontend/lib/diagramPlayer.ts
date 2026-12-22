@@ -1,4 +1,4 @@
-import { changedParts, followTo, type Part } from "./figureFollow";
+import { changedParts, followTo, partWeight, type Part } from "./figureFollow";
 import { motionIsReduced } from "./motion";
 import { stepHoldMs } from "./stepPace";
 
@@ -43,8 +43,26 @@ function partsOf(step: HTMLElement, strip: HTMLElement): Part[] {
     .filter((shape) => !shape.closest("defs, marker, clipPath, mask, pattern"))
     .map((shape) => {
       const { left, right } = shape.getBoundingClientRect();
-      return { look: lookOf(shape), left: left - origin, right: right - origin };
+      const opacity = opacityOf(shape);
+      return {
+        look: lookOf(shape),
+        left: Math.round(left - origin),
+        right: Math.round(right - origin),
+        weight: partWeight({ words: shape.tagName === "text", ink: inkOf(shape), opacity }),
+        strength: opacity * Number(shape.getAttribute("stroke-width") ?? 1),
+      };
     });
+}
+
+function inkOf(shape: Element): string[] {
+  return ["stroke", "fill"].flatMap((name) => shape.closest(`[${name}]`)?.getAttribute(name) ?? []);
+}
+
+/** How strongly a shape is drawn, with the groups it is in. */
+function opacityOf(shape: Element): number {
+  let opacity = 1;
+  for (let at = shape.closest("[opacity]"); at; at = at.parentElement?.closest("[opacity]") ?? null) opacity *= Number(at.getAttribute("opacity"));
+  return opacity;
 }
 
 /** What a shape looks like: its own attributes and those of the groups it is in, without the ids that differ from step to step. */

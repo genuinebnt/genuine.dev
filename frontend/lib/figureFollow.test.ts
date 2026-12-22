@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { changedParts, followTo, type Part } from "./figureFollow";
+import { changedParts, followTo, partWeight, type Part } from "./figureFollow";
 
-const part = (look: string, left: number, right: number): Part => ({ look, left, right });
+const part = (look: string, left: number, right: number, weight = 1, strength = 1): Part => ({ look, left, right, weight, strength });
 const strip = (scroll: number) => ({ scroll, width: 360, content: 680 });
 
 describe("changedParts", () => {
@@ -14,6 +14,12 @@ describe("changedParts", () => {
   it("points at what went when a step only removes", () => {
     const gone = part("lock", 500, 520);
     expect(changedParts([box, gone], [box])).toEqual([gone]);
+  });
+
+  it("leaves out what the last step lit and this one draws as before", () => {
+    const lit = part("lit secret", 200, 390, 3, 2.2);
+    const next = [part("secret", 200, 390, 3, 1.2), part("lit key", 440, 630, 3, 2.2)];
+    expect(changedParts([lit, part("key", 440, 630, 3, 1.2)], next)).toEqual([next[1]]);
   });
 
   it("finds nothing between two equal steps", () => {
@@ -40,5 +46,34 @@ describe("followTo", () => {
   it("shows the most of a change that does not fit", () => {
     const wide = [part("a", 0, 30), part("b", 500, 540), part("c", 560, 600)];
     expect(followTo(wide, strip(0))).toBe(268);
+  });
+
+  it("shows most of a part that is wider than the strip, and does not move for a sliver of one", () => {
+    expect(followTo([part("row", 290, 670)], strip(0))).toBe(320);
+    expect(followTo([part("banner", 10, 640)], strip(150))).toBe(150);
+  });
+
+  it("goes to the lit arrow and not to the more numerous words beside it", () => {
+    const step = [part("arrow", 420, 500, 3), part("server", 500, 640, 3), part("a", 0, 40), part("b", 50, 90), part("c", 100, 140)];
+    expect(followTo(step, strip(0))).toBe(308);
+  });
+
+  it("stays for parts that only went dim", () => {
+    expect(followTo([part("old box", 500, 640, 0)], strip(0))).toBe(0);
+  });
+});
+
+describe("partWeight", () => {
+  it("weighs a coloured arrow or box above words, and nothing that is drawn quietly", () => {
+    const arrow = partWeight({ words: false, ink: ["var(--acc)", "none"], opacity: 1 });
+    const words = partWeight({ words: true, ink: ["var(--fg)"], opacity: 1 });
+    expect(arrow).toBeGreaterThan(words);
+    expect(words).toBeGreaterThan(0);
+    expect(partWeight({ words: false, ink: ["var(--line)", "none"], opacity: 1 })).toBe(0);
+    expect(partWeight({ words: true, ink: ["var(--dim)"], opacity: 1 })).toBe(0);
+  });
+
+  it("weighs nothing in a group drawn faintly, whatever its colour", () => {
+    expect(partWeight({ words: false, ink: ["var(--acc)"], opacity: 0.45 })).toBe(0);
   });
 });

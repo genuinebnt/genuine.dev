@@ -1,0 +1,52 @@
+import { join } from "node:path";
+import postcss from "postcss";
+import { compile } from "sass";
+import { describe, expect, it } from "vitest";
+
+/**
+ * A rule like `.row:has(> .switch) > *` names no class for the elements it styles. Whenever a `:has()` might answer differently, which
+ * for the browser is each time any element is added or removed, it then restyles and lays out the whole page: 400 ms on a long post,
+ * for every menu that opens and every label Mermaid measures, on pages the rule has nothing to do with.
+ */
+function restylesThePage(selector: string): boolean {
+  const compounds = split(selector);
+  const asks = compounds.findLastIndex((compound) => compound.includes(":has("));
+  return asks >= 0 && compounds.slice(asks + 1).some((compound) => !namesAnElement(compound));
+}
+
+/** The parts of a selector between its combinators, leaving what is in brackets whole. */
+function split(selector: string): string[] {
+  const parts = [""];
+  let depth = 0;
+  for (const letter of selector) {
+    if (letter === "(" || letter === "[") depth += 1;
+    if (letter === ")" || letter === "]") depth -= 1;
+    if (depth === 0 && /[\s>+~]/.test(letter)) parts.push("");
+    else parts[parts.length - 1] += letter;
+  }
+  return parts.filter(Boolean);
+}
+
+function namesAnElement(compound: string): boolean {
+  const named = compound.replace(/:not\(.*\)/, "").replace(/:(is|where)\(/g, "(").replace(/::?[\w-]+/g, "");
+  return /[\w.#[]/.test(named);
+}
+
+describe("the stylesheet", () => {
+  it("knows a rule that restyles the page from one that does not", () => {
+    expect(restylesThePage(".row:has(> .switch) > *")).toBe(true);
+    expect(restylesThePage(".row:has(> .switch) > :not(:first-child)")).toBe(true);
+    expect(restylesThePage(".row:has(> .switch) > .label")).toBe(false);
+    expect(restylesThePage(".row:has(> .switch) :is(img, video)")).toBe(false);
+    expect(restylesThePage(".row > *:has(.switch)")).toBe(false);
+  });
+
+  it("has no rule that restyles the whole page when an element is added", () => {
+    const { css } = compile(join(import.meta.dirname, "../styles/globals.scss"), { quietDeps: true, silenceDeprecations: ["import"] });
+    const found: string[] = [];
+    postcss.parse(css).walkRules((rule) => {
+      found.push(...rule.selectors.filter(restylesThePage));
+    });
+    expect(found).toEqual([]);
+  });
+});
