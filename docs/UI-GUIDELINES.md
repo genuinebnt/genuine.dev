@@ -41,7 +41,7 @@ Rules that already had their own checks:
 ## When you add a page or a panel
 
 Add a row to `frontend/parity/review/layout-screens.mjs`. A page with no row fails `lib/layoutScreens.test.ts`. A
-popover, dialog or drawer needs its own row with an `open` step: most layout bugs hide in things that are closed when
+popover, dialog or drawer needs its own row with an `open` step, and a new full page belongs in `beside` too: most layout bugs hide in things that are closed when
 the page loads.
 
 ## What the checks cannot see
@@ -51,7 +51,8 @@ Look at these yourself, in a browser:
 - Content that needs live data or a model key (AI answers, search timings, embeddings).
 - Hover states, drag states and motion in progress.
 - Dark theme, Safari and Firefox. The check runs Chromium in the light theme.
-- Widths other than 1440, 1024 and 390px.
+- Widths other than 1440, 1024 and 390px, plus the assistant docked at 1512px (340px column) and 1280px (560px
+  column) on the pages listed with `beside` in `layout-screens.mjs`.
 - Whether it matches the board in `docs/redesign`, and whether it is big enough to read comfortably.
 
 ## Libraries

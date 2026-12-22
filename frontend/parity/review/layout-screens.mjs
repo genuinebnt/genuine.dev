@@ -20,6 +20,25 @@ const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra 
 
 const settings = (tab) => admin(`settings-${tab}`, `/admin/settings/${tab}`, { widths: [DESKTOP, PHONE] });
 
+/**
+ * The assistant docked beside a page, which leaves the page much less room than the window (ADR room beside a docked
+ * panel): a laptop with the column at its default width, and the tightest fit, a smaller laptop with it dragged wide.
+ */
+const DOCKED = [
+  { window: 1512, column: 340 },
+  { window: 1280, column: 560 },
+];
+const beside = (name, route) =>
+  DOCKED.map(({ window, column }) =>
+    admin(`docked-${column}-${name}`, route, {
+      widths: [window],
+      storage: { "genuine:assistant.dock": "open", "genuine:assistant.dock.mode": "docked", "genuine:assistant.dock.width": String(column) },
+      // The dock only shows with the assistant switched on, which a seeded site has not done.
+      mock: { "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
+      open: (p) => p.locator(".ag-dk").waitFor(),
+    }),
+  );
+
 export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
@@ -72,6 +91,15 @@ export const SCREENS = [
   admin("editor", EDITOR),
   admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
   ...["account", "agents", "ai", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
+
+  ...beside("home", "/"),
+  ...beside("writing", "/writing"),
+  ...beside("post", MVCC),
+  ...beside("graph", "/graph"),
+  ...beside("library", "/admin"),
+  ...beside("analytics", "/admin/analytics"),
+  ...beside("calendar", "/admin/calendar"),
+  ...beside("editor", EDITOR),
 
   page("reading-settings", MVCC, {
     widths: WIDE,
