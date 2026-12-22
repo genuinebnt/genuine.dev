@@ -18,21 +18,50 @@
     <div class="ft2-brand">
       <a class="logo" href="Main.dc.html" aria-label="genuine.dev home"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></a>
       <h3>I build systems and write about how they <em class="rgb">break.</em></h3>
+    </div>
+    <div class="ft2-join">
       <form class="ft2-nl" id="subscribe" onSubmit="{{noop}}">
         <label class="sr" for="ft-email">Email</label>
         <input id="ft-email" type="email" placeholder="you@company.com">
         <button class="btn go sm" type="submit">Subscribe</button>
       </form>
-      <div class="ft2-feeds"><span>312 readers · about two a month</span><a href="#">RSS</a><a href="#">JSON</a><a href="ReaderPlus.dc.html">topic feeds</a></div>
-    </div>
-    <div style="display: grid; gap: 10px">
-      <div class="lab">Latest</div>
-      <a class="rail-row" href="Post.dc.html" style="--c: var(--acc); margin: 0"><span class="rail-top"><span class="rail-t">Writing a lock-free queue from scratch</span><span class="rail-m">18 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">The ABA problem, pointer tagging and CAS, by building it in Rust.</span><span class="rail-tags"><span class="rail-tp">Rust</span><span class="rail-k">Oct 29 · part 1 of 3</span></span></a>
+      <div class="ft2-feeds"><span>312 readers · about two a month</span><a href="#">RSS</a><a href="#">JSON</a></div>
     </div>
   </div>
+  <!-- The last year of posts: a bar per post by date, height by reading time, colour by topic. Hover, drag or arrow keys move the read-out. Phones drop the summary and the key. -->
+  <div class="ft2-time">
+    <div class="ft2-out">
+      <a class="ft2-out-t" href="Post.dc.html">Writing a lock-free queue from scratch</a>
+      <p class="ft2-out-m"><span class="rail-tp">Systems</span><span>18 min · 29 Oct · part 1</span></p>
+      <p class="ft2-out-s">The ABA problem, pointer tagging and CAS, by building it in Rust.</p>
+    </div>
+    <div class="ft2-track">
+      <i class="ft2-bar" style="--x: 0; --b: 0; --h: .16; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.1; --b: 0; --h: .16; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.2; --b: 0; --h: .16; --c: var(--bad)"></i>
+      <i class="ft2-bar" style="--x: 0.32; --b: 0; --h: .16; --c: var(--vio)"></i>
+      <i class="ft2-bar" style="--x: 0.47; --b: 0; --h: .16; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.57; --b: 0; --h: .16; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.64; --b: 0; --h: .5; --c: var(--bad)"></i>
+      <i class="ft2-bar" style="--x: 0.72; --b: 0; --h: .55; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.76; --b: 0; --h: .16; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.76; --b: 0.2; --h: .7; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.82; --b: 0; --h: .16; --c: var(--warn)"></i>
+      <i class="ft2-bar" style="--x: 0.85; --b: 0; --h: .5; --c: var(--bad)"></i>
+      <i class="ft2-bar" style="--x: 0.9; --b: 0; --h: .7; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.94; --b: 0; --h: .6; --c: var(--acc)"></i>
+      <i class="ft2-bar" style="--x: 0.94; --b: 0.62; --h: .36; --c: var(--warn)"></i>
+      <i class="ft2-bar" style="--x: 0.97; --b: 0; --h: .16; --c: var(--vio)"></i>
+      <i class="ft2-bar on" style="--x: 1; --b: 0; --h: .5; --c: var(--acc)"></i>
+      <i class="ft2-now"></i>
+    </div>
+    <div class="ft2-months"><span style="--x: .2">Aug</span><span style="--x: .47">Sep</span><span style="--x: .72">Oct</span></div>
+    <ul class="ft2-key"><li style="--c: var(--acc)"><a href="Topic.dc.html"><i></i>Systems 28</a></li><li style="--c: var(--bad)"><a href="Topic.dc.html"><i></i>Security 5</a></li><li style="--c: var(--vio)"><a href="Topic.dc.html"><i></i>Distributed 4</a></li><li style="--c: var(--warn)"><a href="Topic.dc.html"><i></i>Networking 3</a></li></ul>
+  </div>
   <div class="ft2-cols">
-    <div><h6>Read</h6><ul><li><a href="Writing.dc.html">All articles</a></li><li><a href="Series.dc.html">Series</a></li><li><a href="Topic.dc.html">Topics</a></li><li><a href="WikiIndex.dc.html">Wiki</a></li><li><a href="Extras.dc.html">TIL notes</a></li></ul></div>
+    <div><h6>Read</h6><ul><li><a href="Writing.dc.html">All articles</a></li><li><a href="Series.dc.html">Series</a></li><li><a href="Topic.dc.html">Topics</a></li><li><a href="WikiIndex.dc.html">Wiki</a></li></ul></div>
     <div><h6>Explore</h6><ul><li><a href="Graph.dc.html">Graph</a></li><li><a href="Discover.dc.html">Discover</a></li><li><a href="Search.dc.html">Search <kbd>⌘K</kbd></a></li><li><a href="Shortcuts.dc.html">Shortcuts <kbd>?</kbd></a></li></ul></div>
+    <div><h6>Also here</h6><ul><li><a href="Extras.dc.html">TIL</a></li><li><a href="Changelog.dc.html">Changelog</a></li><li><a href="Extras.dc.html">Guestbook</a></li></ul></div>
     <div><h6>The family</h6><ul><li><a href="#">genuinebasil.dev</a></li><li><a href="#">anneal · Rust prep</a></li><li><a href="#">cairn</a></li><li><a href="Projects.dc.html">All projects</a></li></ul></div>
     <div><h6>Elsewhere</h6><ul><li><a href="#">GitHub · genuinebnt</a></li><li><a href="#">Discussions</a></li><li><a href="#">Email</a></li><li><a href="Login.dc.html">Sign in</a></li></ul></div>
   </div>
@@ -47,7 +76,7 @@
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":480}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":660}}'>
 class Component extends DCLogic {
   renderVals() {
     return { rootCls: 'fx t-' + (this.props.theme ?? 'dark'), noop: (e) => { if (e && e.preventDefault) e.preventDefault(); } };

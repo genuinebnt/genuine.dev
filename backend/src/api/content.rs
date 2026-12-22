@@ -281,31 +281,34 @@ pub async fn list_til(
     ))
 }
 
-/// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
+/// What the footer shows: confirmed readers, recent publishing pace, the newest post, and the
+/// last year of posts (oldest first) for its timeline.
 #[derive(Serialize)]
 pub struct FooterSummary {
     subscribers: i64,
     posts_last_90_days: usize,
     latest: Option<PostItem>,
+    year: Vec<PostItem>,
 }
 
 pub async fn footer_summary(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<FooterSummary>, ApiError> {
-    let posts = content_repo.list_published_posts().await?;
     let now = time::OffsetDateTime::now_utc();
+    let mut posts = content_repo.list_published_posts().await?;
+    posts.retain(|d| d.published_at().is_some_and(|at| at <= now));
+    posts.sort_by_key(Document::published_at);
     let posts_last_90_days = crate::domain::published_within(&posts, now, time::Duration::days(90));
-    let latest = posts
-        .into_iter()
-        .filter(|d| d.published_at().is_some_and(|at| at <= now))
-        .max_by_key(|d| d.published_at())
-        .map(item);
+    let latest = posts.last().cloned().map(item);
+    let year_ago = now - time::Duration::days(365);
+    posts.retain(|d| d.published_at().is_some_and(|at| at > year_ago));
     let subscribers = PgSubscriberRepository::new(pool).count_confirmed().await?;
     Ok(Json(FooterSummary {
         subscribers,
         posts_last_90_days,
         latest,
+        year: posts.into_iter().map(item).collect(),
     }))
 }
 

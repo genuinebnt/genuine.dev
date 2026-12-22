@@ -1228,7 +1228,7 @@ html[data-theme="light"] body{background:oklch(0.975 0.003 255)!important}
 /* ---------- footer v2 ---------- */
 .ft2{position:relative;margin-top:96px;border-top:1px solid var(--line2);background:var(--panel)}
 .ft2::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--acc),var(--vio),var(--fnc),var(--grn),transparent) 0 0/300% 100%;animation:rgb-wave 12s linear infinite}
-.ft2-top{max-width:1360px;margin:0 auto;padding:44px 24px 32px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:start}
+.ft2-top{max-width:1360px;margin:0 auto;padding:44px 24px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:40px;align-items:end}
 .ft2-brand{display:grid;gap:16px}
 .ft2-brand h3{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.03em;max-width:520px}
 .ft2-nl{display:flex;gap:8px;max-width:460px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
@@ -1236,7 +1236,22 @@ html[data-theme="light"] body{background:oklch(0.975 0.003 255)!important}
 .ft2-nl input{flex:1;min-width:0;border:0;background:none;outline:none;padding:0 10px;font:400 14px var(--sans);color:var(--fg)}
 .ft2-feeds{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 11.5px var(--mono);color:var(--dim)}
 .ft2-feeds a:hover{color:var(--fg)}
-.ft2-cols{max-width:1360px;margin:0 auto;padding:28px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--line2)}
+.ft2-join{display:grid;gap:12px;min-width:0}
+.ft2-time{max-width:1360px;margin:0 auto;padding:0 24px 26px}
+.ft2-out{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:baseline;margin-bottom:14px}
+.ft2-out-t{font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft2-out-m{margin:0;display:flex;align-items:center;gap:10px;font:500 11.5px var(--mono);color:var(--dim)}
+.ft2-out-s{grid-column:1/-1;margin:0;font-size:13px;line-height:1.5;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft2-track{position:relative;height:76px;margin-inline:3px 12px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 12px) 0 100%/100% 6px no-repeat}
+.ft2-bar{position:absolute;inset-inline-start:calc(var(--x)*100% - 3px);inset-block-end:calc(var(--b)*100%);width:6px;height:calc(var(--h)*100% - 2px);border-radius:2px;background:var(--c);opacity:.55}
+.ft2-bar.on{opacity:1;box-shadow:0 0 12px -2px var(--c)}
+.ft2-now{position:absolute;inset-inline-end:-10px;inset-block-end:-1px;width:2px;height:20px;background:var(--fg)}
+.ft2-months{position:relative;height:16px;margin-block-start:6px;margin-inline:3px 12px;font:500 11px var(--mono);color:var(--dim)}
+.ft2-months span{position:absolute;inset-inline-start:calc(var(--x)*100%)}
+.ft2-key{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font:500 11.5px var(--mono);color:var(--mut)}
+.ft2-key a{display:inline-flex;align-items:center;gap:7px}
+.ft2-key i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.ft2-cols{max-width:1360px;margin:0 auto;padding:28px 24px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;border-top:1px solid var(--line2)}
 .ft2-cols h6{margin:0 0 12px;font:600 var(--fs-lab) var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .ft2-cols ul{list-style:none;margin:0;padding:0;display:grid;gap:9px;font-size:13.5px;color:var(--mut)}
 .ft2-cols a{display:inline-flex;align-items:center;gap:8px;transition:color .15s,transform .2s var(--ease)}
@@ -1249,7 +1264,7 @@ html[data-theme="light"] body{background:oklch(0.975 0.003 255)!important}
 .ft2-bot .sp{flex:1}
 .ft2-up{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;color:var(--mut);transition:color .15s,border-color .15s,transform .2s var(--ease)}
 .ft2-up:hover{color:var(--fg);border-color:var(--line);transform:translateY(-2px)}
-@media (max-width:900px){.ft2-top{grid-template-columns:minmax(0,1fr)}.ft2-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.ft2-top{grid-template-columns:minmax(0,1fr)}.ft2-cols{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ---------- no coloured card edges: cards speak the rail's language (hairline card, a thin rule under the title) ---------- */
 .tp-card{box-shadow:none}

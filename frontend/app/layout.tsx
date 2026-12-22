@@ -143,7 +143,7 @@ export default async function RootLayout({
             <AppChrome
               header={<Header />}
               notice={<SiteNoticeBar notice={notice} />}
-              footer={<Footer profile={profile} />}
+              footer={<Footer profile={profile} topics={topics} features={features} />}
               dock={<OwnerDock />}
             >
               {children}
