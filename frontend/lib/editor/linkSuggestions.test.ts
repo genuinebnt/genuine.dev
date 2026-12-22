@@ -45,6 +45,15 @@ describe("unlinkedMentions", () => {
     expect(unlinkedMentions(d, pages, "self")).toHaveLength(1);
   });
 
+  it("finds a page by the term its title leads with", () => {
+    const d = doc(p("Readers keep hazard pointers."));
+    expect(unlinkedMentions(d, [{ slug: "hp", title: "Hazard pointers, drawn" }], "self")).toMatchObject([{ slug: "hp", text: "hazard pointers" }]);
+  });
+
+  it("does not link a one-word lead, which is too common a word", () => {
+    expect(unlinkedMentions(doc(p("Use traits.")), [{ slug: "t", title: "Traits, generics and trait objects" }], "self")).toEqual([]);
+  });
+
   it("does not match inside a longer word", () => {
     const d = doc(p("Hazard pointersish things."));
     expect(unlinkedMentions(d, pages, "self")).toEqual([]);

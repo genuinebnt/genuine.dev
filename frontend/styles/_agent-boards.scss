@@ -28,6 +28,7 @@
 button.ab-btn { cursor: pointer; font-family: var(--mono); }
 button.ab-btn:disabled { opacity: .5; cursor: default; }
 .ab-pickup { margin: 0 0 12px; }
+a.ab-btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .ab-card * { animation: none !important; transition: none !important; } }
 
 /* edit in passes (N12): the board's flow, with each step a button */
