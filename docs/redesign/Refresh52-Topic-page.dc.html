@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The topic page: tracks, tags and level lists</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;display=swap">
+<style>
+.fx{--ease:cubic-bezier(.22,1,.36,1);--dur-fast:120ms;--dur:180ms;--dur-slow:280ms}.m52-h{margin:26px 0 -8px;font:800 24px Inter,sans-serif;color:#e9ebf0;letter-spacing:-.02em}.m52-note{margin:0;max-width:1100px;font:400 14.5px/1.6 Inter,sans-serif;color:#9aa1ad}
+.m52-fr{width:1360px;padding:20px;background:var(--bg);border-radius:14px}.m52-fr.ph{width:390px;padding:16px}.m52-fr .k-btn{display:inline-flex;align-items:center;padding:0 11px;border:1px solid var(--line);border-radius:4px;font:600 12.5px var(--sans);color:var(--fg)}.m52-fr .k-btn.go{background:var(--grn);border-color:transparent;color:var(--bg)}.m52-fr h5{margin:0}.m52-fr :is(a,ul,ol){color:inherit;text-decoration:none}
+.ly-cp{
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-content: start;
+}
+.ly-cp > .k-sech{
+  margin: 10px 0 -2px;
+}
+.ly-pn{
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.ly-pn p{
+  margin: 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ly-pnh{
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 600 var(--fs-lab) var(--mono);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.ly-pnh :is(a, button):not(.k-btn){
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 34px;
+  padding-block: 0;
+  padding-inline: 14px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font: 700 12.5px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mut);
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color var(--dur), color var(--dur), background var(--dur);
+}
+.ly-pnh :is(a, button):not(.k-btn):hover{
+  border-color: color-mix(in oklab, var(--acc) 45%, var(--line));
+  color: var(--acc);
+  background: var(--acc-bg);
+}
+.ly-pnh a:not(.k-btn)::after{
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  rotate: -45deg;
+}
+.ly-pnh button:not(.k-btn){
+  border-color: transparent;
+  padding-inline: 10px;
+}
+.ly-page .ly-tiles > *, .ly-page .ly-lp > *, .ly-page .ly-cp > *, .ly-page .ly-rp > *{
+  animation: ly-rise 0.5s var(--ease) backwards;
+}
+.ly-page .ly-tiles > *:nth-child(2), .ly-page .ly-lp > *:nth-child(2), .ly-page .ly-cp > *:nth-child(2), .ly-page .ly-rp > *:nth-child(2){
+  animation-delay: 70ms;
+}
+.ly-page .ly-tiles > *:nth-child(3), .ly-page .ly-lp > *:nth-child(3), .ly-page .ly-cp > *:nth-child(3), .ly-page .ly-rp > *:nth-child(3){
+  animation-delay: 140ms;
+}
+.ly-page .ly-tiles > *:nth-child(n+4), .ly-page .ly-lp > *:nth-child(n+4), .ly-page .ly-cp > *:nth-child(n+4), .ly-page .ly-rp > *:nth-child(n+4){
+  animation-delay: 200ms;
+}
+.seen-g{
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+}
+.seen-g.none{
+  border: 1.5px solid var(--line);
+}
+.seen-g.new::before{
+  content: "";
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--acc) 22%, transparent);
+}
+.seen-g.started{
+  border: 2px solid var(--c, var(--acc));
+  background: linear-gradient(90deg, var(--c, var(--acc)) 50%, transparent 50%);
+}
+.seen-g.read{
+  background: var(--c, var(--grn));
+}
+.seen-g.read::after{
+  content: "";
+  inline-size: 6px;
+  block-size: 3.5px;
+  border-inline-start: 2px solid var(--on-acc);
+  border-block-end: 2px solid var(--on-acc);
+  rotate: -45deg;
+  translate: 0 -1px;
+}
+.seen-g.updated{
+  border: 2px solid var(--vio);
+}
+.seen-g.updated::after{
+  content: "";
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--vio);
+}
+.topic-cap{
+  font: 500 var(--fs-cap) var(--mono);
+  color: var(--dim);
+}
+.topic-lay{
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px);
+  gap: 20px;
+  align-items: start;
+}
+.topic-side{
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--nav-h) + 14px);
+}
+.topic-two{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.topic-lay .ly-pnh{
+  min-block-size: 34px;
+}
+.topic-lay .ly-pnh .topic-cap{
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tt{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tt-row{
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 22px;
+  padding: 12px 0;
+}
+.tt-row + .tt-row{
+  border-block-start: 1px solid var(--line2);
+}
+.tt-name{
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.tt-name b{
+  font: 700 15px/1.3 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.tt-name small{
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
+}
+.tt-name:hover b{
+  color: var(--c);
+}
+.tt-cells{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.tt-cell{
+  flex: 0 1 44px;
+  min-inline-size: 0;
+  block-size: 56px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--bg);
+  transition: flex-grow calc(var(--dur-slow) * 1.3) var(--ease), background var(--dur), border-color var(--dur), opacity var(--dur);
+}
+.tt-cell[data-state=read]{
+  background: color-mix(in oklab, var(--c) 18%, var(--bg));
+  border-color: transparent;
+}
+.tt-cell[data-state=read] .tt-no{
+  color: var(--c);
+}
+.tt-cell[data-open]{
+  flex-grow: 1;
+  flex-shrink: 0;
+  border-color: color-mix(in oklab, var(--c) 55%, var(--line2));
+}
+.tt-cell[data-open] .tt-no{
+  color: var(--c);
+}
+.tt-cell a{
+  position: absolute;
+  inset: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.tt-cell a:focus-visible{
+  outline: 2px solid var(--c);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.tt-no{
+  position: absolute;
+  inset: 0 auto 0 0;
+  inline-size: 42px;
+  display: grid;
+  place-items: center;
+  font: 800 16px/1 var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--dim);
+}
+.tt-body{
+  position: absolute;
+  inset: 0 14px 0 46px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.tt-body b{
+  font: 650 14.5px/1.25 var(--sans);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-body small{
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+[data-open] > a > .tt-body{
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease) var(--dur-fast);
+}
+.tt-line{
+  display: none;
+  grid-column: -2;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.tt-line b{
+  min-inline-size: 0;
+  font: 600 14px/1.35 var(--sans);
+  color: var(--fg);
+}
+.tt-line small{
+  flex: none;
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
+}
+.tt-row[data-long] .tt-cells{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(32px, 1fr));
+}
+.tt-row[data-long] .tt-cell{
+  block-size: 44px;
+}
+.tt-row[data-long] .tt-no{
+  inline-size: 100%;
+}
+.tt-row[data-long] .tt-body{
+  display: none;
+}
+.tt-row[data-long] .tt-line{
+  display: flex;
+}
+.tt-row[data-long] .tt-name{
+  align-self: start;
+}
+.tl{
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tl li + li{
+  border-block-start: 1px solid var(--line2);
+}
+.tl-row{
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 54px;
+  padding: 6px 4px;
+  color: inherit;
+  text-decoration: none;
+  transition: opacity var(--dur);
+}
+.tl-row:hover .tl-body b{
+  color: var(--c);
+}
+.tl-row:focus-visible{
+  outline: 2px solid var(--c);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+.tl-row.tl-top{
+  align-items: start;
+  block-size: 116px;
+  padding-block: 8px;
+}
+.tl-row.tl-top .tl-body b{
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tl-row.tl-top .tl-end{
+  padding-block-start: 5px;
+}
+.tl-body{
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+}
+.tl-body b{
+  font: 600 14.5px/1.35 var(--sans);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur);
+}
+.tl-body small{
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--mut);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tl-end{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.tl-rank{
+  font: 800 20px/1.2 var(--mono);
+  letter-spacing: -0.06em;
+  color: var(--dim);
+}
+.tl-top > .tl-rank{
+  font-size: 32px;
+  line-height: 0.9;
+  color: var(--c);
+}
+.tl-day{
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.tl-day b{
+  font: 700 16px/1 var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--mut);
+}
+.tl-day small{
+  font: 500 10.5px var(--mono);
+  color: var(--dim);
+}
+.tl-top > .tl-day b{
+  font-size: 26px;
+  color: var(--c);
+}
+.topic-lay :is(.tl-row, .tt-cell, .topic-step)[data-faded]{
+  opacity: 0.34;
+  transition-delay: var(--dur-fast);
+}
+.tg{
+  display: grid;
+  gap: 12px;
+}
+.tg a{
+  color: inherit;
+  text-decoration: none;
+}
+.tg-bars{
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0;
+}
+.tg-bars a{
+  display: grid;
+  grid-template-columns: minmax(0, 152px) minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 10px;
+  block-size: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font: 500 12.5px var(--mono);
+  color: var(--mut);
+  transition: background var(--dur), color var(--dur);
+}
+.tg-bars span{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-bars i{
+  block-size: 4px;
+  border-radius: 4px;
+  background: var(--line2);
+  position: relative;
+}
+.tg-bars i::after{
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  inline-size: calc(var(--p) * 100%);
+  border-radius: inherit;
+  background: var(--c);
+  opacity: 0.55;
+  transition: opacity var(--dur);
+}
+.tg-bars b{
+  font-weight: 600;
+  color: var(--dim);
+  text-align: end;
+}
+.tg-bars a:is(:hover, :focus-visible, [data-lit]){
+  background: color-mix(in oklab, var(--c) 10%, transparent);
+  color: var(--fg);
+}
+.tg-bars a:is(:hover, :focus-visible, [data-lit]) i::after{
+  opacity: 1;
+}
+.tg-bars a:is(:hover, :focus-visible, [data-lit]) b{
+  color: var(--fg);
+}
+.tg-chips{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tg-chips a{
+  padding: 5px 9px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  font: 500 12px var(--mono);
+  color: var(--mut);
+  transition: background var(--dur), color var(--dur), border-color var(--dur);
+}
+.tg-chips a:is(:hover, :focus-visible, [data-lit]){
+  border-color: color-mix(in oklab, var(--c) 55%, var(--line2));
+  background: color-mix(in oklab, var(--c) 10%, transparent);
+  color: var(--fg);
+}
+.tg-chips em{
+  margin-inline-start: 6px;
+  font-style: normal;
+  color: var(--dim);
+}
+.topic-path{
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.topic-step{
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 18px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  background: var(--bg);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s, opacity var(--dur);
+}
+.topic-step:hover{
+  border-color: var(--c, var(--acc));
+  transform: translateY(-1px);
+}
+.topic-step.cur{
+  border-color: var(--c, var(--acc));
+  background: color-mix(in oklab, var(--c, var(--acc)) 7%, var(--bg));
+}
+.topic-step.done{
+  opacity: 0.7;
+}
+.topic-step em{
+  font: 600 var(--fs-lab) var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c, var(--acc));
+}
+.topic-no{
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c, var(--acc));
+  font: 700 16px var(--mono);
+  color: var(--c, var(--acc));
+}
+.topic-step.done .topic-no{
+  background: var(--c, var(--acc));
+  color: var(--bg);
+}
+.topic-step-body{
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.topic-step-body b{
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.topic-step-body small{
+  color: var(--mut);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.topic-follow{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topic-follow .k-btn{
+  height: 32px;
+}
+.ph{
+  .topic-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tl-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .tl-row.tl-top {
+    block-size: auto;
+  }
+  .tl-body b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .tt-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .tt-name {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .tt-row .tt-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(32px, 1fr));
+  }
+  .tt-row .tt-cell {
+    block-size: 44px;
+  }
+  .tt-row .tt-no {
+    inline-size: 100%;
+  }
+  .tt-row .tt-body {
+    display: none;
+  }
+  .tt-row .tt-line {
+    display: flex;
+  }
+  .topic-step {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: 14px;
+    gap: 12px;
+  }
+  .topic-step em {
+    display: none;
+  }
+  .topic-no {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+  .topic-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .topic-strip > div {
+    padding: 16px 18px;
+  }
+  .topic-page {
+    display: flex;
+    flex-direction: column;
+  }
+  .topic-switch {
+    order: -1;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+  }
+  .topic-switch .lab {
+    display: none;
+  }
+  .topic-switch .k-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-block: 2px;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .topic-switch .k-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .topic-switch .k-chips > * {
+    flex: none;
+  }
+}
+.ph .topic-lay{grid-template-columns:minmax(0,1fr)}.ph .topic-side{position:static}
+</style>
+</helmet>
+<div class="mx-sheet" style="width:1500px;box-sizing:border-box">
+<h1>52 · The topic page: tracks, tags and level lists (owner, 2026-12-22)</h1>
+<p class="mx-note">Owner: "Make good improvements. Innovate and impress but not too flashy like before". Replaces the Series, Most read, Latest, Neighbourhood and Tags sections of <b>Topic.dc.html</b>; the hero, the topic switch and the reading path stay as they are. Colour is the topic's own and only on what the reader has read, is on, or is pointing at.</p>
+<h2 class="m52-h">Dark</h2>
+<p class="m52-note">Each series is a track with a cell per part. Read parts are filled, and one cell is open with its title: the next part to read, or the one under the pointer. Most read and Latest use the same row, so they line up. Neighbourhood is drawn only when another topic shares a tag.</p>
+<div class="fx t-dark m52-fr " style="--c:#67b5e1"><div class="topic-lay"><div class="ly-cp"><section class="ly-pn"><h5 class="ly-pnh"><span>Reading path</span><span class="topic-cap">3<!-- --> to start</span></h5><ol class="topic-path"><li><a class="topic-step cur"><span class="topic-no">1</span><span class="topic-step-body"><b>Postgres connection pooling pitfalls</b><small>Prepared statements, transaction pooling, and the errors that only show under load.</small><span class="topic-cap">2<!-- --> min</span></span><em>next</em></a></li><li><a class="topic-step done"><span class="topic-no">2</span><span class="topic-step-body"><b>Writing a lock-free queue from scratch</b><small>The ABA problem, pointer tagging, and CAS — by building it in Rust.</small><span class="topic-cap">2<!-- --> min · read</span></span></a></li><li><a class="topic-step"><span class="topic-no">3</span><span class="topic-step-body"><b>BPF kprobes for latency tracing</b><small>Attach to kernel entry points without recompiling — and know when to stop.</small><span class="topic-cap">2<!-- --> min</span></span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Series</span><span class="topic-cap">3<!-- --> in <!-- -->Systems</span></h5><ul class="tt"><li class="tt-row"><a class="tt-name"><b>Caching algorithms in Rust</b><small>All read</small></a><ol class="tt-cells"><li class="tt-cell" data-open="true" data-state="read"><a aria-label="Part 1: An LRU cache is easy; the data structure Rust won't let you write isn't, 24 min · read"><span class="tt-no">1</span><span class="tt-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></span></a></li></ol><a class="tt-line"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></a></li><li class="tt-row"><a class="tt-name"><b>Crafting a parser in Rust</b><small>5 of 8 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: From source to tokens, 3 min · read"><span class="tt-no">1</span><span class="tt-body"><b>From source to tokens</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 2: Grammars and recursive descent, 3 min · read"><span class="tt-no">2</span><span class="tt-body"><b>Grammars and recursive descent</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 3: Designing the AST, 2 min · read"><span class="tt-no">3</span><span class="tt-body"><b>Designing the AST</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 4: Pratt parsing and precedence, 3 min · read"><span class="tt-no">4</span><span class="tt-body"><b>Pratt parsing and precedence</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 5: Error recovery and diagnostics, 2 min · read"><span class="tt-no">5</span><span class="tt-body"><b>Error recovery and diagnostics</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 6: Ambiguity, lookahead, and the lexer hack, 2 min · next"><span class="tt-no">6</span><span class="tt-body"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 7: Resilient, incremental parsing, 2 min"><span class="tt-no">7</span><span class="tt-body"><b>Resilient, incremental parsing</b><small>2 min</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 8: Testing, snapshots, and fuzzing, 3 min"><span class="tt-no">8</span><span class="tt-body"><b>Testing, snapshots, and fuzzing</b><small>3 min</small></span></a></li></ol><a class="tt-line"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></a></li><li class="tt-row"><a class="tt-name"><b>Lock-free data structures in Rust</b><small>1 of 3 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: Writing a lock-free queue from scratch, 2 min · read"><span class="tt-no">1</span><span class="tt-body"><b>Writing a lock-free queue from scratch</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 2: Reclaiming memory: hazard pointers vs epochs, 2 min · next"><span class="tt-no">2</span><span class="tt-body"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 3: Memory ordering in practice (not the spec), 2 min"><span class="tt-no">3</span><span class="tt-body"><b>Memory ordering in practice (not the spec)</b><small>2 min</small></span></a></li></ol><a class="tt-line"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></a></li></ul></section><div class="topic-two"><section class="ly-pn"><h5 class="ly-pnh"><span>Most read</span><span class="topic-cap">last 30 days</span></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-rank">01</span><span class="tl-body"><b>What SKIP LOCKED actually does</b><small>A Postgres-native job queue in 30 lines, and why it doesn't block.</small></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">02</span><span class="tl-body"><b>Pin and self-referential structs in Rust</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">03</span><span class="tl-body"><b>Postgres connection pooling pitfalls</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">04</span><span class="tl-body"><b>BPF kprobes for latency tracing</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">05</span><span class="tl-body"><b>Part 6 · Ambiguity, lookahead, and the lexer hack</b></span><span class="tl-end">2<!-- --> min</span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Latest</span><a>All <!-- -->20</a></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-day"><b>21</b><small>Dec</small></span><span class="tl-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</small></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>24<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>20</b><small>Dec</small></span><span class="tl-body"><b>Showing real terminal output in a post, not paraphrasing it</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>19</b><small>Dec</small></span><span class="tl-body"><b>Writing a lock-free queue from scratch</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>A ring buffer in Rust, file by file</b></span><span class="tl-end">5<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>Part 1 · From source to tokens</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>3<!-- --> min</span></a></li></ol></section></div></div><aside class="topic-side"><section class="ly-pn"><h5 class="ly-pnh"><span>Tags</span><span class="topic-cap">14</span></h5><div class="tg"><ul class="tg-bars"><li><a><span>#<!-- -->rust</span><i style="--p:1"></i><b>16</b></a></li><li><a><span>#<!-- -->compilers</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->parsing</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->concurrency</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->postgres</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->async</span><i style="--p:0.125"></i><b>2</b></a></li><li><a><span>#<!-- -->data-structures</span><i style="--p:0.125"></i><b>2</b></a></li></ul><div class="tg-chips"><a>#<!-- -->caching</a><a>#<!-- -->linux</a><a>#<!-- -->meta</a><a>#<!-- -->observability</a><a>#<!-- -->performance</a><a>#<!-- -->tokio</a><a>#<!-- -->tooling</a></div></div></section><section class="ly-pn"><h5 class="ly-pnh"><span>Follow <!-- -->Systems</span></h5><div class="topic-follow"><a class="k-btn go xs">Email</a><a class="k-btn xs">systems<!-- -->.xml</a><a class="k-btn xs">systems<!-- -->.json</a></div></section></aside></div></div>
+<h2 class="m52-h">Pointing at a tag</h2>
+<p class="m52-note">Posts without the tag fade to a third after 120 ms. The other way round, pointing at a post lights its tags. A press still opens the filtered list on Articles.</p>
+<div class="fx t-dark m52-fr " style="--c:#67b5e1"><div class="topic-lay"><div class="ly-cp"><section class="ly-pn"><h5 class="ly-pnh"><span>Reading path</span><span class="topic-cap">3<!-- --> to start</span></h5><ol class="topic-path"><li><a class="topic-step cur" data-faded="true"><span class="topic-no">1</span><span class="topic-step-body"><b>Postgres connection pooling pitfalls</b><small>Prepared statements, transaction pooling, and the errors that only show under load.</small><span class="topic-cap">2<!-- --> min</span></span><em>next</em></a></li><li><a class="topic-step done" data-faded="true"><span class="topic-no">2</span><span class="topic-step-body"><b>Writing a lock-free queue from scratch</b><small>The ABA problem, pointer tagging, and CAS — by building it in Rust.</small><span class="topic-cap">2<!-- --> min · read</span></span></a></li><li><a class="topic-step" data-faded="true"><span class="topic-no">3</span><span class="topic-step-body"><b>BPF kprobes for latency tracing</b><small>Attach to kernel entry points without recompiling — and know when to stop.</small><span class="topic-cap">2<!-- --> min</span></span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Series</span><span class="topic-cap">3<!-- --> in <!-- -->Systems</span></h5><ul class="tt"><li class="tt-row"><a class="tt-name"><b>Caching algorithms in Rust</b><small>All read</small></a><ol class="tt-cells"><li class="tt-cell" data-open="true" data-state="read" data-faded="true"><a aria-label="Part 1: An LRU cache is easy; the data structure Rust won't let you write isn't, 24 min · read"><span class="tt-no">1</span><span class="tt-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></span></a></li></ol><a class="tt-line"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></a></li><li class="tt-row"><a class="tt-name"><b>Crafting a parser in Rust</b><small>5 of 8 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: From source to tokens, 3 min · read"><span class="tt-no">1</span><span class="tt-body"><b>From source to tokens</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 2: Grammars and recursive descent, 3 min · read"><span class="tt-no">2</span><span class="tt-body"><b>Grammars and recursive descent</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 3: Designing the AST, 2 min · read"><span class="tt-no">3</span><span class="tt-body"><b>Designing the AST</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 4: Pratt parsing and precedence, 3 min · read"><span class="tt-no">4</span><span class="tt-body"><b>Pratt parsing and precedence</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 5: Error recovery and diagnostics, 2 min · read"><span class="tt-no">5</span><span class="tt-body"><b>Error recovery and diagnostics</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 6: Ambiguity, lookahead, and the lexer hack, 2 min · next"><span class="tt-no">6</span><span class="tt-body"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 7: Resilient, incremental parsing, 2 min"><span class="tt-no">7</span><span class="tt-body"><b>Resilient, incremental parsing</b><small>2 min</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 8: Testing, snapshots, and fuzzing, 3 min"><span class="tt-no">8</span><span class="tt-body"><b>Testing, snapshots, and fuzzing</b><small>3 min</small></span></a></li></ol><a class="tt-line"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></a></li><li class="tt-row"><a class="tt-name"><b>Lock-free data structures in Rust</b><small>1 of 3 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read" data-faded="true"><a aria-label="Part 1: Writing a lock-free queue from scratch, 2 min · read"><span class="tt-no">1</span><span class="tt-body"><b>Writing a lock-free queue from scratch</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true" data-faded="true"><a aria-label="Part 2: Reclaiming memory: hazard pointers vs epochs, 2 min · next"><span class="tt-no">2</span><span class="tt-body"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none" data-faded="true"><a aria-label="Part 3: Memory ordering in practice (not the spec), 2 min"><span class="tt-no">3</span><span class="tt-body"><b>Memory ordering in practice (not the spec)</b><small>2 min</small></span></a></li></ol><a class="tt-line"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></a></li></ul></section><div class="topic-two"><section class="ly-pn"><h5 class="ly-pnh"><span>Most read</span><span class="topic-cap">last 30 days</span></h5><ol class="tl"><li><a class="tl-row tl-top" data-faded="true"><span class="tl-rank">01</span><span class="tl-body"><b>What SKIP LOCKED actually does</b><small>A Postgres-native job queue in 30 lines, and why it doesn't block.</small></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-rank">02</span><span class="tl-body"><b>Pin and self-referential structs in Rust</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-rank">03</span><span class="tl-body"><b>Postgres connection pooling pitfalls</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-rank">04</span><span class="tl-body"><b>BPF kprobes for latency tracing</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">05</span><span class="tl-body"><b>Part 6 · Ambiguity, lookahead, and the lexer hack</b></span><span class="tl-end">2<!-- --> min</span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Latest</span><a>All <!-- -->20</a></h5><ol class="tl"><li><a class="tl-row tl-top" data-faded="true"><span class="tl-day"><b>21</b><small>Dec</small></span><span class="tl-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</small></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>24<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-day"><b>20</b><small>Dec</small></span><span class="tl-body"><b>Showing real terminal output in a post, not paraphrasing it</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-day"><b>19</b><small>Dec</small></span><span class="tl-body"><b>Writing a lock-free queue from scratch</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>2<!-- --> min</span></a></li><li><a class="tl-row" data-faded="true"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>A ring buffer in Rust, file by file</b></span><span class="tl-end">5<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>Part 1 · From source to tokens</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>3<!-- --> min</span></a></li></ol></section></div></div><aside class="topic-side"><section class="ly-pn"><h5 class="ly-pnh"><span>Tags</span><span class="topic-cap">14</span></h5><div class="tg"><ul class="tg-bars"><li><a><span>#<!-- -->rust</span><i style="--p:1"></i><b>16</b></a></li><li><a data-lit="true"><span>#<!-- -->compilers</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->parsing</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->concurrency</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->postgres</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->async</span><i style="--p:0.125"></i><b>2</b></a></li><li><a><span>#<!-- -->data-structures</span><i style="--p:0.125"></i><b>2</b></a></li></ul><div class="tg-chips"><a>#<!-- -->caching</a><a>#<!-- -->linux</a><a>#<!-- -->meta</a><a>#<!-- -->observability</a><a>#<!-- -->performance</a><a>#<!-- -->tokio</a><a>#<!-- -->tooling</a></div></div></section><section class="ly-pn"><h5 class="ly-pnh"><span>Follow <!-- -->Systems</span></h5><div class="topic-follow"><a class="k-btn go xs">Email</a><a class="k-btn xs">systems<!-- -->.xml</a><a class="k-btn xs">systems<!-- -->.json</a></div></section></aside></div></div>
+<h2 class="m52-h">Light</h2>
+<div class="fx t-light m52-fr " style="--c:#065da0"><div class="topic-lay"><div class="ly-cp"><section class="ly-pn"><h5 class="ly-pnh"><span>Reading path</span><span class="topic-cap">3<!-- --> to start</span></h5><ol class="topic-path"><li><a class="topic-step cur"><span class="topic-no">1</span><span class="topic-step-body"><b>Postgres connection pooling pitfalls</b><small>Prepared statements, transaction pooling, and the errors that only show under load.</small><span class="topic-cap">2<!-- --> min</span></span><em>next</em></a></li><li><a class="topic-step done"><span class="topic-no">2</span><span class="topic-step-body"><b>Writing a lock-free queue from scratch</b><small>The ABA problem, pointer tagging, and CAS — by building it in Rust.</small><span class="topic-cap">2<!-- --> min · read</span></span></a></li><li><a class="topic-step"><span class="topic-no">3</span><span class="topic-step-body"><b>BPF kprobes for latency tracing</b><small>Attach to kernel entry points without recompiling — and know when to stop.</small><span class="topic-cap">2<!-- --> min</span></span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Series</span><span class="topic-cap">3<!-- --> in <!-- -->Systems</span></h5><ul class="tt"><li class="tt-row"><a class="tt-name"><b>Caching algorithms in Rust</b><small>All read</small></a><ol class="tt-cells"><li class="tt-cell" data-open="true" data-state="read"><a aria-label="Part 1: An LRU cache is easy; the data structure Rust won't let you write isn't, 24 min · read"><span class="tt-no">1</span><span class="tt-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></span></a></li></ol><a class="tt-line"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></a></li><li class="tt-row"><a class="tt-name"><b>Crafting a parser in Rust</b><small>5 of 8 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: From source to tokens, 3 min · read"><span class="tt-no">1</span><span class="tt-body"><b>From source to tokens</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 2: Grammars and recursive descent, 3 min · read"><span class="tt-no">2</span><span class="tt-body"><b>Grammars and recursive descent</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 3: Designing the AST, 2 min · read"><span class="tt-no">3</span><span class="tt-body"><b>Designing the AST</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 4: Pratt parsing and precedence, 3 min · read"><span class="tt-no">4</span><span class="tt-body"><b>Pratt parsing and precedence</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 5: Error recovery and diagnostics, 2 min · read"><span class="tt-no">5</span><span class="tt-body"><b>Error recovery and diagnostics</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 6: Ambiguity, lookahead, and the lexer hack, 2 min · next"><span class="tt-no">6</span><span class="tt-body"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 7: Resilient, incremental parsing, 2 min"><span class="tt-no">7</span><span class="tt-body"><b>Resilient, incremental parsing</b><small>2 min</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 8: Testing, snapshots, and fuzzing, 3 min"><span class="tt-no">8</span><span class="tt-body"><b>Testing, snapshots, and fuzzing</b><small>3 min</small></span></a></li></ol><a class="tt-line"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></a></li><li class="tt-row"><a class="tt-name"><b>Lock-free data structures in Rust</b><small>1 of 3 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: Writing a lock-free queue from scratch, 2 min · read"><span class="tt-no">1</span><span class="tt-body"><b>Writing a lock-free queue from scratch</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 2: Reclaiming memory: hazard pointers vs epochs, 2 min · next"><span class="tt-no">2</span><span class="tt-body"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 3: Memory ordering in practice (not the spec), 2 min"><span class="tt-no">3</span><span class="tt-body"><b>Memory ordering in practice (not the spec)</b><small>2 min</small></span></a></li></ol><a class="tt-line"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></a></li></ul></section><div class="topic-two"><section class="ly-pn"><h5 class="ly-pnh"><span>Most read</span><span class="topic-cap">last 30 days</span></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-rank">01</span><span class="tl-body"><b>What SKIP LOCKED actually does</b><small>A Postgres-native job queue in 30 lines, and why it doesn't block.</small></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">02</span><span class="tl-body"><b>Pin and self-referential structs in Rust</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">03</span><span class="tl-body"><b>Postgres connection pooling pitfalls</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">04</span><span class="tl-body"><b>BPF kprobes for latency tracing</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">05</span><span class="tl-body"><b>Part 6 · Ambiguity, lookahead, and the lexer hack</b></span><span class="tl-end">2<!-- --> min</span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Latest</span><a>All <!-- -->20</a></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-day"><b>21</b><small>Dec</small></span><span class="tl-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</small></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>24<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>20</b><small>Dec</small></span><span class="tl-body"><b>Showing real terminal output in a post, not paraphrasing it</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>19</b><small>Dec</small></span><span class="tl-body"><b>Writing a lock-free queue from scratch</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>A ring buffer in Rust, file by file</b></span><span class="tl-end">5<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>Part 1 · From source to tokens</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>3<!-- --> min</span></a></li></ol></section></div></div><aside class="topic-side"><section class="ly-pn"><h5 class="ly-pnh"><span>Tags</span><span class="topic-cap">14</span></h5><div class="tg"><ul class="tg-bars"><li><a><span>#<!-- -->rust</span><i style="--p:1"></i><b>16</b></a></li><li><a><span>#<!-- -->compilers</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->parsing</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->concurrency</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->postgres</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->async</span><i style="--p:0.125"></i><b>2</b></a></li><li><a><span>#<!-- -->data-structures</span><i style="--p:0.125"></i><b>2</b></a></li></ul><div class="tg-chips"><a>#<!-- -->caching</a><a>#<!-- -->linux</a><a>#<!-- -->meta</a><a>#<!-- -->observability</a><a>#<!-- -->performance</a><a>#<!-- -->tokio</a><a>#<!-- -->tooling</a></div></div></section><section class="ly-pn"><h5 class="ly-pnh"><span>Follow <!-- -->Systems</span></h5><div class="topic-follow"><a class="k-btn go xs">Email</a><a class="k-btn xs">systems<!-- -->.xml</a><a class="k-btn xs">systems<!-- -->.json</a></div></section></aside></div></div>
+<h2 class="m52-h">Phone</h2>
+<p class="m52-note">No room for a title inside a cell, so it is the line below. The first tap picks a part; a second tap, or the line, opens it. A series of more than eight parts is drawn this way on every screen, and its cells wrap.</p>
+<div class="fx t-dark m52-fr ph" style="--c:#67b5e1"><div class="topic-lay"><div class="ly-cp"><section class="ly-pn"><h5 class="ly-pnh"><span>Reading path</span><span class="topic-cap">3<!-- --> to start</span></h5><ol class="topic-path"><li><a class="topic-step cur"><span class="topic-no">1</span><span class="topic-step-body"><b>Postgres connection pooling pitfalls</b><small>Prepared statements, transaction pooling, and the errors that only show under load.</small><span class="topic-cap">2<!-- --> min</span></span><em>next</em></a></li><li><a class="topic-step done"><span class="topic-no">2</span><span class="topic-step-body"><b>Writing a lock-free queue from scratch</b><small>The ABA problem, pointer tagging, and CAS — by building it in Rust.</small><span class="topic-cap">2<!-- --> min · read</span></span></a></li><li><a class="topic-step"><span class="topic-no">3</span><span class="topic-step-body"><b>BPF kprobes for latency tracing</b><small>Attach to kernel entry points without recompiling — and know when to stop.</small><span class="topic-cap">2<!-- --> min</span></span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Series</span><span class="topic-cap">3<!-- --> in <!-- -->Systems</span></h5><ul class="tt"><li class="tt-row"><a class="tt-name"><b>Caching algorithms in Rust</b><small>All read</small></a><ol class="tt-cells"><li class="tt-cell" data-open="true" data-state="read"><a aria-label="Part 1: An LRU cache is easy; the data structure Rust won't let you write isn't, 24 min · read"><span class="tt-no">1</span><span class="tt-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></span></a></li></ol><a class="tt-line"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>24 min · read</small></a></li><li class="tt-row"><a class="tt-name"><b>Crafting a parser in Rust</b><small>5 of 8 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: From source to tokens, 3 min · read"><span class="tt-no">1</span><span class="tt-body"><b>From source to tokens</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 2: Grammars and recursive descent, 3 min · read"><span class="tt-no">2</span><span class="tt-body"><b>Grammars and recursive descent</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 3: Designing the AST, 2 min · read"><span class="tt-no">3</span><span class="tt-body"><b>Designing the AST</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 4: Pratt parsing and precedence, 3 min · read"><span class="tt-no">4</span><span class="tt-body"><b>Pratt parsing and precedence</b><small>3 min · read</small></span></a></li><li class="tt-cell" data-state="read"><a aria-label="Part 5: Error recovery and diagnostics, 2 min · read"><span class="tt-no">5</span><span class="tt-body"><b>Error recovery and diagnostics</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 6: Ambiguity, lookahead, and the lexer hack, 2 min · next"><span class="tt-no">6</span><span class="tt-body"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 7: Resilient, incremental parsing, 2 min"><span class="tt-no">7</span><span class="tt-body"><b>Resilient, incremental parsing</b><small>2 min</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 8: Testing, snapshots, and fuzzing, 3 min"><span class="tt-no">8</span><span class="tt-body"><b>Testing, snapshots, and fuzzing</b><small>3 min</small></span></a></li></ol><a class="tt-line"><b>Ambiguity, lookahead, and the lexer hack</b><small>2 min · next</small></a></li><li class="tt-row"><a class="tt-name"><b>Lock-free data structures in Rust</b><small>1 of 3 read</small></a><ol class="tt-cells"><li class="tt-cell" data-state="read"><a aria-label="Part 1: Writing a lock-free queue from scratch, 2 min · read"><span class="tt-no">1</span><span class="tt-body"><b>Writing a lock-free queue from scratch</b><small>2 min · read</small></span></a></li><li class="tt-cell" data-state="none" data-open="true"><a aria-label="Part 2: Reclaiming memory: hazard pointers vs epochs, 2 min · next"><span class="tt-no">2</span><span class="tt-body"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></span></a></li><li class="tt-cell" data-state="none"><a aria-label="Part 3: Memory ordering in practice (not the spec), 2 min"><span class="tt-no">3</span><span class="tt-body"><b>Memory ordering in practice (not the spec)</b><small>2 min</small></span></a></li></ol><a class="tt-line"><b>Reclaiming memory: hazard pointers vs epochs</b><small>2 min · next</small></a></li></ul></section><div class="topic-two"><section class="ly-pn"><h5 class="ly-pnh"><span>Most read</span><span class="topic-cap">last 30 days</span></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-rank">01</span><span class="tl-body"><b>What SKIP LOCKED actually does</b><small>A Postgres-native job queue in 30 lines, and why it doesn't block.</small></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">02</span><span class="tl-body"><b>Pin and self-referential structs in Rust</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">03</span><span class="tl-body"><b>Postgres connection pooling pitfalls</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">04</span><span class="tl-body"><b>BPF kprobes for latency tracing</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-rank">05</span><span class="tl-body"><b>Part 6 · Ambiguity, lookahead, and the lexer hack</b></span><span class="tl-end">2<!-- --> min</span></a></li></ol></section><section class="ly-pn"><h5 class="ly-pnh"><span>Latest</span><a>All <!-- -->20</a></h5><ol class="tl"><li><a class="tl-row tl-top"><span class="tl-day"><b>21</b><small>Dec</small></span><span class="tl-body"><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><small>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</small></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>24<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>20</b><small>Dec</small></span><span class="tl-body"><b>Showing real terminal output in a post, not paraphrasing it</b></span><span class="tl-end">2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>19</b><small>Dec</small></span><span class="tl-body"><b>Writing a lock-free queue from scratch</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>2<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>A ring buffer in Rust, file by file</b></span><span class="tl-end">5<!-- --> min</span></a></li><li><a class="tl-row"><span class="tl-day"><b>18</b><small>Dec</small></span><span class="tl-body"><b>Part 1 · From source to tokens</b></span><span class="tl-end"><span class="seen-g read" role="img" data-tip="Read" aria-label="Read"></span>3<!-- --> min</span></a></li></ol></section></div></div><aside class="topic-side"><section class="ly-pn"><h5 class="ly-pnh"><span>Tags</span><span class="topic-cap">14</span></h5><div class="tg"><ul class="tg-bars"><li><a><span>#<!-- -->rust</span><i style="--p:1"></i><b>16</b></a></li><li><a><span>#<!-- -->compilers</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->parsing</span><i style="--p:0.5"></i><b>8</b></a></li><li><a><span>#<!-- -->concurrency</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->postgres</span><i style="--p:0.1875"></i><b>3</b></a></li><li><a><span>#<!-- -->async</span><i style="--p:0.125"></i><b>2</b></a></li><li><a><span>#<!-- -->data-structures</span><i style="--p:0.125"></i><b>2</b></a></li></ul><div class="tg-chips"><a>#<!-- -->caching</a><a>#<!-- -->linux</a><a>#<!-- -->meta</a><a>#<!-- -->observability</a><a>#<!-- -->performance</a><a>#<!-- -->tokio</a><a>#<!-- -->tooling</a></div></div></section><section class="ly-pn"><h5 class="ly-pnh"><span>Follow <!-- -->Systems</span></h5><div class="topic-follow"><a class="k-btn go xs">Email</a><a class="k-btn xs">systems<!-- -->.xml</a><a class="k-btn xs">systems<!-- -->.json</a></div></section></aside></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":5200}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

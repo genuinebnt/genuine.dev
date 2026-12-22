@@ -19,7 +19,15 @@
 // Every panel header of the page is as tall as one that holds a button, so panels side by side start level.
 .topic-lay .ly-pnh { min-block-size: 34px; .topic-cap { letter-spacing: 0; text-transform: none; } }
 
-// Series as tracks (board 52): a cell per part, one of them open.
+// Series as tracks (board 52): a cell per part, one of them open. Without room for a title inside a cell (a phone, a long
+// series) the cells share the width, wrap when they must, and the open part's title is the line below.
+@mixin title-below {
+  .tt-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(32px, 1fr)); }
+  .tt-cell { block-size: 44px; }
+  .tt-no { inline-size: 100%; }
+  .tt-body { display: none; }
+  .tt-line { display: flex; }
+}
 .tt { list-style: none; margin: 0; padding: 0; }
 .tt-row { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); align-items: center; gap: 6px 22px; padding: 12px 0; & + & { border-block-start: 1px solid var(--line2); } }
 .tt-name {
@@ -43,7 +51,12 @@
   small { font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap; }
   [data-open] > a > & { opacity: 1; transition: opacity var(--dur-slow) var(--ease) var(--dur-fast); }
 }
-.tt-line { display: none; }
+.tt-line {
+  display: none; grid-column: -2; align-items: baseline; justify-content: space-between; gap: 12px; color: inherit; text-decoration: none;
+  b { min-inline-size: 0; font: 600 14px/1.35 var(--sans); color: var(--fg); }
+  small { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
+}
+.tt-row[data-long] { @include title-below; .tt-name { align-self: start; } }
 
 // Most read and Latest: the same rows, so the two lists line up.
 .tl { list-style: none; margin: 0; padding: 0; li + li { border-block-start: 1px solid var(--line2); } }
@@ -140,17 +153,9 @@
   .topic-two { grid-template-columns: minmax(0, 1fr); }
   .tl-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; &.tl-top { block-size: auto; } }
   .tl-body b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  // Too narrow for a title inside a cell: the cells share the width and the open part's title is the line below.
   .tt-row { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 0; }
   .tt-name { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; }
-  .tt-cell, .tt-cell[data-open] { flex: 1 1 0; block-size: 44px; }
-  .tt-no { inline-size: 100%; }
-  .tt-body { display: none; }
-  .tt-line {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: inherit; text-decoration: none;
-    b { min-inline-size: 0; font: 600 14px/1.35 var(--sans); color: var(--fg); }
-    small { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
-  }
+  .tt-row { @include title-below; }
   .topic-step { grid-template-columns: 36px minmax(0, 1fr); padding: 14px; gap: 12px; }
   .topic-step em { display: none; }
   .topic-no { width: 36px; height: 36px; font-size: 14px; }

@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import type { TopicSeries, TopicSeriesPart } from "../../lib/topicPage";
 import type { SeenState } from "../ui/SeenGlyph";
 import { useRestToOpen } from "./useRestToOpen";
+
+/** The most parts that leave room for a title inside the open cell; a longer series wraps its cells and puts the title below. */
+const MAX_IN_LINE = 8;
 
 type Props = {
   series: TopicSeries[];
@@ -45,7 +48,7 @@ function Track({ series, stateOf, isFaded, onPoint }: Omit<Props, "series"> & { 
   };
 
   return (
-    <li className="tt-row">
+    <li className="tt-row" data-long={parts.length > MAX_IN_LINE || undefined}>
       <Link className="tt-name" href={`/series/${series.slug}`}>
         <b>{series.name}</b>
         <small>{readCount === parts.length ? "All read" : `${readCount} of ${parts.length} read`}</small>
@@ -84,7 +87,7 @@ function Cell({ part, state, caption, open, faded, onOpen, onEnter }: { part: To
   return (
     <li className="tt-cell" data-open={open || undefined} data-state={state} data-faded={faded || undefined} onPointerEnter={(event) => event.pointerType === "mouse" && onEnter()} {...rest.item}>
       <Link href={postPath(part.slug)} aria-label={`Part ${part.number}: ${part.name}, ${caption}`} {...rest.link}>
-        <span className="tt-no" style={{ "--digits": String(part.number).length } as CSSProperties}>{part.number}</span>
+        <span className="tt-no">{part.number}</span>
         <span className="tt-body">
           <b>{part.name}</b>
           <small>{caption}</small>
