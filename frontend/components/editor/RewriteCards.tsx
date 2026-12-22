@@ -4,7 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useEditorState } from "@tiptap/react";
-import { aiSuggestion, type DiffLayout, type Rewrite } from "./extensions/aiSuggestion";
+import { acceptAllRewrites, aiSuggestion, type DiffLayout, type Rewrite } from "./extensions/aiSuggestion";
 import { tweakRewrite } from "./aiTasks";
 import type { DiffOp } from "../../lib/editor/wordDiff";
 import { wordDelta } from "../../lib/editor/wordDiff";
@@ -142,11 +142,6 @@ function PartCard({
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };
-  const takeAll = () => {
-    // Last block first, so taking one never moves the range of the next.
-    for (const part of [...(editor.state ? aiSuggestion(editor.state).rewrites : [])].reverse()) editor.commands.acceptRewrite(part.id);
-  };
-
   return (
     <div className="ag-bk">
       {onLayout && (
@@ -233,7 +228,7 @@ function PartCard({
       </div>
       {summary && (
         <div className="k-ai-acts ag-tw">
-          <button type="button" className="go" onClick={takeAll}>
+          <button type="button" className="go" onClick={() => acceptAllRewrites(editor)}>
             Accept all {count} <kbd>⇧⌘↵</kbd>
           </button>
           <button type="button" onClick={() => editor.chain().focus().dismissSuggestion().run()}>
@@ -300,7 +295,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
                 type="button"
                 className="k-btn sm"
                 onClick={() => {
-                  for (const part of [...rewrites].reverse()) editor.commands.acceptRewrite(part.id);
+                  acceptAllRewrites(editor);
                   setMore(null);
                 }}
               >

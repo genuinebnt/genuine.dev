@@ -10,12 +10,14 @@ import type { EditorFields } from "../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { invalidReason, layoutReport, type Layout, type LayoutReport } from "../../lib/editor/visual";
 import { applyAnswer, blockSpan } from "./applyAnswer";
+import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { markdownBetween } from "./useComposer";
 
 /** What "Make it visual" lays out: the blocks from `from` to `to`, named for the card by `heading`. */
 export type VisualScope = { from: number; to: number; heading: string; whole: boolean };
 
-type Asked = { scope: VisualScope; original: string; basis: string };
+/** `held` follows the scope through the author's edits, so a layout lands on the section it was made for. */
+type Asked = { scope: VisualScope; original: string; held: TrackedRange };
 
 export type VisualState =
   | { phase: "idle" }
@@ -30,11 +32,6 @@ export function outlineOf(doc: Node): string {
     if (node.type.name === "heading") lines.push(`${"#".repeat(Number(node.attrs.level))} ${node.textContent}`);
   });
   return lines.join("\n");
-}
-
-/** What must still be true for the scope to mean the same thing: the text up to it, and what it covers. */
-function basisOf(doc: Node, scope: VisualScope): string {
-  return `${doc.textBetween(0, Math.min(scope.from, doc.content.size), "\n").length}|${doc.textBetween(scope.from, Math.min(scope.to, doc.content.size), "\n")}`;
 }
 
 /** The section the author means: the blocks they selected, the whole post, or the section around the caret. */
@@ -64,9 +61,17 @@ export function useVisual(deps: {
   /** Only the newest request may land; an older answer arriving late is dropped. */
   const latest = useRef(0);
 
+  /** Asks for layouts of what `scope` holds now. */
   const ask = useCallback(
-    async (asked: Asked) => {
+    async (scope: VisualScope) => {
       if (!editor) return;
+      const original = markdownBetween(editor.state.doc, renderer, scope.from, scope.to);
+      if (!original) {
+        notify({ icon: "!", tone: "var(--warn)", text: "Nothing here to lay out", detail: "put the caret in a section with some text" });
+        setState({ phase: "idle" });
+        return;
+      }
+      const asked: Asked = { scope, original, held: trackRange(editor, scope, "visual") };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       try {
@@ -86,22 +91,15 @@ export function useVisual(deps: {
         aiFailed(error);
       }
     },
-    [editor, renderer, fields, aiFailed],
+    [editor, renderer, fields, notify, aiFailed],
   );
 
   /** Lays out the selection, the section around the caret, or (`whole`) the whole post. */
   const open = useCallback(
     (options: { whole?: boolean } = {}) => {
-      if (!editor) return;
-      const scope = scopeFor(editor, options.whole ?? false);
-      const original = markdownBetween(editor.state.doc, renderer, scope.from, scope.to);
-      if (!original) {
-        notify({ icon: "!", tone: "var(--warn)", text: "Nothing here to lay out", detail: "put the caret in a section with some text" });
-        return;
-      }
-      void ask({ scope, original, basis: basisOf(editor.state.doc, scope) });
+      if (editor) void ask(scopeFor(editor, options.whole ?? false));
     },
-    [editor, renderer, notify, ask],
+    [editor, ask],
   );
 
   const close = useCallback(() => {
@@ -110,7 +108,9 @@ export function useVisual(deps: {
   }, []);
 
   const retry = useCallback(() => {
-    if (state.phase !== "idle") void ask(state.asked);
+    if (state.phase === "idle") return;
+    const { from, to } = state.asked.held.now();
+    void ask({ ...state.asked.scope, from, to });
   }, [state, ask]);
 
   const choose = useCallback((index: number) => setState((now) => (now.phase === "ready" ? { ...now, chosen: index } : now)), []);
@@ -121,11 +121,11 @@ export function useVisual(deps: {
   const use = useCallback(
     (index: number) => {
       if (!editor || state.phase !== "ready" || !state.reports[index]?.ok) return;
-      if (basisOf(editor.state.doc, state.asked.scope) !== state.asked.basis) {
+      const { from, to, changed } = state.asked.held.now();
+      if (changed) {
         setState({ ...state, stale: true });
         return;
       }
-      const { from, to } = state.asked.scope;
       applyAnswer(editor, renderer, { mode: "replace", from, to }, state.layouts[index].markdown);
       setState({ phase: "idle" });
       notify({ icon: "✦", tone: "var(--vio)", text: `Layout ${index + 1} used`, detail: "⌘Z undoes it" });

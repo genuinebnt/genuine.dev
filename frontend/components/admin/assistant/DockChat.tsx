@@ -119,6 +119,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
           turns={turns}
           onStop={stop}
           onRetry={submit}
+          onRunPlan={() => submit("Go on with the plan.")}
           onDecide={decide}
           onTryAgain={(turn, call) => {
             decide(turn, call, false);

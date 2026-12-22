@@ -1,6 +1,6 @@
 import { extractSvg, withCleanedSvg } from "../../lib/editor/svgClean";
 import { blockAtLine } from "../../lib/editor/blockLines";
-import { captionedOpening, figureWords } from "../../lib/editor/figureText";
+import { captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
 import type { EditorSession } from "./useEditorSession";
 
 /** The block an audit finding names by line, as Markdown, with where it sits; `null` when the draft has changed since. */
@@ -38,6 +38,22 @@ export function putColoursOnTokens(session: EditorSession, line: number): boolea
     session.notify({ icon: "!", tone: "var(--warn)", text: "That drawing could not be read", detail: error instanceof Error ? error.message : undefined });
     return false;
   }
+  return true;
+}
+
+/**
+ * "It moves with no reduced-motion path": the drawing gets a CSS rule that holds it still for readers who ask for less motion.
+ * One edit, so ⌘Z undoes it. False when the block cannot be found or nothing CSS can do would stop it, so the caller shows the line.
+ */
+export function addReducedMotion(session: EditorSession, line: number): boolean {
+  const block = blockAt(session, line);
+  const next = block && withReducedMotion(block.markdown, String(line));
+  if (!block || !next) {
+    session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "only CSS animation can be held still by a rule" });
+    return false;
+  }
+  replaceBlock(session, block.range, next);
+  session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a still version", detail: "for readers who ask for less motion · ⌘Z undoes it" });
   return true;
 }
 

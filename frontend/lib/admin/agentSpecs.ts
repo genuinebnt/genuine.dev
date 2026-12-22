@@ -62,6 +62,16 @@ export const adminReadSpec = async (name: string, version: number): Promise<Stor
 export const adminSaveSpec = async (toml: string, note: string): Promise<{ name: string; version: number; content_hash: string }> =>
   (await authed("/api/admin/agent/specs", { method: "POST", body: JSON.stringify({ toml, note }) })).json();
 
+/** The versions that are turned on, by spec name. */
+export const adminSpecsOn = async (): Promise<Record<string, number>> => (await authed("/api/admin/agent/spec-agents")).json();
+
+/** Turns a stored version on as an agent; the server refuses one whose checks fail. */
+export const adminTurnOnSpec = async (name: string, version: number): Promise<Record<string, number>> =>
+  (await authed(`/api/admin/agent/spec-agents/${encodeURIComponent(name)}`, { method: "PUT", body: JSON.stringify({ version }) })).json();
+
+export const adminTurnOffSpec = async (name: string): Promise<Record<string, number>> =>
+  (await authed(`/api/admin/agent/spec-agents/${encodeURIComponent(name)}`, { method: "DELETE" })).json();
+
 /** What "New spec" starts from: the smallest spec that reads, so the checks speak about the owner's edits. */
 export const STARTER = `name = "my-agent"
 version = 1

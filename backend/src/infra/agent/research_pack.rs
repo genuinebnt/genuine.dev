@@ -130,6 +130,7 @@ impl Researcher {
             ));
         }
 
+        let mut opened: Vec<String> = Vec::new();
         let ended = child::follow(&self.hub, id, watch, &parent.cancel, |frame| {
             if let Frame::Effect {
                 effect: Effect::RunTool { call, .. },
@@ -138,6 +139,15 @@ impl Researcher {
                 parent
                     .progress
                     .note(format!("Helper: {}", call.tool.as_str()));
+                // A long search is worth showing as it goes: each post the helper opens is a line the owner can already read.
+                if let Some(post) = call.args.get("slug").and_then(Value::as_str)
+                    && !opened.iter().any(|seen| seen == post)
+                {
+                    opened.push(post.to_owned());
+                    parent
+                        .progress
+                        .partial(partial_card("Read so far", &opened));
+                }
             }
         })
         .await
@@ -155,6 +165,14 @@ impl Researcher {
         }))
         .spending(ended.usage))
     }
+}
+
+/// A result found early, in the shape the chat shows as a card: a title and lines (docs/AGENT-PLAN.md §53 C4).
+fn partial_card(title: &str, lines: &[String]) -> Value {
+    json!({
+        "title": title,
+        "items": lines.iter().map(|line| json!({ "label": line })).collect::<Vec<_>>(),
+    })
 }
 
 /// The helper starter, which exists only once the visitors' roster has been built from the same contracts this tool is

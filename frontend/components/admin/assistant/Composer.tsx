@@ -54,11 +54,11 @@ type Props = {
 };
 
 /**
- * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch, files and
+ * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent }, handle) {
-  const { turns, busy, send, stop, steer, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -235,7 +235,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const chooseCommand = (command: Command) => {
     if (!trigger) return;
     if (command.does === "insert") return finishChoice(command.text, trigger);
-    finishChoice("", trigger);
+    finishChoice(command.does === "mode" ? (command.text ?? "") : "", trigger);
     if (command.does === "mode") setMode(command.mode);
     else if (command.action === "attach") files.current?.click();
     else if (command.action === "pin") togglePin();
@@ -406,12 +406,15 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           /
         </button>
         <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
-          {MODES.map((item) => (
+          {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
             <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => setMode(item.id)}>
               {item.label}
             </button>
           ))}
         </div>
+        <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
+          Plan first
+        </button>
         {chars > 0 && (
           <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
             {meterText(chars)}

@@ -1051,6 +1051,65 @@
   </section>
 
 
+  <!-- 11. a live post: pending changes, Publish changes, and the assistant's saves (AGENT-PLAN §39, added 2026-12-22 by lane P) -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · a live post, pending changes</div>
+    <h3>A live post keeps your edits on a working copy, and the assistant’s saves reach the open editor without the “another device” banner</h3>
+    <p class="why"><b>Added 2026-12-22 under the owner’s “draw it first” rule.</b> Editing a published post no longer waits in the tab until Update: it autosaves to a <b>working copy</b> and readers keep seeing the live post until you press <b>Publish changes</b>. <b>Discard changes</b> asks first and keeps the text in the table. When the assistant saves a draft you have open, the editor takes its edit in itself when you have not typed since, merges it when you did and the two touch different paragraphs, and shows the choice only when both changed the same paragraph.</p>
+    <div class="ea-row3">
+      <div class="ea-col">
+        <div class="mono cap">Status line · a live post with pending changes</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>● Pending changes</span><span class="sp"></span><span class="cap">autosaved 12:04 · readers see the live post</span></div>
+          <div class="ai-acts"><button class="go" type="button">Publish changes</button><button type="button">Discard changes</button></div>
+        </div>
+        <div class="mono cap">A live post with no pending changes</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>Live · no pending changes</span><span class="sp"></span><span class="cap">edits are kept as a working copy</span></div>
+        </div>
+        <div class="mono cap">Discard changes · asks first</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>Discard your pending changes?</span></div>
+          <p class="sub" role="alert">The live post stays as it is. Your pending text is set aside, not deleted: it is still in the working copy until you edit the post again.</p>
+          <div class="ai-acts"><button class="go" type="button">Discard changes</button><button type="button">Keep editing</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">Publish changes · dialog</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>Publish changes to “WAL”</span><span class="sp"></span><span class="cap">3 paragraphs · +41 words · −12 words</span></div>
+          <p class="sub">Readers see these changes as soon as you publish. Subscribers are not emailed again.</p>
+          <div class="ai-acts"><button class="go" type="button">Publish changes</button><button type="button">Compare with the live post</button><button type="button">Keep editing</button></div>
+        </div>
+        <div class="mono cap">The live post changed since you started</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>Publish changes to “WAL”</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">edited elsewhere</span></div>
+          <p class="sub" role="alert">The live post was changed after you started these edits, so publishing would overwrite that change. Compare first.</p>
+          <div class="ai-acts"><button class="go" type="button">Compare</button><button type="button">Keep editing</button></div>
+        </div>
+      </div>
+      <div class="ea-col">
+        <div class="mono cap">The assistant saved a draft you have open</div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ The assistant’s edit is in</span><span class="sp"></span><span class="cap">you had not typed since</span></div>
+          <p class="sub" role="status">“The log is written first” now reads “The log is written before the page”. The editor was refreshed.</p>
+          <div class="ai-acts"><button type="button">Undo</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ Merged with your typing</span><span class="sp"></span><span class="cap">2 passages</span></div>
+          <p class="sub" role="status">The assistant changed two paragraphs you did not touch. Your edits are kept.</p>
+          <div class="ai-acts"><button type="button">Compare</button><button type="button">Undo the merge</button></div>
+        </div>
+        <div class="ag-cardx">
+          <div class="ph"><span>✦ You and the assistant changed the same paragraph</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">1 paragraph</span></div>
+          <p class="sub" role="alert">“The ABA problem” was changed by both. Nothing was overwritten.</p>
+          <div class="ai-acts"><button class="go" type="button">Compare</button><button type="button">Take theirs</button><button type="button">Keep mine</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
 </div>
 </div>
 </x-dc>

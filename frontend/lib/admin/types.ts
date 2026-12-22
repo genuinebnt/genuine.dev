@@ -77,6 +77,8 @@ export type EditDoc = {
   version?: string;
   /** When the document was last saved. Absent on a new document. */
   updated_at?: string;
+  /** When the owner's pending changes on this live post were last autosaved; present only while the text above is that working copy. */
+  working_copy_at?: string;
 };
 
 /** How a version came to be: the owner pressed Save, the editor saved a draft by itself, the owner restored an earlier version, or the assistant made it. */

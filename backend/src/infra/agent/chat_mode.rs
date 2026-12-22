@@ -1,4 +1,5 @@
-//! How much the owner lets the assistant do in one chat turn: Ask, Edit or Auto (board 30's mode switch).
+//! How much the owner lets the assistant do in one chat turn: Ask, Edit or Auto (board 30's mode switch), and Interview,
+//! which `/interview` turns on (docs/AGENT-PLAN.md §68.1 N1).
 //!
 //! The mode is shaped into the run's [`Config`] before it starts, so the policy engine enforces it and the prompt never
 //! has to. No mode adds a power: publishing, deleting, sending and deploying stay unreachable (tier 3 tools are never
@@ -24,6 +25,8 @@ pub enum ChatMode {
     Edit,
     /// As Edit, and the draft-level changes listed in [`AUTO_APPLIED`] apply without a card. Each is journaled with Undo.
     Auto,
+    /// Asks one question at a time and writes from the answers, under the `interview` skill. Proposes no change.
+    Interview,
 }
 
 /// The tools Auto may apply without asking: tier 1 (drafts), private to the owner or on a draft, each with an Undo in the
@@ -51,7 +54,7 @@ impl ChatMode {
     pub fn shape(self, config: &mut Config, auto: &BTreeSet<ToolName>) {
         match self {
             Self::Edit => {}
-            Self::Ask => without_proposals(config),
+            Self::Ask | Self::Interview => without_proposals(config),
             Self::Auto => apply_without_card(config, auto),
         }
     }
@@ -160,6 +163,16 @@ mod tests {
         ]);
         ChatMode::Ask.shape(&mut shaped, &BTreeSet::new());
         assert_eq!(names(&shaped), vec!["docs.get"]);
+    }
+
+    #[test]
+    fn an_interview_offers_no_proposals() {
+        let mut shaped = config(vec![
+            tool("interview.write_section", EffectClass::Read, false),
+            tool("docs.replace_text", EffectClass::Propose, true),
+        ]);
+        ChatMode::Interview.shape(&mut shaped, &BTreeSet::new());
+        assert_eq!(names(&shaped), vec!["interview.write_section"]);
     }
 
     #[test]

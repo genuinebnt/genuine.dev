@@ -25,7 +25,7 @@ export function SharePreview({ session, onOpenLab }: { session: EditorSession; o
   const writeShareTitle = () => {
     setBusy(true);
     draftShareTitle(session)
-      .then((proposed) => proposed && session.setField("ogTitle", proposed))
+      .then((proposed) => proposed && session.takeFields({ ogTitle: proposed }, { text: "Share title written" }))
       .catch(session.aiFailed)
       .finally(() => setBusy(false));
   };
