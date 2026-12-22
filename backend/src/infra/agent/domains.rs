@@ -50,7 +50,7 @@ use super::{
     notifications_pack, operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack,
     reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
-use super::{memory_pack, run_notes, site_pack};
+use super::{interview_pack, memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
@@ -63,6 +63,10 @@ fn built_in_files() -> InMemoryFiles {
         (
             "voice.md".to_owned(),
             include_str!("domains/skills/voice.md").to_owned(),
+        ),
+        (
+            "interview.md".to_owned(),
+            include_str!("domains/interview/interview.md").to_owned(),
         ),
         (
             "editor-review.md".to_owned(),
@@ -92,7 +96,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 34] = [
+const BUILT_IN: [&str; 35] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -126,6 +130,7 @@ const BUILT_IN: [&str; 34] = [
     include_str!("domains/models/domain.json"),
     include_str!("domains/run/domain.json"),
     include_str!("domains/ui/domain.json"),
+    include_str!("domains/interview/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -1155,6 +1160,7 @@ fn host_bindings(
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
     let run_notes = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
+    let interview = interview_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     let artifacts = vec![Arc::new(
         ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
@@ -1179,6 +1185,7 @@ fn host_bindings(
         coded(asm, Tier::T0, &["admin"]),
         coded(panel, Tier::T0, &["admin"]),
         coded(run_notes, Tier::T0, &["admin"]),
+        coded(interview, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -1487,6 +1494,7 @@ stop = ["budget", "owner_cancel"]
                 "ideas.delete",
                 "ideas.make_draft",
                 "ideas.update",
+                "interview.write_section",
                 "journal.recent",
                 "library.save_view",
                 "lookup.advisories",
@@ -1549,7 +1557,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 84);
+        assert_eq!(registered(&admin).len(), 85);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]

@@ -33,6 +33,7 @@ pub mod ideas_pack;
 pub mod imported_skills;
 pub mod inbox;
 pub mod inbox_settings;
+pub mod interview_pack;
 pub mod jobs;
 pub mod journal;
 pub mod journal_pack;
