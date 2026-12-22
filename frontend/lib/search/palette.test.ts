@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { IndexDocument, SearchResponse } from "../api";
-import { buildGroups, CLOSED, fuse, onlyTopic, paletteReducer, topicHits, type Command, type GroupInput } from "./palette";
+import { buildGroups, CLOSED, fuse, onlyTopic, paletteReducer, scopeCounts, topicHits, type Command, type GroupInput } from "./palette";
 
 const doc = (slug: string, kind: string, tags: string[] = []): IndexDocument => ({
   slug,
@@ -99,6 +99,24 @@ describe("buildGroups", () => {
   it("drops hits the index doesn't know, such as a page published a moment ago", () => {
     const groups = buildGroups(input({ commands: [], typeahead: [{ id: "unknown", field: "title", score: 1 }] }));
     expect(groups).toEqual([]);
+  });
+});
+
+describe("scopeCounts", () => {
+  const typeahead = Array.from({ length: 9 }, (_, i) => ({ id: `post-${i}`, field: "title" as const, score: 1 }));
+  const many = [...Array.from({ length: 9 }, (_, i) => doc(`post-${i}`, "post")), ...documents];
+
+  it("counts what each tab would list, and counts everything under All although All shows a few of each kind", () => {
+    const found = input({ documents: many, typeahead: [...typeahead, { id: "atomics", field: "title", score: 1 }], tags: [{ tag: "queues", count: 2 }] });
+    expect(scopeCounts(found)).toEqual({ all: 12, post: 9, wiki: 1, code: 0, cmd: 1 });
+    expect(buildGroups(found).find((g) => g.key === "post")!.items.length).toBeLessThan(9);
+  });
+
+  it("gives the same numbers whichever tab is open, and leaves out the offer to ask", () => {
+    const ask: Command = { ...theme, id: "ask-query", section: "ask" };
+    const found = input({ documents: many, typeahead, commands: [ask, theme] });
+    expect(scopeCounts({ ...found, scope: "post" })).toEqual(scopeCounts(found));
+    expect(scopeCounts(found).cmd).toBe(1);
   });
 });
 

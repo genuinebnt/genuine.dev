@@ -1,15 +1,53 @@
 import { openLayer } from "./layerHistory";
-import { MIN_ZOOM, clampZoom, pictureCaption, pinchZoom, stepPicture } from "./lightboxMath";
+import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, pinchZoom, readableZoom, stepPicture, type Size } from "./lightboxMath";
 import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
 const ZOOM_KEY_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2.5;
 
-type Picture = { src: string; alt: string; caption: string };
+type Picture = {
+  draw: () => HTMLImageElement | SVGSVGElement;
+  caption: string;
+  /** Set for a drawing, whose lettering has to be readable as it opens; a photo opens whole. */
+  natural?: Size;
+  /** The class its styles are written against in the article. */
+  dress?: string;
+};
 
 function pictureOf(img: HTMLImageElement): Picture {
-  return { src: img.currentSrc || img.src, alt: img.alt, caption: pictureCaption(img.closest("figure")?.querySelector("figcaption")?.textContent, img.alt) };
+  return {
+    draw: () => {
+      const picture = document.createElement("img");
+      picture.src = img.currentSrc || img.src;
+      picture.alt = img.alt;
+      picture.draggable = false;
+      return picture;
+    },
+    caption: pictureCaption(img.closest("figure")?.querySelector("figcaption")?.textContent, img.alt),
+  };
 }
+
+function drawingOf(svg: SVGSVGElement, caption: string): Picture {
+  const box = svg.viewBox.baseVal;
+  const natural = box && box.width > 0 ? { width: box.width, height: box.height } : { width: svg.clientWidth, height: svg.clientHeight };
+  return {
+    draw: () => {
+      const copy = svg.cloneNode(true) as SVGSVGElement;
+      copy.removeAttribute("style");
+      copy.setAttribute("width", String(natural.width));
+      copy.setAttribute("height", String(natural.height));
+      return copy;
+    },
+    caption,
+    natural,
+    dress: svg.closest(".mermaid-wrap") ? "mermaid-wrap" : undefined,
+  };
+}
+
+/** Opens a diagram large enough to read, starting at its top left corner. */
+export const openDrawing = (svg: SVGSVGElement, caption: string) => openViewer([drawingOf(svg, caption)], 0);
+
+export const openImageLightbox = (images: HTMLImageElement[], startAt: number) => openViewer(images.map(pictureOf), startAt);
 
 function button(label: string, glyph: string, className: string): HTMLButtonElement {
   const el = document.createElement("button");
@@ -21,13 +59,12 @@ function button(label: string, glyph: string, className: string): HTMLButtonElem
 }
 
 /**
- * Opens the article's pictures in a full-screen viewer: arrows or a sideways swipe move
+ * Shows pictures in a full-screen viewer: arrows or a sideways swipe move
  * between them, a pinch, the wheel, `+`/`-` or a double tap zoom, Esc closes and focus
  * returns to the picture that was opened. Built with DOM calls so a caption is never parsed as HTML.
  */
-export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
+function openViewer(pictures: Picture[], startAt: number) {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const pictures = images.map(pictureOf);
   let index = startAt;
   let zoom = MIN_ZOOM;
   let pan = { x: 0, y: 0 };
@@ -40,10 +77,7 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
 
   const stage = document.createElement("div");
   stage.className = "lb-stage";
-  const image = document.createElement("img");
-  image.draggable = false;
-  image.className = "pic";
-  stage.append(image);
+  let view = pictures[startAt].draw();
 
   const caption = document.createElement("p");
   caption.className = "cap";
@@ -55,21 +89,38 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   const controls = pictures.length > 1 ? [close, previous, next] : [close];
   overlay.append(stage, caption, ...(pictures.length > 1 ? [counter] : []), ...controls);
 
+  let fitted: Size = { width: 0, height: 0 };
+
   const paint = () => {
-    image.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+    pan = clampPan(pan, zoom, fitted, { width: stage.clientWidth, height: stage.clientHeight });
+    view.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
     overlay.classList.toggle("zoomed", zoom > MIN_ZOOM);
+  };
+  /** The picture's size on screen before any zoom; `getBoundingClientRect` would include it. */
+  const measure = () => {
+    const style = getComputedStyle(view);
+    fitted = { width: Number.parseFloat(style.width) || 0, height: Number.parseFloat(style.height) || 0 };
   };
   const show = (to: number) => {
     index = to;
-    zoom = MIN_ZOOM;
-    pan = { x: 0, y: 0 };
     const picture = pictures[index];
-    image.src = picture.src;
-    image.alt = picture.alt;
+    view = picture.draw();
+    view.classList.add("pic");
+    stage.className = `lb-stage${picture.natural ? " drawing" : ""}${picture.dress ? ` ${picture.dress}` : ""}`;
+    stage.replaceChildren(view);
     caption.textContent = picture.caption;
     caption.hidden = picture.caption === "";
     counter.textContent = `${index + 1} / ${pictures.length}`;
+    zoom = MIN_ZOOM;
+    pan = { x: 0, y: 0 };
+    measure();
+    if (picture.natural) {
+      zoom = readableZoom(picture.natural, fitted);
+      // Reading starts at the top left: `clampPan` stops this at the drawing's corner.
+      pan = { x: Infinity, y: Infinity };
+    }
     paint();
+    if (view instanceof HTMLImageElement) view.addEventListener("load", measure, { once: true });
   };
   const setZoom = (to: number) => {
     zoom = clampZoom(to);
@@ -81,7 +132,8 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
     overlay.remove();
     document.body.classList.remove("lightbox-open");
     document.removeEventListener("keydown", onKey, true);
-    opener?.focus();
+    window.removeEventListener("resize", refit);
+    opener?.focus({ preventScroll: true });
   };
   // Back closes the viewer (the layer calls `teardown`); the ✕, Esc and the backdrop pop the same entry.
   const layer = openLayer(teardown);
@@ -89,6 +141,12 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
     teardown();
     layer.release();
   };
+
+  // Turning the phone changes how the picture fits: its zoom stays, and its edges are found again.
+  function refit() {
+    measure();
+    paint();
+  }
 
   function onKey(e: KeyboardEvent) {
     if (e.key === "Escape") dismiss();
@@ -110,12 +168,14 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   const pointers = new Map<number, { x: number; y: number }>();
   let pinch: { gap: number; zoom: number } | null = null;
   let swipeFrom: { x: number; y: number } | null = null;
+  let dragged = false;
   const gap = () => {
     const [a, b] = [...pointers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   stage.addEventListener("pointerdown", (e) => {
     stage.setPointerCapture(e.pointerId);
+    if (pointers.size === 0) dragged = false;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) pinch = { gap: gap(), zoom };
     swipeFrom = pointers.size === 1 && zoom === MIN_ZOOM ? { x: e.clientX, y: e.clientY } : null;
@@ -126,6 +186,7 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2 && pinch) setZoom(pinchZoom(pinch.zoom, pinch.gap, gap()));
     else if (pointers.size === 1 && zoom > MIN_ZOOM) {
+      dragged = true;
       pan = { x: pan.x + e.clientX - last.x, y: pan.y + e.clientY - last.y };
       paint();
     }
@@ -147,9 +208,13 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
     e.preventDefault();
     setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
   }, { passive: false });
-  // A click on the backdrop (not the picture or a control) closes.
+  // A click on the backdrop (not the picture or a control) closes. The stage captures the pointer, so the click names the stage
+  // wherever it lands, and the picture is told apart by where it is.
   overlay.addEventListener("click", (e) => {
-    if (e.target === overlay || e.target === stage) dismiss();
+    if (dragged || (e.target !== overlay && e.target !== stage)) return;
+    const at = view.getBoundingClientRect();
+    if (e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom) return;
+    dismiss();
   });
   close.addEventListener("click", dismiss);
   previous.addEventListener("click", () => step(-1));
@@ -158,6 +223,7 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   document.body.append(overlay);
   document.body.classList.add("lightbox-open");
   document.addEventListener("keydown", onKey, true);
+  window.addEventListener("resize", refit);
   show(index);
   close.focus();
 }

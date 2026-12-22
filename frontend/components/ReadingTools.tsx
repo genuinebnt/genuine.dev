@@ -6,7 +6,7 @@ import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT 
 import { jumpToHeading, jumpToHighlight, leaveSheetFor } from "../lib/jumpTo";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
-import { usePhone } from "../lib/phone";
+import { useReadingBar } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
@@ -293,7 +293,7 @@ export function ReadingTools({
   const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<PanelName | null>(null);
-  const phone = usePhone();
+  const phone = useReadingBar();
   const [outline, setOutline] = useState(false);
   // A tool opened from the contents sheet takes its place in the same sheet, with a way back to it.
   const [fromContents, setFromContents] = useState(false);

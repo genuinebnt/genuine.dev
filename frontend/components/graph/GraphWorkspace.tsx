@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayer } from "../../hooks/useLayer";
 import Sheet from "../ui/Sheet";
 import { useMediaQuery } from "../../lib/phone";
+import { motionIsReduced } from "../../lib/motion";
 import { graphListGroups, LIST_SORTS, linksPerPage, type ListSort } from "../../lib/graphList";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -64,6 +65,8 @@ const COLOUR_BY: { id: ColourBy; label: string }[] = [
 ];
 const EDGE_SWATCH: Record<GraphEdgeKind, string> = { link: "", tag: "d", series: "s", wiki: "w" };
 const NEIGHBOURS_SHOWN = 8;
+/** The least of the canvas worth leaving above the sheet: a shape with its label and some of its neighbours. */
+const MIN_STRIP_PX = 160;
 /** How long a page counts as new in the Start picks, as the header's "new this week" does. */
 const NEW_DAYS = 7;
 /** How a hop in a route was found, in the words a reader would use. */
@@ -268,6 +271,23 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     setSheet(slug !== null);
   }, []);
 
+  // The sheet covers most of the screen, so what it describes is brought into the strip left above it: the page scrolls until
+  // the canvas is there, then the canvas moves the picked page into view.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const drawer = document.querySelector<HTMLElement>(".gr-sheet .k-sheet");
+    const bar = wrap?.parentElement?.querySelector<HTMLElement>(".gr-vbar");
+    if (!overlays || !sheet || !selected || !wrap || !drawer || !bar) return;
+    const covered = window.innerHeight - drawer.offsetHeight;
+    const header = Number.parseFloat(getComputedStyle(bar).insetBlockStart) || 0;
+    const top = wrap.getBoundingClientRect().top;
+    const under = header + bar.offsetHeight;
+    const pageLeft = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+    const by = covered - top < MIN_STRIP_PX ? Math.max(0, Math.min(top - under, pageLeft)) : 0;
+    if (by > 0) window.scrollBy({ top: by, behavior: motionIsReduced() ? "instant" : "smooth" });
+    canvasRef.current?.reveal(selected, Math.max(0, under - (top - by)), covered - (top - by));
+  }, [overlays, sheet, selected]);
+
   // `?node=slug` (from the search palette's "Show in the graph") opens on that page.
   const wanted = searchParams.get("node");
   useEffect(() => {
@@ -281,6 +301,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       if (e.key === "Escape") {
         setQuery("");
         dispatch({ type: "clear" });
+        setSheet(false);
         findRef.current?.blur();
         return;
       }
@@ -483,7 +504,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           <h1 className="ly-h1">Graph</h1>
         </div>
         <p className="ly-sub">Everything this blog knows, and how it connects.</p>
-        <span className="gr-sp" />
         <label className="gfind">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <circle cx="7" cy="7" r="4.5" />
@@ -494,15 +514,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </label>
       </div>
 
-      <div className="ly-pbar" data-under-header>
-        <button type="button" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-            <path d="M6 2.5v11" />
-          </svg>
-          Modes
-        </button>
-      </div>
       <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}`}>
         <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
@@ -644,7 +655,14 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 
         <div className="ly-cp gr-cp" data-tile="graph-center">
-          <div className="gr-vbar">
+          <div className="gr-vbar" data-under-header>
+            <button type="button" className="gr-modes-open" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+                <path d="M6 2.5v11" />
+              </svg>
+              Modes
+            </button>
             <span className="gr-vsw" role="group" aria-label="View">
               <button type="button" className={view === "graph" ? "on" : undefined} aria-pressed={view === "graph"} onClick={() => chooseView("graph")}>Graph</button>
               <button type="button" className={view === "list" ? "on" : undefined} aria-pressed={view === "list"} onClick={() => chooseView("list")}>List</button>

@@ -728,7 +728,7 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let color = args.word(0).unwrap_or_default();
     let name = escape_html(args.quoted(1).unwrap_or_default());
-    let owns = escape_html(args.quoted(2).unwrap_or_default());
+    let owns = inline_label(args.quoted(2).unwrap_or_default());
     let body = &block.body;
     // Tags from body: one per line starting with `-`
     let tags: String = body
@@ -737,12 +737,12 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         .map(|l| {
             format!(
                 r#"<span class="svc-tag">{}</span>"#,
-                escape_html(l.trim_start_matches([' ', '-']).trim())
+                inline_label(l.trim_start_matches([' ', '-']).trim())
             )
         })
         .collect();
     // Details: remaining non-tag lines
-    let details = escape_html(
+    let details = inline_label(
         &body
             .lines()
             .filter(|l| !l.trim_start().starts_with('-') && !l.trim().is_empty())
@@ -1179,13 +1179,26 @@ pub(crate) fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
 }
 
 /// One line of author text rendered as inline markdown (emphasis, code, links) without a wrapping `<p>`.
+/// A type such as `Vec<Node>` written without backticks is shown as typed, not dropped as unknown HTML.
 fn inline_markdown(text: &str) -> String {
-    let html = markdown_to_html(text, &Options::default());
+    let mut options = Options::default();
+    options.render.escape = true;
+    let html = markdown_to_html(text, &options);
     let html = html.trim();
     html.strip_prefix("<p>")
         .and_then(|inner| inner.strip_suffix("</p>"))
         .unwrap_or(html)
         .to_owned()
+}
+
+/// [`inline_markdown`] for a label of a few words, where a line that starts like a block (`>99% uptime`, `1. parse`)
+/// is still only words.
+fn inline_label(text: &str) -> String {
+    let html = inline_markdown(text);
+    let is_block = ["<blockquote", "<ol", "<ul", "<h", "<pre"]
+        .iter()
+        .any(|tag| html.starts_with(tag));
+    if is_block { escape_html(text) } else { html }
 }
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
@@ -2415,6 +2428,23 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(">Gotcha<"));
         assert!(!out.html.contains("⚠"));
+    }
+
+    #[test]
+    fn a_card_reads_inline_markdown_and_still_escapes_the_rest() {
+        let md = ":::cards\n\
+             :::card gateway \"Tree\" \"owns `Expr`\"\n\
+             - `Box<Expr>` children\n- Vec<Node> arena\n- >99% uptime\n- <script>x</script>\nWalks the `Arena<T>`.\n:::\n\
+             :::";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        assert!(
+            html.contains(r#"<span class="svc-tag"><code>Box&lt;Expr&gt;</code> children</span>"#)
+        );
+        assert!(html.contains(r#"<span class="svc-tag">Vec&lt;Node&gt; arena</span>"#));
+        assert!(html.contains(r#"<span class="svc-tag">&gt;99% uptime</span>"#));
+        assert!(html.contains("owns <code>Expr</code>"));
+        assert!(html.contains("<code>Arena&lt;T&gt;</code>"));
+        assert!(!html.contains("<script>"));
     }
 
     #[test]

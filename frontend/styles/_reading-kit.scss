@@ -339,7 +339,7 @@ button.rail-row { display: block; }
 }
 
 // ── chips, pills, status ────────────────────────────────────────────────────
-.k-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.k-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 // The seen glyph (board 42, M452): 14 px, one shape per state.
 .seen-g {
@@ -682,16 +682,19 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 a.cp-x { text-decoration: none; }
 // The header's icon buttons say what they do in the board's tooltip (`.hinted`); it is not a site part yet, so it lives here.
-.cp-h .cp-x[data-tip] {
-  position: relative;
-  &::after {
-    content: attr(data-tip); position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); width: max-content; max-width: 260px; padding: 8px 10px;
-    border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow);
-    font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none; white-space: normal; opacity: 0; transform: translateY(-3px); pointer-events: none;
-    transition: opacity 0.12s, transform 0.12s;
+// Only where a pointer can hover: after a tap the bubble would stay, over the file tabs.
+@media (hover: hover) {
+  .cp-h .cp-x[data-tip] {
+    position: relative;
+    &::after {
+      content: attr(data-tip); position: absolute; z-index: 30; inset-inline-end: 0; inset-block-start: calc(100% + 8px); inline-size: max-content; max-inline-size: 260px; padding: 8px 10px;
+      border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow);
+      font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none; white-space: normal; opacity: 0; transform: translateY(-3px); pointer-events: none;
+      transition: opacity var(--dur-fast), transform var(--dur-fast);
+    }
+    &:hover::after, &:focus-visible::after { opacity: 1; transform: none; }
+    &[aria-expanded="true"]::after { display: none; }
   }
-  &:hover::after, &:focus-visible::after { opacity: 1; transform: none; }
-  &[aria-expanded="true"]::after { display: none; }
 }
 .cp-body {
   position: relative; display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
@@ -1024,12 +1027,13 @@ a.cp-x { text-decoration: none; }
       flex-wrap: nowrap; gap: 6px; padding-inline: 8px; .lab { display: none; }
       b { flex: 0 1 auto; min-width: 0; }
       .cp-leave {
-        order: -1; justify-content: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; font-size: 0; color: var(--dim);
+        order: -1; position: relative; justify-content: center; inline-size: 26px; block-size: 26px; padding: 0; border: 0; font-size: 0; color: var(--dim);
         kbd { display: none; }
         &::before {
           content: ""; inline-size: 15px; block-size: 15px; background: currentColor;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 7H9V3M3 9h4v4M9 7l4-4M7 9l-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
         }
+        &::after { content: ""; position: absolute; inset: -9px; }
         &:hover { background: var(--raise); color: var(--fg); }
       }
     }
@@ -1104,6 +1108,14 @@ a.cp-x { text-decoration: none; }
   .cp-tree { display: none; }
   .cp-fb { display: grid; }
   .cp-h { padding-left: 14px; .lab { display: none; } }
+  // Beside all the tools nothing would be left of the name, so it shares the first line with Expand only and the rest go under it.
+  .cp:not(.expanded) > .cp-h:has(> b) {
+    flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px 10px 14px;
+    b { order: -2; flex: 1 1 60%; }
+    .cp-grp:has(> .cp-expand) { order: -1; }
+    .sp { flex: 1 0 100%; }
+    .cp-run { margin-inline-end: auto; }
+  }
   .cp-code .ln .g { width: 34px; padding-right: 10px; }
   .cp-tab > button:first-child { padding-left: 12px; }
   .cp-path { padding-left: 12px; }
