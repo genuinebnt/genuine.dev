@@ -5,14 +5,14 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
 
-use scraper::{Html, Selector};
+use scraper::{Html, Node, Selector};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
-use crate::domain::{PinnedCrate, pinned_crates, references_from_metadata};
+use crate::domain::{PinnedCrate, mentioned_crates, pinned_crates, references_from_metadata};
 use crate::error::AppError;
 use crate::infra::jobs::{JobOutcome, counted};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome, LinkState};
@@ -292,6 +292,91 @@ pub fn pinned_in(blocks: &[PublishedCodeBlock]) -> Vec<(&PublishedCodeBlock, Pin
         .collect()
 }
 
+/// A crate version a published page tells its readers about.
+#[derive(Debug, PartialEq, Eq)]
+pub struct NamedVersion<'a> {
+    pub slug: &'a str,
+    pub title: &'a str,
+    pub named: PinnedCrate,
+    /// In a sentence, not in a manifest the page shows.
+    pub in_text: bool,
+}
+
+/// Every version the pages name, of the crates in `latest`: what their manifests pin, then what their sentences say.
+pub fn versions_named<'a>(
+    pages: &'a [PublishedPage],
+    blocks: &'a [PublishedCodeBlock],
+    latest: &HashMap<String, String>,
+) -> Vec<NamedVersion<'a>> {
+    let mut found: Vec<NamedVersion> = pinned_in(blocks)
+        .into_iter()
+        .filter(|(_, pinned)| latest.contains_key(&pinned.name))
+        .map(|(block, named)| NamedVersion {
+            slug: &block.slug,
+            title: &block.title,
+            named,
+            in_text: false,
+        })
+        .collect();
+    for page in pages {
+        let pins = |name: &str| {
+            found
+                .iter()
+                .any(|one| !one.in_text && one.slug == page.slug && one.named.name == name)
+        };
+        let mentioned = mentioned_crates(
+            &prose_of(&page.body_html),
+            |name| latest.contains_key(name),
+            pins,
+        );
+        found.extend(mentioned.into_iter().map(|named| NamedVersion {
+            slug: &page.slug,
+            title: &page.title,
+            named,
+            in_text: true,
+        }));
+    }
+    found
+}
+
+/// The sentences of a rendered page: no code blocks, inline code in backticks, and a mark between blocks so the end of one
+/// is not read together with the start of the next.
+fn prose_of(body_html: &str) -> String {
+    let mut prose = String::new();
+    for node in Html::parse_fragment(body_html).tree.root().descendants() {
+        match node.value() {
+            Node::Element(element)
+                if matches!(
+                    element.name(),
+                    "p" | "li" | "td" | "th" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "div"
+                ) =>
+            {
+                prose.push_str(" ¶ ");
+            }
+            Node::Text(text) => {
+                let inside = |names: &[&str]| {
+                    node.ancestors().any(|above| {
+                        above
+                            .value()
+                            .as_element()
+                            .is_some_and(|element| names.contains(&element.name()))
+                    })
+                };
+                if inside(&["pre", "script", "style", "svg"]) {
+                    continue;
+                }
+                if inside(&["code"]) {
+                    prose.extend(["`", text, "`"]);
+                } else {
+                    prose.push_str(text);
+                }
+            }
+            _ => {}
+        }
+    }
+    prose
+}
+
 /// The host of the public site, so its own links are not checked from outside.
 pub fn own_host() -> Option<String> {
     url::Url::parse(&crate::config::site_url())
@@ -569,6 +654,14 @@ pub fn link_index(checks: Vec<LinkCheck>) -> HashMap<String, LinkCheck> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sentence_counts_and_a_code_block_or_the_next_paragraph_does_not() {
+        let html = "<p>Built on <code>tokio</code> 1.38 here.</p><pre><code>tokio 1.2.0</code></pre><p>Uses tokio</p><p>1.10.0 was old.</p>";
+        let found = mentioned_crates(&prose_of(html), |name| name == "tokio", |_| true);
+        let versions: Vec<&str> = found.iter().map(|one| one.version.as_str()).collect();
+        assert_eq!(versions, ["1.38"]);
+    }
 
     #[test]
     fn external_links_skip_the_sites_own_and_relative_links_and_drop_fragments() {

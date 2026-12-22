@@ -120,6 +120,11 @@ impl Research {
         }
     }
 
+    /// What opens a page: public addresses only, robots.txt, the owner's list of sites to leave alone.
+    pub fn reader(&self) -> &dyn Web {
+        &*self.web
+    }
+
     fn sessions(&self) -> MutexGuard<'_, HashMap<RunId, Arc<Session>>> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
     }

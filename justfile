@@ -110,6 +110,11 @@ ci-local:
     wait "$frontend"; frontend_status=$?
     exit $(( backend_status || frontend_status ))
 
+# Write docs/AGENT-TOOLS.md, docs/SETTINGS.md and the ladder table in docs/AGENT-GUIDE.md again from the code; tests fail when they are behind
+agent-docs:
+    cd backend && UPDATE_DOCS=1 cargo test --lib tool_reference
+    cd frontend && UPDATE_DOCS=1 npx vitest run lib/admin/writtenDocs.test.ts
+
 # Names and shapes of changelog entries, ADRs and migrations (scripts/entries.py)
 check-docs:
     python3 scripts/entries.py check --base origin/master

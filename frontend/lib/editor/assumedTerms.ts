@@ -1,4 +1,5 @@
 import type { Node } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import type { Linkable } from "./linkSuggestions";
 
 /** A term the post may lean on: from the glossary (with the author's own definition) or the lead words of another post's title. */
@@ -122,6 +123,19 @@ export function termNotes(doc: Node, sources: TermSource[]): TermNote[] {
     }
   }
   return notes.sort((a, b) => a.from - b.from).slice(0, MAX_NOTES);
+}
+
+/**
+ * Moves the block at `pos` in front of the one at `to`. False, with nothing changed, when it is no longer the one that explains
+ * `term` (the draft was edited since the check ran) or does not come later.
+ */
+export function moveDefinition(tr: Transaction, { term, pos, to }: { term: string; pos: number; to: number }): boolean {
+  if (pos <= to || pos >= tr.doc.content.size) return false;
+  const at = tr.doc.resolve(pos);
+  const block = tr.doc.nodeAt(pos);
+  if (at.depth !== 0 || tr.doc.resolve(to).depth !== 0 || !block?.textContent.toLowerCase().includes(term.toLowerCase())) return false;
+  tr.delete(pos, pos + block.nodeSize).insert(to, block);
+  return true;
 }
 
 /** A term the post explains in bold or by naming it, which the glossary does not have yet: the sentence that explains it is the entry. */

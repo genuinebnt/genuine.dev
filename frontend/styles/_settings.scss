@@ -287,6 +287,8 @@
   }
 }
 // A long page's cards by name, under the header while the page scrolls (phone only: `JumpSections`).
+// A right panel taller than the window sticks by its end, so its last cards come into view as the page scrolls.
+.set-page .ly-rp { top: min(var(--nav-h) + 14px, 100dvh - var(--rail-h, 0px) - 14px); }
 .set-card-at { min-width: 0; scroll-margin-block-start: calc(var(--nav-h) + 68px); &:empty { display: none; } }
 .set-jump {
   position: sticky; inset-block-start: var(--stick-top, var(--nav-h)); z-index: 6; margin-inline: calc(-1 * var(--frame-gutter)); padding: 10px var(--frame-gutter);

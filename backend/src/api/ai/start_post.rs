@@ -21,6 +21,7 @@ use axum::http::HeaderMap;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use url::Url;
 
 use super::visual::Asked;
 use super::{
@@ -33,9 +34,11 @@ use crate::domain::start_post::{
     self, DraftBlock, DraftedSection, MaterialKind, SourceFact, SourceFile,
 };
 use crate::domain::{AiFeature, AiSettings};
+use crate::infra::agent::domains::AgentDomains;
 use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
+use crate::infra::web::Web;
 
 const MAX_ATTEMPTS: usize = 2;
 const MAX_TOKENS: u32 = 3_000;
@@ -53,6 +56,7 @@ const CODE_BATCH_CHARS: usize = 16_000;
 const MIN_BATCH_FACTS: usize = 2;
 /// How many batches of material are read at once.
 const BATCHES_AT_ONCE: usize = 4;
+const MAX_ADDRESS_CHARS: usize = 2_000;
 const MAX_PATH_CHARS: usize = 120;
 /// About how many questions an interview asks before it offers the outline.
 pub const INTERVIEW_QUESTIONS: usize = 10;
@@ -704,6 +708,8 @@ pub struct ResearchNotes {
 
 #[derive(Serialize)]
 pub struct SourceReference {
+    /// `paper` or `article`, as the post's references name them.
+    kind: &'static str,
     title: String,
     author: String,
     url: String,
@@ -715,8 +721,10 @@ pub struct SourceOut {
     text: String,
     removed: Vec<RemovedOut>,
     notes: Option<ResearchNotes>,
-    /// Set when a paper's address could be made into a reference.
+    /// Set when it was read from a paper or a page, which can be made into a reference.
     reference: Option<SourceReference>,
+    /// The page was longer than what one reading holds, so the notes are of its start.
+    cut: bool,
     /// Why nothing was read, in the words the card shows; never a guess at what the source says.
     unverifiable: Option<String>,
 }
@@ -756,25 +764,48 @@ is copied exactly, character for character, from the source and is the shortest 
 must be in its `quote`. `quotes` are up to six passages worth quoting, copied exactly. `open_questions` are up to five things the source leaves \
 open. Say only what the source says; never add what you know from elsewhere.";
 
-/// Where a source that cannot be read is told so: the card says it instead of guessing.
-const URL_WAITS: &str = "A web address is not read yet: it waits for the hardened fetch. Paste the text, or give an arXiv id.";
+/// A source that cannot be read is said to be so: the card repeats this instead of guessing.
 const DOI_HAS_NO_TEXT: &str = "A DOI names a paper but does not carry its text. Paste the abstract or the passage, or give an arXiv id.";
 
-/// Reads pasted text, or an arXiv abstract, into research notes whose every claim, definition and quote is located in it.
+/// A page as a source: its text, as much as one reading holds, and what a reference to it says.
+async fn read_address(web: &dyn Web, address: &str) -> Result<(String, SourceReference), String> {
+    let url = Url::parse(address).map_err(|_| "That is not a web address.".to_owned())?;
+    let page = web
+        .open(&url)
+        .await
+        .map_err(|why| format!("That page could not be read: {why}. Paste the text instead."))?;
+    let title = if page.title.is_empty() {
+        url.host_str().unwrap_or(address).to_owned()
+    } else {
+        page.title
+    };
+    Ok((
+        page.text,
+        SourceReference {
+            kind: "article",
+            title,
+            author: page.author,
+            url: page.url,
+        },
+    ))
+}
+
+/// Reads pasted text, a public web page or an arXiv abstract into research notes whose every claim, definition and quote is located in it.
 pub async fn source(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     State(checker): State<Arc<crate::infra::linkcheck::LinkChecker>>,
+    State(domains): State<Arc<AgentDomains>>,
     headers: HeaderMap,
     Json(req): Json<SourceReq>,
 ) -> Result<Json<SourceOut>, ApiError> {
     check_max_len("source", &req.text, MAX_PIECE_CHARS)?;
-    check_max_len("source id", &req.id, 300)?;
+    check_max_len("source address", &req.id, MAX_ADDRESS_CHARS)?;
     let (text, reference) = match (req.text.trim(), req.id.trim()) {
         ("", "") => {
             return Err(ApiError::BadRequest(
-                "paste some text or give an arXiv id".to_owned(),
+                "paste some text, or give an address or an arXiv id".to_owned(),
             ));
         }
         (text, "") => (text.to_owned(), None),
@@ -785,6 +816,7 @@ pub async fn source(
                     Some(paper) => (
                         format!("{}\n\n{}", paper.title, paper.abstract_text),
                         Some(SourceReference {
+                            kind: "paper",
                             title: paper.title,
                             author: paper.author,
                             url: paper.url,
@@ -798,7 +830,10 @@ pub async fn source(
                 }
             }
             SourceId::Doi => return Ok(Json(unread(DOI_HAS_NO_TEXT))),
-            SourceId::Address => return Ok(Json(unread(URL_WAITS))),
+            SourceId::Address => match read_address(domains.web(), id).await {
+                Ok((text, page)) => (text, Some(page)),
+                Err(why) => return Ok(Json(unread(&why))),
+            },
             SourceId::Unknown => {
                 return Err(ApiError::BadRequest(
                     "that is not an arXiv id, a DOI or an address".to_owned(),
@@ -806,7 +841,8 @@ pub async fn source(
             }
         },
     };
-    let scrubbed = start_post::scrub_secrets(&text);
+    let cut = text.chars().count() > MAX_PIECE_CHARS;
+    let scrubbed = start_post::scrub_secrets(leading_chars(&text, MAX_PIECE_CHARS));
     let removed: Vec<RemovedOut> = scrubbed
         .removed
         .into_iter()
@@ -832,6 +868,7 @@ pub async fn source(
         removed,
         notes: Some(notes),
         reference,
+        cut,
         unverifiable: None,
     }))
 }
@@ -842,6 +879,7 @@ fn unread(why: &str) -> SourceOut {
         removed: Vec::new(),
         notes: None,
         reference: None,
+        cut: false,
         unverifiable: Some(why.to_owned()),
     }
 }
@@ -1621,6 +1659,8 @@ fn assemble_review(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::infra::web::WebPage;
+    use agent_ports::BoxFuture;
     use std::sync::Mutex;
 
     #[test]
@@ -1664,6 +1704,52 @@ mod tests {
             judge_notes(answer, PAPER)
                 .unwrap_err()
                 .contains("copy each quote")
+        );
+    }
+
+    /// One page, or why it could not be read.
+    struct OnePage(Result<WebPage, String>);
+
+    impl Web for OnePage {
+        fn search<'a>(
+            &'a self,
+            _: &'a str,
+            _: crate::infra::web::Field,
+        ) -> BoxFuture<'a, Result<crate::infra::web::Hits, String>> {
+            Box::pin(async { Err("not searched here".to_owned()) })
+        }
+
+        fn open<'a>(&'a self, _: &'a Url) -> BoxFuture<'a, Result<WebPage, String>> {
+            Box::pin(async { self.0.clone() })
+        }
+    }
+
+    #[tokio::test]
+    async fn a_page_is_cited_by_where_it_ended_up_and_by_its_site_when_it_has_no_title() {
+        let web = OnePage(Ok(WebPage {
+            url: "https://docs.example.org/wal".to_owned(),
+            text: PAPER.to_owned(),
+            ..WebPage::default()
+        }));
+        let (text, page) = read_address(&web, "https://example.org/wal")
+            .await
+            .expect("read");
+        assert_eq!(text, PAPER);
+        assert_eq!(
+            (page.title.as_str(), page.url.as_str()),
+            ("example.org", "https://docs.example.org/wal")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_page_that_cannot_be_read_says_why_and_what_to_do_instead() {
+        let web = OnePage(Err("it asks for a sign-in (403)".to_owned()));
+        let Err(why) = read_address(&web, "https://example.org/paid").await else {
+            panic!("it was read");
+        };
+        assert_eq!(
+            why,
+            "That page could not be read: it asks for a sign-in (403). Paste the text instead."
         );
     }
 

@@ -41,7 +41,7 @@ export default function FailedEmailsPanel() {
 
   if (!loadError && !emails?.length) return null;
   return (
-    <section className="ly-pn set-pn set-lead" id="failed-emails" aria-label="Emails that did not go out">
+    <section className="ly-pn set-pn set-lead set-card-at" id="failed-emails" aria-label="Emails that did not go out">
       <h5 className="ly-pnh">
         <span>Emails that did not go out</span>
         {emails && emails.length > 1 && (
