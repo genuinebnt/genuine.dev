@@ -4,6 +4,8 @@
 //! (`render::svg::choreo`). The model never types a coordinate or an opening line, so these cannot be malformed
 //! (docs/AGENT-PLAN.md §34 W9, W14, W15).
 
+use std::borrow::Cow;
+
 use agent_ports::ToolError;
 use render::diagram::{self, Severity};
 use render::svg::choreo;
@@ -94,34 +96,33 @@ struct DiagramArgs {
     spec: diagram::Spec,
 }
 
-/// A `:::diagram` drawn from the nodes and edges, after the block that holds `after`.
+/// A `:::flow` of the nodes and edges, after the block that holds `after`. It is drawn once here to find what is wrong with it.
 pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let mut args: DiagramArgs = parse(args)?;
-    // The title is the drawing's text alternative, so a drawing is never added without one.
+    if !args.caption.trim().is_empty() {
+        args.spec.title = Some(args.caption);
+    }
+    // The caption is the drawing's text alternative, so a drawing is never added without one.
     if args
         .spec
         .title
         .as_deref()
         .is_none_or(|title| title.trim().is_empty())
     {
-        if args.caption.trim().is_empty() {
-            return Err(invalid(
-                "give the diagram a `title` that says what it shows, for a reader who cannot see it",
-            ));
-        }
-        args.spec.title = Some(args.caption.trim().to_owned());
+        return Err(invalid(
+            "give the diagram a `caption` that says what it shows, for a reader who cannot see it",
+        ));
     }
     let compiled = diagram::compile(&args.spec).map_err(|error| invalid(error.to_string()))?;
     let (errors, warnings): (Vec<_>, Vec<_>) = compiled
         .problems
-        .iter()
-        .cloned()
+        .into_iter()
         .partition(|problem| problem.severity == Severity::Error);
     if !errors.is_empty() {
         let messages: Vec<String> = errors.into_iter().map(|problem| problem.message).collect();
         return Err(invalid(messages.join("; ")));
     }
-    let block = diagram::block(&compiled, &args.caption);
+    let block = diagram::recipe::block(&args.spec);
     let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
     Ok((
         edit,
@@ -139,28 +140,41 @@ struct AnimationArgs {
     spec: choreo::Spec,
 }
 
-/// The `:::diagram` that holds `quote`, replaced by the `:::diagram-sequence` of its steps.
+/// The drawing that holds `quote`, replaced by the `:::diagram-sequence` of its steps.
 pub(super) fn animation(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: AnimationArgs = parse(args)?;
     let (_, _, held) = block_ops::block_with(body, &args.quote).map_err(refusal)?;
-    let not_a_diagram = || invalid("the block at `quote` is not a `:::diagram` with a drawing");
-    if held
-        .lines()
-        .next()
-        .is_none_or(|line| line.split_whitespace().next() != Some(":::diagram"))
-    {
-        return Err(not_a_diagram());
-    }
-    let start = held.find("<svg").ok_or_else(not_a_diagram)?;
-    let end = held.rfind("</svg>").ok_or_else(not_a_diagram)? + "</svg>".len();
-    let svg = held.get(start..end).ok_or_else(not_a_diagram)?;
+    let svg = drawn_svg(held)?;
     let compiled =
-        choreo::compile(svg, &args.spec).map_err(|error| invalid(error.problems.join("; ")))?;
+        choreo::compile(&svg, &args.spec).map_err(|error| invalid(error.problems.join("; ")))?;
     let edit = Edit {
         quote: held.to_owned(),
         replacement: compiled.block,
     };
     Ok((edit, compiled.warnings))
+}
+
+/// The picture a `:::flow` or a `:::diagram` shows.
+fn drawn_svg(block: &str) -> Result<Cow<'_, str>, ToolError> {
+    let not_a_drawing =
+        || invalid("the block at `quote` is not a `:::flow` or a `:::diagram` with a drawing");
+    match block.split_whitespace().next() {
+        Some(":::flow") => {
+            let spec = diagram::recipe::from_markdown(block)
+                .map_err(|problems| invalid(problems.join("; ")))?;
+            let compiled = diagram::compile(&spec).map_err(|error| invalid(error.to_string()))?;
+            Ok(Cow::Owned(compiled.svg))
+        }
+        Some(":::diagram") => {
+            let start = block.find("<svg").ok_or_else(not_a_drawing)?;
+            let end = block.rfind("</svg>").ok_or_else(not_a_drawing)? + "</svg>".len();
+            block
+                .get(start..end)
+                .map(Cow::Borrowed)
+                .ok_or_else(not_a_drawing)
+        }
+        _ => Err(not_a_drawing()),
+    }
 }
 
 /// The tools' argument schemas, beside the types that read them.
@@ -192,10 +206,9 @@ pub(super) fn demo_properties(slug: &Value, after: &Value) -> Value {
 pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
     json!({
         "slug": slug, "after": after,
-        "caption": { "type": "string", "description": "The figure's caption" },
-        "title": { "type": "string", "description": "What the drawing is, for a screen reader" },
+        "caption": { "type": "string", "description": "What the drawing shows; it stands under it and is read to a reader who cannot see it" },
         "desc": { "type": "string", "description": "What it shows, in a sentence, for a screen reader" },
-        "direction": { "type": "string", "enum": ["right", "down"], "description": "`down` fits a narrow column better" },
+        "direction": { "type": "string", "enum": ["right", "down"], "description": "Leave out unless it must run top to bottom: a phone gets its own layout" },
         "nodes": { "type": "array", "items": { "type": "object", "properties": {
             "id": { "type": "string", "description": "A short lowercase id, such as `api`" },
             "label": { "type": "string" },

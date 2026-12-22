@@ -31,6 +31,12 @@
       "content": true
     },
     {
+      "name": "flow",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "diagram",
       "aliases": [
         "svg"

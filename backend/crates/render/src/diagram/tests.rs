@@ -261,16 +261,150 @@ fn a_wide_chain_is_drawn_downwards_and_a_faint_theme_outline_is_named() {
 }
 
 #[test]
-fn the_block_is_a_diagram_directive_with_its_caption_and_survives_the_svg_cleaner_unchanged() {
+fn the_block_keeps_the_boxes_and_arrows_and_not_the_picture() {
+    let mut spec = spec(PIPELINE);
+    spec.title = Some("Producer and consumer \"share\" a queue".to_owned());
+    spec.desc = Some("One side pushes,\n\nthe other pops.".to_owned());
+    assert_eq!(
+        recipe::block(&spec),
+        ":::flow \"Producer and consumer 'share' a queue\"\n@about One side pushes, the other pops.\nproducer: Producer\nqueue fnc: Bounded queue\nconsumer grn: Consumer\nproducer -> queue: push\nqueue -> consumer: pop\n:::"
+    );
+}
+
+#[test]
+fn a_drawing_survives_the_svg_cleaner_unchanged() {
     let compiled = compile(&spec(PIPELINE)).expect("compiled");
-    let block = block(&compiled, "Producer and consumer \"share\" a queue");
-    assert!(block.starts_with(":::diagram \"Producer and consumer 'share' a queue\"\n<svg "));
-    assert!(block.ends_with("</svg>\n:::"));
-    assert!(!block.contains("\n\n"), "a blank line would end the block");
     let cleaned =
         crate::svg::clean(&compiled.svg, &crate::svg::Options::default()).expect("cleaned");
     assert_eq!(cleaned.svg, compiled.svg);
     assert!(cleaned.ids.is_empty());
+}
+
+#[test]
+fn every_line_of_a_recipe_that_cannot_be_read_is_named_at_once() {
+    let problems = recipe::parse(
+        "x",
+        "api: API\napi\nqueue pink: Queue\n@colour red\na b c: Label",
+    )
+    .unwrap_err();
+    assert_eq!(problems.len(), 4, "{problems:?}");
+    assert!(problems[0].contains("neither a box"));
+    assert!(problems[1].contains("`pink`"));
+    assert!(problems[2].contains("`@colour red`"));
+}
+
+#[test]
+fn a_label_may_hold_colons_and_arrows() {
+    let read = recipe::parse("x", "a: std::sync -> Arc\nb: B\na --> b: full: 429").unwrap();
+    assert_eq!(read.nodes[0].label, "std::sync -> Arc");
+    assert_eq!(read.edges[0].label.as_deref(), Some("full: 429"));
+    assert!(read.edges[0].dashed);
+}
+
+const JOBS: &str = ":::flow \"How a job runs\"\n@about The API queues a job and a worker takes it.\napi fnc: API\nqueue: Job queue\nworker vio: Worker\ndb grn: Postgres\napi -> queue: push\nqueue -> worker: take\nworker -> db: result\n:::";
+
+fn rendered(markdown: &str) -> crate::Rendered {
+    use crate::Renderer as _;
+    crate::MarkdownRenderer::new().render(markdown, &crate::NoLinkTargets)
+}
+
+#[test]
+fn a_wide_drawing_brings_a_phone_layout_and_no_id_is_used_twice() {
+    let out = rendered(&format!("{JOBS}\n\n:::flow \"Small\"\na: A\n:::"));
+    assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    assert!(out.html.contains(r#"class="fig-strip fl-w""#));
+    assert!(out.html.contains(r#"class="fig-strip fl-n""#));
+    assert!(out.html.contains(r#"class="fig-strip fl""#));
+    let ids: Vec<&str> = out
+        .html
+        .split(" id=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+    let distinct: std::collections::HashSet<&&str> = ids.iter().collect();
+    assert_eq!(ids.len(), distinct.len(), "{ids:?}");
+    assert_eq!(out.html.matches(r#"data-part="node-worker""#).count(), 2);
+}
+
+#[test]
+fn a_drawing_with_an_arrow_to_nowhere_says_so_and_draws_nothing() {
+    let out = rendered(":::flow \"X\"\na: A\na -> b\n:::");
+    assert!(!out.html.contains("<svg"));
+    assert!(
+        out.diagnostics[0]
+            .message
+            .contains("`b` that does not exist")
+    );
+}
+
+#[test]
+fn a_feed_gets_the_arrows_as_words() {
+    let plain = crate::fallback::plain_markdown(JOBS);
+    assert!(plain.starts_with("**How a job runs**\n\nThe API queues a job"));
+    assert!(plain.contains("- Worker → Postgres (result)"));
+}
+
+fn jobs() -> Spec {
+    recipe::from_markdown(JOBS).expect("read")
+}
+
+#[test]
+fn a_block_reads_back_as_the_drawing_that_wrote_it() {
+    assert_eq!(recipe::block(&jobs()), JOBS);
+}
+
+fn edits(json: &str) -> Vec<edit::Edit> {
+    serde_json::from_str(json).expect("edits")
+}
+
+#[test]
+fn an_arrow_listed_before_its_box_still_lands_and_names_the_parts_it_made() {
+    let (after, outcomes) = edit::apply(
+        &jobs(),
+        &edits(
+            r#"[{"do":"connect","from":"worker","to":"dead","label":"after 3 tries","dashed":true},
+            {"do":"add","id":"dead","label":"Dead letters","tone":"bad"},
+            {"do":"connect","from":"worker","to":"queue","label":"retry"},
+            {"do":"connect","from":"queue","to":"worker","label":"again"}]"#,
+        ),
+    );
+    let made = |id: &str| edit::Outcome::Done(vec![id.to_owned()]);
+    assert_eq!(
+        outcomes,
+        [
+            made("edge-worker-dead"),
+            made("node-dead"),
+            made("edge-worker-queue"),
+            made("edge-queue-worker-2")
+        ]
+    );
+    assert_eq!(compile(&after).expect("draws").nodes.len(), 5);
+}
+
+#[test]
+fn an_edit_that_does_not_fit_is_refused_and_leaves_the_rest_as_it_was() {
+    let before = jobs();
+    let (after, outcomes) = edit::apply(
+        &before,
+        &edits(
+            r#"[{"do":"rename","id":"cache","label":"Cache"},{"do":"add","id":"api","label":"API"},
+            {"do":"connect","from":"api","to":"queue","label":"push"},{"do":"disconnect","from":"db","to":"api"}]"#,
+        ),
+    );
+    assert_eq!(after, before);
+    assert!(
+        outcomes
+            .iter()
+            .all(|outcome| matches!(outcome, edit::Outcome::Refused(_)))
+    );
+}
+
+#[test]
+fn removing_a_box_takes_its_arrows_with_it() {
+    let (after, _) = edit::apply(&jobs(), &edits(r#"[{"do":"remove","id":"queue"}]"#));
+    assert_eq!(after.nodes.len(), 3);
+    assert_eq!(after.edges.len(), 1);
+    assert!(compile(&after).is_ok());
 }
 
 fn geometry(compiled: &Compiled) -> Vec<&str> {

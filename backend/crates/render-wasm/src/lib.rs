@@ -315,9 +315,8 @@ pub unsafe extern "C" fn clean_svg(pointer: *mut u8, len: usize, capacity: usize
     }
 }
 
-/// A diagram spec compiled (`render::diagram`). The request is `{"spec": {...}, "caption"?: "..."}`; the answer is
-/// `{"ok": {svg, width, height, nodes, edges, problems, block}}` (`block` is the `:::diagram` text to insert) or
-/// `{"error": ["what is wrong with the spec", ...]}`.
+/// A diagram spec compiled (`render::diagram`). The request is `{"spec": {...}}`, whose title is the figure's caption; the answer is
+/// `{"ok": {"compiled": {...}, "block": "..."}}` (`block` is the `:::flow` to insert) or `{"error": ["what is wrong with the spec", ...]}`.
 ///
 /// # Safety
 /// As for [`parse`].
@@ -326,14 +325,12 @@ pub unsafe extern "C" fn compile_diagram(pointer: *mut u8, len: usize, capacity:
     #[derive(Deserialize)]
     struct Request {
         spec: render::diagram::Spec,
-        #[serde(default)]
-        caption: String,
     }
     let json = unsafe { take_input(pointer, len, capacity) };
     match serde_json::from_str::<Request>(&json) {
         Ok(request) => match render::diagram::compile(&request.spec) {
             Ok(compiled) => {
-                let block = render::diagram::block(&compiled, &request.caption);
+                let block = render::diagram::recipe::block(&request.spec);
                 write_json(&serde_json::json!({ "ok": { "compiled": compiled, "block": block } }));
             }
             Err(error) => write_json(&serde_json::json!({ "error": error.problems })),
@@ -341,6 +338,36 @@ pub unsafe extern "C" fn compile_diagram(pointer: *mut u8, len: usize, capacity:
         Err(error) => write_json(
             &serde_json::json!({ "error": [format!("the spec is not the expected JSON: {error}")] }),
         ),
+    }
+}
+
+/// A `:::flow` read, changed and drawn (`render::diagram::edit`). The request is `{"block": ":::flow ...", "edits": [{"do": "add", ...}]}`;
+/// the answer is `{"ok": {spec, block, outcomes, drawn: {wide, narrow}}}`, with one outcome per edit, or `{"error": ["what is wrong", ...]}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn edit_flow(pointer: *mut u8, len: usize, capacity: usize) {
+    use render::diagram::{draw, edit, recipe};
+
+    #[derive(Deserialize)]
+    struct Request {
+        block: String,
+        #[serde(default)]
+        edits: Vec<edit::Edit>,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    let answer = serde_json::from_str::<Request>(&json)
+        .map_err(|error| vec![format!("the changes are not the expected JSON: {error}")])
+        .and_then(|request| {
+            let spec = recipe::from_markdown(&request.block)?;
+            let (spec, outcomes) = edit::apply(&spec, &request.edits);
+            let drawn = draw(&spec).map_err(|error| error.problems)?;
+            Ok(serde_json::json!({ "spec": spec, "block": recipe::block(&spec), "outcomes": outcomes, "drawn": drawn }))
+        });
+    match answer {
+        Ok(ok) => write_json(&serde_json::json!({ "ok": ok })),
+        Err(problems) => write_json(&serde_json::json!({ "error": problems })),
     }
 }
 

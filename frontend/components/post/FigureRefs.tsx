@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { figureId, figureToPin, splitFigureRefs, type FigureBox } from "../../lib/figures";
+import { figureId, figureToPin, splitFigureRefs, type FigureBox, shownDrawing } from "../../lib/figures";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 200;
@@ -184,7 +184,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
           aria-label={`Figure ${pinned.dataset.n}, ${pinned.querySelector("figcaption")?.textContent ?? ""}: show in the text`}
           onClick={() => pinned.scrollIntoView({ block: "center" })}
         >
-          <span className="hc-dg" aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinned.querySelector("svg")?.outerHTML ?? "" }} />
+          <span className="hc-dg" aria-hidden="true" dangerouslySetInnerHTML={{ __html: shownDrawing(pinned)?.outerHTML ?? "" }} />
           <span className="hc-meta">
             Figure {pinned.dataset.n} · {pinned.querySelector("figcaption")?.textContent}
           </span>
@@ -193,7 +193,7 @@ export function FigureRefs({ rootRef, html }: { rootRef: RefObject<HTMLElement |
       )
     : null;
   if (!shown) return pin;
-  const drawing = shown.figure.querySelector("svg")?.outerHTML ?? "";
+  const drawing = shownDrawing(shown.figure)?.outerHTML ?? "";
   const caption = shown.figure.querySelector("figcaption")?.textContent ?? "";
   return (
     <>

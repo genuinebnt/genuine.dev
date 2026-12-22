@@ -165,6 +165,17 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
 }
 
+// A `:::flow` has a layout for a wide column and one, running down, for a narrow one; which shows follows the column, not the
+// window. The narrow one is drawn for a phone, so there it only has to be close to its own size.
+.diagram-wrap.flow {
+  container: flow / inline-size;
+  .fl-n { display: none; --fig-floor: 9.5; }
+  @container flow (max-width: 559px) {
+    .fl-w { display: none; }
+    .fl-n { display: grid; }
+  }
+}
+
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
 .mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--mut) !important; font-size: 11px !important; }
