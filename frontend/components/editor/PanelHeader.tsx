@@ -13,7 +13,7 @@ export function PanelHeader({ session, side, className = "", actions, children }
     <div className={`ed-ph ${side} ${className}`.trim()} data-tile={`editor-${side}-header`}>
       {children}
       {actions}
-      <button type="button" className="x" onClick={() => dispatchLayout({ type: side === "left" ? "toggleLeft" : "toggleRight" })} aria-label={`Collapse the ${side} panel`} data-tip={side === "left" ? "Collapse ⌘B" : "Collapse ⌥⌘B"}>
+      <button type="button" className="x" onClick={() => dispatchLayout({ type: side === "left" ? "toggleLeft" : "toggleRight" })} aria-label={`Collapse the ${side} panel`} data-tip={side === "left" ? "Collapse ⌘\\" : "Collapse ⌥⌘\\"}>
         {side === "left" ? "«" : "»"}
       </button>
     </div>

@@ -1,0 +1,11 @@
+## Editor: the AI knows the post, Continue writing rebuilt, and writing keys
+- Every AI request now says what the post is (title, topic, summary, promise, level, tags, series), how the author writes (the measured voice, when there is one) and what the owner's style sheet asks for. Before, a rewrite saw only the paragraph and its neighbours. None of this is draft text, so it goes even with "Send only the selected block" on.
+- Continue writing sees the words on both sides of the cursor, keeps formatting, drops words the model repeats, lands where it was asked for even after a click elsewhere, and says so when there is nothing to continue or nothing came back.
+- The text an answer is being written for pulses, with a line under it that names the request and a Stop button (Esc). It covers rewrites, the clarity and style passes and Continue writing; Stop ends the request itself.
+- Review the whole draft reads the draft once more as a whole for places that disagree with each other, which section-by-section reading cannot find. Accepting a finding on its card in the text now marks it accepted in the list.
+- ⌘B is bold and ⌘I is italic. The panels moved to ⌘\ and ⌥⌘\, the assistant to ⌘J: over a selection its bar, otherwise the question box about the draft.
+- ⌘F opens Find with the selected words in it, every match is marked in the text, and Enter and Shift Enter go through them without leaving the box.
+- One answer to "is it ready?": the Document tab, the Checks tab and the publish dialog count the same checks the same way. Checks now also ask for the cover's alt text and warn about TODO lines left in the text. A check's link to a field opens the section the field is in.
+- With the assistant off, selecting text still shows a bar: bold, italic, link and turn into.
+- The Explorer lists documents by title; the address is on hover.
+- An overloaded provider (503, 529) is asked again after one and four seconds, and a provider error is told in its own sentence instead of raw JSON. Seen live: Gemini answered the Title lab with a 503 and the editor showed the whole response body.

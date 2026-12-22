@@ -8,7 +8,7 @@ import { adminAiCompose } from "../../lib/admin/client";
 import { dropStaged, listStaged, stageEdit } from "../../lib/agent/staged";
 import { continueWriting, requestEdit } from "./aiTasks";
 import { CutCard } from "./CutCard";
-import { AiSuggestion, aiSuggestion, createRewrite } from "./extensions/aiSuggestion";
+import { AiSuggestion, aiSuggestion, createRewrite, lastSigns } from "./extensions/aiSuggestion";
 import { refill } from "./refill";
 import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
@@ -180,6 +180,61 @@ describe("edits the assistant staged for a live post", () => {
     await apply();
     await act(async () => stagedInSave(editor, renderer as never, `${FIRST}\n\n${SECOND}`)());
     expect(dropStaged).not.toHaveBeenCalled();
+  });
+});
+
+describe("continuing at the cursor", () => {
+  /** A session whose `ask` is answered by hand, so the author can act while the model writes. */
+  const slow = () => {
+    let answer: (text: string) => void = () => undefined;
+    const ask = vi.fn((..._: Parameters<EditorSession["ask"]>) => new Promise<string>((resolve) => (answer = resolve)));
+    return { session: { ...session(""), ask } as unknown as EditorSession, ask, answer: (text: string) => answer(text) };
+  };
+  const textNow = () => editor.state.doc.textBetween(0, editor.state.doc.content.size, "|");
+
+  it("sends the words on both sides and puts the answer between them", async () => {
+    editor.commands.setTextSelection(rangeOf(FIRST).from + "The first".length);
+    const { session: open, ask, answer } = slow();
+    const running = continueWriting(open);
+    const [, material, around] = ask.mock.calls[0];
+    expect(material).toBe("");
+    expect(around).toEqual({ before: "The first", after: `paragraph is long.\n\n${SECOND}` });
+    answer("and the only");
+    await running;
+    press("Tab");
+    expect(textNow()).toBe(`The first and the only paragraph is long.|${SECOND}`);
+  });
+
+  it("still lands where it was asked for after the author clicks elsewhere", async () => {
+    editor.commands.setTextSelection(rangeOf(FIRST).to);
+    const { session: open, answer } = slow();
+    const running = continueWriting(open);
+    editor.commands.setTextSelection(rangeOf(SECOND).from);
+    answer("And more.");
+    await running;
+    press("Tab");
+    expect(textNow()).toBe(`${FIRST} And more.|${SECOND}`);
+  });
+
+  it("shows that it is writing, and Esc stops it", async () => {
+    editor.commands.setTextSelection(rangeOf(FIRST).to);
+    const { session: open, ask, answer } = slow();
+    const running = continueWriting(open);
+    expect(lastSigns(editor.state).map((sign) => sign.label)).toEqual(["Continue writing"]);
+    press("Escape");
+    expect(ask.mock.calls[0][3]?.aborted).toBe(true);
+    answer("Too late.");
+    await running;
+    expect(aiSuggestion(editor.state).ghost).toBeNull();
+    expect(lastSigns(editor.state)).toEqual([]);
+  });
+
+  it("asks nothing of an empty draft", async () => {
+    editor.commands.setContent(renderer.parse(""));
+    const { session: open, ask } = slow();
+    await continueWriting(open);
+    expect(ask).not.toHaveBeenCalled();
+    expect(open.notify).toHaveBeenCalled();
   });
 });
 

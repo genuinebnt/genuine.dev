@@ -1,6 +1,6 @@
 import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import type { Slice, Node as ProseNode } from "@tiptap/pm/model";
+import { DOMSerializer, Fragment, type Slice, type Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Step, StepMap, StepResult, type Mappable } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -14,7 +14,8 @@ import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
  * - **rewrites**: one per block (or per selected range inside a block), each a word-level diff the
  *   author accepts, rejects or tweaks on its own. A block edited since the proposal was made is marked
  *   out of date, with the diff taken against what is there now; the other blocks are unaffected;
- * - **ghost text** at the cursor: a continuation in grey, taken with Tab.
+ * - **ghost text** at the cursor: a continuation in grey, taken with Tab;
+ * - **waiting signs**: the text an answer is being written for shimmers, with a line under it that can stop the request.
  *
  * Suggestions live in plugin state, not the document, so they never reach a save or the undo history
  * until accepted. Each accepted block is its own undo step.
@@ -27,6 +28,9 @@ import { diffWords, type DiffOp } from "../../../lib/editor/wordDiff";
  */
 
 export type DiffLayout = "inline" | "side";
+
+/** What a continuation is counted as among the accepted and rejected answers. */
+const CONTINUE = "Continue writing";
 
 export type Rewrite = {
   id: string;
@@ -56,14 +60,19 @@ export type Rewrite = {
   splitEnd?: number;
 };
 
-export type Ghost = { pos: number; text: string };
+/** A continuation as the editor's inline content, with the spaces that join it to the words on both sides. */
+export type Ghost = { pos: number; content: JSONContent[] };
 
 /** A staged edit applied to the draft and not yet saved: where it went and what was there before. */
 type Applied = { staged: string; from: number; to: number; before: Slice };
 
 type Range = { from: number; to: number };
 
-type Target = Range & { original: Slice; lost: boolean };
+/** What a press of an AI button is called while it is being answered, and which press it was. */
+type Waiting = { request: string; label: string };
+
+/** A tracked range; with `waiting` it also shows that an answer about it is being written. */
+type Target = Range & { original: Slice; lost: boolean; waiting?: Waiting };
 
 /** `rewrites` are the proposals waiting, in document order; `rejected` are those the author turned down and can still bring back. */
 export type AiSuggestionState = { rewrites: Rewrite[]; rejected: Rewrite[]; applied: Applied[]; targets: Record<string, Target>; layout: DiffLayout; ghost: Ghost | null };
@@ -78,7 +87,7 @@ type Meta = {
   accept?: string;
   /** Staged edits the server no longer holds. */
   forget?: string[];
-  track?: { id: string } & Range;
+  track?: { id: string; waiting?: Waiting } & Range;
   release?: string;
   layout?: DiffLayout;
   ghost?: Ghost | null;
@@ -89,6 +98,8 @@ declare module "@tiptap/core" {
     aiSuggestion: {
       /** The server's side of the staged edits shown as cards; null when the post has none. */
       staged: { want: (id: string, onServer: boolean) => void } | null;
+      /** How to stop each press that is being answered. */
+      stops: Map<string, () => void>;
     };
   }
   interface Commands<ReturnType> {
@@ -105,6 +116,8 @@ declare module "@tiptap/core" {
       showGhost: (ghost: Ghost) => ReturnType;
       acceptGhost: () => ReturnType;
       dismissGhost: () => ReturnType;
+      /** Stops one press that is being answered. */
+      stopAsking: (request: string) => ReturnType;
       /** Rejects every rewrite and drops the ghost text. */
       dismissSuggestion: () => ReturnType;
     };
@@ -225,11 +238,11 @@ export type TrackedRange = {
 };
 
 /** Follows `range` through every edit until released. Tracking under an `id` again moves that hold to the new range. */
-export function trackRange(editor: Editor, range: Range, id = `range-${(nextId += 1)}`): TrackedRange {
+export function trackRange(editor: Editor, range: Range, id = `range-${(nextId += 1)}`, waiting?: Waiting): TrackedRange {
   const send = (meta: Meta) => {
     if (!editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta(aiSuggestionKey, meta));
   };
-  send({ track: { id, from: range.from, to: range.to } });
+  send({ track: { id, from: range.from, to: range.to, ...(waiting ? { waiting } : {}) } });
   return {
     now: () => {
       const target = aiSuggestion(editor.state).targets[id];
@@ -239,6 +252,57 @@ export function trackRange(editor: Editor, range: Range, id = `range-${(nextId +
     },
     release: () => send({ release: id }),
   };
+}
+
+/** One press of an AI button while it is being answered. */
+export type Asking = {
+  /** Fires when the author stops it. */
+  signal: AbortSignal;
+  /** Follows `range` as `trackRange` does, and shows on it that an answer is being written until it is released. */
+  mark: (range: Range) => TrackedRange;
+};
+
+/** Runs one press's requests with a waiting sign on the text they are about, under one Stop. `null` when the author stopped it. */
+export async function asking<T>(editor: Editor, label: string, run: (asking: Asking) => Promise<T>): Promise<T | null> {
+  const request = `ask-${(nextId += 1)}`;
+  const controller = new AbortController();
+  const marks: TrackedRange[] = [];
+  const mark = (range: Range) => {
+    const held = trackRange(editor, range, `${request}-${marks.length}`, { request, label });
+    marks.push(held);
+    return held;
+  };
+  const { stops } = editor.storage.aiSuggestion;
+  stops.set(request, () => controller.abort());
+  try {
+    const result = await run({ signal: controller.signal, mark });
+    return controller.signal.aborted ? null : result;
+  } catch (error) {
+    if (controller.signal.aborted) return null;
+    throw error;
+  } finally {
+    stops.delete(request);
+    for (const held of marks) held.release();
+  }
+}
+
+export type WaitingSign = { request: string; label: string; from: number; to: number };
+
+/** The text being asked about now, in document order. */
+export function waitingSigns(state: EditorState): WaitingSign[] {
+  return Object.values(aiSuggestion(state).targets)
+    .flatMap(({ waiting, from, to }) => (waiting ? [{ ...waiting, from, to }] : []))
+    .sort((a, b) => a.from - b.from);
+}
+
+/** One sign per request: the last of its texts, where its line with Stop sits. */
+export function lastSigns(state: EditorState): WaitingSign[] {
+  return [...new Map(waitingSigns(state).map((sign) => [sign.request, sign])).values()];
+}
+
+/** The id of the rewrite a transaction wrote into the draft, if it did. */
+export function acceptedBy(tr: Transaction): string | undefined {
+  return (tr.getMeta(aiSuggestionKey) as Meta | undefined)?.accept;
 }
 
 /** The staged edits applied to the draft that it still holds: undone, or replaced along with the whole draft, they are not. */
@@ -307,10 +371,10 @@ function insertedSpan(text: string): HTMLElement {
   return span;
 }
 
-function ghostSpan(text: string): HTMLElement {
+function ghostSpan(state: EditorState, ghost: Ghost): HTMLElement {
   const span = document.createElement("span");
   span.className = "ghosttx";
-  span.textContent = text;
+  DOMSerializer.fromSchema(state.schema).serializeFragment(Fragment.fromJSON(state.schema, ghost.content), {}, span);
   const kbd = document.createElement("kbd");
   kbd.textContent = "Tab";
   span.appendChild(kbd);
@@ -333,16 +397,25 @@ function ghostSlot(): HTMLElement {
   return slot;
 }
 
+/** The empty box a waiting sign's line is rendered into, in the flow after the text it is about. */
+function waitSlot(request: string): HTMLElement {
+  const slot = document.createElement("div");
+  slot.className = "ag-slot";
+  slot.dataset.aiWait = request;
+  return slot;
+}
+
 /** The position after the text block holding `pos`, where the card sits so it pushes the next block down instead of covering it. */
 function afterBlock(state: EditorState, pos: number): number {
-  return state.doc.resolve(pos).after();
+  const $pos = state.doc.resolve(pos);
+  return $pos.depth > 0 ? $pos.after() : pos;
 }
 
 export const AiSuggestion = Extension.create({
   name: "aiSuggestion",
 
   addStorage() {
-    return { staged: null as { want: (id: string, onServer: boolean) => void } | null };
+    return { staged: null as { want: (id: string, onServer: boolean) => void } | null, stops: new Map<string, () => void>() };
   },
 
   addCommands() {
@@ -418,18 +491,27 @@ export const AiSuggestion = Extension.create({
         },
       acceptGhost:
         () =>
-        ({ state, tr, dispatch }) => {
+        ({ state, chain, dispatch }) => {
           const { ghost } = aiSuggestion(state);
           if (!ghost) return false;
-          if (dispatch) tr.insertText(ghost.text, ghost.pos).setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
-          return true;
+          if (dispatch) recordOutcome(CONTINUE, "accepted");
+          return chain().setMeta(aiSuggestionKey, { ghost: null } satisfies Meta).insertContentAt(ghost.pos, ghost.content).run();
         },
       dismissGhost:
         () =>
-        ({ tr, dispatch }) => {
-          if (dispatch) tr.setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
+        ({ state, tr, dispatch }) => {
+          if (!aiSuggestion(state).ghost) return false;
+          if (dispatch) {
+            recordOutcome(CONTINUE, "rejected");
+            tr.setMeta(aiSuggestionKey, { ghost: null } satisfies Meta);
+          }
           return true;
         },
+      stopAsking: (request) => () => {
+        const stop = this.storage.stops.get(request);
+        stop?.();
+        return stop !== undefined;
+      },
       dismissSuggestion:
         () =>
         ({ state, tr, dispatch }) => {
@@ -460,6 +542,9 @@ export const AiSuggestion = Extension.create({
         // Ghost text goes first, so that waving it away rejects nothing that waits beside it.
         if (ghost) return this.editor.commands.dismissGhost();
         const caret = state.selection.from;
+        // A request can be stopped from the text it is about, or from anywhere when nothing else waits for an answer.
+        const signs = waitingSigns(state).filter((sign) => rewrites.length === 0 || (caret >= sign.from && caret <= sign.to));
+        if (signs.length > 0) return [...new Set(signs.map((sign) => sign.request))].map((request) => this.editor.commands.stopAsking(request)).some(Boolean);
         const here = rewrites.length > 1 ? rewrites.find((rewrite) => caret >= rewrite.from && caret <= rewrite.to) : undefined;
         return here ? this.editor.commands.rejectRewrite(here.id) : this.editor.commands.dismissSuggestion();
       },
@@ -515,7 +600,7 @@ export const AiSuggestion = Extension.create({
             }
             if (remove) rewrites = rewrites.filter((rewrite) => !remove.includes(rewrite.id));
             if (forget) applied = applied.filter((edit) => !forget.includes(edit.staged));
-            if (track) targets = { ...targets, [track.id]: { from: track.from, to: track.to, original: tr.doc.slice(track.from, track.to), lost: false } };
+            if (track) targets = { ...targets, [track.id]: { from: track.from, to: track.to, original: tr.doc.slice(track.from, track.to), lost: false, waiting: track.waiting } };
             if (release) targets = Object.fromEntries(Object.entries(targets).filter(([id]) => id !== release));
             if (meta.layout) layout = meta.layout;
             if (meta.ghost !== undefined) ghost = meta.ghost;
@@ -539,8 +624,12 @@ export const AiSuggestion = Extension.create({
                 }),
               );
             }
+            for (const { from, to } of waitingSigns(state)) if (to > from) decorations.push(Decoration.inline(from, to, { class: "k-shim" }));
+            for (const { request, to } of lastSigns(state)) {
+              decorations.push(Decoration.widget(afterBlock(state, to), () => waitSlot(request), { side: 1, key: request, stopEvent: () => true, ignoreSelection: true }));
+            }
             if (ghost) {
-              decorations.push(Decoration.widget(ghost.pos, () => ghostSpan(ghost.text), { side: 1, key: `ghost-${ghost.text}` }));
+              decorations.push(Decoration.widget(ghost.pos, () => ghostSpan(state, ghost), { side: 1, key: `ghost-${JSON.stringify(ghost.content)}` }));
               decorations.push(
                 Decoration.widget(afterBlock(state, ghost.pos), ghostSlot, { side: 1, key: "ghost-slot", stopEvent: () => true, ignoreSelection: true }),
               );

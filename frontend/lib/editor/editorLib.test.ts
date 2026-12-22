@@ -87,6 +87,7 @@ describe("runChecks", () => {
     topic: "rust",
     hasCoverAnimation: true,
     coverImage: "/uploads/cover.png",
+    coverAlt: "A log and a disk",
     tagCount: 1,
     kind: "post",
     slugTaken: false,
@@ -98,6 +99,20 @@ describe("runChecks", () => {
     const severityOf = (input: CheckInput) => runChecks(input).find((check) => check.id.startsWith("alt-"))?.severity;
     expect(severityOf({ ...base, doc })).toBe("warning");
     expect(severityOf({ ...base, doc, altRequired: true })).toBe("error");
+  });
+
+  it("asks for the cover's alt text only once there is a cover", () => {
+    const ids = (input: CheckInput) => runChecks(input).map((check) => check.id);
+    expect(ids({ ...base, coverAlt: " " })).toEqual(["cover-alt"]);
+    expect(ids({ ...base, coverAlt: "", coverImage: null })).toEqual(["cover"]);
+  });
+
+  it("warns once about notes to self left in the text, and points at the first", () => {
+    const doc = testDoc([p(text("Fine.")), p(text("TODO: measure this on real disks")), p(text("Todos are a common example.")), p(text("todo add a source"))]);
+    const [left, ...rest] = runChecks({ ...base, doc });
+    expect(rest).toEqual([]);
+    expect(left).toMatchObject({ severity: "warning", title: "2 notes to self are still in the text", detail: "Block 2 · measure this on real disks" });
+    expect(doc.nodeAt(left.pos ?? -1)?.textContent).toContain("measure this");
   });
 
   it("notes a word typed twice, and a post that reads at a very high grade, but stays quiet on a short note", () => {

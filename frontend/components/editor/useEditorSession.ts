@@ -24,6 +24,7 @@ import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
+import { postBrief } from "../../lib/editor/postBrief";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
@@ -111,9 +112,6 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
 /** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
-/** The server ignores the document metadata for a plain-text task; the field is still required. */
-const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
-
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
 const LOCAL_AUTOSAVE_MS = 8000;
@@ -690,7 +688,7 @@ export function useEditorSession(initial: EditDoc) {
   /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
   const toldPrivate = useRef(false);
   const ask = useCallback(
-    async (instruction: string, text: string, around?: { before: string; after: string }): Promise<string> => {
+    async (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal): Promise<string> => {
       if (!around && aiGate.selectionOnly && !toldPrivate.current) {
         toldPrivate.current = true;
         notify({ icon: "✦", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
@@ -702,9 +700,9 @@ export function useEditorSession(initial: EditDoc) {
         after: around?.after ?? "",
         // A block-level ask sees the block and its neighbours; the draft is sent only when no neighbours are given.
         document: around ? "" : markdown(),
-        meta: emptyMeta,
+        meta: postBrief(fieldsRef.current),
         text_only: true,
-      });
+      }, signal);
       return answer.trim();
     },
     [markdown, aiGate.selectionOnly, notify],
@@ -801,6 +799,7 @@ export function useEditorSession(initial: EditDoc) {
             topic: fields.topic,
             hasCoverAnimation: fields.cover !== null,
             coverImage: fields.coverImage,
+            coverAlt: fields.coverAlt,
             tagCount: toList(fields.tags).length,
             kind: fields.kind,
             slugTaken,
@@ -822,7 +821,7 @@ export function useEditorSession(initial: EditDoc) {
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, fields.seriesPart],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.coverAlt, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, fields.seriesPart],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -882,6 +881,8 @@ export function useEditorSession(initial: EditDoc) {
     topics,
     aiModel,
     aiReason: aiGate.reason,
+    /** The owner lets only the selected block be sent. */
+    aiSelectionOnly: aiGate.selectionOnly,
     historyVersion,
     grammarOn,
     toggleGrammar,

@@ -14,7 +14,7 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { CoverFocusPicker } from "./CoverFocusPicker";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold, FoldFilter, foldMatches, openFold, type FoldEntry } from "./Fold";
-import { FOLD_OF_FIELD, missingBeforePublish, type Missing } from "../../lib/editor/readiness";
+import { FOLD_OF_FIELD, missingBeforePublish, readinessOf, type Missing } from "../../lib/editor/readiness";
 import { Typeahead } from "../ui/Typeahead";
 import { MoreLikeThis } from "./MoreLikeThis";
 import { ReferencesFold } from "./ReferencesFold";
@@ -117,11 +117,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       : { cls: " ok", text: "✓ available" };
 
   const missing = missingBeforePublish({ kind: fields.kind, summary: fields.summary, topic: fields.topic, tagCount: tagList.length, coverImage: fields.coverImage, coverAlt: fields.coverAlt });
+  const ready = readinessOf(session.checks);
   const found = sections.filter((section) => foldMatches(section, query)).length;
   const jumpTo = (item: Missing) => {
     setQuery("");
     openFold(FOLD_OF_FIELD[item.field]);
-    window.setTimeout(() => document.getElementById(item.field === "coverAlt" ? "ed-f-cover-alt" : fieldId(item.field))?.focus(), 0);
+    window.setTimeout(() => document.getElementById(fieldId(item.field))?.focus(), 0);
   };
 
   const documentValues: FormValues = {
@@ -169,8 +170,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
   return (
     <div className="ed-ins ed-folds">
-      <div className={`ed-rdy${missing.length ? "" : " ok"}`} data-tile="editor-ready">
-        <b>{missing.length ? `Ready to publish · ${missing.length} missing` : "Ready to publish"}</b>
+      <div className={`ed-rdy${ready.blockers || ready.advice ? "" : " ok"}`} data-tile="editor-ready">
+        <b>Ready to publish · {session.rendered === null ? "checking…" : ready.label}</b>
         {missing.length > 0 && (
           <div className="jumps">
             {missing.map((item) => (
@@ -363,7 +364,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           }}
         />
         <span className="k-help">{IMAGE_LIMITS_HINT}</span>
-        {fields.coverImage && <input {...fieldProps("text")} id="ed-f-cover-alt" className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+        {fields.coverImage && <input {...fieldProps("text")} id={fieldId("coverAlt")} className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 
       <div className="k-fld">

@@ -2,6 +2,7 @@ import { API } from "../api";
 import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
+import type { PostBrief } from "../editor/postBrief";
 import type { ClaimVerdict } from "../editor/claimVerdicts";
 import type { CompareReport } from "../editor/contradictions";
 import type { CodeOutcome, FixAttempt, FixRound } from "../editor/codeResults";
@@ -371,7 +372,7 @@ export interface AiComposeReq {
   before: string;
   after: string;
   document: string;
-  meta: { title: string; summary: string; tags: string[]; kind: string; series: string };
+  meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
 }
@@ -384,8 +385,8 @@ export interface AiComposeOut {
   directives: string[];
 }
 
-export async function adminAiCompose(req: AiComposeReq): Promise<AiComposeOut> {
-  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req) });
+export async function adminAiCompose(req: AiComposeReq, signal?: AbortSignal): Promise<AiComposeOut> {
+  const res = await authed("/api/admin/ai/compose", { method: "POST", body: JSON.stringify(req), signal });
   return res.json();
 }
 
@@ -559,6 +560,8 @@ export interface ReviewSection {
   markdown: string;
   /** What the renderer already objects to inside this section; no model involved. */
   checks: ReviewFinding[];
+  /** The whole draft, read once for places that disagree with each other; the editor adds it after the split. */
+  across?: boolean;
 }
 
 /** Splits a draft for review (never inside a code fence or a directive) and runs the renderer's checks. */
@@ -567,9 +570,9 @@ export async function adminReviewSections(document: string): Promise<{ outline: 
   return res.json();
 }
 
-/** The model's findings for one section. */
-export async function adminReviewSection(req: { title: string; outline: string; section: string; reader?: ReviewReader }): Promise<{ findings: ReviewFinding[] }> {
-  const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req) });
+/** The model's findings for one section; with `across`, `section` is the whole draft and only places that disagree with each other are reported. */
+export async function adminReviewSection(req: { meta: PostBrief; outline: string; section: string; reader?: ReviewReader; across?: boolean }, signal?: AbortSignal): Promise<{ findings: ReviewFinding[] }> {
+  const res = await authed("/api/admin/ai/review", { method: "POST", body: JSON.stringify(req), signal });
   return res.json();
 }
 
