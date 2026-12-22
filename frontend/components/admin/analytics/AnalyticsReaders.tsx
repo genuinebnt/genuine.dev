@@ -8,7 +8,9 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type P
 import AnswerSlot from "../../ai/AnswerSlot";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { openAssistant } from "../../../lib/agent/dock";
+import { usePhone } from "../../../lib/phone";
 import PullToRefresh from "../../ui/PullToRefresh";
+import ScrollStrip from "../../ui/ScrollStrip";
 import RefreshButton from "../../ui/RefreshButton";
 import { DateTimeField } from "../../ui/DateTimeField";
 import { currentHeatCell } from "../../../lib/admin/liveMotion";
@@ -109,6 +111,9 @@ export default function AnalyticsReaders() {
   const rules = useAnalyticsRules();
   const live = useAnalyticsLive(data?.reading_now ?? [], data, rules.live_view);
   const insights = useAgentInsights("analytics");
+  // On a phone the figures come first: the topics are one row of chips, and the question follows the chart it is about.
+  const phone = usePhone();
+  const ask = <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />;
 
   return (
     <PullToRefresh onRefresh={reload}>
@@ -119,7 +124,7 @@ export default function AnalyticsReaders() {
         {data?.has_views && (
           <div className="k-ly-lay">
             <aside className="k-ly-lp">
-              <section className="k-pn">
+              <section className="k-pn ax-range">
                 <h5 className="k-pnh">
                   <span>Range</span>
                 </h5>
@@ -139,41 +144,55 @@ export default function AnalyticsReaders() {
                   Compare with previous
                 </button>
               </section>
-              <section className="k-pn">
-                <h5 className="k-pnh">
-                  <span>Topic</span>
-                </h5>
-                <div style={{ display: "grid", gap: 1 }}>
-                  <button
-                    className={`k-frow${topic === null ? " on" : ""}`}
-                    type="button"
-                    style={{ "--c": "var(--fg)" } as CSSProperties}
-                    onClick={() => setTopic(null)}
-                  >
-                    <span>
-                      <i className="k-dot" />
-                      All topics
-                    </span>
-                    <span>{compactNumber(data.all_views)}</span>
+              {phone ? (
+                <ScrollStrip label="Topic" selected={topic}>
+                  <button className={`k-chip${topic === null ? " on" : ""}`} type="button" aria-pressed={topic === null} style={{ "--c": "var(--fg)" } as CSSProperties} onClick={() => setTopic(null)}>
+                    All topics <span>{compactNumber(data.all_views)}</span>
                   </button>
                   {data.topics.map((t) => (
+                    <button key={t.key} className={`k-chip${topic === t.key ? " on" : ""}`} type="button" aria-pressed={topic === t.key} style={{ "--c": topicColor(t.key) } as CSSProperties} onClick={() => setTopic(t.key)}>
+                      <i className="k-dot" />
+                      {topicLabel(t.key)} <span>{compactNumber(t.views)}</span>
+                    </button>
+                  ))}
+                </ScrollStrip>
+              ) : (
+                <section className="k-pn">
+                  <h5 className="k-pnh">
+                    <span>Topic</span>
+                  </h5>
+                  <div style={{ display: "grid", gap: 1 }}>
                     <button
-                      key={t.key}
-                      className={`k-frow${topic === t.key ? " on" : ""}`}
+                      className={`k-frow${topic === null ? " on" : ""}`}
                       type="button"
-                      style={{ "--c": topicColor(t.key) } as CSSProperties}
-                      onClick={() => setTopic(t.key)}
+                      style={{ "--c": "var(--fg)" } as CSSProperties}
+                      onClick={() => setTopic(null)}
                     >
                       <span>
                         <i className="k-dot" />
-                        {topicLabel(t.key)}
+                        All topics
                       </span>
-                      <span>{compactNumber(t.views)}</span>
+                      <span>{compactNumber(data.all_views)}</span>
                     </button>
-                  ))}
-                </div>
-              </section>
-              <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />
+                    {data.topics.map((t) => (
+                      <button
+                        key={t.key}
+                        className={`k-frow${topic === t.key ? " on" : ""}`}
+                        type="button"
+                        style={{ "--c": topicColor(t.key) } as CSSProperties}
+                        onClick={() => setTopic(t.key)}
+                      >
+                        <span>
+                          <i className="k-dot" />
+                          {topicLabel(t.key)}
+                        </span>
+                        <span>{compactNumber(t.views)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {!phone && ask}
             </aside>
 
             <div className="k-ly-cp">
@@ -205,6 +224,7 @@ export default function AnalyticsReaders() {
                 />
                 <Axis labels={axisLabels(data)} />
               </section>
+              {phone && ask}
               {openPost && <PostPerformancePanel slug={openPost} range={range} onClose={() => setOpenPost(null)} />}
               <TopContent data={data} onOpenPost={setOpenPost} readLabel={readShareLabel(rules)} />
               <div className="ax-grid">
