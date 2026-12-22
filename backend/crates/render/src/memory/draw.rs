@@ -208,8 +208,11 @@ fn block(out: &mut String, layout: &Layout<'_>) {
             }
             let _ = write!(
                 out,
-                r#"<span class="mem-cell s{}" style="--span: {span}"><span class="mem-wide">{}{folded}</span><span class="mem-narrow">{}{folded}</span></span>"#,
+                r#"<span class="mem-cell s{}" data-field="{}" data-at="{} · byte {}" style="--span: {span}"><span class="mem-wide">{}{folded}</span><span class="mem-narrow">{}{folded}</span></span>"#,
                 layout.fields[field].index % 8 + 1,
+                layout.fields[field].index,
+                escape_html(&layout.fields[field].field.name),
+                layout.fields[field].offset,
                 escape_html(&wide),
                 escape_html(&narrow),
             );
@@ -276,6 +279,27 @@ pub(super) fn markdown(layout: &Layout<'_>) -> String {
     out
 }
 
+/// What the last layout changes about the first, when they are the same struct laid out twice.
+fn difference(layouts: &[Layout<'_>]) -> Option<String> {
+    let (first, last) = (layouts.first()?, layouts.last()?);
+    if first.of.fields != last.of.fields || first.size == last.size {
+        return None;
+    }
+    let apart = first.size.abs_diff(last.size);
+    let (change, more) = if last.size < first.size {
+        ("smaller", "less")
+    } else {
+        ("larger", "more")
+    };
+    let percent = (apart as f64 / first.size as f64 * 100.0).round();
+    // One byte in each of a million is a megabyte, so the difference needs no other arithmetic.
+    Some(format!(
+        "<b>{} instead of {}</b>, {percent}% {change}. A million of them take {apart} MB {more}.",
+        bytes(last.size),
+        first.size
+    ))
+}
+
 pub(super) fn figure(caption: Option<&str>, layouts: &[Layout<'_>]) -> String {
     let mut blocks = String::new();
     let mut tables = String::new();
@@ -283,27 +307,37 @@ pub(super) fn figure(caption: Option<&str>, layouts: &[Layout<'_>]) -> String {
         block(&mut blocks, layout);
         let _ = write!(
             tables,
-            r#"<table><caption>{} · {}</caption><thead><tr><th scope="col">Offset</th><th scope="col">Field</th><th scope="col">Bytes</th></tr></thead><tbody>"#,
+            r#"<div class="fig-table"><table><caption>{} · {}</caption><thead><tr><th scope="col">Offset</th><th scope="col">Field</th><th scope="col">Bytes</th></tr></thead><tbody>"#,
             escape_html(&layout.of.name),
             heading(layout),
         );
         for [offset, name, ty, size] in lines(layout) {
-            let _ = write!(
-                tables,
-                r#"<tr><td>{offset}</td><th scope="row">{}<span class="mem-type">{}</span></th><td>{size}</td></tr>"#,
-                escape_html(&name),
-                escape_html(&ty)
-            );
+            let _ = if ty.is_empty() {
+                write!(
+                    tables,
+                    r#"<tr class="mem-gap"><td>{offset}</td><th scope="row">padding</th><td>{size}</td></tr>"#
+                )
+            } else {
+                write!(
+                    tables,
+                    r#"<tr><td>{offset}</td><th scope="row">{} <span class="mem-type">{}</span></th><td>{size}</td></tr>"#,
+                    escape_html(&name),
+                    escape_html(&ty)
+                )
+            };
         }
-        tables.push_str("</tbody></table>");
+        tables.push_str("</tbody></table></div>");
     }
+    let difference = difference(layouts)
+        .map(|said| format!(r#"<p class="mem-change"><span>{said}</span></p>"#))
+        .unwrap_or_default();
     let caption = match caption.map(str::trim).filter(|caption| !caption.is_empty()) {
         Some(caption) => inline_label(caption),
         None => format!("{}, byte by byte", escape_html(&layouts[0].of.name)),
     };
     let caption = format!("{caption} · {ROW} bytes to a row");
     format!(
-        r#"<figure class="memory" data-figure><div class="mem-card">{blocks}<details class="fig-data"><summary>Show the offsets</summary>{tables}</details></div><figcaption>{caption}</figcaption></figure>"#
+        r#"<figure class="memory" data-figure><div class="mem-card">{blocks}{difference}<details class="fig-data"><summary>Show the offsets</summary><div class="mem-tables">{tables}</div></details></div><figcaption>{caption}</figcaption></figure>"#
     )
 }
 
@@ -328,6 +362,27 @@ mod tests {
 
         assert_eq!(rows.len(), 2);
         assert_eq!((rows[1].offset, rows[1].folded), (8, Some(56)));
+    }
+
+    #[test]
+    fn two_layouts_of_one_struct_say_what_the_second_changes() {
+        let fields = "a: bool\nb: u64\nc: u16";
+
+        let shrunk = drawn(&format!("struct N repr=C\n{fields}\ncompare repr=Rust"));
+        let grown = drawn(&format!("struct N\n{fields}\ncompare repr=C"));
+        let others = drawn("struct N\na: u8\nstruct M\nb: u64");
+
+        assert!(
+            shrunk.contains(
+                "<b>16 bytes instead of 24</b>, 33% smaller. A million of them take 8 MB less."
+            ),
+            "{shrunk}"
+        );
+        assert!(
+            grown.contains("50% larger. A million of them take 8 MB more."),
+            "{grown}"
+        );
+        assert!(!others.contains("instead of"), "{others}");
     }
 
     #[test]

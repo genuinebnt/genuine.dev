@@ -19,7 +19,7 @@ import { toggleSaved } from "../savedPosts";
 import type { ShortcutAction } from "../shortcuts";
 import { featureIsOn } from "../siteFeatures";
 import { FONT_FAMILIES, FONT_SCALES, readReadingPrefs, writeReadingPrefs } from "../siteExtras";
-import { setSessionFamily, THEME_FAMILIES } from "../theme";
+import { pickableFamilies, setReaderFamily } from "../theme";
 import { word } from "../words";
 import type { Command } from "./palette";
 
@@ -278,8 +278,8 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
   for (const family of FONT_FAMILIES) {
     commands.push({ id: `font-${family}`, section: "read", label: `Font: ${family}`, keywords: ["typeface", "reading font"], typedOnly: true, run: () => writeReadingPrefs({ fontFamily: family }) });
   }
-  for (const family of THEME_FAMILIES) {
-    commands.push({ id: `family-${family.key}`, section: "read", label: `Theme: ${family.name}`, keywords: [family.mood, "colours", "palette"], typedOnly: true, run: () => setSessionFamily(family.key) });
+  for (const family of pickableFamilies()) {
+    commands.push({ id: `family-${family.key}`, section: "read", label: `Theme: ${family.name}`, keywords: [family.mood, "colours", "palette"], typedOnly: true, run: () => setReaderFamily(family.key) });
   }
   for (const series of summary?.series ?? []) {
     commands.push({ ...go(`series-${series.slug}`, `series ${series.name}`, `/series/${series.slug}`, undefined, ["course", "parts"]), typedOnly: true });

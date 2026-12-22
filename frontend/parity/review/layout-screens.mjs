@@ -39,6 +39,22 @@ const beside = (name, route) =>
     }),
   );
 
+/** The bell with an assistant's long answer and a long error in it, which a seeded site does not have. */
+const LONG_ANSWER = "Here are **three** series.\n\n---\n\n### Series 1: Distributed storage and database internals\n\n* **Why:** the posts `how-a-b-tree-survives-a-crash` and `postgres-mvcc-dead-tuples-and-vacuum` belong together.\n\n1. Connection pooling\n2. Write-ahead logging\n\n| Part | Gap |\n|---|---|\n| 4 | WAL |\n\n```rust\nfn sync(file: &File) -> io::Result<()> { file.sync_data() }\n```";
+const LONG_ERROR = "/api/posts/{slug}/comments: error returned from database: column \"reader_id\" of relation \"comments\" does not exist at character 214 while inserting a row";
+const notice = (id, kind, title, body) => ({ id, kind, title, body, href: "/admin/assistant", document_slug: null, subject_id: null, quote: null, read_at: null, resolved_at: null, created_at: "2026-12-22T09:00:00Z" });
+const BELL = {
+  "/api/admin/notifications?limit=20": {
+    items: [notice("n1", "workflow_notice", "A series plan", LONG_ANSWER), notice("n2", "error_new", "New error on the site", LONG_ERROR)],
+    unread: 2,
+    next_scheduled: null,
+  },
+};
+const openBell = async (p) => {
+  await p.locator(".hd-bell").first().click();
+  await p.getByRole("button", { name: /A series plan/ }).waitFor();
+};
+
 export const SCREENS = [
   page("home", "/"),
   page("writing", "/writing"),
@@ -128,6 +144,15 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".sr-acts .sr-follow button").click();
       await p.getByRole("dialog", { name: "Follow series" }).waitFor();
+    },
+  }),
+  admin("notifications", "/admin", { mock: BELL, open: openBell }),
+  admin("notification-whole", "/admin", {
+    mock: BELL,
+    open: async (p) => {
+      await openBell(p);
+      await p.getByRole("button", { name: /A series plan/ }).click();
+      await p.locator(".nt-read .ag-ans").waitFor();
     },
   }),
   admin("series-row-menu", "/admin/series", {

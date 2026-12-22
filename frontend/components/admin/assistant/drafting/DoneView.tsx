@@ -61,10 +61,12 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
         {job.parts.length > 1 ? `All ${job.parts.length} ${page}s are saved as drafts${job.make === "series" ? " in the series" : ""}.` : "It is saved as a draft."} Nothing is published.
       </p>
       <div className="dj" role="group" aria-label={job.title}>
-        <h5>{job.title}</h5>
-        <span className="sub">
-          {words.toLocaleString("en")} words{minutes !== null && ` · ${minutes} min of writing`}
-        </span>
+        <div className="top">
+          <h5>{job.title}</h5>
+          <span className="sub">
+            {words.toLocaleString("en")} words{minutes !== null && ` · ${minutes} min of writing`}
+          </span>
+        </div>
         {job.parts.map((part, index) => (
           <div className="draft" key={part.title}>
             <div className="t">
@@ -103,7 +105,7 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
           </div>
         </div>
         {said && <p className={`ag-cnt ${said.warn ? "no" : "ok"}`} role="status">{said.text}</p>}
-        <div className="row">
+        <div className="row dj-acts">
           {marked && (
             <Link className="k-btn go" href={`/admin/edit/${marked.slug}`}>
               Go through {plural(marks, "mark")}

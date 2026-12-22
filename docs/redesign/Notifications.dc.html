@@ -14,6 +14,7 @@
 .nt-stage{position:relative;min-height:860px}
 .nt-behind{filter:blur(2px) saturate(.85);opacity:.55;pointer-events:none;padding:24px}
 .nt-pop.open{position:absolute;right:24px;top:12px;width:420px;max-height:820px}
+.nt-pop.open.reading{width:640px}
 </style>
 </helmet>
 <div class="{{rootCls}}">
@@ -21,8 +22,23 @@
 <div class="nt-stage">
   <div class="nt-behind" aria-hidden="true"><div class="ly-head"><div class="ly-ttl"><h1 class="ly-h1">The library.</h1></div></div><div class="g3"><div class="card" style="height: 220px"></div><div class="card" style="height: 220px"></div><div class="card" style="height: 220px"></div></div></div>
 
-  <div class="nt-pop open" role="dialog" aria-label="Notifications">
-    <div class="nt-head"><b>Notifications</b><time>Sun 1 Nov</time><a class="nt-gear" href="Settings.dc.html" aria-label="Notification settings"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"></path><circle cx="10.5" cy="4.5" r="1.6"></circle><circle cx="5.5" cy="11.5" r="1.6"></circle></svg></a><a class="nt-close" href="Library.dc.html" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"></path></svg></a></div>
+  <div class="{{popCls}}" role="dialog" aria-label="Notifications">
+    <div class="nt-head"><sc-if value="{{reading}}" hint-placeholder-val="{{ false }}"><button class="nt-back" type="button" onClick="{{back}}" aria-label="All notifications"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"></path></svg></button></sc-if><b>Notifications</b><time>Sun 1 Nov</time><a class="nt-gear" href="Settings.dc.html" aria-label="Notification settings"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"></path><circle cx="10.5" cy="4.5" r="1.6"></circle><circle cx="5.5" cy="11.5" r="1.6"></circle></svg></a><a class="nt-close" href="Library.dc.html" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"></path></svg></a></div>
+    <sc-if value="{{reading}}" hint-placeholder-val="{{ false }}">
+      <article class="nt-read">
+        <h3>A series plan</h3>
+        <time>31 Oct · 09:12</time>
+        <div class="nt-full">
+          <p>Three series would tie your published posts together at your current pace of about one post a week.</p>
+          <hr>
+          <h4>Series 1: Storage from the ground up</h4>
+          <p><b>Why it belongs together:</b> the storage posts stand alone today, and each one explains the next.</p>
+          <ol><li><b>How a B-tree survives a crash</b> (published)</li><li><b>Why Postgres needs vacuum</b> (published)</li><li><b>A write-ahead log from scratch</b> (to write)</li></ol>
+        </div>
+        <div class="nt-acts"><a class="btn xs" href="Agent.dc.html">Open</a><button type="button" class="btn xs ghost">Copy</button></div>
+      </article>
+    </sc-if>
+    <sc-if value="{{listing}}" hint-placeholder-val="{{ true }}">
     <a class="nt-next" href="Calendar.dc.html" style="--i: 0"><i aria-hidden="true">◷</i><span>Next out</span><b>Reclaiming memory</b><time>Tue 09:00</time></a>
     <div class="nt-lab"><span>Needs you · {{count}}</span><button class="nt-clear" type="button" onClick="{{clear}}" disabled="{{none}}">Clear all</button></div>
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
@@ -47,6 +63,7 @@
     <ul class="nt-line">
       <li class="nt-note"><a href="Settings.dc.html"><i class="nt-ico">+</i><span class="nt-tx"><span>New subscribers<b class="nt-count">4</b></span></span><time>33m</time></a></li>
       <li class="nt-note er"><a href="AuthorTools.dc.html"><i class="nt-ico">!</i><span class="nt-tx"><span>Links have stopped working</span><small>2 external links now return 404 or 410.</small></span><time>2h</time></a></li>
+      <li class="nt-note"><button type="button" onClick="{{read}}"><i class="nt-ico">✦</i><span class="nt-tx"><span>A series plan</span><small>Three series would tie your published posts together at your current pace of about one post a week. Series 1: Storage from the ground up</small><em class="nt-more">Read all</em></span><time>3h</time></button></li>
     </ul>
     <div class="nt-lab"><span>Earlier</span></div>
     <ul class="nt-line">
@@ -55,16 +72,17 @@
       <li class="nt-note ok"><div><i class="nt-ico">✓</i><span class="nt-tx"><span>Newsletter #24 sent</span><small>61% opened</small></span><time>Oct 27</time></div></li>
     </ul>
     <div class="nt-links"><button type="button">All history</button><a href="Calendar.dc.html">Calendar</a><a href="Analytics.dc.html">Analytics</a></div>
+    </sc-if>
   </div>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":960}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { gone: {}, replying: false }; }
+  constructor(props) { super(props); this.state = { gone: {}, replying: false, reading: false }; }
   renderVals() {
     const theme = this.props.theme ?? 'dark';
-    const { gone, replying } = this.state;
+    const { gone, replying, reading } = this.state;
     const drop = (id) => () => this.setState({ gone: { ...gone, [id]: true } });
     const act = (label, kind, run) => ({ label, cls: 'btn xs' + (kind ? ' ' + kind : ''), run });
     const N = [
@@ -83,7 +101,9 @@ class Component extends DCLogic {
       cls: 'nt-item ' + n.tone + (replying && n.id === 'cm' ? ' open' : '')
     }));
     return {
-      rootCls: 'fx t-' + theme, theme, items, count: items.length, none: items.length === 0,
+      rootCls: 'fx t-' + theme, theme, reading, listing: !reading, popCls: 'nt-pop open' + (reading ? ' reading' : ''),
+      read: () => this.setState({ reading: true }), back: () => this.setState({ reading: false }),
+      items, count: items.length, none: items.length === 0,
       clear: () => this.setState({ gone: { cm: true, dp: true, ix: true } })
     };
   }

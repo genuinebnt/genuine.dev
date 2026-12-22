@@ -696,11 +696,13 @@ ContentTools|light|1440|tag|.hd-crumb
 ContentTools|light|1440|tag|.hd-srch
 ContentTools|light|1440|tag|.sm
 Discover|dark|1440|missing|.c
+Discover|dark|1440|missing|.chip
 Discover|dark|1440|missing|.dot
 Discover|dark|1440|missing|.hd-n
 Discover|dark|1440|missing|.hd-vsep
 Discover|dark|1440|missing|.inp
 Discover|dark|1440|missing|.rdbar
+Discover|dark|1440|missing|.sm
 Discover|dark|1440|missing|.t
 Discover|dark|1440|style|.av|transitionDuration
 Discover|dark|1440|style|.av|transitionProperty
@@ -717,11 +719,13 @@ Discover|dark|1440|tag|.ly-page
 Discover|dark|1440|tag|.qbox
 Discover|dark|1440|tag|.rail-row
 Discover|light|1440|missing|.c
+Discover|light|1440|missing|.chip
 Discover|light|1440|missing|.dot
 Discover|light|1440|missing|.hd-n
 Discover|light|1440|missing|.hd-vsep
 Discover|light|1440|missing|.inp
 Discover|light|1440|missing|.rdbar
+Discover|light|1440|missing|.sm
 Discover|light|1440|missing|.t
 Discover|light|1440|style|.av|transitionDuration
 Discover|light|1440|style|.av|transitionProperty

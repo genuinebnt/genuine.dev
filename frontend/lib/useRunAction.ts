@@ -6,7 +6,7 @@ import { editHref } from "./navigation";
 import { revealPanelOf } from "./panels";
 import type { ShortcutAction } from "./shortcuts";
 import { readReadingPrefs, writeReadingPrefs } from "./siteExtras";
-import { isLightTheme, setSessionMode } from "./theme";
+import { toggleMode } from "./theme";
 
 /**
  * Performs a shortcut action. The single-key shortcuts and the ⌘K commands both
@@ -32,7 +32,7 @@ export function useRunAction(): (action: ShortcutAction) => void {
           window.dispatchEvent(new CustomEvent("open-kbd-help"));
           break;
         case "toggle-mode":
-          setSessionMode(isLightTheme() ? "dark" : "light");
+          toggleMode();
           break;
         case "toggle-zen":
           writeReadingPrefs({ focusMode: !readReadingPrefs().focusMode });

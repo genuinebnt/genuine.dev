@@ -1,4 +1,5 @@
 import type { AdminNotification } from "./types";
+import { previewParts } from "../ai/answerPreview";
 import { formatDay } from "../dates";
 
 /** How a notification reads at a glance: its glyph and its colour on the board. */
@@ -98,6 +99,28 @@ export function splitNotifications(items: AdminNotification[]) {
     updates: groupNotifications(unread.filter((item) => !NEEDS_OWNER.has(item.kind))),
     earlier: groupNotifications(items.filter((item) => item.read_at)),
   };
+}
+
+/** Longer than this, a body no longer fits a row's two lines. */
+const FITS_A_ROW = 110;
+
+/** Whether a row can only hint at the body, so the panel offers to show it whole. */
+export function needsReading(body: string): boolean {
+  const text = body.trim();
+  return text.length > FITS_A_ROW || text.includes("\n");
+}
+
+/** A routine's notify step may hand over a whole assistant answer, written in Markdown. Every other body is plain words. */
+export function isMarkdownBody(item: AdminNotification): boolean {
+  return item.kind === "workflow_notice";
+}
+
+/** What a row says about the body: the words without their Markdown, code and tables left for the whole view. */
+export function rowSummary(item: AdminNotification): string {
+  if (!isMarkdownBody(item)) return item.body;
+  return previewParts(item.body)
+    .flatMap((part) => ("text" in part ? [part.text] : []))
+    .join(" ");
 }
 
 /** A button on a Needs you row: something done in place, or the page where it is done. */
