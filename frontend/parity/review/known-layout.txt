@@ -1,7 +1,5 @@
 # Layout findings that predate the check (docs/UI-GUIDELINES.md). Delete a line when you fix it; never add one by hand.
 assistant|1024|wrapped-row|div.fd > section.ag-rt > div
-docked-340-editor|1512|clipped-text|div.ed-scroll > div.ed-doc > textarea.ed-dek
-docked-340-editor|1512|clipped-text|div.ed-scroll > div.ed-doc > textarea.ed-title
 docked-340-editor|1512|wrapped-row|figure.pl > div.pl-foot > div.pl-ctl
 docked-340-graph|1512|wrapped-row|section.ly-pn > div.gr-insp > div.gr-acts
 graph|1440|wrapped-row|section.ly-pn > div.gr-insp > div.gr-acts
