@@ -312,9 +312,9 @@ fn rendered(markdown: &str) -> crate::Rendered {
 fn a_wide_drawing_brings_a_phone_layout_and_no_id_is_used_twice() {
     let out = rendered(&format!("{JOBS}\n\n:::flow \"Small\"\na: A\n:::"));
     assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
-    assert!(out.html.contains(r#"class="fig-strip fl-w""#));
-    assert!(out.html.contains(r#"class="fig-strip fl-n""#));
-    assert!(out.html.contains(r#"class="fig-strip fl""#));
+    assert!(out.html.contains(r#"class="fig-strip flow-wide""#));
+    assert!(out.html.contains(r#"class="fig-strip flow-tall""#));
+    assert!(out.html.contains(r#"class="fig-strip flow-only""#));
     let ids: Vec<&str> = out
         .html
         .split(" id=\"")

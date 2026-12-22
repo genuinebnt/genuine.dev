@@ -328,8 +328,8 @@ fn figure(drawn: &Drawn, caption: &str) -> String {
         )
     };
     let strips = match &drawn.narrow {
-        Some(narrow) => strip(&drawn.wide, "fl-w") + &strip(narrow, "fl-n"),
-        None => strip(&drawn.wide, "fl"),
+        Some(narrow) => strip(&drawn.wide, "flow-wide") + &strip(narrow, "flow-tall"),
+        None => strip(&drawn.wide, "flow-only"),
     };
     format!(
         r#"<figure class="diagram-wrap flow" data-figure>{strips}{}<figcaption>{}</figcaption></figure>"#,
