@@ -180,6 +180,8 @@ impl Panel {
                     input_tokens: usage.input_tokens,
                     output_tokens: usage.output_tokens,
                     cost_usd: Some(usage.cost_micros as f64 / 1_000_000.0),
+                    cache_read_tokens: usage.cache_read_tokens,
+                    cache_write_tokens: usage.cache_write_tokens,
                 },
             )
             .await;

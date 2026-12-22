@@ -29,7 +29,7 @@ export type RunState =
   | { state: "queued" | "running" | "awaiting_client_tool" | "awaiting_owner" | "budget_stopped" | "paused" | "done" | "cancelled" }
   | ({ state: "failed" } & Failure);
 
-export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number };
+export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number; cache_read_tokens?: number };
 
 export type Run = { id: string; state: RunState; steps: number; usage: Usage; [more: string]: unknown };
 

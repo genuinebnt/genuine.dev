@@ -8,7 +8,7 @@ use agent_core::{
 use agent_model_rig::{Pricing, RigModel};
 use agent_ports::{ModelPort, ModelRequest};
 use agent_testkit::RecordingSink;
-use rig_core::completion::Usage;
+use rig_core::completion::{CachePoint, Usage};
 use rig_core::message::{Message as RigMessage, UserContent};
 use rig_core::test_utils::{MockCompletionModel, MockError, MockStreamEvent};
 use serde_json::json;
@@ -165,6 +165,67 @@ async fn the_provider_sees_dash_names_a_system_preamble_and_paired_tool_results(
     };
     assert_eq!(result.name.as_str(), "notes-list");
     assert!(!result.is_error);
+}
+
+#[tokio::test]
+async fn a_run_marks_its_stable_prefixes_and_reports_what_the_cache_served() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::text("done"),
+        MockStreamEvent::final_response(
+            usage(1_000, 1)
+                .cached_input_tokens(900)
+                .cache_creation_input_tokens(60),
+        ),
+    ]]);
+    let model = RigModel::new(mock.clone().into());
+    let messages = vec![
+        Message::text(Role::System, "You tidy notes."),
+        Message::text(Role::User, "list them"),
+        Message::text(Role::Assistant, "Listing."),
+        Message::text(Role::System, "Two calls failed; try another way."),
+    ];
+
+    let response = model
+        .complete(
+            request(messages, vec![descriptor("notes.list")]),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    let sent = mock.requests().pop().expect("one request was sent");
+    // The nudge stays at the end, so the system prompt's bytes do not change.
+    assert_eq!(sent.system_instructions(), Some("You tidy notes."));
+    assert_eq!(
+        sent.cache_points,
+        [
+            CachePoint::Tools,
+            CachePoint::System,
+            CachePoint::Messages(3)
+        ]
+    );
+    assert_eq!(response.usage.cache_read_tokens, 900);
+    assert_eq!(response.usage.cache_write_tokens, 60);
+}
+
+#[tokio::test]
+async fn a_one_shot_call_without_tools_writes_nothing_to_the_cache() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::text("yes"),
+        MockStreamEvent::final_response(usage(1, 1)),
+    ]]);
+    let model = RigModel::new(mock.clone().into());
+
+    model
+        .complete(
+            request(vec![Message::text(Role::User, "judge this")], vec![]),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    let sent = mock.requests().pop().expect("one request was sent");
+    assert!(sent.cache_points.is_empty());
 }
 
 #[tokio::test]

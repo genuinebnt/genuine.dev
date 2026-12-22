@@ -269,7 +269,7 @@ exported through the existing Prometheus metrics (`axum-prometheus`, Grafana in 
 - [ ] P1 Unbuffered stream verified through API, Caddy and browser (test, not assumption)
 - [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log
 - [ ] P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics, as per-stage spans and histograms; slow runs keep the full trace; sampling rules; B16 measures the cost
-- [ ] P1 Static prefix ordering and cache-hit recording
+- [x] P1 Static prefix ordering and cache-hit recording (2026-12-22: tools, system prompt, style sheet, then memories and history; a run's requests carry cache markers, which Anthropic and OpenAI's own GPT-5.6 models use while other providers cache on their own, a mid-run note no longer rewrites the system prompt, each step keeps cache read and write tokens, `ai_calls` stores them and the run card shows the share. Recalled memories change with the question and share the system block, so between runs only the tool prefix is sure to be reused. Not measured against a live provider)
 - [ ] P2 B4 with the index-vs-exact decision recorded; query-embedding cache; early embed
 - [ ] P3 B6 (sanitizer and diff, native vs WASM vs JS) and B7 (accept-to-paint); streamed-argument proposal cards
 - [ ] P4 B9, B10; ghost-text latency class; routing and prefetch re-measured; results recorded in this file

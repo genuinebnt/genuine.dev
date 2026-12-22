@@ -57,6 +57,7 @@ fn answer(text: &str, calls: Vec<ToolCall>) -> Result<ModelResponse, ModelError>
             input_tokens: 100,
             output_tokens: 20,
             cost_micros: 1_000,
+            ..Usage::default()
         },
     })
 }
@@ -717,6 +718,7 @@ async fn a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_ask
                     input_tokens: 900,
                     output_tokens: 100,
                     cost_micros: 4_500,
+                    ..Usage::default()
                 }),
             )
         },

@@ -56,6 +56,7 @@ impl ModelPort for Streaming {
                     input_tokens: 1,
                     output_tokens: 1,
                     cost_micros: 1,
+                    ..Usage::default()
                 },
             })
         })
