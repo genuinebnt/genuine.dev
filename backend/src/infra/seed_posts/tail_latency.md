@@ -405,8 +405,9 @@ A load generator opens a connection, sends a request, waits for the response, th
 
 :::diagram "Coordinated omission: the samples that never get taken"
 <svg viewBox="0 0 640 206" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The planned requests keep coming during a freeze but a waiting client sends nothing">
-<rect x="280" y="18" width="85" height="150" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
-<text x="322.5" y="34" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11" font-weight="600">server frozen</text>
+<rect x="280" y="18" width="85" height="155" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
+<text x="322.5" y="32" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11" font-weight="600">server</text>
+<text x="322.5" y="44" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11" font-weight="600">frozen</text>
 <text x="100" y="70" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">the plan</text>
 <text x="100" y="132" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">a waiting</text>
 <text x="100" y="147" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">client</text>
@@ -521,8 +522,10 @@ A load generator opens a connection, sends a request, waits for the response, th
 <path d="M603 124 L603 146" fill="none" stroke="var(--acc)" stroke-width="2"/>
 <path d="M611.5 124 L611.5 146" fill="none" stroke="var(--acc)" stroke-width="2"/>
 <circle cx="280" cy="135" r="6" fill="var(--warn)"/>
-<text x="322.5" y="104" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">users would arrive</text>
-<text x="322.5" y="164" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">one slow sample</text>
+<text x="322.5" y="101" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">users would</text>
+<text x="322.5" y="113" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">arrive</text>
+<text x="322.5" y="157" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">one slow</text>
+<text x="322.5" y="169" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="400">sample</text>
 <path d="M110 180 L620 180" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
 <path d="M110 176 L110 184" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
 <text x="110" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">0 s</text>
@@ -838,11 +841,11 @@ With `1 - ρ` in the denominator, going from 50% to 90% busy multiplies every pe
 <text x="498" y="163.94" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">230</text>
 <text x="502" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">80%</text>
 <circle cx="556.0" cy="127.9" r="4.5" fill="var(--fnc)"/>
-<text x="548" y="123.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">461</text>
-<text x="556" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">90%</text>
+<text x="546" y="113" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">461</text>
+<text x="553" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">90%</text>
 <circle cx="583.0" cy="35.8" r="4.5" fill="var(--fnc)"/>
 <text x="573" y="39.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">921 ms</text>
-<text x="583" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">95%</text>
+<text x="586" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">95%</text>
 <text x="80" y="10" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">p99 (ms) from the formula, S = 10 ms</text>
 <text x="340" y="256" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">utilisation</text>
 </svg>
@@ -1681,11 +1684,11 @@ A value above 100% means the window also answered requests that first arrived in
 The second row is the one to remember. The slowdown ends at second 20 and the system never recovers. Retries have raised demand to as much as 240 attempts a second against a capacity of 100, so every response is late, so every request is retried. The trigger is gone and the overload sustains itself.
 
 :::timeline
-t = 60 s | Still down | With 3 attempts and no budget, 0% answered in time long after the cause is gone. | flag | current
-t = 20 s | Capacity returns | The server can do 100 a second again, but every response is late. | clock
-t ≈ 12 s | Timeouts fire | Waits pass one second and retries join the queue. | network
-t = 10 s | Slowdown begins | Capacity falls from 100 to 40 requests a second. | chip
 t = 0 s | Healthy | 80 requests a second against a capacity of 100. | star
+t = 10 s | Slowdown begins | Capacity falls from 100 to 40 requests a second. | chip
+t ≈ 12 s | Timeouts fire | Waits pass one second and retries join the queue. | network
+t = 20 s | Capacity returns | The server can do 100 a second again, but every response is late. | clock
+t = 60 s | Still down | With 3 attempts and no budget, 0% answered in time long after the cause is gone. | flag | current
 :::
 
 The budget prevents that, but look at the third row. It recovers later than not retrying at all. You can work it out: the ten slow seconds leave a backlog of `(88 - 40) × 10 = 480` requests, and it drains at only `100 - 88 = 12` a second. Without retries it is 400 requests draining at 20 a second. A budget limits the damage retries can do; it does not remove the stale backlog.

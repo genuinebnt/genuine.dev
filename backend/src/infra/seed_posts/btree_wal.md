@@ -162,7 +162,7 @@ Step through it first.
 <text x="595.0" y="87.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="600">spec.</text>
 <text x="595.0" y="102.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">16 B</text>
 <path d="M320 152 L320 124" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-3)"/>
-<text x="320" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower → 36</text>
+<text x="338" y="168" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower → 36</text>
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-3)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">slot 30 moves 4 bytes to the right</text>
@@ -202,7 +202,7 @@ Step through it first.
 <text x="595.0" y="87.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="600">spec.</text>
 <text x="595.0" y="102.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">16 B</text>
 <path d="M320 152 L320 124" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-4)"/>
-<text x="320" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower = 36</text>
+<text x="338" y="168" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower = 36</text>
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-4)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">free = 8080 - 36 = 8044 bytes</text>
@@ -242,7 +242,7 @@ Step through it first.
 <text x="595.0" y="87.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="600">spec.</text>
 <text x="595.0" y="102.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">16 B</text>
 <path d="M320 152 L320 124" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-5)"/>
-<text x="320" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower = 36</text>
+<text x="338" y="168" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lower = 36</text>
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-5)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lsn = LSN of the log record for this insert</text>
