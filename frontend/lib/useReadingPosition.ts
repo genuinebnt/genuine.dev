@@ -31,15 +31,14 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
       });
     };
     measure();
-    // Capture phase: some article pages scroll inside a panel, not the window.
-    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("load", schedule);
     const article = document.getElementById(READING_TARGET_ID);
     const growth = article ? new ResizeObserver(schedule) : null;
     if (article) growth?.observe(article);
     return () => {
-      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("load", schedule);
       growth?.disconnect();

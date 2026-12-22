@@ -45,6 +45,17 @@ function useFocusedParagraph(active: boolean) {
   }, [active]);
 }
 
+/** Tells the stylesheet that a page with a reader is in zen (`html[data-zen]`). The stored preference alone holds on every page. */
+function useZenMark(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.dataset.zen = "";
+    return () => {
+      delete document.documentElement.dataset.zen;
+    };
+  }, [active]);
+}
+
 /**
  * Zen's page colour. Night and Day are the reader's own theme family in that mode;
  * Paper is Day with warm paper tokens over it (`html[data-zen-page="paper"]`).
@@ -83,6 +94,7 @@ export function ZenMode({
 }) {
   const active = prefs.focusMode;
   const progress = useScrollProgress();
+  useZenMark(active);
   useFocusedParagraph(active && prefs.focusParagraph);
   useZenPage(active, prefs.zenPage);
   if (!active) return null;
