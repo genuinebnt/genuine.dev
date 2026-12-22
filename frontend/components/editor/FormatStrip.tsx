@@ -123,7 +123,7 @@ export function FormatStrip({
       </button>
       <i />
       <span className="ed-menu">
-        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => setStyleMenu(event.currentTarget)} aria-haspopup="menu">
+        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => setStyleMenu(styleMenu ? null : event.currentTarget)} aria-haspopup="menu" aria-expanded={styleMenu !== null}>
           {STYLES.find((s) => s.id === state.style)?.label}
           <Chevron />
         </button>
@@ -131,7 +131,7 @@ export function FormatStrip({
       {styleMenu && (
         <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list">
           {STYLES.map((style) => (
-            <button key={style.id} type="button" className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
+            <button key={style.id} type="button" role="menuitemradio" aria-checked={style.id === state.style} className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
               {style.label}
               <kbd>{style.keys}</kbd>
             </button>

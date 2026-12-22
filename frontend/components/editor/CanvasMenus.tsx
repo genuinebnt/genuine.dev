@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { Editor, Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
+import { linkAddress } from "../../lib/editor/linkTarget";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
 import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose";
 import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
@@ -352,12 +353,13 @@ function linkOptions(docs: AdminItem[], query: string): LinkOption[] {
   return matches;
 }
 
-function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
+function LinkOptionRow({ id, option, on, onPick, onHover }: { id: string; option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
   return (
-    <button type="button" className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseEnter={onHover}>
+    // Hover follows a moving pointer only: a list opening under a resting one must not take the highlight.
+    <button id={id} type="button" role="option" aria-selected={on} tabIndex={-1} className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseMove={onHover}>
       {option.kind === "create" ? (
         <>
-          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties}>
+          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties} aria-hidden="true">
             W
           </span>
           <span>
@@ -367,7 +369,7 @@ function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on
         </>
       ) : (
         <>
-          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties}>
+          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties} aria-hidden="true">
             {option.doc.kind.slice(0, 1).toUpperCase()}
           </span>
           <span>
@@ -380,7 +382,7 @@ function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on
           </span>
         </>
       )}
-      {on && <kbd>↵</kbd>}
+      {on && <kbd aria-hidden="true">↵</kbd>}
     </button>
   );
 }
@@ -416,16 +418,24 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
       .run();
   };
   const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose);
+  useEffect(() => {
+    setActive(0);
+  }, [query, setActive]);
+  const listId = useId();
+  const open = Boolean(wikilink?.rect);
+  useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
   if (!wikilink || !wikilink.rect) return null;
   return (
     <Popover anchor={wikilink.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-link">
       <div className="q">
         [[<b>{query || "page name"}</b>
       </div>
-      {options.map((option, index) => (
-        <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
-      ))}
-      {options.length === 0 && <span className="gh">Type a page name</span>}
+      <div className="opts" role="listbox" id={listId} aria-label="Pages">
+        {options.map((option, index) => (
+          <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} id={`${listId}-${index}`} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
+        ))}
+        {options.length === 0 && <span className="gh">Type a page name</span>}
+      </div>
       <div className="ed-foot">
         <span>⌘K link</span>
         <span>[[ wiki</span>
@@ -434,7 +444,27 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
   );
 }
 
-const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value.trim());
+/** What the link box opens with: the address or the page the cursor's text already points at. */
+function linkedTo(editor: Editor | null): string {
+  return String(editor?.getAttributes("link").href ?? editor?.getAttributes("wikilink").target ?? "");
+}
+
+/** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
+function unlink(editor: Editor) {
+  for (const mark of ["link", "wikilink"]) {
+    if (editor.isActive(mark)) editor.chain().extendMarkRange(mark).unsetMark(mark).run();
+  }
+}
+
+/** Puts `mark` on the selection in place of any link there; with nothing selected or linked, `text` goes in as the link. */
+function setLinkMark(editor: Editor, mark: { type: "link" | "wikilink"; attrs: Record<string, string> }, text: string) {
+  unlink(editor);
+  if (editor.state.selection.empty) {
+    editor.chain().focus().insertContent({ type: "text", text, marks: [mark] }).run();
+    return;
+  }
+  editor.chain().focus().unsetMark("link").unsetMark("wikilink").setMark(mark.type, mark.attrs).run();
+}
 
 /**
  * ⌘K over a selection: a URL makes a link, anything else searches pages and makes a
@@ -442,21 +472,33 @@ const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value
  */
 export function LinkPopover({ session, anchor, onClose }: { session: EditorSession; anchor: DOMRect | HTMLElement; onClose: () => void }) {
   const { editor, docs } = session;
-  const [value, setValue] = useState(() => String(editor?.getAttributes("link").href ?? ""));
+  const [value, setValue] = useState(() => linkedTo(editor));
   const [active, setActive] = useState(0);
   const query = value.replace(/^\[\[/, "");
-  const options = useMemo(() => (looksLikeUrl(value) ? [] : linkOptions(docs, query)), [docs, value, query]);
+  const url = linkAddress(value);
+  const options = useMemo(() => (url ? [] : linkOptions(docs, query)), [docs, url, query]);
+  const listId = useId();
+  useEffect(() => {
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [listId, active]);
   if (!editor) return null;
-  const hasLink = editor.isActive("link");
+  const hasLink = editor.isActive("link") || editor.isActive("wikilink");
 
-  const apply = () => {
-    if (looksLikeUrl(value)) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: value.trim() }).run();
-    } else if (options[active]) {
-      const { target } = linkTo(session, options[active]);
-      editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-    }
+  /** Back to the text, where the writer was before the box opened. */
+  const close = () => {
+    editor.commands.focus();
     onClose();
+  };
+  const linkPage = (option: LinkOption) => {
+    const { target, label } = linkTo(session, option);
+    setLinkMark(editor, { type: "wikilink", attrs: { target } }, label);
+    close();
+  };
+  const apply = () => {
+    if (url) {
+      setLinkMark(editor, { type: "link", attrs: { href: url } }, value.trim());
+      close();
+    } else if (options[active]) linkPage(options[active]);
   };
 
   return (
@@ -464,9 +506,15 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
       <input {...fieldProps("url")}
         className="k-inp"
         autoFocus
+        role="combobox"
         aria-label="Link"
+        aria-expanded={options.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={options.length > 0 ? `${listId}-${active}` : undefined}
         placeholder="https://… or a page name"
         value={value}
+        // Selected, so typing replaces the old address and an arrow key keeps it to edit.
+        onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           setValue(event.target.value);
           setActive(0);
@@ -480,31 +528,24 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
             const step = event.key === "ArrowDown" ? 1 : -1;
             setActive((index) => (options.length ? (index + step + options.length) % options.length : 0));
           } else if (event.key === "Escape") {
-            onClose();
+            event.preventDefault();
+            close();
           }
         }}
       />
-      {options.map((option, index) => (
-        <LinkOptionRow
-          key={option.kind === "create" ? "create" : option.doc.slug}
-          option={option}
-          on={active === index}
-          onHover={() => setActive(index)}
-          onPick={() => {
-            const { target } = linkTo(session, option);
-            editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-            onClose();
-          }}
-        />
-      ))}
+      <div className="opts" role="listbox" id={listId} aria-label="Pages">
+        {options.map((option, index) => (
+          <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} id={`${listId}-${index}`} option={option} on={active === index} onHover={() => setActive(index)} onPick={() => linkPage(option)} />
+        ))}
+      </div>
       <div className="ed-foot">
-        <span>↵ {looksLikeUrl(value) ? "link" : "wikilink"}</span>
+        <span>↵ {url ? "link" : "wikilink"}</span>
         {hasLink && (
           <button
             type="button"
             onClick={() => {
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-              onClose();
+              unlink(editor);
+              close();
             }}
           >
             Remove link

@@ -150,7 +150,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
           aria-label="File name"
           onChange={(event) => updateAttributes({ filename: event.target.value || null })}
         />
-        <button type="button" className="k-selbtn" onClick={(event) => setPicking(event.currentTarget)} aria-haspopup="listbox">
+        <button type="button" className="k-selbtn" onClick={(event) => setPicking(picking ? null : event.currentTarget)} aria-haspopup="menu" aria-expanded={picking !== null} aria-label={`Language: ${language}`}>
           {language}
           <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="m3 4.5 3 3 3-3" />
@@ -190,6 +190,8 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
             <button
               key={option}
               type="button"
+              role="menuitemradio"
+              aria-checked={option === language}
               className={option === language ? "on" : ""}
               onClick={() => {
                 updateAttributes({ language: option === "plaintext" ? null : option });

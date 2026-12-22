@@ -548,7 +548,7 @@
   position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  animation: nt-in 0.22s var(--ease) both;
+  animation: nt-in var(--dur) var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
@@ -570,7 +570,8 @@
 }
 .ed-opt {
   display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: left; width: 100%;
-  &:hover, &.on { background: var(--raise); }
+  // One highlight: the pointer moves `.on` as it moves, so a resting one must not light a second row.
+  &.on { background: var(--raise); }
   .ic {
     width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
     font: 700 11px var(--mono); color: var(--c, var(--mut));
@@ -583,7 +584,7 @@
 .ed-foot { display: flex; gap: 14px; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
 .ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; gap: 1px;
   > button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: left; color: var(--mut);
-    &:hover, &.on { background: var(--raise); color: var(--fg); }
+    &:hover, &.on, &:focus-visible { background: var(--raise); color: var(--fg); }
     kbd { margin-left: auto; }
   }
 }
@@ -604,7 +605,9 @@
     font: 700 10px var(--mono); font-style: normal; color: var(--c, var(--mut));
   }
 }
-.ed-link { padding: 10px; display: grid; gap: 8px; width: 340px; }
+// The field and the hints stay put; only the pages between them scroll.
+.ed-pop.ed-link { padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; }
+.ed-link .opts { display: grid; align-content: start; gap: 1px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; &:empty { display: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
 .ed-foot button { margin-left: auto; color: var(--bad); }
