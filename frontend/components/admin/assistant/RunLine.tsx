@@ -5,12 +5,7 @@ import { useNow } from "../../../hooks/useNow";
 import { useSilence } from "../../../hooks/useSilence";
 import type { RunView } from "../../../lib/agent/reducer";
 import { usualRange } from "../../../lib/agent/estimate";
-import { stepLabel, took } from "../../../lib/agent/steps";
-
-function cents(micros: number): string {
-  const value = micros / 10_000;
-  return value < 0.1 && micros > 0 ? "<0.1 ¢" : `${value.toFixed(value < 10 ? 1 : 0)} ¢`;
-}
+import { cents, stepLabel, took } from "../../../lib/agent/steps";
 
 /** What the run is doing right now, in words: its running step, else what it waits for, else that it is writing or thinking. */
 export function nowDoing(view: RunView): string {

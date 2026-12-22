@@ -63,3 +63,9 @@ export function tokensText(input: number, output: number, cacheRead = 0): string
   const tokens = `${total < 1000 ? total : `${(total / 1000).toFixed(total < 10_000 ? 1 : 0)}k`} tokens`;
   return cacheRead > 0 && input > 0 ? `${tokens} · cache ${Math.round((cacheRead / input) * 100)}%` : tokens;
 }
+
+/** A run's cost, as it is said. */
+export function cents(micros: number): string {
+  const value = micros / 10_000;
+  return value < 0.1 && micros > 0 ? "<0.1 ¢" : `${value.toFixed(value < 10 ? 1 : 0)} ¢`;
+}

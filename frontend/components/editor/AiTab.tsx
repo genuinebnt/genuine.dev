@@ -16,6 +16,7 @@ import { readinessOf } from "../../lib/editor/readiness";
 import { rememberStage, stageFor, STAGES, type Stage, type StageTool } from "../../lib/editor/stages";
 import { COSTS, toolHint } from "../../lib/editor/toolCommands";
 import { OUTLINE_PROMPT, toolById, toolsFor } from "../../lib/editor/tools";
+import { PresenceSettingsSwitches } from "./agent/PresenceSettingsSwitches";
 import { AiResults } from "./AiResults";
 import { AiStages, toolsOf } from "./AiStages";
 import { continueWriting } from "./aiTasks";
@@ -181,8 +182,9 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
             </span>
           </div>
         )}
-        <span className="ed-ai-end" ref={end} />
       </div>
+      <PresenceSettingsSwitches />
+      <span className="ed-ai-end" ref={end} />
 
       <div className="ed-ai-comp">
         <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} commands={commands} globalKeys={false} disabled={!aiModel} />
