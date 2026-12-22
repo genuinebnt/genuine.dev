@@ -142,11 +142,12 @@ impl PgContentHealth {
     }
 
     /// Published documents whose text never reached the search index.
-    pub async fn unindexed_pages(&self) -> Result<i64, AppError> {
-        Ok(sqlx::query_scalar(
-            "select count(*) from documents where status = 'published' and search_text = ''",
+    pub async fn unindexed_pages(&self) -> Result<Vec<PageRef>, AppError> {
+        Ok(sqlx::query_as::<_, PageRef>(
+            "select slug, title from documents where status = 'published' and search_text = '' \
+             order by published_at desc",
         )
-        .fetch_one(&self.pool)
+        .fetch_all(&self.pool)
         .await?)
     }
 

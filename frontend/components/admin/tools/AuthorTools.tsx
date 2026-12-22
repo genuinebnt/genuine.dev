@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { adminList } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
+import { useLoadError } from "../../../hooks/useLoadError";
+import LoadError from "../LoadError";
 import ContentHealthCard from "./ContentHealthCard";
 import ImportCard from "./ImportCard";
 import ReviewLinksCard from "./ReviewLinksCard";
@@ -21,6 +23,7 @@ import { Select } from "@/components/ui/Select";
  */
 export default function AuthorTools() {
   const router = useRouter();
+  const { reason: loadError, failed, loaded } = useLoadError();
   const params = useSearchParams();
   const [docs, setDocs] = useState<AdminItem[] | null>(null);
   const [slug, setSlug] = useState<string | null>(params.get("doc"));
@@ -29,12 +32,13 @@ export default function AuthorTools() {
     adminList().then(
       (items) => {
         const sorted = byReviewNeed(items);
+        loaded();
         setDocs(sorted);
         setSlug((current) => (current && items.some((d) => d.slug === current) ? current : (sorted[0]?.slug ?? null)));
       },
-      () => router.push("/admin/login"),
+      failed,
     );
-  }, [router]);
+  }, [failed, loaded]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -70,20 +74,24 @@ export default function AuthorTools() {
           </Link>
         </div>
 
-        <div className="at-pick k-fld">
-          <label htmlFor="at-doc">Working on</label>
-          <Select
-            id="at-doc"
-            value={slug ?? ""}
-            disabled={!docs || docs.length === 0}
-            onChange={pick}
-            options={(docs ?? []).map((d) => ({ value: d.slug, label: d.title || d.slug, detail: `${d.kind} · ${d.status}` }))}
-          />
-        </div>
+        {docs === null && loadError ? (
+          <LoadError title="Your documents could not be loaded" reason={loadError} onRetry={loadDocs} />
+        ) : (
+          <div className="at-pick k-fld">
+            <label htmlFor="at-doc">Working on</label>
+            <Select
+              id="at-doc"
+              value={slug ?? ""}
+              disabled={!docs || docs.length === 0}
+              onChange={pick}
+              options={(docs ?? []).map((d) => ({ value: d.slug, label: d.title || d.slug, detail: `${d.kind} · ${d.status}` }))}
+            />
+          </div>
+        )}
 
         <div className="at">
           <ReviewLinksCard slug={slug} />
-          <ContentHealthCard />
+          <ContentHealthCard initialOpen={params.get("open")} />
           <WritingGoalsCard />
           <SocialCardPanel item={picked} />
           <ImportCard onImported={loadDocs} />

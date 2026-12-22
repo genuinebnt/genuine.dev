@@ -122,11 +122,11 @@ function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
   );
 }
 
-/** What needs fixing across the published site, each row opening the Author tools that list it. */
+/** What needs fixing across the published site, each row opening the list behind it. */
 function SiteHealthPanel({ report }: { report: HealthReport }) {
   const images = report.images_without_alt.reduce((total, page) => total + page.images, 0);
   const broken = report.broken_links.length;
-  const unindexed = report.unindexed_pages;
+  const unindexed = report.unindexed_pages.length;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
@@ -135,21 +135,21 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
       </h5>
       <ul className="gr-nb">
         <li>
-          <Link href={AUTHOR_TOOLS_HREF}>
+          <Link href="/admin/health?open=missing_alt">
             <i style={{ background: images > 0 ? "var(--bad)" : "var(--grn)" }} />
             <span>Images without alt</span>
             <em>{images > 0 ? images : "none"}</em>
           </Link>
         </li>
         <li>
-          <Link href={AUTHOR_TOOLS_HREF}>
+          <Link href="/admin/health?open=broken_links">
             <i style={{ background: broken > 0 ? "var(--warn)" : "var(--grn)" }} />
             <span>Broken links</span>
             <em>{broken > 0 ? broken : "none"}</em>
           </Link>
         </li>
         <li>
-          <Link href={AUTHOR_TOOLS_HREF}>
+          <Link href={`${AUTHOR_TOOLS_HREF}?open=unindexed#content-health`}>
             <i style={{ background: unindexed > 0 ? "var(--warn)" : "var(--grn)" }} />
             <span>Search index</span>
             <em>{unindexed > 0 ? `${unindexed} missing` : "fresh"}</em>

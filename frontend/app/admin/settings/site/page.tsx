@@ -1,7 +1,9 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLoadError } from "../../../../hooks/useLoadError";
+import LoadError from "../../../../components/admin/LoadError";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
@@ -229,12 +231,29 @@ function ImageField({
 function BackupsPanel() {
   const [runs, setRuns] = useState<BackupRun[] | null>(null);
 
-  useEffect(() => {
-    void adminBackups()
-      .then(setRuns)
-      .catch(() => setRuns([]));
-  }, []);
+  const { reason: loadError, failed, loaded } = useLoadError();
 
+  const load = useCallback(() => {
+    adminBackups().then(
+      (found) => {
+        loaded();
+        setRuns(found);
+      },
+      failed,
+    );
+  }, [failed, loaded]);
+  useEffect(load, [load]);
+
+  if (!runs && loadError) {
+    return (
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Backups</span>
+        </h5>
+        <LoadError title="The backup record could not be loaded" reason={loadError} onRetry={load} />
+      </section>
+    );
+  }
   if (!runs) return null;
   const summary = summariseBackups(runs, new Date());
   return (

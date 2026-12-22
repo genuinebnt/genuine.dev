@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useLoadError } from "../../../hooks/useLoadError";
 import EmptyState from "../../ui/EmptyState";
+import LoadError from "../LoadError";
 import { adminErrors, type ErrorGroup } from "../../../lib/admin/client";
 import { groupDetail, sourceLabel } from "../../../lib/admin/errors";
 import { timeAgo } from "../../../lib/admin/notifications";
@@ -10,12 +12,29 @@ import { timeAgo } from "../../../lib/admin/notifications";
 export default function ErrorsPanel() {
   const [groups, setGroups] = useState<ErrorGroup[] | null>(null);
 
-  useEffect(() => {
-    void adminErrors()
-      .then(setGroups)
-      .catch(() => setGroups([]));
-  }, []);
+  const { reason: loadError, failed, loaded } = useLoadError();
 
+  const load = useCallback(() => {
+    adminErrors().then(
+      (found) => {
+        loaded();
+        setGroups(found);
+      },
+      failed,
+    );
+  }, [failed, loaded]);
+  useEffect(load, [load]);
+
+  if (!groups && loadError) {
+    return (
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Errors</span>
+        </h5>
+        <LoadError title="The error log could not be loaded" reason={loadError} onRetry={load} />
+      </section>
+    );
+  }
   if (!groups) return null;
   const now = new Date();
   return (

@@ -1,8 +1,10 @@
 //! The newsletter's sending side: what a new-post email says, and queueing it for
 //! the subscribers who get that post's topic. Delivery itself is the outbox's job.
 
+use std::collections::HashSet;
+
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::app::ports::{SiteSettingsRepository, SubscriberRepository};
@@ -129,8 +131,9 @@ pub async fn latest_post_slug(pool: &PgPool) -> Result<Option<String>, AppError>
 }
 
 /// Queues the new-post email for every confirmed subscriber who gets this post's
-/// topic: one outbox row each, in one transaction, so the worker delivers and
-/// retries each independently. Called after the publish has committed, so a
+/// topic and was not mailed this post before: one outbox row each, in one transaction,
+/// so the worker delivers and retries each independently. A post that goes back to
+/// draft and out again therefore reaches only those who joined in between. Called after the publish has committed, so a
 /// failure here is logged rather than undoing the publish.
 pub async fn enqueue_new_post(pool: &PgPool, slug: &str) {
     if let Err(err) = try_enqueue_new_post(pool, slug).await {
@@ -142,17 +145,24 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
     let Some(post) = post_mail(pool, slug).await? else {
         return Ok(());
     };
-    let subscribers = PgSubscriberRepository::new(pool.clone())
+    let mut subscribers = PgSubscriberRepository::new(pool.clone())
         .recipients_for(slug, post.topic.as_deref(), post.digest_offered.is_some())
         .await?;
+    let mut tx = pool.begin().await?;
+    // Locking the post makes two publishes at once take turns, so the second sees who the first queued.
+    let post_id: Uuid = sqlx::query_scalar("select id from documents where slug = $1 for update")
+        .bind(slug)
+        .fetch_one(&mut *tx)
+        .await?;
+    let mailed = already_mailed(&mut tx, post_id, slug).await?;
+    subscribers.retain(|subscriber| !mailed.contains(&subscriber.email));
     if subscribers.is_empty() {
         return Ok(());
     }
-    let mut tx = pool.begin().await?;
     for subscriber in &subscribers {
         outbox::enqueue(
             &mut tx,
-            Uuid::now_v7(),
+            post_id,
             outbox::NEW_POST,
             json!({ "to": subscriber.email, "token": subscriber.token, "post": post }),
         )
@@ -165,6 +175,27 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
         "queued new-post notifications"
     );
     Ok(())
+}
+
+/// The addresses this post's email was already queued for. Rows from before the post's id was kept on them are matched by
+/// slug, unless that id is another post's: a slug can be given to a new post once its first one was renamed.
+async fn already_mailed(
+    tx: &mut Transaction<'_, Postgres>,
+    post_id: Uuid,
+    slug: &str,
+) -> Result<HashSet<String>, AppError> {
+    let addresses: Vec<String> = sqlx::query_scalar(concat!(
+        "select distinct payload->>'to' from outbox \
+         where event_type = $1 and payload->>'to' is not null and (aggregate_id = $2 or (",
+        outbox::new_post_slug_sql!(),
+        " = $3 and not exists (select 1 from documents where documents.id = outbox.aggregate_id)))"
+    ))
+    .bind(outbox::NEW_POST)
+    .bind(post_id)
+    .bind(slug)
+    .fetch_all(&mut **tx)
+    .await?;
+    Ok(addresses.into_iter().collect())
 }
 
 /// One new-post email that went out, as the public archive lists it.

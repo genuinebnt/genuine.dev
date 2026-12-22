@@ -603,6 +603,16 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
 pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
         "GET",
+        "/admin/newsletter/failed",
+        "readers' addresses and what their mail server said; the owner reads it in Settings",
+    ),
+    (
+        "POST",
+        "/admin/newsletter/failed/retry",
+        "sends email to readers; the owner's Retry press",
+    ),
+    (
+        "GET",
         "/admin/docs/{slug}/staged",
         "what the assistant staged for a live post, read by the editor when it opens that post; the assistant's own staging is the answer of docs.replace_text",
     ),

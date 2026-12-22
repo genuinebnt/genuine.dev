@@ -1,5 +1,6 @@
-//! The AuthorTools content-health card: broken links, outdated crate pins, orphans and
-//! old posts still read, built from the published corpus and the checker's cache.
+//! The AuthorTools content-health card and the Library's Site health panel: broken links, outdated crate pins, orphans
+//! and old posts, built from the published corpus and the checker's cache. The owner's threshold and ignore list
+//! (`domain::site_health`) apply here as they do on the site health board, so the two never disagree.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -11,15 +12,15 @@ use time::{Duration, OffsetDateTime};
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository};
-use crate::domain::site_health::PageRef as LinkSource;
+use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository, SiteSettingsRepository};
+use crate::domain::site_health::{Check, PageRef as LinkSource, SiteHealthSettings};
 use crate::domain::{Kind, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::health::{
     PageRef, PgContentHealth, images_without_alt, link_index, own_host, page_links, pinned_in,
 };
 use crate::infra::linkcheck::{LinkChecker, LinkState};
-use crate::infra::repo::PgDocumentAdjacencyRepository;
+use crate::infra::repo::{PgDocumentAdjacencyRepository, PgSiteSettingsRepository};
 use crate::infra::restore_drill::{self, DrillStatus};
 
 #[derive(Serialize)]
@@ -30,10 +31,12 @@ pub struct HealthReport {
     outdated_crates: Vec<OutdatedCrate>,
     orphans: Vec<Orphan>,
     stale: Vec<StalePost>,
+    /// The owner's threshold behind `stale`.
+    untouched_months: u8,
     /// Published pages with images that have no alt text.
     images_without_alt: Vec<MissingAlt>,
     /// Published documents missing from the search index.
-    unindexed_pages: i64,
+    unindexed_pages: Vec<DocRef>,
     /// When the newest link check ran; absent before the first.
     #[serde(with = "time::serde::rfc3339::option")]
     links_checked_at: Option<OffsetDateTime>,
@@ -103,18 +106,30 @@ pub struct StalePost {
     views_30d: i64,
 }
 
-/// "Untouched for 18 months" on the board.
-const STALE_AFTER: Duration = Duration::days(548);
 const SUGGESTIONS_PER_ORPHAN: usize = 3;
 
 pub async fn report(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<HealthReport>, ApiError> {
-    Ok(Json(build_report(&pool).await?))
+    Ok(Json(owner_report(&pool).await?))
 }
 
 impl HealthReport {
+    fn without_ignored(mut self, settings: &SiteHealthSettings) -> Self {
+        let kept = |check: Check, slug: &str| !settings.ignores(check, slug);
+        self.broken_links.retain_mut(|link| {
+            link.docs.retain(|doc| kept(Check::BrokenLinks, &doc.slug));
+            !link.docs.is_empty()
+        });
+        self.images_without_alt
+            .retain(|page| kept(Check::MissingAlt, &page.slug));
+        self.orphans
+            .retain(|post| kept(Check::NoBacklinks, &post.slug));
+        self.stale.retain(|post| kept(Check::Untouched, &post.slug));
+        self
+    }
+
     /// Links whose last check found the page gone.
     pub(crate) fn broken_link_count(&self) -> usize {
         self.broken_links.len()
@@ -163,8 +178,23 @@ impl HealthReport {
     }
 }
 
-/// The content-health report, also read by the pinned "Broken links" card.
-pub(crate) async fn build_report(pool: &PgPool) -> Result<HealthReport, ApiError> {
+/// The report as the owner sees it, without what they chose to ignore: also what the pinned "Broken links" card counts.
+pub(crate) async fn owner_report(pool: &PgPool) -> Result<HealthReport, ApiError> {
+    let settings = PgSiteSettingsRepository::new(pool.clone())
+        .get(SiteHealthSettings::SETTINGS_KEY)
+        .await?
+        .and_then(|stored| serde_json::from_value(stored).ok())
+        .unwrap_or_default();
+    Ok(build_report(pool, &settings)
+        .await?
+        .without_ignored(&settings))
+}
+
+/// Everything found, ignored or not: the site health board shows the ignored findings apart.
+pub(crate) async fn build_report(
+    pool: &PgPool,
+    settings: &SiteHealthSettings,
+) -> Result<HealthReport, ApiError> {
     let pool = pool.clone();
     let health = PgContentHealth::new(pool.clone());
     let analytics = PgAnalyticsRepository::new(pool.clone());
@@ -273,21 +303,24 @@ pub(crate) async fn build_report(pool: &PgPool) -> Result<HealthReport, ApiError
         .collect();
 
     let views: HashMap<String, i64> = views.into_iter().collect();
-    let stale = pages
+    let untouched_before = settings.untouched_before(now);
+    let mut stale: Vec<StalePost> = pages
         .into_iter()
-        .filter(|page| page.updated_at < now - STALE_AFTER)
-        .filter_map(|page| {
-            let kind = Kind::parse(&page.kind)?;
-            let path = public_path(kind, &page.slug, &page.metadata)?;
-            let views_30d = views.get(&path).copied().unwrap_or(0);
-            (views_30d > 0).then_some(StalePost {
+        .filter(|page| page.updated_at < untouched_before)
+        .filter(|page| Kind::parse(&page.kind) == Some(Kind::Post))
+        .map(|page| {
+            let views_30d = public_path(Kind::Post, &page.slug, &page.metadata)
+                .and_then(|path| views.get(&path).copied())
+                .unwrap_or(0);
+            StalePost {
                 slug: page.slug,
                 title: page.title,
                 updated_at: page.updated_at,
                 views_30d,
-            })
+            }
         })
         .collect();
+    stale.sort_by_key(|post| post.updated_at);
 
     Ok(HealthReport {
         broken_links: broken.into_values().collect(),
@@ -295,8 +328,9 @@ pub(crate) async fn build_report(pool: &PgPool) -> Result<HealthReport, ApiError
         outdated_crates: outdated.into_values().collect(),
         orphans: orphan_out,
         stale,
+        untouched_months: settings.untouched_months,
         images_without_alt,
-        unindexed_pages,
+        unindexed_pages: unindexed_pages.into_iter().map(DocRef::from).collect(),
         links_checked_at,
         backup_safety: restore_drill::status(&pool, now).await?,
     })
@@ -346,5 +380,63 @@ fn doc_ref(slug: &str, title: &str) -> DocRef {
     DocRef {
         slug: slug.to_owned(),
         title: title.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::site_health::Ignored;
+
+    fn link(url: &str, pages: &[&str]) -> BrokenLink {
+        BrokenLink {
+            url: url.to_owned(),
+            status: 404,
+            docs: pages.iter().map(|slug| doc_ref(slug, slug)).collect(),
+        }
+    }
+
+    #[test]
+    fn what_the_owner_ignores_on_the_board_is_left_out_page_by_page() {
+        let report = HealthReport {
+            broken_links: vec![
+                link("https://a.dev", &["raft", "sql"]),
+                link("https://b.dev", &["raft"]),
+            ],
+            unreachable_links: Vec::new(),
+            outdated_crates: Vec::new(),
+            orphans: Vec::new(),
+            stale: Vec::new(),
+            untouched_months: 12,
+            images_without_alt: vec![MissingAlt {
+                slug: "raft".to_owned(),
+                title: "Raft".to_owned(),
+                images: 2,
+            }],
+            unindexed_pages: Vec::new(),
+            links_checked_at: None,
+            backup_safety: DrillStatus {
+                alert: restore_drill::Alert::Ok,
+                reason: String::new(),
+                newest_good_dump: None,
+                newest_good_content_backup: None,
+                last_passed_at: None,
+            },
+        };
+        let settings = SiteHealthSettings {
+            ignored: vec![Ignored {
+                check: Check::BrokenLinks,
+                slug: "raft".to_owned(),
+            }],
+            ..SiteHealthSettings::default()
+        };
+
+        let shown = report.without_ignored(&settings);
+
+        assert_eq!(shown.broken_link_count(), 1);
+        assert_eq!(shown.broken_links[0].docs.len(), 1);
+        assert_eq!(shown.broken_links[0].docs[0].slug, "sql");
+        // The page is ignored for its links only.
+        assert_eq!(shown.images_without_alt.len(), 1);
     }
 }

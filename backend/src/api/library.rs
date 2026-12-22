@@ -25,6 +25,10 @@ pub struct LifecycleReq {
     status: String,
     #[serde(default, with = "time::serde::rfc3339::option")]
     scheduled_at: Option<OffsetDateTime>,
+    /// Set when an Undo puts a published document back: the date it was live since. Without it, `published` is a new
+    /// publication, dated now and mailed to subscribers.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    published_at: Option<OffsetDateTime>,
 }
 
 /// Publish, schedule, reschedule or move back to draft, leaving the content as it is.
@@ -43,16 +47,22 @@ pub async fn change_lifecycle(
     let (note, _) = JournalNote::resolve(note, &headers)?;
     let requested = Status::parse(&req.status)
         .ok_or_else(|| ApiError::BadRequest(format!("unknown status {:?}", req.status)))?;
-    let saved = ChangeLifecycle::new(content_repo.as_ref())
-        .noting(note)
-        .execute(
-            &slug,
-            requested,
-            req.scheduled_at,
-            OffsetDateTime::now_utc(),
-        )
-        .await?
-        .ok_or(ApiError::NotFound)?;
+    let now = OffsetDateTime::now_utc();
+    let change = ChangeLifecycle::new(content_repo.as_ref()).noting(note);
+    let saved = match (requested, req.published_at) {
+        (Status::Published, Some(since)) => change.back_to_published(&slug, since, now).await?,
+        (_, Some(_)) => {
+            return Err(ApiError::BadRequest(
+                "a publish date is only for going back to published".to_owned(),
+            ));
+        }
+        (_, None) => {
+            change
+                .execute(&slug, requested, req.scheduled_at, now)
+                .await?
+        }
+    }
+    .ok_or(ApiError::NotFound)?;
     if saved.went_live && saved.doc.emails_subscribers() {
         spawn_publish_notification(&pool, &saved.doc.slug);
     }
