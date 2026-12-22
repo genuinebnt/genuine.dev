@@ -119,10 +119,29 @@ export function Popover({
   useEffect(() => {
     if (!menu) return;
     const panel = ref.current;
-    const chosen = panel?.querySelector<HTMLElement>('[aria-checked="true"]') ?? panel?.querySelector<HTMLElement>("button:not(:disabled)");
+    const chosen = panel?.querySelector<HTMLElement>('[aria-checked="true"]') ?? panel?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled), button:not(:disabled)');
     chosen?.focus({ preventScroll: true });
     chosen?.scrollIntoView({ block: "nearest" });
   }, [menu]);
+
+  // A panel that is not a menu takes the focus only when a key opened it: a mouse leaves the cursor where it was.
+  useEffect(() => {
+    const panel = ref.current;
+    if (menu || !(anchor instanceof HTMLElement) || !panel || panel.contains(document.activeElement) || !anchor.matches(":focus-visible")) return;
+    panel.querySelector<HTMLElement>("button:not(:disabled), a[href]")?.focus();
+  }, [anchor, menu]);
+
+  // A choice that closes the panel from inside takes the focused item with it: the button gets the focus back.
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    const button = anchor instanceof HTMLElement ? anchor : null;
+    return () => {
+      if (!button || !panel?.contains(document.activeElement)) return;
+      queueMicrotask(() => {
+        if (!panel.isConnected && document.activeElement === document.body) button.focus();
+      });
+    };
+  }, [anchor]);
 
   useEffect(() => {
     if (!(anchor instanceof HTMLElement) || !anchor.hasAttribute("aria-haspopup")) return;

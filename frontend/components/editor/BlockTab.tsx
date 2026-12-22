@@ -15,6 +15,7 @@ import { ConvertField } from "./ConvertField";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { Select } from "@/components/ui/Select";
+import { KeyHint } from "../KeyHint";
 
 type Selected = { pos: number; index: number; count: number; node: Node };
 
@@ -104,6 +105,14 @@ export function BlockTab({ session }: { session: EditorSession }) {
       .run();
   };
 
+  /** A keycap where there is a keyboard, a glyph where there is only a finger. */
+  const blockKey = (label: string, key: string, glyph: string, run: () => void, disabled = false) => (
+    <button type="button" className="k-btn xs ghost" aria-label={label} disabled={disabled} onClick={run}>
+      <KeyHint>{key}</KeyHint>
+      <span className="tap" aria-hidden="true">{glyph}</span>
+    </button>
+  );
+
   const image = node.type.name === "image" ? node : soleImage(node);
   const imagePos = node.type.name === "image" ? pos : pos + 1;
 
@@ -130,6 +139,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
                 <button
                   key={tone}
                   type="button"
+                  aria-pressed={(attrs.variant ?? "note") === tone}
                   className={(attrs.variant ?? "note") === tone ? "on" : ""}
                   style={{ "--c": TONE_COLOURS[tone] } as CSSProperties}
                   onClick={() => setAttrs(pos, { variant: tone })}
@@ -192,9 +202,9 @@ export function BlockTab({ session }: { session: EditorSession }) {
       {node.type.name === "heading" && (
         <div className="k-fld">
           <span className="k-fld-l">Level</span>
-          <div className="k-seg mono" style={{ width: "100%" }}>
+          <div className="k-seg mono" style={{ width: "100%" }} role="group" aria-label="Level">
             {[1, 2, 3, 4].map((level) => (
-              <button key={level} type="button" className={attrs.level === level ? "on" : ""} onClick={() => setAttrs(pos, { level })}>
+              <button key={level} type="button" aria-pressed={attrs.level === level} className={attrs.level === level ? "on" : ""} onClick={() => setAttrs(pos, { level })}>
                 H{level}
               </button>
             ))}
@@ -291,33 +301,21 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
-      <div className="ly-kv" style={{ fontSize: 12.5 }}>
+      <div className="ly-kv ed-blockacts" style={{ fontSize: 12.5 }}>
         <div>
           <span>Duplicate</span>
-          <b>
-            <button type="button" className="k-btn xs ghost" aria-label="Duplicate block" onClick={() => editor.chain().focus().duplicateBlock().run()}>
-              <kbd>⌘D</kbd>
-            </button>
-          </b>
+          <b>{blockKey("Duplicate the block", "⌘D", "⧉", () => editor.chain().focus().duplicateBlock().run())}</b>
         </div>
         <div>
           <span>Move</span>
           <b>
-            <button type="button" className="k-btn xs ghost" aria-label="Move block up" disabled={selected.index === 0} onClick={() => editor.chain().focus().moveBlock(-1).run()}>
-              <kbd>⌥↑</kbd>
-            </button>{" "}
-            <button type="button" className="k-btn xs ghost" aria-label="Move block down" disabled={selected.index === selected.count - 1} onClick={() => editor.chain().focus().moveBlock(1).run()}>
-              <kbd>⌥↓</kbd>
-            </button>
+            {blockKey("Move the block up", "⌥↑", "↑", () => editor.chain().focus().moveBlock(-1).run(), selected.index === 0)}
+            {blockKey("Move the block down", "⌥↓", "↓", () => editor.chain().focus().moveBlock(1).run(), selected.index === selected.count - 1)}
           </b>
         </div>
         <div>
           <span>Delete</span>
-          <b>
-            <button type="button" className="k-btn xs ghost" aria-label="Delete block" onClick={() => editor.chain().focus().deleteBlock().run()}>
-              <kbd>⌫</kbd>
-            </button>
-          </b>
+          <b>{blockKey("Delete the block", "⌫", "✕", () => editor.chain().focus().deleteBlock().run())}</b>
         </div>
       </div>
     </div>
