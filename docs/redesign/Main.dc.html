@@ -62,25 +62,37 @@
     </a>
     <div class="ft-side stag">
       <sc-for list="{{side}}" as="s" hint-placeholder-count="3">
+        <!-- Changed 2026-12-22 (owner): large heavy numbers, and the post's cover instead of a box of code text -->
         <a class="ft-mini lift" href="Post.dc.html" style="{{s.style}}">
-          <div style="display: grid; gap: 8px; min-width: 0">
-            <div style="display: flex; gap: 10px; align-items: center"><span class="ft-num">{{s.n}}</span><span class="tp" style="{{s.style}}">{{s.topic}}</span><span class="cap">{{s.min}} min</span></div>
+          <span class="ft-num">{{s.n}}</span>
+          <div style="display: grid; gap: 8px; align-content: center; min-width: 0; padding-block: 18px">
+            <div style="display: flex; gap: 10px; align-items: center"><span class="tp" style="{{s.style}}">{{s.topic}}</span><span class="cap">{{s.min}} min</span></div>
             <h3>{{s.title}}</h3>
             <p style="font-size: 13px; line-height: 1.5; color: var(--mut)">{{s.dek}}</p>
           </div>
-          <span class="thumb"><code style="font: 500 10.5px/1.5 var(--code); color: var(--c); text-align: center; padding: 6px; white-space: pre-line">{{s.glyph}}</code></span>
+          <span class="ft-cv"><span class="{{s.cov}}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
         </a>
       </sc-for>
     </div>
   </section>
 
   <!-- continue reading: local reading state, never sent anywhere -->
-  <section id="continue" style="padding-top: 20px">
+  <section id="continue" class="hm-cont">
+    <!-- Changed 2026-12-22 (owner): a large place number, one stop per part (only what was read is filled; a stop previews and opens its part), and the cover -->
     <div class="tbar">
-      <span class="lab" style="flex: none">Pick up where you left off</span>
-      <a class="ly-it" href="Post.dc.html" style="flex: 1; --c: var(--fnc); --w: 64%"><div class="ly-itt"><h5>BPF kprobes for latency tracing</h5><span>64% · 3 min left</span></div><span class="ly-itb"></span></a>
-      <a class="ly-it" href="Series.dc.html" style="flex: 1; --c: var(--vio); --w: 33%"><div class="ly-itt"><h5>Next in Lock-free: Reclaiming memory</h5><span>part 2 of 3</span></div><span class="ly-itb"></span></a>
-      <button class="btn ghost xs" type="button">Clear history</button>
+      <div class="hd"><span class="lab">Pick up where you left off</span><button class="btn ghost xs" type="button">Clear history</button></div>
+      <div class="cards">
+        <div class="cr" style="--c: var(--vio)"><div class="cr-card">
+          <div class="cr-no"><span class="cr-sr">Part 3 of 8</span><b>03</b><small>of 8</small></div>
+          <div class="cr-body"><span class="kind">Next in Crafting a parser</span><h5><a class="cr-title" href="Post.dc.html">Crafting a parser, part 3: designing the AST</a></h5><ol class="cr-track"><li><a class="cr-stop" href="Post.dc.html" style="--f: 100%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 100%"></a></li><li><a class="cr-stop" href="Post.dc.html" data-next style="--f: 0%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 0%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 100%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 0%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 0%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 0%"></a></li></ol><span class="foot"><span>Part 3 · 2 min</span><b>Start →</b></span></div>
+          <span class="cr-cv"><span class="cov cov-sys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+        </div></div>
+        <div class="cr" style="--c: var(--vio)"><div class="cr-card">
+          <div class="cr-no"><span class="cr-sr">Part 3 of 3</span><b>03</b><small>of 3</small></div>
+          <div class="cr-body"><span class="kind">Next in Lock-free data structures</span><h5><a class="cr-title" href="Post.dc.html">Memory ordering in practice (not the spec)</a></h5><ol class="cr-track"><li><a class="cr-stop" href="Post.dc.html" style="--f: 100%"></a></li><li><a class="cr-stop" href="Post.dc.html" style="--f: 100%"></a></li><li><a class="cr-stop" href="Post.dc.html" data-next style="--f: 0%"></a></li><li><span class="cr-stop planned"></span></li></ol><span class="foot"><span>Part 3 · 2 min</span><b>Start →</b></span></div>
+          <span class="cr-cv"><span class="cov cov-rust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
+        </div></div>
+      </div>
     </div>
   </section>
 
@@ -249,9 +261,9 @@ class Component extends DCLogic {
     const TOPICS = [['all', 'All', 14], ['Rust', 'Rust', 5], ['Distributed', 'Distributed', 3], ['Security', 'Security', 3], ['Databases', 'Databases', 2], ['Systems', 'Systems', 1]];
     const topics = TOPICS.map(([id, label, n]) => ({ label, n, cls: id === t ? 'chip on' : 'chip', style: '--c:' + (C[id] || 'var(--fg)'), pick: () => this.setState({ topic: id }) }));
     const side = [
-      { n: '02', topic: 'Security', min: 12, title: 'SSRF to internal dashboards: a bug-bounty walkthrough', dek: 'A forgotten URL preview endpoint, and the metadata service behind it.', glyph: 'GET\n169.254.\n169.254' },
-      { n: '03', topic: 'Distributed', min: 14, title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug.", glyph: 'term 7\nvote →' },
-      { n: '04', topic: 'Databases', min: 7, title: 'What SKIP LOCKED actually does', dek: "A Postgres job queue in 30 lines that doesn't block.", glyph: 'SKIP\nLOCKED' }
+      { n: '02', topic: 'Security', min: 12, title: 'SSRF to internal dashboards: a bug-bounty walkthrough', dek: 'A forgotten URL preview endpoint, and the metadata service behind it.', cov: 'cov cov-sec' },
+      { n: '03', topic: 'Distributed', min: 14, title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug.", cov: 'cov cov-dist' },
+      { n: '04', topic: 'Databases', min: 7, title: 'What SKIP LOCKED actually does', dek: "A Postgres job queue in 30 lines that doesn't block.", cov: 'cov cov-db' }
     ].map((s, i) => ({ ...s, style: '--c:' + C[s.topic] + ';--i:' + i }));
     const topicCards = [
       ['Rust', 5, [['Writing a lock-free queue', '18m'], ["Tokio's cooperative scheduler", '11m'], ['Memory ordering in practice', '12m']]],

@@ -154,7 +154,9 @@ export type InsertItem = {
     /** Opens the image picker instead of inserting text. */
     | { kind: "image" }
     /** Opens the code project templates; the project is written by the codec, not from a fixed text. */
-    | { kind: "codebase" };
+    | { kind: "codebase" }
+    /** Opens the list of exported assistant runs; the block names the one picked by its hash. */
+    | { kind: "trace" };
 };
 
 /** The board's Insert menu: every genuine.dev template, grouped. */
@@ -270,6 +272,11 @@ const MENU_ITEMS: InsertItem[] = [
     insert: { kind: "markdown", source: '```rust filename="src/main.rs"\nfn main() {}\n```' },
   },
   {
+    id: "trace", label: "Recorded run", hint: "an assistant run readers can step through", keywords: "trace assistant run replay export steps ai",
+    icon: "▶", tone: "var(--vio)", group: "Media",
+    insert: { kind: "trace" },
+  },
+  {
     id: "codebase", label: "Code project", hint: "several files with a walkthrough", keywords: "codebase files folder repo project multi file walkthrough",
     icon: "{ }", tone: "var(--vio)", group: "Media",
     insert: { kind: "codebase" },
@@ -290,7 +297,7 @@ function titleOf(name: string): string {
 export const INSERT_ITEMS: InsertItem[] = [
   ...MENU_ITEMS,
   ...registry.directives
-    .filter((entry) => entry.content && !MENU_ITEMS.some((item) => item.insert.kind === "markdown" && item.insert.source === entry.example))
+    .filter((entry) => entry.content && !MENU_ITEMS.some((item) => item.id === entry.name || (item.insert.kind === "markdown" && item.insert.source === entry.example)))
     .map((entry): InsertItem => ({
       id: entry.name,
       label: titleOf(entry.name),
