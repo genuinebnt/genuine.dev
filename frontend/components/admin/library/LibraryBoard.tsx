@@ -72,6 +72,7 @@ import { DateTimeField } from "@/components/ui/DateTimeField";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const PAGE_SIZE = 10;
 
@@ -151,6 +152,9 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   useEffect(() => {
     void loadSavedViews().then(setSavedViews);
   }, []);
+
+  useSiteChanges(["documents", "series", "ideas", "tags"], load);
+  useSiteChanges(["views"], () => loadSavedViews().then(setSavedViews));
 
   useEffect(() => {
     setPage(1);

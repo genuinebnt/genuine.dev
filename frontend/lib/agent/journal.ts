@@ -278,8 +278,24 @@ function labelFor(root: JournalEntry): string {
   if (root.tool.startsWith("redirects.")) return redirectLabel(root);
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
+  if (root.tool === "docs.append_text") return `Wrote “${shorten(now.trim())}” in “${root.target_id}”`;
   if (!now.trim()) return `Removed “${shorten(was)}”`;
   return `Changed “${shorten(was)}” to “${shorten(now)}”`;
+}
+
+/** The tools whose new draft is the post the author asked for, rather than a copy or a part of something else. */
+const WRITES_A_POST = new Set(["docs.start_draft", "ideas.make_draft"]);
+
+/**
+ * The draft that an unsaved new post should give way to: the one the assistant has just made for it. A post the author has
+ * saved, written in, or titled as something else stays where it is.
+ */
+export function draftForNewPost(entries: JournalEntry[], post: { saved: boolean; title: string; body: string }): string | null {
+  if (post.saved || post.body.trim()) return null;
+  const made = entries.filter((entry) => WRITES_A_POST.has(entry.tool)).flatMap((entry) => entry.after.drafts?.made ?? []);
+  if (made.length !== 1) return null;
+  const title = post.title.trim().toLowerCase();
+  return !title || title === made[0].title.trim().toLowerCase() ? made[0].slug : null;
 }
 
 /**

@@ -21,6 +21,8 @@ import {
   type SpellcheckLanguage,
   type WritingDefaults,
 } from "../../../../lib/writingDefaults";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 const NO_TOPIC = "";
 const AUTOSAVE: { value: Autosave; label: string }[] = [
@@ -37,6 +39,8 @@ export default function WritingSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const adopt = useAdopt(saved, setSaved, setDraft);
+  useSiteChanges(["settings"], () => fetchWritingDefaults().then(adopt));
   const reload = useCallback(() => {
     void fetchWritingDefaults().then((value) => {
       setSaved(value);

@@ -13,9 +13,11 @@ import type { OwnerGuestbookNote } from "../../../lib/guestbook";
 import EmptyState from "../../../components/ui/EmptyState";
 import LoadError from "../../../components/admin/LoadError";
 import { useLoadError } from "../../../hooks/useLoadError";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
+  const changed = useChangedMark();
   const confirm = useConfirm();
   const router = useRouter();
   const { reason: loadError, failed, loaded } = useLoadError();
@@ -29,6 +31,7 @@ export default function AdminGuestbookPage() {
       setNotes(list);
     }, failed);
   }, [failed, loaded]);
+  useSiteChanges(["guestbook"], open);
 
   useEffect(() => {
     if (!getToken()) {
@@ -63,7 +66,7 @@ export default function AdminGuestbookPage() {
   const rows = (list: OwnerGuestbookNote[], canApprove: boolean) => (
     <section className="ly-pn mod-list">
       {list.map((note) => (
-        <div key={note.id} className="mod-row">
+        <div key={note.id} className="mod-row" {...changed(note.id)}>
           <div className="mod-main">
             <div className="mod-head">
               <b>{note.name}</b>

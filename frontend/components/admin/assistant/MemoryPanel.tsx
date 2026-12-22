@@ -23,12 +23,14 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import StyleSheetPanel from "./StyleSheetPanel";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 /**
  * What the assistant has been asked to keep in mind (docs/AGENT-PLAN.md §5, §54): add a note by hand, edit, pin as "always",
  * trash and restore. Notes the assistant proposes arrive here only after you allowed them in the chat.
  */
 export default function MemoryPanel() {
+  const changed = useChangedMark();
   const [query, setQuery] = useState("");
   const [trashed, setTrashed] = useState(false);
   const [rows, setRows] = useState<MemoryItem[] | null>(null);
@@ -88,6 +90,7 @@ export default function MemoryPanel() {
       .catch(() => !controller.signal.aborted && setScopes([]));
     return () => controller.abort();
   }, [version]);
+  useSiteChanges(["memory"], () => setVersion((n) => n + 1));
 
   const run = useCallback(async (work: () => Promise<void>) => {
     try {
@@ -391,7 +394,7 @@ export default function MemoryPanel() {
           <li className="none">{query ? `Nothing matches “${query}”.` : trashed ? "The trash is empty." : "Nothing remembered yet. Ask the assistant to remember something, or add a note above."}</li>
         )}
         {shown.map((item) => (
-          <li key={item.id} className={item.always ? "pin" : ""}>
+          <li key={item.id} {...changed(item.id)} className={item.always ? "pin" : ""}>
             {editing === item.id ? (
               <textarea {...areaProps("text")}
                 className="edit"
