@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -58,6 +59,7 @@ export function InsightActions({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menuRef);
   const close = useCallback((returnFocus = true) => {
     setOpen(false);
     if (returnFocus) triggerRef.current?.focus();
@@ -124,7 +126,7 @@ export function InsightActions({
       {open &&
         createPortal(
           <div
-            ref={menuRef}
+            ref={menuLeave}
             className={`k-menu ins-menu${placement?.flipped ? " up" : ""}`}
             role="menu"
             aria-label="Snooze this card"

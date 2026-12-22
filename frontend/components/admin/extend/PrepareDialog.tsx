@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../../../hooks/useLayer";
@@ -27,7 +28,7 @@ export function PrepareDialog({ prepared, repository, onClose }: { prepared: Pre
   const issue = issueUrl(repository, prepared);
 
   return createPortal(
-    <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div ref={dialogRef} className="ab-dlg" role="dialog" aria-modal="true" aria-label="Prepare a pull request" style={{ width: "min(520px, calc(100vw - 32px))" }}>
         <header>Prepare a pull request</header>
         <div className="ab-bd">

@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useState, type ReactNode } from "react";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
 
@@ -64,7 +65,7 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
             ⋯
           </button>
           {more && (
-            <div className="sel-more" role="menu">
+            <div ref={leaveMotion} className="sel-more" role="menu">
               {overflow.map((action) => (
                 <button key={action.id} type="button" role="menuitem" onClick={() => choose(action.onSelect)}>
                   {action.glyph} {action.label}

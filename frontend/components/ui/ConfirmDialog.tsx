@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -109,7 +110,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
   }, [onAnswer]);
 
   return createPortal(
-    <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && !busy && onAnswer(false)}>
+    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && !busy && onAnswer(false)}>
       <div ref={dialogRef} className="ed-dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={request.body ? "confirm-body" : undefined}>
         <div className="mh">
           <b id="confirm-title">{request.title}</b>

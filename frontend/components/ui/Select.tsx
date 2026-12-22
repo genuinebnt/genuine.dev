@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -34,6 +35,7 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menuRef);
   const searchRef = useRef<HTMLInputElement>(null);
   const typed = useRef({ buffer: "", timer: 0 });
   const [open, setOpen] = useState(false);
@@ -140,7 +142,7 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
       {open &&
         createPortal(
           <div
-            ref={menuRef}
+            ref={menuLeave}
             className={`k-menu${placement?.flipped ? " up" : ""}`}
             style={{
               top: placement?.top ?? 0,

@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLayer } from "../hooks/useLayer";
@@ -64,7 +65,7 @@ export default function KeyboardShortcuts({ readerShortcuts = true }: { readerSh
   if (!open) return null;
 
   return (
-    <div className="sk-overlay" onClick={() => setOpen(false)} role="presentation">
+    <div ref={leaveMotion} className="sk-overlay" onClick={() => setOpen(false)} role="presentation">
       <div className="sk-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
         <div className="sk-head">
           <h1 className="sk-title">
