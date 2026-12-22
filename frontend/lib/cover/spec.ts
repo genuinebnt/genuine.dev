@@ -13,7 +13,7 @@ export type CoverSpec = { motif: CoverMotif; seed: number };
 
 /**
  * Animations that were removed as near-duplicates of another, mapped to the one that replaced
- * them, so a post that pinned an old id keeps a cover instead of falling back to its topic's.
+ * them, so a post that pinned an old id keeps the drawing it asked for.
  */
 export const RETIRED_MOTIFS: Record<string, CoverMotif> = {
   "devops-branches": "tip-git-branch",
@@ -32,7 +32,7 @@ const MOTIF_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * The cover in a stored value, or `undefined` when it is anything else. Whether the id names a
- * drawing is the renderer's to decide: an id with no drawing shows the topic's animation instead.
+ * drawing is checked against the catalogue (`schema.ts`): an id it lacks counts as no choice.
  */
 export function parseCoverSpec(value: unknown): CoverSpec | undefined {
   if (!value || typeof value !== "object") return undefined;

@@ -6,7 +6,7 @@ const idiom = variant("sys", "Idiomatic patterns and optimisations");
 const tips = variant("sys", "Tips and tricks");
 
 export const WEB_CATALOGUE: CoverVariant[] = [
-  web("web-request", "Request lifecycle", "a request hopping tier by tier to the database and the response coming back", ["request lifecycle", "http request", "request response", "round trip", "reverse proxy", "middleware", "latency", "dns lookup", "tcp handshake"]),
+  web("web-request", "Request lifecycle", "a request hopping tier by tier to the database and the response coming back", ["request lifecycle", "http request", "request response", "round trip", "reverse proxy", "middleware", "latency", "dns lookup", "tcp handshake", "ssrf", "server-side request forgery"]),
   web("web-ssr-csr", "SSR vs CSR", "a server-rendered page arriving whole beside a client-rendered shell filling in block by block", ["ssr", "csr", "server-side rendering", "client-side rendering", "hydration", "next.js", "single page app", "spa", "first paint", "islands"]),
   web("web-websocket", "WebSocket vs polling", "one open socket streaming messages both ways beside polling that asks and mostly hears nothing", ["websocket", "websockets", "socket.io", "long polling", "server-sent events", "sse", "real-time", "realtime", "bidirectional", "push notification"]),
   web("web-oauth", "OAuth flow", "an app, an authorization server and an API passing a code, then a token, then data", ["oauth", "oauth2", "openid", "oidc", "authorization code", "access token", "refresh token", "pkce", "single sign-on", "sso", "login with google"]),
@@ -23,7 +23,7 @@ export const WEB_CATALOGUE: CoverVariant[] = [
   design("pat-factory", "Factory", "one factory producing different kinds of object onto a belt", ["factory pattern", "abstract factory", "factory method", "constructor", "instantiate", "creational pattern", "object creation"]),
   design("pat-decorator", "Decorator and middleware", "a request wrapped through layers inward and back out again", ["decorator pattern", "decorator", "wrapper", "middleware", "onion", "layers", "higher-order function", "aspect-oriented", "tower layer"]),
   design("pat-adapter", "Adapter", "round plugs converted by an adapter into the shape the target accepts", ["adapter pattern", "adapter", "interface mismatch", "legacy", "anti-corruption layer", "facade", "translate between", "port and adapter", "hexagonal"]),
-  design("pat-state-machine", "State machine", "a token moving between states along their transitions", ["state machine", "fsm", "finite state machine", "state pattern", "state transition", "statechart", "xstate", "typestate", "enum states"]),
+  design("pat-state-machine", "State machine", "a token moving between states along their transitions", ["state machine", "fsm", "finite state machine", "state pattern", "state transition", "statechart", "xstate", "typestate", "enum states", "logic bug", "checkout flow"]),
   design("pat-chain", "Chain of responsibility", "a request passed handler to handler until one takes it", ["chain of responsibility", "handler chain", "middleware chain", "interceptor", "filter chain", "pipeline of handlers"]),
   design("pat-builder", "Builder", "an object assembled piece by piece through steps until complete", ["builder pattern", "builder", "fluent interface", "step by step construction", "typestate builder", "with_", "construct object", "method chaining"]),
 

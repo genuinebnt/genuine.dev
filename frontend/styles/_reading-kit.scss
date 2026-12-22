@@ -492,67 +492,14 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     &:hover { background: var(--raise); color: var(--fg); }
     &.on { color: var(--acc); svg { fill: currentColor; } }
   }
-  &:hover .cov i { animation-duration: var(--fast, inherit); }
 }
 
-// Covers: one motif per topic, drawn from the topic's own ideas.
-// Markup: <span class="cov cov-rust"><i></i>×6<em>caption</em></span> inside `.k-pc .cv`.
+// The frame a post's cover animation (`.cva`, `_cover-art.scss`) fills.
+// Markup: <span class="cov cva"><svg/><em>caption</em></span> inside `.k-pc .cv`.
 .cov {
   position: absolute; inset: 0; display: block; overflow: hidden;
-  i { position: absolute; display: block; }
   em { position: absolute; right: 10px; bottom: 8px; font: 500 10.5px var(--mono-code); font-style: normal; color: color-mix(in oklab, var(--c) 80%, var(--fg)); opacity: 0.85; }
 }
-// Rust · lock-free: a linked list whose head is CAS'd forward.
-.cov-rust {
-  i { top: 42%; width: 12%; height: 24%; border-radius: 6px; border: 1.5px solid color-mix(in oklab, var(--c) 70%, var(--line)); background: color-mix(in oklab, var(--c) 8%, transparent); }
-  i:nth-child(1) { left: 8%; } i:nth-child(2) { left: 26%; } i:nth-child(3) { left: 44%; } i:nth-child(4) { left: 62%; }
-  i:nth-child(5) { left: 80%; border-style: dashed; opacity: 0.6; }
-  i:nth-child(-n+4)::after { content: ""; position: absolute; left: 100%; top: 50%; width: 50%; border-top: 1.5px solid color-mix(in oklab, var(--c) 55%, transparent); }
-  i:nth-child(6) { top: 22%; left: 8%; width: 12%; height: 6px; border: 0; border-radius: 3px; background: var(--c); box-shadow: 0 0 12px var(--c); animation: cov-head 4.8s var(--ease) infinite; }
-  i:nth-child(-n+4) { animation: cov-lit 4.8s var(--ease) infinite; }
-  i:nth-child(2) { animation-delay: 1.2s; } i:nth-child(3) { animation-delay: 2.4s; } i:nth-child(4) { animation-delay: 3.6s; }
-}
-@keyframes cov-head { 0%, 10% { left: 8%; } 25%, 35% { left: 26%; } 50%, 60% { left: 44%; } 75%, 85% { left: 62%; } 100% { left: 8%; } }
-@keyframes cov-lit { 0%, 18% { background: color-mix(in oklab, var(--c) 30%, transparent); } 30%, 100% { background: color-mix(in oklab, var(--c) 8%, transparent); } }
-// Distributed · consensus: a ring of nodes, the leader pulses, messages travel.
-.cov-dist {
-  &::before { content: ""; position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px; border-radius: 50%; border: 1px dashed color-mix(in oklab, var(--c) 40%, transparent); animation: cov-spin 30s linear infinite; }
-  i { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: color-mix(in oklab, var(--c) 35%, var(--raise)); border: 1.5px solid var(--c); }
-  i:nth-child(1) { left: 50%; top: 18%; background: var(--c); box-shadow: 0 0 0 0 color-mix(in oklab, var(--c) 60%, transparent); animation: cov-ping 1.8s var(--ease) infinite; }
-  i:nth-child(2) { left: 66%; top: 40%; } i:nth-child(3) { left: 60%; top: 76%; } i:nth-child(4) { left: 40%; top: 76%; } i:nth-child(5) { left: 34%; top: 40%; }
-  i:nth-child(6) { left: 50%; top: 18%; width: 6px; height: 6px; margin: -3px; border: 0; background: var(--fg); animation: cov-msg 3.6s linear infinite; }
-}
-@keyframes cov-msg { 0% { left: 50%; top: 18%; } 20% { left: 66%; top: 40%; } 40% { left: 60%; top: 76%; } 60% { left: 40%; top: 76%; } 80% { left: 34%; top: 40%; } 100% { left: 50%; top: 18%; } }
-@keyframes cov-spin { to { transform: rotate(360deg); } }
-@keyframes cov-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-// Security · a scanner sweeps a request grid and lights the bad packet.
-.cov-sec {
-  background-image: linear-gradient(color-mix(in oklab, var(--c) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklab, var(--c) 10%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-  &::after { content: ""; position: absolute; left: 0; right: 0; height: 34%; background: linear-gradient(transparent, color-mix(in oklab, var(--c) 22%, transparent)); border-bottom: 1.5px solid var(--c); animation: cov-scan 3.2s var(--ease) infinite; }
-  i { width: 18px; height: 8px; border-radius: 3px; background: color-mix(in oklab, var(--fg) 18%, transparent); }
-  i:nth-child(1) { left: 14%; top: 24%; } i:nth-child(2) { left: 38%; top: 54%; } i:nth-child(3) { left: 62%; top: 30%; } i:nth-child(4) { left: 80%; top: 66%; } i:nth-child(5) { left: 24%; top: 72%; }
-  i:nth-child(6) { left: 56%; top: 58%; width: 22px; height: 10px; background: var(--c); animation: cov-flag 3.2s var(--ease) infinite; }
-}
-@keyframes cov-scan { 0% { top: -34%; } 70%, 100% { top: 100%; } }
-@keyframes cov-flag { 0%, 45% { opacity: 0.25; box-shadow: none; } 55%, 80% { opacity: 1; box-shadow: 0 0 14px var(--c); } 100% { opacity: 0.25; } }
-// Databases · rows; workers skip the locked one.
-.cov-db {
-  i { left: 12%; right: 12%; height: 12%; border-radius: 4px; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--line2)); background: color-mix(in oklab, var(--c) 6%, transparent); }
-  i:nth-child(1) { top: 12%; } i:nth-child(2) { top: 28%; background: color-mix(in oklab, var(--warn) 20%, transparent); border-color: var(--warn); }
-  i:nth-child(3) { top: 44%; } i:nth-child(4) { top: 60%; } i:nth-child(5) { top: 76%; }
-  i:nth-child(2)::after { content: "locked"; position: absolute; right: 8px; top: 50%; translate: 0 -50%; font: 600 9px var(--mono); color: var(--warn); }
-  i:nth-child(6) { left: 6%; right: auto; top: 12%; width: 4px; height: 12%; border: 0; border-radius: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); animation: cov-skip 3.6s var(--ease) infinite; }
-}
-@keyframes cov-skip { 0%, 15% { top: 12%; } 30%, 45% { top: 44%; } 60%, 75% { top: 60%; } 90%, 100% { top: 76%; } }
-// Systems · a latency histogram that breathes.
-.cov-sys {
-  i { bottom: 18%; width: 9%; border-radius: 3px 3px 0 0; background: linear-gradient(var(--c), color-mix(in oklab, var(--c) 30%, transparent)); transform-origin: bottom; animation: cov-bar 2.4s var(--ease) infinite alternate; }
-  i:nth-child(1) { left: 14%; height: 22%; } i:nth-child(2) { left: 26%; height: 44%; animation-delay: 0.2s; } i:nth-child(3) { left: 38%; height: 62%; animation-delay: 0.4s; }
-  i:nth-child(4) { left: 50%; height: 40%; animation-delay: 0.6s; } i:nth-child(5) { left: 62%; height: 24%; animation-delay: 0.8s; }
-  i:nth-child(6) { left: 80%; height: 12%; background: var(--bad); animation-delay: 1s; }
-}
-@keyframes cov-bar { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
 
 // ── progress segments (board .segs) ─────────────────────────────────────────
 
@@ -598,7 +545,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ly-page *, .rail-row, .rail-pips s, .k-stag > *, .k-grow, .cov *, .cov::before, .cov::after { animation: none !important; }
+  .ly-page *, .rail-row, .rail-pips s, .k-stag > *, .k-grow, .cov * { animation: none !important; }
   .rail-row:hover, .k-lift:hover { transform: none; }
 }
 

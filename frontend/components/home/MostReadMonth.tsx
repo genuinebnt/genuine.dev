@@ -22,7 +22,7 @@ export function MostReadMonth({ popular, posts, looks, postCount, now }: { popul
   const [lead, ...rest] = ranked;
 
   const cover = (entry: (typeof ranked)[number]) => (
-    <PostCover metadata={entry.post.metadata} topicCover={entry.look.cover} caption={glyphCaption(postGlyph(entry.post.metadata))} />
+    <PostCover metadata={entry.post.metadata} caption={glyphCaption(postGlyph(entry.post.metadata))} />
   );
   const meta = (entry: (typeof ranked)[number]) => (
     <div className="m">

@@ -353,7 +353,7 @@ Decisions:
 - **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
 
-- **Home, lead art:** drawn from the post's own data in the board's diagram form: the topic's animated motif
+- **Home, lead art:** drawn from the post's own data in the board's diagram form: the post's cover animation
   on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.
 - **Home, series cards:** the boxes are part numbers coloured by this reader's progress (the board's first card)
   on every card; the caption is the parts' labels (`series_label`), with "part N" for a part without one.

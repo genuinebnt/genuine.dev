@@ -80,7 +80,7 @@ export type CheckInput = {
   slug: string;
   summary: string;
   topic: string;
-  /** True once the author has chosen a cover animation; otherwise the topic's own is used. */
+  /** True once the author has chosen a cover animation; otherwise the site picks one. */
   hasCoverAnimation: boolean;
   /** The cover picture's address, if one is set. */
   coverImage: string | null;
@@ -267,7 +267,7 @@ export function runChecks(input: CheckInput): Check[] {
   }
 
   if (input.kind === "post" && !input.hasCoverAnimation) {
-    add({ id: "cover-animation", severity: "note", title: "Using the topic's cover animation", detail: "Pick one that fits this article's idea", action: { label: "choose", ai: false, run: { kind: "editField", field: "coverart" } } });
+    add({ id: "cover-animation", severity: "note", title: "Using an automatic cover", detail: "Pick one that fits this article's idea", action: { label: "choose", ai: false, run: { kind: "editField", field: "coverart" } } });
   }
 
   if (input.title.length > TITLE_LIMIT) {

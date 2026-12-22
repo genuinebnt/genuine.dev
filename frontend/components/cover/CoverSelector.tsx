@@ -10,7 +10,7 @@ import { topicColor } from "../../lib/topic";
 import { Select } from "../ui/Select";
 import { Typeahead } from "../ui/Typeahead";
 import type { EditorSession } from "../editor/useEditorSession";
-import { Cover } from "../home/Cover";
+import { useDefaultCover } from "../../lib/useDefaultCover";
 import { CoverArt } from "./CoverArt";
 
 const ALL = "all";
@@ -64,7 +64,7 @@ function Tile({ spec, label, note, on, onPick }: { spec: CoverSpec; label: strin
 /**
  * The Document tab's cover animation section. With an AI provider it proposes a motif from the
  * article's content for one-click accept or regenerate; without one, the author picks from
- * rule-based suggestions or the full catalogue. Nothing chosen means the topic's animation.
+ * rule-based suggestions or the full catalogue. Nothing chosen means the automatic pick.
  */
 export function CoverSelector({ session }: { session: EditorSession }) {
   const { fields, setField, topics, aiModel, ask, aiFailed, markdown } = session;
@@ -92,6 +92,13 @@ export function CoverSelector({ session }: { session: EditorSession }) {
     [fields.slug, fields.title, fields.summary, fields.tags, fields.topic, topic?.cover, body],
   );
   const suggestions = useMemo(() => suggestCovers(context, 4, round), [context, round]);
+  const glyph = fields.glyph.trim();
+  const subject = useMemo(
+    () => ({ slug: context.slug, title: context.title, summary: context.summary, metadata: { topic: context.topic, tags: context.tags, ...(glyph && { glyph }) } }),
+    [context, glyph],
+  );
+  const automatic = useDefaultCover(subject);
+  const shown = fields.cover ?? automatic;
 
   const generate = async (avoid?: string) => {
     setBusy(true);
@@ -139,11 +146,11 @@ export function CoverSelector({ session }: { session: EditorSession }) {
   return (
     <div id="ed-f-coverart" tabIndex={-1} className="cva-sel" style={{ "--c": color } as CSSProperties}>
       <div className="cva-now">
-        <span className="cva-tile big">{fields.cover ? <CoverArt spec={fields.cover} /> : <Cover cover={topic?.cover ?? "sys"} />}</span>
+        <span className="cva-tile big">{shown && <CoverArt spec={shown} />}</span>
         <div>
-          <b>{fields.cover ? COVER_LIBRARY.find((entry) => entry.id === fields.cover?.motif)?.label ?? "Custom" : "Topic animation"}</b>
-          <span className="k-help">{fields.cover ? "Chosen for this article." : "Used until you choose one for this article."}</span>
-          {fields.cover && <button type="button" className="k-btn xs ghost" onClick={() => setField("cover", null)}>Use topic animation</button>}
+          <b>{COVER_LIBRARY.find((entry) => entry.id === shown?.motif)?.label ?? "Automatic cover"}</b>
+          <span className="k-help">{fields.cover ? "Chosen for this article." : "Picked from what the article is about. Choose one to keep it."}</span>
+          {fields.cover && <button type="button" className="k-btn xs ghost" onClick={() => setField("cover", null)}>Use automatic cover</button>}
         </div>
       </div>
 

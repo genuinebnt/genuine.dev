@@ -30,7 +30,7 @@ function seriesCovers(series: SeriesRecord[], posts: PostItem[], looks: TopicLoo
       const first = s.parts[0] && bySlug.get(s.parts[0].slug);
       if (!first) return [];
       const look = lookOf(first, looks);
-      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(first.metadata))} />]];
+      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} caption={glyphCaption(postGlyph(first.metadata))} />]];
     }),
   );
 }

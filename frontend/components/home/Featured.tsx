@@ -52,7 +52,7 @@ export function Featured({
         </div>
         <div className="ft-art">
           <span className="ft-dia">
-            <PostCover metadata={lead.metadata} topicCover={look.cover} />
+            <PostCover metadata={lead.metadata} />
           </span>
           {glyph?.split("\n").map((line, i) => (
             <code key={i} className={`ft-chip ${CHIP_TONES[i % CHIP_TONES.length]}`}>
