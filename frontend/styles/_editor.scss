@@ -498,6 +498,8 @@
   // An empty table shows its cells while the cursor is in it; a shadow, so that nothing moves when it goes.
   .ed-tbl-on :is(th, td):not(:last-child) { box-shadow: inset -1px 0 var(--line2); }
   .tableWrapper td code { white-space: normal; }
+  .tableWrapper [data-side="center"] { text-align: center; }
+  .tableWrapper [data-side="right"] { text-align: right; }
 }
 .ed-ws .ProseMirror-dropcursor {
   height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
@@ -630,9 +632,39 @@
   }
 }
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
-.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }
-// The table with the cursor in it makes room for its row of buttons, which would otherwise lie over the next block.
-.ed-ws .ProseMirror .tableWrapper.ed-tbl-on { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
+// A table's handles (EditorParts board, "Table · handles"): one on the edge over the column, one beside the row, and a strip at each end that adds one more.
+.ed-ws .ed-tbl { position: absolute; z-index: 4; pointer-events: none; button { pointer-events: auto; } }
+.ed-ws .ed-tblh {
+  position: absolute; inline-size: 30px; block-size: 16px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--panel); color: var(--dim); font: 700 12px/1 var(--mono); translate: -50% -50%; cursor: pointer;
+  &.col { inset-inline-start: var(--x); inset-block-start: 0; }
+  &.row { inset-inline-start: 0; inset-block-start: var(--y); inline-size: 16px; block-size: 26px; }
+  &:hover { border-color: var(--mut); color: var(--fg); }
+  &.on { border-color: var(--acc); background: var(--acc); color: var(--on-acc); }
+  // The finger gets 44px around a handle that stays small enough not to hide the cell.
+  @media (pointer: coarse) {
+    &.col { inline-size: 40px; block-size: 20px; }
+    &.row { inline-size: 20px; block-size: 34px; }
+    &::after { content: ""; position: absolute; inset-block: 50%; inset-inline: 50%; margin: -22px; inline-size: 44px; block-size: 44px; }
+  }
+}
+@media (pointer: fine) {
+  .ed-ws .ed-tbl-acts .ed-add {
+    position: absolute; justify-content: center; padding: 0; border-radius: 5px; font-size: 13px;
+    span { display: none; }
+    &:first-child { inset-inline: 0; inset-block-start: calc(100% + 4px); block-size: 18px; }
+    &:last-child { inset-block: 0; inset-inline-start: calc(100% + 4px); inline-size: 18px; block-size: auto; }
+  }
+}
+.ed-tbl-sheet { display: grid; gap: 1px;
+  .k-seg { margin-block-end: 6px; button { block-size: 44px; font-size: 13px; } }
+  > button { min-block-size: 48px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: 500 15.5px var(--sans); color: var(--fg); text-align: start; &:active { background: var(--raise); } &.bad { color: var(--bad); } }
+}
+// No room beside the table for a finger: both buttons stand under it, and the table with the cursor in it makes room for them.
+@media (pointer: coarse) {
+  .ed-ws .ProseMirror .tableWrapper.ed-tbl-on { margin-block-end: 64px; }
+  .ed-ws .ed-tbl-acts { position: absolute; inset-block-start: calc(100% + 8px); display: flex; gap: 6px; .ed-add { block-size: 44px; padding: 0 12px; font-size: 12px; } }
+}
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {
@@ -691,12 +723,13 @@
   }
 }
 // The block menu: its groups, and a height that fits a short window (the list scrolls).
-.ed-pop.ed-blockmenu { min-width: 208px;
+.ed-pop.ed-blockmenu { min-width: 232px;
   .mg { padding: 6px 10px 2px; font: 600 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   hr { inline-size: 100%; border: 0; border-block-start: 1px solid var(--line2); margin: 3px 0; }
   > button { min-height: 30px; }
   > button:disabled { opacity: 0.45; cursor: default; background: none; }
   > button.bad { color: var(--bad); }
+  > .k-seg { inline-size: auto; margin: 2px 4px 4px; button { height: 26px; font-size: 11px; } }
   @media (pointer: coarse) { > button { min-height: 44px; } }
 }
 .ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }

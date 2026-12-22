@@ -7,6 +7,7 @@ import type { Node } from "@tiptap/pm/model";
 import { describeBlock, soleImage } from "../../lib/editor/blocks";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
+import { cellAt, columnsOf, stepTable, type Axis, type TableStep } from "../../lib/editor/tableShape";
 import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
@@ -102,6 +103,14 @@ export function BlockTab({ session }: { session: EditorSession }) {
       <span className="tap" aria-hidden="true">{glyph}</span>
     </button>
   );
+
+  /** On the cursor's row or column, or on the last one when the table is selected whole. */
+  const stepAtCaret = (axis: Axis, step: TableStep) => {
+    const at = cellAt(editor.state.selection.$from) ?? { table: pos, row: node.childCount - 1, column: columnsOf(node) - 1 };
+    const tr = stepTable(editor.state, at, axis, step);
+    if (tr) editor.view.dispatch(tr);
+    editor.view.focus();
+  };
 
   const image = node.type.name === "image" ? node : soleImage(node);
   const imagePos = node.type.name === "image" ? pos : pos + 1;
@@ -237,16 +246,16 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <div className="k-fld">
           <span className="k-fld-l">Rows and columns · {description.detail}</span>
           <div className="chips">
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
+            <button className="k-chip sm" type="button" onClick={() => stepAtCaret("row", "after")}>
               + row
             </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+            <button className="k-chip sm" type="button" onClick={() => stepAtCaret("column", "after")}>
               + column
             </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteRow().run()}>
+            <button className="k-chip sm" type="button" onClick={() => stepAtCaret("row", "delete")}>
               − row
             </button>
-            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>
+            <button className="k-chip sm" type="button" onClick={() => stepAtCaret("column", "delete")}>
               − column
             </button>
           </div>

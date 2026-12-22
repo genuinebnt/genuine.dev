@@ -23,6 +23,7 @@ import { RewriteCards } from "./RewriteCards";
 import { WaitingLines } from "./WaitingLines";
 import { SelectionTooltip } from "./SelectionTooltip";
 import { SuggestCard } from "./SuggestCard";
+import { TableHandles } from "./TableHandles";
 import { ImageAssistCard } from "./ImageAssistCard";
 import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags, fieldId } from "./aiTasks";
@@ -176,53 +177,9 @@ function GhostActions({ session }: { session: EditorSession }) {
   );
 }
 
-/** Row and column buttons under the table the cursor is in (EditorParts, "Table · handles"). */
-function TableActions({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
-  const { editor } = session;
-  const tablePos = useEditorState({
-    editor,
-    selector: ({ editor: e }) => {
-      if (!e || !e.isActive("table")) return null;
-      const $from = e.state.selection.$from;
-      for (let depth = $from.depth; depth > 0; depth -= 1) if ($from.node(depth).type.name === "table") return $from.before(depth);
-      return null;
-    },
-  });
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  useLayoutEffect(() => {
-    const table = tablePos === null ? null : editor?.view.nodeDOM(tablePos);
-    if (!column || !(table instanceof HTMLElement)) return setAt(null);
-    const place = () => {
-      const frame = table.getBoundingClientRect();
-      const origin = column.getBoundingClientRect();
-      setAt({ top: frame.bottom - origin.top, left: frame.left - origin.left });
-    };
-    place();
-    // A line that wraps, a new row or a block above that grows moves the table's end without moving the cursor's table.
-    const moved = new ResizeObserver(place);
-    moved.observe(table);
-    moved.observe(column);
-    return () => moved.disconnect();
-  }, [tablePos, editor, column]);
-  if (!editor || tablePos === null || at === null) return null;
-  return (
-    <div className="ed-tbl-acts" style={{ position: "absolute", ...at, zIndex: 4 }}>
-      <button className="ed-add" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
-        + row
-      </button>
-      <button className="ed-add" type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
-        + column
-      </button>
-      <button className="ed-add" type="button" onClick={() => editor.chain().focus().toggleHeaderRow().run()}>
-        Header row
-      </button>
-    </div>
-  );
-}
-
 /**
  * The page being written: meta chips, title and dek, the body, and what floats over it (the
- * block gutter, AI suggestions, table actions). Laid out in `.px` so it reads as the post will.
+ * block gutter, AI suggestions, a table's handles). Laid out in `.px` so it reads as the post will.
  */
 export function Canvas({ session }: { session: EditorSession }) {
   const { editor, fields } = session;
@@ -380,7 +337,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <RewriteCards session={session} />
           <WaitingLines session={session} />
           <GhostActions session={session} />
-          <TableActions session={session} column={column} />
+          <TableHandles session={session} column={column} />
         </div>
         <BlockMarquee editor={editor} page={page} />
       </div>

@@ -286,7 +286,8 @@ html[data-code-lines="off"] { @include code-lines-off; }
 .px :is(.tbl-x, .tableWrapper) {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain;
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th { padding: 10px 16px; text-align: start; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); color: var(--dim); }
+  th:not([align]) { text-align: start; }
+  th { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 var(--fs-lab) var(--mono); color: var(--dim); }
   td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }
   tr:last-child td { border-bottom: 0; }
   td:first-child { color: var(--fg); font-weight: 500; }
