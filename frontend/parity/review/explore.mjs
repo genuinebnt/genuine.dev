@@ -27,7 +27,7 @@ const jobs = Number(option("jobs", "4"));
 const shots = option("shots", "");
 const update = process.argv.includes("--update");
 const knownPath = join(here, "known-hidden.txt");
-const outDir = join(here, "..", "hidden-out");
+const outDir = option("out", join(here, "..", "hidden-out"));
 
 /** Presses per page and width. A page that needs more is reported as not covered, never quietly cut short. */
 const MAX_PRESSES = 600;
@@ -91,8 +91,8 @@ async function explore(cell) {
   /** The press a control came up on: with that one's own way there, the shortest way back to it. */
   let latest = null;
   const meet = async () => {
-    const onScreen = await page.evaluate(listControls);
-    for (const control of onScreen) {
+    const shown = await page.evaluate(listControls);
+    for (const control of shown) {
       if (met.has(control.id)) continue;
       const kind = `${width}|${control.kind}`;
       const count = perKind.get(kind) ?? 0;
@@ -104,7 +104,7 @@ async function explore(cell) {
       pressedOnce.add(`${width}|${control.id}`);
       waiting.push(entry);
     }
-    return onScreen.map((control) => met.get(control.id));
+    return shown.map((control) => met.get(control.id));
   };
   const press = async (control) => {
     const target = page.locator(`[data-explore=${JSON.stringify(control.id)}]`).first();
@@ -128,10 +128,29 @@ async function explore(cell) {
       await cropWithBox(page, finding.box, crop).catch(() => {});
     }
   };
+  const openPanel = async () => {
+    if (!screen.open) return;
+    await screen.open(page);
+    await quiet(page, 300, 3000);
+  };
   const start = async () => {
     trail = [];
     latest = null;
     await revisit(page, screen.route);
+    await openPanel();
+  };
+  const onScreen = async (control) => {
+    await meet();
+    return (await page.locator(`[data-explore=${JSON.stringify(control.id)}]`).count()) > 0;
+  };
+  /** Presses the way to a control from the page as it is now; false when a step of it is not there. */
+  const reach = async (control) => {
+    for (const step of control.way) {
+      if (await onScreen(control)) return true;
+      if (!(await onScreen(step))) return false;
+      await press(step);
+    }
+    return onScreen(control);
   };
   const take = (entry) => {
     entry.done = true;
@@ -140,6 +159,7 @@ async function explore(cell) {
   };
   try {
     await visit(page, screen.route);
+    await openPanel();
     const home = new URL(page.url()).pathname;
     if (!cell.started) {
       cell.started = true;
@@ -149,16 +169,14 @@ async function explore(cell) {
       let next = (await meet()).find((control) => !control.done);
       if (next) take(next);
       else {
-        // Nothing new on screen: go back to a control that was met but closed again before its turn.
+        // Nothing new on screen: go back to a control that was met but closed again before its turn. The page as it is
+        // usually still has the way there (the button of a menu that closed), which saves loading it again.
         if (waiting.length === 0) break;
         next = take(waiting[0]);
-        await start();
-        for (const step of next.way) {
-          await meet();
-          await press(step);
+        if (!(await reach(next))) {
+          await start();
+          if (!(await reach(next))) continue;
         }
-        await meet();
-        if (!(await page.locator(`[data-explore=${JSON.stringify(next.id)}]`).count())) continue;
       }
       if (++cell.presses > MAX_PRESSES) {
         cell.stopped = true;
@@ -201,8 +219,11 @@ async function work() {
   }
 }
 
-/** One start per route: a panel that is listed with steps to open it is one this check finds by itself. */
-const starts = [...new Map(SCREENS.filter((screen) => !screen.open).map((screen) => [screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
+/**
+ * One start per route: a panel that is listed with steps to open it is one this check finds by itself, unless its row
+ * says `explore` because no press brings it up (typing "/", selecting text, a right-click).
+ */
+const starts = [...new Map(SCREENS.filter((screen) => !screen.open || screen.explore).map((screen) => [screen.explore ? screen.name : screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
 if (starts.length === 0) throw new Error(`no page called ${only.join(", ")}`);
 const token = await login();
 // A seeded site has every AI feature switched off, which would hide their buttons and cards.

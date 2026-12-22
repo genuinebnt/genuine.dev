@@ -4,6 +4,8 @@
  *
  * Add a row when you add a page, a panel, a popover or a dialog. `open` brings the panel up; if its control is gone
  * the run fails instead of passing on a closed page. `widths` narrows a state that one width does not have.
+ * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
+ * (explore.mjs) starts from it as well.
  */
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -188,6 +190,33 @@ export const SCREENS = [
     open: async (p) => {
       await p.getByRole("tab", { name: /^Document/ }).click();
       await p.locator(".ed-fold-h", { hasText: "References" }).click();
+    },
+  }),
+  admin("editor-slash-menu", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/");
+      await p.getByRole("listbox").last().waitFor();
+    },
+  }),
+  admin("editor-selection", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().dblclick();
+      await p.getByRole("toolbar").last().waitFor();
+    },
+  }),
+  admin("editor-block-menu", EDITOR, {
+    widths: [DESKTOP],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().click({ button: "right" });
+      await p.getByRole("menu").last().waitFor();
     },
   }),
   admin("editor-ai", EDITOR, {
