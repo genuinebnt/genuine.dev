@@ -11,7 +11,7 @@ import { attachCodeToggles } from "../lib/codeToggles";
 import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
 import { attachMemoryFollow } from "../lib/memoryFollow";
-import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
+import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/diagramPlayer";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -170,20 +170,21 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
-/** A figure's drawing, whole or a player's current step. It opens larger in the viewer. */
-const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl";
+/** A drawing on its own, or on the stage of a player. It opens larger in the viewer. */
+const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap";
 
-/** Opens the drawing when `target` is its button or the drawing itself. A player opens at its step, paused, with all its steps. */
-function openFigureAt(target: HTMLElement, players: ReturnType<typeof playerControls>): boolean {
-  const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
+/** Opens the drawing when `target` is its button or the drawing itself. A player with a drawing per step opens at its step, paused, with them all. */
+function openFigureAt(target: HTMLElement): boolean {
+  const figure = target.closest<HTMLElement>(".pl") ?? target.closest<HTMLElement>(DRAWN_FIGURES);
   if (!figure || target.closest("a")) return false;
   const drawing = shownDrawing(figure);
   if (!drawing || !(target.closest(".fig-open") || drawing.contains(target))) return false;
-  if (!figure.matches(".pl")) {
+  if (!figure.querySelector(".pl-step")) {
+    if (figure.matches(".pl")) stopPlayer(figure);
     openDrawings([{ svg: drawing, caption: figure.querySelector("figcaption")?.textContent?.trim() ?? "" }], 0);
     return true;
   }
-  players.stop(figure);
+  stopPlayer(figure);
   const captions = figure.querySelectorAll(".pl-line > span");
   const steps = [...figure.querySelectorAll(".pl-step")].flatMap((step, at) => {
     const svg = step.querySelector("svg");
@@ -247,14 +248,14 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const deactivateCodeProjects = activateCodeProjectsOnDemand(root);
   const deactivateTraces = activateTraceBlocks(root);
 
-  const players = playerControls();
+  const detachPlayers = attachPlayers(root);
 
-  // Delegated interactivity for directive blocks (concept tabs, players).
+  // Delegated interactivity for directive blocks (concept tabs, drawings).
   // One listener on the root survives async render, and stays isolated from any
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
     const target = e.target as HTMLElement | null;
-    if (!target || openFigureAt(target, players)) return;
+    if (!target || e.defaultPrevented || openFigureAt(target)) return;
     const tab = target.closest<HTMLElement>(".tab");
     if (tab) {
       const wrap = tab.closest(".tabs-wrap");
@@ -270,21 +271,6 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
       const panels = wrap.querySelectorAll(".tab-panel");
       panels.forEach((p) => p.classList.remove("active"));
       panels[index]?.classList.add("active");
-      return;
-    }
-    const control = target.closest<HTMLElement>(".pl-back, .pl-next, .pl-play, .pl-restart, .pl-tick");
-    const player = control?.closest<HTMLElement>(".pl");
-    if (control && player) {
-      if (control.classList.contains("pl-play")) {
-        players.toggle(player);
-        return;
-      }
-      players.stop(player);
-      const at = playerStep(player);
-      if (control.classList.contains("pl-back")) showPlayerStep(player, at - 1);
-      else if (control.classList.contains("pl-next")) showPlayerStep(player, at + 1);
-      else if (control.classList.contains("pl-restart")) showPlayerStep(player, 0);
-      else showPlayerStep(player, Number(control.dataset.index));
     }
   };
   root.addEventListener("click", handleDirectiveClick);
@@ -292,22 +278,6 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const tabLists = root.querySelectorAll<HTMLElement>(".tabs-wrap > .tabs");
   const handleTabKey = (e: KeyboardEvent) => onTabListKey(e as KeyboardEvent & { currentTarget: HTMLElement });
   tabLists.forEach((list) => list.addEventListener("keydown", handleTabKey));
-
-  // Keys for a focused player — scoped to the figure itself (tabindex="0" on the
-  // server-rendered markup) so they never fire from a key pressed anywhere else.
-  const handleDirectiveKeydown = (e: KeyboardEvent) => {
-    const player = (e.target as HTMLElement | null)?.closest<HTMLElement>(".pl");
-    if (!player || e.target !== player) return;
-    if (e.key === " ") {
-      e.preventDefault();
-      players.toggle(player);
-      return;
-    }
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    players.stop(player);
-    showPlayerStep(player, playerStep(player) + (e.key === "ArrowRight" ? 1 : -1));
-  };
-  root.addEventListener("keydown", handleDirectiveKeydown);
 
   const detachCodeToggles = attachCodeToggles(root);
   const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow].map((attach) => attach(root));
@@ -328,9 +298,8 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     detachDataBlocks.forEach((detach) => detach());
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
-    root.removeEventListener("keydown", handleDirectiveKeydown);
     tabLists.forEach((list) => list.removeEventListener("keydown", handleTabKey));
-    players.stopAll();
+    detachPlayers();
     stopMermaid();
   };
 }
