@@ -14,7 +14,7 @@
   h1, h2, h3, h4 { break-after: avoid; }
 
   .px {
-    :is(button, .pl-ctl, .pl-ticks, .pl-foot, .pl-keys, .tabs, .phase-chevron) { display: none !important; }
+    :is(button, .pl-ctl, .pl-ticks, .pl-foot, .pl-keys, .tabs) { display: none !important; }
     // Code goes on to the next line and the next page; on the screen it scrolls.
     :is(.cb, .cp) { break-inside: auto; }
     pre { overflow: visible; max-height: none; mask: none; white-space: pre-wrap; overflow-wrap: anywhere; }

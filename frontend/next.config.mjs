@@ -39,6 +39,8 @@ const nextConfig = {
       { source: "/api/discussions/:path*", destination: `${api}/api/discussions/:path*` },
       // A post's own Markdown (M348): `/writing/<slug>.md`. The API answers it, so drafts are 404 and the file is marked noindex.
       { source: "/writing/:slug([^/]+)\\.md", destination: `${api}/api/posts/:slug/markdown` },
+      // Books are plain download links on this origin, for a post and for a series.
+      { source: "/api/:shelf(posts|series)/:slug/epub", destination: `${api}/api/:shelf/:slug/epub` },
       { source: "/api/csp-report", destination: `${api}/api/csp-report` },
       // Per-topic and per-series feeds are backend routes beside frontend pages
       // (`/topics/[topic]`, `/series/[slug]`); in prod Caddy sends them to the backend,
