@@ -10,7 +10,8 @@ use agent_core::{
 };
 use agent_ports::{ModelError, ModelRequest, ModelResponse};
 use rig_core::completion::{
-    AssistantContent, AssistantMessage, CompletionRequest, CompletionResponse, ToolDefinition,
+    AssistantContent, AssistantMessage, CachePoint, CompletionRequest, CompletionResponse,
+    ToolDefinition,
 };
 use rig_core::message::{
     self as rig_message, CallId as RigCallId, ToolName as RigToolName, ToolResult,
@@ -76,7 +77,21 @@ fn text_of(message: &Message) -> String {
         .join("\n")
 }
 
-/// Builds the one request for this step. System messages become the preamble; the last message is the prompt.
+/// Where a provider that wants cache markers should end a prefix: after the tools, after the system prompt and after the
+/// whole conversation, which the run's next step reads back. A request with no tools is a one-shot call that nothing
+/// reads back, so it is not worth a cache write.
+fn cache_points(tools: usize, turns: usize) -> Vec<CachePoint> {
+    if tools == 0 {
+        return Vec::new();
+    }
+    vec![
+        CachePoint::Tools,
+        CachePoint::System,
+        CachePoint::Messages(turns),
+    ]
+}
+
+/// Builds the one request for this step. The leading system messages become the preamble; the last message is the prompt.
 pub fn to_rig_request(
     request: &ModelRequest,
     max_tokens: Option<u64>,
@@ -87,7 +102,10 @@ pub fn to_rig_request(
 
     for message in &request.messages {
         match message.role {
-            Role::System => preamble.push(text_of(message)),
+            Role::System if converted.is_empty() => preamble.push(text_of(message)),
+            // A note added mid-run (a nudge) stays where it is: in the preamble it would change the prompt's first bytes
+            // and lose the provider's cache.
+            Role::System => converted.push(rig_message::Message::user(text_of(message))),
             Role::User => converted.push(rig_message::Message::user(text_of(message))),
             Role::Assistant => {
                 let mut content = Vec::new();
@@ -142,6 +160,7 @@ pub fn to_rig_request(
         }
     }
 
+    let turns = converted.len();
     let prompt = converted
         .pop()
         .ok_or_else(|| unknown("a model request needs at least one message"))?;
@@ -158,6 +177,7 @@ pub fn to_rig_request(
     if !preamble.is_empty() {
         rig = rig.preamble(preamble.join("\n\n"));
     }
+    rig.cache_points = cache_points(request.tools.len(), turns);
     Ok(rig)
 }
 
@@ -203,6 +223,8 @@ pub fn from_rig_response(
             input_tokens,
             output_tokens,
             cost_micros,
+            cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
+            cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
         },
     })
 }

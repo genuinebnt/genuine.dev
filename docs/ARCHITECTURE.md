@@ -403,6 +403,8 @@ erDiagram
         bigint input_tokens
         bigint output_tokens
         double cost_usd "null when the provider reports no price"
+        bigint cache_read_tokens "part of input read from the prompt cache"
+        bigint cache_write_tokens "part of input written to it"
         timestamptz created_at
     }
     link_checks {

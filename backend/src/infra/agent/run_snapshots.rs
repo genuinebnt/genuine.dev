@@ -243,6 +243,7 @@ mod tests {
                 input_tokens: 100,
                 output_tokens: 20,
                 cost_micros: 900,
+                ..Usage::default()
             },
             calls: vec![
                 call("a", "run.notes.set"),

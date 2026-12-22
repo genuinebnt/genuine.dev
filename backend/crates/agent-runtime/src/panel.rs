@@ -204,6 +204,7 @@ mod tests {
                 input_tokens: 10,
                 output_tokens: 5,
                 cost_micros: 100,
+                ..Usage::default()
             },
         })
     }

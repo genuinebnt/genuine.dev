@@ -99,6 +99,7 @@ fn model(calls: Vec<ToolCall>) -> Event {
             input_tokens: 100,
             output_tokens: 20,
             cost_micros: 1_000,
+            ..Usage::default()
         },
         calls,
     }
@@ -402,6 +403,7 @@ fn what_a_tool_spent_counts_against_the_run_and_can_end_it_before_the_next_model
             input_tokens: 500,
             output_tokens: 100,
             cost_micros: 4_500,
+            ..Usage::default()
         },
     };
 
@@ -870,7 +872,8 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
                 usage: Usage {
                     input_tokens: 50,
                     output_tokens: 10,
-                    cost_micros: 500
+                    cost_micros: 500,
+                    ..Usage::default()
                 },
                 calls: calls
                     .into_iter()

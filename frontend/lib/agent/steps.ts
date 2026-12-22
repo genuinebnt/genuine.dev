@@ -53,8 +53,9 @@ export function took(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
 }
 
-/** "1.2k tokens": what a run used, as the run card says it. */
-export function tokensText(input: number, output: number): string {
+/** "1.2k tokens · cache 92%": what a run used and how much of its input the provider had cached. */
+export function tokensText(input: number, output: number, cacheRead = 0): string {
   const total = input + output;
-  return `${total < 1000 ? total : `${(total / 1000).toFixed(total < 10_000 ? 1 : 0)}k`} tokens`;
+  const tokens = `${total < 1000 ? total : `${(total / 1000).toFixed(total < 10_000 ? 1 : 0)}k`} tokens`;
+  return cacheRead > 0 && input > 0 ? `${tokens} · cache ${Math.round((cacheRead / input) * 100)}%` : tokens;
 }

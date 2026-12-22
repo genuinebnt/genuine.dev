@@ -131,6 +131,8 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
                 output_tokens: response.usage.output_tokens,
                 // Millionths of a dollar fit a float exactly far beyond any real cost.
                 cost_usd: Some(response.usage.cost_micros as f64 / 1_000_000.0),
+                cache_read_tokens: response.usage.cache_read_tokens,
+                cache_write_tokens: response.usage.cache_write_tokens,
             };
             ai_usage::record(
                 &self.pool,

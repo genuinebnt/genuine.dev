@@ -247,6 +247,8 @@ pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
         input_tokens: usage.input_tokens.unwrap_or(0),
         output_tokens: usage.output_tokens.unwrap_or(0),
         cost_usd: usage.cost.as_ref().map(|cost| cost.total),
+        cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
+        cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
     }
 }
 
