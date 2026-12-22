@@ -23,11 +23,8 @@ describe("INSERT_ITEMS", () => {
     expect(item[0].insert.kind).toBe("trace");
   });
 
-  it("lists a directive the menu never drew (icon cards) from its summary, once", () => {
-    const item = INSERT_ITEMS.filter((one) => one.id === "icon-cards");
-    expect(item).toHaveLength(1);
-    expect(item[0].label).toBe("Icon cards");
-    expect(item[0].hint).toBe(registry.directives.find((entry) => entry.name === "icon-cards")?.summary);
+  it("keeps the board's Media order: image, equation, code block, then the pickers", () => {
+    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Code block", "Recorded run", "Code project"]);
   });
 
   it("never offers a page-only directive", () => {

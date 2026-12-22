@@ -6,7 +6,7 @@ describe("MAKE_BLOCK_OPTIONS", () => {
   it("offers every markdown directive the Insert menu has, named from its template", () => {
     const fromMenu = INSERT_ITEMS.filter((item) => item.insert.kind === "markdown" && item.insert.source.startsWith(":::")).map((item) => item.id);
     expect(MAKE_BLOCK_OPTIONS.map((option) => option.item.id)).toEqual(fromMenu);
-    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "equation")?.directive).toBe("math");
+    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "math")?.item.label).toBe("Equation");
     expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "diagram-sequence")?.directive).toBe("diagram-sequence");
   });
 
