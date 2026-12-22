@@ -456,6 +456,8 @@ export interface AiComposeReq {
   meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
+  /** Pictures the instruction is about, at most two, base64. Only a model that reads them takes any (`AiGate.seesPictures`), and nothing keeps them. */
+  pictures?: string[];
   /** An earlier answer the editor's own checks turned back, to be corrected. */
   previous?: { markdown: string; problem: string };
 }

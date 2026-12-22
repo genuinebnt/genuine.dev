@@ -48,6 +48,7 @@ export const STAGE_TOOLS: Record<Stage, StageTool[]> = {
     own("continue-writing", "Continue writing", "from the cursor, Tab to keep", "✎", VIO),
     registered("title-lab", "T", ACC),
     registered("make-post-visual", "▣", VIO),
+    own("photo-drawing", "Drawing from a photo", "a whiteboard or a sketch, redrawn", "◱", GRN),
     own("pictures", "Pictures", "drawn as SVG, or made, with alt text", "▧", GRN, "local"),
   ],
   revise: [

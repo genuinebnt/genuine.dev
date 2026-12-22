@@ -2,7 +2,7 @@
 
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { askBlock, type AskedPart, type BlockProposal } from "../../../lib/editor/askBlock";
+import { askBlock, numbersNotSaid, type AskedPart, type BlockProposal } from "../../../lib/editor/askBlock";
 import { flowParts } from "../../../lib/editor/askFlow";
 import { askNoun, isPicture } from "../../../lib/editor/askKinds";
 import { looksLikeBoxes } from "../../../lib/editor/askSvg";
@@ -14,13 +14,16 @@ import { blocksAround } from "../useComposer";
 
 export type DrawingSource = { name: string; source: string };
 
+/** A proposal, and for each of its changes the numbers in it that nothing around the block says. */
+type Checked = BlockProposal & { notSaid: string[][] };
+
 /** Where asking about a drawing has got to. Only "Keep" and "Use the new one" write to the post. */
 export type AskPhase =
   | { name: "idle"; say?: string; note?: string; /** What Undo goes back to, while the block still reads `after`. */ undo?: { before: DrawingSource; after: string } }
   | { name: "work"; now: string }
   /** The changes come in one at a time, each moving the drawing. */
-  | { name: "show"; proposal: BlockProposal; shown: number }
-  | { name: "ready"; proposal: BlockProposal; ticked: ReadonlySet<number>; before: boolean }
+  | { name: "show"; proposal: Checked; shown: number }
+  | { name: "ready"; proposal: Checked; ticked: ReadonlySet<number>; before: boolean }
   /** An old drawing beside the one its recipe draws. */
   | { name: "compare"; block: string; missing: string[]; question: string | null; part: AskedPart | null };
 
@@ -44,7 +47,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   /** Runs one request; `work` gets a model that says so when it is asked to put something right. */
   const request = useCallback(
-    async (now: string, work: (ask: Ask, abandoned: () => boolean) => Promise<AskPhase>) => {
+    async (now: string, work: (ask: Ask, abandoned: () => boolean, around: string) => Promise<AskPhase>) => {
       const pos = getPos();
       const node = pos === undefined ? null : editor.state.doc.nodeAt(pos);
       if (pos === undefined || !node) return;
@@ -62,7 +65,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
       };
       setPhase({ name: "work", now });
       try {
-        const next = await work(ask, () => signal.aborted);
+        const next = await work(ask, () => signal.aborted, `${around.before}\n${around.after}`);
         if (!signal.aborted) setPhase(next);
       } catch (error) {
         if (signal.aborted) return;
@@ -75,7 +78,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   const askAbout = useCallback(
     (asked: DrawingSource, question: string, part: AskedPart | null) =>
-      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned) => answered(ask, asked, question, part, abandoned)),
+      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned, around) => answered(ask, asked, question, part, around, abandoned)),
     [request],
   );
 
@@ -85,10 +88,10 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
    */
   const toRecipe = useCallback(
     (question: string | null, part: AskedPart | null) =>
-      request("Writing down its boxes and arrows", async (ask, abandoned) => {
+      request("Writing down its boxes and arrows", async (ask, abandoned, around) => {
         const recipe = await writeRecipe(ask, loadedRenderer(), drawing.source, abandoned);
         if (recipe.kind === "written") return { name: "compare", block: recipe.block, missing: recipe.missing, question, part };
-        if (question) return answered(ask, drawing, question, part, abandoned);
+        if (question) return answered(ask, drawing, question, part, around, abandoned);
         const why = recipe.kind === "failed" ? "Its boxes and arrows could not be written down." : `This is ${recipe.what}, not boxes and arrows.`;
         return { name: "idle", note: `${why} You can still tap a part of it and ask.` };
       }),
@@ -158,10 +161,10 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 }
 
 /** Asks, and says what is to be shown for the answer. */
-async function answered(ask: Ask, asked: DrawingSource, question: string, part: AskedPart | null, abandoned: () => boolean): Promise<AskPhase> {
+async function answered(ask: Ask, asked: DrawingSource, question: string, part: AskedPart | null, around: string, abandoned: () => boolean): Promise<AskPhase> {
   const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned);
   if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], askNoun(asked.name))} ${UNCHANGED}` };
-  const { proposal } = answer;
+  const proposal: Checked = { ...answer.proposal, notSaid: numbersNotSaid(asked.name, answer.proposal, around) };
   if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };
   return motionIsReduced() ? ready(proposal) : { name: "show", proposal, shown: 0 };
 }
@@ -175,4 +178,4 @@ function samePart(block: string, part: AskedPart | null): AskedPart | null {
 /** Why an answer was thrown away; how it should have been written is between the model and the check. */
 const unusable = (problem: string, noun: string) => (/JSON|neither words/.test(problem) ? "The AI's answer could not be read. Ask again, or in other words." : `The answer does not fit this ${noun}: ${problem.replace(/^`:::[\w-]+`: /, "").replace(/`/g, "").replace(/\.$/, "")}.`);
 const firstOf = (count: number) => new Set(Array.from({ length: count }, (_, index) => index));
-const ready = (proposal: BlockProposal): AskPhase => ({ name: "ready", proposal, ticked: firstOf(proposal.changes.length), before: false });
+const ready = (proposal: Checked): AskPhase => ({ name: "ready", proposal, ticked: firstOf(proposal.changes.length), before: false });

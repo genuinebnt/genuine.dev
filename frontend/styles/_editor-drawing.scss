@@ -71,7 +71,7 @@
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
     .k-check { min-height: 40px; padding: 4px 8px; gap: 12px; border-radius: 10px; font: inherit; color: var(--fg); &:hover:not(:disabled) { background: var(--raise); } }
     .k-check[aria-checked="true"] .k-box { background: var(--grn); border-color: var(--grn); }
-    small { display: block; font-size: 13px; color: var(--dim); }
+    small { display: block; font-size: 13px; color: var(--dim); &.warn { color: var(--warn); } }
   }
   .fa-note { font-size: 14px; color: var(--dim); }
   .fa-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); }

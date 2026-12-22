@@ -945,6 +945,11 @@ export function useEditorSession(initial: EditDoc) {
     },
     [markdown, aiGate.selectionOnly, notify],
   );
+  /** Asks about up to two pictures. Neither the draft nor what stands around the block is sent: the pictures and `text` are all there is to go by. */
+  const askWithPictures = useCallback(async (instruction: string, text: string, pictures: string[]): Promise<string> => {
+    const { markdown: answer } = await adminAiCompose({ instruction, selection: text, before: "", after: "", document: "", meta: postBrief(fieldsRef.current), text_only: true, pictures });
+    return answer.trim();
+  }, []);
   const aiFailed = useCallback(
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
@@ -1154,6 +1159,8 @@ export function useEditorSession(initial: EditDoc) {
     aiReason: aiGate.reason,
     /** The owner lets only the selected block be sent. */
     aiSelectionOnly: aiGate.selectionOnly,
+    /** Whether the model can be shown a picture: a photo to redraw, or its own drawing. */
+    aiSeesPictures: aiGate.seesPictures,
     historyVersion,
     grammarOn,
     toggleGrammar,
@@ -1177,6 +1184,7 @@ export function useEditorSession(initial: EditDoc) {
     holdsForeignWords,
     createStub,
     ask,
+    askWithPictures,
     composer,
     aiResults,
     setAiResults,

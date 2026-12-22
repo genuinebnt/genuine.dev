@@ -41,6 +41,7 @@ export type EditorSurface = {
   openMedia: (mode: "upload" | "library") => void;
   openCodebase: () => void;
   openTrace: () => void;
+  openPhotoDrawing: () => void;
   closeOverlay: () => void;
   /** Puts `query` in the Find panel's field. */
   find: (query: string) => void;
@@ -489,6 +490,7 @@ const insertItem: EditorAction<{ item: string; from?: number; to?: number }> = {
     if (replaced) surface.editor.chain().focus().deleteRange(replaced).run();
     if (found.insert.kind === "image") surface.openMedia("upload");
     else if (found.insert.kind === "codebase") surface.openCodebase();
+    else if (found.insert.kind === "photo") surface.openPhotoDrawing();
     else surface.openTrace();
     return done();
   },

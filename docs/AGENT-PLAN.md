@@ -2981,6 +2981,6 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] Code, by the line, and own SVGs, by the shape (2026-12-22, `lib/editor/askCode.ts`, `askSvg.ts`, `pictureParts.ts`; browser-checked with scripted answers, not with a live model)
 
 **70.4 Photo in, and a second look**
-- [ ] A photo of a whiteboard becomes a `:::flow`
-- [ ] The model looks at a picture of the result; a box or number that is not in the text is marked
-- [ ] From a paragraph, three different kinds of picture to choose from, each with its reason
+- [x] A photo of a whiteboard becomes a `:::flow`
+- [x] The model looks at a picture of the result; a box or number that is not in the text is marked
+- [x] From a paragraph, three different kinds of picture to choose from, each with its reason

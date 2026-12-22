@@ -110,7 +110,8 @@ Each needs a pass with a real key before its box is called done in the live colu
   picture, and `media.add_attached` after "put this picture in the draft".
 - The microphone: `POST /admin/ai/transcribe` with a Gemini key and with an OpenAI key, a sentence with names from the glossary,
   on an iPhone (Safari and the installed app) and on a desktop.
-- `pictures` on `POST /admin/ai/compose`.
+- `pictures` on `POST /admin/ai/compose`: "Add a diagram for it" (three kinds from one paragraph, then the second look) and "Drawing from a
+  photo" (a real whiteboard, a screenshot, a photo with no boxes in it). See that a fine drawing gets an empty list of problems.
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
   the voice measurement.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { askBlock } from "./askBlock";
+import { askBlock, numbersNotSaid } from "./askBlock";
 import type { Rendered } from "./renderWasm";
 
 const SOURCE = ':::chart "x"\nlock | time\nMutex | 410\nAtomic | 9\n:::';
@@ -28,5 +28,13 @@ describe("asking about a block written as lines", () => {
     const got = await askBlock(ask, renderer, { name: "chart", source: SOURCE }, "Fix it", { id: "bar-Mutex", name: "Mutex", line: 3 }, () => false);
     expect(ask.mock.calls[1][0]).toContain("Mutex | many");
     expect(got).toMatchObject({ ok: true, proposal: { part: { name: "Mutex" }, changes: [{ words: "x" }] } });
+  });
+
+  it("says which number of a change nothing around the block gives", async () => {
+    const ask = vi.fn().mockResolvedValue(answer({ words: "Add Sharded", edits: [{ do: "after", line: 4, text: "Sharded | 19" }] }, { words: "Add RwLock", edits: [{ do: "after", line: 4, text: "RwLock | 77" }] }));
+    const got = await askBlock(ask, renderer, { name: "chart", source: SOURCE }, "Add the other locks", null, () => false);
+    if (!got.ok) throw new Error(got.problems.join());
+    expect(numbersNotSaid("chart", got.proposal, "The sharded lock took 19 ms.")).toEqual([[], ["77"]]);
+    expect(numbersNotSaid("code", got.proposal, "")).toEqual([[], []]);
   });
 });

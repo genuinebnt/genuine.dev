@@ -566,6 +566,59 @@
   .ag-cnt.bad { color: var(--bad); }
   button { block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
 }
+// Three pictures to choose from (board AskDrawing.html): the chosen one at the size it can be read, the others small enough to compare.
+.ed-ws .ag-cardx .ag-shapes { display: grid; gap: 10px; }
+.ed-ws .ag-cardx .ag-shape {
+  position: relative; display: grid; gap: 10px; min-inline-size: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  &:hover { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); }
+  &[data-on] { border-color: var(--vio); box-shadow: 0 0 0 1px var(--vio); }
+  .ag-pic { min-inline-size: 0; overflow: hidden; :is(figure, .mermaid-wrap, .timeline, .comm-matrix-wrap) { margin-block: 0; } }
+  &[data-on] .ag-pic { max-block-size: 420px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  &:not([data-on]) .ag-pic {
+    max-block-size: 130px; mask-image: linear-gradient(#000 78%, transparent);
+    svg { max-block-size: 120px; inline-size: 100%; min-inline-size: 0; }
+    figcaption { display: none; }
+    // Lying down, a drawing fills the width there is and its parts can still be told apart.
+    .flow:has(.flow-wide) { .flow-wide { display: grid; } .flow-tall { display: none; } }
+  }
+  > button {
+    display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: start; color: var(--fg); cursor: pointer;
+    // The whole card is the target until it is chosen; then its picture can be scrolled.
+    &[aria-pressed="false"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    &:focus-visible { outline: 0; }
+    b { font: 600 14px/1.35 var(--sans); }
+    small { font: 400 12.5px/1.45 var(--sans); color: var(--mut); }
+  }
+  &:has(> button:focus-visible) { outline: 2px solid var(--vio); outline-offset: 2px; }
+}
+// A photo beside the drawing made from it, side by side once both have room to be read.
+.ed-ws .ag-cardx .ag-two {
+  display: flex; flex-wrap: wrap; gap: 10px; min-inline-size: 0;
+  > * { flex: 1 1 260px; min-inline-size: 0; }
+  .ag-photo { position: relative; display: grid; }
+  .ag-photo > button {
+    position: absolute; inset-block-start: 8px; inset-inline-end: 8px; block-size: 28px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer;
+    &:hover { border-color: var(--vio); }
+    @media (pointer: coarse) { block-size: 44px; }
+  }
+  img { inline-size: 100%; block-size: auto; max-block-size: 240px; object-fit: contain; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset); }
+}
+// The drawing is put together part by part, as the board has it.
+@media (prefers-reduced-motion: no-preference) {
+  .ed-ws .ag-drawn [data-part] { animation: ag-part var(--dur-slow) var(--ease) both; animation-delay: calc(var(--at, 0) * var(--dur-fast)); }
+}
+@keyframes ag-part { from { opacity: 0; } }
+.ed-ws .ag-cardx .ag-drop {
+  display: grid; gap: 6px; padding: 22px 16px; border: 1.5px dashed var(--line); border-radius: 12px; background: var(--inset); text-align: center; color: var(--fg); cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+  &:hover, &[data-drag] { border-color: var(--vio); }
+  &:focus-visible { outline: 2px solid var(--vio); outline-offset: 2px; }
+  b { font: 600 14px/1.35 var(--sans); }
+  small { font: 400 12.5px/1.45 var(--sans); color: var(--mut); }
+}
+// A name or a number that the text does not have.
+.ed-ws .ag-pic [data-made-up] { fill: var(--warn) !important; color: var(--warn) !important; text-decoration: underline dashed; text-underline-offset: 3px; }
 // A compiled diagram shown as the post would show it; a wide one scrolls inside its own box.
 .ed-ws .ag-cardx .ag-diag {
   padding: 8px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);

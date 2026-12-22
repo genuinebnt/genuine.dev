@@ -109,6 +109,22 @@ const acceptWaiting = async (p) => {
   await p.getByRole("button", { name: "Accept all 3" }).click();
   await p.getByRole("button", { name: "Undo all" }).waitFor();
 };
+/** Three ways to draw one text, with a name in the first that the text does not have. */
+const THREE_PICTURES = JSON.stringify({
+  best: 0,
+  pictures: [
+    { kind: "flow", why: "Best when the parts matter most: what a reader sees, and what it is hidden from.", title: "Which version a reader sees", desc: "A reader checks a version.", nodes: [{ id: "reader", label: "Reader", tone: "fnc" }, { id: "tuple", label: "Row version", tone: "acc" }, { id: "log", label: "Kafka", tone: "grn" }], edges: [{ from: "reader", to: "tuple", label: "checks" }, { from: "tuple", to: "log" }] },
+    { kind: "sequence", why: "Best here: it shows the check that comes before the answer.", people: ["Reader", "Row version", "Commit log"], messages: [{ from: "Reader", to: "Row version", text: "who wrote you?" }, { from: "Row version", to: "Commit log", text: "did it commit?" }, { from: "Commit log", to: "Reader", text: "yes, so it is visible", reply: true }] },
+    { kind: "compare", why: "Best for one version against the other.", columns: ["Visible", "Hidden"], rows: [{ name: "Writer", cells: ["committed", "still running"] }, { name: "Deleter", cells: ["none", "committed before"] }] },
+  ],
+});
+const PHOTO_ANSWER = JSON.stringify({
+  title: "How a job runs, from the whiteboard in the small meeting room", desc: "A job goes through a queue.", unsure: ["Postgres, one copy"],
+  nodes: [{ id: "api", label: "API", tone: "fnc" }, { id: "queue", label: "Queue", tone: "acc" }, { id: "worker", label: "Worker", tone: "vio" }, { id: "db", label: "Postgres, one copy", tone: "grn" }],
+  edges: [{ from: "api", to: "queue", label: "push" }, { from: "queue", to: "worker" }, { from: "worker", to: "db" }],
+});
+/** A picture small enough to write down here: what is in it is the mocked answer's business. */
+const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 /** The assistant's message box with files on it, and while it listens: a seeded site has neither a model nor a microphone. */
 const HEARING = {
@@ -376,6 +392,7 @@ export const SCREENS = [
   }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
+    explore: true,
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
       "/api/admin/ai/compose": { markdown: DRAWING_ANSWER, diagnostics: [], attempts: 1 },
@@ -419,6 +436,7 @@ export const SCREENS = [
   }),
   // Code with a line asked about and new lines proposed, and a picture kept as SVG with a shape tapped.
   admin("editor-ask-code", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
     mock: {
       "/api/admin/ai/availability": MODEL_READY,
       "/api/admin/ai/compose": {
@@ -442,6 +460,31 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".fa-lines svg text[data-ask-n].fa-tap").first().click({ timeout: 30_000 });
       await p.locator(".fa-sug").first().waitFor();
+    },
+  }),
+  // Three pictures to choose from, reached from a line of code, and a photo beside the drawing read from it.
+  admin("editor-three-pictures", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
+    mock: { "/api/admin/ai/availability": MODEL_READY, "/api/admin/ai/compose": { markdown: THREE_PICTURES, diagnostics: [], attempts: 1 } },
+    open: async (p) => {
+      await p.locator(".cb-gutter span").first().click();
+      await p.locator(".fa-sug", { hasText: "Draw what this does" }).click();
+      await p.locator(".ag-shape").first().waitFor({ timeout: 30_000 });
+      await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
+    },
+  }),
+  admin("editor-photo-drawing", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
+    mock: { "/api/admin/ai/availability": { ...MODEL_READY, reads: { pictures: true, pdf: false } }, "/api/admin/ai/compose": { markdown: PHOTO_ANSWER, diagnostics: [], attempts: 1 } },
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror > p").first().click();
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/whiteboard");
+      await p.locator(".ed-slash, [role=listbox]").filter({ hasText: "Drawing from a photo" }).first().waitFor();
+      await p.keyboard.press("Enter");
+      await p.locator(".ag-cardx input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: DOT });
+      await p.locator(".ag-drawn").waitFor({ timeout: 30_000 });
+      await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
     },
   }),
 ];

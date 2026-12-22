@@ -23,7 +23,7 @@ import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
-import { runCodeTool } from "./runTool";
+import { openPhotoDrawing, runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
@@ -230,6 +230,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [editor, dispatchLayout, sendChat, onPhone]);
 
   useEffect(() => {
+    if (editor) editor.storage.bridge.uncoverPage = () => setSheet(null);
+  }, [editor]);
+
+  useEffect(() => {
     if (editor) editor.storage.bridge.codeTool = (tool, pos, line) => runCodeTool(session, tool, pos, line);
   }, [editor, session]);
 
@@ -306,6 +310,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     openMedia: (mode) => setOverlay({ kind: "media", mode }),
     openCodebase: () => setOverlay({ kind: "codebase" }),
     openTrace: () => setOverlay({ kind: "trace" }),
+    openPhotoDrawing: () => openPhotoDrawing(session),
     closeOverlay: close,
     find: setFindSeed,
     openTabs: session.openTabs,

@@ -9,6 +9,8 @@ export interface AiAvailability {
   monthly_cap_cents: number;
   spent_cents: number;
   selection_only: boolean;
+  /** What the model behind the editor's tools reads besides text. */
+  reads?: Reads;
   /** What the model of the assistant's chat reads besides text. */
   assistant_reads: Reads;
   /** Who writes down the owner's speech ("Gemini"); null when no model that is set up listens. */
