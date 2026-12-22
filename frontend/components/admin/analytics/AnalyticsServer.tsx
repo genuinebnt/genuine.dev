@@ -386,10 +386,6 @@ export function ServerKpis({ data }: { data: Server }) {
   );
 }
 
-const PROCESS_COLUMNS = {
-  "--cols": "minmax(120px,1.4fr) minmax(90px,1fr) minmax(100px,1fr) 80px 90px minmax(80px,1fr)",
-} as CSSProperties;
-
 /** The API's own process: what the app can report about itself from inside its container. */
 function ApiProcess({ data }: { data: Server }) {
   const process = data.process;
@@ -402,7 +398,7 @@ function ApiProcess({ data }: { data: Server }) {
         <span className="ax-note">/proc/self</span>
       </h5>
       <div className="ax-tbl" role="table" aria-label="The API process">
-        <div className="ax-tr th" role="row" style={PROCESS_COLUMNS}>
+        <div className="ax-tr th proc" role="row">
           <span>Process</span>
           <span>CPU · one core</span>
           <span>Memory</span>
@@ -410,19 +406,19 @@ function ApiProcess({ data }: { data: Server }) {
           <span>Open files</span>
           <span>Up</span>
         </div>
-        <div className="ax-tr" role="row" style={PROCESS_COLUMNS}>
+        <div className="ax-tr proc" role="row">
           <b>genuine-dev</b>
-          <span className="ax-bar">
+          <span className="ax-bar" data-cap="CPU, of one core">
             <i style={{ width: `${Math.min(100, process.cpu_pct)}%`, background: "var(--grn)" }} />
             <small>{process.cpu_pct.toFixed(1)}%</small>
           </span>
-          <span className="ax-bar">
+          <span className="ax-bar" data-cap="Memory">
             <i style={{ width: `${pct(process.mem_bytes, memTotal)}%`, background: "var(--vio)" }} />
             <small>{formatBytes(process.mem_bytes)}</small>
           </span>
-          <span className="ax-mono">{process.threads ?? "–"}</span>
-          <span className="ax-mono">{process.open_files ?? "–"}</span>
-          <span className="ax-mono ax-dim">
+          <span className="ax-mono" data-cap="Threads">{process.threads ?? "–"}</span>
+          <span className="ax-mono" data-cap="Open files">{process.open_files ?? "–"}</span>
+          <span className="ax-mono ax-dim" data-cap="Up">
             {data.host ? shortDuration(new Date(data.host.started_at), new Date()) : "–"}
           </span>
         </div>
@@ -495,7 +491,6 @@ function Database({ data }: { data: Server }) {
   );
 }
 
-const ROUTE_COLUMNS = { "--cols": "minmax(0,1.6fr) minmax(0,1fr) 70px 70px" } as CSSProperties;
 
 function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
   const steps = data.requests.steps;
@@ -540,7 +535,7 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
       </div>
       {data.routes.length > 0 && (
         <div className="ax-tbl" role="table" aria-label="Slowest routes" style={{ marginTop: 6 }}>
-          <div className="ax-tr th" role="row" style={ROUTE_COLUMNS}>
+          <div className="ax-tr th route" role="row">
             <span>Slowest routes</span>
             <span>p95</span>
             <span>p99</span>
@@ -549,16 +544,16 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
           {data.routes.map((r) => {
             const color = r.p95_ms > BUDGET_MS ? "var(--bad)" : r.p95_ms > 60 ? "var(--warn)" : "var(--grn)";
             return (
-              <div key={`${r.method} ${r.path}`} className="ax-tr" role="row" style={ROUTE_COLUMNS}>
+              <div key={`${r.method} ${r.path}`} className="ax-tr route" role="row">
                 <b className="ax-mono" style={{ fontWeight: 600 }}>
                   {r.method} {r.path}
                 </b>
                 <span className="ax-bar">
                   <i style={{ width: `${Math.min(100, r.p95_ms / 2)}%`, background: color }} />
-                  <small>{Math.round(r.p95_ms)} ms</small>
+                  <small data-cap="p95">{Math.round(r.p95_ms)} ms</small>
                 </span>
-                <span className="ax-mono">{Math.round(r.p99_ms)} ms</span>
-                <span className="ax-mono ax-dim">{compactNumber(r.calls)}</span>
+                <span className="ax-mono" data-cap="p99">{Math.round(r.p99_ms)} ms</span>
+                <span className="ax-mono ax-dim" data-cap="calls">{compactNumber(r.calls)}</span>
               </div>
             );
           })}

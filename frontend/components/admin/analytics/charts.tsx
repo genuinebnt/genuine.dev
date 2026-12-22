@@ -77,11 +77,12 @@ export interface ChartPoint {
 }
 
 /**
- * Visitors per step: this period as an area, the previous one dashed. The point
- * and tooltip follow the pointer and rest on the busiest step otherwise.
+ * Visitors per step: this period as an area, the previous one dashed. The point and its label follow a mouse and rest on the
+ * busiest step otherwise; a finger picks a step by a tap or a sideways drag, and it stays picked. A phone has the label as a line
+ * above the chart, where it covers nothing.
  */
 export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoint[]; /** Steps an insight names, drawn as a ring on the line. */ marks?: number[] }) {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   // Nothing under the pointer moves until it leaves (M245); the chart then eases to the newest figures.
   const { shown: points, handlers } = useHeldWhileHovered(latest);
   const values = useTweenedSeries(points.map((p) => p.value));
@@ -89,73 +90,82 @@ export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoi
   const previous = tweenedPrevious.map((v, i) => (points[i]?.previous === null ? null : v));
   const max = peak([...values, ...previous]) * 1.1;
   const busiest = values.indexOf(Math.max(...values));
-  const shown = hovered ?? busiest;
+  const shown = picked ?? busiest;
   const point = points[shown];
   const x = points.length > 1 ? (shown / (points.length - 1)) * 100 : 50;
   const y = point ? 100 - (point.value / max) * 98 : 100;
   const hasPrevious = previous.some((v) => v !== null);
 
-  function onMove(event: React.PointerEvent<HTMLDivElement>) {
+  function pick(event: React.PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - rect.left) / rect.width;
-    setHovered(Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1)))));
+    setPicked(Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1)))));
   }
 
+  const label = point && (
+    <>
+      <b>
+        {point.label} · {point.value.toLocaleString()}
+      </b>{" "}
+      {point.value === 1 ? "visitor" : "visitors"}
+    </>
+  );
+
   return (
-    <div
-      className="ax-ch"
-      onPointerMove={onMove}
-      onPointerEnter={handlers.onPointerEnter}
-      onPointerLeave={(event) => {
-        setHovered(null);
-        handlers.onPointerLeave(event);
-      }}
-    >
-      <svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-label="Visitors per day">
-        <defs>
-          <linearGradient id="ax-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--acc)" stopOpacity=".28" />
-            <stop offset="1" stopColor="var(--acc)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <line className="g" x1="0" y1="50" x2="800" y2="50" />
-        <line className="g" x1="0" y1="100" x2="800" y2="100" />
-        <line className="g" x1="0" y1="150" x2="800" y2="150" />
-        {hasPrevious && <path key="previous" className="p" d={linePath(previous, 800, 200, max)} />}
-        <path className="a" d={areaPath(values, 800, 200, max)} />
-        <path className="l" d={linePath(values, 800, 200, max)} />
-      </svg>
-      {marks.map((step) => {
-        const markPoint = points[step];
-        if (!markPoint) return null;
-        return (
-          <span
-            key={step}
-            className="mk"
-            aria-hidden="true"
-            style={{ insetInlineStart: `${points.length > 1 ? (step / (points.length - 1)) * 100 : 50}%`, top: `${100 - ((values[step] ?? markPoint.value) / max) * 98}%` }}
-          />
-        );
-      })}
-      {point && point.value > 0 && (
-        <>
-          <span className="vline" style={{ left: `${x}%` }} />
-          <span className="pt" style={{ left: `${x}%`, top: `${y}%` }} />
-          <span className="tip" style={{ left: `${x}%`, top: `${y}%`, "--at": `${x}%` } as CSSProperties}>
-            <b>
-              {point.label} · {point.value.toLocaleString()}
-            </b>{" "}
-            visitors
-            {point.note && (
-              <>
-                <br />
-                {point.note}
-              </>
-            )}
-          </span>
-        </>
-      )}
-    </div>
+    <>
+      <p className="ax-read" aria-live={picked === null ? "off" : "polite"}>
+        {label}
+        {/* Kept when a step has no note, so the chart under it stays still while a finger moves along it. */}
+        {points.some((p) => p.note) && <small>{point?.note ?? "\u00a0"}</small>}
+      </p>
+      <div
+        className="ax-ch"
+        onPointerDown={pick}
+        onPointerMove={pick}
+        onPointerEnter={handlers.onPointerEnter}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "mouse") setPicked(null);
+          handlers.onPointerLeave(event);
+        }}
+      >
+        <svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-label="Visitors per day">
+          <defs>
+            <linearGradient id="ax-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--acc)" stopOpacity=".28" />
+              <stop offset="1" stopColor="var(--acc)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <line className="g" x1="0" y1="50" x2="800" y2="50" />
+          <line className="g" x1="0" y1="100" x2="800" y2="100" />
+          <line className="g" x1="0" y1="150" x2="800" y2="150" />
+          {hasPrevious && <path key="previous" className="p" d={linePath(previous, 800, 200, max)} />}
+          <path className="a" d={areaPath(values, 800, 200, max)} />
+          <path className="l" d={linePath(values, 800, 200, max)} />
+        </svg>
+        {marks.map((step) => {
+          const markPoint = points[step];
+          if (!markPoint) return null;
+          return (
+            <span
+              key={step}
+              className="mk"
+              aria-hidden="true"
+              style={{ insetInlineStart: `${points.length > 1 ? (step / (points.length - 1)) * 100 : 50}%`, top: `${100 - ((values[step] ?? markPoint.value) / max) * 98}%` }}
+            />
+          );
+        })}
+        {point && point.value > 0 && (
+          <>
+            <span className="vline" style={{ left: `${x}%` }} />
+            <span className="pt" style={{ left: `${x}%`, top: `${y}%` }} />
+            <span className="tip" style={{ "--x": `${x}%`, top: `${y}%` } as CSSProperties}>
+              {label}
+              {point.note && <small>{point.note}</small>}
+            </span>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 
