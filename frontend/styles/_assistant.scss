@@ -76,6 +76,8 @@
 .ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
+// Beside the history list there is no room for one row: even columns instead of a ragged second row.
+@container room (max-width: 1100px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ag-cb .sug button{display:grid;gap:4px;text-align:start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
 .ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
@@ -623,7 +625,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 
 // The composer, one for the Assistant page and the floating pane (components/admin/assistant/Composer.tsx). Board 30's `.box` and
 // `.send`, with the mode switch, chips and menus the board draws around them.
-.cz { position: relative; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 40px -26px var(--shadow); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.cz { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 40px -26px var(--shadow); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .cz:focus-within, .cz.over { border-color: color-mix(in oklab, var(--vio) 55%, var(--line)); }
 .cz.over { box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 18%, transparent); }
 .ag-cb .cmp > .cz { width: min(720px, 100% - 40px); margin: 0 auto; }
@@ -662,7 +664,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .cz-round:not(:disabled):hover { color: var(--fg); border-color: var(--line); }
 .cz .cz-round:not(:disabled):active { transform: scale(0.94); }
 .cz .cz-round:disabled { opacity: 0.45; cursor: not-allowed; }
-.cz.phone :is(.send, .cz-round) { width: 44px; height: 44px; border-radius: 12px; }
 // An attached file: a picture shows itself, anything else its kind, name and size.
 .cz-file { position: relative; display: inline-flex; min-width: 0; max-width: 100%; border: 1px solid var(--line2); border-radius: 10px; background: var(--raise); animation: ag-msg-in var(--dur) var(--ease) both; }
 .cz-file.pic { width: 56px; height: 56px; overflow: hidden; }
@@ -681,7 +682,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-file .up { position: absolute; inset: auto 0 0; height: 3px; background: var(--vio); transform: scaleX(var(--p)); transform-origin: left; transition: transform var(--dur) var(--ease); }
 [dir="rtl"] .cz-file .up { transform-origin: right; }
 // What went with a question, above its words.
-.cz-sent { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-end: 8px; }
+.cz-sent { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 86%; margin-block-end: -4px; }
 .cz-sent .cz-file { background: var(--panel); }
 .cz-sent .cz-file.pic { width: min(180px, 100%); height: 132px; border-radius: 12px; }
 .cz-sent .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 6px; font: 500 11.5px var(--mono); color: var(--vio); }
@@ -707,6 +708,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .send:disabled { opacity: 0.45; cursor: not-allowed; }
 .cz .send:not(:disabled):hover { transform: scale(1.06); }
 .cz .send:not(:disabled):active { transform: scale(0.94); }
+@media (pointer: coarse) { .cz :is(.send, .cz-round) { width: 44px; height: 44px; border-radius: 12px; } }
 
 // Under a finished answer: "What was wrong?" and the pressed states of Pin and Marked wrong.
 .ag-cb .acts, .ag-tr .acts { flex-wrap: wrap; }

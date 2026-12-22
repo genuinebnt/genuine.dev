@@ -6,3 +6,4 @@
 - Large photos are made smaller in the browser, which also removes the place they were taken.
 - `POST /admin/ai/compose` takes up to two `pictures`, and `GET /admin/ai/availability` says what the model reads and who listens.
 - Regenerate and Retry send the files that went with the question; taking a queued message back brings its files and posts back too.
+- The routine buttons on the Assistant page sit in even columns when the page is narrow, instead of wrapping raggedly.

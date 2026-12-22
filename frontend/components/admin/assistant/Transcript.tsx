@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
@@ -131,10 +131,10 @@ export default function Transcript({
       {turns.map((turn) => {
         if (turn.role === "me") {
           return (
-            <div className="msg me" key={turn.id}>
+            <Fragment key={turn.id}>
               <SentWith files={turn.files} posts={turn.posts} />
-              {turn.text}
-            </div>
+              <div className="msg me">{turn.text}</div>
+            </Fragment>
           );
         }
         runNumber += 1;
