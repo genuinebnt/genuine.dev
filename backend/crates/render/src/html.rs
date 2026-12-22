@@ -34,7 +34,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 21;
+pub const RENDERER_VERSION: i64 = 22;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -706,8 +706,8 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     // `color "Name" "Owns"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let color = args.word(0).unwrap_or_default();
-    let name = args.quoted(1).unwrap_or_default();
-    let owns = args.quoted(2).unwrap_or_default();
+    let name = escape_html(args.quoted(1).unwrap_or_default());
+    let owns = escape_html(args.quoted(2).unwrap_or_default());
     let body = &block.body;
     // Tags from body: one per line starting with `-`
     let tags: String = body
@@ -716,7 +716,7 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         .map(|l| {
             format!(
                 r#"<span class="svc-tag">{}</span>"#,
-                l.trim_start_matches([' ', '-']).trim()
+                escape_html(l.trim_start_matches([' ', '-']).trim())
             )
         })
         .collect();
@@ -1734,9 +1734,20 @@ pub(crate) fn slug_id(s: &str) -> String {
         .to_owned()
 }
 
-/// ~200 words per minute, minimum 1.
+/// ~200 words per minute, minimum 1. The markup of a hand-drawn `<svg>` is looked at, not read,
+/// so it does not count.
 fn reading_time(markdown: &str) -> i32 {
-    let words = markdown.split_whitespace().count();
+    let mut words = 0;
+    let mut in_drawing = false;
+    for line in markdown.lines() {
+        in_drawing |= line.trim_start().starts_with("<svg");
+        if !in_drawing {
+            words += line.split_whitespace().count();
+        }
+        if line.contains("</svg>") {
+            in_drawing = false;
+        }
+    }
     ((words as f64 / 200.0).ceil() as i32).max(1)
 }
 
@@ -2212,6 +2223,27 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
                 .reading_min,
             1
         );
+    }
+
+    #[test]
+    fn a_card_shows_angle_brackets_as_text() {
+        let markdown = ":::cards\n:::card blue \"Box<T>\" \"owns: Vec<T>\"\n- Rc<T>\n:::\n:::\n";
+
+        let out = MarkdownRenderer::new().render(markdown, &NoLinkTargets);
+
+        for text in ["Box&lt;T&gt;", "Vec&lt;T&gt;", "Rc&lt;T&gt;"] {
+            assert!(out.html.contains(text), "{text} missing from {}", out.html);
+        }
+    }
+
+    #[test]
+    fn a_drawing_does_not_lengthen_the_reading_time() {
+        let shapes = "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>\n".repeat(200);
+        let markdown = format!(":::diagram\n<svg viewBox=\"0 0 10 10\">\n{shapes}</svg>\n:::\n");
+
+        let rendered = MarkdownRenderer::new().render(&markdown, &NoLinkTargets);
+
+        assert_eq!(rendered.reading_min, 1);
     }
 
     #[test]
