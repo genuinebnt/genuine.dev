@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
 import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
 import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
-import { currentSection, factKey, liveFacts, mixChoices, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
+import { currentSection, factKey, liveFacts, mixChoices, pieceProblem, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
 import type { EditorSession } from "../useEditorSession";
 
@@ -406,7 +406,7 @@ function SourceReader({ session }: { session: EditorSession }) {
     if (!value) return;
     // A short single line is an id or an address; anything longer is the source itself.
     const isId = !value.includes("\n") && value.length <= 120 && /^(arxiv:|doi:|https?:\/\/|\d{4}\.\d{4,5}|10\.\d{4,9}\/)/i.test(value);
-    void readSource(isId ? { id: value } : { text: value }).then(() => setText(""));
+    void readSource(isId ? { id: value } : { text: value }).then((kept) => kept && setText(""));
   };
   return (
     <div className="sp-tile-block" data-tile="start-post-source">
@@ -483,24 +483,26 @@ function MaterialStep({ session }: { session: EditorSession }) {
   const [answer, setAnswer] = useState("");
   const asking = flow.way === "interview";
   const open = flow.turns.at(-1);
-  const waiting = open && open.answer === null && !open.later;
+  const waiting = open && open.answer === null && !open.later && !interviewDone;
+  const pasteProblem = paste.trim() ? pieceProblem(paste, flow.pieces) : null;
+  const answerProblem = answer.trim() ? pieceProblem(answer, flow.pieces) : null;
   useEffect(() => {
     if (asking && flow.turns.length === 0 && busy === null && !interviewDone) void askNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asking]);
-  const sort = async () => {
-    if (paste.trim()) {
-      dispatch({ type: "addPiece", piece: { id: `m${flow.pieces.filter((piece) => piece.question === undefined).length + 1}`, text: paste } });
-      setPaste("");
-    }
-    // The flow reducer applies the new piece before the call reads it.
-    queueMicrotask(() => void findFacts());
+  const addPaste = () => {
+    dispatch({ type: "addPiece", piece: { id: `m${flow.pieces.filter((piece) => piece.question === undefined).length + 1}`, text: paste } });
+    setPaste("");
+  };
+  const sort = () => {
+    if (paste.trim()) addPaste();
+    void findFacts();
   };
   const reply = (kind: "answer" | "skip" | "later") => {
     if (kind === "answer") dispatch({ type: "answer", text: answer.trim() });
     else dispatch({ type: kind === "skip" ? "skipQuestion" : "laterQuestion" });
     setAnswer("");
-    queueMicrotask(() => void askNext());
+    void askNext();
   };
   return (
     <>
@@ -527,11 +529,12 @@ function MaterialStep({ session }: { session: EditorSession }) {
           {paste.trim() === "" && flow.pieces.length === 0 && flow.facts.length === 0 && busy === null && flow.step === "material" && (
             <span className="sp-m">Secrets in what you paste are masked on the server before anything is sent to a model.</span>
           )}
+          {pasteProblem && <span className="sp-m" role="alert">{pasteProblem}</span>}
           <div className="sp-btns">
-            <button type="button" className="sp-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || busy !== null} onClick={() => void sort()}>
+            <button type="button" className="sp-btn pri" disabled={(paste.trim() === "" && flow.pieces.length === 0) || pasteProblem !== null || busy !== null} onClick={sort}>
               {busy === "facts" ? "Sorting…" : "Sort it"}
             </button>
-            <button type="button" className="sp-btn ghost" disabled={paste.trim() === ""} onClick={() => { dispatch({ type: "addPiece", piece: { id: `m${flow.pieces.filter((piece) => piece.question === undefined).length + 1}`, text: paste } }); setPaste(""); }}>
+            <button type="button" className="sp-btn ghost" disabled={paste.trim() === "" || pasteProblem !== null} onClick={addPaste}>
               Add more
             </button>
           </div>
@@ -559,8 +562,9 @@ function MaterialStep({ session }: { session: EditorSession }) {
                 </div>
               </div>
               <textarea {...areaProps("text")} className="sp-box sp-answer" rows={3} aria-label="Your answer" placeholder="Type your answer…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
+              {answerProblem && <span className="sp-m" role="alert">{answerProblem}</span>}
               <div className="sp-btns">
-                <button type="button" className="sp-btn sm pri" disabled={answer.trim() === "" || busy !== null} onClick={() => reply("answer")}>
+                <button type="button" className="sp-btn sm pri" disabled={answer.trim() === "" || answerProblem !== null || busy !== null} onClick={() => reply("answer")}>
                   Answer
                 </button>
                 <button type="button" className="sp-btn sm ghost" disabled={busy !== null} onClick={() => reply("skip")}>
@@ -574,9 +578,9 @@ function MaterialStep({ session }: { session: EditorSession }) {
           )}
           {busy === "question" && <p className="sp-m" role="status">Thinking of the next question…</p>}
           {!waiting && busy !== "question" && (interviewDone || open) && <p className="sp-m">{interviewDone ? "That is enough to work from." : "Ask for the next question, or make the outline now."}</p>}
-          {!waiting && busy !== "question" && !interviewDone && open && (
+          {!waiting && busy === null && !interviewDone && (
             <button type="button" className="sp-btn sm" onClick={() => void askNext()}>
-              Next question
+              {open ? "Next question" : "Ask the first question"}
             </button>
           )}
           <div className="sp-row">
@@ -596,10 +600,12 @@ function MaterialStep({ session }: { session: EditorSession }) {
 
 function OutlineStep({ session }: { session: EditorSession }) {
   const { flow, dispatch, makeOutlines, busy } = session.startPost;
-  const [picked, setPicked] = useState(0);
+  // By name: "Another shape" replaces the list, and may bring fewer of them.
+  const [pickedName, setPickedName] = useState("");
+  const picked = flow.shapes.find((shape) => shape.name === pickedName) ?? flow.shapes[0];
   const mix = flow.mix;
   const mixing = mix !== null;
-  if (flow.shapes.length === 0) {
+  if (!picked) {
     return (
       <>
         <p className="sp-lead">Outlines are made from the facts you kept. Nothing is written until you pick one.</p>
@@ -613,11 +619,11 @@ function OutlineStep({ session }: { session: EditorSession }) {
   return (
     <>
       <div className="sp-shapes">
-        {flow.shapes.map((shape, at) => (
-          <button key={shape.name} type="button" aria-pressed={!mixing && picked === at} className={`sp-card sp-shape${!mixing && picked === at ? " on" : ""}`} onClick={() => { setPicked(at); dispatch({ type: "setMixing", on: false }); }}>
+        {flow.shapes.map((shape) => (
+          <button key={shape.name} type="button" aria-pressed={!mixing && picked === shape} className={`sp-card sp-shape${!mixing && picked === shape ? " on" : ""}`} onClick={() => { setPickedName(shape.name); dispatch({ type: "setMixing", on: false }); }}>
             <div className="sp-row">
               <b>{shape.name}</b>
-              {!mixing && picked === at && <span className="sp-chip a r">Picked</span>}
+              {!mixing && picked === shape && <span className="sp-chip a r">Picked</span>}
             </div>
             <ol>
               {shape.sections.map((section) => (
@@ -635,7 +641,7 @@ function OutlineStep({ session }: { session: EditorSession }) {
           <span className="sp-m">Tap sections in the order you want them; tap one again to take it out.</span>
           <div className="sp-chips">
             {mixChoices(flow.shapes).map((section) => {
-              const at = mix.findIndex((picked) => picked.title === section.title);
+              const at = mix.findIndex((taken) => taken.title === section.title);
               return (
                 <button key={section.title} type="button" aria-pressed={at >= 0} className={`sp-chip${at >= 0 ? " a" : ""}`} onClick={() => dispatch({ type: "toggleMix", title: section.title })}>
                   {at >= 0 ? `${at + 1}.` : "+"} {section.title}
@@ -651,8 +657,8 @@ function OutlineStep({ session }: { session: EditorSession }) {
             Use these {mix.length} sections
           </button>
         ) : (
-          <button type="button" className="sp-btn pri" onClick={() => dispatch({ type: "useOutline", sections: flow.shapes[picked].sections })}>
-            Use {flow.shapes[picked].name}
+          <button type="button" className="sp-btn pri" onClick={() => dispatch({ type: "useOutline", sections: picked.sections })}>
+            Use {picked.name}
           </button>
         )}
         <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "setMixing", on: !mixing })}>
@@ -902,10 +908,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
         <button
           type="button"
           className="sp-btn sm pri"
-          onClick={() => {
-            if (tweak !== null) dispatch({ type: "proposed", index: proposal.index, value: { ...value, markdown: tweak } });
-            queueMicrotask(accept);
-          }}
+          onClick={() => accept(tweak ?? value.markdown)}
         >
           Accept
         </button>
@@ -915,7 +918,7 @@ export function StartSectionCard({ session, column }: { session: EditorSession; 
         <button type="button" className="sp-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); }}>
           Reject
         </button>
-        <button type="button" className="sp-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); queueMicrotask(() => void draftSection(proposal.index)); }}>
+        <button type="button" className="sp-btn sm ghost" onClick={() => { dispatch({ type: "discardProposal" }); void draftSection(proposal.index); }}>
           Try again
         </button>
         <span className="sp-m r">Nothing is written until you accept</span>

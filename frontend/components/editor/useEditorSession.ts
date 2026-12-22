@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createDocument } from "@tiptap/core";
+import type { Transaction } from "@tiptap/pm/state";
 import { useEditor } from "@tiptap/react";
 import {
   adminAiCompose,
@@ -63,6 +64,7 @@ import {
   type Layout,
   type LayoutAction,
 } from "../../lib/editor/layout";
+import { moveFlow } from "../../lib/editor/startPost/flow";
 import { NEW_DOCUMENT_TAB, readOpenTabs, renameTab, withTab, writeOpenTabs } from "../../lib/editor/openTabs";
 import { titleFromSlug } from "../../lib/editor/publishing";
 import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
@@ -81,7 +83,8 @@ import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
 import type { Parts } from "../../lib/editor/elsewhereResolve";
-import { refill, replaceBody } from "./refill";
+import { showsOnPage } from "./extensions/aiSuggestion";
+import { REFILL, refill, replaceBody } from "./refill";
 import { useSaveQueue } from "./useSaveQueue";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -122,7 +125,8 @@ const RECOVERY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
  *
  * The body has one owner at a time. In the visual view the editor holds it and Markdown is
  * written from the document on demand (`markdown()`); in the Markdown view the text is the
- * body and the editor is refilled from it when the view switches back.
+ * body, and the editor behind it is refilled when a panel is about to use the page and when the
+ * view switches back.
  */
 export function useEditorSession(initial: EditDoc) {
   const router = useRouter();
@@ -153,6 +157,8 @@ export function useEditorSession(initial: EditDoc) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [markdownText, setMarkdownText] = useState<string | null>(null);
   const markdownRef = useRef<string | null>(null);
+  /** The Markdown view's text as the editor behind it last read it. */
+  const markdownRead = useRef<string | null>(null);
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
@@ -317,22 +323,33 @@ export function useEditorSession(initial: EditDoc) {
     }
   }, [layout, layoutRestored]);
 
+  /** Brings the editor behind the Markdown view up to its text, so what works on the page from a panel reads what the author wrote. */
+  const readMarkdown = useCallback(() => {
+    const text = markdownRef.current;
+    if (text === null || text === markdownRead.current) return;
+    markdownRead.current = text;
+    editor.view.dispatch(refill(editor.state, readBody(text)));
+  }, [editor, readBody]);
+
   /** Switching views hands the body over: Markdown out of the editor, or back into it. */
   const dispatchLayout = useCallback(
     (action: LayoutAction) => {
       const next = layoutReducer(layout, action);
       if (next.view !== layout.view) {
         if (next.view === "markdown") {
-          setMarkdownText(renderer.serialize(editor.state.doc));
-        } else if (markdownText !== null) {
+          const text = renderer.serialize(editor.state.doc);
+          markdownRead.current = text;
+          setMarkdownText(text);
+        } else {
           // The text already counted as an edit when it was typed.
-          editor.view.dispatch(refill(editor.state, readBody(markdownText)));
+          readMarkdown();
+          markdownRef.current = null;
           setMarkdownText(null);
         }
       }
       dispatchLayoutState(action);
     },
-    [layout, renderer, editor, markdownText, readBody],
+    [layout, renderer, editor, readMarkdown],
   );
 
   const editMarkdown = useCallback(
@@ -344,6 +361,26 @@ export function useEditorSession(initial: EditDoc) {
     },
     [scheduleRender, dispatchSave],
   );
+
+  /** Hands the body back to the page. Text the editor has not read stays where the author is typing it. */
+  const showPage = useCallback(() => {
+    if (markdownRef.current === null || markdownRef.current !== markdownRead.current) return;
+    markdownRef.current = null;
+    setMarkdownText(null);
+    dispatchLayoutState({ type: "setView", view: "visual" });
+  }, []);
+
+  // A panel can change the page, or ask about it, while the Markdown view covers it: the page comes back, with the change on it.
+  useEffect(() => {
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      if (markdownRef.current === null || transaction.getMeta(REFILL)) return;
+      // A section's purpose line is not in the Markdown, so changing one leaves the view as it is.
+      const changed = transaction.docChanged && renderer.serialize(transaction.before) !== renderer.serialize(transaction.doc);
+      if (changed || showsOnPage(transaction)) showPage();
+    };
+    editor.on("transaction", onTransaction);
+    return () => void editor.off("transaction", onTransaction);
+  }, [editor, renderer, showPage]);
 
   // ── reference data ──
   const refreshDocs = useCallback(async () => {
@@ -496,6 +533,7 @@ export function useEditorSession(initial: EditDoc) {
           const renamed = renameTab(readOpenTabs(), tab, slug);
           writeOpenTabs(renamed);
           setOpenTabs(renamed);
+          moveFlow(tab, slug);
           router.replace(`/admin/edit/${encodeURIComponent(slug)}`);
         }
         return true;
@@ -872,12 +910,11 @@ export function useEditorSession(initial: EditDoc) {
   const startPost = useStartPost({ tab, editor, renderer, fields: () => fieldsRef.current, setField, markdown, aiReady: aiModel !== null, notify, onActiveChange: setStartOpen });
   const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
   const imageAssist = useImageAssist({ editor, ask, aiFailed });
-  const runComposer = composer.run;
+  const cardWorking = [composer, visual, suggest, imageAssist].some(({ state }) => state.phase === "working");
+  // Their cards sit on the page, under the block they are about.
   useEffect(() => {
-    // The grammar extension is built before the composer, so it reads this from its storage.
-    editor.storage.grammar.fixSentence = (range, message) =>
-      void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
-  }, [editor, runComposer]);
+    if (cardWorking) showPage();
+  }, [cardWorking, showPage]);
   // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
   const attached = useAttached();
   useEffect(() => {
@@ -1036,6 +1073,7 @@ export function useEditorSession(initial: EditDoc) {
     dispatchLayout,
     markdownText,
     editMarkdown,
+    readMarkdown,
     markdown,
     readBody,
     docs,

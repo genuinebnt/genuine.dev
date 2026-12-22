@@ -96,7 +96,7 @@ export type FlowAction =
   | { type: "skipQuestion" }
   | { type: "laterQuestion" }
   | { type: "factsLoaded"; pieces: Piece[]; facts: Fact[]; gaps: string[] }
-  | { type: "sourceRead"; note: SourceNote }
+  | { type: "sourceRead"; note: Omit<SourceNote, "id"> }
   | { type: "sourceDropped"; id: string }
   | { type: "strike"; key: string }
   | { type: "restore"; key: string }
@@ -125,6 +125,32 @@ export function mixChoices(shapes: Shape[]): SectionPlan[] {
 export const factKey = (fact: Pick<Fact, "source" | "quote">): string => `${fact.source}:${fact.quote}`;
 
 export const liveFacts = (state: FlowState): Fact[] => state.facts.filter((fact) => !state.struck.includes(factKey(fact)));
+
+/** What the server takes in one request (`api/ai/start_post.rs`). Refused as it is given, because a piece already in the flow is sent every time. */
+export const MAX_PIECE_CHARS = 30_000;
+const MAX_PIECES = 40;
+const MAX_MATERIAL_CHARS = 360_000;
+
+/** Why `text` cannot be added to the material, or `null` when it can. */
+export function pieceProblem(text: string, pieces: Piece[]): string | null {
+  if (text.length > MAX_PIECE_CHARS) return `One piece holds ${MAX_PIECE_CHARS.toLocaleString("en")} characters and this is ${text.length.toLocaleString("en")}. Paste it in parts, or only the part the post needs.`;
+  const given = pieces.reduce((sum, piece) => sum + piece.text.length, 0);
+  return pieces.length >= MAX_PIECES || given + text.length > MAX_MATERIAL_CHARS ? "That is as much material as one post can take. Make the outline from what is here." : null;
+}
+
+/**
+ * The facts of a new run, where one found before keeps its id and a new one gets an id no other had. The server numbers each run from
+ * `f1`, and an outline made before the run names its facts by id.
+ */
+function withKeptIds(found: Fact[], before: Fact[]): Fact[] {
+  const known = new Map(before.map((fact) => [factKey(fact), fact.id]));
+  let last = Math.max(0, ...before.map((fact) => Number(fact.id.slice(1)) || 0));
+  return found.map((fact) => {
+    const id = known.get(factKey(fact)) ?? `f${(last += 1)}`;
+    known.delete(factKey(fact));
+    return { ...fact, id };
+  });
+}
 
 const stepAfter = (step: Step): Step => STEPS[Math.min(STEPS.indexOf(step) + 1, STEPS.length - 1)];
 const stepBefore = (step: Step): Step => STEPS[Math.max(STEPS.indexOf(step) - 1, 0)];
@@ -176,10 +202,27 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, answer: null, later: false } : turn)) };
     case "laterQuestion":
       return { ...state, turns: state.turns.map((turn, at) => (at === state.turns.length - 1 ? { ...turn, later: true } : turn)) };
-    case "factsLoaded":
-      return { ...state, pieces: action.pieces, facts: action.facts, gaps: action.gaps };
-    case "sourceRead":
-      return { ...state, sources: [...state.sources.filter((each) => each.id !== action.note.id), action.note] };
+    case "factsLoaded": {
+      const facts = withKeptIds(action.facts, state.facts);
+      const found = new Set(facts.map((fact) => fact.id));
+      const still = (section: SectionPlan): SectionPlan => ({ ...section, factIds: section.factIds.filter((id) => found.has(id)) });
+      return {
+        ...state,
+        pieces: action.pieces,
+        facts,
+        gaps: action.gaps,
+        shapes: state.shapes.map((shape) => ({ ...shape, sections: shape.sections.map(still) })),
+        mix: state.mix?.map(still) ?? null,
+        outline: state.outline?.map(still) ?? null,
+      };
+    }
+    case "sourceRead": {
+      const last = Math.max(0, ...state.sources.map((each) => Number(each.id.slice(1)) || 0));
+      // The same paper read again replaces its notes; pasted text has nothing to tell it by.
+      const url = action.note.reference?.url;
+      const again = state.sources.find((each) => url !== undefined && each.reference?.url === url);
+      return { ...state, sources: [...state.sources.filter((each) => each !== again), { ...action.note, id: again?.id ?? `s${last + 1}` }] };
+    }
     case "sourceDropped":
       return { ...state, sources: state.sources.filter((each) => each.id !== action.id) };
     case "strike":
@@ -262,3 +305,15 @@ export function parseFlow(raw: string | null): FlowState {
 }
 
 export const flowStorageKey = (tab: string): string => `start-post:${tab}`;
+
+/** Takes the flow along when a draft gets its first address or a new one, so it keeps its place and the next new post starts clean. */
+export function moveFlow(from: string, to: string): void {
+  try {
+    const kept = localStorage.getItem(flowStorageKey(from));
+    if (kept === null) return;
+    localStorage.setItem(flowStorageKey(to), kept);
+    localStorage.removeItem(flowStorageKey(from));
+  } catch {
+    // Storage blocked: there is no stored flow to take along.
+  }
+}

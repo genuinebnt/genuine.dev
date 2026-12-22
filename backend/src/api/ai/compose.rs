@@ -26,7 +26,7 @@ use sqlx::PgPool;
 use super::post_brief::{PostBrief, house_style};
 use super::{
     MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
-    directive_reference, load, retrieve_context,
+    directive_reference, leading_chars, load, retrieve_context, trailing_chars,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
@@ -96,12 +96,11 @@ pub async fn compose(
     headers: HeaderMap,
     Json(req): Json<ComposeReq>,
 ) -> Result<Json<ComposeOut>, ApiError> {
+    let req = with_near_neighbours(req);
     check_ai_rate_limit(&limiter, &headers, "compose", 30, Duration::from_secs(60))?;
     check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
     check_max_len("selection", &req.selection, MAX_DOCUMENT_LEN)?;
     check_max_len("document", &req.document, MAX_DOCUMENT_LEN)?;
-    check_max_len("before", &req.before, MAX_CONTEXT_LEN)?;
-    check_max_len("after", &req.after, MAX_CONTEXT_LEN)?;
     if req.instruction.trim().is_empty() {
         return Err(ApiError::BadRequest("describe what to write".to_owned()));
     }
@@ -277,6 +276,16 @@ pub(super) fn opening_for(instruction: &str, style: &str) -> Vec<AiMessage> {
         style,
         "",
     )
+}
+
+/// The request with only the nearest part of a long neighbour: a code project beside the caret is longer than the limit, and is no
+/// reason to refuse what was asked about another block.
+fn with_near_neighbours(req: ComposeReq) -> ComposeReq {
+    ComposeReq {
+        before: trailing_chars(&req.before, MAX_CONTEXT_LEN).to_owned(),
+        after: leading_chars(&req.after, MAX_CONTEXT_LEN).to_owned(),
+        ..req
+    }
 }
 
 /// The request with everything but the selection, the instruction and the document's metadata removed.
@@ -675,6 +684,21 @@ mod tests {
         let prompt = user_prompt(&req);
         assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
         assert!(!prompt.contains("The whole draft"));
+    }
+
+    #[test]
+    fn a_neighbour_longer_than_the_limit_is_cut_to_the_part_nearest_the_caret() {
+        let req = with_near_neighbours(ComposeReq {
+            instruction: "x".to_owned(),
+            selection: String::new(),
+            before: format!("far{}near", "a".repeat(MAX_CONTEXT_LEN)),
+            after: format!("near{}far", "b".repeat(MAX_CONTEXT_LEN)),
+            document: String::new(),
+            meta: PostBrief::default(),
+            text_only: false,
+        });
+        assert!(req.before.ends_with("near") && !req.before.contains("far"));
+        assert!(req.after.starts_with("near") && !req.after.contains("far"));
     }
 
     #[test]

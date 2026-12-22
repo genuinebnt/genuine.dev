@@ -32,8 +32,14 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
   const offered = useRef<string[]>([]);
   const reported = useRef(false);
   const latest = useRef(0);
+  // "Ask for five more" reads the draft as it is by then, not as it was when the card opened.
+  const current = useRef(session);
+  useEffect(() => {
+    current.current = session;
+  });
 
   const ask = useCallback(async () => {
+    const { fields, docs, ...session } = current.current;
     const round = (latest.current += 1);
     if (!labHasMaterial({ title: fields.title, summary: fields.summary, words: session.stats.words })) {
       setPhase({ name: "short" });
@@ -62,8 +68,6 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
       }
       setPhase({ name: "failed" });
     }
-    // Starts when the card opens and again on "Ask for five more".
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

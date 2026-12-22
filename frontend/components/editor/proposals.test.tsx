@@ -10,6 +10,7 @@ import { continueWriting, requestEdit } from "./aiTasks";
 import { CutCard } from "./CutCard";
 import { AiSuggestion, aiSuggestion, createRewrite, lastSigns } from "./extensions/aiSuggestion";
 import { refill } from "./refill";
+import { useSuggest, type Suggest } from "./useSuggest";
 import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
 import { useKeptRewrites } from "./useKeptRewrites";
@@ -452,5 +453,74 @@ describe("a composed block whose answer arrives after the draft changed", () => 
     await act(async () => composer.accept());
     expect(composer.state).toMatchObject({ phase: "ready", stale: true });
     expect(blocks()[0]).toBe("The first short paragraph is long.");
+  });
+
+  it("replaces the whole block it was shown when only a few of its words were selected", async () => {
+    await ask(() => ({ mode: "replace", ...rangeOf("paragraph") }));
+    const request = vi.mocked(adminAiCompose).mock.lastCall![0];
+    await act(async () => answer("The first section is long."));
+    await act(async () => composer.accept());
+    expect(request.selection).toBe(FIRST);
+    expect(request.instruction).toContain("“paragraph”");
+    expect(blocks()).toEqual(["The first section is long.", SECOND]);
+  });
+
+  it("still knows which words were selected when it is asked again", async () => {
+    await ask(() => ({ mode: "replace", ...rangeOf("paragraph") }));
+    await act(async () => answer("The first section is long."));
+    await act(async () => void composer.retry("shorter"));
+    expect(vi.mocked(adminAiCompose).mock.lastCall![0].instruction).toContain("“paragraph”");
+  });
+});
+
+describe("three versions of a selection", () => {
+  let suggest: Suggest;
+  const ask = vi.fn<(instruction: string, text: string) => Promise<string>>();
+  const notify = vi.fn();
+
+  const open = async (range: { from: number; to: number }, versions: string[]) => {
+    ask.mockReset().mockResolvedValue(JSON.stringify(versions));
+    await mount(() => {
+      suggest = useSuggest({ editor, renderer: renderer as never, ask, aiFailed: () => {}, notify });
+      return null;
+    });
+    await act(async () => void (await suggest.run(range)));
+  };
+
+  it("replaces the same words after text was typed above them", async () => {
+    await open(rangeOf("first paragraph"), ["opening", "start"]);
+    await act(async () => void editor.commands.insertContentAt(1, "Above. "));
+    await act(async () => suggest.use());
+    expect(editor.state.doc.child(0).textContent).toBe("Above. The opening is long.");
+  });
+
+  it("asks again about the same words after the text above them was deleted", async () => {
+    await open(rangeOf("second"), ["next", "other"]);
+    await act(async () => void editor.commands.deleteRange({ from: 0, to: editor.state.doc.child(0).nodeSize }));
+    await act(async () => suggest.tweak("shorter"));
+    expect(ask.mock.lastCall![1]).toBe("second");
+  });
+
+  it("keeps the spaces at the ends of the selection", async () => {
+    await open(rangeOf(" first "), ["opening", "start"]);
+    await act(async () => suggest.use());
+    expect(editor.state.doc.child(0).textContent).toBe("The opening paragraph is long.");
+  });
+
+  it("offers no version that would take the unselected words with it", async () => {
+    await open(rangeOf("first"), ["one\n\ntwo", "opening", "start"]);
+    expect(suggest.state).toMatchObject({ phase: "ready", versions: ["opening", "start"] });
+  });
+
+  it("offers no version that would run script", async () => {
+    await open(rangeOf("first"), ["<script>x()</script>", "opening"]);
+    expect(suggest.state).toMatchObject({ phase: "failed" });
+  });
+
+  it("is not written over words that changed since", async () => {
+    await open(rangeOf("first paragraph"), ["opening", "start"]);
+    await act(async () => void editor.commands.insertContentAt(rangeOf("paragraph").from, "short "));
+    await act(async () => suggest.use());
+    expect(suggest.state).toMatchObject({ phase: "ready", stale: true });
   });
 });

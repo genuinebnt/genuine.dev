@@ -1,0 +1,13 @@
+## AI cards that change what you selected, and a Start a post that does not get stuck
+- An answer in the AI card replaces the same whole blocks the model read. Asking about part of a paragraph used to send the part and could overwrite the rest; the part is now named in the request, also on "Try again".
+- Suggest works on part of a bold or linked sentence, on code and on several blocks: it keeps the marks and the spaces at the edges, and offers only versions that fit where the selection was.
+- "Rewrite the sentence" from a grammar hint changes that sentence as a tracked change, and nothing around it.
+- AI changes started from the Markdown view read the Markdown as typed, and the visual page comes back to show the result. They used to work on the text from before the typing and lose it.
+- Start a post keeps its place when a new draft gets its first address or is renamed; the next new post starts clean.
+- Start a post no longer crashes the editor when "Another shape" returns fewer outlines, and "Start over" after a finished interview asks questions again.
+- Sorting more material keeps an outline on the facts it was made from. The facts are numbered again on every run, so a section could be written from the wrong ones.
+- A source that could not be read stays in its box; a paste that is too long is refused before it is added, where it used to block "Sort it" for good; long drafts and long interview answers no longer stop the flow.
+- Secrets in an interview answer are masked before the next question is asked, as they are in pasted material.
+- A drafted section may not add a block that runs code or calls another site unless the author's own material has it.
+- Title and hook lab: "Ask for five more" reads the title and draft as they are now.
+- Assistant: opening two conversations quickly shows the one asked for last, and deleting or archiving a conversation that is still being answered no longer swallows the next message.

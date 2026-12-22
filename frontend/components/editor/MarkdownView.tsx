@@ -25,7 +25,7 @@ export function MarkdownView({
   onJumped: () => void;
   onWhere: (where: string) => void;
 }) {
-  const { markdownText, editMarkdown, renderer, editor } = session;
+  const { markdownText, editMarkdown, readMarkdown, renderer, editor } = session;
   const text = markdownText ?? "";
   const area = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState(0);
@@ -77,6 +77,16 @@ export function MarkdownView({
     return () => window.removeEventListener("mouseup", up);
   }, []);
 
+  // A panel's button works on the document behind this view, so that has to hold the text before the click lands. A tap on a phone
+  // does not take the focus from the field, so leaving it is not enough of a sign.
+  useEffect(() => {
+    const onPress = (event: PointerEvent) => {
+      if (event.target !== area.current) readMarkdown();
+    };
+    window.addEventListener("pointerdown", onPress, true);
+    return () => window.removeEventListener("pointerdown", onPress, true);
+  }, [readMarkdown]);
+
   return (
     <div className="mdsrc-wrap">
       <div className="mdsrc">
@@ -97,6 +107,7 @@ export function MarkdownView({
             editMarkdown(event.target.value);
             setCursor(event.target.selectionStart);
           }}
+          onBlur={readMarkdown}
           onSelect={track}
           onMouseDown={() => setSelected((now) => ({ ...now, dragging: true }))}
           onKeyUp={track}

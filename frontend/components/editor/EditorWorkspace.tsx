@@ -21,7 +21,7 @@ import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, widthFor, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
-import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
+import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
@@ -145,6 +145,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
   useKeptRewrites(session);
   useStagedEdits(session);
+  useEffect(() => {
+    // The grammar extension is built before the session, so it reads this from its storage.
+    if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => void fixSentence(session, range, message).catch(session.aiFailed);
+  }, [session]);
   const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
   const saveOrPublish = useSaveOrPublish(session);
   const router = useRouter();

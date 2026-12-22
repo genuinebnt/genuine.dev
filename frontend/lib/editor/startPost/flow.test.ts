@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { currentSection, flowReducer, INITIAL_FLOW, liveFacts, mixChoices, parseFlow, stepStatuses, type FlowAction, type FlowState } from "./flow";
+import { currentSection, flowReducer, flowStorageKey, INITIAL_FLOW, liveFacts, MAX_PIECE_CHARS, mixChoices, moveFlow, parseFlow, pieceProblem, stepStatuses, type FlowAction, type FlowState } from "./flow";
 
 const run = (actions: FlowAction[], from: FlowState = INITIAL_FLOW): FlowState => actions.reduce(flowReducer, from);
 const fact = (id: string, quote: string) => ({ id, class: "log", text: quote, source: "m1", quote, line: 1 });
@@ -30,6 +31,38 @@ describe("the start-a-post flow", () => {
     const again = flowReducer(struck, { type: "factsLoaded", pieces: [], facts: [fact("f1", "two"), fact("f2", "one")], gaps: [] });
     expect(liveFacts(again).map((each) => each.quote)).toEqual(["two"]);
     expect(liveFacts(flowReducer(again, { type: "restore", key: "m1:one" }))).toHaveLength(2);
+  });
+
+  it("keeps an outline on the facts it was made from when more material is sorted", () => {
+    const sections = [{ title: "A", factIds: ["f2"] }, { title: "B", factIds: ["f1"] }];
+    const before = run([{ type: "factsLoaded", pieces: [], facts: [fact("f1", "one"), fact("f2", "two")], gaps: [] }, { type: "shapesLoaded", shapes: [{ name: "S", leavesOut: "", sections }] }, { type: "useOutline", sections }]);
+    // The next run numbers from f1 again, in another order, without "one" and with a new fact.
+    const after = flowReducer(before, { type: "factsLoaded", pieces: [], facts: [fact("f1", "new"), fact("f2", "two")], gaps: [] });
+    expect(after.facts.map((each) => [each.id, each.quote])).toEqual([["f3", "new"], ["f2", "two"]]);
+    expect(after.outline?.map((section) => section.factIds)).toEqual([["f2"], []]);
+    expect(after.shapes[0].sections.map((section) => section.factIds)).toEqual([["f2"], []]);
+  });
+
+  it("gives a source read after another was removed an id of its own", () => {
+    const note = (label: string) => ({ label, notes: { claims: [], definitions: [], quotes: [], open_questions: [], dropped: 0 }, reference: null, removed: 0 });
+    const state = run([{ type: "sourceRead", note: note("first") }, { type: "sourceRead", note: note("second") }, { type: "sourceDropped", id: "s1" }, { type: "sourceRead", note: note("third") }]);
+    expect(state.sources.map((source) => [source.id, source.label])).toEqual([["s2", "second"], ["s3", "third"]]);
+  });
+
+  it("refuses material the server would refuse before it is in the flow", () => {
+    expect(pieceProblem("a log", [])).toBeNull();
+    expect(pieceProblem("x".repeat(MAX_PIECE_CHARS + 1), [])).toContain("30,000");
+    const full = Array.from({ length: 12 }, (_, at) => ({ id: `m${at + 1}`, text: "x".repeat(MAX_PIECE_CHARS) }));
+    expect(pieceProblem("one more", full)).toContain("as much material");
+  });
+
+  it("moves with the draft to its first address and leaves nothing for the next new post", () => {
+    localStorage.setItem(flowStorageKey("__new__"), "kept");
+    moveFlow("__new__", "hazard-pointers");
+    expect(localStorage.getItem(flowStorageKey("hazard-pointers"))).toBe("kept");
+    expect(localStorage.getItem(flowStorageKey("__new__"))).toBeNull();
+    moveFlow("__new__", "hazard-pointers");
+    expect(localStorage.getItem(flowStorageKey("hazard-pointers"))).toBe("kept");
   });
 
   it("drafts sections in order: a proposal waits for Accept, Skip passes over a section, and the flow ends when none is left", () => {
@@ -67,7 +100,8 @@ describe("the start-a-post flow", () => {
   });
 
   it("keeps research notes per source, replaces one read again and drops one on request", () => {
-    const note = { id: "s1", label: "Paper", notes: { claims: [], definitions: [], quotes: [], open_questions: [], dropped: 0 }, reference: null, removed: 0 };
+    const reference = { title: "Paper", author: "Michael", url: "https://arxiv.org/abs/2001.00001" };
+    const note = { label: "Paper", notes: { claims: [], definitions: [], quotes: [], open_questions: [], dropped: 0 }, reference, removed: 0 };
     let state = flowReducer(INITIAL_FLOW, { type: "sourceRead", note });
     state = flowReducer(state, { type: "sourceRead", note: { ...note, label: "Paper, again" } });
     expect(state.sources).toHaveLength(1);

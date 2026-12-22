@@ -2,34 +2,55 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import type { Node } from "@tiptap/pm/model";
 import { mixText, parseVersions, SUGGEST_INSTRUCTION, togglePick, type Pick } from "../../lib/editor/suggest";
+import { codeFromAnswer } from "../../lib/editor/codeActions";
 import { recordOutcome } from "../../lib/admin/outcomes";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { inlineAnswer, rangeMarkdown, withoutEdgeSpaces } from "./aiTasks";
 import { applyAnswer, blockSpan } from "./applyAnswer";
-import { blocksAround } from "./useComposer";
+import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
+import { blocksAround, markdownBetween } from "./useComposer";
 
 type Range = { from: number; to: number };
 
 /** What a set of versions is counted as among the accepted and rejected answers. */
 const SUGGESTED = "Suggest";
 
+/** How a version is written into the draft: as code, as words inside one block, or as whole blocks. */
+type Form = "code" | "words" | "blocks";
+
+/** The text the versions are of: the same range is what the model reads and what a version replaces. */
+type Passage = { range: Range; form: Form; original: string };
+
+type Asked = Passage & { held: TrackedRange };
+
 export type SuggestState =
   | { phase: "idle" }
-  | { phase: "working"; range: Range; original: string }
-  | { phase: "ready"; range: Range; original: string; versions: string[]; chosen: number; mix: Pick[] | null; stale: boolean; tweaks: string[] }
-  | { phase: "failed"; range: Range; original: string; message: string };
+  | { phase: "working"; asked: Asked }
+  | { phase: "ready"; asked: Asked; versions: string[]; chosen: number; mix: Pick[] | null; stale: boolean; tweaks: string[] }
+  | { phase: "failed"; asked: Asked; message: string };
 
-/** What the selection says now: its words inside one block, the blocks' Markdown across several. */
-function textOf(doc: Node, renderer: MarkdownRenderer, range: Range): string {
-  const $from = doc.resolve(range.from);
-  if ($from.sameParent(doc.resolve(range.to)) && $from.parent.isTextblock) return doc.textBetween(range.from, range.to);
-  const [from, to] = blockSpan(doc, { mode: "replace", ...range });
-  try {
-    return renderer.serialize(doc.cut(from, to)).trim();
-  } catch {
-    return doc.textBetween(from, to, "\n\n");
+/**
+ * The passage a selection is asked about: code or words inside one block, without the spaces at their ends (they are trimmed from an
+ * answer), and anything wider as the whole blocks it touches.
+ */
+function passageAt(draft: { editor: Editor; renderer: MarkdownRenderer }, selection: Range): Passage {
+  const { doc } = draft.editor.state;
+  const $from = doc.resolve(selection.from);
+  if ($from.sameParent(doc.resolve(selection.to)) && $from.parent.isTextblock) {
+    const range = withoutEdgeSpaces(doc, selection);
+    if ($from.parent.type.name === "codeBlock") return { range, form: "code", original: doc.textBetween(range.from, range.to) };
+    return { range, form: "words", original: rangeMarkdown(draft, doc, range) };
   }
+  const [from, to] = blockSpan(doc, { mode: "replace", ...selection });
+  return { range: { from, to }, form: "blocks", original: markdownBetween(doc, draft.renderer, from, to) };
+}
+
+/** Whether a version can be written where the passage is, and adds nothing that runs or calls another site. */
+function fits(renderer: MarkdownRenderer, { form, original }: Passage, version: string): boolean {
+  if (form === "code") return true;
+  if (renderer.proposalProblems(version, original).length > 0) return false;
+  return form === "words" ? Array.isArray(inlineAnswer({ renderer }, version)) : !renderer.render(version).directives.some((issue) => issue.severity === "error");
 }
 
 /**
@@ -49,25 +70,29 @@ export function useSuggest(deps: {
   const latest = useRef(0);
 
   const run = useCallback(
-    async (range: Range, tweaks: string[] = []) => {
-      if (!editor || range.to <= range.from) return;
-      const original = textOf(editor.state.doc, renderer, range);
+    async (selection: Range, tweaks: string[] = []) => {
+      if (!editor || selection.to <= selection.from) return;
+      const passage = passageAt({ editor, renderer }, selection);
+      const { range, original } = passage;
+      if (!original.trim()) return;
+      const asked: Asked = { ...passage, held: trackRange(editor, range, "suggest") };
       const ticket = ++latest.current;
-      setState({ phase: "working", range, original });
+      setState({ phase: "working", asked });
       try {
-        const instruction = tweaks.length ? `${SUGGEST_INSTRUCTION} Also: ${tweaks.join("; ")}.` : SUGGEST_INSTRUCTION;
+        const task = passage.form === "words" ? `${SUGGEST_INSTRUCTION} Each version is a single paragraph.` : SUGGEST_INSTRUCTION;
+        const instruction = tweaks.length ? `${task} Also: ${tweaks.join("; ")}.` : task;
         const answer = await ask(instruction, original, blocksAround(editor.state.doc, renderer, range.from, range.to));
         if (ticket !== latest.current) return;
         const parsed = parseVersions(answer, original);
-        const versions = parsed?.filter((version) => !renderer.render(version).directives.some((issue) => issue.severity === "error"));
+        const versions = parsed?.map((version) => (passage.form === "code" ? codeFromAnswer(version) : version)).filter((version) => fits(renderer, passage, version));
         if (!versions || versions.length < 2) {
-          setState({ phase: "failed", range, original, message: parsed ? "The versions had a broken block the linter would not pass. Nothing was changed." : "The assistant did not give three versions. Nothing was changed." });
+          setState({ phase: "failed", asked, message: parsed ? "The versions would not fit in place of this text. Nothing was changed." : "The assistant did not give three versions. Nothing was changed." });
           return;
         }
-        setState({ phase: "ready", range, original, versions, chosen: 0, mix: null, stale: false, tweaks });
+        setState({ phase: "ready", asked, versions, chosen: 0, mix: null, stale: false, tweaks });
       } catch (error) {
         if (ticket !== latest.current) return;
-        setState({ phase: "failed", range, original, message: error instanceof Error ? error.message : "The request failed" });
+        setState({ phase: "failed", asked, message: error instanceof Error ? error.message : "The request failed" });
         aiFailed(error);
       }
     },
@@ -91,11 +116,18 @@ export function useSuggest(deps: {
     if (!editor || state.phase !== "ready") return;
     const text = state.mix ? mixText(state.versions, state.mix) : state.versions[state.chosen];
     if (!text) return;
-    if (textOf(editor.state.doc, renderer, state.range) !== state.original) {
+    const { form, held } = state.asked;
+    const { from, to, changed } = held.now();
+    if (changed) {
       setState({ ...state, stale: true });
       return;
     }
-    applyAnswer(editor, renderer, { mode: "replace", ...state.range }, text);
+    if (form === "blocks") applyAnswer(editor, renderer, { mode: "replace", from, to }, text);
+    else {
+      const content = form === "code" ? [{ type: "text", text }] : inlineAnswer({ renderer }, text);
+      if (typeof content === "string") return;
+      editor.chain().focus().insertContentAt({ from, to }, content).run();
+    }
     recordOutcome(SUGGESTED, "accepted");
     setState({ phase: "idle" });
     notify({ icon: "✦", tone: "var(--vio)", text: "Selection replaced", detail: "⌘Z undoes it" });
@@ -103,12 +135,17 @@ export function useSuggest(deps: {
 
   const tweak = useCallback(
     (extra: string) => {
-      if (state.phase === "ready") void run(state.range, [...state.tweaks, extra]);
+      if (state.phase === "ready") void run(state.asked.held.now(), [...state.tweaks, extra]);
     },
     [state, run],
   );
 
-  return { state, run, close, choose, startMix, endMix, pick, clearMix, use, tweak };
+  /** Asks again about the same passage, where it is now. */
+  const retry = useCallback(() => {
+    if (state.phase === "failed") void run(state.asked.held.now());
+  }, [state, run]);
+
+  return { state, run, close, choose, startMix, endMix, pick, clearMix, use, tweak, retry };
 }
 
 export type Suggest = ReturnType<typeof useSuggest>;

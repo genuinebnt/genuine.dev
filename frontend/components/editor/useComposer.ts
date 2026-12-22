@@ -17,15 +17,11 @@ import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
 
-/** The target and the whole blocks it touches (the model is shown those, and an answer may replace them), followed through the author's edits. */
-type Held = { range: TrackedRange; blocks: TrackedRange };
-
 /** Where the answer goes now, and whether what it was written against has changed since it was asked for. */
-export function targetNow({ target, held }: { target: ComposeTarget; held: Held }): ComposeTarget & { changed: boolean } {
-  const { from, to, changed } = held.range.now();
-  const point = target.from === target.to;
+export function targetNow({ target, held }: { target: ComposeTarget; held: TrackedRange }): ComposeTarget & { changed: boolean } {
+  const { from, to, changed } = held.now();
   // Words deleted meanwhile leave a point: an answer is inserted there, never written over whatever surrounds it.
-  return { mode: from < to ? target.mode : "insert", from, to, changed: point ? changed : held.blocks.now().changed };
+  return { mode: from < to ? target.mode : "insert", from, to, changed };
 }
 
 /** Looks at an answer before it is shown and returns what is wrong with it, in words; none means nothing to say. */
@@ -33,11 +29,13 @@ export type Verify = (answer: string) => string[];
 
 /**
  * What a run asks beyond the instruction: whether the answer must keep the words, any extra check of it, and, for "turn this into a
- * block", the directive, whose arguments the model then fills in as data (W9) instead of writing the opening line.
+ * block", the directive, whose arguments the model then fills in as data (W9) instead of writing the opening line. `words` are the
+ * selected words when `target` is wider than the selection, as it is when an ask is repeated.
  */
-export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string };
+export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; words?: string };
 
-type Asked = { target: ComposeTarget; held: Held; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
+/** `target` covers whole blocks when it replaces: the text the model is shown (`selection`) and the text its answer takes the place of are the same. */
+type Asked = { target: ComposeTarget; held: TrackedRange; /** The author's selection, when it was only part of those blocks. */ words?: string; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -89,6 +87,28 @@ export function markdownBetween(doc: Node, renderer: MarkdownRenderer, from: num
   }
 }
 
+/** A replacement widened to the whole top-level blocks it touches; an insertion as it is. */
+function wholeBlocks(doc: Node, place: ComposeTarget): ComposeTarget {
+  if (place.mode === "insert") return place;
+  const [from, to] = blockSpan(doc, place);
+  return { mode: "replace", from, to };
+}
+
+/** The words `place` covers when that is less than the text of the blocks in `target`. */
+function partOf(doc: Node, place: ComposeTarget, target: ComposeTarget): string | undefined {
+  const read = ({ from, to }: ComposeTarget) => doc.textBetween(from, to, "\n").trim();
+  const words = read(place);
+  return target.mode === "replace" && words && words !== read(target) ? words : undefined;
+}
+
+const QUOTED_CHARS = 300;
+
+/** Tells the model that its answer takes the place of all the text, though the author pointed at `words` in it. */
+function onlyThere(words: string): string {
+  const quoted = words.length > QUOTED_CHARS ? `${words.slice(0, QUOTED_CHARS)}…` : words;
+  return `This is about “${quoted}” in the text. Leave the rest as it is, and answer with the whole text, not only that part.`;
+}
+
 /** The blocks around `pos`: a few above and a few below, as Markdown. */
 export function blocksAround(doc: Node, renderer: MarkdownRenderer, from: number, to: number): { before: string; after: string } {
   const index = (pos: number) => doc.resolve(Math.min(Math.max(pos, 0), doc.content.size)).index(0);
@@ -125,22 +145,19 @@ export function useComposer(deps: {
   const latest = useRef(0);
 
   const run = useCallback(
-    async (instruction: string, target: ComposeTarget, options: RunOptions = {}) => {
+    async (instruction: string, place: ComposeTarget, options: RunOptions = {}) => {
       if (!editor || !instruction.trim()) return;
       const doc = editor.state.doc;
+      const target = wholeBlocks(doc, place);
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
-      const selection = target.mode === "replace" ? markdownBetween(doc, renderer, ...blockSpan(doc, target)) || doc.textBetween(target.from, target.to, "\n") : "";
-      const span = blockSpan(doc, target);
-      const held: Held = {
-        range: trackRange(editor, target, "composer"),
-        blocks: trackRange(editor, { from: span[0], to: span[1] }, "composer-blocks"),
-      };
-      const asked: Asked = { target, held, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
+      const selection = target.mode === "replace" ? markdownBetween(doc, renderer, target.from, target.to) || doc.textBetween(target.from, target.to, "\n") : "";
+      const words = options.words ?? partOf(doc, place, target);
+      const asked: Asked = { target, held: trackRange(editor, target, "composer"), words, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       try {
         const request = {
-          instruction: asked.instruction,
+          instruction: words && !options.block ? `${asked.instruction}\n${onlyThere(words)}` : asked.instruction,
           selection,
           before,
           after,
@@ -187,7 +204,7 @@ export function useComposer(deps: {
       if (state.phase === "idle") return;
       const { asked } = state;
       const { mode, from, to } = targetNow(asked);
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, { mode, from, to }, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block });
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, { mode, from, to }, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block, words: asked.words });
     },
     [state, run],
   );
