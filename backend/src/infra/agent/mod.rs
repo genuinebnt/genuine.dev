@@ -14,6 +14,7 @@ pub mod catalogue;
 pub mod chat_mode;
 pub mod code_pack;
 pub mod code_secrets;
+pub mod context;
 pub mod dir_files;
 pub mod docs_lookup;
 pub mod docs_pack;

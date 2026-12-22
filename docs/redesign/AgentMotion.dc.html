@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistant: motion and presence</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+/* Board for agent-driven motion (docs/AGENT-PLAN.md §31 and §32, AGENT-ARCHITECTURE.md §11). Every part is a folio.css class or a token. The ag-* rules are copied from Agent.dc.html so this board stands alone; the am-* rules are the only new ones. Every animation is timed in ms, moves only transform and opacity, and its resting style is the end state. */
+.agd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.agd>section{display:grid;gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg);min-width:0}
+.agd>section.w2{grid-column:span 2}.agd>section.w3{grid-column:1/-1}
+.agd h3{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:0}
+.agd .why{font-size:13px;color:var(--dim);max-width:92ch;margin:0}
+.agd .why b{color:var(--mut);font-weight:600}
+.agd kbd{font:500 11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:1px 6px;background:var(--inset);color:var(--dim)}
+.agd code{font:500 .9em var(--code);padding:1px 5px;border-radius:4px;background:var(--raise);color:var(--fg)}
+.agd ul.nt{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px;color:var(--mut);line-height:1.55}
+.agd ul.nt li::marker{color:var(--vio)}
+
+/* from Agent.dc.html */
+.ag-ws{display:grid;grid-template-columns:minmax(0,1fr) 380px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg)}
+.ag-canvas{position:relative;min-width:0;overflow:hidden;padding:0 44px 28px 78px}
+.ag-canvas>.ag-doc{display:grid;gap:14px;padding-top:70px}
+.ag-canvas h2{margin:0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.03em}
+.ag-canvas p{margin:0;font-size:16px;line-height:1.7;color:var(--mut)}
+.ag-canvas h4{margin:6px 0 0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.ag-blk{position:relative;border-radius:8px}
+.ag-blk .gut{position:absolute;left:-44px;top:3px;font:500 10.5px var(--mono);color:var(--dim)}
+.ag-ring{box-shadow:0 0 0 2px var(--vio),0 0 0 7px color-mix(in oklab,var(--vio) 16%,transparent)}
+.ag-tag{position:absolute;right:8px;top:-11px;z-index:3;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:11px;background:var(--vio);color:var(--on-acc);font:600 10.5px var(--mono);white-space:nowrap}
+.ag-cur{position:absolute;z-index:4;width:18px;height:18px;color:var(--vio);filter:drop-shadow(0 4px 8px var(--shadow))}
+.ag-cl{position:absolute;z-index:4;height:20px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px 10px 10px 10px;background:var(--vio);color:var(--on-acc);font:600 10.5px var(--mono);white-space:nowrap}
+.ag-new{position:relative;border:1px solid color-mix(in oklab,var(--vio) 40%,var(--line2));border-radius:12px;padding:12px 14px;background:color-mix(in oklab,var(--vio) 7%,var(--bg));display:grid;gap:4px}
+.ag-new b{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--vio)}
+.ag-new span{font-size:14px;color:var(--mut);line-height:1.6}
+.ag-gone{border:1px dashed color-mix(in oklab,var(--bad) 45%,var(--line));border-radius:12px;padding:10px 14px;color:var(--dim);text-decoration:line-through;font-size:14px;opacity:.8}
+.ag-ban{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 44px -18px var(--shadow);font-size:13px;color:var(--mut);white-space:nowrap;max-width:calc(100% - 24px)}
+.ag-ban b{color:var(--fg);font-weight:600}
+.ag-ban .sp{width:1px;height:18px;background:var(--line2);flex:none}
+.ag-ban .bt{height:28px;padding:0 10px;border-radius:8px;font:600 12px var(--sans);color:var(--mut);white-space:nowrap}
+.ag-ban .bt:hover{background:var(--raise);color:var(--fg)}
+.ag-ban .bt.bad{color:var(--bad)}
+.ag-dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--vio);flex:none}
+.ag-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--vio);opacity:0;animation:ag-ping 1.6s var(--ease) infinite}
+.ag-dot.pz{background:var(--warn)}.ag-dot.pz::after{display:none}
+.ag-dot.dn{background:var(--grn)}.ag-dot.dn::after{display:none}
+.ag-dot.st{background:var(--dim)}.ag-dot.st::after{display:none}
+.ag-tag .ag-dot::after{background:var(--on-acc)}
+.ag-ins{border-left:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;min-width:0}
+.ag-ins .tabs{padding:0 14px;gap:16px}
+.ag-body{padding:14px;display:grid;gap:12px;align-content:start}
+.ag-run{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
+.ag-run .rh b{color:var(--fg);font-weight:600}
+.ag-run .rh .sp{flex:1}
+.ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
+.ag-run .st i.run{background:var(--vio)}
+.ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
+.ag-prop{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+.ag-prop .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-prop .ph .sp{flex:1}
+.ag-prop p{margin:0;font-size:13px;line-height:1.55;color:var(--mut)}
+.ag-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ag-st.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ag-cell{display:grid;gap:8px;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);align-content:start;min-width:0}
+.ag-cell .cap{font:500 11.5px var(--mono);color:var(--dim)}
+.ag-frames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ag-fr{display:grid;gap:6px;font:500 10.5px var(--mono);color:var(--dim);min-width:0}
+.ag-fr>div{height:54px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);display:grid;place-items:center;align-content:center;gap:4px;overflow:hidden}
+.ag-fr .bx2{display:block;width:70%;height:10px;border-radius:4px;background:var(--raise)}
+.ag-fr .bx2.n{background:color-mix(in oklab,var(--vio) 35%,var(--bg));box-shadow:0 0 0 1.5px var(--vio)}
+.ag-phones{display:grid;grid-template-columns:repeat(3,minmax(0,390px));justify-content:center;gap:22px;align-items:start}
+.ag-phone{width:100%;max-width:390px;height:700px;border:1px solid var(--line);border-radius:30px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.ag-phone .top{flex:none;height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.ag-phone .am-pg{padding:18px 16px;font-size:14px;line-height:1.7;color:var(--mut);display:grid;gap:14px;align-content:start}
+.ag-phone .sh{margin-top:auto;display:grid;gap:10px;padding:12px 14px 14px;border-top:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--panel);box-shadow:0 -24px 50px -24px var(--shadow)}
+.ag-phone .grab{width:36px;height:4px;border-radius:2px;background:var(--line);justify-self:center}
+@keyframes ag-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.6);opacity:0}}
+
+/* new: banner contents wrap instead of clipping */
+.am-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.am-bar .sp{flex:1}
+.ag-ban .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ag-ban .bt kbd{margin-left:4px;font-size:10px}
+.ag-cell .ag-ban{left:auto;top:auto;transform:none;max-width:100%;height:auto;min-height:40px;flex-wrap:wrap;gap:4px 8px;padding:6px 8px 6px 12px;white-space:normal;box-shadow:none}
+.ag-cell .ag-ban .tx{flex:1 1 100%;order:1;padding-left:16px}
+.ag-cell .ag-ban .ag-dot{position:absolute;left:12px;top:13px}
+.ag-cell .ag-ban{position:relative}
+.ag-cell .ag-ban .sp{display:none}
+.ag-cell .ag-ban .bt{order:2;border:1px solid var(--line2)}
+.ag-cell .ag-ban .bt:first-of-type{margin-left:16px}
+.am-say{display:block;font:500 11px var(--mono);color:var(--mut);border-top:1px dashed var(--line2);padding-top:8px}
+.am-say i{display:block;font-style:normal;letter-spacing:.12em;text-transform:uppercase;font-size:10px;color:var(--dim)}
+.am-stage{position:relative;padding:16px 14px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.7;color:var(--mut);display:grid;gap:10px;align-content:start;min-width:0}
+.am-stage p{margin:0}
+.am-ctl{justify-self:start;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line);font:600 12px var(--sans);color:var(--mut)}
+
+/* target ring: the outline is still, only the halo breathes (opacity and transform, never box-shadow) */
+.ag-canvas .ag-blk.ag-ring{padding:11px 6px 3px}
+.am-ring::after{content:"";position:absolute;inset:-6px;border:3px solid color-mix(in oklab,var(--vio) 30%,transparent);border-radius:12px;opacity:0;pointer-events:none;animation:am-halo 1.6s var(--ease) infinite}
+@keyframes am-halo{0%{opacity:.9;transform:scale(.995)}100%{opacity:0;transform:scale(1.025,1.12)}}
+.am-ring2{outline:2px solid var(--vio);outline-offset:2px}
+
+/* streamed text: each word fades in as it arrives */
+.am-w{animation:am-word 5s linear infinite both;animation-delay:calc(var(--i)*90ms)}
+@keyframes am-word{0%,8%{opacity:0}10.4%,100%{opacity:1}}
+.am-caret{display:inline-block;width:2px;height:1em;vertical-align:-2px;margin-left:2px;background:var(--vio);animation:am-blink 1s steps(1) infinite}
+@keyframes am-blink{50%{opacity:0}}
+.am-mine{display:inline-block;width:2px;height:1.1em;vertical-align:-3px;background:var(--fg);animation:am-blink 1s steps(1) infinite}
+/* accept: the marks fade off in 180 ms and leave plain text */
+.am-res{position:relative}
+.am-res::before{content:"";position:absolute;inset:0;border-radius:3px;background:var(--grn-bg);box-shadow:inset 0 -1.5px 0 var(--grn);opacity:0;animation:am-resolve 4s linear infinite}
+@keyframes am-resolve{0%,35%{opacity:1}39.5%,100%{opacity:0}}
+
+/* cursor: 320 ms glide, then the ring (4 s demo loop) */
+.am-glide{animation:am-glide 4s var(--ease) infinite}
+@keyframes am-glide{0%,20%{transform:translate(var(--dx),var(--dy))}28%,100%{transform:translate(0,0)}}
+.am-on{animation:am-on 4s linear infinite}
+@keyframes am-on{0%,20%{opacity:0}23%,92%{opacity:1}100%{opacity:0}}
+
+/* blocks: insert rises, delete shrinks and the rest closes up, move glides (FLIP) */
+.am-blk{position:relative;height:30px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);display:flex;align-items:center;padding:0 10px;font:500 12px var(--mono);color:var(--dim);white-space:nowrap}
+.am-blk.new{border-color:var(--vio);background:color-mix(in oklab,var(--vio) 9%,var(--bg));color:var(--fg)}
+.am-blk.go{border-style:dashed;border-color:color-mix(in oklab,var(--bad) 45%,var(--line));text-decoration:line-through}
+.am-list{display:grid;gap:8px}
+.am-ins{animation:am-rise 4s var(--ease) infinite}
+@keyframes am-rise{0%,25%{opacity:0;transform:translateY(8px)}32%,100%{opacity:1;transform:none}}
+.am-push{animation:am-push 4s var(--ease) infinite}
+@keyframes am-push{0%,25%{transform:translateY(-38px)}32%,100%{transform:none}}
+.am-del{transform-origin:top;opacity:0;animation:am-shrink 4s var(--ease) infinite}
+@keyframes am-shrink{0%,25%{opacity:1;transform:none}29.5%,100%{opacity:0;transform:scaleY(0)}}
+.am-pull{transform:translateY(-38px);animation:am-pull 4s var(--ease) infinite}
+@keyframes am-pull{0%,30%{transform:none}37%,100%{transform:translateY(-38px)}}
+.am-mup{z-index:2;animation:am-mup 4s var(--ease) infinite}
+@keyframes am-mup{0%,25%{transform:translateY(76px)}32%,100%{transform:none}}
+.am-mdn{animation:am-mdn 4s var(--ease) infinite}
+@keyframes am-mdn{0%,25%{transform:translateY(-38px)}32%,100%{transform:none}}
+
+/* explorer rows and preference values */
+.am-tree{padding:8px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.am-tree .it{position:relative}
+.am-flash::after{content:"";position:absolute;inset:0;border-radius:6px;background:var(--vio);opacity:0;pointer-events:none;animation:am-flash 4s var(--ease) infinite}
+.am-flash{box-shadow:inset 2px 0 0 var(--vio)}
+@keyframes am-flash{0%,30%{opacity:0}34%{opacity:.34}55%,100%{opacity:0}}
+.am-swap{display:inline-grid}.am-swap>*{grid-area:1/1}
+.am-old{opacity:0;animation:am-old 4s linear infinite}
+@keyframes am-old{0%,26%{opacity:1}30%,100%{opacity:0}}
+.am-newv{animation:am-new 4s linear infinite}
+@keyframes am-new{0%,28%{opacity:0}33%,100%{opacity:1}}
+.am-mv{animation:am-mv 4s var(--ease) infinite}
+@keyframes am-mv{0%,25%{transform:translate(-14px,60px)}32%,100%{transform:none}}
+.am-bump{display:inline-block;font:600 12.5px var(--mono);color:var(--fg);animation:am-bump 4s var(--ease) infinite}
+@keyframes am-bump{0%,28%{transform:none}31.5%{transform:scale(1.22)}35%,100%{transform:none}}
+.am-pref{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.am-pref .v{display:flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--dim)}
+.am-swatch{display:inline-grid;width:58px;height:22px}.am-swatch>i{grid-area:1/1;border-radius:6px;border:1px solid var(--line)}
+.agd .toast{min-width:0;max-width:100%;animation:none}
+
+/* undo run: newest change first, 45 ms apart, a warm flash that settles */
+.am-back{position:relative}
+.am-back::after{content:"";position:absolute;inset:-4px;border-radius:10px;border:2px solid var(--warn);background:var(--warn-bg);opacity:0;pointer-events:none;animation:am-undo 4s var(--ease) infinite;animation-delay:var(--d,0ms)}
+@keyframes am-undo{0%,22%{opacity:0}26%{opacity:1}42%,100%{opacity:0}}
+.am-leave{transform-origin:top;animation:am-leave 4s var(--ease) infinite}
+@keyframes am-leave{0%,24%{opacity:1;transform:none}31%,88%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:none}}
+
+/* phone */
+.ag-phone .ag-ban{left:auto;top:auto;transform:none;max-width:100%;height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px 10px 30px;white-space:normal;position:relative;box-shadow:none;background:var(--bg)}
+.ag-phone .ag-ban .ag-dot{position:absolute;left:12px;top:17px}
+.ag-phone .ag-ban .tx{flex:1 1 100%}
+.ag-phone .ag-ban .sp{display:none}
+.ag-phone .ag-ban .bt{flex:1;height:44px;border:1px solid var(--line);font-size:13px}
+.am-keys{display:grid;gap:6px;padding:8px 6px 14px;background:var(--inset);border-top:1px solid var(--line)}
+.am-keys div{display:flex;gap:5px;justify-content:center}
+.am-keys i{height:34px;flex:1;max-width:32px;border-radius:5px;background:var(--raise)}
+.am-keys i.wide{max-width:180px}
+.ag-phone .toast{margin:0}
+
+/* spec table */
+.am-tbl{display:grid;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--panel)}
+.am-tr{display:grid;grid-template-columns:150px minmax(0,1fr) 190px minmax(0,1fr);gap:12px;align-items:center;min-height:38px;padding:6px 14px;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.am-tr:first-child{border-top:0}
+.am-tr.th{min-height:32px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.am-tr b{color:var(--fg);font-weight:600}.am-tr .m{font:500 12px var(--mono);color:var(--dim)}
+.am-choice{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:13px;color:var(--mut)}
+.am-choice i{grid-row:1/span 2;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--raise);font:700 11px var(--mono);font-style:normal;color:var(--vio)}
+.am-choice b{color:var(--fg);font-weight:600}
+.am-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+/* reduced motion: the board's own switch. The OS setting is already covered by folio.css. */
+.am-still *,.am-still *::before,.am-still *::after{animation:none!important;transition:none!important}
+.am-still .ag-cur,.am-still .ag-cl{display:none}
+.am-still .ag-ring{box-shadow:none;outline:2px solid var(--vio);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.fx *::before,.fx *::after{animation:none!important}.fx .ag-cur,.fx .ag-cl{display:none}.fx .ag-ring{box-shadow:none;outline:2px solid var(--vio);outline-offset:1px}}
+
+@media (max-width:1100px){
+.ag-st,.ag-st.c3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ag-phones{grid-template-columns:repeat(2,minmax(0,390px))}
+.agd>section.w2,.agd>section:not(.w3){grid-column:1/-1}
+.ag-ws{grid-template-columns:minmax(0,1fr)}
+.ag-ins{border-left:0;border-top:1px solid var(--line2)}
+}
+@media (max-width:700px){
+.agd{grid-template-columns:minmax(0,1fr);gap:12px;padding:10px}
+.agd>section{padding:14px}
+.ag-st,.ag-st.c3,.ag-phones,.am-choices{grid-template-columns:minmax(0,1fr)}
+.ag-canvas{padding:0 14px 20px 46px}
+.ag-canvas>.ag-doc{padding-top:150px}
+.ag-canvas h2{font-size:23px}
+.ag-canvas p{font-size:14.5px}
+.ag-canvas .ag-blk .gut{left:-34px}
+.ag-canvas>.ag-ban{left:10px;right:10px;transform:none;max-width:none;height:auto;flex-wrap:wrap;gap:6px;padding:10px;white-space:normal}
+.ag-canvas>.ag-ban .tx{flex:1 1 calc(100% - 20px)}
+.ag-canvas>.ag-ban .sp{display:none}
+.ag-canvas>.ag-ban .bt{flex:1;height:44px;border:1px solid var(--line)}
+.ag-canvas .ag-cur,.ag-canvas .ag-cl,.ag-canvas .bt kbd{display:none}
+.am-tr{grid-template-columns:minmax(0,1fr);gap:2px}
+.am-tr.th{display:none}
+}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="agd">
+  <section class="w3">
+    <div class="am-bar">
+      <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · motion and presence (P1 board)</div>
+      <span class="sp"></span>
+      <div class="seg mono" role="group" aria-label="Board theme"><button type="button" class="{{darkCls}}" onClick="{{toDark}}">Dark</button><button type="button" class="{{lightCls}}" onClick="{{toLight}}">Light</button></div>
+      <button type="button" class="{{stillCls}}" onClick="{{toggleStill}}" aria-pressed="{{still}}"><span class="tr0"></span>Reduce motion</button>
+    </div>
+    <h3>You always see what it does, and you can stop it</h3>
+    <p class="why"><b>For approval; nothing here is built.</b> Violet is the assistant. The loops replay a single action so the timing can be judged; the resting picture is always the end state. <b>Reduce motion</b> shows what a reader with the OS or site setting gets: no cursor, no movement, a 2 px outline.</p>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · everything together</div>
+    <h3>Running in Auto-apply, one change in, rewriting the next</h3>
+    <p class="why"><b>The banner floats over the top of the canvas</b> and stays there while the page scrolls. The assistant column is the docked 380 px panel (ADR-129). Only the ring and the pointer are drawn over your text.</p>
+    <div class="ag-ws">
+      <div class="ag-canvas">
+        <div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Assistant is editing</b> · Rewriting “Tagged pointers”</span><span class="sp"></span><button class="bt" type="button">Pause <kbd>Esc</kbd></button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div>
+        <div class="ag-doc">
+          <h2>Writing a lock-free queue</h2>
+          <div class="ag-blk"><span class="gut">¶ 12</span><p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. Lock-free means some thread always makes progress.</p></div>
+          <div class="ag-blk"><span class="gut">H2</span><h4>Tagged pointers</h4></div>
+          <div class="ag-blk ag-ring am-ring"><span class="ag-tag"><span class="ag-dot" style="background:var(--on-acc)"></span>Assistant · rewriting</span><span class="gut">¶ 14</span>
+            <p>On x86-64 only 48 bits of a pointer are used. <span class="ai-del">The rest are free, which is really useful here.</span> <span class="ai-ins"><span class="am-w" style="--i:0">The</span> <span class="am-w" style="--i:1">16</span> <span class="am-w" style="--i:2">spare</span> <span class="am-w" style="--i:3">high</span> <span class="am-w" style="--i:4">bits</span> <span class="am-w" style="--i:5">can</span> <span class="am-w" style="--i:6">hold</span> <span class="am-w" style="--i:7">a</span> <span class="am-w" style="--i:8">counter,</span> <span class="am-w" style="--i:9">so</span> <span class="am-w" style="--i:10">a</span> <span class="am-w" style="--i:11">recycled</span> <span class="am-w" style="--i:12">address</span> <span class="am-w" style="--i:13">no</span> <span class="am-w" style="--i:14">longer</span> <span class="am-w" style="--i:15">looks</span> <span class="am-w" style="--i:16">identical</span> <span class="am-w" style="--i:17">to</span> <span class="am-w" style="--i:18">the</span> <span class="am-w" style="--i:19">old</span> <span class="am-w" style="--i:20">one.</span></span><span class="am-caret"></span></p>
+          </div>
+          <div class="ag-new"><b>✦ New callout · added by assistant</b><span><strong style="color:var(--fg)">5-level paging</strong> uses 57 bits. A tag in the high bits breaks there, so mask before you dereference.</span></div>
+          <div class="ag-blk"><span class="gut">¶ 16</span><p>The queue itself is two atomics and a node type. Everything else is memory ordering.</p>
+            <svg class="ag-cur am-glide" style="left:62%;top:-92px;--dx:-200px;--dy:-150px" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 1.5 15.5 8 9 9.6 6.6 16z"></path></svg><span class="ag-cl am-glide" style="left:calc(62% + 18px);top:-78px;--dx:-200px;--dy:-150px">assistant</span></div>
+        </div>
+      </div>
+      <aside class="ag-ins">
+        <div class="tabs"><button type="button">Document</button><button type="button">Checks <span class="hd-n">2</span></button><button type="button" class="on">Assistant</button></div>
+        <div class="ag-body">
+          <div class="chat"><div class="msg me">Tighten “Tagged pointers” and add a callout about 5-level paging.</div></div>
+          <div class="ag-run">
+            <div class="rh"><b>Run 4</b><span>running</span><span class="sp"></span><span>1.4¢</span></div>
+            <div class="st"><i>✓</i><span>Read the draft</span><small>12 ms</small></div>
+            <div class="st"><i>✓</i><span>Added a callout after ¶ 14</span><small>0.4 s</small></div>
+            <div class="st"><i class="run">·</i><span>Rewriting ¶ 14</span><small>2 s</small></div>
+          </div>
+          <span class="cap">The run card keeps <b>Undo run</b> after the banner is gone.</span>
+          <div class="am-say" aria-live="polite"><i>live region (polite)</i>Assistant inserted a callout after section 2.</div>
+          <button class="sw on" type="button"><span class="tr0"></span>Show the assistant's pointer</button>
+          <button class="sw" type="button"><span class="tr0"></span>Fast: no pauses, no pointer</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Presence banner</div>
+    <h3>One banner, eight states</h3>
+    <p class="why"><b>Pause, Stop and Undo run never move or hide while it drives.</b> Undo run appears once this run has changed the draft. Each state is announced once, never per token; keyboard focus stays where you left it.</p>
+    <div class="ag-st">
+<div class="ag-cell"><span class="lab">Running · Edit mode</span><div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Assistant is working</b> · Reading your draft</span><span class="sp"></span><button class="bt" type="button">Pause <kbd>Esc</kbd></button><button class="bt bad" type="button">Stop</button></div><span class="cap">Nothing is in the draft yet, so there is nothing to undo.</span><span class="am-say"><i>announces</i>Assistant started: reading your draft.</span></div>
+<div class="ag-cell"><span class="lab">Running · draft changed</span><div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Assistant is editing</b> · Opening Outline</span><span class="sp"></span><button class="bt" type="button">Pause <kbd>Esc</kbd></button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div><span class="cap">Pinging dot; the step label changes as it works.</span><span class="am-say"><i>announces</i>Assistant inserted a callout after section 2.</span></div>
+<div class="ag-cell"><span class="lab">Paused · by you</span><div class="ag-ban ban" role="status"><span class="ag-dot pz"></span><span class="tx"><b>Paused</b> · after 2 of 5 changes</span><span class="sp"></span><button class="bt" type="button">Resume</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div><span class="cap">Esc or Pause. It finishes the change in hand, then holds. No cursor, no ring.</span><span class="am-say"><i>announces</i>Paused after 2 of 5 changes.</span></div>
+<div class="ag-cell"><span class="lab">Paused · you are typing there</span><div class="ag-ban ban" role="status"><span class="ag-dot pz"></span><span class="tx"><b>Paused</b> · you are typing in ¶ 14</span><span class="sp"></span><button class="bt" type="button">Resume</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div><span class="cap">It yields when you click or type in the block it is on. It waits for Resume.</span><span class="am-say"><i>announces</i>Paused. You are editing the paragraph.</span></div>
+<div class="ag-cell"><span class="lab">Running · many changes</span><div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Applying 12 changes</b> · one highlight</span><span class="sp"></span><button class="bt" type="button">Pause <kbd>Esc</kbd></button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div><span class="cap">A long queue or Fast: one ring round the group, no pointer.</span><span class="am-say"><i>announces</i>Applying 12 changes.</span></div>
+<div class="ag-cell"><span class="lab">Stopped · by you</span><div class="ag-ban ban" role="status"><span class="ag-dot st"></span><span class="tx"><b>Stopped</b> · 2 changes kept</span><span class="sp"></span><button class="bt" type="button">Review</button><button class="bt" type="button">Undo run</button><button class="bt" type="button">Dismiss</button></div><span class="cap">Stop never removes what already landed. Undo run does.</span><span class="am-say"><i>announces</i>Stopped. 2 changes are kept.</span></div>
+<div class="ag-cell"><span class="lab">Stopped · by a rule</span><div class="ag-ban ban" role="status"><span class="ag-dot st"></span><span class="tx"><b>Stopped</b> · repeated the same step 3 times</span><span class="sp"></span><button class="bt" type="button">See why</button><button class="bt" type="button">Undo run</button><button class="bt" type="button">Dismiss</button></div><span class="cap">Names the rule that fired: budget, steps, time, repeating, no progress.</span><span class="am-say"><i>announces</i>Stopped: the same step repeated 3 times.</span></div>
+<div class="ag-cell"><span class="lab">Done</span><div class="ag-ban ban" role="status"><span class="ag-dot dn"></span><span class="tx"><b>Done</b> · 4 changes, 1.4¢</span><span class="sp"></span><button class="bt" type="button">Review</button><button class="bt" type="button">Undo run</button><button class="bt" type="button">Dismiss</button></div><span class="cap">Stays until you dismiss it. It never fades on a timer.</span><span class="am-say"><i>announces</i>Done. 4 changes.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Target ring and pointer</div>
+    <h3>Look here first, then it happens</h3>
+    <p class="why"><b>The ring lands about 300 ms before the action</b>; the pointer glides over in 320 ms from where it last was. An off-screen target is scrolled into view first.</p>
+    <div class="ag-st c3">
+<div class="ag-cell"><span class="lab">On a block</span><div class="am-stage" style="min-height:120px"><p>A <code>Mutex</code> is fine until a thread is descheduled.</p><div class="ag-blk ag-ring am-ring" style="padding:12px 8px 5px"><span class="ag-tag am-on">Assistant</span>Lock-free means some thread makes progress.</div><svg class="ag-cur am-glide" style="left:70%;top:78px;--dx:-160px;--dy:-60px" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 1.5 15.5 8 9 9.6 6.6 16z"></path></svg></div><span class="cap">Ring and tag fade in (120 ms); pointer arrives; then the edit.</span></div>
+<div class="ag-cell"><span class="lab">On a control or a tab</span><div class="am-stage" style="min-height:120px"><div class="seg mono" style="justify-self:start"><button type="button" class="on">Document</button><button type="button" class="ag-ring am-ring" style="position:relative">Outline</button></div><p class="cap">Then the panel slides exactly as when you click it.</p><svg class="ag-cur am-glide" style="left:150px;top:34px;--dx:90px;--dy:50px" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M2 1.5 15.5 8 9 9.6 6.6 16z"></path></svg></div><span class="cap">Same handler as your click, so the same animation runs.</span></div>
+<div class="ag-cell"><span class="lab">Reduced motion</span><div class="am-stage" style="min-height:120px"><p>A <code>Mutex</code> is fine until a thread is descheduled.</p><div class="ag-blk am-ring2" style="padding:4px 8px">Lock-free means some thread makes progress.</div></div><span class="cap">2 px outline for about 600 ms. No pointer, no smooth scroll.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Text</div>
+    <h3>Streamed, proposed, accepted, and left alone</h3>
+    <p class="why"><b>The same .ai-ins and .ai-del marks the editor already draws.</b> In Edit mode nothing changes until you Accept. In Auto-apply the marks stay until you dismiss the banner or edit the block, so you can see what moved.</p>
+    <div class="ag-st">
+<div class="ag-cell"><span class="lab">1 · Streaming</span><div class="am-stage"><p><span class="ai-del">The rest are free, which is useful.</span> <span class="ai-ins">The spare bits hold a counter, <span class="am-w" style="--i:0">so</span> <span class="am-w" style="--i:1">a</span> <span class="am-w" style="--i:2">recycled</span> <span class="am-w" style="--i:3">address</span> <span class="am-w" style="--i:4">looks</span> <span class="am-w" style="--i:5">new.</span></span><span class="am-caret"></span></p></div><span class="cap">Words fade in as they arrive; old text is struck at once.</span></div>
+<div class="ag-cell"><span class="lab">2 · Proposed (Edit mode)</span><div class="am-stage"><p><span class="ai-del">The rest are free, which is useful.</span> <span class="ai-ins">The spare bits hold a counter.</span></p><div class="ai-acts"><button class="go" type="button">Accept <kbd style="background:none;border-color:currentColor;color:inherit">⌘↵</kbd></button><button type="button">Discard</button></div></div><span class="cap">Holds still. No animation while it waits for you.</span></div>
+<div class="ag-cell"><span class="lab">3 · Accepted</span><div class="am-stage"><p><span class="am-res">The spare bits hold a counter.</span></p></div><span class="cap">The struck text goes and the green mark fades in 180 ms.</span><span class="am-say"><i>announces</i>Change accepted.</span></div>
+<div class="ag-cell"><span class="lab">4 · You got there first</span><div class="am-stage"><p>The rest are free, and I want to keep<span class="am-mine"></span></p><div class="ag-prop"><div class="ph"><span>Edit · ¶ 14</span><span class="sp"></span><span class="tp" style="--c: var(--warn)">out of date</span></div><p>You changed it, so it was not applied.</p><div class="ai-acts"><button type="button">Ask again</button><button type="button">Discard</button></div></div></div><span class="cap">It never types over your words; no ring is left on your block.</span><span class="am-say"><i>announces</i>Edit to paragraph 14 not applied: you changed it.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Blocks</div>
+    <h3>Insert rises, delete closes up, move glides</h3>
+    <p class="why"><b>Only transform and opacity.</b> Neighbours are moved with FLIP: measure, jump to the new layout, then slide from the old place. Nothing animates height.</p>
+    <div class="ag-st c3">
+<div class="ag-cell"><span class="lab">Insert · 280 ms</span><div class="am-stage"><div class="am-list"><div class="am-blk">¶ On x86-64 only 48 bits…</div><div class="am-blk new am-ins">✦ callout · 5-level paging</div><div class="am-blk am-push">¶ The queue itself is…</div></div></div><div class="ag-frames"><div class="ag-fr"><div><span class="bx2"></span><span class="bx2"></span></div>before</div><div class="ag-fr"><div><span class="bx2"></span><span class="bx2 n" style="opacity:.45;transform:translateY(4px)"></span><span class="bx2"></span></div>rising 6 px</div><div class="ag-fr"><div><span class="bx2"></span><span class="bx2 n"></span><span class="bx2"></span></div>there</div></div><span class="cap">Others make room, then the new block rises in.</span><span class="am-say"><i>announces</i>Assistant inserted a callout after section 2.</span></div>
+<div class="ag-cell"><span class="lab">Delete · 180 ms</span><div class="am-stage"><div class="am-list"><div class="am-blk">¶ On x86-64 only 48 bits…</div><div class="am-blk go am-del">¶ This is really useful.</div><div class="am-blk am-pull">¶ The queue itself is…</div></div></div><div class="ag-frames"><div class="ag-fr"><div><span class="bx2"></span><span class="bx2"></span><span class="bx2"></span></div>before</div><div class="ag-fr"><div><span class="bx2"></span><span class="bx2" style="transform:scaleY(.4);opacity:.5"></span><span class="bx2"></span></div>shrinking</div><div class="ag-fr"><div><span class="bx2"></span><span class="bx2"></span></div>closed</div></div><span class="cap">Edit mode keeps the dashed struck block until you accept.</span><span class="am-say"><i>announces</i>Assistant removed a paragraph from section 2.</span></div>
+<div class="ag-cell"><span class="lab">Move · 280 ms</span><div class="am-stage"><div class="am-list"><div class="am-blk new am-mup">⋮ Tagged pointers</div><div class="am-blk am-mdn">⋮ Memory ordering</div><div class="am-blk am-mdn">⋮ Benchmarks</div></div></div><div class="ag-frames"><div class="ag-fr"><div><span class="bx2"></span><span class="bx2"></span><span class="bx2 n"></span></div>was third</div><div class="ag-fr"><div><span class="bx2"></span><span class="bx2 n" style="transform:translateY(-6px)"></span><span class="bx2"></span></div>gliding</div><div class="ag-fr"><div><span class="bx2 n"></span><span class="bx2"></span><span class="bx2"></span></div>now first</div></div><span class="cap">The moved block travels over the others, so you can follow it.</span><span class="am-say"><i>announces</i>Assistant moved Tagged pointers to the top.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Explorer and code project</div>
+    <h3>New, rename, move</h3>
+    <p class="why"><b>Rows move the way yours do.</b> A changed row gets a violet edge and one flash, at most once a second. The assistant has no delete action, so no row ever vanishes.</p>
+    <div class="ag-st c3">
+<div class="ag-cell"><span class="lab">New file</span><div class="tree am-tree"><div class="dir">msqueue</div><button type="button" class="it  " ><span class="k">▾</span>src</button><button type="button" class="it  ind1" ><span class="k">RS</span>queue.rs</button><button type="button" class="it am-flash am-ins ind1" ><span class="k">RS</span>epoch.rs<span class="b">new</span></button><button type="button" class="it  " ><span class="k">TO</span>Cargo.toml</button></div><span class="cap">Rises 6 px, flashes once, scrolls into view.</span><span class="am-say"><i>announces</i>Assistant created src/epoch.rs.</span></div>
+<div class="ag-cell"><span class="lab">Rename</span><div class="tree am-tree"><div class="dir">msqueue</div><button type="button" class="it  " ><span class="k">▾</span>src</button><button type="button" class="it am-flash ind1" ><span class="k">RS</span><span class="am-swap"><span class="am-old">queue.rs</span><span class="am-newv">ms_queue.rs</span></span></button><button type="button" class="it  ind1" ><span class="k">RS</span>epoch.rs</button><button type="button" class="it  " ><span class="k">TO</span>Cargo.toml</button></div><span class="cap">2 steps now point at src/ms_queue.rs</span><span class="cap">Names cross-fade; rewritten step paths are said, not animated.</span><span class="am-say"><i>announces</i>Assistant renamed queue.rs to ms_queue.rs.</span></div>
+<div class="ag-cell"><span class="lab">Move</span><div class="tree am-tree"><div class="dir">msqueue</div><button type="button" class="it  " ><span class="k">▾</span>src</button><button type="button" class="it  ind1" ><span class="k">▾</span>reclaim</button><button type="button" class="it am-flash am-mv ind2" ><span class="k">RS</span>epoch.rs</button><button type="button" class="it  ind1" ><span class="k">RS</span>queue.rs</button></div><span class="cap">The folder opens, then the row glides to its place (280 ms).</span><span class="am-say"><i>announces</i>Assistant moved epoch.rs into reclaim.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Preferences</div>
+    <h3>Old value, new value, one way back</h3>
+    <p class="why"><b>A view or comfort setting changes in the open:</b> the control moves as if you pressed it, the new value bumps, and a toast offers to put it back. Site-wide appearance is not changed this way (prepare only).</p>
+    <div class="ag-st c3">
+<div class="ag-cell"><span class="lab">A value</span><div class="am-stage"><div class="am-pref"><span>Reading width</span><span class="v"><s>680</s> → <span class="am-bump">760 px</span></span></div><div class="am-pref"><span>Text size</span><span class="v">17 px</span></div></div><span class="cap">Bumps once to 1.22× (280 ms). The old value stays readable.</span><span class="am-say"><i>announces</i>Reading width changed from 680 to 760.</span></div>
+<div class="ag-cell"><span class="lab">A theme</span><div class="am-stage"><div class="am-pref"><span>Theme</span><span class="v"><span class="am-swatch"><i class="am-old" style="background:#282828"></i><i class="am-newv" style="background:#343b48"></i></span><span class="am-swap"><span class="am-old">Gruvbox</span><span class="am-newv">Nord</span></span></span></div><div class="am-pref"><span>Focus line</span><button class="sw on" type="button" aria-label="Focus line"><span class="tr0"></span></button></div></div><span class="cap">The site's existing theme cross-fade; a switch slides.</span><span class="am-say"><i>announces</i>Theme changed to Nord.</span></div>
+<div class="ag-cell"><span class="lab">Put it back</span><div class="toast" style="--c: var(--vio)"><span class="ic">✦</span><span>Reading width is 760 px<small>was 680 · changed by the assistant</small></span><button class="act" type="button">Undo</button></div><span class="cap">Uses the site toast. It stays until used or dismissed.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Undo run</div>
+    <h3>Everything the run did, taken back in reverse</h3>
+    <p class="why"><b>No confirm dialog: the undo can itself be redone.</b> Newest change first, 45 ms apart, each with one warm flash. It only reverts what you have not touched since.</p>
+    <div class="ag-st">
+<div class="ag-cell"><span class="lab">Before</span><div class="ag-ban ban" role="status"><span class="ag-dot dn"></span><span class="tx"><b>Done</b> · 3 changes, 1.4¢</span><span class="sp"></span><button class="bt" type="button">Review</button><button class="bt" type="button">Undo run</button></div><div class="am-stage"><p><span class="ai-del">The rest are free, which is useful.</span> <span class="ai-ins">The spare bits hold a counter.</span></p><div class="am-blk new">✦ callout · 5-level paging</div><p><span class="ai-ins">The queue is two atomics and a node.</span></p></div><span class="cap">Undo run is also on the run card in the panel.</span></div>
+<div class="ag-cell"><span class="lab">Undoing</span><div class="ag-ban ban" role="status"><span class="ag-dot pz"></span><span class="tx"><b>Undoing run 4</b> · 1 of 3</span><span class="sp"></span></div><div class="am-stage"><p><span class="ai-del">The rest are free, which is useful.</span> <span class="ai-ins">The spare bits hold a counter.</span></p><div class="am-blk new" style="opacity:.35;transform:scaleY(.5);transform-origin:top">✦ callout</div><p class="am-back" style="outline:2px solid var(--warn);outline-offset:3px;border-radius:4px">The queue is two atomics.</p></div><span class="cap">Buttons are gone for the fraction of a second it takes.</span><span class="am-say"><i>announces</i>Undoing run 4.</span></div>
+<div class="ag-cell"><span class="lab">Undone</span><div class="ag-ban ban" role="status"><span class="ag-dot st"></span><span class="tx"><b>Run 4 undone</b> · 3 changes put back</span><span class="sp"></span><button class="bt" type="button">Redo run</button><button class="bt" type="button">Dismiss</button></div><div class="am-stage"><p>The rest are free, which is useful.</p><p>The queue is two atomics.</p></div><span class="cap">Under 300 ms for a typical run, one transaction.</span><span class="am-say"><i>announces</i>Run 4 undone. 3 changes put back.</span></div>
+<div class="ag-cell"><span class="lab">You edited one since</span><div class="ag-ban ban" role="status"><span class="ag-dot pz"></span><span class="tx"><b>Undid 2 of 3</b> · kept ¶ 14, you edited it</span><span class="sp"></span><button class="bt" type="button">Show ¶ 14</button><button class="bt" type="button">Redo run</button><button class="bt" type="button">Dismiss</button></div><div class="am-stage"><div class="ag-blk am-ring2" style="padding:4px 8px">The spare bits hold a counter, which I now call the tag.</div><p>The queue is two atomics.</p></div><span class="cap">Never overwrites your newer text; says which block and why.</span><span class="am-say"><i>announces</i>Undid 2 of 3. Paragraph 14 kept because you edited it.</span></div>
+    </div>
+    <div class="ag-st c3">
+      <div class="ag-cell"><span class="lab">Playing · the flash</span><div class="am-stage"><p class="am-back" style="--d:90ms">The rest are free, which is useful.</p><div class="am-blk new am-leave" style="animation-delay:45ms">✦ callout · 5-level paging</div><p class="am-back">The queue is two atomics.</p></div><span class="cap">Reverse order: the last paragraph, the callout, then the first.</span></div>
+      <div class="ag-cell"><span class="lab">Reduced motion</span><div class="am-stage"><p class="am-ring2">The rest are free, which is useful.</p><p class="am-ring2">The queue is two atomics.</p></div><span class="cap">All changes at once, a 2 px outline for 600 ms, the same words.</span></div>
+      <div class="ag-cell"><span class="lab">Toast, if you scrolled away</span><div class="toast" style="--c: var(--vio)"><span class="ic">↺</span><span>Run 4 undone<small>3 changes put back</small></span><button class="act" type="button">Redo</button></div><span class="cap">Only when the banner is out of view.</span></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Phone · 390 px</div>
+    <h3>The banner docks at the bottom, above the keyboard</h3>
+    <p class="why"><b>Buttons are 44 px and share the width.</b> No pointer on touch screens. The sheet and the banner are one surface, so nothing floats over your text.</p>
+    <div class="ag-phones">
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Running: ring and streamed text</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Draft<span style="flex:1"></span><span class="pill c st-draft">DRAFT</span></div><div class="am-pg"><b style="color:var(--fg);font-size:17px">Tagged pointers</b><p style="margin:0">A lock-free queue needs to spot a reused address.</p><div class="ag-blk ag-ring am-ring" style="padding:13px 8px 6px"><span class="ag-tag"><span class="ag-dot" style="background:var(--on-acc)"></span>rewriting</span>On x86-64 only 48 bits are used. <span class="ai-del">The rest are free, which is useful.</span> <span class="ai-ins">The spare bits hold a counter, <span class="am-w" style="--i:0">so</span> <span class="am-w" style="--i:1">a</span> <span class="am-w" style="--i:2">recycled</span> <span class="am-w" style="--i:3">address</span> <span class="am-w" style="--i:4">looks</span> <span class="am-w" style="--i:5">new.</span></span><span class="am-caret"></span></div><p style="margin:0">That counter is the tag.</p></div><div class="sh"><span class="grab"></span><div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Editing</b> · Rewriting ¶ 14</span><span class="sp"></span><button class="bt" type="button">Pause</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div></div></div></div>
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Paused: you are typing</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Draft<span style="flex:1"></span><span class="pill c st-draft">DRAFT</span></div><div class="am-pg"><b style="color:var(--fg);font-size:17px">Tagged pointers</b><p style="margin:0">A lock-free queue needs to spot a reused address.</p><p style="margin:0;color:var(--fg)">On x86-64 only 48 bits are used, and I want to add<span class="am-mine"></span></p></div><div class="sh" style="padding:10px 12px;border-radius:14px 14px 0 0"><div class="ag-ban ban" role="status"><span class="ag-dot pz"></span><span class="tx"><b>Paused</b> · you are typing in ¶ 14</span><span class="sp"></span><button class="bt" type="button">Resume</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div></div><div class="am-keys" aria-hidden="true"><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><i></i><i class="wide"></i><i></i></div></div></div></div>
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Done and stopped</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Draft<span style="flex:1"></span><span class="ag-dot dn"></span></div><div class="am-pg"><div class="ag-new"><b>✦ New callout · added by assistant</b><span><strong style="color:var(--fg)">5-level paging</strong> uses 57 bits. Mask before you dereference.</span></div><p style="margin:0"><span class="ai-del">The rest are free.</span> <span class="ai-ins">The spare bits hold a counter.</span></p></div><div class="sh"><span class="grab"></span><div class="ag-ban ban" role="status"><span class="ag-dot dn"></span><span class="tx"><b>Done</b> · 3 changes, 1.4¢</span><span class="sp"></span><button class="bt" type="button">Review</button><button class="bt" type="button">Undo run</button><button class="bt" type="button">Dismiss</button></div><div class="ag-ban ban" role="status"><span class="ag-dot st"></span><span class="tx"><b>Stopped</b> · repeated the same step 3 times</span><span class="sp"></span><button class="bt" type="button">See why</button><button class="bt" type="button">Undo run</button></div></div></div></div>
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Undone</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Draft<span style="flex:1"></span></div><div class="am-pg"><b style="color:var(--fg);font-size:17px">Tagged pointers</b><p class="am-back" style="margin:0;--d:90ms">The rest are free, which is useful.</p><p class="am-back" style="margin:0">The queue is two atomics.</p></div><div class="sh"><span class="grab"></span><div class="ag-ban ban" role="status"><span class="ag-dot st"></span><span class="tx"><b>Run 4 undone</b> · 3 changes put back</span><span class="sp"></span><button class="bt" type="button">Redo run</button><button class="bt" type="button">Dismiss</button></div></div></div></div>
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Files drawer: a new file</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Files · msqueue<span style="flex:1"></span></div><div class="am-pg"><div class="tree am-tree" style="font-size:14px"><div class="dir">msqueue</div><button type="button" class="it  " style="height:44px"><span class="k">▾</span>src</button><button type="button" class="it  ind1" style="height:44px"><span class="k">RS</span>queue.rs</button><button type="button" class="it am-flash am-ins ind1" style="height:44px"><span class="k">RS</span>epoch.rs<span class="b">new</span></button><button type="button" class="it  " style="height:44px"><span class="k">TO</span>Cargo.toml</button></div></div><div class="sh"><span class="grab"></span><div class="ag-ban ban" role="status"><span class="ag-dot"></span><span class="tx"><b>Editing</b> · Added src/epoch.rs</span><span class="sp"></span><button class="bt" type="button">Pause</button><button class="bt bad" type="button">Stop</button><button class="bt" type="button">Undo run</button></div></div></div></div>
+<div style="display:grid;gap:8px;min-width:0;justify-items:center"><span class="cap">Comfort sheet: a preference</span><div class="ag-phone"><div class="top"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="background: var(--warn)"></span></span></span>Reading<span style="flex:1"></span></div><div class="am-pg"><p style="margin:0">On x86-64 only 48 bits of a pointer are used. The spare high bits can hold a counter.</p></div><div class="sh"><span class="grab"></span><div class="am-pref" style="min-height:44px"><span>Reading width</span><span class="v"><s>680</s> → <span class="am-bump">760 px</span></span></div><div class="am-pref" style="min-height:44px"><span>Focus line</span><button class="sw on" type="button" aria-label="Focus line"><span class="tr0"></span></button></div><div class="toast" style="--c: var(--vio)"><span class="ic">✦</span><span>Reading width is 760 px<small>was 680</small></span><button class="act" type="button">Undo</button></div></div></div></div>
+    </div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Timing</div>
+    <h3>Every movement, its time and its still form</h3>
+    <p class="why"><b>All times are milliseconds of clock time</b>, so 60, 120 and 144 Hz look the same. Agent actions go through one queue with a short dwell; a long queue collapses into one highlight, so motion never makes the work slower. Nothing flashes more than three times a second.</p>
+    <div class="am-tbl"><div class="am-tr th"><span>What</span><span>Motion</span><span>Time</span><span>Reduced motion</span></div><div class="am-tr"><b>Banner</b><span>rises 8 px and fades in; state words swap</span><span class="m">180 ms</span><span>appears, no rise</span></div><div class="am-tr"><b>Target ring</b><span>outline, halo breathes (opacity, scale)</span><span class="m">300 ms lead</span><span>2 px outline, 600 ms</span></div><div class="am-tr"><b>Pointer</b><span>glides between targets</span><span class="m">320 ms</span><span>none</span></div><div class="am-tr"><b>Streamed text</b><span>words fade in as they arrive</span><span class="m">120 ms each</span><span>text appears in chunks</span></div><div class="am-tr"><b>Accept</b><span>marks fade off</span><span class="m">180 ms</span><span>instant</span></div><div class="am-tr"><b>Insert · delete · move</b><span>rise · shrink · FLIP glide</span><span class="m">280 · 180 · 280 ms</span><span>new layout at once, outlined</span></div><div class="am-tr"><b>Explorer row</b><span>rise or glide, then one flash</span><span class="m">280 + 600 ms</span><span>outline, 600 ms</span></div><div class="am-tr"><b>Preference</b><span>value bumps; theme cross-fades</span><span class="m">280 ms</span><span>value changes, no bump</span></div><div class="am-tr"><b>Undo run</b><span>newest first, warm flash</span><span class="m">45 ms apart, 280 ms</span><span>all at once, outlined</span></div><div class="am-tr"><b>Dwell between actions</b><span>panel or tab 200 · block 400 · move 500</span><span class="m">batch over 6 queued</span><span>same dwell, no motion</span></div></div>
+  </section>
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>For you to decide</div>
+    <h3>Six choices; the board draws the recommendation</h3>
+    <p class="why">Say yes to all, or name the ones to change.</p>
+    <div class="am-choices"><div class="am-choice"><i>1</i><b>After it yields to your typing, who resumes?</b><span><b>You, with Resume</b> (recommended). The other way, resuming after a few idle seconds, can start editing while you are thinking.</span></div><div class="am-choice"><i>2</i><b>Is the pointer on by default?</b><span><b>On, desktop only</b> (recommended), with a switch. Off under Reduce motion, Fast and touch.</span></div><div class="am-choice"><i>3</i><b>Ring colour: violet or your accent?</b><span><b>Violet</b> (recommended), as on the Assistant board. The architecture text says accent; accent already means your own selection and focus.</span></div><div class="am-choice"><i>4</i><b>Auto-apply marks after a run</b><span><b>Stay until you dismiss the banner or edit the block</b> (recommended), instead of fading on a timer.</span></div><div class="am-choice"><i>5</i><b>Does the Done banner leave on its own?</b><span><b>No</b> (recommended): it holds Undo run. Dismiss closes it; the run card keeps Undo run.</span></div><div class="am-choice"><i>6</i><b>Confirm before Undo run?</b><span><b>No</b> (recommended): Redo run brings everything back.</span></div></div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":6400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.state.theme ?? this.props.theme ?? 'dark';
+    const still = this.state.still ?? false;
+    return {
+      rootCls: 'fx t-' + theme + (still ? ' am-still' : ''),
+      darkCls: theme === 'dark' ? 'on' : '',
+      lightCls: theme === 'light' ? 'on' : '',
+      still: String(still),
+      stillCls: still ? 'sw on' : 'sw',
+      toDark: () => this.setState({ theme: 'dark' }),
+      toLight: () => this.setState({ theme: 'light' }),
+      toggleStill: () => this.setState({ still: !still })
+    };
+  }
+}
+</script>
+</body>
+</html>

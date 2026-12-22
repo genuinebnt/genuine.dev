@@ -504,6 +504,9 @@ where
                 nudge_text(nudge),
             ));
         }
+        if let Some(fitted) = agent_core::fit_to_budget(&messages, CONTEXT_BUDGET_BYTES) {
+            messages = fitted;
+        }
         // Hooks see exactly what would be sent; a revision changes the request only, not the run's own record.
         match self.tools.hooks.before_model(&messages) {
             Ok(Some(revised)) => messages = revised,
@@ -1065,6 +1068,9 @@ fn retries_for(class: ErrorClass) -> u32 {
 /// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
 /// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
 /// (plan §59 D2). It is far above a healthy run, which makes one call per step.
+/// The most conversation one model call is sent, about 50 thousand tokens: older tool results are left out past it.
+const CONTEXT_BUDGET_BYTES: usize = 200_000;
+
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 const MODEL_RETRIES: u32 = 2;
 const RATE_LIMIT_RETRIES: u32 = 4;

@@ -6,7 +6,7 @@ use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use super::findings::{self, Finding};
+use super::findings::Finding;
 use crate::error::AppError;
 
 /// A thread as the history list shows it.
@@ -80,15 +80,6 @@ pub enum Listing {
 pub const DELETED_KEEP_DAYS: i32 = 30;
 
 const MAX_TITLE_CHARS: usize = 80;
-/// The model is shown the latest turns of a thread, not all of them: a long thread would crowd out the question.
-const CONTEXT_TURNS: i64 = 40;
-/// The newest turns are shown whole, with what their tools found; older ones are shortened to a line or two.
-const FULL_TURNS: usize = 4;
-const CONTEXT_ANSWER_CHARS: usize = 4_000;
-const SUMMARY_QUESTION_CHARS: usize = 160;
-const SUMMARY_ANSWER_CHARS: usize = 240;
-const CONTEXT_TOTAL_CHARS: usize = 24_000;
-
 /// A title from the first question: its first line, shortened at a word.
 pub fn title_from(prompt: &str) -> String {
     let line = prompt
@@ -124,82 +115,6 @@ pub async fn exists(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
     .bind(thread)
     .fetch_one(pool)
     .await?)
-}
-
-/// What the model is shown of earlier turns, oldest first, as (question, answer) pairs within a total size. The newest turns
-/// are whole and carry what their tools found; older ones are shortened rather than dropped, so a long thread keeps its
-/// thread. Turns that were stopped or failed are not shown: half an answer would read as the assistant's own words.
-pub async fn context(pool: &PgPool, thread: Uuid) -> Result<Vec<(String, String)>, AppError> {
-    let rows: Vec<(String, String, serde_json::Value)> = sqlx::query_as(
-        "select prompt, answer, findings from agent_thread_turns
-         where thread_id = $1 and status = 'finished' and answer is not null and answer <> ''
-         order by created_at desc limit $2",
-    )
-    .bind(thread)
-    .bind(CONTEXT_TURNS)
-    .fetch_all(pool)
-    .await?;
-    let turns = rows
-        .into_iter()
-        .rev()
-        .map(|(question, answer, findings)| Earlier {
-            question,
-            answer,
-            findings: serde_json::from_value(findings).unwrap_or_default(),
-        })
-        .collect();
-    Ok(fit(turns))
-}
-
-/// A finished turn as read back for the model.
-struct Earlier {
-    question: String,
-    answer: String,
-    findings: Vec<Finding>,
-}
-
-fn shortened(text: &str, limit: usize) -> String {
-    if text.chars().count() <= limit {
-        return text.to_owned();
-    }
-    format!("{}…", text.chars().take(limit).collect::<String>())
-}
-
-/// Shows the newest turns whole and shortens the rest, then drops the oldest until it all fits.
-fn fit(turns: Vec<Earlier>) -> Vec<(String, String)> {
-    let whole_from = turns.len().saturating_sub(FULL_TURNS);
-    let mut shown: Vec<(String, String)> = turns
-        .into_iter()
-        .enumerate()
-        .map(|(position, turn)| {
-            if position < whole_from {
-                (
-                    shortened(&turn.question, SUMMARY_QUESTION_CHARS),
-                    format!(
-                        "(an earlier turn, shortened) {}",
-                        shortened(&turn.answer, SUMMARY_ANSWER_CHARS)
-                    ),
-                )
-            } else {
-                let mut answer = shortened(&turn.answer, CONTEXT_ANSWER_CHARS);
-                if let Some(note) = findings::as_note(&turn.findings) {
-                    answer.push_str("\n\n");
-                    answer.push_str(&note);
-                }
-                (turn.question, answer)
-            }
-        })
-        .collect();
-    let size = |turns: &[(String, String)]| {
-        turns
-            .iter()
-            .map(|(q, a)| q.chars().count() + a.chars().count())
-            .sum::<usize>()
-    };
-    while shown.len() > 1 && size(&shown) > CONTEXT_TOTAL_CHARS {
-        shown.remove(0);
-    }
-    shown
 }
 
 /// The conversation a run is a turn of.
@@ -460,55 +375,6 @@ mod tests {
         assert!(title.chars().count() <= MAX_TITLE_CHARS + 1);
         assert!(title.ends_with('…'));
         assert!(!title.contains("wor…"), "cut at a word: {title}");
-    }
-
-    fn turn(n: usize, answer: &str) -> Earlier {
-        Earlier {
-            question: format!("q{n}"),
-            answer: answer.to_owned(),
-            findings: Vec::new(),
-        }
-    }
-
-    #[test]
-    fn older_turns_are_shortened_not_dropped_and_the_newest_stay_whole() {
-        let long = "x".repeat(1_000);
-        let turns: Vec<_> = (0..8).map(|n| turn(n, &long)).collect();
-
-        let shown = fit(turns);
-
-        assert_eq!(shown.len(), 8, "a thread of eight turns loses none");
-        assert!(shown[0].1.chars().count() < 300, "the oldest is a summary");
-        assert_eq!(shown[7].1, long, "the newest is whole");
-    }
-
-    #[test]
-    fn the_newest_turn_carries_what_its_tools_found() {
-        let mut last = turn(0, "Two posts match.");
-        last.findings = vec![Finding {
-            tool: "admin.find".into(),
-            found: r#"{"posts":["wal","raft"]}"#.into(),
-        }];
-
-        let shown = fit(vec![last]);
-
-        assert!(shown[0].1.starts_with("Two posts match."));
-        assert!(shown[0].1.contains("admin.find") && shown[0].1.contains("raft"));
-    }
-
-    #[test]
-    fn the_oldest_turns_go_first_when_even_the_shortened_context_is_too_big() {
-        let big = "x".repeat(CONTEXT_ANSWER_CHARS);
-        let turns: Vec<_> = (0..CONTEXT_TURNS as usize).map(|n| turn(n, &big)).collect();
-
-        let shown = fit(turns);
-
-        let total: usize = shown
-            .iter()
-            .map(|(q, a)| q.chars().count() + a.chars().count())
-            .sum();
-        assert!(total <= CONTEXT_TOTAL_CHARS);
-        assert_eq!(shown.last().map(|t| t.0.as_str()), Some("q39"));
     }
 
     #[test]
