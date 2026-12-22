@@ -19,6 +19,7 @@ import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { useDiagramGate } from "./useDiagramGate";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -49,7 +50,7 @@ export default function Inbox() {
       setItems(await listInbox(signal));
       setFailed(null);
     } catch (error) {
-      if (!signal?.aborted) setFailed(error instanceof Error ? error.message : "The inbox couldn’t be loaded. Try again in a moment.");
+      if (!signal?.aborted) setFailed(failureWords(error, "The inbox couldn’t be loaded. Try again in a moment."));
     }
   }, []);
 
@@ -77,7 +78,7 @@ export default function Inbox() {
       window.setTimeout(() => void load(), 600);
       if (approve && !row.stages) setAccepted((runs) => (runs.includes(row.run) ? runs : [...runs, row.run]));
     },
-    reasonOf: (error) => (error instanceof Error ? error.message : null),
+    reasonOf: (error) => failureWords(error, null),
   });
   // On a live post "Stage in editor" is Accept: the assistant saves nothing, it leaves the edit for the editor, so the editor is
   // opened once the edit is there (the run records the answer a moment after it is sent).

@@ -24,6 +24,7 @@ import { Typeahead } from "../../ui/Typeahead";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import StyleSheetPanel from "./StyleSheetPanel";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * What the assistant has been asked to keep in mind (docs/AGENT-PLAN.md §5, §54): add a note by hand, edit, pin as "always",
@@ -98,7 +99,7 @@ export default function MemoryPanel() {
       setFailed(null);
       setVersion((n) => n + 1);
     } catch (error) {
-      setFailed(error instanceof Error ? error.message : "That didn’t save. Try again in a moment.");
+      setFailed(failureWords(error, "That didn’t save. Try again in a moment."));
     }
   }, []);
 

@@ -14,6 +14,7 @@ import { openAssistant } from "../../../lib/agent/dock";
 import { useAssistantOn } from "../../../lib/agent/available";
 import AgentMark from "../../ui/AgentMark";
 import AnswerSlot from "../../ai/AnswerSlot";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * What the assistant is doing to an item, and what it did (board 28, M277 and M281), under that item's own card or row: a strip
@@ -95,7 +96,7 @@ function Edited({ item }: { item: ItemRef }) {
       await undoChange(entry.id);
       refreshEdited();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "That couldn’t be undone. Try again in a moment.");
+      setProblem(failureWords(error, "That couldn’t be undone. Try again in a moment."));
     }
     setBusy(null);
   };
@@ -164,7 +165,7 @@ export function AskAbout({ item, title, open = true }: { item: ItemRef; title: s
       const answer = await askAssistant(next, { thread: null, context: { text: `The owner asks about the ${what} “${title}” (${item.kind === "idea" ? "id" : "slug"}: ${item.id}). Answer about that ${what}; read it first if you need to.`, outside: false } });
       setState({ phase: "done", text: answer.text, thread: answer.thread });
     } catch (error) {
-      setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant did not answer. Try again." });
+      setState({ phase: "failed", message: failureWords(error, "The assistant did not answer. Try again.") });
     }
   };
   if (!open) return null;

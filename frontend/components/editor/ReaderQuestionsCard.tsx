@@ -7,6 +7,7 @@ import { insertBlocks } from "./aiTasks";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import { failureWords } from "../../lib/failureWords";
 
 type Phase = { phase: "idle" } | { phase: "asking" } | { phase: "listed"; questions: ReaderQuestion[]; none: boolean } | { phase: "failed"; message: string };
 type Phrased = { text: string; line: string; checked: boolean };
@@ -55,7 +56,7 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
       setState({ phase: "listed", questions, none: false });
     } catch (error) {
       session.aiFailed(error);
-      setState({ phase: "failed", message: error instanceof Error ? error.message : "The assistant could not answer." });
+      setState({ phase: "failed", message: failureWords(error, "The assistant could not answer.") });
     }
   };
 

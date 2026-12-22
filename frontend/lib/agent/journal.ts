@@ -1,6 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import { formatDateTime } from "../dates";
+import { failureWords } from "../failureWords";
 
 /** What one side of a change holds: the words of a passage, or an idea's fields (`null` when the idea did not exist). */
 export type JournalSide = {
@@ -356,7 +357,7 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
 /** How many preference changes the assistant made lately: what "Turn on and tell me" would have applied without asking. */
 export async function preferenceChanges(): Promise<{ days: number; changes: number }> {
   const res = await ownerFetch("/api/admin/agent/journal/preferences", { cache: "no-store" });
-  if (!res.ok) throw new Error(`preference changes: ${res.status}`);
+  if (!res.ok) throw new AgentRefused(res.status, "The changes couldn’t be counted. Try again in a moment.");
   return (await res.json()) as { days: number; changes: number };
 }
 
@@ -415,7 +416,7 @@ export async function undoMany(changes: Change[], undo: (head: string) => Promis
       await undo(change.head);
       done.push(change);
     } catch (error) {
-      skipped.push({ change, reason: error instanceof Error ? error.message : "That couldn't be undone." });
+      skipped.push({ change, reason: failureWords(error, "That couldn't be undone.") });
     }
   }
   return { done, skipped };

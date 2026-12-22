@@ -2,6 +2,7 @@ import { extractSvg, withCleanedSvg } from "../../lib/editor/svgClean";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { captionedOpening, figureWords, withReducedMotion } from "../../lib/editor/figureText";
 import type { EditorSession } from "./useEditorSession";
+import { failureWords } from "../../lib/failureWords";
 
 /** The block an audit finding names by line, as Markdown, with where it sits; `null` when the draft has changed since. */
 function blockAt(session: EditorSession, line: number): { range: { from: number; to: number }; markdown: string } | null {
@@ -35,7 +36,7 @@ export function putColoursOnTokens(session: EditorSession, line: number): boolea
       detail: cleaned.kept_colours.length > 0 ? `${cleaned.kept_colours.slice(0, 3).join(", ")} stay as drawn · ⌘Z undoes it` : "⌘Z undoes it",
     });
   } catch (error) {
-    session.notify({ icon: "!", tone: "var(--warn)", text: "That drawing could not be read", detail: error instanceof Error ? error.message : undefined });
+    session.notify({ icon: "!", tone: "var(--warn)", text: "That drawing could not be read", detail: failureWords(error, undefined) });
     return false;
   }
   return true;

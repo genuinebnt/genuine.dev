@@ -7,6 +7,7 @@ import { useHeldRange } from "./useHeldRange";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import { failureWords } from "../../lib/failureWords";
 
 type Outcome = { name: "ready"; cleaned: SvgCleaned } | { name: "failed"; why: string };
 
@@ -27,7 +28,7 @@ export function SvgCleanCard({ session, block, markdown, onClose }: { session: E
     try {
       return { name: "ready", cleaned: renderer.cleanSvg(found.svg, accepted) };
     } catch (error) {
-      return { name: "failed", why: error instanceof Error ? error.message : "That SVG could not be read." };
+      return { name: "failed", why: failureWords(error, "That SVG could not be read.") };
     }
   }, [found, renderer, accepted]);
 

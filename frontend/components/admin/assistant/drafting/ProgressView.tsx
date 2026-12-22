@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useNow } from "../../../../hooks/useNow";
 import { awaitsTheRest, draftingStatus, marksOf, moveJob, plural, sectionsOf, type Job } from "../../../../lib/drafting";
 import Progress from "../Progress";
+import { failureWords } from "../../../../lib/failureWords";
 
 /** A job being written, or waiting, on the assistant's progress card, with what only a job can be told to do. */
 export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Job) => void }) {
@@ -28,7 +29,7 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
     try {
       onJob(await moveJob(job.id, to));
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "That didn't work.");
+      setProblem(failureWords(error, "That didn't work."));
     }
     setBusy(false);
   };

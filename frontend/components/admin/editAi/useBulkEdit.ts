@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { failureReason } from "../../../lib/admin/client";
 import { adminEditFields, type EditKind, type FormValues } from "../../../lib/admin/editWithAi";
 import { BULK_CONCURRENCY, BULK_IDLE, MAX_BULK_ITEMS, bulkReducer, pendingSaves, type BulkEvent, type BulkItem, type BulkState, type Decision } from "../../../lib/admin/bulkEditState";
 import { useAiGate, type AiGate } from "../../../lib/ai/useAiGate";
+import { failureWords } from "../../../lib/failureWords";
 
 export interface BulkEdit {
   state: BulkState;
@@ -54,7 +54,7 @@ export function useBulkEdit({
         const answer = await adminEditFields({ kind, instruction, fields: item.values });
         if (generation.current === mine) dispatch({ type: "answered", id: item.id, answer });
       } catch (error) {
-        if (generation.current === mine) dispatch({ type: "failed", id: item.id, message: failureReason(error, "The assistant didn’t answer.") });
+        if (generation.current === mine) dispatch({ type: "failed", id: item.id, message: failureWords(error, "The assistant didn’t answer.") });
       }
     },
     [kind],
@@ -89,7 +89,7 @@ export function useBulkEdit({
     dispatch({ type: "saving" });
     save(saves).then(
       () => dispatch({ type: "saved", count: saves.length }),
-      (error) => dispatch({ type: "saveFailed", message: failureReason(error, error instanceof Error && error.message ? error.message : "That didn’t save. Try again.") }),
+      (error) => dispatch({ type: "saveFailed", message: failureWords(error, "That didn’t save. Try again.") }),
     );
   }, [save]);
 

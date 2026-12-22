@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
+import { failureWords } from "../../../lib/failureWords";
 import type { ComposerHandle } from "./Composer";
 
 /**
@@ -18,8 +19,6 @@ export function useHandedRequest(composer: RefObject<ComposerHandle | null>, ope
     };
     if (!taken.thread) return say();
     onProblem(null);
-    openThread(taken.thread).then(say, (error: unknown) =>
-      onProblem(error instanceof Error && error.message.startsWith("The assistant") ? error.message : "That conversation could not be opened. Try again."),
-    );
+    openThread(taken.thread).then(say, (error: unknown) => onProblem(failureWords(error, "That conversation could not be opened. Try again.")));
   }, [request, openThread, composer, onProblem]);
 }

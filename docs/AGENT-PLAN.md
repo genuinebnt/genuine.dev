@@ -789,7 +789,7 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 - [x] P2 Auto-apply mode: snapshot revision at run start, grouped undo, **Undo run**, drafts only, off by default (2026-12-22: the Ask / Edit / Auto switch (§41), the run's pinned revision, the action journal and Undo run in "What changed" were already built; added: a run's first save keeps the text it started from even when history had none. No Settings → AI default: the browser remembers the last mode. The presence banner with Undo run is §32)
 - *Dropped by the owner 2026-12-22:* P3 Explorer and code-project actions (new, rename, move with step paths rewritten, set entry, add step from selection, import), references editor, reader view actions, presets and comfort settings
 - [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled` (partial 2026-12-22: the unit test is `lib/actions/registry.test.ts`; ESLint fails an editor control that changes the layout, formatting or whole blocks without an action, not every interactive control)
-- [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
+- [x] P3 Add "register your actions" to the PR checklist and CLAUDE.md (2026-12-22)
 - *Dropped by the owner 2026-12-22:* P5 WebMCP shim registers the same registry
 - *Listed once, in §60: T3 prepared actions.*
 - [x] P4 `run_code` for a code block in a draft (single file) through an admin-only runner path with quotas; runner test modes (Rust `--test`, `unittest`, `node:test`); fix-and-rerun loop with the runner as verifier (2026-12-22, ADR 2026-12-22-assistant-runs-the-code-it-fixes: the tools are `code.list_blocks` and `code.run_block` over `POST /admin/code/run`; three versions a block, twelve runs an assistant run; the test commands run by hand with a local toolchain, the Docker path and a live model not run)
@@ -2263,7 +2263,7 @@ Live regions are polite for status and assertive only for failures that need you
 - *Dropped by the owner 2026-12-22:* P2 Notification routing, inbox item per run updated in place, quiet hours, live-region rules
 - [x] P2 Context provider and "Ask the assistant" entry on posts list, calendar, ideas and series, comments, media (2026-12-22: post row menu, calendar day, image details, review comment ("Draft a reply") and insight card open the assistant with the thing as a chip and a drafted question, never sent by itself, `lib/agent/askAbout.ts`; ideas and series keep their own in-place ✦)
 - [x] P3 Journal for non-document targets (metadata, settings previews are never changed by the assistant, calendar slots you confirmed) *Checked against master 2026-12-22: records, series, settings, tags, notes, reviews, notifications and calendar moves all write journal rows; `tests/assistant_save_note.rs`.*
-- [ ] P3 Catalogue reviewed for voice; every error path in the agent code maps to an entry (lint)
+- [x] P3 Catalogue reviewed for voice; every error path in the agent code maps to an entry (lint) (2026-12-22: a test holds every entry to the voice rules; a caught error reaches the screen only through `lib/failureWords.ts`, which keeps a sentence written for the reader and never shows a browser's "Failed to fetch" or a fault of the code; ESLint fails `error.message` shown any other way in `components/` and `lib/agent/`)
 
 ## 57. High-performance techniques, profiling and benchmarks as a method
 

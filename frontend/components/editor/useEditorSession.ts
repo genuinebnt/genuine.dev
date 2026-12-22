@@ -99,6 +99,7 @@ import { followsDraft } from "../../lib/agent/presence/bus";
 import { roomWidth } from "../../lib/room";
 import { useRoomWidth } from "../../hooks/useRoomWidth";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
+import { failureWords } from "../../lib/failureWords";
 
 declare global {
   interface Window {
@@ -540,7 +541,7 @@ export function useEditorSession(initial: EditDoc) {
         body = markdown();
       } catch (error) {
         dispatchSave({ type: "saveStarted" });
-        dispatchSave({ type: "saveFailed", message: error instanceof Error ? error.message : "Couldn't write the document" });
+        dispatchSave({ type: "saveFailed", message: failureWords(error, "Couldn't write the document") });
         return false;
       }
       dispatchSave({ type: "saveStarted" });

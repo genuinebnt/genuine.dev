@@ -1,4 +1,5 @@
 import { ApiRequestError } from "../admin/client";
+import { failureWords } from "../failureWords";
 
 /** Turns a failed editor AI call into copy the author can act on. The server's own sentence
  *  (a switched-off feature, a spent monthly cap, the provider's error, a missing key) is the
@@ -12,7 +13,5 @@ export function aiErrorMessage(err: unknown): string {
     if (err.status === 504 || err.status === 502) return "The AI took too long to answer — try a shorter selection or retry.";
     return `The server answered ${err.status} with no explanation — check the API logs.`;
   }
-  if (err instanceof TypeError) return "Couldn't reach the server — check your connection and retry.";
-  if (err instanceof Error && err.message) return err.message;
-  return "The AI didn't answer — retry in a moment.";
+  return failureWords(err, "The AI didn't answer — retry in a moment.");
 }

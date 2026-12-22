@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { EXTRAS, runExtra } from "../../../lib/agent/routines";
 import { showToast } from "../../../lib/toast";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * The extras as buttons (board A12): each starts its routine now, by hand. A routine nobody has saved is saved first, switched
@@ -17,7 +18,7 @@ export default function RoutineButtons() {
       const { saved } = await runExtra(key);
       showToast({ text: `Started “${label}”`, detail: saved ? "Saved as a routine, switched off. The result arrives as a notice." : "The result arrives as a notice." });
     } catch (error) {
-      showToast({ tone: "error", text: `“${label}” didn’t start`, detail: error instanceof Error ? error.message : undefined });
+      showToast({ tone: "error", text: `“${label}” didn’t start`, detail: failureWords(error, undefined) });
     } finally {
       setBusy(null);
     }

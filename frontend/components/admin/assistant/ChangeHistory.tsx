@@ -9,6 +9,7 @@ import { formatDateTime } from "../../../lib/dates";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import RefreshButton from "../../ui/RefreshButton";
 import Changes from "./Changes";
+import { failureWords } from "../../../lib/failureWords";
 
 /**
  * Everything the assistant changed, across every conversation and routine, the latest first (docs/AGENT-PLAN.md §56). Each run
@@ -33,7 +34,7 @@ export default function ChangeHistory() {
       setMore(page.length === CHANGED_RUNS_PAGE);
       setFailed(null);
     } catch (error) {
-      if (!signal?.aborted) setFailed(error instanceof Error ? error.message : "The changes couldn’t be loaded. Try again in a moment.");
+      if (!signal?.aborted) setFailed(failureWords(error, "The changes couldn’t be loaded. Try again in a moment."));
     }
     setBusy(false);
   }, []);

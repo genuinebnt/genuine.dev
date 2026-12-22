@@ -10,10 +10,11 @@ import AnswerAll from "./AnswerAll";
 import Changes from "./Changes";
 import Notice from "./Notice";
 import ProposalCard from "./ProposalCard";
+import { failureWords } from "../../../lib/failureWords";
 
 type Failed = { answer: "accept" | "reject"; reason?: string };
 
-const reasonOf = (error: unknown) => (error instanceof Error ? error.message : undefined);
+const reasonOf = (error: unknown) => failureWords(error, undefined);
 /** What to say of an answer that found nothing waiting. A run's change that another screen answered needs no words: it is done. */
 function lateProblem(job: NeedsYouJob, error: unknown): Problem | null {
   if (job.proposal) return { id: "proposal_not_made", detail: reasonOf(error) };
