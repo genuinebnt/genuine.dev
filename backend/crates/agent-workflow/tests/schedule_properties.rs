@@ -93,7 +93,9 @@ proptest! {
             let local = found.to_zoned(zone.clone());
             let on_time = i64::from(local.hour()) == i64::from(hour) && i64::from(local.minute()) == i64::from(minute);
             // The one exception is a time the clock skipped that day, which fires when the clock gets there.
-            let skipped = local.date().at(hour as i8, minute as i8, 0, 0).to_zoned(zone.clone()).map(|z| z.timestamp() != found).unwrap_or(true);
+            // Compared as wall-clock times: a skipped hour's first minute fires at the very moment the clock jumps to.
+            let asked = local.date().at(hour as i8, minute as i8, 0, 0);
+            let skipped = asked.to_zoned(zone.clone()).map(|z| z.datetime() != asked).unwrap_or(true);
             prop_assert!(on_time || skipped, "fired at {local} for {minute} {hour}");
         }
     }

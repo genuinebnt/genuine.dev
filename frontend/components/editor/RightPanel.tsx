@@ -29,6 +29,7 @@ import { StartPanel } from "./startPost/StartPost";
 import { PassesStrip } from "./PassesStrip";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
+import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 
 const TABS: Record<RightTab, { label: string; name: string }> = {
@@ -276,6 +277,7 @@ export function RightPanel({
   onResize,
   onResizing,
   onCheckAction,
+  purposes,
   aiHost,
   wide,
   onToggleWide,
@@ -288,6 +290,7 @@ export function RightPanel({
   onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
   onResizing: (on: boolean) => void;
   onCheckAction: (check: Check) => void;
+  purposes: PurposeCheck;
   /** The AI tab, drawn once by the workspace. */
   aiHost: HTMLElement;
   /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
@@ -362,7 +365,7 @@ export function RightPanel({
           )}
           {layout.right === "start" && <StartPanel session={session} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
-          {layout.right === "outline" && <Outline session={session} />}
+          {layout.right === "outline" && <Outline session={session} check={purposes} />}
         </div>
       </div>
       {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}

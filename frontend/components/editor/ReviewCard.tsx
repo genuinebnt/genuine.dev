@@ -6,6 +6,7 @@ import { adminReviewSection, adminReviewSections, type ReviewFinding, type Revie
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
 import { postBrief } from "../../lib/editor/postBrief";
 import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
+import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording", flow: "Where this reader gets lost" };
@@ -13,9 +14,9 @@ const KIND_ORDER: ReviewKind[] = ["directive", "code", "fact", "wording", "flow"
 
 /** The three readers of "Read as a reader" (§63 H6): what each one is, for the card's title and its clean result. */
 export const READERS: Record<ReviewReader, { chip: string; label: string; clean: string }> = {
-  skimmer: { chip: "Skimmer reads", label: "a skimming senior engineer", clean: "Nothing stops a skimmer: the headings, the code and the first lines carry the point." },
-  beginner: { chip: "Newcomer reads", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
-  scraper: { chip: "AI reader reads", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
+  skimmer: { chip: "A skimmer", label: "a skimming senior engineer", clean: "Nothing stops a skimmer: the headings, the code and the first lines carry the point." },
+  beginner: { chip: "A newcomer", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
+  scraper: { chip: "An AI reader", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
 };
 /** The step that reads every section together. It is no heading of the draft, so its findings are looked for from the start. */
 const WHOLE_POST = "The whole post, for places that disagree";
@@ -30,7 +31,7 @@ const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string 
  * what to put there instead (board section 37). Nothing is written into the draft until Accept. With `reader` it reads as that reader
  * and reports only where they get lost.
  */
-export function ReviewCard({ session, onClose, reader }: { session: EditorSession; onClose: () => void; reader?: ReviewReader }) {
+export function ReviewCard({ session, reader }: { session: EditorSession; reader?: ReviewReader }) {
   const { editor } = session;
   const [run, setRun] = useState<ReviewRun | null>(null);
   const [data, setData] = useState<{ sections: ReviewSection[]; outline: string } | null>(null);
@@ -178,18 +179,18 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   return (
     <div className="ag-cardx" role="group" aria-label={reader ? `Read as ${READERS[reader].label}` : "Review of the draft"}>
-      <div className="ph">
-        <span>
-          ✦ {reader ? `Read as ${READERS[reader].label}` : "Review"} · {running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}
-        </span>
-        <span className="sp" />
+      <ResultHead
+        title={`✦ ${reader ? `Read as ${READERS[reader].label}` : "Review"} · ${running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}`}
+        line={failure ?? (running ? `reading ${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} · ${open.length} so far` : leftOf(open.length, items.length, "fixes"))}
+        finished={!running && open.length === 0}
+      >
         {!running && run && (
           <span className="tp" style={{ "--c": open.length ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
             {open.length ? `${open.length} finding${open.length === 1 ? "" : "s"}` : "clean"}
           </span>
         )}
         {running && session.aiModel && <span className="cap">{session.aiModel}</span>}
-      </div>
+      </ResultHead>
 
       {failure && <p className="sub">{failure}</p>}
       {running && (
@@ -246,9 +247,6 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
                 Read {failed.length > 1 ? `${failed.length} parts` : sections[failed[0]].heading === WHOLE_POST ? "the whole post" : `§ ${failed[0] + 1}`} again
               </button>
             )}
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </>
         )}
       </div>

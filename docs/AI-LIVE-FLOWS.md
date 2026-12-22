@@ -28,7 +28,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 ## Entry points the script drives
 
 - [x] Editor open on a long draft (the cover picker asks the AI by itself)
-- [x] AI tab: Suggest 3 titles, Write the summary, Posts to link, Check the code claims, Suggest an outline, Tighten section, Continue writing
+- [x] AI tab, by stage: Title and hook lab, Suggest an outline, Continue writing (Draft), Tighten this section (Revise), Suggest links, TL;DR (Publish)
 - [x] ⌘K Ask: the assistant answers (agent run), earlier conversations listed (2026-12-19)
 - [x] AI tab: Review the whole draft (every section read, one finding accepted into the draft, then undone; 2026-12-19)
 - [x] Assistant page: ask it to change a draft passage; the Allow card shows a word diff, the draft is unchanged until Allow, then saved; the What changed list offers Undo (words back in the draft) and Redo (needs a draft with a unique sentence: EDIT_QUOTE, EDIT_REPLACEMENT)

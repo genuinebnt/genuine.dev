@@ -1,17 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { useEditorState } from "@tiptap/react";
+import { sectionsOf, type PurposeSection } from "../../lib/editor/purposes";
 import { currentEntry, dropSlots, moveSection, neighbourSlot, outlineOf, sectionAt, type OutlineEntry } from "../../lib/editor/outline";
 import EmptyState from "../ui/EmptyState";
+import { PromiseLine, PurposeLine, PurposeMark } from "./PurposeLines";
 import { aiSuggestion } from "./extensions/aiSuggestion";
 import { jumpTo, walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
+import type { PurposeCheck } from "./usePurposeCheck";
 
 /** How long a finger rests on a heading before it lifts (the grip lifts at once). */
 const LONG_PRESS_MS = 350;
 /** A finger that moves this far before then is scrolling, not dragging. */
 const SCROLL_SLOP_PX = 8;
+
+/** Remembers that the author put the purpose lines away. */
+const LINES_STORAGE_KEY = "editor-outline-lines";
 
 /** `top` is the drop line's place in the list, in pixels; null while the section would land where it is. */
 type Drag = { pos: number; dy: number; slot: number | null; top: number | null; blocks: number };
@@ -27,15 +33,16 @@ function ChangingRing() {
 }
 
 /**
- * Outline: every block, headings at the edge with a grip. Dragging a heading, or pressing ⌥↑ and ⌥↓ on it,
- * moves its whole section (its paragraphs, code and figures, and the headings beneath it) in one undoable step.
+ * Outline: the promise of the post and what each section is for (EditorRoom board, section 4), or with the lines put away every
+ * block, headings at the edge. Dragging a heading by its grip, or pressing ⌥↑ and ⌥↓ on it, moves its whole section (its
+ * paragraphs, code and figures, and the headings beneath it) in one undoable step.
  */
-export function Outline({ session }: { session: EditorSession }) {
+export function Outline({ session, check }: { session: EditorSession; check: PurposeCheck }) {
   const { editor } = session;
   const outline = useEditorState({
     editor,
     selector: ({ editor: e }) => {
-      if (!e) return { entries: [] as OutlineEntry[], current: -1, changing: [] as number[] };
+      if (!e) return { entries: [] as OutlineEntry[], current: -1, changing: [] as number[], sections: [] as PurposeSection[] };
       const entries = outlineOf(e.state.doc);
       // A change waiting in a block belongs to the heading that opens its section.
       const changing = new Set<number>();
@@ -43,9 +50,27 @@ export function Outline({ session }: { session: EditorSession }) {
         const heading = entries.filter((entry) => entry.heading && entry.pos <= rewrite.from).at(-1);
         if (heading) changing.add(heading.pos);
       }
-      return { entries, current: currentEntry(entries, e.state.selection.from)?.pos ?? -1, changing: [...changing] };
+      return { entries, current: currentEntry(entries, e.state.selection.from)?.pos ?? -1, changing: [...changing], sections: sectionsOf(e.state.doc) };
     },
   });
+  const [lines, setLines] = useState(true);
+  useEffect(() => {
+    try {
+      setLines(localStorage.getItem(LINES_STORAGE_KEY) !== "off");
+    } catch {
+      // Storage blocked: the lines show.
+    }
+  }, []);
+  const showLines = (on: boolean) => {
+    setLines(on);
+    try {
+      localStorage.setItem(LINES_STORAGE_KEY, on ? "on" : "off");
+    } catch {
+      // Storage blocked: the choice holds for this visit only.
+    }
+  };
+  /** The heading whose line is being written, or the promise. */
+  const [editing, setEditing] = useState<number | "promise" | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -53,8 +78,21 @@ export function Outline({ session }: { session: EditorSession }) {
   const abort = useRef<(() => void) | null>(null);
   useEffect(() => () => abort.current?.(), []);
 
-  if (!outline || outline.entries.length === 0) return <EmptyState title="No headings yet" text="Type ## to add one." />;
+  if (!outline) return null;
+  // The Markdown view holds the text now, so the headings here cannot be written to.
+  const locked = session.layout.view === "markdown";
+  const promise = lines && (
+    <PromiseLine session={session} check={check} locked={locked} on={editing === "promise"} onEdit={() => setEditing("promise")} onNext={() => setEditing(outline.sections[0]?.pos ?? null)} onClose={() => setEditing(null)} />
+  );
+  if (outline.entries.length === 0 || (lines && outline.sections.length === 0))
+    return (
+      <div className="ed-ol">
+        {promise}
+        <EmptyState title="No headings yet" text="Type ## to add one." />
+      </div>
+    );
   const minLevel = Math.min(...outline.entries.filter((entry) => entry.heading).map((entry) => entry.level), 6);
+  const currentSection = outline.sections.filter((section) => section.pos <= outline.current).at(-1)?.pos;
   const labelOf = (pos: number) => outline.entries.find((entry) => entry.pos === pos)?.label ?? "section";
 
   const move = (pos: number, slot: number) => {
@@ -145,54 +183,105 @@ export function Outline({ session }: { session: EditorSession }) {
     window.requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-pos="${landed}"]`)?.focus());
   };
 
-  return (
-    <div className={`tree ed-ol${drag ? " dragging" : ""}`} ref={listRef} onKeyDown={walkTree}>
-      {outline.entries.map((entry) => {
-        const dragging = drag?.pos === entry.pos;
-        const cls = `it${entry.heading ? ` hd${entry.level > minLevel ? " sub" : ""}` : " ind1"}${entry.pos === outline.current ? " on" : ""}${dragging ? " drag" : ""}`;
-        return (
-          <button
-            key={entry.pos}
-            type="button"
-            className={cls}
-            data-pos={entry.pos}
-            data-tile={entry.heading ? "editor-outline-heading" : undefined}
-            style={dragging ? { transform: `translate(8px, ${drag.dy}px) rotate(-1deg)` } : undefined}
-            onClick={() => !dragged.current && jumpTo(session, entry.pos)}
-            onKeyDown={entry.heading ? (event) => onRowKey(event, entry) : undefined}
-            onPointerDown={entry.heading && !dragging ? (event) => event.pointerType === "touch" && event.button === 0 && startDrag(event, entry) : undefined}
+  const row = (entry: OutlineEntry, mark?: ReactNode) => {
+    const dragging = drag?.pos === entry.pos;
+    const cls = `it${entry.heading ? ` hd${entry.level > minLevel ? " sub" : ""}` : " ind1"}${entry.pos === outline.current ? " on" : ""}${dragging ? " drag" : ""}`;
+    return (
+      <button
+        key={entry.pos}
+        type="button"
+        className={cls}
+        data-pos={entry.pos}
+        data-tile={entry.heading ? "editor-outline-heading" : undefined}
+        style={dragging ? { transform: `translate(8px, ${drag.dy}px) rotate(-1deg)` } : undefined}
+        onClick={() => !dragged.current && jumpTo(session, entry.pos)}
+        onKeyDown={entry.heading ? (event) => onRowKey(event, entry) : undefined}
+        onPointerDown={entry.heading && !dragging ? (event) => event.pointerType === "touch" && event.button === 0 && startDrag(event, entry) : undefined}
+      >
+        {entry.heading && (
+          <span
+            className="g"
+            aria-hidden="true"
+            data-tip="Drag to move this section"
+            onPointerDown={(event) => {
+              if (event.pointerType === "touch" || event.button !== 0) return;
+              event.preventDefault();
+              startDrag(event, entry);
+            }}
           >
-            {entry.heading && (
-              <span
-                className="g"
-                aria-hidden="true"
-                data-tip="Drag to move this section"
-                onPointerDown={(event) => {
-                  if (event.pointerType === "touch" || event.button !== 0) return;
-                  event.preventDefault();
-                  startDrag(event, entry);
-                }}
-              >
-                ⋮⋮
-              </span>
-            )}
-            <span className="k">{entry.code}</span>
-            <span className="t">{entry.label || "…"}</span>
-            {dragging ? (
-              <span className="b">{drag.blocks > 0 ? `↕ +${drag.blocks} block${drag.blocks === 1 ? "" : "s"}` : "↕ moving"}</span>
-            ) : outline.changing.includes(entry.pos) ? (
-              <ChangingRing />
-            ) : (
-              entry.detail && (
-                <span className="b" style={entry.problem ? { color: "var(--bad)" } : undefined}>
-                  {entry.detail}
-                </span>
-              )
-            )}
-          </button>
-        );
-      })}
+            ⋮⋮
+          </span>
+        )}
+        {!lines && <span className="k">{entry.code}</span>}
+        <span className="t">{entry.label || "…"}</span>
+        {dragging ? (
+          <span className="b">{drag.blocks > 0 ? `↕ +${drag.blocks} block${drag.blocks === 1 ? "" : "s"}` : "↕ moving"}</span>
+        ) : outline.changing.includes(entry.pos) ? (
+          <ChangingRing />
+        ) : (
+          (mark ?? (entry.detail && (
+            <span className="b" style={entry.problem ? { color: "var(--bad)" } : undefined}>
+              {entry.detail}
+            </span>
+          )))
+        )}
+      </button>
+    );
+  };
+
+  const { report, asking } = check;
+  const cannotCompare = !session.aiModel ? (session.aiReason ?? "The assistant is off") : session.aiSelectionOnly ? "“Send only the selected block” is on in Settings → AI" : null;
+  return (
+    <div className={`tree ed-ol${lines ? " lines" : ""}${drag ? " dragging" : ""}`} ref={listRef} onKeyDown={walkTree}>
+      {promise}
+      {!lines && outline.entries.map((entry) => row(entry))}
+      {lines &&
+        outline.sections.map((section, index) => {
+          const entry = outline.entries.find((candidate) => candidate.pos === section.pos);
+          if (!entry) return null;
+          const verdict = section.line ? (report?.lines.get(section.line) ?? null) : null;
+          const suggested = section.line ? null : (report?.suggested.get(section.heading) ?? null);
+          return (
+            <div key={section.pos} className={`ed-sec${section.level > minLevel ? " sub" : ""}${section.pos === currentSection ? " on" : ""}`}>
+              {row(entry, <PurposeMark verdict={verdict} suggested={suggested} />)}
+              <PurposeLine
+                session={session}
+                check={check}
+                section={section}
+                verdict={verdict}
+                suggested={suggested}
+                locked={locked}
+                on={editing === section.pos}
+                onEdit={() => setEditing(section.pos)}
+                onNext={() => setEditing(outline.sections[index + 1]?.pos ?? null)}
+                onClose={() => setEditing((current) => (current === section.pos ? null : current))}
+              />
+            </div>
+          );
+        })}
       {drag?.top != null && <div className="ed-ol-drop" style={{ top: drag.top }} aria-hidden="true" />}
+      <div className="k-ai-acts">
+        {!lines && (
+          <button type="button" onClick={() => showLines(true)}>
+            Show what each section is for
+          </button>
+        )}
+        {lines && !report && (
+          <button type="button" onClick={() => showLines(false)}>
+            Hide the lines
+          </button>
+        )}
+        {lines && (
+          <button type="button" className={report ? undefined : "vio"} disabled={cannotCompare !== null || locked} data-tip={cannotCompare ?? undefined} onClick={() => (asking ? check.stop() : void check.compare())}>
+            {asking ? "Comparing… Stop" : report ? "Compare again" : "✦ Compare with the draft"}
+          </button>
+        )}
+        {lines && report && (
+          <button type="button" onClick={check.clear}>
+            Clear marks
+          </button>
+        )}
+      </div>
       <p className="ed-ol-hint">drag a heading = move its section · ⌥↑ ⌥↓ · ✦ ring: being changed</p>
       <span className="k-sk-live" role="status" aria-live="polite">
         {announcement}

@@ -1,8 +1,8 @@
 "use client";
 
-import type { Node } from "@tiptap/pm/model";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createDocument } from "@tiptap/core";
 import { useEditor } from "@tiptap/react";
 import {
   adminAiCompose,
@@ -25,6 +25,7 @@ import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { postBrief } from "../../lib/editor/postBrief";
+import { withResult, type AiResult, type AiResultRequest } from "./aiResults";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
@@ -44,6 +45,7 @@ import { currentAttached, useAttached } from "../../lib/agent/attached";
 import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
 import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import { purposesOf, storedPurposes, withPurposes, withStoredPurposes, type PurposeLine } from "../../lib/editor/purposes";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
 import type { PartText } from "../../lib/editor/seriesContinuity";
@@ -79,7 +81,6 @@ import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
 import type { Parts } from "../../lib/editor/elsewhereResolve";
 import { refill } from "./refill";
-import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
@@ -103,23 +104,8 @@ export type Toast = {
   sticky?: boolean;
 };
 
-/** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
-export type ToolCardState = { run: number } & (
-  | { kind: "define"; term: string; after: number; definition?: string }
-  | { kind: "title-lab" }
-  | { kind: "tldr" }
-  | { kind: "repurpose" }
-  | { kind: "diagram-spec"; source: string; after: number }
-  | { kind: "animate-diagram"; svg: string; block: { from: number; to: number }; source: string }
-  | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }
-  | { kind: "clean-svg"; doc: Node; block: { from: number; to: number }; markdown: string }
-);
-
 /** The code a code tool works on: the selection (or the whole block), its language, where the block sits and where its answer goes. */
 export type CodeContext = { source: string; language: string | null; block: { from: number; to: number }; after: number };
-
-/** What a tool asks for: the card without the run number the session stamps on it. */
-export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -170,7 +156,7 @@ export function useEditorSession(initial: EditDoc) {
   const [claimVerdicts, setClaimVerdicts] = useState<Record<string, ClaimVerdict>>({});
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
   const assistant = useAssistantThread();
-  const [toolCard, setToolCard] = useState<ToolCardState | null>(null);
+  const [aiResults, setAiResults] = useState<AiResult[]>([]);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const tab = initial.slug || NEW_DOCUMENT_TAB;
   const [openTabs, setOpenTabs] = useState<string[]>([tab]);
@@ -180,7 +166,6 @@ export function useEditorSession(initial: EditDoc) {
   const notify = useCallback((toast: Omit<Toast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((all) => [...all, { ...toast, id }]);
-    if (!toast.sticky) window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
   }, []);
   const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
 
@@ -221,7 +206,7 @@ export function useEditorSession(initial: EditDoc) {
 
   const editor = useEditor({
     extensions,
-    content: renderer.parse(initial.body_markdown),
+    content: withPurposes(renderer.parse(initial.body_markdown), storedPurposes(initial.metadata)),
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: {
@@ -254,6 +239,15 @@ export function useEditorSession(initial: EditDoc) {
   /** The body as Markdown, from whichever view owns it now. */
   const markdown = useCallback(
     (): string => markdownRef.current ?? renderer.serialize(editor.state.doc),
+    [renderer, editor],
+  );
+
+  /**
+   * A body read from Markdown, to take the place of the draft's: Markdown does not hold the sections' purpose lines, so they
+   * are put back on their headings, from the draft or from `lines` when the text comes with its own.
+   */
+  const readBody = useCallback(
+    (text: string, lines?: PurposeLine[]) => (lines ? withPurposes(renderer.parse(text), lines) : withPurposes(renderer.parse(text), purposesOf(editor.state.doc), editor.state.doc)),
     [renderer, editor],
   );
 
@@ -330,13 +324,13 @@ export function useEditorSession(initial: EditDoc) {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
           // The text already counted as an edit when it was typed.
-          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
+          editor.view.dispatch(refill(editor.state, readBody(markdownText)));
           setMarkdownText(null);
         }
       }
       dispatchLayoutState(action);
     },
-    [layout, renderer, editor, markdownText],
+    [layout, renderer, editor, markdownText, readBody],
   );
 
   const editMarkdown = useCallback(
@@ -400,6 +394,11 @@ export function useEditorSession(initial: EditDoc) {
   const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
+  /** The form's metadata and the purpose lines, as they are stored with the document. */
+  const metadataNow = useCallback(() => {
+    const doc = markdownRef.current === null ? editor.state.doc : createDocument(readBody(markdownRef.current), editor.schema);
+    return withStoredPurposes(buildDocMetadata(metadataBase.current, fieldsRef.current), doc);
+  }, [editor, readBody]);
   /** The title, summary and body the server last had as far as this editor knows: the base a save made elsewhere is merged against. */
   const syncedParts = useRef<Parts>({ title: initial.title, summary: initial.summary ?? "", body: initial.body_markdown });
   /**
@@ -438,7 +437,7 @@ export function useEditorSession(initial: EditDoc) {
           body,
           cover_image: current.coverImage,
           series: seriesFromFields(current),
-          metadata: buildDocMetadata(metadataBase.current, current),
+          metadata: metadataNow(),
           featured: current.featured,
           source,
         }, heldVersion.current);
@@ -474,7 +473,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
     },
-    [markdown, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave],
+    [markdown, metadataNow, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave],
   );
 
   /** Saves the document, after any save already on its way. A plain save with nothing left to send is already done. */
@@ -501,13 +500,14 @@ export function useEditorSession(initial: EditDoc) {
     (doc: EditDoc) => {
       setFields(fieldsFromDoc(doc));
       if (layout.view === "markdown") editMarkdown(doc.body_markdown);
-      else editor.commands.setContent(renderer.parse(doc.body_markdown), { emitUpdate: false });
+      // Behind the Markdown view too: it holds the purpose lines until the text comes back.
+      editor.commands.setContent(readBody(doc.body_markdown, storedPurposes(doc.metadata)), { emitUpdate: false });
       metadataBase.current = doc.metadata ?? {};
       syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
       if (doc.version) adoptVersion(doc.version);
       dispatchSave({ type: "reset" });
     },
-    [layout.view, editMarkdown, editor, renderer, adoptVersion, dispatchSave],
+    [layout.view, editMarkdown, editor, readBody, adoptVersion, dispatchSave],
   );
 
   /** "Take theirs": what the other device saved replaces this editor's copy. */
@@ -597,9 +597,9 @@ export function useEditorSession(initial: EditDoc) {
       summary: current.summary,
       body: markdown(),
       cover_image: current.coverImage,
-      metadata: buildDocMetadata(metadataBase.current, current),
+      metadata: metadataNow(),
     };
-  }, [markdown]);
+  }, [markdown, metadataNow]);
   const workingCopy = useWorkingCopy({
     slug: initial.slug,
     live: keepsCopy,
@@ -617,10 +617,10 @@ export function useEditorSession(initial: EditDoc) {
     (parts: Parts) => {
       setFields((latest) => ({ ...latest, title: parts.title, summary: parts.summary, body: parts.body }));
       if (layout.view === "markdown") editMarkdown(parts.body);
-      else editor.commands.setContent(renderer.parse(parts.body), { emitUpdate: false });
+      else editor.commands.setContent(readBody(parts.body), { emitUpdate: false });
       dispatchSave({ type: "edited" });
     },
-    [layout.view, editMarkdown, editor, renderer, dispatchSave],
+    [layout.view, editMarkdown, editor, readBody, dispatchSave],
   );
   const takeFromServer = useCallback(
     ({ kind, parts, doc, taken, by }: ElsewhereTake) => {
@@ -703,11 +703,11 @@ export function useEditorSession(initial: EditDoc) {
   const restoreLocal = useCallback(
     (saved: EditorAutosavePayload) => {
       setFields((current) => ({ ...current, ...fieldsInCopy(saved) }));
-      editor.commands.setContent(renderer.parse(saved.body));
+      editor.commands.setContent(readBody(saved.body));
       clearEditorAutosave(autosaveKey);
       dispatchSave({ type: "edited" });
     },
-    [renderer, autosaveKey, editor, dispatchSave],
+    [readBody, autosaveKey, editor, dispatchSave],
   );
 
   const offeredRestore = useRef(false);
@@ -821,9 +821,10 @@ export function useEditorSession(initial: EditDoc) {
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
-  const showToolCard = useCallback((card: ToolCardRequest | null) => {
-    setToolCard(card && { ...card, run: Date.now() });
-    if (card) dispatchLayout({ type: "openRight", tab: "ai" });
+  /** Shows a tool's card among the AI tab's results, on top. */
+  const openResult = useCallback((request: AiResultRequest) => {
+    setAiResults((results) => withResult(results, request, Date.now()));
+    dispatchLayout({ type: "openRight", tab: "ai" });
   }, [dispatchLayout]);
   const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
@@ -1006,6 +1007,7 @@ export function useEditorSession(initial: EditDoc) {
     markdownText,
     editMarkdown,
     markdown,
+    readBody,
     docs,
     refreshDocs,
     claimVerdicts,
@@ -1044,8 +1046,9 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     composer,
-    toolCard,
-    showToolCard,
+    aiResults,
+    setAiResults,
+    openResult,
     visual,
     visualPass,
     split,

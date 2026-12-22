@@ -22,6 +22,7 @@ import {
 } from "../../lib/admin/images";
 import { failureReason } from "../../lib/admin/client";
 import { blockRangeAt } from "../../lib/editor/composeTargets";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 const KINDS: { id: ImageKind; label: string }[] = [
@@ -74,7 +75,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
       session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Draw it as SVG reads the paragraph under it" });
       return;
     }
-    session.showToolCard({ kind: "diagram-spec", source: text, after: block.to });
+    session.openResult({ kind: "diagram-spec", source: text, after: block.to });
   };
 
   const toggle = (id: string) => {
@@ -124,11 +125,9 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
 
   return (
     <div className="ag-cardx" role="group" aria-label="Pictures" data-tile="images">
-      <div className="ph">
-        <span>✦ Pictures</span>
-        <span className="sp" />
+      <ResultHead title="✦ Pictures" line={busy ? "making" : made ? "pick one to use" : "nothing made yet"}>
         {settings && state?.state !== "off" && <span className="cap">Today {settings.used_today} of {settings.daily_cap}</span>}
-      </div>
+      </ResultHead>
 
       <div className="ab-card" style={{ background: "var(--inset)" }}>
         <span className="ab-k">Vector first, free</span>
@@ -234,7 +233,6 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
             </button>
           </>
         )}
-        <button type="button" onClick={onClose}>Close</button>
       </div>
     </div>
   );

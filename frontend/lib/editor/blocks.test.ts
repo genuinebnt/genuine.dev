@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import registry from "./directives.generated.json";
-import { INSERT_ITEMS } from "./blocks";
+import { INSERT_ITEMS, insertMatches } from "./blocks";
 
 describe("INSERT_ITEMS", () => {
   it("offers every content directive in the registry, written with the registry's own example", () => {
@@ -30,5 +30,24 @@ describe("INSERT_ITEMS", () => {
   it("never offers a page-only directive", () => {
     const pageOnly = registry.directives.filter((entry) => !entry.content).map((entry) => entry.example);
     expect(INSERT_ITEMS.some((item) => item.insert.kind === "markdown" && pageOnly.includes(item.insert.source))).toBe(false);
+  });
+});
+
+describe("insertMatches", () => {
+  const labels = (query: string) => insertMatches(query).map((match) => match.item.label);
+
+  it("finds a block by a keyword its name does not hold", () => {
+    expect(labels("spoiler")).toContain("Details / spoiler");
+    expect(labels("dates")).toEqual(["Timeline"]);
+  });
+
+  it("lists every block in the order the columns are read when nothing is typed", () => {
+    expect(labels("")).toHaveLength(INSERT_ITEMS.length);
+    expect(labels("")[0]).toBe("Callout");
+    expect(labels("").at(-1)).toBe("Code project");
+  });
+
+  it("is empty for a query no block answers", () => {
+    expect(labels("zzz")).toEqual([]);
   });
 });

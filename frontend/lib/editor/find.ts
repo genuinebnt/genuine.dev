@@ -165,3 +165,18 @@ export function groupBySection(matches: FindMatch[]): { section: string; items: 
   });
   return groups;
 }
+
+/**
+ * Where "the current match" stands after one of `before` matches was replaced and `after` are left. A replacement that still
+ * matches (`the` to `THE`, ignoring case) keeps the count, so the next one is one further on; otherwise the next one has
+ * moved into the replaced match's place.
+ */
+export function currentAfterReplace(current: number, before: number, after: number): number {
+  if (after === 0) return 0;
+  return (after >= before ? current + 1 : current) % after;
+}
+
+/** A pattern's compile error in the panel's words: the engine's opening repeats the pattern the author can already see. */
+export function patternProblem(error: string): string {
+  return error.replace(/^Invalid regular expression: (\/.*\/[a-z]*: )?/, "Not a valid pattern: ");
+}

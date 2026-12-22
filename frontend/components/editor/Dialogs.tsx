@@ -12,10 +12,13 @@ import { diffLines } from "diff";
 import { failureReason, uploadImage } from "../../lib/admin/client";
 import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
-import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
+import { INSERT_COLUMNS, insertMatches, type InsertItem } from "../../lib/editor/blocks";
+import { Marked } from "./CanvasMenus";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
 import { formatDay } from "../../lib/dates";
+
+const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
 /** A centred dialog over a scrim; Escape and a click on the scrim close it. */
 export function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
@@ -29,15 +32,16 @@ export function Dialog({ title, aside, narrow, onClose, children, footer }: { ti
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   useEffect(() => {
-    // Focus moves into the dialog and returns to what opened it, so keyboard users keep their place.
+    // Focus moves into the dialog and returns to what opened it, so keyboard users keep their place. It goes to the
+    // first field there is to fill in, else to the dialog itself: never to a button, which a stray Enter would press.
     const opener = document.activeElement as HTMLElement | null;
     const root = dialogRef.current;
-    if (root && !root.contains(document.activeElement)) root.querySelector<HTMLElement>("input, textarea, button, [tabindex]")?.focus();
+    if (root && !root.contains(document.activeElement)) (root.querySelector<HTMLElement>(FIRST_FIELD) ?? root).focus();
     return () => opener?.focus?.();
   }, []);
   return createPortal(
     <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div ref={dialogRef} className={`ed-dialog${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={dialogRef} className={`ed-dialog${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="mh">
           <b id={titleId}>{title}</b>
           {aside}
@@ -67,10 +71,10 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
   const lines = (text: string) => text.replace(/\n$/, "").split("\n");
 
   const restore = () => {
-    const { editor, renderer, setFields, layout, editMarkdown, dispatchSave, noteRestore } = session;
+    const { editor, readBody, setFields, layout, editMarkdown, dispatchSave, noteRestore } = session;
     setFields((fields) => ({ ...fields, title: revision.title, summary: revision.summary ?? "", coverImage: revision.cover_image }));
     if (layout.view === "markdown") editMarkdown(revision.body_markdown);
-    else editor?.commands.setContent(renderer.parse(revision.body_markdown));
+    else editor?.commands.setContent(readBody(revision.body_markdown));
     dispatchSave({ type: "edited" });
     noteRestore();
     session.notify({ icon: "↺", tone: "var(--warn)", text: `Restored ${label}`, detail: "save to keep it" });
@@ -170,6 +174,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   const { editor } = session;
   const [mode, setMode] = useState(initialMode);
   const [assets, setAssets] = useState<MediaAsset[] | null>(null);
+  const [unread, setUnread] = useState(false);
   const [filter, setFilter] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -183,8 +188,14 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 
   const refresh = () =>
     listMedia()
-      .then(setAssets)
-      .catch(() => setAssets([]));
+      .then((found) => {
+        setUnread(false);
+        setAssets(found);
+      })
+      .catch(() => {
+        setUnread(true);
+        setAssets([]);
+      });
   useEffect(() => {
     void refresh();
   }, []);
@@ -222,10 +233,10 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
       title="Image"
       aside={
         <div className="k-seg" style={{ marginLeft: "auto" }}>
-          <button type="button" className={mode === "upload" ? "on" : ""} onClick={() => setMode("upload")}>
+          <button type="button" className={mode === "upload" ? "on" : ""} aria-pressed={mode === "upload"} onClick={() => setMode("upload")}>
             Upload
           </button>
-          <button type="button" className={mode === "library" ? "on" : ""} onClick={() => setMode("library")}>
+          <button type="button" className={mode === "library" ? "on" : ""} aria-pressed={mode === "library"} onClick={() => setMode("library")}>
             Library
           </button>
         </div>
@@ -235,7 +246,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         <>
           {mode === "library" && picked && (
             <button
-              className="k-btn xs bad"
+              className="k-btn sm bad"
               type="button"
               style={{ marginRight: "auto" }}
               onClick={() => {
@@ -254,7 +265,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
           )}
           {mode === "library" && !picked && unused.length > 0 && (
             <button
-              className="k-btn xs bad"
+              className="k-btn sm bad"
               type="button"
               style={{ marginRight: "auto" }}
               onClick={() => {
@@ -342,6 +353,13 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
           <Typeahead className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
           {assets === null ? (
             <p className="cap">Loading…</p>
+          ) : unread ? (
+            <p className="err" role="alert">
+              Couldn&apos;t load the library.{" "}
+              <button type="button" className="k-btn xs" onClick={() => void refresh()}>
+                Try again
+              </button>
+            </p>
           ) : shown.length === 0 ? (
             <p className="cap">{assets.length ? "Nothing matches" : "No images uploaded yet"}</p>
           ) : (
@@ -351,6 +369,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                   key={asset.url}
                   type="button"
                   className={picked === asset.url ? "on" : ""}
+                  aria-pressed={picked === asset.url}
                   data-tip={`${asset.original_name} · ${formatBytes(asset.byte_size)}`}
                   onClick={() => {
                     setPicked(asset.url);
@@ -380,11 +399,25 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 /** Every template, in the board's five columns, searchable (EditorParts, "Insert"). */
 export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onDescribe: (description: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
-    if (!query.trim()) return new Set(INSERT_ITEMS.map((item) => item.id));
-    const { best, also } = matchSlash(query, INSERT_ITEMS);
-    return new Set([...best.filter((match) => match.mark || best.length === 1), ...also].map((match) => match.item.id));
-  }, [query]);
+  const [picked, setPicked] = useState(0);
+  const listId = useId();
+  const shown = useMemo(() => insertMatches(query), [query]);
+  const active = Math.min(picked, Math.max(0, shown.length - 1));
+  // A phone's keyboard would cover half the list before anything was read, so there the field waits for a tap.
+  const [typeAtOnce] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
+
+  const onKey = (event: React.KeyboardEvent) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = shown.length ? (active + (event.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length : 0;
+      setPicked(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (shown[active]) onInsert(shown[active].item);
+    }
+  };
+
   return (
     <Popover anchor={anchor} onClose={onClose} className="ed-insert">
       <div className="q">
@@ -392,11 +425,26 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        <input {...fieldProps("search")} autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input
+          {...fieldProps("search")}
+          autoFocus={typeAtOnce}
+          placeholder="Search blocks…"
+          aria-label="Search blocks"
+          role="combobox"
+          aria-expanded={shown.length > 0}
+          aria-controls={listId}
+          aria-activedescendant={shown.length > 0 ? `${listId}-${active}` : undefined}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPicked(0);
+          }}
+          onKeyDown={onKey}
+        />
         <button
           type="button"
           className="chip sm"
-          style={{ marginLeft: "auto", color: "var(--vio)" }}
+          style={{ marginInlineStart: "auto", color: "var(--vio)" }}
           disabled={!query.trim()}
           data-tip="Type what you want, then let the AI write the block"
           onClick={() => onDescribe(query.trim())}
@@ -404,22 +452,47 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           ✦ describe it instead
         </button>
       </div>
-      <div className="ins">
+      <span className="ed-sr" role="status">
+        {shown.length === 1 ? "1 block" : `${shown.length} blocks`}
+      </span>
+      {shown.length === 0 && <p className="none">No block matches “{query.trim()}”.</p>}
+      <div className="ins" role="listbox" id={listId} aria-label="Blocks" data-scroll="">
         {INSERT_COLUMNS.map((groups) => (
-          <div key={groups.join()}>
-            {groups.map((group, index) => (
-              <div key={group}>
-                <div className="gh" style={index ? { marginTop: 10 } : undefined}>
-                  {group}
+          <div key={groups.join()} role="presentation">
+            {groups.map((group) => {
+              const inGroup = shown.filter((match) => match.item.group === group);
+              if (inGroup.length === 0) return null;
+              return (
+                <div key={group} role="group" aria-labelledby={`${listId}-${group}`}>
+                  <div className="gh" id={`${listId}-${group}`} role="presentation">
+                    {group}
+                  </div>
+                  {inGroup.map((match) => {
+                    const { item, mark } = match;
+                    const at = shown.indexOf(match);
+                    return (
+                      <button
+                        key={item.id}
+                        id={`${listId}-${at}`}
+                        type="button"
+                        role="option"
+                        aria-selected={at === active}
+                        tabIndex={-1}
+                        className={at === active ? "on" : undefined}
+                        style={item.tone ? ({ "--c": item.tone } as CSSProperties) : undefined}
+                        onMouseMove={() => at !== active && setPicked(at)}
+                        onClick={() => onInsert(item)}
+                      >
+                        <i aria-hidden="true">{item.icon}</i>
+                        <span>
+                          <Marked text={item.label} mark={mark} />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                {INSERT_ITEMS.filter((item) => item.group === group && shown.has(item.id)).map((item) => (
-                  <button key={item.id} type="button" style={item.tone ? ({ "--c": item.tone } as CSSProperties) : undefined} onClick={() => onInsert(item)}>
-                    <i>{item.icon}</i>
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ))}
       </div>
@@ -506,34 +579,52 @@ export function FromNotesDialog({ session, onClose }: { session: EditorSession; 
   );
 }
 
-/** The corner notices (EditorParts, "Toasts"). */
+/** How long a notice stays, counted again once the pointer or the keys leave it. */
+const TOAST_MS = 8000;
+
+function EditorToast({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string) => void }) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovered || focused;
+  useEffect(() => {
+    if (toast.sticky || held) return;
+    const timer = window.setTimeout(() => onDismiss(toast.id), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast.id, toast.sticky, held, onDismiss]);
+  return (
+    <div className="k-toast" style={{ "--c": toast.tone } as CSSProperties} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+      <span className="ic" aria-hidden="true">
+        {toast.icon}
+      </span>
+      <span>
+        {toast.text}
+        {toast.detail && <small>{toast.detail}</small>}
+      </span>
+      {toast.action && (
+        <button
+          className="act"
+          type="button"
+          onClick={() => {
+            toast.action?.run();
+            onDismiss(toast.id);
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+      <button className="x" type="button" aria-label="Dismiss" onClick={() => onDismiss(toast.id)}>
+        ×
+      </button>
+    </div>
+  );
+}
+
+/** The corner notices (EditorParts, "Toasts"). The region is there before any notice, so each one is read out. */
 export function Toasts({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: string) => void }) {
-  if (toasts.length === 0) return null;
   return (
     <div className="ed-toasts" role="status">
       {toasts.map((toast) => (
-        <div key={toast.id} className="k-toast" style={{ "--c": toast.tone } as CSSProperties}>
-          <span className="ic">{toast.icon}</span>
-          <span>
-            {toast.text}
-            {toast.detail && <small>{toast.detail}</small>}
-          </span>
-          {toast.action && (
-            <button
-              className="act"
-              type="button"
-              onClick={() => {
-                toast.action?.run();
-                onDismiss(toast.id);
-              }}
-            >
-              {toast.action.label}
-            </button>
-          )}
-          <button className="x" type="button" aria-label="Dismiss" onClick={() => onDismiss(toast.id)}>
-            ×
-          </button>
-        </div>
+        <EditorToast key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}
     </div>
   );

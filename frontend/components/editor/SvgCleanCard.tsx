@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Node } from "@tiptap/pm/model";
 import { cleanRows, DESCRIBE_DRAWING, drawingFacts, extractSvg, readDescription, withCleanedSvg, type DrawingWords } from "../../lib/editor/svgClean";
 import type { SvgCleaned } from "../../lib/editor/renderWasm";
+import { useHeldRange } from "./useHeldRange";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Outcome = { name: "ready"; cleaned: SvgCleaned } | { name: "failed"; why: string };
@@ -13,11 +14,12 @@ type Outcome = { name: "ready"; cleaned: SvgCleaned } | { name: "failed"; why: s
  * ids a post can animate, here in the browser with no model. The title the report proposes is written only when accepted. A model,
  * when one is set up, can be asked for better words and a description; it is sent the drawn words and the post's brief, never its text.
  */
-export function SvgCleanCard({ session, doc, block, markdown, onClose }: { session: EditorSession; doc: Node; block: { from: number; to: number }; markdown: string; onClose: () => void }) {
+export function SvgCleanCard({ session, block, markdown, onClose }: { session: EditorSession; block: { from: number; to: number }; markdown: string; onClose: () => void }) {
   const { editor, renderer } = session;
   const [accepted, setAccepted] = useState<Partial<DrawingWords>>({});
   const [written, setWritten] = useState<DrawingWords | null>(null);
   const [asking, setAsking] = useState(false);
+  const place = useHeldRange(editor, block.from, block.to);
   const found = useMemo(() => extractSvg(markdown), [markdown]);
   const outcome = useMemo<Outcome>(() => {
     if (!found) return { name: "failed", why: "There is no SVG in this block." };
@@ -44,12 +46,13 @@ export function SvgCleanCard({ session, doc, block, markdown, onClose }: { sessi
 
   const apply = () => {
     if (!editor || !found || outcome.name !== "ready") return;
-    if (editor.state.doc !== doc) {
+    const { from, to, changed } = place();
+    if (changed) {
       session.notify({ icon: "!", tone: "var(--warn)", text: "The block changed since", detail: "run Clean this SVG again" });
       onClose();
       return;
     }
-    editor.chain().focus().insertContentAt(block, renderer.parse(withCleanedSvg(markdown, found, outcome.cleaned.svg)).content ?? []).run();
+    editor.chain().focus().insertContentAt({ from, to }, renderer.parse(withCleanedSvg(markdown, found, outcome.cleaned.svg)).content ?? []).run();
     onClose();
   };
 
@@ -58,11 +61,9 @@ export function SvgCleanCard({ session, doc, block, markdown, onClose }: { sessi
   const proposed = outcome.name === "ready" && !outcome.cleaned.title ? outcome.cleaned.proposed_title : null;
   return (
     <div className="ag-cardx" role="group" aria-label="Clean this SVG">
-      <div className="ph">
-        <span>✦ Clean this SVG</span>
-        <span className="sp" />
+      <ResultHead title="✦ Clean this SVG" line={outcome.name === "ready" ? "ready to replace it" : outcome.why} finished={outcome.name === "failed"}>
         <span className="tp">{written ? "words by the model" : "no model used"}</span>
-      </div>
+      </ResultHead>
       {outcome.name === "failed" && <div className="issue">{outcome.why} Nothing was changed.</div>}
       {outcome.name === "ready" && (
         <>
@@ -108,13 +109,6 @@ export function SvgCleanCard({ session, doc, block, markdown, onClose }: { sessi
             </button>
           </div>
         </>
-      )}
-      {outcome.name === "failed" && (
-        <div className="k-ai-acts">
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        </div>
       )}
     </div>
   );

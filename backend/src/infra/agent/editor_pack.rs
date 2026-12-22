@@ -596,16 +596,16 @@ mod tests {
     #[test]
     fn a_passage_tool_needs_the_words_once_and_a_top_of_post_tool_needs_none() {
         let body = "One cache. Two caches. One cache.";
-        let tighten = editor_tool("tighten");
-        assert!(plan_job(&tighten, body, "").is_err_and(|e| e.message.contains("give `quote`")));
+        let shorten = editor_tool("shorten");
+        assert!(plan_job(&shorten, body, "").is_err_and(|e| e.message.contains("give `quote`")));
         assert!(
-            plan_job(&tighten, body, "Three")
+            plan_job(&shorten, body, "Three")
                 .is_err_and(|e| e.message.contains("not in the draft"))
         );
         assert!(
-            plan_job(&tighten, body, "One cache.").is_err_and(|e| e.message.contains("2 times"))
+            plan_job(&shorten, body, "One cache.").is_err_and(|e| e.message.contains("2 times"))
         );
-        let job = plan_job(&tighten, body, "Two caches.").expect("job");
+        let job = plan_job(&shorten, body, "Two caches.").expect("job");
         assert_eq!(job.selection, "Two caches.");
         assert_eq!(job.before, "One cache. ");
         assert_eq!(job.after, " One cache.");
@@ -638,7 +638,7 @@ mod tests {
             "é".repeat(NEIGHBOUR_CHARS),
             "é".repeat(NEIGHBOUR_CHARS)
         );
-        let job = plan_job(&editor_tool("tighten"), &body, "é");
+        let job = plan_job(&editor_tool("shorten"), &body, "é");
         // The passage appears many times, which is refused without a panic on a split character.
         assert!(job.is_err());
         let unique = format!(
@@ -646,14 +646,14 @@ mod tests {
             "é".repeat(NEIGHBOUR_CHARS),
             "é".repeat(NEIGHBOUR_CHARS)
         );
-        assert!(plan_job(&editor_tool("tighten"), &unique, "Z").is_ok());
+        assert!(plan_job(&editor_tool("shorten"), &unique, "Z").is_ok());
     }
 
     #[test]
     fn an_edit_is_applied_where_the_editor_would_put_it() {
         let body = "Intro line.\n\nThe cache is fast.";
         let replaced = application(
-            &editor_tool("tighten"),
+            &editor_tool("shorten"),
             body,
             "The cache is fast.",
             "Fast cache.",
@@ -680,10 +680,10 @@ mod tests {
 
     #[test]
     fn advice_is_never_given_an_apply() {
-        let mut tool = editor_tool("tighten");
+        let mut tool = editor_tool("shorten");
         tool.output = Output::Panel;
         assert!(application(&tool, "a", "a", "b").is_none());
-        assert!(application(&editor_tool("tighten"), "a", "a", "  ").is_none());
+        assert!(application(&editor_tool("shorten"), "a", "a", "  ").is_none());
     }
 
     struct Fake {
@@ -748,7 +748,7 @@ mod tests {
         let out = pack[0]
             .call(
                 context(),
-                json!({ "tool": "tighten", "slug": "caches", "quote": "A cache is fast." }),
+                json!({ "tool": "shorten", "slug": "caches", "quote": "A cache is fast." }),
             )
             .await
             .expect("ok");
@@ -815,7 +815,7 @@ mod tests {
         let out = pack[0]
             .call(
                 context(),
-                json!({ "tool": "tighten", "slug": "caches", "quote": "A cache is fast." }),
+                json!({ "tool": "shorten", "slug": "caches", "quote": "A cache is fast." }),
             )
             .await
             .expect("ok");
@@ -834,7 +834,7 @@ mod tests {
             .call(context(), json!({ "tool": "rm-rf", "slug": "a" }))
             .await;
         assert!(unknown.is_err_and(
-            |e| e.class == ToolErrorClass::InvalidInput && e.message.contains("tighten")
+            |e| e.class == ToolErrorClass::InvalidInput && e.message.contains("shorten")
         ));
         let bad = pack[0]
             .call(context(), json!({ "tool": "tldr", "slug": "../auth" }))
