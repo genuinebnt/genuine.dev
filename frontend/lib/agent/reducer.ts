@@ -1,3 +1,4 @@
+import type { Estimate } from "./estimate";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
@@ -39,11 +40,30 @@ export type RunView = {
   flag?: string;
   /** What the owner added while the run was going; the run takes each at its next step. */
   steered?: string[];
+  /** What this agent's longer runs usually take and cost, once known; the run line shows it after ten seconds. */
+  estimate?: Estimate | null;
+  /** What running tools found early, by call: a title and lines, shown as a card while the run goes (board 22h). */
+  partials?: Record<string, PartialCard>;
   /** What the checker is doing while a proposal is looked over, before its card appears. */
   checking?: string;
   /** What the checker could not get fixed, by the id of the call whose card carries it. */
   checks?: Record<string, Finding[]>;
 };
+
+/** A result found early: what it is and the lines found so far. */
+export type PartialCard = { title: string; items: { label: string; detail?: string }[] };
+
+/** Reads a partial frame's content as a card; anything that is not a title with lines is not one. */
+export function asPartialCard(content: unknown): PartialCard | null {
+  if (typeof content !== "object" || content === null) return null;
+  const { title, items } = content as { title?: unknown; items?: unknown };
+  if (typeof title !== "string" || !Array.isArray(items)) return null;
+  const lines = items.flatMap((item): PartialCard["items"] => {
+    const { label, detail } = (item ?? {}) as { label?: unknown; detail?: unknown };
+    return typeof label === "string" ? [{ label, detail: typeof detail === "string" ? detail : undefined }] : [];
+  });
+  return lines.length > 0 ? { title, items: lines } : null;
+}
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
@@ -53,6 +73,7 @@ export type Action =
   | { t: "connection_lost" }
   | { t: "flagged"; note: string | null }
   | { t: "steered"; text: string }
+  | { t: "estimated"; estimate: Estimate | null }
   /** The owner chose to wait longer: a new view, so the silence is counted from now. */
   | { t: "keep_waiting" };
 
@@ -103,6 +124,8 @@ export function reduce(view: RunView, action: Action): RunView {
     case "started":
       return {
         ...emptyView,
+        // The estimate is asked for when the message is sent, which may be before the stream says it started.
+        estimate: view.estimate,
         status: "streaming",
         runId: action.run,
         contractMismatch: action.contract.split(".")[0] !== "0" ? true : undefined,
@@ -142,9 +165,12 @@ export function reduce(view: RunView, action: Action): RunView {
         ),
       };
     }
-    case "partial":
-      // A result found early belongs to the card for that tool, which is not built; the frame is read and set aside.
-      return view;
+    case "partial": {
+      const card = asPartialCard(action.content);
+      return card ? { ...view, partials: { ...view.partials, [action.call]: card } } : view;
+    }
+    case "estimated":
+      return { ...view, estimate: action.estimate };
     case "tool_done":
       return {
         ...view,
