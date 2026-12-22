@@ -132,6 +132,11 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
               {check.action.label}
             </button>
           )}
+          {check.more?.map((button) => (
+            <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
+              {button.label}
+            </button>
+          ))}
         </CheckCard>
       ))}
       <CodeBlocksGroup session={session} />

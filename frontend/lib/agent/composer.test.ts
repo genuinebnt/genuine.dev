@@ -18,6 +18,7 @@ describe("parseMode", () => {
   it("falls back to Edit for anything it does not know, so a stale value never grants more", () => {
     expect(parseMode("auto")).toBe("auto");
     expect(parseMode("ask")).toBe("ask");
+    expect(parseMode("interview")).toBe("interview");
     expect(parseMode("publish")).toBe("edit");
     expect(parseMode(null)).toBe("edit");
   });

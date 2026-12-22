@@ -29,6 +29,7 @@ mod history;
 pub mod home_layout;
 pub mod image_generation;
 mod import;
+pub mod link_suggestion;
 mod login_policy;
 pub mod media_settings;
 mod navigation;

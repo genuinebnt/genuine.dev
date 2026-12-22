@@ -1,7 +1,7 @@
 "use client";
 
 import { SmoothFill } from "../SmoothFill";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
 import { EditorInsights } from "./EditorInsights";
 import type { Check } from "../../lib/editor/checks";
@@ -22,6 +22,7 @@ import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
 import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
+import { BlockUpgrades } from "./BlockUpgrades";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { SplitCard } from "./SplitCard";
 import { StartPanel } from "./startPost/StartPost";
@@ -100,15 +101,27 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
         </div>
       )}
       {checks.map((check) => (
-        <button key={check.id} type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
-          <i />
-          <span>
-            <b>{check.title}</b>
-            {check.detail}
-          </span>
-          {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
-        </button>
+        <Fragment key={check.id}>
+          <button type="button" className={`k-diag ed-diag ${SEVERITY_CLASS[check.severity]}`} disabled={!check.action} onClick={() => onAction(check)}>
+            <i />
+            <span>
+              <b>{check.title}</b>
+              {check.detail}
+            </span>
+            {check.action && <em className={check.action.ai ? "ai" : ""}>{check.action.label}</em>}
+          </button>
+          {check.more && check.more.length > 0 && (
+            <div className="k-ai-acts">
+              {check.more.map((button) => (
+                <button key={button.label} type="button" disabled={button.ai && !session.aiModel} onClick={() => onAction({ ...check, action: button })}>
+                  {button.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </Fragment>
       ))}
+      <BlockUpgrades session={session} />
       <CodeBlocksGroup session={session} />
       <VisualPassCard session={session} onAction={onAction} />
       <SplitCard session={session} />

@@ -45,7 +45,8 @@ import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
 import type { PartText } from "../../lib/editor/seriesContinuity";
-import { glossaryEntries } from "../../lib/editor/glossaryTerms";
+import { seriesContext } from "../../lib/editor/seriesLines";
+import { forgetGlossary, glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
@@ -100,7 +101,7 @@ export type Toast = {
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
 export type ToolCardState = { run: number } & (
-  | { kind: "define"; term: string; after: number }
+  | { kind: "define"; term: string; after: number; definition?: string }
   | { kind: "title-lab" }
   | { kind: "tldr" }
   | { kind: "repurpose" }
@@ -767,6 +768,12 @@ export function useEditorSession(initial: EditDoc) {
     [refreshDocs],
   );
 
+  /** Reads the glossary again, after a term was added from the editor, so its note goes away. */
+  const reloadGlossary = useCallback(() => {
+    forgetGlossary();
+    glossaryEntries().then(setGlossary).catch(() => {});
+  }, []);
+
   // ── AI ──
   /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
   const toldPrivate = useRef(false);
@@ -867,7 +874,9 @@ export function useEditorSession(initial: EditDoc) {
   const codeResults = useMemo(() => codeFindings(codeBlocks.targets, codeBlocks.results), [codeBlocks.targets, codeBlocks.results]);
   // The document changes on every keystroke; checks follow the debounced render instead.
   // The other parts of this post's series, read once per membership so continuity across the parts can be checked.
-  const seriesParts = useMemo(() => series.find((record) => record.name === fields.seriesName.trim())?.parts.filter((part) => part.slug !== initial.slug) ?? [], [series, fields.seriesName, initial.slug]);
+  const seriesRecord = series.find((record) => record.name === fields.seriesName.trim());
+  const seriesParts = useMemo(() => seriesRecord?.parts.filter((part) => part.slug !== initial.slug) ?? [], [seriesRecord, initial.slug]);
+  const thisPart = Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1);
   const partKey = seriesParts.map((part) => part.slug).join(",");
   useEffect(() => {
     let cancelled = false;
@@ -916,12 +925,17 @@ export function useEditorSession(initial: EditDoc) {
             claimVerdicts,
             comparisons,
             codeResults,
-            series: partTexts.length > 0 ? { part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1), parts: partTexts } : undefined,
+            series: partTexts.length > 0 ? { part: thisPart, parts: partTexts } : undefined,
             terms: termSources(glossary, docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })), initial.slug),
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.coverAlt, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, fields.seriesPart],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.coverAlt, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, thisPart],
+  );
+  // What the recap, next line and names are asked about; only once the other parts have been read.
+  const continuity = useMemo(
+    () => (seriesParts.length > 0 && partTexts.length === 0 ? null : seriesContext(seriesRecord, { slug: initial.slug, title: fields.title, part: thisPart }, partTexts)),
+    [seriesRecord, seriesParts.length, partTexts, initial.slug, fields.title, thisPart],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -978,6 +992,8 @@ export function useEditorSession(initial: EditDoc) {
     setComparisons,
     codeBlocks,
     series,
+    continuity,
+    reloadGlossary,
     topics,
     aiModel,
     aiReason: aiGate.reason,

@@ -1,4 +1,5 @@
 import type { Node } from "@tiptap/pm/model";
+import { termOfTitle } from "./assumedTerms";
 
 /** A page the author could link to. */
 export type Linkable = { slug: string; title: string };
@@ -14,14 +15,24 @@ const MAX_MENTIONS = 5;
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * Where the text names another page by its title without linking it: the first such place for each page, in
- * document order. Only plain prose counts: code, headings, and text that is already a link or a wikilink never do,
- * and neither does the document's own title. Exact words, whole words, any case; nothing is guessed.
+ * The words a page is known by: its title, and the term it leads with (`Hazard pointers, drawn` is about hazard pointers).
+ * A lead of one word (`Traits, generics and trait objects`) is too common to link on sight.
+ */
+export function namesOfTitle(title: string): string[] {
+  const full = title.trim();
+  const lead = termOfTitle(full);
+  return [full.length >= MIN_TITLE_CHARS ? full : null, lead && lead !== full && lead.includes(" ") ? lead : null].filter((name): name is string => name !== null);
+}
+
+/**
+ * Where the text names another page by its title, or the term it leads with, without linking it: the first such place for
+ * each page, in document order. Only plain prose counts: code, headings, and text that is already a link or a wikilink
+ * never do, and neither does the document's own title. Exact words, whole words, any case; nothing is guessed.
  */
 export function unlinkedMentions(doc: Node, pages: Linkable[], ownSlug: string): Mention[] {
   const candidates = pages
-    .filter((page) => page.slug !== ownSlug && page.title.trim().length >= MIN_TITLE_CHARS)
-    .map((page) => ({ page, pattern: new RegExp(`(?<![\\p{L}\\p{N}])${escape(page.title.trim())}(?![\\p{L}\\p{N}])`, "iu") }));
+    .filter((page) => page.slug !== ownSlug)
+    .flatMap((page) => namesOfTitle(page.title).map((name) => ({ page, pattern: new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, "iu") })));
   const found = new Map<string, Mention>();
   let block = 0;
   doc.forEach((top, offset) => {

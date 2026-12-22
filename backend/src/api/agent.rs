@@ -29,8 +29,10 @@ use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
+use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
+use crate::infra::agent::interview_pack;
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::kill_switches::Kind;
@@ -316,6 +318,23 @@ async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiE
     Ok(response)
 }
 
+/// What an interview turn is told: the skill, and everything the owner has said in the conversation, this message last.
+async fn interview_note(
+    pool: &PgPool,
+    domains: &AgentDomains,
+    thread: Uuid,
+    prompt: &str,
+) -> Result<String, ApiError> {
+    let skill = domains
+        .owner_skills()
+        .into_iter()
+        .find(|skill| skill.name == interview_pack::SKILL)
+        .ok_or(ApiError::Internal)?;
+    let mut said = threads::said(pool, thread).await?;
+    said.push(prompt.to_owned());
+    Ok(interview_pack::mode_note(&skill.body, &said))
+}
+
 /// Starts the run `run` for `owner`.
 async fn begin(
     owner: Uuid,
@@ -374,10 +393,13 @@ async fn begin(
     memory::record_recall(&pool, run.0, &recalled).await?;
     let notes =
         style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
-    let notes = match (notes, req.mode.note()) {
+    let mode_note = match req.mode {
+        ChatMode::Interview => Some(interview_note(&pool, domains, thread, prompt).await?),
+        mode => mode.note().map(str::to_owned),
+    };
+    let notes = match (notes, mode_note) {
         (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
-        (None, Some(mode)) => Some(mode.to_owned()),
-        (notes, None) => notes,
+        (notes, mode) => notes.or(mode),
     };
     let notes = if req.plan_first {
         match notes {

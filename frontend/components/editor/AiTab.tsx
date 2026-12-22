@@ -25,6 +25,7 @@ import { CutCard } from "./CutCard";
 import { ImagesCard } from "./ImagesCard";
 import { ReaderQuestionsCard } from "./ReaderQuestionsCard";
 import { ReportCard } from "./ReportCard";
+import { SeriesCard } from "./SeriesCard";
 import { runTool } from "./runTool";
 import { CodeToolCard } from "./CodeToolCard";
 import { ChoreographyCard } from "./ChoreographyCard";
@@ -48,6 +49,7 @@ type Card =
   | { kind: "cut"; run: number }
   | { kind: "images"; run: number }
   | { kind: "questions"; run: number }
+  | { kind: "series"; run: number }
   | { kind: "section"; doc: Node; from: number; to: number; heading: string; markdown: string; delta: number };
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -78,7 +80,7 @@ const PROMPT_NAMES: Record<(typeof CHAT_PROMPTS)[number]["label"], string> = { "
  * whose `/` menu also runs the editor's tools.
  */
 export function AiTab({ session, onAction, onPublish, phone = false }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void; phone?: boolean }) {
-  const { editor, renderer, assistant, sendChat, aiModel } = session;
+  const { editor, renderer, assistant, sendChat, aiModel, continuity } = session;
   const { turns, busy: chatBusy, stop, decide } = assistant;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,6 +135,7 @@ export function AiTab({ session, onAction, onPublish, phone = false }: { session
     ...CHAT_PROMPTS.map((chip) => ({ name: PROMPT_NAMES[chip.label], label: chip.label, hint: `answers here, ${COSTS.model}`, go: () => void sendChat(chip.prompt, chip.label) })),
     { name: "tighten-section", label: "Tighten section", hint: `a new section to accept, ${COSTS.model}`, go: tightenSection },
     { name: "reader-questions", label: "Reader questions", hint: `questions a reader would ask, ${COSTS.model}`, go: open("questions"), tone: "var(--vio)" },
+    ...(continuity ? [{ name: "series-continuity", label: "Series continuity", hint: `the post against its series, ${COSTS.model}`, go: open("series"), tone: "var(--vio)" }] : []),
     { name: "cut", label: "Cut to N", hint: `what to cut to reach a length, ${COSTS.model}`, go: open("cut"), tone: "var(--vio)" },
     { name: "pictures", label: "Pictures", hint: `the draft's images, ${COSTS.local}`, go: open("images"), tone: "var(--vio)", local: true },
     { name: "continue-writing", label: "Continue writing", hint: `from the cursor, ${COSTS.model}`, go: continueFromCursor },
@@ -217,6 +220,7 @@ export function AiTab({ session, onAction, onPublish, phone = false }: { session
 
         {card?.kind === "metadata" && <MetadataCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "questions" && <ReaderQuestionsCard key={card.run} session={session} onClose={() => setCard(null)} />}
+        {card?.kind === "series" && continuity && <SeriesCard key={card.run} session={session} context={continuity} onClose={() => setCard(null)} />}
         {card?.kind === "cut" && <CutCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "images" && <ImagesCard key={card.run} session={session} onClose={() => setCard(null)} />}
         {card?.kind === "report" && <ReportCard key={card.run} session={session} onAction={onAction} onPublish={onPublish} onClose={() => setCard(null)} />}
@@ -233,7 +237,7 @@ export function AiTab({ session, onAction, onPublish, phone = false }: { session
         {session.toolCard?.kind === "diagram-spec" && <DiagramCard key={session.toolCard.run} session={session} source={session.toolCard.source} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "animate-diagram" && <ChoreographyCard key={session.toolCard.run} session={session} svg={session.toolCard.svg} block={session.toolCard.block} source={session.toolCard.source} onClose={() => session.showToolCard(null)} />}
         {session.toolCard?.kind === "clean-svg" && <SvgCleanCard key={session.toolCard.run} session={session} doc={session.toolCard.doc} block={session.toolCard.block} markdown={session.toolCard.markdown} onClose={() => session.showToolCard(null)} />}
-        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} onClose={() => session.showToolCard(null)} />}
+        {session.toolCard?.kind === "define" && <DefineCard key={session.toolCard.run} session={session} term={session.toolCard.term} after={session.toolCard.after} definition={session.toolCard.definition} onClose={() => session.showToolCard(null)} />}
 
         {busy && (
           <div className="k-msg ai" style={{ justifySelf: "start" }}>

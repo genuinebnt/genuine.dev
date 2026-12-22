@@ -139,8 +139,11 @@ fn resolve(zone: &TimeZone, local: jiff::civil::DateTime) -> Option<Timestamp> {
         }
         AmbiguousOffset::Gap { before, .. } => {
             let inside = before.to_timestamp(local).ok()?;
-            // The jump happened before this reading's moment on the old clock, and is the last change in the zone before it.
-            zone.preceding(inside)
+            // The jump happened at or before this reading's moment on the old clock, and is the last change in the zone up to
+            // it. `preceding` leaves out its argument, so a reading at the very start of the gap (02:00 when the clocks jump
+            // from 02:00 to 03:00) needs a second more, or it would find the jump before and fire a day late.
+            let just_after = Timestamp::from_second(inside.as_second().saturating_add(1)).ok()?;
+            zone.preceding(just_after)
                 .next()
                 .map(|change| change.timestamp())
                 .or(Some(inside))
@@ -272,6 +275,29 @@ mod tests {
         assert_eq!(
             next("30 2 * * *", "America/New_York", "2026-03-08T00:00:00Z"),
             "2026-03-08 03:00 EDT"
+        );
+    }
+
+    #[test]
+    fn a_time_at_the_very_start_of_the_skipped_hour_runs_that_day_not_a_day_late() {
+        // Auckland, 25 September 2022: 02:00 jumps to 03:00. A daily 02:00 rule used to skip the day entirely.
+        let zone = zone("Pacific/Auckland").expect("zone");
+        let rule = Rule::parse("0 2 * * *").expect("rule");
+
+        let found = rule.next_n(&zone, at("2022-09-23T14:00:00Z"), 3);
+
+        let shown: Vec<String> = found
+            .iter()
+            .map(|moment| {
+                moment
+                    .to_zoned(zone.clone())
+                    .strftime("%Y-%m-%d %H:%M")
+                    .to_string()
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            ["2022-09-25 03:00", "2022-09-26 02:00", "2022-09-27 02:00"]
         );
     }
 

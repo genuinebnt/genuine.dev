@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { checkPromise, PROMISE_EXAMPLES, PROMISE_LIMIT, summaryFromPromise } from "../../../lib/editor/startPost/promise";
 import { changeFor, changeProblem, MAX_EXTRA_NEEDS, MAX_HEADINGS } from "../../../lib/editor/startPost/recipeChanges";
 import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
-import { currentSection, factKey, liveFacts, questionsAsked, STEPS, stepStatuses, type Fact, type SectionPlan, type Step } from "../../../lib/editor/startPost/flow";
+import { currentSection, factKey, liveFacts, mixChoices, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
 import type { EditorSession } from "../useEditorSession";
 
@@ -597,8 +597,8 @@ function MaterialStep({ session }: { session: EditorSession }) {
 function OutlineStep({ session }: { session: EditorSession }) {
   const { flow, dispatch, makeOutlines, busy } = session.startPost;
   const [picked, setPicked] = useState(0);
-  const [mixing, setMixing] = useState(false);
-  const [mix, setMix] = useState<SectionPlan[]>([]);
+  const mix = flow.mix;
+  const mixing = mix !== null;
   if (flow.shapes.length === 0) {
     return (
       <>
@@ -614,7 +614,7 @@ function OutlineStep({ session }: { session: EditorSession }) {
     <>
       <div className="sp-shapes">
         {flow.shapes.map((shape, at) => (
-          <button key={shape.name} type="button" aria-pressed={!mixing && picked === at} className={`sp-card sp-shape${!mixing && picked === at ? " on" : ""}`} onClick={() => { setPicked(at); setMixing(false); }}>
+          <button key={shape.name} type="button" aria-pressed={!mixing && picked === at} className={`sp-card sp-shape${!mixing && picked === at ? " on" : ""}`} onClick={() => { setPicked(at); dispatch({ type: "setMixing", on: false }); }}>
             <div className="sp-row">
               <b>{shape.name}</b>
               {!mixing && picked === at && <span className="sp-chip a r">Picked</span>}
@@ -629,31 +629,24 @@ function OutlineStep({ session }: { session: EditorSession }) {
           </button>
         ))}
       </div>
-      {mixing && (
+      {mix && (
         <div className="sp-card" data-tile="start-post-mix">
-          <span className="sp-k a">Your outline · {mix.length} sections</span>
-          <ol className="sp-mix">
-            {mix.map((section, at) => (
-              <li key={`${section.title}-${at}`}>
-                {section.title}{" "}
-                <button type="button" className="sp-btn ghost sm" onClick={() => setMix(mix.filter((_, index) => index !== at))}>
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ol>
-          <span className="sp-k">Tap a section to add it</span>
+          <span className="sp-k a">Your outline · {mix.length} section{mix.length === 1 ? "" : "s"}</span>
+          <span className="sp-m">Tap sections in the order you want them; tap one again to take it out.</span>
           <div className="sp-chips">
-            {flow.shapes.flatMap((shape) => shape.sections).filter((section, at, all) => all.findIndex((other) => other.title === section.title) === at).map((section) => (
-              <button key={section.title} type="button" className="sp-chip" onClick={() => setMix([...mix, section])}>
-                + {section.title}
-              </button>
-            ))}
+            {mixChoices(flow.shapes).map((section) => {
+              const at = mix.findIndex((picked) => picked.title === section.title);
+              return (
+                <button key={section.title} type="button" aria-pressed={at >= 0} className={`sp-chip${at >= 0 ? " a" : ""}`} onClick={() => dispatch({ type: "toggleMix", title: section.title })}>
+                  {at >= 0 ? `${at + 1}.` : "+"} {section.title}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
       <div className="sp-btns">
-        {mixing ? (
+        {mix ? (
           <button type="button" className="sp-btn pri" disabled={mix.length < 2} onClick={() => dispatch({ type: "useOutline", sections: mix })}>
             Use these {mix.length} sections
           </button>
@@ -662,7 +655,7 @@ function OutlineStep({ session }: { session: EditorSession }) {
             Use {flow.shapes[picked].name}
           </button>
         )}
-        <button type="button" className="sp-btn ghost" onClick={() => setMixing(!mixing)}>
+        <button type="button" className="sp-btn ghost" onClick={() => dispatch({ type: "setMixing", on: !mixing })}>
           {mixing ? "Pick a whole shape" : "Mix sections from several"}
         </button>
         <button type="button" className="sp-btn ghost" disabled={busy !== null} onClick={() => void makeOutlines()}>
