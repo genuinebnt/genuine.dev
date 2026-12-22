@@ -414,7 +414,7 @@ Visual checks (render at 390, 820, 1440; light and dark; reduced motion) need a 
 - [ ] P3 Deterministic verifier set, shared by the verifier role and the pre-card gate (partial 2026-12-22, not ticked: the rules for text are built and run in front of every card, `infra/agent/verify.rs`; contrast, overflow and token checks are not, and there is no `run_checks` tool for the verifier role to call)
 - [x] P4 LLM verifier role, rubric skills, two-round repair loop, findings on the card (2026-12-22, ADR `verifier-gates-proposals`: the critic is one call on the `verifier` agent's route with its own rubric; rubric skills are one built-in rubric, not skills)
 - [ ] P4 Eval: verifier catches seeded defects (bad contrast, overflow, broken directive) (partial 2026-12-22, not ticked: tests seed an unclosed fence, a broken directive, a placeholder, an empty link and empty alt text and the critic's verdict; contrast and overflow need the browser)
-- *Listed once, in §55: screenshot critique (with W20 in §34.2).*
+- *Listed once, in §34.2 (W20): screenshot critique of a draft. §55, the review agent for the whole product, was dropped by the owner on 2026-12-22.*
 
 ## 17. Loop and stagnation detection
 
@@ -633,7 +633,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-22:** the sections hold 526 checkboxes, 255 ticked and 271 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 520 checkboxes, 258 ticked and 262 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -804,7 +804,7 @@ agent yield. Details in AGENT-ARCHITECTURE.md §11.
 `usePresence.ts`), `components/editor/extensions/presence.ts` (marks and ring), styles in `_presence.scss` using the motion
 tokens. ADR 2026-12-22-assistant-presence.
 
-- [ ] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building (2026-12-22: `redesign/AgentMotion.dc.html`, with the Undo run states; owner: build as drawn, the six recommended choices)
+- [x] P1 **Board**: presence banner (running, paused, stopped), target ring, cursor, text, block, explorer and preference states; light, dark, 390 px; approved before building (2026-12-22: `redesign/AgentMotion.dc.html`, with the Undo run states; owner: build as drawn, the six recommended choices; checked against this item: banner, ring, pointer, text, block, explorer and preference states, dark and light, 390 px)
 - [ ] P1 Banner with Pause, Stop; target ring; streamed `.ai-ins` and `.ai-del`; reduced-motion path; live-region announcements (partial 2026-12-22, not ticked: all built and checked in a browser at 1440 and 390 px with a scripted model, except streaming: the words fade in when the save lands, not as the model writes them)
 - [x] P2 Undo run animation; yield-on-owner-input (2026-12-22: undo, redo and a partly kept undo, and pause on typing in the ringed block, checked in a browser with a scripted model)
 - [ ] P3 Ghost cursor, block insert, delete and FLIP move, explorer row animations, preference bump, action queue with dwell and batching, **Fast** setting (partial 2026-12-22, not ticked: pointer, insert, delete, move, new-draft row, queue, batching and Fast checked; the preference bump is built and not checked; no tool renames or moves explorer files, so those rows are not exercised; theme and reader preferences have no motion yet)
@@ -2193,15 +2193,18 @@ Asked on 2026-12-18: an agent that reviews screenshots and fixes coding and layo
 
 **Checklist**
 - [x] P3 Detector library (overflow, clipping, viewport, tap target, contrast, console, duplicate class, raw colour) as a CI script usable without a model; findings JSON format — 2026-12-18: `frontend/parity/review/` (`detectors.mjs` in-page, `source.mjs` stylesheets, `findings.mjs` format v1 with grouping by cause); golden self-test `npm run review:selftest` (18 checks: each known bug caught, a clean page raises nothing) runs in the parity job. Also added missing-label, missing-alt, collapsed-box, layout-shift. First real run on the seeded app found, among tap targets, two genuine stylesheet clashes (`.cm-list` in `_admin`/`_post`, `.k-num` in `_kit`/`_post`)
-- [ ] P3 Screenshot matrix runner (sizes, themes, states) on the existing parity harness; crop and annotate — 2026-12-18: sizes, themes, crop and annotate are built and ran against the real seeded app (`npm run review`, `--target app|boards`, writes `review-out/findings.json`); NOT done: the empty/loaded/error states a board draws, screens that need a keypress or steps, signed-in screens were not run (no passphrase in the sandbox run)
-- [ ] P4 Vision review step with cited evidence; grouping by root cause; a golden set of known bugs as an eval
-- [ ] P4 Content fixes as editor proposals; board fixes as a prepared pull request
-- [ ] P5 Bug brief generator and "Create fix PR" (prepare only); re-render and compare loop with a three-round limit
-- [ ] P5 Nightly workflow and inbox report; Screens page in the Library
+
+Dropped by the owner on 2026-12-22 (the rest of this review agent), so these have no checkbox:
+
+- P3 Screenshot matrix runner: empty, loading and error states, screens that need steps or sign-in (sizes, themes, crop and annotate were built 2026-12-18)
+- P4 Vision review step, grouping by root cause, golden set of known bugs
+- P4 Content fixes as editor proposals; board fixes as a prepared pull request
+- P5 Bug brief generator, "Create fix PR", re-render and compare loop
+- P5 Nightly workflow and inbox report (the Screens page itself is built, see the 2026-12-21 update below)
   - Board A10 (later 2026-12-21): accept and reject of text-diff proposals are recorded (`ai_outcomes`) and Settings → AI → Quality shows accepted rate per kind against the 30% bar; cost per accepted, a switch-off button and non-diff proposals are not covered.
   - Board A10, 2026-12-21: only the spend-by-feature tile is built (Settings → AI usage panel, month, from `ai_calls`). Not built: the Screens page, the nightly screenshot reviewer, eval A/B and shadow runs, kill-criteria table (no per-feature accepted record exists to compute it from).
   - Update 2026-12-21 (ADR 2026-12-21-screens-page): the kill-criteria table is built (#582). Library → Screens is built over the existing reviewer (`npm run review -- --upload`): findings kept across runs, new/fixed/back, filters, evidence, Prepare a fix (a prefilled change brief), Not a bug. Still not built: the nightly schedule and the inbox line (nothing runs the reviewer on a timer), the vision look, "Add to evals" (no golden set), "Run now" (a server cannot launch a browser run), crops (stay on the machine that ran it), the three-round re-check. Eval A/B and shadow week are not built.
-- [ ] P6 Run against the preview service so live routes are covered, not only the board
+- P6 Run against the preview service
 
 ## 56. Durable undo and redo, resume, retry, messages, and the assistant throughout the app
 
