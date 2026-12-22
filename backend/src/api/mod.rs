@@ -76,6 +76,7 @@ mod theme;
 mod topics;
 mod writing;
 
+pub use ai::{CaseResult, run_directive_evals};
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
 
