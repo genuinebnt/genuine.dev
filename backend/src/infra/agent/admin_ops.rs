@@ -625,6 +625,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/docs/{slug}/cuttings",
+        "what the owner cut from a draft, read by the editor's History panel; the words are not in the document any more",
+    ),
+    (
+        "PUT",
+        "/admin/docs/{slug}/cuttings/{id}",
+        "the editor keeps a paragraph the moment the owner deletes it; the assistant deletes nothing by itself",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/cuttings/{id}",
+        "the owner's Delete press, or the words are back on the page",
+    ),
+    (
+        "GET",
         "/admin/docs/{slug}/version",
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
     ),
