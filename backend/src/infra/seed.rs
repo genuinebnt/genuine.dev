@@ -976,12 +976,15 @@ const SEED_SERIES: [SeedSeries; 3] = [
     },
 ];
 
+/// Set once a site's sample series have been checked for [`parts_to_put_back`].
+const SERIES_REPAIR_KEY: &str = "repair:sample-series-parts";
+
 /// Creates the seed series and places their parts. An existing series is left
-/// as the owner arranged it, except on a refresh, which re-places every part
-/// (the upserts above take each post out of its series). A series the owner
-/// deleted is not recreated.
+/// as the owner arranged it, except on a refresh, which re-places every part.
+/// A series the owner deleted is not recreated.
 async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     let series_repo = PgSeriesRepository::new(pool.clone());
+    let repaired = already_seeded(pool, SERIES_REPAIR_KEY).await?;
     for seed in &SEED_SERIES {
         let series = Series::new(
             seed.name,
@@ -1015,17 +1018,50 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         } else if matches!(mode, SeedMode::Upsert) {
             series_repo.update(&series.slug, &series, None).await?;
         }
-        if !exists || matches!(mode, SeedMode::Upsert) {
-            let parts: Vec<String> = seed
-                .parts
+        let parts: Vec<String> = if !exists || matches!(mode, SeedMode::Upsert) {
+            seed.parts
                 .iter()
                 .map(|(slug, _)| (*slug).to_owned())
-                .collect();
+                .collect()
+        } else if !repaired {
+            parts_to_put_back(pool, &series.slug, seed.parts).await?
+        } else {
+            Vec::new()
+        };
+        if !parts.is_empty() {
             set_series_parts(pool, &series.slug, &parts, None).await?;
-            label_series_parts(pool, seed.parts).await?;
+            let placed: Vec<(&str, &str)> = seed
+                .parts
+                .iter()
+                .copied()
+                .filter(|(slug, _)| parts.iter().any(|part| part == slug))
+                .collect();
+            label_series_parts(pool, &placed).await?;
         }
     }
-    Ok(())
+    record_seeded(pool, SERIES_REPAIR_KEY).await
+}
+
+/// Until 2026-12-22 replacing a sample post's body also took the post out of its series, so a site that
+/// already held the sample was left with empty sample series. These are the parts to put back into one:
+/// none unless it is still completely empty, and never a post that has since been placed elsewhere.
+async fn parts_to_put_back(
+    pool: &PgPool,
+    series: &Slug,
+    parts: &[(&str, &str)],
+) -> Result<Vec<String>, AppError> {
+    let slugs: Vec<&str> = parts.iter().map(|(slug, _)| *slug).collect();
+    Ok(sqlx::query_scalar(
+        "select d.slug from unnest($2::text[]) with ordinality as t(slug, part) \
+         join documents d on d.slug = t.slug and d.kind = 'post' and d.series_id is null \
+         where exists (select 1 from series s where s.slug = $1 and s.origin = 'seed' \
+                       and not exists (select 1 from documents p where p.series_id = s.id)) \
+         order by t.part",
+    )
+    .bind(series.as_str())
+    .bind(&slugs)
+    .fetch_all(pool)
+    .await?)
 }
 
 /// Second pass over the seeded corpus: re-render every document now that all
@@ -1120,7 +1156,8 @@ async fn insert(
                 .unwrap_or_else(|| OffsetDateTime::now_utc() - Duration::days(days_ago)),
         },
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),
-        series: None,
+        // A rewrite of the body must not take the post out of its series.
+        series: existing.as_ref().and_then(|d| d.series.clone()),
         metadata,
         updated_at: OffsetDateTime::now_utc(),
     };
