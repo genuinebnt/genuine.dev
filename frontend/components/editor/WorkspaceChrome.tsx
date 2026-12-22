@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { useConfirm } from "../ui/ConfirmDialog";
 import IconButton from "../ui/IconButton";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
@@ -119,23 +117,16 @@ export function useNow(intervalMs: number): number {
 
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
-  const { fields, save, persist } = session;
-  const router = useRouter();
-  const confirm = useConfirm();
+  const { fields, save, persist, leave } = session;
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
   const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
   const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : hasUnsavedChanges(save) ? "unsaved" : "saved";
 
-  const close = async () => {
-    if (hasUnsavedChanges(save) && !(await confirm({ title: "Leave without saving?", body: "This draft has changes that aren't saved yet. Leaving drops them.", confirmLabel: "Discard", cancelLabel: "Keep editing", danger: true }))) return;
-    router.push("/admin");
-  };
-
   return (
     <div className="ed-mh">
-      <IconButton label="Close the editor" onClick={() => void close()}>
+      <IconButton label="Close the editor" onClick={() => leave("/admin")}>
         ×
       </IconButton>
       <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
