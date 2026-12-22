@@ -1632,7 +1632,10 @@ async fn a_log_holding_a_result_for_a_call_never_made_is_refused_on_resume() {
     let tools = tools(vec![read_tool("read_post", json!({}))]);
     let config = config(&tools, Limits::default());
     let ghost = [
-        Event::Start { now_ms: 0 },
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
         Event::ToolResult {
             now_ms: 1,
             call: CallId::new("ghost").expect("id"),

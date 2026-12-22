@@ -19,21 +19,57 @@ pub struct ReadOp {
     pub query: &'static [(&'static str, &'static str)],
 }
 
-/// The reads whose answer can hold text a stranger chose: what visitors wrote, and what their requests left behind (a
-/// referrer, a path, an error message). Once a run has read one, the run is tainted (plan §62 A6).
-const OUTSIDE_TEXT: &[&str] = &[
-    "reviews.comments",
-    "reviews.requests",
-    "library.discussions",
-    "trash.list",
-    "redirects.missing",
-    "guestbook.list",
-    "analytics.readers",
-    "analytics.post",
-    "notifications.list",
-    "ops.errors",
-    "security.audit",
-    "security.rate_limits",
+/// The reads whose answer holds only what the owner wrote and what the site itself counted. Every other read can hold text a
+/// stranger chose: what visitors wrote, asked or searched for, and what their requests left behind (a referrer, a path, an
+/// error message). Once a run has read one of those, the run is tainted (plan §62 A6). The safe list is the one written
+/// down, so a new read is treated as outside text until someone has looked at what it returns.
+const OWN_TEXT: &[&str] = &[
+    "docs.list",
+    "docs.get",
+    "docs.rendered",
+    "docs.related",
+    "docs.revisions",
+    "docs.revision",
+    "docs.changes",
+    "docs.review_links",
+    "library.views",
+    "library.saved_views",
+    "calendar.slots",
+    "series.list",
+    "series.templates",
+    "ideas.list",
+    "insights.checks",
+    "tags.overview",
+    "redirects.list",
+    "settings.notice",
+    "settings.search",
+    "media.list",
+    "media.uses",
+    "analytics.server",
+    "writing.goal",
+    "writing.stats",
+    "newsletter.stats",
+    "newsletter.sent",
+    "newsletter.preview",
+    "newsletter.digest",
+    "newsletter.digest_note",
+    "health.site",
+    "grammar.settings",
+    "publish.settings",
+    "publish.preview",
+    "publish.history",
+    "sample.status",
+    "sample.preview",
+    "ai.features",
+    "ai.availability",
+    "ai.index",
+    "ops.release_status",
+    "ops.release_log",
+    "ops.backups",
+    "ops.jobs",
+    "ops.backup_settings",
+    "ops.restore_drills",
+    "code.status",
 ];
 
 /// Fields a read answers with that the model never reads, because the answer goes to the model provider: visitors' email
@@ -64,7 +100,7 @@ impl ReadOp {
     /// Whether the answer can hold text strangers wrote. The run treats itself as tainted from then on, so a tool that asks
     /// only when tainted asks.
     pub fn returns_outside_text(&self) -> bool {
-        OUTSIDE_TEXT.contains(&self.name)
+        !OWN_TEXT.contains(&self.name)
     }
 }
 
@@ -1258,13 +1294,22 @@ mod tests {
     #[test]
     fn what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not()
      {
-        for name in ["guestbook.list", "reviews.comments", "ops.errors"] {
+        for name in [
+            "guestbook.list",
+            "reviews.comments",
+            "ops.errors",
+            // What readers asked and searched for, and the page addresses in browsers' own reports.
+            "ideas.suggested",
+            "insights.list",
+            "notifications.history",
+            "security.csp",
+        ] {
             assert!(read_op(name).expect("op").returns_outside_text(), "{name}");
         }
         for name in ["docs.get", "docs.list", "writing.goal", "series.list"] {
             assert!(!read_op(name).expect("op").returns_outside_text(), "{name}");
         }
-        for name in OUTSIDE_TEXT {
+        for name in OWN_TEXT {
             assert!(read_op(name).is_some(), "{name} is no longer an operation");
         }
         for op in READS {

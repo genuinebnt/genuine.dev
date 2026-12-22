@@ -3,9 +3,10 @@
 
 mod support;
 
-use agent_core::{Part, Provenance};
+use agent_core::{Message, Part, Role};
 use genuine_dev::domain::attached_file::AttachedFile;
 use genuine_dev::infra::agent::files::{self, FileRow};
+use genuine_dev::infra::agent::findings::TookIn;
 use genuine_dev::infra::agent::threads::{self, Ending};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -27,7 +28,7 @@ async fn turn(pool: &PgPool, thread: Uuid, attached: &[FileRow]) -> Uuid {
     files::keep_with_turn(pool, run, attached)
         .await
         .expect("keep");
-    threads::end_turn(pool, run, "seen", Ending::Finished, &[])
+    threads::end_turn(pool, run, "seen", Ending::Finished, &TookIn::default())
         .await
         .expect("end");
     run
@@ -57,34 +58,13 @@ async fn a_follow_up_is_still_shown_the_files_of_the_messages_before_it() {
         .expect("parts");
 
     assert_eq!(shown(&parts), ["notes.md", "board.png"]);
-    let from_the_files = parts.iter().skip(1).all(|part| {
-        matches!(
-            part,
-            Part::File { provenance, .. } | Part::Text { provenance, .. }
-                if *provenance == Some(Provenance::Outside)
-        )
-    });
-    assert!(from_the_files, "what is in a file is outside text");
-}
-
-#[tokio::test]
-async fn a_conversation_counts_as_untrusted_from_its_first_file_on() {
-    let pool = fresh_database().await;
-    let thread = threads::create(&pool, "Whiteboard").await.expect("create");
-    let before = turn(&pool, thread, &[]).await;
-    let board = keep(&pool, "board.png", PICTURE).await;
-    let with = turn(&pool, thread, &[board]).await;
-    let after = turn(&pool, thread, &[]).await;
-
-    let mut has = Vec::new();
-    for run in [before, with, after] {
-        has.push(
-            files::conversation_has_files(&pool, run)
-                .await
-                .expect("ask"),
-        );
+    for part in &parts[1..] {
+        let question = Message {
+            role: Role::User,
+            parts: vec![part.clone()],
+        };
+        assert!(question.from_outside(), "what is in a file is outside text");
     }
-    assert_eq!(has, [false, true, true]);
 }
 
 #[tokio::test]

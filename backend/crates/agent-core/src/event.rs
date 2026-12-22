@@ -113,6 +113,10 @@ pub enum Event {
     Start {
         /// Milliseconds on the driver's clock.
         now_ms: u64,
+        /// Whether what the run begins with already carries text people outside wrote: a file the owner attached, an earlier
+        /// turn that had read some, what set a routine off.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        outside_text: bool,
     },
     /// The model finished one step.
     ModelFinished {
@@ -216,7 +220,7 @@ impl Event {
     /// The driver's clock reading carried by the event.
     pub fn now_ms(&self) -> u64 {
         match self {
-            Event::Start { now_ms }
+            Event::Start { now_ms, .. }
             | Event::ModelFinished { now_ms, .. }
             | Event::ModelFailed { now_ms, .. }
             | Event::AdmitDenied { now_ms }

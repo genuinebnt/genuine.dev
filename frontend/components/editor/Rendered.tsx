@@ -3,16 +3,20 @@
 import type { JSONContent } from "@tiptap/core";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
+import { withheldMedia } from "../../lib/editor/withheldMedia";
 import { activateRenderedDoc } from "../DocInteractive";
 
 /**
  * HTML the site would show for a block's Markdown, with its scripts (diagrams, maths) running.
  * `interactive` lets the block's own controls be used in place; by default the preview ignores the pointer,
- * so a click anywhere on it selects the block.
+ * so a click anywhere on it selects the block. `proposed` is for text the owner has not taken yet: it fetches nothing from other sites.
  */
-export function Rendered({ markdown, interactive = false }: { markdown: string; interactive?: boolean }) {
+export function Rendered({ markdown, interactive = false, proposed = false }: { markdown: string; interactive?: boolean; proposed?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const html = useMemo(() => loadedRenderer().render(markdown).html, [markdown]);
+  const html = useMemo(() => {
+    const { html } = loadedRenderer().render(markdown);
+    return proposed ? withheldMedia(html) : html;
+  }, [markdown, proposed]);
   useEffect(() => {
     const root = ref.current;
     return root ? activateRenderedDoc(root) : undefined;

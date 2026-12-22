@@ -101,7 +101,7 @@ export function AskPanel({ question, onClose }: { question: AskQuestion | null; 
       const open = window.__getEditorDoc?.();
       const answer = await askAssistant(trimmed, {
         thread: activeId,
-        context: open ? `Title: ${open.title}\n\n${open.body}` : undefined,
+        context: open ? { text: `Title: ${open.title}\n\n${open.body}`, outside: open.outside } : undefined,
       });
       setActiveId(answer.thread);
       setMessages((prev) => [...prev, { role: "assistant", content: answer.text }]);

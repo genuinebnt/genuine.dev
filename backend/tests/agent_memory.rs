@@ -436,7 +436,7 @@ async fn the_search_tool_reads_past_conversations_and_needs_no_yes() {
         run,
         "Mondays at nine.",
         genuine_dev::infra::agent::threads::Ending::Finished,
-        &[],
+        &genuine_dev::infra::agent::findings::TookIn::default(),
     )
     .await
     .expect("end");

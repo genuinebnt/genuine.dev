@@ -267,7 +267,10 @@ mod tests {
     #[test]
     fn a_change_waits_until_the_owner_answers_it() {
         let events = vec![
-            Event::Start { now_ms: 0 },
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
             step(vec![
                 call("a", "docs.replace_text"),
                 call("b", "site.search"),

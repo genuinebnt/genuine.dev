@@ -68,7 +68,7 @@ export function ConvertField({ session, pos, node }: { session: EditorSession; p
         </div>
         <p className="sub">Exact conversion · no model</p>
         <div className="pv">
-          <Rendered markdown={proposal.markdown} />
+          <Rendered proposed markdown={proposal.markdown} />
         </div>
         <div className="ed-md">
           <b>Changes</b>

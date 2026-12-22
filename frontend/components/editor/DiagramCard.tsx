@@ -71,7 +71,7 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
       {compiled && (
         <>
           <div className="ag-diag">
-            <Rendered markdown={compiled.block} />
+            <Rendered proposed markdown={compiled.block} />
           </div>
           <div className="ag-tbl">
             <div className="ag-ln">

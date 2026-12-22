@@ -21,7 +21,7 @@ export type Schema = {
   additionalProperties: false;
 };
 
-export type ActionResult = { ok: true; content?: unknown; /** Puts back what a preference change altered. */ undo?: () => void } | { ok: false; message: string };
+export type ActionResult = { ok: true; content?: unknown; /** The content may hold words the owner did not write. */ outside?: boolean; /** Puts back what a preference change altered. */ undo?: () => void } | { ok: false; message: string };
 
 /** Where a person's press came from, for the menus and popovers that open beside it. The assistant has none. */
 export type Origin = { anchor?: HTMLElement };

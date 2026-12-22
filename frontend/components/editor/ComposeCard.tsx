@@ -148,7 +148,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
             </div>
           )}
           <div className="pv">
-            <Rendered markdown={state.result.markdown} />
+            <Rendered proposed markdown={state.result.markdown} />
           </div>
           {state.meaning && (state.meaning.dropped.length > 0 || state.meaning.added.length > 0) && (
             <div className="ed-md" aria-label="Meaning check">

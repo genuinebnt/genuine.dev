@@ -15,18 +15,18 @@ describe("page content", () => {
   it("reads what the main area shows when the page gave no account of itself", () => {
     document.body.innerHTML = "<nav>menu</nav><main></main>";
     shows(document.querySelector("main")!, "Queues  \n\n\n\nThree drafts\n");
-    expect(readPageContent()).toBe("Queues\n\nThree drafts");
+    expect(readPageContent()).toEqual({ text: "Queues\n\nThree drafts", outside: true });
   });
 
   it("prefers what a page registered, the newest first, and falls back once it is taken back", () => {
     document.body.innerHTML = "<main></main>";
     shows(document.querySelector("main")!, "on screen");
-    const first = registerPageContent(() => ({ text: "first" }));
-    const second = registerPageContent(() => ({ text: "second" }));
-    expect(readPageContent()).toBe("second");
+    const first = registerPageContent(() => ({ text: "first", outside: false }));
+    const second = registerPageContent(() => ({ text: "second", outside: false }));
+    expect(readPageContent()).toEqual({ text: "second", outside: false });
     second();
-    expect(readPageContent()).toBe("first");
+    expect(readPageContent().text).toBe("first");
     first();
-    expect(readPageContent()).toBe("on screen");
+    expect(readPageContent()).toEqual({ text: "on screen", outside: true });
   });
 });

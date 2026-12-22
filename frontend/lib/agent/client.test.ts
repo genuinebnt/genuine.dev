@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decideCall, followRun, startRun, traceDirective } from "./client";
+import { decideCall, followRun, sendToolResult, startRun, traceDirective } from "./client";
 import type { Frame } from "./wire";
 
 const line = (frame: object) => `${JSON.stringify(frame)}\n`;
@@ -83,6 +83,32 @@ describe("startRun", () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(frames.map((frame) => frame.t)).toEqual(["started", "finished"]);
+  });
+});
+
+describe("what may be someone else's words", () => {
+  const sentBy = async (act: () => Promise<unknown>) => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return streamed([line({ t: "finished", run: RUN })]);
+      }),
+    );
+    await act();
+    return bodies[0];
+  };
+
+  it("is said with a question, both ways, so the server never has to guess", async () => {
+    const ask = (context?: { text: string; outside: boolean }) => sentBy(() => startRun({ prompt: "hi", thread: null, onThread: () => undefined, context }, () => undefined, new AbortController().signal));
+    expect(await ask()).toMatchObject({ context_outside: false });
+    expect(await ask({ text: "a file", outside: true })).toMatchObject({ context: "a file", context_outside: true });
+  });
+
+  it("is said with what a tool of this browser found", async () => {
+    expect(await sentBy(() => sendToolResult("r1", "c1", { ok: true, content: {}, outside: true }))).toMatchObject({ outside: true });
+    expect(await sentBy(() => sendToolResult("r1", "c1", { ok: false, message: "no" }))).toMatchObject({ outside: false });
   });
 });
 
