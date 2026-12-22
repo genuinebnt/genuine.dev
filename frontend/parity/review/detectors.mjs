@@ -492,6 +492,7 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     if (corner(upper, "borderBottomLeftRadius") < 4) continue;
     const above = frameOf(upper);
     for (const lower of boxes) {
+      if (upper.contains(lower) || lower.contains(upper)) continue;
       const below = frameOf(lower);
       const gap = below.top - above.bottom;
       if (gap < -1 || gap >= TOUCHING_PX || above.height <= 0 || below.height <= 0 || corner(lower, "borderTopLeftRadius") < 4) continue;
@@ -502,7 +503,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
 
   // Sticky columns: content in a neighbouring column that reaches into a sticky rail will slide under or over it.
   for (const rail of drawn) {
-    if (styleOf(rail).position !== "sticky") continue;
+    // A toolbar that follows its own block is meant to lie over that block's corner.
+    if (styleOf(rail).position !== "sticky" || rail.matches("[role=toolbar]")) continue;
     const stuck = rectOf(rail);
     if (stuck.width > viewportWidth * 0.5) continue;
     const column = rail.parentElement;

@@ -1,0 +1,9 @@
+## The layout check presses every control
+
+- The editor's "More like this" list was drawn as a dashed button one row high: it and the assistant's "Show more" button shared the class `.ed-more`. The list is `.ed-alike` now, and eleven other classes that two components shared by accident have names of their own (topic tracks, tags and posts; repurpose notes; version compare; the reader bar's section; the floating pane; cover motifs; duplicates in the kit).
+- `npm run layout:hidden` opens every page, presses every control, and judges each state it brings up. The first layout check only knew the panels somebody had listed, which is why a fold that starts closed was never looked at. It runs in CI in three parts, and in `just check-ui`.
+- Requests that write are refused during that check, and ones that ask the model get an answer from `parity/review/answers.mjs`, so failure states and AI result cards are looked at too.
+- Stylelint's page-wide class rule reads the class names that are restyled on purpose from a list instead of a count per file: the count had hidden the clash above.
+- New detector `touching`: two rounded boxes with no room between them.
+- A failed admin request says what the server said, or a plain sentence, instead of `/api/… → 503: {json}`.
+- Found by the check and fixed: the Library's bulk schedule form opened at the far end of the bar from its button; a row's menu was cut off at the end of the table; the board's schedule form opened under the columns; ✦ lay over other buttons in the phone's series list; the phone's find fields overlapped; the composer's Send wrapped onto its own row; the editor's section search touched the card above it, and its "no suggestions" popup covered the panel's own message; picking a day in a popover's calendar closed the popover.

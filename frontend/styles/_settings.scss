@@ -45,7 +45,7 @@
 // A topic's theme-slot choices and its optional custom colour.
 .set-tones {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  button { width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 2px solid transparent; background: var(--c); cursor: pointer; &.on { border-color: var(--fg); } }
+  button:not(.k-swatch) { width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 2px solid transparent; background: var(--c); cursor: pointer; &.on { border-color: var(--fg); } }
   input[type="color"] { width: 36px; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: pointer; }
 }
 .set-tones .k-check { margin-left: 8px; }
@@ -268,7 +268,7 @@
   &.changed { border-bottom-color: var(--acc); }
   // A text field or area takes the full row, under the label.
   &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; margin-block-start: 6px; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
-  > .set-err { grid-column: 1 / -1; font: 500 11.5px var(--sans); color: var(--bad); }
+  > .set-err { grid-column: 1 / -1; margin-block-start: 4px; font: 500 11.5px var(--sans); color: var(--bad); }
   .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
   .k-select { width: auto; min-width: 140px; height: 30px; padding: 0 10px; font-size: 12.5px; }
 }
@@ -373,7 +373,16 @@
   .num { flex: none; min-inline-size: 56px; font: 500 12px var(--mono); color: var(--dim); text-align: end; }
 }
 .set-f .set-card { width: 220px; max-width: 100%; }
-.set-never { display: inline-flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--mut); }
+// What went wrong is a sentence, not a status word: it takes the lines it needs.
+.set-pn > .ly-pnh { flex-wrap: wrap; row-gap: 6px; .k-pill { white-space: normal; text-align: start; } }
+// The posts to pick from, under the buttons: as many rows as it takes, up to a height, each title on one line.
+.set-f.wide > .c:has(> .set-posts) { flex-wrap: wrap; }
+.set-f > .c > .set-posts {
+  display: grid; justify-items: start; gap: 10px; flex: 1 0 100%;
+  .k-chips { max-block-size: 260px; overflow-y: auto; overscroll-behavior: contain; }
+  .k-chip { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+.set-never { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 500 12px var(--mono); color: var(--mut); }
 // A short number field on the right of its row.
 .set-f .set-short { width: 120px; }
 // Where a feature shows up, under its help line.
@@ -495,7 +504,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-error { font: 600 12px var(--sans); color: var(--bad); }
 .wf-empty { font: 500 12px var(--sans); color: var(--dim); padding: 14px; border: 1px dashed var(--line2); border-radius: 10px; }
 .wf-card { display: grid; gap: 10px; }
-.wf-head { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wf-head { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; .k-select { inline-size: auto; } }
 .wf-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11px var(--mono); color: var(--dim); }
 .wf-banner {
   padding: 8px 10px; border-radius: 8px; font: 600 12px var(--sans); color: var(--bad);
@@ -511,7 +520,10 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
 .wf-editor { display: grid; gap: 12px; padding: 14px; border: 1px solid color-mix(in oklab, var(--vio) 45%, transparent); border-radius: 12px; background: var(--bg); }
 .wf-steps-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 12px var(--sans); color: var(--fg); }
 .wf-step { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); }
-.wf-step-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--mono); color: var(--dim); }
+.wf-step-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 700 11px var(--mono); color: var(--dim);
+  > span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+}
 .wf-num { inline-size: 84px; }
 .wf-list { display: grid; gap: 8px; }
 .wf-grid { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; }
@@ -617,14 +629,14 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .k-switch { grid-area: 1 / 2; justify-self: end; }
 }
 .pk-tools {
-  display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 220px; overflow-y: auto; overscroll-behavior: contain;
   font: 500 11px var(--mono); color: var(--dim);
   li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   code { color: var(--fg); overflow-wrap: anywhere; margin-inline-end: auto; }
 }
 .pk-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pk-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
   .pk-name { font: 700 12px var(--sans); color: var(--fg); }
   .pk-meta, .pk-detail { font: 500 11px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
 }

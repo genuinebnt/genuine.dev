@@ -607,6 +607,7 @@
     display: block; width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
     font: 400 13px/1.7 var(--mono-code); color: var(--fg); outline: 0; resize: vertical; overscroll-behavior: contain;
   }
+  .nv-render + textarea { margin-block-start: 8px; }
 }
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 .ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }

@@ -97,28 +97,30 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
           {sample && !sampleIsUsable(sample) && <span className="k-help">Too small for drift: it needs {MIN_SAMPLE_POSTS} posts with enough long paragraphs.</span>}
         </div>
         {choosing && (
-          <div className="set-never" role="group" aria-label="Posts to measure">
+          <div className="set-posts">
             {posts === null && !error && <span className="k-help">Loading your published posts…</span>}
             {posts?.length === 0 && <span className="k-help">No published posts yet to measure.</span>}
-            {posts?.map((post) => (
-              <button
-                key={post.slug}
-                type="button"
-                className="k-chip sm"
-                aria-pressed={picked.has(post.slug)}
-                style={picked.has(post.slug) ? ({ "--c": "var(--vio)" } as CSSProperties) : undefined}
-                onClick={() =>
-                  setPicked((current) => {
-                    const next = new Set(current);
-                    if (!next.delete(post.slug)) next.add(post.slug);
-                    return next;
-                  })
-                }
-              >
-                {picked.has(post.slug) ? "✓ " : ""}
-                {post.title}
-              </button>
-            ))}
+            <div className="k-chips" role="group" aria-label="Posts to measure">
+              {posts?.map((post) => (
+                <button
+                  key={post.slug}
+                  type="button"
+                  className="k-chip sm"
+                  aria-pressed={picked.has(post.slug)}
+                  style={picked.has(post.slug) ? ({ "--c": "var(--vio)" } as CSSProperties) : undefined}
+                  onClick={() =>
+                    setPicked((current) => {
+                      const next = new Set(current);
+                      if (!next.delete(post.slug)) next.add(post.slug);
+                      return next;
+                    })
+                  }
+                >
+                  {picked.has(post.slug) ? "✓ " : ""}
+                  {post.title}
+                </button>
+              ))}
+            </div>
             {posts && posts.length > 0 && (
               <button type="button" className="k-btn go sm" disabled={busy || picked.size === 0} onClick={() => void measure([...picked])}>
                 {busy ? "Measuring…" : `Measure ${picked.size} post${picked.size === 1 ? "" : "s"}`}

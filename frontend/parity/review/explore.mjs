@@ -33,6 +33,8 @@ const outDir = option("out", join(here, "..", "hidden-out"));
 
 /** Presses per page and width. A page that needs more is reported as not covered, never quietly cut short. */
 const MAX_PRESSES = 600;
+/** How often a page may be loaded again after it moved on by itself, before it counts as broken. */
+const MOST_STUMBLES = 8;
 /** How many controls that sit in the same place in the markup get pressed: the rows of a list open the same thing. */
 const MOST_ALIKE = 2;
 /** The same for controls that open something of their own (a tab, a fold, a menu), which differ more often. */
@@ -173,36 +175,48 @@ async function explore(cell) {
       cell.started = true;
       await look();
     }
-    while (!cell.stopped) {
+    /** One press and what it brought up; false when nothing is left to press. */
+    const turn = async () => {
       let next = (await meet()).find((control) => !control.done);
       if (next) take(next);
       else {
         // Nothing new on screen: go back to a control that was met but closed again before its turn. The page as it is
         // usually still has the way there (the button of a menu that closed), which saves loading it again.
-        if (waiting.length === 0) break;
+        if (waiting.length === 0) return false;
         next = take(waiting[0]);
         if (!(await reach(next))) {
           await start();
-          if (!(await reach(next))) continue;
+          if (!(await reach(next))) return true;
         }
       }
       if (++cell.presses > MAX_PRESSES) {
         cell.stopped = true;
         broken.push(`${label}: controls left after ${MAX_PRESSES} presses`);
-        break;
+        return false;
       }
       const before = await page.evaluate(fingerprint);
       const stayed = await press(next).then(() => new URL(page.url()).pathname === home, () => false);
       if (!stayed) {
         await start();
-        continue;
+        return true;
       }
       if ((await page.evaluate(fingerprint)) === before) {
         trail.pop();
-        continue;
+        return true;
       }
       if (shots) await page.screenshot({ path: join(shots, `${screen.name}-${width}-${String(cell.presses).padStart(3, "0")}-${next.name.replace(/\W+/g, "_").slice(0, 40)}.png`) });
       await look();
+      return true;
+    };
+    // A press that leaves the page a moment later takes the ground from under the next step: load the page and go on.
+    let stumbles = 0;
+    while (!cell.stopped) {
+      const more = await turn().catch(async (error) => {
+        if (++stumbles > MOST_STUMBLES) throw error;
+        await start();
+        return true;
+      });
+      if (!more) break;
     }
   } catch (error) {
     broken.push(`${label}, after ${trail.slice(-3).map((control) => control.name).join(" › ")}: ${String(error.message).split("\n")[0]}`);

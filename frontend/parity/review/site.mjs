@@ -39,16 +39,25 @@ export async function openPage(browser, screen, width, token) {
   return { context, page };
 }
 
+/** Loads a route. A page that is on its way somewhere else, or a busy machine, gets one more try. */
+async function open(page, route) {
+  const load = () => page.goto(base + route, { waitUntil: "load" });
+  return load().catch(async () => {
+    await page.waitForLoadState("load").catch(() => {});
+    return load();
+  });
+}
+
 /** Loads a screen and waits until it can be measured. */
 export async function visit(page, route) {
-  const response = await page.goto(base + route, { waitUntil: "load" });
+  const response = await open(page, route);
   if (!response?.ok()) throw new Error(`${route} answered ${response?.status()}`);
   await settle(page);
 }
 
 /** Loads a screen that has been measured before: its fonts and code are cached, so only its data has to arrive. */
 export async function revisit(page, route) {
-  await page.goto(base + route, { waitUntil: "load" });
+  await open(page, route);
   await quiet(page, 400, 4000);
 }
 

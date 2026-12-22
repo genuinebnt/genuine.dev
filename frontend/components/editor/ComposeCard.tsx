@@ -224,7 +224,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
             )}
             {target.mode === "replace" && !state.stale && mayAccept(state) && (
               <button type="button" onClick={() => composer.accept("below")}>
-                Add below instead
+                Add below
               </button>
             )}
             {!state.stale && mayAccept(state) && state.audit.length === 0 && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
