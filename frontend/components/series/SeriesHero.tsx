@@ -26,7 +26,7 @@ export function SeriesHero({ series, topic }: { series: SeriesRecord; topic: Top
         )}
         {planned && <span className="k-pill c k-st-draft">{planned}</span>}
       </div>
-      <h1 className="h-hero">
+      <h1 className="h-hero vt-headline">
         {lead}
         <em className="rgb">{accent}</em>
       </h1>

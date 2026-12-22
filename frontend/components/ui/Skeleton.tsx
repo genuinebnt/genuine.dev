@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import PendingHeadline from "../motion/PendingHeadline";
 
 /** One shimmering bar. Sizes are the real content's, so the page does not jump when it arrives. */
 export function Bar({ width, height, radius, delay }: { width?: string; height?: number; radius?: number; delay?: number }) {
@@ -50,18 +51,39 @@ export function ListSkeleton() {
   );
 }
 
-/** Posts, wiki pages and TIL: a title, a run of text, one figure, a side panel. */
+const Lines = ({ widths }: { widths: number[] }) => widths.map((width, index) => <Bar key={index} width={`${width}%`} height={13} />);
+
+/** A post: its three columns, with the clicked title already in place when a link brought the reader here. */
+export function PostSkeleton() {
+  return (
+    <div className="post-frame" aria-busy="true">
+      <aside className="post-rail l"><Panel rowCount={6} /></aside>
+      <div className="post-main">
+        <Bar width="140px" height={10} />
+        <PendingHeadline fallback={<Bar width="80%" height={44} radius={10} />} />
+        <Bar width="40%" />
+        <Lines widths={[100, 96, 100, 88, 100, 92, 70]} />
+        <Bar height={160} radius={14} />
+        <Lines widths={[100, 94, 100, 60]} />
+      </div>
+      <aside className="post-rail r"><Panel rowCount={4} /></aside>
+      <Busy />
+    </div>
+  );
+}
+
+/** Wiki pages and TIL: a title, a run of text, one figure, a side panel. */
 export function ArticleSkeleton() {
   return (
     <div className="ly-page" aria-busy="true">
       <div className="ly-lay tworight">
         <div className="ly-cp">
           <Bar width="140px" height={10} />
-          <Bar width="80%" height={44} radius={10} />
+          <PendingHeadline fallback={<Bar width="80%" height={44} radius={10} />} />
           <Bar width="40%" />
-          {[100, 96, 100, 88, 100, 92, 70].map((width, index) => <Bar key={index} width={`${width}%`} height={13} />)}
+          <Lines widths={[100, 96, 100, 88, 100, 92, 70]} />
           <Bar height={160} radius={14} />
-          {[100, 94, 100, 60].map((width, index) => <Bar key={index} width={`${width}%`} height={13} />)}
+          <Lines widths={[100, 94, 100, 60]} />
         </div>
         <aside className="ly-rp"><Panel rowCount={6} /></aside>
       </div>

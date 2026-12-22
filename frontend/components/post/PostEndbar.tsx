@@ -63,7 +63,7 @@ export function PostEndbar({ title, slug, citation, related }: { title: string; 
           {related.slice(0, 3).map(({ post, reason }) => (
             <li key={post.slug} style={{ "--c": topicColor(deriveTopic(post.metadata)) } as React.CSSProperties}>
               <Link href={postPath(post.slug)}>
-                <b>{post.title}</b>
+                <b data-vt-title>{post.title}</b>
                 <small>
                   {reason} · {post.reading_min} min
                 </small>

@@ -70,7 +70,7 @@ export default function WikiPage({
               Page {index + 1} of {book.pages.length}
             </span>
           </div>
-          <h1 className="h-hero">{doc.title}</h1>
+          <h1 className="h-hero vt-headline">{doc.title}</h1>
           <div className="wiki-meta">
             {topic && (
               <TopicPill label={topic} color={topicColor(topic)} />
