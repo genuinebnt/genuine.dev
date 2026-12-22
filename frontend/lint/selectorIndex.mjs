@@ -86,6 +86,45 @@ export function clashes(files) {
   return found;
 }
 
+/** The classes on the element a selector styles: those of its last compound, outside `:has(…)`, `:not(…)` and `[…]`. */
+function subjectClasses(selector) {
+  let bare = selector.replace(/\[[^\]]*\]/g, "");
+  while (/\([^()]*\)/.test(bare)) bare = bare.replace(/\([^()]*\)/g, "");
+  const subject = bare.split(/\s*[\s>+~]\s*/).at(-1);
+  return [...subject.matchAll(/\.([\w-]+)/g)].map((match) => match[1]);
+}
+
+/**
+ * Classes one stylesheet styles page-wide (a rule for `.name` alone) while another styles its own element of that name,
+ * which the page-wide rule reaches too (the Author tools grid `.at` also laid out every time in the assistant's Recent
+ * list). `shared` names the files whose classes are meant to be restyled elsewhere. One entry per file and class.
+ */
+export function pageWideClasses(files, shared) {
+  const owners = new Map();
+  const users = new Map();
+  for (const { selector, definitions } of indexSelectors(files.filter((file) => !shared.includes(file.name))).values()) {
+    const alone = selector.match(/^\.([\w-]+)$/)?.[1];
+    for (const { file, line } of definitions) {
+      if (alone) owners.set(alone, (owners.get(alone) ?? new Set()).add(file));
+      for (const name of subjectClasses(selector)) {
+        const byFile = users.get(name) ?? new Map();
+        byFile.set(file, Math.min(line, byFile.get(file) ?? line));
+        users.set(name, byFile);
+      }
+    }
+  }
+  // A class a shared file declares is a shared part, whoever else restyles it.
+  for (const { selector } of indexSelectors(files.filter((file) => shared.includes(file.name))).values()) {
+    owners.delete(selector.match(/^\.([\w-]+)$/)?.[1]);
+  }
+  return [...owners].flatMap(([name, owning]) =>
+    [...users.get(name)].flatMap(([file, line]) => {
+      const others = [...owning].filter((owner) => owner !== file);
+      return others.length ? [{ name, file, line, owners: others }] : [];
+    }),
+  );
+}
+
 export function readStyles(directory) {
   return readdirSync(directory)
     .filter((name) => name.endsWith(".scss"))

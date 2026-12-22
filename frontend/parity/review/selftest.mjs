@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { duplicateClassFindings, rawColourFindings } from "./source.mjs";
+import { pageWideClasses } from "../../lint/selectorIndex.mjs";
 import { groupByCause, makeFinding } from "./findings.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -104,6 +105,13 @@ check("a nested selector clashes like a plain one", duplicateClassFindings([
   { name: "_a.scss", text: ".ws .fold { padding: 4px 0; }" },
   { name: "_b.scss", text: ".ws { .fold { display: grid; padding: 9px; } }" },
 ])[0]?.selector === ".ws .fold");
+const lists = [
+  { name: "_tools.scss", text: ".at { display: grid; }\n.card { padding: 1px; }" },
+  { name: "_assistant.scss", text: ".rec .at { color: red; }\n.list:has(> .at) { gap: 1px; }\n.wrap .card { margin: 0; }" },
+  { name: "_kit.scss", text: ".card { border: 0; }" },
+];
+const wide = pageWideClasses(lists, ["_kit.scss"]);
+check("a page-wide class that reaches another component's element", wide.length === 1 && wide[0].name === "at" && wide[0].file === "_assistant.scss" && wide[0].line === 1, JSON.stringify(wide));
 const colours = rawColourFindings([
   { name: "_tokens.scss", text: ":root { --a: #fff; }" },
   { name: "_x.scss", text: ".x { color: #ff0000; border: 1px solid var(--line); background: rgba(0,0,0,.5); }\n/* #123456 in a comment */\n.y { --own: #abc; }" },

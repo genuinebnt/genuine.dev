@@ -4,7 +4,7 @@
  */
 import stylelint from "stylelint";
 import { dirname } from "node:path";
-import { clashes, readStyles } from "./selectorIndex.mjs";
+import { clashes, pageWideClasses, readStyles } from "./selectorIndex.mjs";
 
 const { createPlugin, utils } = stylelint;
 
@@ -14,12 +14,18 @@ function clashesIn(directory) {
   return clashesByDirectory.get(directory);
 }
 
+const pageWideByDirectory = new Map();
+function pageWideIn(directory, shared) {
+  if (!pageWideByDirectory.has(directory)) pageWideByDirectory.set(directory, pageWideClasses(readStyles(directory), shared));
+  return pageWideByDirectory.get(directory);
+}
+
 function rule(name, message, check) {
   const ruleName = `genuine/${name}`;
   const messages = utils.ruleMessages(ruleName, { rejected: message });
-  const plugin = (primary) => (root, result) => {
+  const plugin = (primary, options) => (root, result) => {
     if (!utils.validateOptions(result, ruleName, { actual: primary })) return;
-    check(root, (node, ...details) => utils.report({ ruleName, result, node, message: messages.rejected(...details) }));
+    check(root, (node, ...details) => utils.report({ ruleName, result, node, message: messages.rejected(...details) }), options);
   };
   Object.assign(plugin, { ruleName, messages });
   return createPlugin(ruleName, plugin);
@@ -38,6 +44,25 @@ const oneFilePerSelector = rule(
       const others = [...new Set(clash.definitions.map((definition) => definition.file).filter((name) => name !== file))];
       root.walkRules((node) => {
         if (node.source.start.line === own.line) report(node, clash.selector, clash.properties.join(", "), others.join(", "));
+      });
+    }
+  },
+);
+
+const pageWideClass = rule(
+  "page-wide-class",
+  (name, owners) => `".${name}" is styled page-wide in ${owners}, which reaches this element too: rename one of them`,
+  (root, report, options) => {
+    const path = root.source?.input.file;
+    if (!path) return;
+    const file = path.slice(dirname(path).length + 1);
+    for (const found of pageWideIn(dirname(path), options?.shared ?? [])) {
+      if (found.file !== file) continue;
+      let reported = false;
+      root.walkRules((node) => {
+        if (reported || node.source.start.line !== found.line) return;
+        reported = true;
+        report(node, found.name, found.owners.join(", "));
       });
     }
   },
@@ -70,6 +95,6 @@ const gridTrackCanShrink = rule(
   },
 );
 
-const plugins = [oneFilePerSelector, gridTrackCanShrink];
+const plugins = [oneFilePerSelector, pageWideClass, gridTrackCanShrink];
 
 export default plugins;
