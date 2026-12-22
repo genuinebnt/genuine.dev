@@ -216,7 +216,7 @@ For each variable, put a phi in the dominance frontier of every block that defin
 
 Step through it. The right hand panel is the worklist.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "k is assigned in two blocks, B0 and B3. Both go on the worklist."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 1">
 <defs><marker id="ssaphi1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -849,7 +849,7 @@ Optimism alone is still not enough, because `k4` also has the argument `k3 = 2`,
 
 Watch both facts grow together. Dashed edges have not been shown to execute; the panel shows each name's current value.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Start optimistic: every name is top (no evidence) and no edge is executable. B0 runs: k1 is 1, the parameter n1 is bottom."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 1">
 <defs><marker id="ssacp1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

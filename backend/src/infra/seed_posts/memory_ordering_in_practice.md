@@ -143,7 +143,7 @@ consumer. The release store says: everything I did before this is part of the me
 says: if I see your flag, I want the whole message. Neither half works alone. A release store read by a
 relaxed load synchronizes nothing.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Before anything happens, data is empty and ready is false"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
 <title>Before anything happens, data is empty and ready is false</title>

@@ -24,12 +24,15 @@ use crate::domain::SiteProfile;
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::github_repo::{self, GithubRepoClient};
+use crate::infra::jobs::{JobRow, OwnRun};
 use crate::infra::repo::PgSiteSettingsRepository;
 use crate::infra::{discussions, secret_box};
 
 const SETTINGS_KEY: &str = "github_publish";
 /// Changes arriving in a burst (an editor autosave, a scheduled batch) become one commit.
 const DEBOUNCE: Duration = Duration::from_secs(5);
+/// Names the mirror among the background jobs.
+pub const JOB_KEY: &str = "github_publish";
 /// Safety net for a trigger lost while GitHub was unreachable.
 const RESYNC_EVERY: Duration = Duration::from_secs(15 * 60);
 /// What the `documents.origin` column holds for posts the owner wrote, as opposed to the seed.
@@ -353,6 +356,29 @@ impl GithubPublisher {
         });
     }
 
+    /// The mirror among the background jobs. `None` until a repository and token are saved.
+    pub async fn as_job(&self) -> Result<Option<JobRow>, AppError> {
+        let settings = load_settings(&self.pool).await?;
+        if !settings.configured() {
+            return Ok(None);
+        }
+        let last: Option<OwnRun> = sqlx::query_as(
+            "select started_at, finished_at, error from github_publish_runs order by started_at desc limit 1",
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        let runs = if settings.auto_sync {
+            "after each change"
+        } else {
+            "only by hand"
+        };
+        Ok(Some(JobRow {
+            running: self.running.try_lock().is_err(),
+            by_hand: true,
+            ..JobRow::own(JOB_KEY, "Publish posts to GitHub", runs, last)
+        }))
+    }
+
     /// Asks the worker for a sync as if content had just changed.
     pub fn request_sync(&self) {
         self.changed.notify_one();
@@ -470,7 +496,7 @@ impl GithubPublisher {
                 commit,
                 files_changed,
             }) => (true, None, Some(commit.clone()), *files_changed),
-            Err(err) => (false, Some(err.to_string()), None, 0),
+            Err(err) => (false, Some(err.reason()), None, 0),
         };
         // An unchanged sync is the common case on the periodic tick; recording it would bury real commits.
         if ok && commit.is_none() && trigger == "scheduled" {

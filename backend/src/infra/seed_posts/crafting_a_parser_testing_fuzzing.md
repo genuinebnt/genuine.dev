@@ -189,7 +189,7 @@ instrumented to report which branches each input reaches, and inputs that reach 
 new are kept and mutated further. That is how it works its way from noise to nearly valid
 programs.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Start from inputs that already make sense"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="seed the corpus with snapshot inputs: valid, varied programs">
 <defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

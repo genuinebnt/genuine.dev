@@ -24,7 +24,6 @@ const BATCH: i64 = 100;
 const SETTLE_SECS: i32 = 2;
 /// Days an event every consumer has read stays in the table.
 pub const KEEP_DAYS: i32 = 30;
-const TRIM_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// One fact, as a consumer reads it.
 #[derive(Debug, Clone, FromRow)]
@@ -152,19 +151,4 @@ pub async fn trim(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
     .execute(pool)
     .await?
     .rows_affected())
-}
-
-/// Starts the daily job that trims events everyone has read.
-pub fn spawn_trimming(pool: PgPool) {
-    tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_secs(180)).await;
-        loop {
-            match trim(&pool, KEEP_DAYS).await {
-                Ok(0) => {}
-                Ok(removed) => tracing::info!(removed, "trimmed old domain events"),
-                Err(error) => tracing::error!(%error, "domain events could not be trimmed"),
-            }
-            tokio::time::sleep(TRIM_EVERY).await;
-        }
-    });
 }

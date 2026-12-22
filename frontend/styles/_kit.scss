@@ -42,8 +42,10 @@
   }
   &.mono :is(button, a) { font: 600 11.5px var(--mono); }
   // M135: one lit pill slides between the segments. They are equal columns, so it is a column wide and moves by its own width.
+  // A squeezed grid sizes each column to its own label and the pill misses, hence the floor: a place too narrow for it
+  // has to tighten its segments or scroll them.
   &:not(.tones) {
-    position: relative; isolation: isolate;
+    position: relative; isolation: isolate; min-width: max-content;
     :is(button, a).on { background: none; box-shadow: none; }
     &::before {
       content: ""; position: absolute; grid-area: 1 / 1 / 2 / 2; inset: 0; z-index: -1; border-radius: 9px; opacity: 0;

@@ -64,7 +64,7 @@ The construction has two rules. Hash every node to a position on a circle of has
 Hash every key onto the same circle, and give it to the first node you meet going clockwise.
 "Clockwise" just means "the next larger number, wrapping from the maximum back to zero".
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Three nodes are hashed onto the ring. Each one is just a number in the same space the keys will use."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 1">
 <circle cx="160.0" cy="130.0" r="90" fill="none" stroke="var(--line)" stroke-width="2"/>

@@ -12,6 +12,7 @@ use crate::domain::{
 };
 use crate::error::AppError;
 use crate::infra::email_templates::{AlsoNew, DigestItem, DigestMail};
+use crate::infra::jobs::{JobRow, counted};
 use crate::infra::outbox;
 use crate::infra::popular::most_read_posts;
 use crate::infra::repo::PgSiteSettingsRepository;
@@ -358,6 +359,33 @@ pub async fn send_due(pool: &PgPool, now: OffsetDateTime) -> Result<(), AppError
     tx.commit().await?;
     tracing::info!(%slot, recipients = queued.len(), "queued the newsletter digest");
     Ok(())
+}
+
+/// The digest among the background jobs. `None` while it is off.
+pub async fn as_job(pool: &PgPool, now: OffsetDateTime) -> Result<Option<JobRow>, AppError> {
+    let settings = load_settings(pool).await?;
+    if !settings.enabled {
+        return Ok(None);
+    }
+    let last: Option<OffsetDateTime> =
+        sqlx::query_scalar("select max(created_at) from digest_issues")
+            .fetch_one(pool)
+            .await?;
+    let so_far = posts_between(pool, settings.cadence.latest_slot(now), now).await?;
+    let runs = match settings.cadence {
+        DigestCadence::Weekly => "weekly",
+        DigestCadence::Monthly => "monthly",
+    };
+    Ok(Some(JobRow {
+        note: format!("{} so far", counted(so_far.len(), "post", "posts")),
+        next_at: Some(settings.cadence.next_slot(now)),
+        ..JobRow::own(
+            "digest",
+            "Newsletter digest",
+            runs,
+            last.map(|at| (at, None, None)),
+        )
+    }))
 }
 
 /// The digest as the Settings preview shows it: the current period's posts so far plus the

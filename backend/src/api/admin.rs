@@ -765,13 +765,7 @@ async fn store_upload(
         height: processed.height,
         extension,
     };
-    for variant in &processed.variants {
-        let name = original.variant_file_name(variant.width, variant.format);
-        storage.put_as(&name, &variant.bytes).await?;
-    }
-    storage
-        .put_as(&original.placeholder_file_name(), &processed.placeholder)
-        .await?;
+    storage.put_copies(&original, &processed).await?;
     let stored = processed.original.as_deref().unwrap_or(data);
     Ok((
         storage.put_as(&original.file_name(), stored).await?,

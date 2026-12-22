@@ -10,8 +10,7 @@ pub mod journal_note;
 mod mcp;
 pub mod revision_origin;
 pub use agent::resume_unfinished;
-pub use agent_workflows::spawn_worker as spawn_workflow_worker;
-pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
+pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
@@ -42,6 +41,7 @@ mod health;
 mod ideas;
 mod import;
 mod insights;
+mod jobs;
 mod library;
 mod navigation;
 mod newsletter;
@@ -164,6 +164,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/restore-drills",
             get(restore_drill::overview).post(restore_drill::start),
         )
+        .route("/admin/jobs", get(jobs::list))
+        .route("/admin/jobs/{key}/run", post(jobs::run_now))
         .route("/admin/backups", get(ops::list_backups))
         .route("/admin/deploy", get(deploy::overview))
         .route("/admin/deploy/auto", put(deploy::set_auto))

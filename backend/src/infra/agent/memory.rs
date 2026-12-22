@@ -383,7 +383,7 @@ pub async fn recalled_for(
 }
 
 /// Deletes recall rows older than `days`; the counts on the memories themselves stay.
-pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, AppError> {
+pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, sqlx::Error> {
     Ok(sqlx::query(
         "delete from agent_memory_recalls where recalled_at < now() - make_interval(days => $1)",
     )

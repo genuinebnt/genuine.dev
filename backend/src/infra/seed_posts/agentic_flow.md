@@ -139,7 +139,7 @@ Two audiences use the same machinery. A request is mapped to one of them at the 
 
 The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The owner asks. The route is owner-only, checks the monthly AI cap, builds the assistant for the admin audience, recalls the owner's saved notes, opens or continues a thread, and launches the run."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="af2s1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
