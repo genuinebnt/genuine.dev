@@ -50,6 +50,7 @@ pub mod insights;
 pub mod jobs;
 pub mod linkcheck;
 pub mod links;
+pub mod live_changes;
 pub mod login_guard;
 pub mod mailer;
 pub mod newsletter;

@@ -29,6 +29,7 @@ import { formatBytes } from "../../../../lib/admin/media";
 import { relativeTime } from "../../../../lib/library";
 import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
 import { formatDateTime } from "../../../../lib/dates";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
 
@@ -73,6 +74,8 @@ export default function BackupSettingsPage() {
     setCopyImages(next.copy_images);
   }, []);
   useEffect(() => void getBackup().then(adopt).catch(() => setError("couldn't load")), [adopt]);
+  // Only what is shown: the form keeps what is being typed.
+  useSiteChanges(["backups"], () => getBackup().then(setSettings, () => undefined));
 
   // Only the runs are taken from a poll: a half-typed repository or an unsaved choice stays as it is.
   const running = settings?.running ?? false;

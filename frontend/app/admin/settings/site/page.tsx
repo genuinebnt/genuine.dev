@@ -25,6 +25,8 @@ import {
   saveSiteProfile,
   type SiteProfile,
 } from "../../../../lib/siteProfile";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 const SOCIALS = [
   { key: "github", label: "GitHub", placeholder: "https://github.com/you" },
@@ -52,6 +54,8 @@ export default function SiteSettingsPage() {
       })
       .catch(() => {});
   }, []);
+  const adopt = useAdopt(saved, setSaved, setProfile);
+  useSiteChanges(["settings"], () => fetchSiteProfile().then(adopt));
 
   const set = <K extends keyof SiteProfile>(key: K, value: SiteProfile[K]) =>
     setProfile((prev) => ({ ...prev, [key]: value }));

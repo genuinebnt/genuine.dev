@@ -183,7 +183,12 @@ async fn handle_ws(mut socket: WebSocket, mut rx: broadcast::Receiver<Notificati
                             break;
                         }
                     }
-                    Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(broadcast::error::RecvError::Lagged(_)) => {
+                        let Ok(json) = serde_json::to_string(&NotificationEvent::Resync) else { break };
+                        if socket.send(Message::Text(json.into())).await.is_err() {
+                            break;
+                        }
+                    }
                     Err(broadcast::error::RecvError::Closed) => break,
                 }
             }

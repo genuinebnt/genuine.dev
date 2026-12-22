@@ -23,6 +23,7 @@ import {
 } from "../../../../lib/admin/client";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { relativeTime } from "../../../../lib/library";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 const MODES: { value: PublishMode; label: string }[] = [
   { value: "articles-and-code", label: "Articles and code" },
@@ -66,6 +67,8 @@ export default function PublishSettingsPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  // The history only: the repository form is rebuilt when its settings change, which would drop what is being typed.
+  useSiteChanges(["publishing"], () => adminPublishHistory().then(setRuns, () => undefined));
 
   const lastOk = runs.find((run) => run.ok && run.commit_sha);
   const lastRun = runs[0];
