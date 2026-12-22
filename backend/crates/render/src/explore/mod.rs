@@ -338,12 +338,13 @@ fn figure(title: &str, explore: &Explore) -> String {
             let _ = write!(card, r#"<span class="ex-dot{on}{ring}">{}</span>"#, at + 1);
         }
         card.push_str("</div>");
-        let keys: String = [(&dots.filled, "filled"), (&dots.ringed, "ringed")]
+        // The class names are written whole, so the old-design check can see that they are used.
+        let keys: String = [(&dots.filled, "ex-key-filled"), (&dots.ringed, "ex-key-ringed")]
             .into_iter()
             .filter_map(|(marked, class)| {
                 marked.as_ref().map(|m| {
                     format!(
-                        r#"<span class="ex-key-{class}">{}</span>"#,
+                        r#"<span class="{class}">{}</span>"#,
                         escape_html(&m.word)
                     )
                 })
