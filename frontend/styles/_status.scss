@@ -133,7 +133,6 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 }
 .su-inch { display: flex; justify-content: space-between; align-items: center; time { font: 500 11px var(--mono); color: var(--dim); } }
 .su-none { padding: 22px; }
-.su-kv { font-size: 12.5px; }
 .ax-st {
   font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px;
   border-radius: 6px; color: var(--dim); background: color-mix(in oklab, var(--dim) 14%, transparent);

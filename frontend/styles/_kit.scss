@@ -42,8 +42,10 @@
   }
   &.mono :is(button, a) { font: 600 11.5px var(--mono); }
   // M135: one lit pill slides between the segments. They are equal columns, so it is a column wide and moves by its own width.
+  // A squeezed grid sizes each column to its own label and the pill misses, hence the floor: a place too narrow for it
+  // has to tighten its segments or scroll them.
   &:not(.tones) {
-    position: relative; isolation: isolate;
+    position: relative; isolation: isolate; min-width: max-content;
     :is(button, a).on { background: none; box-shadow: none; }
     &::before {
       content: ""; position: absolute; grid-area: 1 / 1 / 2 / 2; inset: 0; z-index: -1; border-radius: 9px; opacity: 0;
@@ -521,7 +523,7 @@ textarea.k-inp {
 
 // ── search panel (board Discover `.qbox`; `components/ui/SearchPanel`) ───────
 .k-qbox {
-  display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
+  display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
   border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 13%, transparent);
   > svg { width: 18px; height: 18px; color: var(--c); flex: none; }
   input:not([type="hidden"]) {
@@ -710,7 +712,7 @@ textarea.k-inp {
 // around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
 @media (pointer: coarse) {
   :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .gr-modes-open, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
-    .k-pg :is(a, button), .k-frow, .rx button, .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show) {
+    .k-pg :is(a, button), .k-frow, .rx button, .cm-rx, .cm-me button, .cm-ac :is(a, button), .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show) {
     position: relative;
     &::before {
       content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;

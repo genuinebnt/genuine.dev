@@ -270,7 +270,7 @@ graph TD
 Follow `1 + 2 * 3` through it. Each recursive call carries a higher bar for the
 operators it is willing to take.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "expr_bp(0) starts. prefix reads the 1, which becomes the left-hand side."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 1">
 <defs><marker id="cpp-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

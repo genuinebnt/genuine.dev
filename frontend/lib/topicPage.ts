@@ -418,3 +418,14 @@ export function searchTopics<Card extends TopicCard>(cards: Card[], query: strin
   const topics = cards.filter((card) => normalized(card.label).includes(needle) || normalized(card.description).includes(needle));
   return { topics, tags: allTags(cards).filter((hit) => normalized(hit.tag).includes(needle)) };
 }
+
+/** Where the Topics page's Find button goes: the result named exactly `query`, else the first. A leading `#` asks for a tag. */
+export function bestTopicHref(cards: TopicCard[], query: string): string | null {
+  const needle = normalized(query).replace(/^#/, "");
+  if (needle === "") return null;
+  const found = searchTopics(cards, query);
+  const topics = found.topics.map((card) => ({ name: card.label, href: `/topics/${card.key}` }));
+  const tags = found.tags.map((hit) => ({ name: hit.tag, href: `/topics?tag=${encodeURIComponent(hit.tag)}` }));
+  const hits = query.trim().startsWith("#") ? [...tags, ...topics] : [...topics, ...tags];
+  return (hits.find((hit) => normalized(hit.name) === needle) ?? hits[0])?.href ?? null;
+}

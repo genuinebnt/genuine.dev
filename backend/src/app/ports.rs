@@ -9,8 +9,8 @@ use render::{CodeBlock, WikiLinkRef};
 
 use crate::domain::owner_alerts::OwnerAlerts;
 use crate::domain::{
-    Bucket, DepthCounts, Document, HourlyViews, ReadDepth, Reread, RevisionAuthor, RevisionName,
-    RevisionSource, ServerRange, Slug, Suggested,
+    Bucket, CommentBody, DepthCounts, Document, HourlyViews, ReactionKind, ReadDepth, RepoName,
+    Reread, RevisionAuthor, RevisionName, RevisionSource, ServerRange, Slug, Suggested, Thread,
 };
 use crate::error::AppError;
 
@@ -1030,3 +1030,85 @@ pub trait ReferenceSource: Send + Sync {
 /// An index that did not answer, so "nothing found" would be a wrong thing to report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourceUnavailable;
+
+/// A post's Discussion on the host: its node id and its page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadRef {
+    pub id: String,
+    pub url: String,
+}
+
+/// Why a reader's request to the Discussion host did not happen.
+#[derive(Debug, thiserror::Error)]
+pub enum DiscussionError {
+    /// The reader's GitHub sign-in no longer works.
+    #[error("sign in with GitHub again")]
+    SignedOut,
+    /// The thread, or the comment answered, is not there any more.
+    #[error("that thread or comment is no longer there")]
+    ThreadGone,
+    /// GitHub said no; the words are safe to show.
+    #[error("{0}")]
+    Refused(String),
+    #[error("GitHub could not be reached; try again")]
+    Unreachable,
+    #[error(transparent)]
+    Server(#[from] AppError),
+}
+
+/// Where comments live. `reader` is a signed-in reader's own token: what they write is theirs.
+#[allow(async_fn_in_trait)]
+pub trait DiscussionHost {
+    /// `None` when the thread was deleted.
+    async fn read_thread(
+        &self,
+        repo: &RepoName,
+        thread_id: &str,
+        reader: Option<&str>,
+    ) -> Result<Option<Thread>, DiscussionError>;
+    /// Opens a Discussion as the site itself.
+    async fn open_thread(
+        &self,
+        repo: &RepoName,
+        title: &str,
+        body: &str,
+    ) -> Result<ThreadRef, DiscussionError>;
+    async fn add_comment(
+        &self,
+        reader: &str,
+        thread_id: &str,
+        reply_to: Option<&str>,
+        body: &CommentBody,
+    ) -> Result<(), DiscussionError>;
+    async fn edit_comment(
+        &self,
+        reader: &str,
+        comment_id: &str,
+        body: &CommentBody,
+    ) -> Result<(), DiscussionError>;
+    async fn delete_comment(&self, reader: &str, comment_id: &str) -> Result<(), DiscussionError>;
+    /// Adds or takes back one reaction on a comment.
+    async fn set_reaction(
+        &self,
+        reader: &str,
+        comment_id: &str,
+        kind: ReactionKind,
+        on: bool,
+    ) -> Result<(), DiscussionError>;
+}
+
+/// Which Discussion belongs to which post.
+#[allow(async_fn_in_trait)]
+pub trait ThreadStore {
+    async fn find(
+        &self,
+        document_id: Uuid,
+        repo: &RepoName,
+    ) -> Result<Option<ThreadRef>, DiscussionError>;
+    async fn remember(
+        &self,
+        document_id: Uuid,
+        repo: &RepoName,
+        thread: &ThreadRef,
+    ) -> Result<(), DiscussionError>;
+}

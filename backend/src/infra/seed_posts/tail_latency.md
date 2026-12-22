@@ -990,7 +990,7 @@ The third experiment is about where the line forms. With four servers at the sam
 
 If slowness is often bad luck (this replica is paused, that one has a long queue), a second copy of the request will probably be fine. A hedged request sends to one replica, waits a while, and if nothing has come back, sends to another. The first answer wins.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The client sends the request to replica A and starts a timer set to the hedge delay."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 1">
 <defs><marker id="tl-h1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -1351,7 +1351,7 @@ Google's SRE book describes two caps used together: at most three attempts per r
 
 The last simulation offers 80 requests a second to a server that can do 100. Between seconds 10 and 20 it can do only 40. Callers give up after one second. A response that arrives later than that is wasted work, which the server does anyway unless told to drop expired requests.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Healthy: 80 requests a second arrive at a server that can do 100. Every one is answered in time."
 <svg viewBox="0 0 640 258" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 1">
 <defs><marker id="tl-r1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

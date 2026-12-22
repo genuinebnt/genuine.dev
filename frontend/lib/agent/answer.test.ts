@@ -85,4 +85,11 @@ describe("answerHtml", () => {
     const root = parse(answerHtml(`<a href="#why">§ Why</a>`));
     expect(root.querySelector("a.cite")).not.toBeNull();
   });
+
+  it("leaves a link to an admin page that does not exist as its words", () => {
+    const own = `${window.location.origin}/admin/ideas`;
+    const root = parse(answerHtml(`<a href="/admin/ideas">one</a> <a href="${own}">two</a> <a href="admin/ideas">three</a> <a href="/admin/calendar">four</a> <a href="https://example.org/admin/ideas">five</a>`));
+    expect(Array.from(root.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual(["/admin/calendar", "https://example.org/admin/ideas"]);
+    expect(root.textContent).toBe("one two three four five");
+  });
 });

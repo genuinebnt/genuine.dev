@@ -333,7 +333,7 @@ P3 is a mutable access while `L` is live, so it is an error. Delete line P4 and 
 
 Now step through the same five lines and watch the loan.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "P1: the borrow creates loan L, a shared loan of v. The gutter shows where L is still needed."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 1">
 <defs><marker id="bck-live1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -796,7 +796,7 @@ The last label is the important one. Because `value` is returned, the loan made 
 
 Step through it. The requirement comes from one path, and the error is reported on the other.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "One lookup, one loan. get_mut hands back a reference into the map."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 1">
 <defs><marker id="bck-goi1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

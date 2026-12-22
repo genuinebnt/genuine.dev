@@ -432,7 +432,7 @@ without holding a borrow graph in their head.
 
 Here is that miss path on a three-slot cache, one mutation at a time.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "A full cache of three. Slot 2 is the newest entry, slot 0 the oldest."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 1">
 <defs><marker id="lruev1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -697,7 +697,7 @@ production for a year.
 
 Forget just the tail arm and the damage looks like this.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The same full cache. This time detach is missing its arm for next == None."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 1">
 <defs><marker id="lrubg1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

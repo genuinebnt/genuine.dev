@@ -86,7 +86,7 @@ straight to leader, and none from leader to candidate.
 
 Here is the same story on five servers, including the part where the old leader wakes up.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Steady state. S1 leads term 1 and its heartbeats keep resetting every follower's election timer."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Election step 1">
 <defs><marker id="rf-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

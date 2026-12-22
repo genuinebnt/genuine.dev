@@ -8,12 +8,11 @@ import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
-import { SecretField, Switch } from "../../../../components/admin/settings/controls";
+import { Switch } from "../../../../components/admin/settings/controls";
+import GithubAppFields from "../../../../components/admin/settings/GithubAppFields";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
-  adminDiscussionsTokenHint,
   adminList,
-  adminPutDiscussionsToken,
   failureReason,
   uploadImage,
 } from "../../../../lib/admin/client";
@@ -142,11 +141,17 @@ export default function SiteSettingsPage() {
             </SettingField>
           );
         })}
+      </section>
+
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Comments on GitHub</span>
+        </h5>
         <SettingField
           id="discussions-repo"
-          label="GitHub Discussions"
+          label="Repository"
           labelFor="discussions-repo-input"
-          help="Lists its latest threads in the Library."
+          help="A public repository with Discussions on. Each post's comments are one thread there."
           wide
           {...field("discussions_repo")}
         >
@@ -158,34 +163,10 @@ export default function SiteSettingsPage() {
             onChange={(e) => set("discussions_repo", e.target.value.trim() || null)}
           />
         </SettingField>
-        <DiscussionsToken />
+        <GithubAppFields />
       </section>
 
     </SettingsFrame>
-  );
-}
-
-/** Saves on its own, so the token is sent once and stays out of the profile, which is public. */
-function DiscussionsToken() {
-  const [hint, setHint] = useState<string | null | undefined>(undefined);
-
-  useEffect(() => {
-    void adminDiscussionsTokenHint().then(setHint, () => {});
-  }, []);
-
-  if (hint === undefined) return null;
-  return (
-    <SecretField
-      id="discussions-token"
-      label="Discussions token"
-      masked={hint ? `••••••••••••••••${hint}` : null}
-      placeholder="github_pat_…"
-      help="A fine-grained token for that repository only, with Discussions: read-only."
-      onSave={async (token) => {
-        await adminPutDiscussionsToken(token);
-        setHint(await adminDiscussionsTokenHint());
-      }}
-    />
   );
 }
 

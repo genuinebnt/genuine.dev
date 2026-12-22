@@ -408,29 +408,3 @@ pub async fn preference_changes_since(
     .fetch_one(pool)
     .await
 }
-
-/// How often the journal is shrunk: once a day is plenty for a keep time counted in days.
-const COMPACT_EVERY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
-
-/// Starts the daily job that shrinks journal rows older than the keep time in Settings → AI.
-pub fn spawn_compaction(pool: PgPool) {
-    tokio::spawn(async move {
-        // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
-        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
-        loop {
-            let keep = crate::infra::ai_usage::load_features(&pool)
-                .await
-                .journal_keep_days;
-            match compact(&pool, keep).await {
-                Ok(0) => {}
-                Ok(shrunk) => {
-                    tracing::info!(shrunk, keep, "old assistant journal rows were shrunk")
-                }
-                Err(error) => {
-                    tracing::warn!(%error, "the assistant journal could not be compacted")
-                }
-            }
-            tokio::time::sleep(COMPACT_EVERY).await;
-        }
-    });
-}

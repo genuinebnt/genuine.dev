@@ -13,8 +13,6 @@
 //! Whether an email is still wanted is asked again when it is sent, not only when it is queued: a reader can leave and
 //! a post can be taken down in between.
 
-use std::time::Duration;
-
 use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
 use time::OffsetDateTime;
@@ -23,9 +21,9 @@ use uuid::Uuid;
 use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
 use crate::infra::email_templates::{self, AlsoNew, DigestMail, NewPostMail, Scheme, Site};
+use crate::infra::jobs::JobOutcome;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 
-const TICK_SECS: u64 = 10;
 /// Rows claimed per pass. Small because each one is an SMTP round trip.
 const BATCH: i64 = 20;
 /// After this many failed attempts a row stops being claimed, so a permanently bad
@@ -126,17 +124,35 @@ pub async fn forget(
     Ok(())
 }
 
-pub fn spawn_outbox_worker(pool: PgPool, hub: NotificationHub) {
-    tokio::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(TICK_SECS));
-        loop {
-            interval.tick().await;
-            if let Err(err) = drain(&pool, &crate::infra::mailer::AppMailer::from_env(), &hub).await
-            {
-                tracing::warn!("outbox tick failed: {err}");
-            }
-        }
-    });
+/// A given-up row, as SQL over `outbox`. A row whose last try is running has its attempts used up too, but is not due
+/// yet and has no error of that try to show, so it waits for the next look.
+macro_rules! given_up_sql {
+    () => {
+        "published_at is null and attempts >= $1 and (last_error is not null or next_attempt_at <= now())"
+    };
+}
+
+/// The job that sends what is queued.
+pub async fn send_queued(pool: &PgPool, hub: &NotificationHub) -> JobOutcome {
+    drain(pool, &crate::infra::mailer::AppMailer::from_env(), hub).await?;
+    let (waiting, failed): (i64, i64) = sqlx::query_as(concat!(
+        "select count(*) filter (where not (",
+        given_up_sql!(),
+        ")), count(*) filter (where ",
+        given_up_sql!(),
+        ") from outbox where published_at is null"
+    ))
+    .bind(MAX_ATTEMPTS)
+    .fetch_one(pool)
+    .await?;
+    let queue = match waiting {
+        0 => "nothing waiting".to_owned(),
+        _ => format!("{waiting} waiting"),
+    };
+    Ok(match failed {
+        0 => queue,
+        _ => format!("{queue}, {failed} failed"),
+    })
 }
 
 /// Keeps claiming batches until a pass comes back empty, so a backlog built up
@@ -196,14 +212,6 @@ pub struct FailedEmail {
     /// What the mail server said last; absent when the server stopped during the last try.
     pub reason: Option<String>,
     pub queued_at: OffsetDateTime,
-}
-
-/// A given-up row, as SQL over `outbox`. A row whose last try is running has its attempts used up too, but is not due
-/// yet and has no error of that try to show, so it waits for the next look.
-macro_rules! given_up_sql {
-    () => {
-        "published_at is null and attempts >= $1 and (last_error is not null or next_attempt_at <= now())"
-    };
 }
 
 pub async fn failed(pool: &PgPool) -> Result<Vec<FailedEmail>, AppError> {

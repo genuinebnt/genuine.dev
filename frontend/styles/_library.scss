@@ -100,7 +100,10 @@
 // The filter bar is two rows that read as one: what to find, then how to narrow and show it. Every control is 34px so the rows line up.
 .lb-bar {
   display: grid; gap: 8px; padding: 8px 10px;
-  .lb-bar-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lb-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+  // The date field keeps its own width; where the row is too narrow the view controls move down together instead of covering it.
+  .lb-since { flex: none; }
+  .lb-bar-end { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
   .k-srch { height: 34px; }
   .dtf .k-inp { height: 34px; min-height: 34px; }
   .dtf .dtf-open { width: 34px; height: 34px; min-height: 34px; }

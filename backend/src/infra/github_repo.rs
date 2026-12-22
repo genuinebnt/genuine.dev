@@ -96,21 +96,26 @@ impl GithubRepoClient {
     ) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
         let mut files = BTreeMap::new();
         for (path, blob_sha) in self.files_under(branch, prefix).await? {
-            let response = self
-                .authorized(
-                    self.http
-                        .get(self.url(&format!("/git/blobs/{blob_sha}")))
-                        .header("Accept", "application/vnd.github.raw+json"),
-                )
-                .send()
-                .await
-                .map_err(unreachable)?;
-            if !response.status().is_success() {
-                return Err(refused(response.status().as_u16(), "read a file"));
-            }
-            files.insert(path, response.bytes().await.map_err(unreachable)?.to_vec());
+            files.insert(path, self.read_blob(&blob_sha).await?);
         }
         Ok(files)
+    }
+
+    /// One file's content by the git blob sha [`Self::files_under`] gave for it.
+    pub async fn read_blob(&self, blob_sha: &str) -> Result<Vec<u8>, AppError> {
+        let response = self
+            .authorized(
+                self.http
+                    .get(self.url(&format!("/git/blobs/{blob_sha}")))
+                    .header("Accept", "application/vnd.github.raw+json"),
+            )
+            .send()
+            .await
+            .map_err(unreachable)?;
+        if !response.status().is_success() {
+            return Err(refused(response.status().as_u16(), "read a file"));
+        }
+        Ok(response.bytes().await.map_err(unreachable)?.to_vec())
     }
 
     /// Every file under `prefix` on `branch` as path → git blob sha. Empty

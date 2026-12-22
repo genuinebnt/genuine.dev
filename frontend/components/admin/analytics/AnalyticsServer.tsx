@@ -16,6 +16,7 @@ import {
 import AnalyticsHead from "./AnalyticsHead";
 import BackupsPanel from "./BackupsPanel";
 import ErrorsPanel from "./ErrorsPanel";
+import JobsPanel from "./JobsPanel";
 import { Gauge, Kpi, LineChart } from "./charts";
 import { gaugeLevel } from "../../../lib/admin/liveMotion";
 import EmptyState from "../../ui/EmptyState";
@@ -283,6 +284,7 @@ export default function AnalyticsServer() {
 function Records() {
   return (
     <div className="ax-grid">
+      <JobsPanel />
       <ErrorsPanel />
       <BackupsPanel />
     </div>

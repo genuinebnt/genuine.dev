@@ -14,7 +14,6 @@ import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
 import TopicPill from "../ui/TopicPill";
 import { HeaderPlace } from "../header/HeaderPlace";
-import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
 import AskPostCard from "../companion/AskPostCard";
 import { LikeCount, LikeProvider } from "./Like";
@@ -39,11 +38,11 @@ import { TabRing } from "./TabRing";
 import { SeriesPanel } from "./SeriesPanel";
 import { changeDay } from "../../lib/changes";
 import { GithubLinks } from "./GithubLinks";
+import { PostDiscussion } from "./comments/PostDiscussion";
 import { ChangesList } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
 import { formatDay } from "../../lib/dates";
 
-const NATIVE_COMMENTS_ON = false;
 
 function formatDate(iso: string | null): string | null {
   return iso ? formatDay(iso, { year: "always" }) : null;
@@ -278,12 +277,7 @@ export function PostPage({
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
             <NextUp doc={doc} posts={posts} series={series} />
           </div>
-          {/* Native comments are off until GitHub Discussions replace them (owner, 2026-11-02): drop NATIVE_COMMENTS_ON to bring them back. */}
-          {NATIVE_COMMENTS_ON && commentsEnabled && (
-            <PostCommentsProvider slug={doc.slug}>
-              <Comments />
-            </PostCommentsProvider>
-          )}
+          {commentsEnabled && <PostDiscussion key={doc.slug} slug={doc.slug} />}
         </article>
         {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} series={series ? { name: series.name, href: `/series/${series.slug}`, position, total: series.parts.length } : null} />

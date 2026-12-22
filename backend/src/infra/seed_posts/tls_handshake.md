@@ -73,7 +73,7 @@ sequenceDiagram
 
 Step through it and watch what an observer can still read at each point. Square brackets mean encrypted.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "ClientHello. The client opens with a fresh random, a public key share, the server name (SNI) and the protocols it speaks (ALPN)."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 1">
 <defs><marker id="tls-hs1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -264,7 +264,7 @@ The client has to guess which group the server wants and send a share for it up 
 
 The shared secret is not used as an encryption key. It is fed through HKDF, together with hashes of the handshake so far, to produce a tree of separate keys.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Early Secret. HKDF-Extract takes a pre-shared key if there is one, otherwise zeros."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 1">
 <defs><marker id="tls-ks1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

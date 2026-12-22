@@ -260,7 +260,7 @@ There is one exception. After `d = mov s`, both hold the same value, so sharing 
 
 Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step through it: the highlighted edges are the ones each instruction adds.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Start at the bottom of B2 with its live-out set: n, i, sum, k and bias. No edges have been added yet."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 1">
 <defs><marker id="ra-w0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -601,7 +601,7 @@ Every node has degree 2, so with `k = 2` nothing is easy and Chaitin spills. But
 
 On our program with `k = 5`, after the moves have been merged (next section), the degrees are: `n`, `i`, `sum`, `bias` 6, `k` 7, `c` and `t` 5, `r` 1.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "The merged graph with k = 5. The number beside each node is its degree. Only r has fewer than 5 neighbours."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 1">
 <path d="M190 40 L266 96" fill="none" stroke="var(--dim)" stroke-width="1"/>
@@ -1313,7 +1313,7 @@ I number each instruction with two positions, reads on the even one and writes o
 
 With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a sixth at position 13 and `t` at 17. The interval that ends last is `k`, at 30, two positions after `bias`. So linear scan spills `k`, the value read on every iteration, and keeps `bias`, which the loop never touches.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Every value is one interval, sorted by start. The sweep begins: n takes R1."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 1">
 <path d="M70 18 L70 216" fill="none" stroke="var(--line)" stroke-width="0.6"/>

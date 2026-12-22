@@ -1,7 +1,8 @@
 //! Settings → Backup: the GitHub repository for content backups, running one, and restoring.
 
 use axum::Json;
-use axum::extract::State;
+use axum::body::Body;
+use axum::extract::{Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,8 @@ pub struct SaveRequest {
     /// Omitted or blank keeps the stored token; the stored token is never sent back.
     token: Option<String>,
     schedule: Schedule,
+    /// Omitted keeps what was chosen.
+    copy_images: Option<bool>,
 }
 
 pub async fn put(
@@ -37,6 +40,7 @@ pub async fn put(
         &request.repo,
         request.token.as_deref(),
         request.schedule,
+        request.copy_images,
     )
     .await?;
     Ok(Json(content_backup::settings(&state.pool).await?))
@@ -67,7 +71,7 @@ pub async fn run_now(
     State(state): State<AppState>,
 ) -> Result<Json<BackupRun>, ApiError> {
     Ok(Json(
-        content_backup::run(&state.pool, Trigger::Manual).await?,
+        content_backup::run(&state.pool, Trigger::Manual).await?.run,
     ))
 }
 
@@ -89,17 +93,25 @@ pub async fn import_apply(
     Ok(Json(report))
 }
 
-/// `GET /admin/backup/download`: everything written, as one zip. The same files the GitHub backup
-/// copies, so a download can be unpacked and imported like a repository.
+#[derive(Deserialize)]
+pub struct DownloadQuery {
+    #[serde(default)]
+    images: bool,
+}
+
+/// `GET /admin/backup/download`: everything written, as one zip, with every image when asked (`?images=true`). The same
+/// files the GitHub backup copies, so a download can be unpacked and imported like a repository.
 pub async fn download(
     _user: AuthUser,
     State(state): State<AppState>,
+    Query(query): Query<DownloadQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let files = content_backup::export::snapshot(&state.pool).await?;
-    // Deflating a large archive is CPU work that should not hold a request thread.
-    let bytes = tokio::task::spawn_blocking(move || content_backup::archive::zip_files(&files))
-        .await
-        .map_err(|_| ApiError::Internal)??;
+    let images = if query.images {
+        content_backup::images::on_disk(&state.pool).await?
+    } else {
+        Vec::new()
+    };
     let day = time::OffsetDateTime::now_utc().date();
     Ok((
         [
@@ -109,6 +121,6 @@ pub async fn download(
                 format!("attachment; filename=\"genuine-dev-export-{day}.zip\""),
             ),
         ],
-        bytes,
+        Body::from_stream(content_backup::archive::stream(files, images)),
     ))
 }

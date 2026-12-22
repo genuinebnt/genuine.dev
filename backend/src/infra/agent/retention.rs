@@ -4,9 +4,10 @@
 //! own row (the summary) goes a year after it ended. The same daily job deletes memories that have been in the Trash for 30
 //! days (`memory_cleanup`).
 
-use std::time::Duration;
-
 use sqlx::PgPool;
+
+use crate::error::AppError;
+use crate::infra::jobs::{JobOutcome, counted};
 
 /// Days a finished run's step log is kept. The plan makes this a setting on the Data and privacy page; until that
 /// screen is drawn it is fixed here.
@@ -17,7 +18,6 @@ pub const KEEP_SUMMARY_DAYS: i32 = 365;
 
 /// Days a record of which memory a run was shown is kept.
 const RECALL_KEEP_DAYS: i32 = 90;
-const TRIM_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// Deletes the step log of every run that is over and older than `keep_days`, and returns how many steps went.
 ///
@@ -90,77 +90,56 @@ pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
-/// Starts the daily job that trims old step logs, then old run summaries, then purges the memory Trash.
-pub fn spawn_trimming(pool: PgPool) {
-    tokio::spawn(async move {
-        // Not at the very start: a deploy restarts the server, and the first minute is busy enough.
-        tokio::time::sleep(Duration::from_secs(120)).await;
-        loop {
-            match trim_step_logs(&pool, KEEP_DAYS).await {
-                Ok(0) => {}
-                Ok(steps) => {
-                    tracing::info!(
-                        steps,
-                        keep_days = KEEP_DAYS,
-                        "old assistant run logs were deleted"
-                    );
-                }
-                Err(error) => tracing::warn!(%error, "old assistant run logs could not be deleted"),
-            }
-            if let Err(error) = trim_frames(&pool, KEEP_DAYS).await {
-                tracing::warn!(%error, "old notes of what tools said during runs could not be deleted");
-            }
-            if let Err(error) = trim_skill_notes(&pool, KEEP_DAYS).await {
-                tracing::warn!(%error, "old notes of the skills runs were given could not be deleted");
-            }
-            match trim_artifacts(&pool, KEEP_DAYS).await {
-                Ok(0) => {}
-                Ok(artifacts) => {
-                    tracing::info!(
-                        artifacts,
-                        keep_days = KEEP_DAYS,
-                        "old assistant artifacts were deleted"
-                    );
-                }
-                Err(error) => {
-                    tracing::warn!(%error, "old assistant artifacts could not be deleted")
-                }
-            }
-            match trim_summaries(&pool, KEEP_SUMMARY_DAYS).await {
-                Ok(0) => {}
-                Ok(runs) => {
-                    tracing::info!(
-                        runs,
-                        keep_days = KEEP_SUMMARY_DAYS,
-                        "old assistant run summaries were deleted"
-                    );
-                }
-                Err(error) => {
-                    tracing::warn!(%error, "old assistant run summaries could not be deleted");
-                }
-            }
-            match super::memory_cleanup::purge_trashed(&pool, super::memory_cleanup::TRASH_DAYS)
-                .await
-            {
-                Ok(0) => {}
-                Ok(memories) => {
-                    tracing::info!(memories, "memories left in the Trash too long were deleted");
-                }
-                Err(error) => {
-                    tracing::warn!(%error, "old memories in the Trash could not be deleted")
-                }
-            }
-            match super::threads::purge_deleted(&pool, super::threads::DELETED_KEEP_DAYS).await {
-                Ok(0) => {}
-                Ok(threads) => {
-                    tracing::info!(threads, "deleted conversations were removed for good")
-                }
-                Err(error) => tracing::warn!(%error, "deleted conversations could not be removed"),
-            }
-            if let Err(error) = super::memory::trim_recalls(&pool, RECALL_KEEP_DAYS).await {
-                tracing::warn!(%error, "old memory recall rows could not be deleted");
-            }
-            tokio::time::sleep(TRIM_EVERY).await;
+/// The daily job: shrinks the action journal and deletes what the assistants left behind once its keep time is over (step
+/// logs, tool notes, artifacts, run summaries, trashed memories, deleted conversations, read events). One that fails does
+/// not stop the others.
+pub async fn clear_old(pool: &PgPool) -> JobOutcome {
+    let journal_days = crate::infra::ai_usage::load_features(pool)
+        .await
+        .journal_keep_days;
+    let cleared = [
+        (
+            "the action journal",
+            super::journal::compact(pool, journal_days).await,
+        ),
+        ("run logs", trim_step_logs(pool, KEEP_DAYS).await),
+        ("tool notes", trim_frames(pool, KEEP_DAYS).await),
+        ("skill notes", trim_skill_notes(pool, KEEP_DAYS).await),
+        ("artifacts", trim_artifacts(pool, KEEP_DAYS).await),
+        (
+            "run summaries",
+            trim_summaries(pool, KEEP_SUMMARY_DAYS).await,
+        ),
+        (
+            "trashed memories",
+            super::memory_cleanup::purge_trashed(pool, super::memory_cleanup::TRASH_DAYS).await,
+        ),
+        (
+            "deleted conversations",
+            super::threads::purge_deleted(pool, super::threads::DELETED_KEEP_DAYS).await,
+        ),
+        (
+            "events",
+            crate::infra::events::trim(pool, crate::infra::events::KEEP_DAYS).await,
+        ),
+        (
+            "memory recalls",
+            super::memory::trim_recalls(pool, RECALL_KEEP_DAYS).await,
+        ),
+    ];
+    let mut rows = 0;
+    let mut failed = Vec::new();
+    for (what, result) in cleared {
+        match result {
+            Ok(deleted) => rows += deleted,
+            Err(error) => failed.push(format!("{what}: {error}")),
         }
-    });
+    }
+    if !failed.is_empty() {
+        return Err(AppError::Validation(failed.join("; ")));
+    }
+    Ok(match rows {
+        0 => "nothing past its keep time".to_owned(),
+        _ => format!("{} cleared", counted(rows as usize, "old row", "old rows")),
+    })
 }

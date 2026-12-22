@@ -44,6 +44,7 @@ use crate::infra::agent::workflows::{
     self, Ended, KNOWN_EVENTS, Recordings, Resume, SlotRow, Start, StepRecord, Stored,
 };
 use crate::infra::ai_usage;
+use crate::infra::jobs::JobOutcome;
 use crate::infra::notifications::{PgNotificationRepository, insert_notification};
 
 const WORKFLOWS: &str = "/admin/agent/workflows";
@@ -70,7 +71,6 @@ pub const PREPARED_KIND: &str = "workflow_prepared";
 pub const DISABLED_KIND: &str = "workflow_disabled";
 
 /// How often the worker looks for due slots.
-const TICK: Duration = Duration::from_secs(15);
 /// How long a step waits for room among the owner's runs before it gives up, and how often it asks.
 const ROOM_WAIT: Duration = Duration::from_secs(20);
 const ROOM_TRIES: u32 = 4;
@@ -577,59 +577,48 @@ pub async fn run_now(
         .await?
         .ok_or(ApiError::NotFound)?;
     workflows::make_manual_slot(&pool, &stored).await?;
-    tick(&state).await;
+    tick(&state).await?;
     Ok(Json(item(&pool, stored).await?))
 }
 
-/// Starts the worker: makes the slots that came due, decides what happens to each, wakes the runs whose timer has passed
-/// and runs the ones that start.
-pub fn spawn_worker(state: AppState) {
-    tokio::spawn(async move {
-        match workflows::close_interrupted(&state.pool).await {
-            Ok(0) => {}
-            Ok(closed) => tracing::info!(closed, "closed workflow runs a restart cut off"),
-            Err(error) => {
-                tracing::warn!(%error, "workflow runs a restart cut off could not be closed")
-            }
-        }
-        loop {
-            tokio::time::sleep(TICK).await;
-            tick(&state).await;
-        }
-    });
+/// Closes the runs a restart cut off, once, before the worker's first look.
+pub(crate) async fn close_interrupted(pool: &PgPool) {
+    match workflows::close_interrupted(pool).await {
+        Ok(0) => {}
+        Ok(closed) => tracing::info!(closed, "closed workflow runs a restart cut off"),
+        Err(error) => tracing::warn!(%error, "workflow runs a restart cut off could not be closed"),
+    }
 }
 
-async fn tick(state: &AppState) {
+/// Makes the slots that came due, decides what happens to each, wakes the runs whose timer has passed and runs the ones
+/// that start.
+pub(crate) async fn tick(state: &AppState) -> JobOutcome {
     let now = OffsetDateTime::now_utc();
-    if let Err(error) = workflows::make_schedule_slots(&state.pool, now).await {
-        tracing::warn!(%error, "workflow slots could not be made");
-        return;
-    }
-    if let Err(error) = workflows::make_idle_slots(&state.pool, now).await {
-        tracing::warn!(%error, "idle workflow slots could not be made");
-    }
-    if let Err(error) = workflows::make_state_slots(&state.pool, now).await {
-        tracing::warn!(%error, "state workflow slots could not be made");
-    }
-    let claimed = match workflows::claim(&state.pool, now).await {
-        Ok(claimed) => claimed,
-        Err(error) => {
-            tracing::warn!(%error, "workflow slots could not be claimed");
-            return;
-        }
-    };
+    workflows::make_schedule_slots(&state.pool, now).await?;
+    // The slots there are run whatever becomes of these: their failures are told at the end.
+    let idle = workflows::make_idle_slots(&state.pool, now).await;
+    let watched = workflows::make_state_slots(&state.pool, now).await;
+    let claimed = workflows::claim(&state.pool, now).await?;
     for run in claimed.cancel {
         // A run that has already ended has nothing to stop.
         let _ = state.agent_hub.deliver(RunId(run), Inbound::Cancel);
     }
     let mut starts = claimed.start;
-    match workflows::wake_due(&state.pool, now).await {
-        Ok(woken) => starts.extend(woken),
-        Err(error) => tracing::warn!(%error, "sleeping workflow runs could not be woken"),
+    let woken = workflows::wake_due(&state.pool, now).await;
+    if let Ok(woken) = &woken {
+        starts.extend(woken.iter().cloned());
     }
+    let started = starts.len();
     for start in starts {
         tokio::spawn(execute(state.clone(), start));
     }
+    idle?;
+    watched?;
+    woken?;
+    Ok(match started {
+        0 => String::new(),
+        _ => format!("{started} started"),
+    })
 }
 
 /// How a run came out of its steps.

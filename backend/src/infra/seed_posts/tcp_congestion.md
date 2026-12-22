@@ -185,7 +185,7 @@ That gives the famous sawtooth. Take the 10 Mbit/s, 40 ms path with a buffer of 
 
 Step through the whole life of one window, from the first doubling to the worst case.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Slow start: 10, 20, 40 and the window keeps doubling every round trip until something gives."
 <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 1">
 <defs><marker id="tcc-saw0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
@@ -713,7 +713,7 @@ stateDiagram-v2
 
 Watch the four states move the queue.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "STARTUP. Pace at about 2.89 times the estimated bandwidth, doubling the sending rate each round. It ends after three rounds without 25% growth."
 <svg viewBox="0 0 640 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 1">
 <defs><marker id="tcc-bbr0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

@@ -480,7 +480,7 @@ A cache is not one big bucket. It is split into **sets**, and an address chooses
 
 A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Next and watch a column walk fold the whole cache into a single row of it.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "An address picks its set from bits 6 to 11. A line can live in any of 12 ways of that one set, and nowhere else."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <text x="20" y="20" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">L1 data cache: 64 sets x 12 ways x 64 bytes = 48 KiB</text>
@@ -1364,7 +1364,7 @@ So far one core paid for its own habits. With several cores, you can pay for you
 
 Each core has its own L1 and L2. If two cores hold copies of a line and one writes to it, the other copy must be thrown away first. The hardware tracks this per **line**. It has no idea that you meant two separate variables.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Two counters, 8 bytes apart, so they share one 64-byte line. No core has it yet. M means modified and owned here, E means the only clean copy, I means invalid."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="cl-pp1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
