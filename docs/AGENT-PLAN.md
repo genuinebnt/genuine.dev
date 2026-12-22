@@ -270,7 +270,7 @@ exported through the existing Prometheus metrics (`axum-prometheus`, Grafana in 
 - *Dropped by the owner 2026-12-22:* P1 B1, B2, B3, B5, B8 with baselines and a CI gate
   - *2026-12-18 partial, not ticked:* B1 exists as two `divan` benches with allocation counts (`agent-core/benches/reducer.rs`, `agent-runtime/benches/hooks.rs`) and its numbers are in [perf/agent-b1-reducer-and-hooks.md](perf/agent-b1-reducer-and-hooks.md): about 0.55 µs per reducer event against the 1 ms budget. No committed baseline, no CI gate, and B2, B3, B5, B8 do not exist yet.
 - *Dropped by the owner 2026-12-22:* P1 Unbuffered stream verified through API, Caddy and browser (test, not assumption)
-- [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log
+- [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log (checked 2026-12-22: one HTTP client a process serves every provider and run, so a second run within its idle time reuses the connection. NOT built: a pre-warm, which the client would close again after 90 idle seconds, and the write-behind log, §37; recommended to drop both)
 - *Dropped by the owner 2026-12-22:* P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics, as per-stage spans and histograms; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [x] P1 Static prefix ordering and cache-hit recording (2026-12-22: tools, system prompt, style sheet, then memories and history; a run's requests carry cache markers, which Anthropic and OpenAI's own GPT-5.6 models use while other providers cache on their own, a mid-run note no longer rewrites the system prompt, each step keeps cache read and write tokens, `ai_calls` stores them and the run card shows the share. Recalled memories change with the question and share the system block, so between runs only the tool prefix is sure to be reused. Not measured against a live provider)
 - *Dropped by the owner 2026-12-22:* P2 B4 with the index-vs-exact decision recorded; query-embedding cache; early embed — partial, not ticked (2026-12-22: B4 is run and the decision recorded, exact scan, [perf/retrieval-b4.md](perf/retrieval-b4.md), on synthetic vectors and pgvector 0.6.0; no query-embedding cache and no early embed)
@@ -637,7 +637,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 381 checkboxes, 308 ticked and 73 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 24 ticked and 84 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 381 checkboxes, 318 ticked and 63 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 24 ticked and 84 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -988,7 +988,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request (2026-12-22: `render::catalogue::eval_cases` and `judge`, replayed through the composer in `api/ai/directive_evals.rs`; `just agent-evals directives [live]`. A recorded run has no case: its block names an export only the picker knows. The live run has not been made, there is no model key in the sandbox)
 - [x] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry (2026-12-22: `catalogue::block_schema`, the generated menu items (`DirectiveSpec.menu`), the Make-block list, `render::fallback` and the audit's `drawing` field; the hand lists in `lib/editor/blocks.ts` are deleted)
 - *Dropped by the owner 2026-12-22:* P3 Pull-request template and `CLAUDE.md` gain the definition of done above (2026-12-22: the template has it; `CLAUDE.md` waits for the owner)
-- [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version
+- [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version (checked 2026-12-22: every entry has its `since`, and no directive has lost an argument or changed one's meaning yet, so there is nothing to repair; to be built with the first change that needs it)
 
 ### 34.1 Features
 
