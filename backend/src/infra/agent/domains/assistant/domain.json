@@ -118,6 +118,29 @@
           "owner_cancel"
         ]
       }
+    },
+    {
+      "audience": "admin",
+      "spec": {
+        "name": "verifier",
+        "version": 1,
+        "role": "verifier",
+        "route": {
+          "primary": "fast",
+          "fallback": [
+            "balanced"
+          ]
+        },
+        "packs": [],
+        "tier_ceiling": "T0",
+        "limits": {
+          "steps": 1
+        },
+        "stop": [
+          "budget",
+          "owner_cancel"
+        ]
+      }
     }
   ]
 }

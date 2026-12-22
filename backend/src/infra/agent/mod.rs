@@ -85,6 +85,7 @@ pub mod tags_pack;
 pub mod threads;
 pub mod tool_usage;
 pub mod undo;
+pub mod verify;
 pub mod views_pack;
 pub mod voice;
 pub mod workflow_checks;

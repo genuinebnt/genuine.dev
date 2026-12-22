@@ -83,7 +83,7 @@ export interface AgentRoutes {
   routes: string[];
   /** The routes the owner switched off for every agent. */
   off: string[];
-  /** The agents that ask the next size up for a step when their tools have failed twice in a row. */
+  /** The agents that ask the next size up for a step when the checker has turned their proposals back twice in a row. */
   escalate: string[];
   /** The models that are on for only some runs: how many in a hundred. */
   shares: Record<string, number>;

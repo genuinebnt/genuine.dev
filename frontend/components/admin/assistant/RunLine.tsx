@@ -15,6 +15,7 @@ function cents(micros: number): string {
 export function nowDoing(view: RunView): string {
   const running = view.steps.findLast((step) => step.state === "running");
   if (running) return stepLabel(running.call);
+  if (view.checking) return view.checking;
   return view.text ? "Writing the answer" : "Thinking";
 }
 

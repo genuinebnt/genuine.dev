@@ -15,6 +15,7 @@ import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
 import Composer, { type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
+import OpenFindings from "./OpenFindings";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
@@ -114,6 +115,7 @@ function Bot({
                     )}
                   </p>
                 )}
+                <OpenFindings findings={view.checks?.[item.call.id]} />
                 <div className="ag-tw">
                   <button className="k-btn xs go" type="button" onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
                   <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>

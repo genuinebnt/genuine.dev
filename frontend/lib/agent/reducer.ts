@@ -1,4 +1,4 @@
-import type { Frame, Run, ToolCall } from "./wire";
+import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
 export type Pending =
@@ -39,6 +39,10 @@ export type RunView = {
   flag?: string;
   /** What the owner added while the run was going; the run takes each at its next step. */
   steered?: string[];
+  /** What the checker is doing while a proposal is looked over, before its card appears. */
+  checking?: string;
+  /** What the checker could not get fixed, by the id of the call whose card carries it. */
+  checks?: Record<string, Finding[]>;
 };
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
@@ -104,9 +108,10 @@ export function reduce(view: RunView, action: Action): RunView {
         contractMismatch: action.contract.split(".")[0] !== "0" ? true : undefined,
       };
     case "text":
-      return { ...view, text: view.text + action.text };
+      return { ...view, text: view.text + action.text, checking: undefined };
     case "effect": {
       const effect = action.effect;
+      if (effect.effect === "request_owner" || effect.effect === "run_tool") view = { ...view, checking: undefined };
       if (effect.effect === "request_owner") {
         return { ...view, pending: [...view.pending, { kind: "owner", call: effect.call }] };
       }
@@ -145,6 +150,10 @@ export function reduce(view: RunView, action: Action): RunView {
         ...view,
         steps: view.steps.map((step) => (step.call.id === action.call ? { ...step, state: action.ok ? "ok" : "failed", ms: action.ms } : step)),
       };
+    case "checking":
+      return { ...view, checking: "Checking the proposal" };
+    case "checked":
+      return { ...view, checks: { ...view.checks, [action.call]: action.findings } };
     case "flagged":
       return { ...view, flag: action.note ?? undefined };
     case "steered":
