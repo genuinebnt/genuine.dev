@@ -3,7 +3,7 @@
  *
  * Strategy:
  *  - Navigations: network-first (a blog must never serve stale posts), falling back
- *    to the cached page, then to the /offline shell.
+ *    to the cached page, then to the /offline shell, which is saved whole on install.
  *  - Static build assets (/_next/static, icons, fonts): cache-first — they're
  *    content-hashed, so they can be cached indefinitely.
  *  - Everything else (API, admin): straight to the network, never cached.
@@ -13,10 +13,21 @@ const PAGE_CACHE = `pages-${VERSION}`;
 const ASSET_CACHE = `assets-${VERSION}`;
 const OFFLINE_URL = "/offline";
 
+/**
+ * Saves the offline page with every build file its HTML names. A first visit loads its own files before this worker takes
+ * over and never touches the offline page's, so without them the saved page would break as soon as it runs.
+ */
+async function saveOfflinePage() {
+  const response = await fetch(OFFLINE_URL, { cache: "reload" });
+  if (!response.ok) throw new Error(`${OFFLINE_URL} answered ${response.status}`);
+  const html = await response.clone().text();
+  const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g))];
+  await (await caches.open(ASSET_CACHE)).addAll(files);
+  await (await caches.open(PAGE_CACHE)).put(OFFLINE_URL, response);
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(PAGE_CACHE).then((cache) => cache.addAll([OFFLINE_URL])).then(() => self.skipWaiting()),
-  );
+  event.waitUntil(saveOfflinePage().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -55,6 +66,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          // A server error (a deploy restarting the site) must not replace the copy a reader saved.
+          if (!response.ok) return response;
           const copy = response.clone();
           caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
           return response;
@@ -70,6 +83,7 @@ self.addEventListener("fetch", (event) => {
         (cached) =>
           cached ??
           fetch(request).then((response) => {
+            if (!response.ok) return response;
             const copy = response.clone();
             caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy));
             return response;
