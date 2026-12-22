@@ -122,6 +122,33 @@ pub async fn overview(
 }
 
 #[derive(Deserialize)]
+pub struct AutoRequest {
+    on: bool,
+    passphrase: String,
+}
+
+/// `PUT /api/admin/deploy/auto`: whether the agent ships new commits on master by itself. Asks for the passphrase
+/// because it decides what reaches production from now on.
+pub async fn set_auto(
+    user: AuthUser,
+    State(app): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<AutoRequest>,
+) -> Result<StatusCode, ApiError> {
+    confirm_passphrase(
+        &app.pool,
+        &app.login_guard,
+        &headers,
+        &user,
+        &body.passphrase,
+    )
+    .await?;
+    let agent = app.deploy_agent.ok_or_else(agent_not_set_up)?;
+    agent.set_auto(body.on).await.map_err(agent_failure)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
 pub struct TokenRequest {
     token: String,
 }

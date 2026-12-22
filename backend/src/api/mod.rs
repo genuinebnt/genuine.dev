@@ -163,6 +163,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/backups", get(ops::list_backups))
         .route("/admin/deploy", get(deploy::overview))
+        .route("/admin/deploy/auto", put(deploy::set_auto))
         .route(
             "/admin/deploy/token",
             put(deploy::save_token).delete(deploy::remove_token),

@@ -17,6 +17,8 @@ export type AgentState = {
   busy: boolean;
   current: DeployRecord | null;
   history: DeployRecord[];
+  /** The agent deploys new commits on master by itself. */
+  auto: boolean;
 };
 
 export type UpstreamCommit = { sha: string; author: string; committed_at: string; subject: string };
@@ -56,6 +58,10 @@ export async function startDeploy(
   via: "agent" | "github" = "agent",
 ): Promise<{ deploy_id: string | null }> {
   return (await authed(`/api/admin/deploys/${target}`, { method: "POST", body: JSON.stringify({ passphrase, via }) })).json();
+}
+
+export async function setAutoDeploy(on: boolean, passphrase: string): Promise<void> {
+  await authed("/api/admin/deploy/auto", { method: "PUT", body: JSON.stringify({ on, passphrase }) });
 }
 
 export const saveDeployToken = async (token: string): Promise<GithubRoute> =>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
-import { SecretField } from "../../../../components/admin/settings/controls";
+import { SecretField, Switch } from "../../../../components/admin/settings/controls";
 import Callout from "../../../../components/ui/Callout";
 import EmptyState from "../../../../components/ui/EmptyState";
 import { atEnd } from "../../../../lib/followLog";
@@ -18,6 +18,7 @@ import {
   removeDeployToken,
   resultLabel,
   saveDeployToken,
+  setAutoDeploy,
   shortSha,
   startDeploy,
   workflowRunsUrl,
@@ -155,6 +156,20 @@ export default function DeploySettingsPage() {
     );
 
   const adoptGithub = (github: GithubRoute) => setOverview((current) => current && { ...current, github });
+  const switchAuto = (on: boolean) =>
+    void confirm({
+      strength: "passphrase",
+      title: on ? "Deploy new commits automatically" : "Stop deploying automatically",
+      body: on
+        ? "The server checks master every minute and deploys what is new, without running tests. Turn this on only once GitHub no longer deploys, or both will deploy the same commit at once."
+        : "New commits wait until you press Deploy latest.",
+      confirmLabel: on ? "Turn on" : "Turn off",
+      run: async (passphrase) => {
+        await setAutoDeploy(on, passphrase);
+        await refresh();
+      },
+    });
+
   async function removeToken() {
     const sure = await confirm({
       title: "Remove the GitHub token?",
@@ -204,6 +219,7 @@ export default function DeploySettingsPage() {
         onRollBack={rollBack}
         onGithub={deployViaGithub}
         onCheck={() => void refresh()}
+        onAuto={switchAuto}
       />
       {overview && (
         <GithubAccess
@@ -307,6 +323,7 @@ function ReleasePanel(props: {
   onRollBack: () => void;
   onGithub: () => void;
   onCheck: () => void;
+  onAuto: (on: boolean) => void;
 }) {
   const { overview, controls } = props;
   const agent = overview?.agent;
@@ -348,6 +365,12 @@ function ReleasePanel(props: {
         )}
         <button type="button" className="k-btn xs ghost" onClick={props.onCheck}>Check for new commits</button>
       </div>
+      {agent?.status === "ready" && overview?.state && (
+        <>
+          <Switch on={overview.state.auto} onChange={props.onAuto}>Deploy new commits automatically</Switch>
+          <span className="k-help">{overview.state.auto ? "Anything merged to master goes live within a few minutes. Rolling back turns this off." : "Off: new commits wait until you press Deploy latest."}</span>
+        </>
+      )}
       {controls.reason && <span className="k-help">{controls.reason}</span>}
       {controls.route === "agent" && !controls.canRollBack && <span className="k-help">Roll back is off: no earlier release is recorded on the server.</span>}
       {controls.route === "github" && <span className="k-help">Roll back needs the server agent (docs/DEPLOY.md).</span>}

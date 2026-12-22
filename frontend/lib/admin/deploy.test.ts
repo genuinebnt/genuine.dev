@@ -17,7 +17,7 @@ const ready = (over: Partial<NonNullable<DeployOverview["state"]>> = {}): Deploy
   github: NO_TOKEN,
   build: null,
   upstream: null,
-  state: { head: "a".repeat(40), previous_release: "b".repeat(40), busy: false, current: null, history: [], ...over },
+  state: { head: "a".repeat(40), previous_release: "b".repeat(40), busy: false, current: null, history: [], auto: false, ...over },
 });
 
 describe("controlsFor", () => {

@@ -39,6 +39,25 @@ done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' || die "python 3.8 or newer is required"
 [[ -f .env ]] || die ".env not found in $repo_dir; run this from the production checkout"
 
+# Every deploy starts with a fetch. Say now whether that keeps working once the repository is private.
+check_private_access() {
+  local url host reply
+  url=$("${as_run_user[@]}" git remote get-url origin)
+  case $url in
+    http://* | https://*) reply="" ;;
+    ssh://*) host=${url#ssh://}; host=${host%%/*} ;;
+    *) host=${url%%:*} ;;
+  esac
+  [[ -z ${host:-} ]] || reply=$("${as_run_user[@]}" ssh -T -o BatchMode=yes "$host" 2>&1 || true)
+  if [[ $reply == *genuinebnt* ]]; then
+    log "private repository: ok, this checkout reads GitHub with a key"
+  else
+    log "private repository: NOT ready. origin is $url and no key for it answered, so deploys would fail once the"
+    log "repository is private. Add a read-only deploy key first (docs/DEPLOY.md, \"Reading a private repository\")."
+  fi
+}
+check_private_access
+
 # One token, shared by the agent (root-owned file) and the API (.env). Reuse it so a rerun never breaks a live pair.
 token=$("${as_root[@]}" sed -n 's/^DEPLOY_AGENT_TOKEN=//p' "$env_file" 2>/dev/null | head -1 || true)
 if [[ ${#token} -lt 32 ]]; then

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Host-side deploy agent: lets the admin UI start `deploy/deploy-manual.sh` without giving any container the Docker
-socket. It runs on the VM as the deploy user (ops/deploy-agent.service), listens on a unix socket that only the API
+socket. It can also ship new commits on master by itself, when the owner switches that on. It runs on the VM as the deploy user (ops/deploy-agent.service), listens on a unix socket that only the API
 container mounts, and does one thing at a time.
 
 Protocol (JSON over HTTP on the socket; every request carries `Authorization: Bearer <DEPLOY_AGENT_TOKEN>`):
 
-  GET  /v1/state                      what is running, whether a deploy is in flight, the last 10 deploys
+  GET  /v1/state                      what is running, whether a deploy is in flight, the last 10 deploys, auto on/off
   GET  /v1/upstream                   fetches origin/master (throttled) and lists commits not deployed yet
   POST /v1/deploys                    {"action": "deploy", "ref": "latest" | "<sha>"} or {"action": "rollback"}
   GET  /v1/deploys/<id>/log?offset=N  log bytes from offset N, and whether the deploy has finished
+  POST /v1/auto                       {"on": true | false}: deploy new commits on master without being asked
 
 The agent only deploys commits that are reachable from origin/master of the checkout it runs in, so the API can
 never make it build an arbitrary ref. Output is scrubbed of the agent token before it is stored.
@@ -40,6 +41,7 @@ LOG_MAX_BYTES = 2 * 1024 * 1024
 FETCH_THROTTLE_SECONDS = 10
 FETCH_TIMEOUT_SECONDS = 60
 MIN_TOKEN_LENGTH = 32
+AUTO_INTERVAL_SECONDS = 60
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 SHORT_SHA = re.compile(r"^[0-9a-f]{7,40}$")
 DEPLOY_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
@@ -150,6 +152,7 @@ class Agent:
         self.token = token
         self.command_for = command_for or self.default_command
         self.lock_file_path = os.path.join(state_dir, "deploy.lock")
+        self.auto_path = os.path.join(state_dir, "auto-deploy")
         self.guard = threading.Lock()
         self.current_id = None
         self.last_fetch_at = 0.0
@@ -186,7 +189,30 @@ class Agent:
             "busy": running is not None,
             "current": running,
             "history": records,
+            "auto": self.auto(),
         }
+
+    def auto(self):
+        return os.path.exists(self.auto_path)
+
+    def set_auto(self, on):
+        if on:
+            open(self.auto_path, "w").close()
+        elif os.path.exists(self.auto_path):
+            os.unlink(self.auto_path)
+
+    def deploy_new_commits(self):
+        """One pass of auto-deploy. Ships master's newest commit unless it is live or was ever started here, so a
+        commit that fails is not retried every minute; the Deploy button still can."""
+        if not self.auto():
+            return None
+        upstream = self.upstream()
+        latest = upstream["latest"]
+        if not latest or latest == upstream["head"]:
+            return None
+        if any(record["sha"] == latest for record in self.store.recent(limit=50)):
+            return None
+        return self.start("deploy", latest, "auto")
 
     def upstream(self):
         if time.monotonic() - self.last_fetch_at > FETCH_THROTTLE_SECONDS:
@@ -217,6 +243,9 @@ class Agent:
                 "pid": 0,
             }
             self.start_process(record, self.command_for(action, sha), lock_handle)
+            # Otherwise the next pass would put straight back what was just rolled back.
+            if action == "rollback":
+                self.set_auto(False)
         except BaseException:
             if lock_handle:
                 lock_handle.close()
@@ -351,6 +380,12 @@ def make_handler(agent):
             if method == "POST" and parts == ["v1", "deploys"]:
                 body = self.read_json()
                 return agent.start(body.get("action"), body.get("ref"), body.get("requested_by")), 202
+            if method == "POST" and parts == ["v1", "auto"]:
+                on = self.read_json().get("on")
+                if not isinstance(on, bool):
+                    raise AgentError(422, "bad_switch", "Say whether auto-deploy is on or off.")
+                agent.set_auto(on)
+                return {"auto": agent.auto()}
             if method == "GET" and len(parts) == 4 and parts[:2] == ["v1", "deploys"] and parts[3] == "log":
                 offset = query.get("offset", ["0"])[0]
                 return agent.read_log(parts[2], int(offset) if offset.isdigit() else 0)
@@ -394,6 +429,18 @@ class UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
 
 
+def watch_master(agent, stop):
+    """Runs auto-deploy passes until `stop` is set."""
+    while not stop.wait(AUTO_INTERVAL_SECONDS):
+        try:
+            agent.deploy_new_commits()
+        except AgentError as error:
+            if error.code != "busy":
+                print("deploy-agent: auto-deploy: %s" % error.message, file=sys.stderr, flush=True)
+        except Exception as error:  # one bad pass must not end auto-deploy
+            print("deploy-agent: auto-deploy: %r" % (error,), file=sys.stderr, flush=True)
+
+
 def serve(agent, socket_path):
     if os.path.exists(socket_path):
         os.unlink(socket_path)
@@ -411,7 +458,9 @@ def main():
     state_dir = os.environ.get("DEPLOY_AGENT_STATE_DIR", "/var/lib/genuine-deploy-agent")
     socket_path = os.environ.get("DEPLOY_AGENT_SOCKET", "/run/genuine-deploy-agent/agent.sock")
     os.makedirs(state_dir, mode=0o750, exist_ok=True)
-    server = serve(Agent(repo_dir, state_dir, token), socket_path)
+    agent = Agent(repo_dir, state_dir, token)
+    server = serve(agent, socket_path)
+    threading.Thread(target=watch_master, args=(agent, threading.Event()), daemon=True).start()
     print("deploy-agent: listening on %s for %s" % (socket_path, repo_dir), flush=True)
     server.serve_forever()
 

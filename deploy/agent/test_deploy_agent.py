@@ -152,6 +152,38 @@ class AgentProtocolTest(unittest.TestCase):
         self.assertEqual((status, record["sha"]), (202, self.first))
         self.wait_until_idle()
 
+    def test_new_commits_are_left_alone_until_auto_deploy_is_switched_on(self):
+        self.assertIsNone(self.agent.deploy_new_commits())
+        self.assertFalse(self.call("GET", "/v1/state")[1]["auto"])
+
+    def test_auto_deploy_ships_a_new_commit_once(self):
+        self.assertEqual(self.call("POST", "/v1/auto", {"on": True}), (200, {"auto": True}))
+        record = self.agent.deploy_new_commits()
+        self.assertEqual((record["sha"], record["requested_by"]), (self.second, "auto"))
+        self.wait_until_idle()
+        self.assertIsNone(self.agent.deploy_new_commits())
+
+    def test_auto_deploy_does_not_retry_a_commit_that_failed(self):
+        self.script_body = "exit 1"
+        self.call("POST", "/v1/auto", {"on": True})
+        self.agent.deploy_new_commits()
+        self.wait_until_idle()
+        self.assertIsNone(self.agent.deploy_new_commits())
+
+    def test_rolling_back_switches_auto_deploy_off(self):
+        os.makedirs(os.path.join(self.checkout, "backups"))
+        with open(os.path.join(self.checkout, "backups", "previous-release"), "w") as handle:
+            handle.write(self.first + "\n")
+        self.call("POST", "/v1/auto", {"on": True})
+        self.call("POST", "/v1/deploys", {"action": "rollback"})
+        self.wait_until_idle()
+        self.assertFalse(self.call("GET", "/v1/state")[1]["auto"])
+        self.assertIsNone(self.agent.deploy_new_commits())
+
+    def test_auto_deploy_needs_a_plain_yes_or_no(self):
+        status, body = self.call("POST", "/v1/auto", {"on": "false"})
+        self.assertEqual((status, body["error"]), (422, "bad_switch"))
+
     def test_deploy_left_running_by_a_dead_process_becomes_interrupted(self):
         stale = {"id": "20260101T000000Z-aaaaaa", "action": "deploy", "sha": self.first, "requested_by": "owner",
                  "started_at": "2026-01-01T00:00:00Z", "finished_at": None, "exit_code": None,

@@ -6,30 +6,50 @@
 #   deploy/deploy-manual.sh <git-sha>     deploy that commit
 #   deploy/deploy-manual.sh rollback      go back to the release before the current one
 #
-# It builds the images with the same Dockerfiles and tags CI uses, then hands over to deploy/deploy.sh, which backs
-# up the database, applies migrations (the backend runs them on start), restarts the stack and rolls back on its own
-# if the new version never becomes healthy.
+# It refuses a release whose migrations could lose data (scripts/check-migrations.py), builds the images with the same
+# Dockerfiles and tags CI uses, then hands over to deploy/deploy.sh, which backs up the database, applies migrations
+# (the backend runs them on start), restarts the stack and rolls back on its own if the new version never becomes
+# healthy. The Rust builds use one core so the other sites on the box keep one; DEPLOY_BUILD_JOBS in `.env` raises it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 prefix=ghcr.io/genuinebnt/genuine.dev
 log() { echo "deploy-manual: $*"; }
 
-site_url() { grep -E '^SITE_URL=' .env | head -1 | cut -d= -f2- | tr -d "\"'"; }
+env_value() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d "\"'" || true; }
+
+# The commit the running backend was built from; nothing on a box that has never run it.
+running_commit() {
+  local container
+  container=$(FOLIO_TAG=latest docker compose -f docker-compose.prod.yml ps -q backend 2>/dev/null || true)
+  [ -n "$container" ] || return 0
+  docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$container" 2>/dev/null || true
+}
+
+# Run with the checkout already at the new commit. Migrations are applied when the backend starts, so this has to
+# pass before anything is built.
+check_migrations() {
+  local base=$1
+  if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+    log "no running release to compare migrations with"
+    return 0
+  fi
+  python3 scripts/check-migrations.py "$base"
+}
 
 build_images() {
-  local sha=$1 site; site=$(site_url)
+  local sha=$1 site jobs; site=$(env_value SITE_URL); jobs=$(env_value DEPLOY_BUILD_JOBS)
   [ -n "$site" ] || { echo "deploy-manual: SITE_URL missing from .env (the frontend inlines it at build time)" >&2; exit 1; }
   local label="org.opencontainers.image.revision=$sha"
+  local rust_args=(--label "$label" --build-arg "BUILD_SHA=$sha" --build-arg "CARGO_BUILD_JOBS=${jobs:-1}")
   log "building the backend image"
-  docker build -q -t "$prefix-backend:$sha" --label "$label" --build-arg "BUILD_SHA=$sha" backend >/dev/null
+  docker build -q -t "$prefix-backend:$sha" "${rust_args[@]}" backend >/dev/null
   log "building the frontend image"
   docker build -q -t "$prefix-frontend:$sha" --label "$label" \
     --build-arg "NEXT_PUBLIC_SITE_URL=$site" --build-arg "BUILD_SHA=$sha" frontend >/dev/null
   if grep -qE '^COMPOSE_PROFILES=.*\brunner\b' .env 2>/dev/null; then
     log "building the runner image"
-    docker build -q -t "$prefix-runner:$sha" --label "$label" --build-arg "BUILD_SHA=$sha" \
-      -f backend/Dockerfile.runner backend >/dev/null
+    docker build -q -t "$prefix-runner:$sha" "${rust_args[@]}" -f backend/Dockerfile.runner backend >/dev/null
   fi
 }
 
@@ -68,7 +88,14 @@ case "${1:-master}" in
 esac
 
 if [ "${1:-master}" != rollback ]; then
+  previous=$(git rev-parse HEAD)
+  running=$(running_commit)
   git reset -q --hard "$sha"
+  if ! check_migrations "${running:-$previous}"; then
+    git reset -q --hard "$previous"
+    echo "deploy-manual: not deploying ${sha:0:12}: its migrations could lose data (above)" >&2
+    exit 1
+  fi
   build_images "$sha"
 fi
 FOLIO_SKIP_PULL=1 deploy/deploy.sh "$sha"
