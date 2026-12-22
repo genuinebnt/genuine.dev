@@ -78,7 +78,7 @@ const SETTLE: &str = "\
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum NotificationEvent {
     New {
-        item: NotificationPayload,
+        item: Box<NotificationPayload>,
         unread: i64,
     },
     Refresh {
@@ -400,7 +400,7 @@ async fn deliver(
     let row = repo.get(id).await?;
     let unread = repo.count_unread().await?;
     hub.emit(NotificationEvent::New {
-        item: row.into(),
+        item: Box::new(row.into()),
         unread,
     });
     if channel == Channel::Digest

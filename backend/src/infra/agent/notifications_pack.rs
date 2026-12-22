@@ -26,7 +26,7 @@ pub const MARK_READ: &str = "notifications.mark_read";
 const SIDE: &str = "notifications";
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
-/// The most the list route returns, and so the most one call can change.
+/// The most one call can change.
 const LIST_LIMIT: usize = 50;
 
 #[derive(Deserialize)]
@@ -43,7 +43,7 @@ fn request(path: &str, ids: &[String]) -> Request {
     }
 }
 
-/// The unread notifications this call would mark (every unread one among the newest 50 when no ids are given), and how many
+/// The unread notifications this call would mark (the newest 50 unread when no ids are given), and how many
 /// are unread in all.
 async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<(Vec<String>, i64), ToolError> {
     let args: Args =
@@ -66,7 +66,8 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<(Vec<String>
         .filter_map(|item| item["id"].as_str().map(str::to_owned))
         .collect();
     let chosen: Vec<String> = if args.ids.is_empty() {
-        unread
+        // The list carries every unread notification; one call still changes at most this many.
+        unread.into_iter().take(LIST_LIMIT).collect()
     } else {
         if args.ids.len() > LIST_LIMIT {
             return Err(invalid(format!("at most {LIST_LIMIT} ids at once")));

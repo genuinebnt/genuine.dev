@@ -30,13 +30,15 @@ async fn document(pool: &PgPool, slug: &str, status: &str, days_from_now: i32) -
 
 async fn held_comment(pool: &PgPool, document: Uuid, body: &str) -> Uuid {
     let id = Uuid::now_v7();
-    sqlx::query("insert into comments (id, document_id, name, body, held) values ($1, $2, 'Bo', $3, true)")
-        .bind(id)
-        .bind(document)
-        .bind(body)
-        .execute(pool)
-        .await
-        .expect("comment");
+    sqlx::query(
+        "insert into comments (id, document_id, name, body, held) values ($1, $2, 'Bo', $3, true)",
+    )
+    .bind(id)
+    .bind(document)
+    .bind(body)
+    .execute(pool)
+    .await
+    .expect("comment");
     id
 }
 
