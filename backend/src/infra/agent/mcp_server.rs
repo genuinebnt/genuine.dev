@@ -1,5 +1,6 @@
 //! The MCP server (docs/AGENT-PLAN.md §36, P5): an outside client such as Claude Desktop lists and reads the owner's documents
-//! and leaves proposed changes in the inbox. It speaks JSON-RPC 2.0 over one HTTP endpoint (MCP's "streamable HTTP", answered
+//! (as tools and as resources), reads the current insights, is offered two ready prompts, and leaves proposed changes in the
+//! inbox. It speaks JSON-RPC 2.0 over one HTTP endpoint (MCP's "streamable HTTP", answered
 //! with plain JSON). It never changes a document: a proposal waits for the owner like any other.
 
 use serde_json::{Value, json};
@@ -20,6 +21,14 @@ const SEARCH_LIMIT: usize = 20;
 const INSTRUCTIONS: &str = "The owner's blog. Find a document with search_documents, read it with read_document, and \
 suggest one change with propose_replace_text. Nothing is changed: each suggestion waits in the owner's inbox until they accept it. \
 Copy the passage to replace exactly, character for character.";
+
+const DOC_URI_PREFIX: &str = "genuine://docs/";
+const INSIGHTS_URI: &str = "genuine://insights";
+/// The two lists of insights that together answer "what should I do next": the admin home and the library.
+const INSIGHT_SURFACES: [&str; 2] = ["home", "articles"];
+
+const REVIEW_PROMPT: &str = "review_draft";
+const NEXT_PROMPT: &str = "what_next";
 
 const SEARCH: &str = "search_documents";
 const READ: &str = "read_document";
@@ -90,7 +99,7 @@ pub async fn handle(
                 id,
                 json!({
                     "protocolVersion": version,
-                    "capabilities": { "tools": {} },
+                    "capabilities": { "tools": {}, "resources": {}, "prompts": {} },
                     "serverInfo": { "name": "genuine-dev", "version": env!("CARGO_PKG_VERSION") },
                     "instructions": INSTRUCTIONS,
                 }),
@@ -98,6 +107,25 @@ pub async fn handle(
         }
         "ping" => reply(id, json!({})),
         "tools/list" => reply(id, json!({ "tools": tool_list(scope) })),
+        "resources/list" => reply(id, resource_list(dispatch).await),
+        "resources/templates/list" => reply(id, json!({ "resourceTemplates": [doc_template()] })),
+        "resources/read" => {
+            let uri = params.get("uri").and_then(Value::as_str).unwrap_or("");
+            match resource_read(dispatch, uri).await {
+                Ok(result) => reply(id, result),
+                Err(ResourceError::NotFound) => failure(id, -32002, "resource not found"),
+                Err(ResourceError::Unreadable(message)) => failure(id, -32603, &message),
+            }
+        }
+        "prompts/list" => reply(id, json!({ "prompts": prompt_list() })),
+        "prompts/get" => {
+            let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+            let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
+            match prompt_get(scope, name, &arguments) {
+                Ok(result) => reply(id, result),
+                Err(message) => failure(id, -32602, &message),
+            }
+        }
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
@@ -184,9 +212,28 @@ async fn search(dispatch: &dyn AdminDispatch, query: &str) -> Value {
     }
 }
 
-async fn read(dispatch: &dyn AdminDispatch, slug: &str) -> Value {
+/// Why a document could not be read.
+enum DocumentError {
+    NotAnAddress,
+    Missing(String),
+    Failed(String),
+}
+
+impl DocumentError {
+    /// What the client is told.
+    fn sentence(&self) -> String {
+        match self {
+            Self::NotAnAddress => "`slug` is not a document address.".to_owned(),
+            Self::Missing(slug) => format!("There is no document `{slug}`."),
+            Self::Failed(reason) => reason.clone(),
+        }
+    }
+}
+
+/// A document as the client reads it: title, status and Markdown, cut at [`READ_CAP_BYTES`].
+async fn document_text(dispatch: &dyn AdminDispatch, slug: &str) -> Result<String, DocumentError> {
     if !safe_segment(slug) {
-        return text_result("`slug` is not a document address.", true);
+        return Err(DocumentError::NotAnAddress);
     }
     match dispatch.get(format!("/api/admin/docs/{slug}")).await {
         Ok((200..=299, doc)) => {
@@ -205,21 +252,175 @@ async fn read(dispatch: &dyn AdminDispatch, slug: &str) -> Value {
             } else {
                 ""
             };
-            text_result(
-                format!(
-                    "Title: {}\nStatus: {}\n\n{body}{note}",
-                    field("title"),
-                    field("status")
-                ),
-                false,
-            )
+            Ok(format!(
+                "Title: {}\nStatus: {}\n\n{body}{note}",
+                field("title"),
+                field("status")
+            ))
         }
-        Ok((404, _)) => text_result(format!("There is no document `{slug}`."), true),
-        Ok((status, _)) => text_result(
-            format!("The document could not be read (status {status})."),
-            true,
-        ),
-        Err(error) => text_result(format!("The document could not be read: {error}"), true),
+        Ok((404, _)) => Err(DocumentError::Missing(slug.to_owned())),
+        Ok((status, _)) => Err(DocumentError::Failed(format!(
+            "The document could not be read (status {status})."
+        ))),
+        Err(error) => Err(DocumentError::Failed(format!(
+            "The document could not be read: {error}"
+        ))),
+    }
+}
+
+async fn read(dispatch: &dyn AdminDispatch, slug: &str) -> Value {
+    match document_text(dispatch, slug).await {
+        Ok(text) => text_result(text, false),
+        Err(error) => text_result(error.sentence(), true),
+    }
+}
+
+/// What `resources/read` could not do.
+enum ResourceError {
+    NotFound,
+    Unreadable(String),
+}
+
+fn doc_template() -> Value {
+    json!({
+        "uriTemplate": format!("{DOC_URI_PREFIX}{{slug}}"),
+        "name": "A document",
+        "description": "One post, draft or page: its title, status and Markdown.",
+        "mimeType": "text/markdown"
+    })
+}
+
+/// The insights, then the newest documents: what a client's resource picker shows.
+async fn resource_list(dispatch: &dyn AdminDispatch) -> Value {
+    let mut resources = vec![json!({
+        "uri": INSIGHTS_URI,
+        "name": "Insights",
+        "description": "What the site's checks found, in the order worth acting on. Read only.",
+        "mimeType": "text/markdown"
+    })];
+    if let Ok((200..=299, rows)) = dispatch.get("/api/admin/docs".to_owned()).await {
+        let field = |row: &Value, key: &str| {
+            row.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned()
+        };
+        resources.extend(
+            rows.as_array()
+                .into_iter()
+                .flatten()
+                .filter(|row| safe_segment(&field(row, "slug")))
+                .take(SEARCH_LIMIT)
+                .map(|row| {
+                    json!({
+                        "uri": format!("{DOC_URI_PREFIX}{}", field(row, "slug")),
+                        "name": field(row, "title"),
+                        "description": format!("A {} document.", field(row, "status")),
+                        "mimeType": "text/markdown"
+                    })
+                }),
+        );
+    }
+    json!({ "resources": resources })
+}
+
+async fn resource_read(dispatch: &dyn AdminDispatch, uri: &str) -> Result<Value, ResourceError> {
+    let text = if uri == INSIGHTS_URI {
+        insights_text(dispatch)
+            .await
+            .map_err(ResourceError::Unreadable)?
+    } else if let Some(slug) = uri.strip_prefix(DOC_URI_PREFIX) {
+        match document_text(dispatch, slug).await {
+            Ok(text) => text,
+            Err(DocumentError::NotAnAddress | DocumentError::Missing(_)) => {
+                return Err(ResourceError::NotFound);
+            }
+            Err(DocumentError::Failed(reason)) => return Err(ResourceError::Unreadable(reason)),
+        }
+    } else {
+        return Err(ResourceError::NotFound);
+    };
+    Ok(json!({ "contents": [{ "uri": uri, "mimeType": "text/markdown", "text": text }] }))
+}
+
+/// The live insights of the home and library surfaces as a Markdown list, each once, severest first as the server ranks them.
+async fn insights_text(dispatch: &dyn AdminDispatch) -> Result<String, String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut lines = Vec::new();
+    for surface in INSIGHT_SURFACES {
+        let (status, body) = dispatch
+            .get(format!("/api/admin/insights?surface={surface}"))
+            .await
+            .map_err(|error| format!("The insights could not be read: {error}"))?;
+        if !(200..300).contains(&status) {
+            return Err(format!("The insights could not be read (status {status})."));
+        }
+        for row in body
+            .get("insights")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let word = |key: &str| row.get(key).and_then(Value::as_str).unwrap_or("");
+            if !seen.insert(word("key").to_owned()) {
+                continue;
+            }
+            lines.push(format!(
+                "- **{}** ({}): {}",
+                word("headline"),
+                word("severity"),
+                word("body")
+            ));
+        }
+    }
+    Ok(if lines.is_empty() {
+        "Nothing needs attention right now.".to_owned()
+    } else {
+        lines.join("\n")
+    })
+}
+
+fn prompt_list() -> Vec<Value> {
+    vec![
+        json!({
+            "name": REVIEW_PROMPT,
+            "description": "Read one document and suggest a few precise improvements.",
+            "arguments": [{ "name": "slug", "description": "The document's address", "required": true }]
+        }),
+        json!({
+            "name": NEXT_PROMPT,
+            "description": "Say what to do first on the blog, from the current insights."
+        }),
+    ]
+}
+
+/// `Err` is a sentence for the client.
+fn prompt_get(scope: Scope, name: &str, arguments: &Value) -> Result<Value, String> {
+    let user = |text: String| json!({ "messages": [{ "role": "user", "content": { "type": "text", "text": text } }] });
+    match name {
+        REVIEW_PROMPT => {
+            let slug = arguments.get("slug").and_then(Value::as_str).unwrap_or("");
+            if !safe_segment(slug) {
+                return Err("`slug` is the address of a document.".to_owned());
+            }
+            let ending = if scope == Scope::Propose {
+                format!(
+                    "For each, leave it with {PROPOSE}: the passage copied exactly, your replacement and one line on why. \
+                     Nothing is applied; the owner decides in their inbox."
+                )
+            } else {
+                "Tell me each one here, quoting the passage and giving your replacement. This connection can only read, so nothing is left in the owner's inbox.".to_owned()
+            };
+            Ok(user(format!(
+                "Read the document `{slug}` with {READ} and suggest at most five precise improvements: unclear sentences, \
+                 claims without support, repeated words. Leave the author's voice alone. {ending}"
+            )))
+        }
+        NEXT_PROMPT => Ok(user(format!(
+            "Read the resource {INSIGHTS_URI}, then tell me in a few sentences what to do first on the blog and why. \
+             Use only what the insights say; do not guess causes."
+        ))),
+        _ => Err("unknown prompt".to_owned()),
     }
 }
 
