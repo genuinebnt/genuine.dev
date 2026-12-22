@@ -46,6 +46,19 @@ export function seriesStage(
   return { phase, read, total, minutesLeft: minutes, parts };
 }
 
+/**
+ * What a series card's one button does for this reader: continue at the part they are on, start, read again, or follow when
+ * there is nothing to open (caught up with more to come, or no part out yet). Null when there is neither.
+ */
+export type SeriesStep = { kind: "open"; index: number; verb: "Continue" | "Start" | "Read again" } | { kind: "follow" } | null;
+
+export function seriesStep(series: { status: "in_progress" | "complete"; parts: unknown[]; planned_parts: string[] }, stage: SeriesStage): SeriesStep {
+  if (series.parts.length === 0) return series.status === "in_progress" ? { kind: "follow" } : null;
+  if (stage.phase === "done") return series.planned_parts.length > 0 ? { kind: "follow" } : { kind: "open", index: 0, verb: "Read again" };
+  if (stage.phase === "reading") return { kind: "open", index: Math.max(0, stage.parts.indexOf("current")), verb: "Continue" };
+  return { kind: "open", index: 0, verb: "Start" };
+}
+
 export type ContinueItem =
   | { kind: "post"; slug: string; percent: number }
   | { kind: "next"; slug: string; seriesName: string; part: number; total: number };

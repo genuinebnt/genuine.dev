@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { postPath } from "../../lib/cmsPages";
-import { seriesStage, type PartState, type SeriesStage } from "../../lib/homeProgress";
+import { seriesStage, seriesStep, type PartState } from "../../lib/homeProgress";
 import { useReadHistory } from "../../lib/readHistory";
 import { totalReadingMin, type SeriesRecord } from "../../lib/series";
 import { formatMinutes } from "../../lib/topicPage";
@@ -16,17 +16,6 @@ const STATUS = {
 } as const;
 
 const SEG: Record<PartState, string | undefined> = { read: "y", current: undefined, unread: undefined, planned: "p" };
-
-/** What the card's one button does for this reader: continue at the part they are on, start, follow for the next, or read again. */
-function nextStep(series: SeriesRecord, stage: SeriesStage): { href: string; label: string } | { follow: true } {
-  const parts = series.parts;
-  const planned = series.planned_parts.length > 0;
-  if (stage.phase === "done") {
-    return planned ? { follow: true } : { href: postPath(parts[0].slug), label: "Read again →" };
-  }
-  if (stage.phase === "reading") return { href: postPath(parts[Math.max(0, stage.parts.indexOf("current"))].slug), label: "Continue →" };
-  return { href: postPath(parts[0].slug), label: "Start →" };
-}
 
 /**
  * Series as cover cards (Refresh board 41, option B): a cover with the reader's count over it, the status, the
@@ -43,7 +32,7 @@ export function SeriesCards({ series, covers }: { series: SeriesRecord[]; covers
         const status = STATUS[s.status];
         const total = stage.parts.length;
         const planned = s.planned_parts.length;
-        const step = s.parts.length > 0 ? nextStep(s, stage) : null;
+        const step = seriesStep(s, stage);
         const detail = stage.phase === "done" && planned > 0 ? `${stage.total} of ${stage.total} published` : `${stage.read} of ${stage.total} read`;
         return (
           <div key={s.slug} className="k-cell" style={{ "--c": status.color, "--i": i } as CSSProperties}>
@@ -79,10 +68,10 @@ export function SeriesCards({ series, covers }: { series: SeriesRecord[]; covers
                     <span>{detail}</span>
                     <span className="min">{formatMinutes(totalReadingMin(s))}</span>
                   </span>
-                  {step && "follow" in step && <FollowSeries series={s} label="Notify me" size="xs" />}
-                  {step && "href" in step && (
-                    <Link className={stage.phase === "done" ? "k-btn xs" : "k-btn xs hm-ss-go"} href={step.href}>
-                      {step.label}
+                  {step?.kind === "follow" && <FollowSeries series={s} label="Notify me" size="xs" />}
+                  {step?.kind === "open" && (
+                    <Link className={stage.phase === "done" ? "k-btn xs" : "k-btn xs hm-ss-go"} href={postPath(s.parts[step.index].slug)}>
+                      {step.verb} →
                     </Link>
                   )}
                 </div>

@@ -5,7 +5,7 @@
 html[data-density="compact"] {
   .wri-row { min-height: 40px; padding-block: 4px; .pt small { display: none; } }
   .wri-r { padding-block: 9px 8px; gap: 3px; }
-  .sr-prow { padding-block: 8px; &.fold { padding-block: 6px 8px; } }
+  .sr-part { padding-block: 9px; }
   .k-part { padding-block: 10px; }
   .wiki-table .k-tr { min-height: 32px; padding-block: 3px; }
 }

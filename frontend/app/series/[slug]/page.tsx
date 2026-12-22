@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getPosts } from "../../../lib/api";
+import { withDefaultCovers } from "../../../lib/cover/defaults";
 import { fetchSeriesList } from "../../../lib/series";
 import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import { SeriesPage } from "../../../components/series/SeriesPage";
+import { seriesCovers } from "../../../components/series/seriesCovers";
 import { topicLabels } from "../../../components/series/topicLabel";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +43,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function SeriesDetail({ params }: Params) {
   const { slug } = await params;
-  const [list, topics] = await Promise.all([fetchSeriesList(), fetchTopics()]);
+  const [list, topics, posts] = await Promise.all([fetchSeriesList(), fetchTopics(), getPosts()]);
   const current = list.find((s) => s.slug === slug);
   if (!current) notFound();
-  return <SeriesPage list={list} current={current} topics={topicLabels(topics)} />;
+  const covers = seriesCovers([current], withDefaultCovers(posts, topics));
+  return <SeriesPage list={list} current={current} topics={topicLabels(topics)} covers={covers} />;
 }
