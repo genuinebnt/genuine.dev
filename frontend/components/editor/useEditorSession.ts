@@ -91,6 +91,7 @@ import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 import { runAction } from "../../lib/actions/registry";
 import { followsDraft } from "../../lib/agent/presence/bus";
+import { useSiteChanges } from "../../hooks/useSiteChanges";
 
 declare global {
   interface Window {
@@ -408,6 +409,13 @@ export function useEditorSession(initial: EditDoc) {
     fetchTopics().then(setTopics).catch(() => {});
     scheduleRender(markdown);
   }, [refreshDocs, scheduleRender, markdown]);
+  // The lists around the draft; the draft's own text comes in through `useSavedElsewhere`.
+  useSiteChanges(["documents", "series", "glossary", "tags", "settings"], () => {
+    void refreshDocs();
+    adminListSeries().then(setSeries).catch(() => {});
+    glossaryEntries().then(setGlossary).catch(() => {});
+    fetchTopics().then(setTopics).catch(() => {});
+  });
 
   // ── tabs ──
   useEffect(() => {
@@ -1056,6 +1064,7 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.enabled = grammarOn;
     editor.storage.grammar.recheck();
   }, [editor, grammarOn]);
+  useSiteChanges(["grammar"], () => editor?.storage.grammar.recheck());
 
   return {
     initial,

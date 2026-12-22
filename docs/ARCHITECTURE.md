@@ -140,6 +140,20 @@ sequenceDiagram
 Rendering happens **on save**, not on read — the public path just serves stored
 `body_html`.
 
+**The assistant changes something while a page is open** (ADR 2026-12-22-pages-follow-assistant-changes):
+```mermaid
+sequenceDiagram
+    participant Tool as Assistant tool / Undo
+    participant Postgres
+    participant API
+    participant Page as Open page
+    Tool->>Postgres: change + action_journal row (or agent_proposals)
+    Postgres-->>API: NOTIFY assistant_changes (trigger, on commit)
+    API-->>Page: admin WebSocket: changed {tool, kind, id}
+    Page->>API: GET what it shows of that kind
+    API-->>Page: JSON, merged in place and marked
+```
+
 ---
 
 ## 4. Data model (ER — MVP)
@@ -640,6 +654,8 @@ anonymous per-post reactions (`like`, plus one pick of `useful` / `clear` / `tho
 (migration `0008`). `guestbook_notes` are reader notes that stay hidden until the owner approves them (migration `0074`) and may carry the owner's public reply (migration `0096`). `passkeys` hold the owner's public keys for passkey sign-in (migration `0099`) and `sessions` one row for each sign-in so devices can be listed and ended (migration `0100`). `media` records metadata for every upload — the stored
 filename on disk is a random UUID that leaks nothing, so this table is the only
 way to recover a file's original name/type/size (migration `0009`).
+Inserting into `action_journal`, or inserting or answering an `agent_proposals` row, announces the change on the
+Postgres channel `assistant_changes` (triggers, migration `20261222105615`).
 `site_settings` is a key/JSONB table for owner-wide config that must reach every
 visitor, not just the browser that set it: `site_theme` (the default theme family,
 the families readers may pick, animated accent words; ADR-056), `site_layout` (reading

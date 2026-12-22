@@ -6,6 +6,7 @@ import { adminSentNewsletters, type SentNewsletter } from "../../../lib/admin/cl
 import { sentDetail, sentTitle } from "../../../lib/admin/sentNewsletters";
 import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 /** Settings → Newsletter → Sent: the newest newsletters, how many got each, and how many did not. */
 export default function SentPanel() {
@@ -19,6 +20,7 @@ export default function SentPanel() {
     }, failed);
   }, [failed, loaded]);
   useEffect(load, [load]);
+  useSiteChanges(["newsletter"], load);
 
   return (
     <section className="ly-pn set-pn" aria-label="Sent">

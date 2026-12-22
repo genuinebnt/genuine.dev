@@ -68,6 +68,7 @@ import { useDocs } from "./calendar/useDocs";
 import { YearStrip, YearView } from "./calendar/YearViews";
 import { SHORT_DATE, ZONE_NAME, type Dragged } from "./calendar/constants";
 import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, monthName, weekOrder, weekdayName } from "../../../lib/dates";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -139,6 +140,7 @@ export default function PublishingCalendar() {
     adminDigestSettings().then(setDigest, () => setDigest(null));
     writingStats().then((stats) => setGoal(stats.posts_per_month), () => setGoal(null));
   }, [failed, loaded]);
+  useSiteChanges(["documents", "ideas", "series", "settings"], load);
 
   useEffect(() => {
     if (!getToken()) {

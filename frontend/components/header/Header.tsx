@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminGuestbook, adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
-import { useSignedIn } from "../../lib/auth/useSignedIn";
+import { useSessionState } from "../../lib/auth/useSignedIn";
 import {
   ADMIN_AREAS,
   OPEN_READING_SETTINGS_EVENT,
@@ -54,6 +54,7 @@ import { crumbSteps } from "../../lib/breadcrumbs";
 import IconButton from "../ui/IconButton";
 import { bringIntoView } from "../ui/ScrollStrip";
 import { KeyHint } from "../KeyHint";
+import { useSiteChanges } from "../../hooks/useSiteChanges";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
@@ -205,13 +206,17 @@ function ReadingLine({ pathname, progress }: { pathname: string; progress: numbe
 
 /**
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
- * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
+ * Public pages show the reader's areas with read-progress rings; /admin shows the owner's. A visitor who opens an
+ * owner address keeps the reader's header over the "for the owner" page.
  */
 export default function Header() {
   const pathname = usePathname();
-  const admin = isAdminPath(pathname);
-  const area = areaForPath(pathname);
-  const signedIn = useSignedIn();
+  const session = useSessionState();
+  const signedIn = session === "signed-in";
+  // While the session is still unknown the owner's header stays, so it does not flash the reader's on every admin load.
+  const shutOut = isAdminPath(pathname) && session === "signed-out";
+  const admin = isAdminPath(pathname) && !shutOut;
+  const area = shutOut ? "home" : areaForPath(pathname);
   const light = useLightMode();
   const progress = useScrollProgress(pathname);
   const latency = useApiLatency(admin && signedIn);
@@ -227,13 +232,13 @@ export default function Header() {
     collections: Record<Collection, number>;
   } | null>(null);
 
-  useEffect(() => {
+  const loadSite = useCallback(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
     getNavSummary().then(setSummary, () => undefined);
   }, []);
+  useEffect(loadSite, [loadSite]);
 
-  useEffect(() => {
-    if (!admin || !signedIn) return;
+  const loadCounts = useCallback(() => {
     adminList().then((items) => {
       setAdminCounts({
         drafts: items.filter((item) => item.status === "draft").length,
@@ -242,7 +247,14 @@ export default function Header() {
       });
     }, () => undefined);
     adminGuestbook().then((notes) => setGuestbookWaiting(notes.filter((note) => !note.approved).length), () => undefined);
-  }, [admin, signedIn, pathname]);
+  }, []);
+  useEffect(() => {
+    if (admin && signedIn) loadCounts();
+  }, [admin, signedIn, pathname, loadCounts]);
+  useSiteChanges(["documents", "series", "settings", "guestbook"], () => {
+    loadSite();
+    if (admin && signedIn) loadCounts();
+  });
 
 
   // How far the reader gets is remembered; finishing marks it read and counts it in its area's tab.
@@ -320,14 +332,16 @@ export default function Header() {
   // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.
   const reading = readable !== null;
   // While a document is open its own row takes tier two's place (EditorRoom board).
-  const inEditor = isEditorPath(pathname);
+  const inEditor = isEditorPath(pathname) && !shutOut;
   useChromeAway(!inEditor);
   const showDock = !reading && !inEditor;
   const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
   // On a phone these go without them: Home's tabs jump within the page, Settings has its own picker of every section, and the
   // Assistant's screens are none of the Library's tabs.
   const phoneTabs = !reading && !inEditor && area !== "home" && area !== "settings" && !isAssistantScreen(pathname) && tabs.length > 1;
-  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", inEditor && "one-tier"].filter(Boolean).join(" ");
+  // Neither has a second row of its own: the editor draws one with the document, and a shut-out visitor has nothing to move between.
+  const oneTier = inEditor || shutOut;
+  const headerClass = ["hdr", admin && "admin", reading && "reading", phoneTabs && "phone-tabs", oneTier && "one-tier"].filter(Boolean).join(" ");
 
   const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
@@ -470,7 +484,7 @@ export default function Header() {
 
         {reading && <ReaderBar progress={progress} minutes={place?.minutes} headings={place?.headings ?? []} title={place?.here} backHref={backHref} />}
 
-        {!inEditor && (
+        {!oneTier && (
           <div className={`hd-t2${area === "library" ? " lib" : ""}`}>
             {area === "library" ? (
               <LibraryBar tabs={tabs} current={current} />

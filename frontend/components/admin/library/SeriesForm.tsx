@@ -1,7 +1,7 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SeriesFields } from "../../../lib/admin/client";
 import {
   ARROW_GLYPHS,
@@ -18,6 +18,7 @@ import { SeriesOutcomes } from "../../series/SeriesOutcomes";
 import { Select } from "@/components/ui/Select";
 import type { FormValues } from "../../../lib/admin/editWithAi";
 import EditWithAi from "../editAi/EditWithAi";
+import { rebaseDraft } from "../../../lib/admin/settingsDraft";
 
 const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad", "dashed"];
 
@@ -49,6 +50,20 @@ export default function SeriesForm({
   const [completion, setCompletion] = useState(initial?.completion ?? "");
   const [outcomes, setOutcomes] = useState<SeriesOutcome[]>(initial?.outcomes ?? []);
   const [saving, setSaving] = useState(false);
+
+  // The series changed under the open form (the assistant edited it): what was typed stays, the other fields follow.
+  const known = useRef(initial);
+  useEffect(() => {
+    const was = known.current;
+    known.current = initial;
+    if (!was || !initial || was === initial) return;
+    setName((typed) => rebaseDraft(was.name, typed, initial.name));
+    setDescription((typed) => rebaseDraft(was.description, typed, initial.description));
+    setStatus((typed) => rebaseDraft(was.status, typed, initial.status));
+    setPlanned((typed) => rebaseDraft(was.planned_parts.join("\n"), typed, initial.planned_parts.join("\n")));
+    setCompletion((typed) => rebaseDraft(was.completion, typed, initial.completion));
+    setOutcomes((typed) => rebaseDraft(was.outcomes, typed, initial.outcomes));
+  }, [initial]);
 
   const lastPart = Math.max(1, partCount + plannedFromText(planned).length);
   const problems = outcomes.map(outcomeProblem);

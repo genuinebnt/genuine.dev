@@ -108,8 +108,11 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
     &:hover, &:focus-visible { color: var(--acc); opacity: 1; transform: none; }
   }
   :is(h2, h3):hover .heading-anchor { opacity: 1; transform: none; }
-  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+  // The underline is all that says "link" in the text's own colour, so it is strong enough to be seen (3 to 1 on the page).
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--acc) 65%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--dur-fast); }
   a:hover { text-decoration-color: var(--acc); }
+  // Code has a ground of its own, which hides the link's line behind it.
+  a > code { text-decoration: inherit; }
   a.wikilink {
     text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--grn) 60%, transparent); color: var(--fg);
     &::before { content: "⟦"; color: var(--grn); margin-right: 1px; font-size: 0.85em; }
@@ -187,7 +190,7 @@ html[data-letter-spacing="wider"] .px { letter-spacing: 0.05em; }
 html[data-word-spacing="wide"] .px { word-spacing: 0.08em; }
 html[data-word-spacing="wider"] .px { word-spacing: 0.16em; }
 html:is([data-letter-spacing="wide"], [data-letter-spacing="wider"], [data-word-spacing="wide"], [data-word-spacing="wider"]) .px :is(pre, code, kbd, .cb) { letter-spacing: normal; word-spacing: normal; }
-html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
+html.nolig .px { @include unjoined-letters; }
 
 // Code blocks: the renderer's frame, the board's `.cb` (Extras, ReaderPlus). Global, like the directive
 // blocks below: the editor and every page that shows rendered markdown draw them the same way.
@@ -248,10 +251,14 @@ html[data-code-lines="off"] { @include code-lines-off; }
 @media (max-width: $phone-max) {
   html:not([data-code-lines="on"]) { @include code-lines-off; }
 }
+// What a terminal printed or a command to type is read letter by letter: `www`, `0x2d` and `A=>` are not joined into signs. In a
+// programming language the arrows are wanted.
+.cb:is([data-lang=""], [data-lang="text"], [data-lang="txt"], [data-lang="output"], [data-lang="terminal"], [data-lang="ansi"], [data-lang="console"], [data-lang="sh"], [data-lang="shell"], [data-lang="bash"], [data-lang="zsh"], [data-lang="http"], [data-lang="sql"], [data-lang="psql"]) pre { @include unjoined-letters; }
 // Inline code (the board's `.px :not(pre) > code`): em-relative so the chip tracks the text around it. One rule for every
 // place rendered markdown or a change note can put it, so none falls back to the browser's monospace.
 :is(.px, .post-changes, .k-ai-body, .ag-ans) :not(pre) > code {
   font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px;
+  @include unjoined-letters; text-transform: none;
   // A chip that wraps keeps its padding and rounding on both lines.
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
   @media (max-width: $phone-max) { padding: 1px 4px; border-radius: 5px; }
@@ -286,15 +293,10 @@ html[data-code-lines="off"] { @include code-lines-off; }
 .details {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
   > summary {
-    list-style: none; display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer;
+    @include disclosure-mark(before);
+    display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer;
     font: 600 15px var(--sans); color: var(--fg);
-    &::-webkit-details-marker { display: none; }
-    &::before {
-      content: ""; width: 8px; height: 8px; flex: none; border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim);
-      transform: rotate(-45deg); transition: transform 0.2s var(--ease);
-    }
   }
-  &[open] > summary::before { transform: rotate(45deg); }
   .details-body { padding: 0 18px 16px 40px; font-size: 15px; line-height: 1.7; color: var(--mut); > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
 }
 .callout {
@@ -302,7 +304,7 @@ html[data-code-lines="off"] { @include code-lines-off; }
   border-left-width: 3px; border-radius: 8px; background: color-mix(in oklab, var(--c) 9%, transparent);
   &.callout-info, &.info { --c: var(--fnc); }
   &.callout-tip { --c: var(--grn); }
-  &.callout-success { --c: oklch(0.74 0.14 145); }
+  &.callout-success { --c: oklch(from var(--grn) l 0.14 145); }
   &.callout-danger { --c: var(--bad); }
   &.callout-note { --c: var(--dim); background: var(--panel); border-color: var(--line); }
   .ctitle { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 11px var(--mono); color: var(--c); svg { width: 13px; height: 13px; flex: none; } }
@@ -419,6 +421,8 @@ html[data-notes="hover"] .px {
     &.on, &.on:is(:hover, :active) { background: var(--c, var(--vio)); border-color: var(--c, var(--vio)); color: var(--on-acc); }
     svg { width: 12px; height: 12px; }
   }
+  // Their words are enough where there is room for them (`player-foot` turns it round on a phone).
+  :is(.pl-restart, [data-act="restart"], [data-act="changes"]) > svg { display: none; }
   .n { margin-left: auto; font: 600 12px var(--mono); color: var(--dim); }
 }
 .pl-ticks {
@@ -978,7 +982,7 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
-figure.diagram-wrap { margin-inline: 0; figcaption { margin-top: 10px; font: 500 10.5px var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; } } }
+figure.diagram-wrap { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
 .px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
 .hc-fig {
   width: 220px;

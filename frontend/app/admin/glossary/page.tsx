@@ -12,12 +12,14 @@ import EmptyState from "../../../components/ui/EmptyState";
 import EditWithAi from "../../../components/admin/editAi/EditWithAi";
 import BulkEditWithAi, { BulkBar } from "../../../components/admin/editAi/BulkEditWithAi";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
 
 /** The glossary's terms: add, edit and remove. Readers see them on `/glossary` and as hovercards in posts. */
 export default function AdminGlossaryPage() {
+  const changed = useChangedMark();
   const confirm = useConfirm();
   const router = useRouter();
   const [terms, setTerms] = useState<GlossaryTerm[] | null>(null);
@@ -28,6 +30,7 @@ export default function AdminGlossaryPage() {
   const [aiOpen, setAiOpen] = useState(false);
 
   const load = () => fetchGlossary().then(setTerms);
+  useSiteChanges(["glossary"], load);
 
   useEffect(() => {
     if (!getToken()) {
@@ -142,7 +145,7 @@ export default function AdminGlossaryPage() {
             />
           )}
           {terms.map((entry) => (
-            <div key={entry.id} className="gl-row">
+            <div key={entry.id} className="gl-row" {...changed(entry.id, entry.term)}>
               <Checkbox checked={picked.includes(entry.id)} onChange={(on) => setPicked((all) => (on ? [...all, entry.id] : all.filter((id) => id !== entry.id)))}>
                 <span className="set-vh">Select {entry.term}</span>
               </Checkbox>

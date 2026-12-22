@@ -19,6 +19,7 @@ import EmptyState from "../../ui/EmptyState";
 import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 type Op = (tree: WikiTreeNode[]) => WikiTreeNode[];
 const COLUMNS = { gridTemplateColumns: "116px minmax(0,1fr) 80px" } as CSSProperties;
@@ -42,6 +43,7 @@ export default function WikiChapters({
   onError: (message: string | null) => void;
   onSaved: () => void;
 }) {
+  const changed = useChangedMark();
   const [trees, setTrees] = useState(() => buildWikiTrees(rows));
   const [dragging, setDragging] = useState<{ book: string; slug: string } | null>(null);
   const [target, setTarget] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export default function WikiChapters({
             return (
               <div
                 key={node.slug}
+                {...changed(node.slug)}
                 className={`k-tr${target === node.slug ? " drop" : ""}`}
                 style={{ ...COLUMNS, "--depth": depth } as CSSProperties}
                 draggable

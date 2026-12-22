@@ -21,6 +21,7 @@ import {
 } from "../../../../lib/admin/client";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile } from "../../../../lib/siteProfile";
 import { formatDay, getTimeSettings } from "../../../../lib/dates";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
@@ -123,6 +124,7 @@ export default function NewsletterSettingsPage() {
       .then(setDigest)
       .catch(() => {});
   }, []);
+  useSiteChanges(["newsletter"], () => adminDigestSettings().then(setDigest, () => undefined));
 
   // The digest email follows the cadence, so a change re-renders it.
   const cadence = digest?.cadence;

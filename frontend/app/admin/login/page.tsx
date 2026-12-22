@@ -5,11 +5,13 @@ import { DEFAULT_BRAND } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
-import { getSiteStatus, type SiteStatus } from "../../../lib/api";
+import { getNavSummary, getSiteStatus, type SiteStatus } from "../../../lib/api";
 import { login } from "../../../lib/auth";
+import { loadFooterSummary, type FooterSummary } from "../../../lib/footer";
+import type { NavSummary } from "../../../lib/navigation";
 import { signInWithPasskey, supportsPasskeys, type PasskeyResult } from "../../../lib/passkeys";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
-import { formatTime } from "../../../lib/dates";
+import { formatDay, formatTime } from "../../../lib/dates";
 
 const MAX_ATTEMPTS = 5;
 const TYPE_MS = 90;
@@ -22,18 +24,17 @@ type FormState =
   | { kind: "unreachable" }
   | { kind: "passkey-unknown" };
 
-function changeVersusWeekAgo(today: number, weekAgo: number): string | null {
-  if (weekAgo === 0) return null;
-  const pct = Math.round(((today - weekAgo) / weekAgo) * 100);
-  return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% vs a week ago`;
-}
-
-/** Sign-in (docs/redesign Login board): the live site on the left, the passphrase on the right. */
+/**
+ * Sign-in (docs/redesign Login board): the live site on the left, the passphrase on the right. Anyone can open
+ * this page, so it only shows what a visitor can already read elsewhere on the site.
+ */
 export default function Login() {
   const router = useRouter();
   const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<SiteStatus | null>(null);
+  const [summary, setSummary] = useState<NavSummary | null>(null);
+  const [latest, setLatest] = useState<FooterSummary["latest"]>(null);
   const [passphrase, setPassphrase] = useState("");
   const [show, setShow] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
@@ -43,6 +44,8 @@ export default function Login() {
   useEffect(() => {
     void fetchSiteProfile().then((p) => setBrand(p.brand));
     getSiteStatus().then(setStatus, () => undefined);
+    getNavSummary().then(setSummary, () => undefined);
+    void loadFooterSummary().then((footer) => setLatest(footer?.latest ?? null));
   }, []);
 
   // The brand types itself out once.
@@ -114,7 +117,8 @@ export default function Login() {
     }
   }
 
-  const readersChange = status ? changeVersusWeekAgo(status.readers_today, status.readers_week_ago) : null;
+  const articles = summary?.writing.length ?? null;
+  const fresh = summary ? (summary.new_this_week > 0 ? `+${summary.new_this_week} this week` : "none this week") : "";
 
   return (
     <div className="lgn">
@@ -135,7 +139,7 @@ export default function Login() {
             The writing desk
           </div>
           <h2 className="lg-rv lg-lede" style={{ "--i": 1 } as CSSProperties}>
-            {status ? `${status.readers_today.toLocaleString()} ${status.readers_today === 1 ? "reader" : "readers"} so far today.` : "The site is up."}{" "}
+            {articles === null ? "The site is up." : `${articles.toLocaleString()} ${articles === 1 ? "article" : "articles"} out.`}{" "}
             Back to the <em className="rgb">desk.</em>
           </h2>
           <div className="lg-term lg-rv" style={{ "--i": 2 } as CSSProperties}>
@@ -155,27 +159,33 @@ export default function Login() {
                 <span className="d">…</span>
               )}
               {"\n"}
-              <span className="d">$</span> readers --today{"\n"}
-              <span className="p">{status ? status.readers_today.toLocaleString() : "…"}</span>
-              {readersChange ? `  ${readersChange}` : ""}
+              <span className="d">$</span> posts --published{"\n"}
+              <span className="p">{articles === null ? "…" : articles.toLocaleString()}</span>
+              {fresh ? `  ${fresh}` : ""}
               {"\n"}
-              <span className="d">$</span> subscribers{"\n"}
-              <span className="p">{status ? status.subscribers.toLocaleString() : "…"}</span>
-              {status ? `  +${status.subscribers_this_week} this week` : ""}
+              <span className="d">$</span> latest{"\n"}
+              {latest ? (
+                <>
+                  <span className="p">{latest.date ? formatDay(latest.date) : "new"}</span>
+                  {`  ${latest.title}`}
+                </>
+              ) : (
+                <span className="d">…</span>
+              )}
               {"\n"}
               <span className="d">$</span> <span className="lg-caret" />
             </pre>
           </div>
           <div className="lg-stat lg-rv" style={{ "--i": 3 } as CSSProperties}>
             <div>
-              <em>Readers today</em>
-              <b>{status ? status.readers_today.toLocaleString() : "—"}</b>
-              <small>{readersChange ?? "no comparison yet"}</small>
+              <em>Articles</em>
+              <b>{articles === null ? "—" : articles.toLocaleString()}</b>
+              <small>{fresh}</small>
             </div>
             <div>
-              <em>Subscribers</em>
-              <b>{status ? status.subscribers.toLocaleString() : "—"}</b>
-              <small>{status ? `+${status.subscribers_this_week} this week` : ""}</small>
+              <em>Series</em>
+              <b>{summary ? summary.series.length.toLocaleString() : "—"}</b>
+              <small>read in order</small>
             </div>
             <div>
               <em>Deployed</em>

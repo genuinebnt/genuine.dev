@@ -201,11 +201,24 @@ It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES
 Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
 the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
-Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. After a successful deploy the script trims
+Nothing from `.env` is printed. The first build takes long (see below); later ones reuse Docker's layer cache. After a successful deploy the script trims
 that cache to the newest 4 GB (`BUILD_CACHE_KEEP=6GB deploy/deploy-manual.sh` changes it), because each build adds about
 10 GB and two deploys filled the 38 GB disk; images are not touched, so `rollback` still works. The
 release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
+
+### Memory for a build
+
+Compiling the app needs about 3.8 GB at its peak, and turning the optimiser down does not change that much (measured
+2026-12-22; a cold build on one core took 38 minutes). `deploy-manual.sh` will not start with less than 5 GB of memory
+and swap free. On a 4 GB server add swap once, after checking that `df -h /` shows at least 15 GB free:
+
+```sh
+sudo fallocate -l 4G /swapfile-build && sudo chmod 600 /swapfile-build && sudo mkswap /swapfile-build
+sudo swapon /swapfile-build && echo '/swapfile-build none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+A build that swaps is slow and the other sites on the box slow down while it runs. A server with 8 GB avoids both.
 
 ## Deploy from the admin UI
 
@@ -267,10 +280,10 @@ The script works out which user owns the checkout and runs the agent, git and do
 
 `scripts/install-deploy-agent.sh` checks the prerequisites (Python 3.8+, git, docker, sudo), creates the agent's token
 once and puts it in `/etc/genuine-deploy-agent.env` (root, mode 600) and in `.env`, installs and starts the systemd
-unit fitted to this checkout and user, checks the socket answers, and runs `deploy/deploy-manual.sh` once so the API
-container gets the token and the socket. Then open Settings → Deploy: the pill says "agent ready".
+unit fitted to this checkout and user, checks the socket answers, and restarts the API on the image it is already
+running so it gets the token and the socket. Nothing is built. Then open Settings → Deploy: the pill says "agent ready".
 
-It is safe to run again (it keeps the token, restarts the service, and skips the redeploy when the API already has the
+It is safe to run again (it keeps the token, restarts the service, and leaves the API alone when it already has the
 token). Run it again after changing `ops/deploy-agent.service`. If the agent stops answering:
 `sudo systemctl status genuine-deploy-agent` and `sudo journalctl -u genuine-deploy-agent -n 50`.
 After a change under `deploy/agent/`, run `sudo systemctl restart genuine-deploy-agent` when no deploy is running (a
