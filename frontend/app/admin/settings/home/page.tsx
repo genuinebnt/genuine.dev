@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useSortable } from "../../../../hooks/useSortable";
+import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import ResetSection from "../../../../components/admin/settings/ResetSection";
@@ -23,8 +25,6 @@ export default function HomeSettingsPage() {
   const [draft, setDraft] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
 
   const reload = useCallback(() => {
     void fetchHomeLayout().then((value) => {
@@ -37,11 +37,9 @@ export default function HomeSettingsPage() {
   /** The hero stays first, so a row may be moved anywhere but above it. */
   function move(from: number, to: number) {
     if (from === 0 || to < 1 || to >= draft.sections.length || from === to) return;
-    const sections = [...draft.sections];
-    const [row] = sections.splice(from, 1);
-    sections.splice(to, 0, row);
-    setDraft({ sections });
+    setDraft({ sections: moveEntry(draft.sections, from, to) });
   }
+  const sortable = useSortable(move, 1);
 
   function patch(index: number, change: Partial<HomeSection>) {
     setDraft({ sections: draft.sections.map((row, i) => (i === index ? { ...row, ...change } : row)) });
@@ -88,34 +86,21 @@ export default function HomeSettingsPage() {
             <SettingField
               id="home-sections"
               label="Sections"
-              help="Drag to reorder; the handle also takes the arrow keys. The hero stays first."
+              help="Drag a row by its handle, or use the arrow keys on it. The hero stays first."
               wide
               changed={isChanged(saved, draft, "sections")}
             >
-              <div className="set-list">
+              <div ref={sortable} className="set-list">
                 {draft.sections.map((row, index) => (
                   <div
                     key={row.key}
-                    className={`set-li${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${row.on ? "" : " off"}`}
-                    draggable={index > 0}
-                    onDragStart={() => setDragged(index)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setOver(index);
-                    }}
-                    onDrop={() => {
-                      if (dragged !== null) move(dragged, index);
-                      setDragged(null);
-                      setOver(null);
-                    }}
-                    onDragEnd={() => {
-                      setDragged(null);
-                      setOver(null);
-                    }}
+                    className={`set-li${row.on ? "" : " off"}`}
+                    data-sortable
                   >
                     <button
                       type="button"
                       className="h"
+                      data-grip
                       disabled={index === 0}
                       aria-label={`Move ${HOME_SECTION_LABELS[row.key]}, use the arrow keys`}
                       onKeyDown={(e) => onHandleKey(e, index)}
