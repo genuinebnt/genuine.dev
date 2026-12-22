@@ -12,7 +12,7 @@ on:
     paths-ignore: ["**.md"]
   pull_request:
     paths-ignore: ["**.md"]
-  # Also how the admin Deploy panel ships master through GitHub Actions (GITHUB_DEPLOY_TOKEN); run on master it deploys.
+  # Also how the admin Deploy panel ships master through GitHub Actions (Settings → Deploy); run on master it deploys.
   workflow_dispatch:
   # Weekly advisory scan: new advisories land without any commit touching Cargo.lock.
   schedule:

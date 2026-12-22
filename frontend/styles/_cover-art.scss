@@ -18,7 +18,9 @@
   // frame: it clears the badge on its own, because it is no wider than the frame is tall.
   &[data-compact] .cva-narrow { display: block; }
   @container (min-aspect-ratio: 9 / 5) { &[data-compact] svg { inset-block: 8px; height: calc(100% - 16px); } }
-  em { z-index: 1; padding: 2px 7px; border-radius: 6px; background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: none; }
+  em { z-index: 1; padding: 2px 7px; border-radius: 6px; background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: none; box-sizing: border-box; max-inline-size: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  // On a cover this small the plate would hide the drawing it names.
+  @container (max-width: 120px) { em { display: none; } }
   background-image: radial-gradient(color-mix(in oklab, var(--c) 16%, transparent) 1px, transparent 1.4px); background-size: 16px 16px;
   .ln { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line)); stroke-width: 2; stroke-linecap: round; &.faint { stroke: color-mix(in oklab, var(--c) 28%, transparent); } &.wide { stroke-width: 2.8; } &.dash { stroke-dasharray: 3 5; } }
   .fl { fill: color-mix(in oklab, var(--c) 8%, transparent); stroke: color-mix(in oklab, var(--c) 65%, var(--line)); stroke-width: 1.8; &.lit { fill: color-mix(in oklab, var(--c) 28%, transparent); } }

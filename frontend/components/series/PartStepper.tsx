@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import type { SeriesPart } from "../../lib/series";
 import { swipeBetweenParts } from "../../lib/swipe";
@@ -88,7 +89,7 @@ export function PartStepper({ previous, next, position, total }: { previous: Ser
           <small>
             Next · Part {next.part} of {total} · {next.reading_min} min
           </small>
-          <b>{next.title}</b>
+          <b>{displayTitle(next.title)}</b>
         </Link>
       ) : (
         <span className="nx">

@@ -926,6 +926,12 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "sends the stored GitHub token outside",
     ),
     ("PUT", "/admin/backup", "sets backup credentials"),
+    ("PUT", "/admin/deploy/token", "sets the deploy credential"),
+    (
+        "DELETE",
+        "/admin/deploy/token",
+        "removes the deploy credential",
+    ),
     (
         "GET",
         "/admin/backup/test",

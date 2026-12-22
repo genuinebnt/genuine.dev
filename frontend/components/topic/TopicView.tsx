@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
@@ -19,6 +20,7 @@ import {
   type TopicSeries,
 } from "../../lib/topicPage";
 import SeenGlyph, { type SeenState } from "../ui/SeenGlyph";
+import ScrollStrip from "../ui/ScrollStrip";
 import TopicChip from "../ui/TopicChip";
 import SeriesTracks from "./SeriesTracks";
 import TopicNeighbourhood from "./TopicNeighbourhood";
@@ -96,7 +98,14 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
         <div className="topic-hero-acts">
           {next ? (
             <Link className="k-btn go" href={postPath(next.slug)}>
-              <span className="k-btn-label">{readCount > 0 ? "Continue" : "Start"} with {next.title}</span>
+              <span className="k-btn-label topic-go">
+                <span>
+                  {readCount > 0 ? "Continue" : "Start"}
+                  <span className="wide"> with</span>
+                  <span className="narrow"> here</span>
+                </span>{" "}
+                <span className="what">{displayTitle(next.title)}</span>
+              </span>
             </Link>
           ) : (
             <Link className="k-btn go" href={writingHref}>
@@ -119,11 +128,11 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
       {rail.length > 1 && (
         <nav className="k-kbar topic-switch" aria-label="Topics">
           <span className="lab">Topics</span>
-          <div className="k-chips">
+          <ScrollStrip selected={topic.key}>
             {rail.map((entry) => (
               <TopicChip key={entry.key} label={entry.label} color={entry.color} count={entry.count} selected={entry.key === topic.key} href={`/topics/${entry.key}`} />
             ))}
-          </div>
+          </ScrollStrip>
         </nav>
       )}
 
@@ -140,7 +149,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                     <Link className={cls} href={postPath(post.slug)} {...hoverPost(post)}>
                       <span className="topic-no">{index + 1}</span>
                       <span className="topic-step-body">
-                        <b data-vt-title>{post.title}</b>
+                        <b data-vt-title>{displayTitle(post.title)}</b>
                         {post.summary && <small>{post.summary}</small>}
                         <span className="topic-cap">
                           {post.readingMin} min{state === "read" ? " · read" : state === "started" ? " · in progress" : ""}

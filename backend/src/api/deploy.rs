@@ -1,8 +1,9 @@
 //! The admin Deploy panel's API: what is live, what is waiting on master, and the buttons that ship or roll back.
 //!
 //! Starting anything needs the owner's passphrase again and is rate-limited; the audit middleware records each
-//! `POST /api/admin/deploys/{target}` (the target is part of the logged path). The work itself is done by the
-//! host-side agent (`infra::deploy_agent`), or, for "deploy latest", optionally by a GitHub Actions dispatch.
+//! `POST /api/admin/deploys/{target}` (the target is part of the logged path). "Deploy latest" runs through GitHub
+//! Actions with the token saved here (`infra::deploy_dispatch`), so it needs no login to the server; the host-side
+//! agent (`infra::deploy_agent`), when installed, adds a log, a chosen commit and roll back.
 
 use std::time::Duration;
 
@@ -10,14 +11,16 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::{AuthUser, confirm_passphrase};
 use crate::api::state::AppState;
+use crate::config;
 use crate::infra::deploy_agent::{
     AgentState, DeployAgentClient, DeployAgentError, LogChunk, Upstream,
 };
-use crate::infra::deploy_dispatch::GithubDeployTrigger;
+use crate::infra::deploy_dispatch;
 
 /// A deploy takes minutes and restarts the site; this stops a stuck script or a stolen token from looping.
 const STARTS_PER_HOUR: usize = 6;
@@ -57,11 +60,27 @@ enum AgentAvailability {
     Unreachable { reason: String },
 }
 
+/// The GitHub Actions route: where it runs, and whether a token is saved for it.
+#[derive(Serialize)]
+pub struct GithubRoute {
+    repository: String,
+    /// The saved token's last four characters; `None` when no token is saved.
+    token_hint: Option<String>,
+}
+
+async fn github_route(pool: &PgPool) -> Result<GithubRoute, ApiError> {
+    Ok(GithubRoute {
+        repository: config::github_deploy_repository(),
+        token_hint: deploy_dispatch::token_hint(pool).await?,
+    })
+}
+
 #[derive(Serialize)]
 pub struct DeployOverview {
     agent: AgentAvailability,
-    /// The repository a GitHub Actions deploy would run in; `None` when no token is set.
-    github_repository: Option<String>,
+    github: GithubRoute,
+    /// The commit this server was built from, known even without the agent.
+    build: Option<String>,
     state: Option<AgentState>,
     upstream: Option<Upstream>,
 }
@@ -70,16 +89,18 @@ pub struct DeployOverview {
 pub async fn overview(
     _user: AuthUser,
     State(agent): State<Option<DeployAgentClient>>,
-    State(dispatch): State<Option<GithubDeployTrigger>>,
-) -> Json<DeployOverview> {
-    let github_repository = dispatch.as_ref().map(|d| d.repository().to_owned());
+    State(pool): State<PgPool>,
+) -> Result<Json<DeployOverview>, ApiError> {
+    let github = github_route(&pool).await?;
+    let build = config::build_sha();
     let Some(agent) = agent else {
-        return Json(DeployOverview {
+        return Ok(Json(DeployOverview {
             agent: AgentAvailability::NotConfigured,
-            github_repository,
+            github,
+            build,
             state: None,
             upstream: None,
-        });
+        }));
     };
     let (state, upstream) = tokio::join!(agent.state(), agent.upstream());
     let (availability, state) = match state {
@@ -91,12 +112,37 @@ pub async fn overview(
             None,
         ),
     };
-    Json(DeployOverview {
+    Ok(Json(DeployOverview {
         agent: availability,
-        github_repository,
+        github,
+        build,
         state,
         upstream: upstream.ok(),
-    })
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct TokenRequest {
+    token: String,
+}
+
+/// `PUT /api/admin/deploy/token`: seal and keep the GitHub token. It is never sent back.
+pub async fn save_token(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<TokenRequest>,
+) -> Result<Json<GithubRoute>, ApiError> {
+    deploy_dispatch::save_token(&pool, &body.token).await?;
+    Ok(Json(github_route(&pool).await?))
+}
+
+/// `DELETE /api/admin/deploy/token`
+pub async fn remove_token(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<GithubRoute>, ApiError> {
+    deploy_dispatch::remove_token(&pool).await?;
+    Ok(Json(github_route(&pool).await?))
 }
 
 #[derive(Deserialize)]
@@ -163,14 +209,17 @@ pub async fn start(
         .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
 
     if body.via == Route::Github {
-        let trigger = app.deploy_dispatch.ok_or_else(|| {
-            ApiError::Unavailable("GitHub deploys are not set up (GITHUB_DEPLOY_TOKEN)".into())
-        })?;
         if target != DeployTarget::Latest {
             return Err(ApiError::BadRequest(
                 "GitHub can only deploy the latest master".into(),
             ));
         }
+        let trigger =
+            deploy_dispatch::saved_trigger(&app.pool, &config::github_deploy_repository())
+                .await?
+                .ok_or_else(|| {
+                    ApiError::Unavailable("add a GitHub token in Settings → Deploy first".into())
+                })?;
         trigger.run_ci_and_deploy().await.map_err(|error| {
             tracing::warn!(%error, "GitHub deploy dispatch failed");
             ApiError::Unavailable(error.to_string())
