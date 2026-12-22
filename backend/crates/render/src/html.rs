@@ -616,6 +616,27 @@ pub(crate) fn render_diagram(arg: &str, body: &str) -> String {
     )
 }
 
+/// `:::safe-svg "Caption"`: the same figure as `:::diagram`, holding only what the SVG sanitizer keeps. A body it
+/// cannot read is not shown at all.
+pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let mut report = |message: String| {
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: format!("`:::safe-svg`: {message}"),
+        });
+    };
+    match crate::svg::sanitize(&block.body) {
+        Ok(drawing) => {
+            drawing.problems.into_iter().for_each(&mut report);
+            render_diagram(&block.arg, &drawing.svg)
+        }
+        Err(error) => {
+            report(error.to_string());
+            String::new()
+        }
+    }
+}
+
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
 /// steps through, drawn as the player block: a stage, a line saying what the
 /// current step shows, Back / Next / Play / Restart, and a tick per step. No

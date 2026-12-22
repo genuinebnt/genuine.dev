@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn every_directive_with_a_figure_or_motion_says_what_it_needs() {
         for spec in DIRECTIVES {
-            if matches!(spec.name, "diagram" | "diagram-sequence") {
+            if matches!(spec.name, "diagram" | "diagram-sequence" | "safe-svg") {
                 assert!(!spec.a11y.is_empty(), "{} needs an a11y note", spec.name);
             }
             assert!(spec.since >= 1);

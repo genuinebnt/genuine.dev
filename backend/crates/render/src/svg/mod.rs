@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+use crate::address::{as_an_address, decode};
+
 pub use names::Kind;
 pub use xml::XmlError;
 use xml::{Element, Node};
@@ -308,6 +310,63 @@ pub fn clean(source: &str, options: &Options) -> Result<Cleaned, XmlError> {
     })
 }
 
+/// A drawing made safe and otherwise left as drawn: what `:::safe-svg` publishes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sanitized {
+    pub svg: String,
+    /// What was taken out, and what the drawing still lacks or should not do.
+    pub problems: Vec<String>,
+}
+
+/// The allowlist pass of [`clean`] alone: no colour mapping, renaming or tidying. Only the re-written drawing is
+/// returned, so nothing of `source` that the reader did not understand reaches the page.
+pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
+    let mut root = xml::parse(source)?;
+    if root.name != "svg" {
+        return Err(XmlError::Empty);
+    }
+    let mut cleaner = Cleaner::default();
+    cleaner.sanitize(&mut root);
+    let mut problems: Vec<String> = cleaner
+        .removed
+        .iter()
+        .map(|(what, count)| format!("{what} were removed ({count})"))
+        .collect();
+    for name in ["title", "desc"] {
+        let said = root
+            .child_elements()
+            .any(|child| child.name == name && !child.text().trim().is_empty());
+        if !said {
+            problems.push(format!("the drawing has no <{name}>"));
+        }
+    }
+    literal_colours(&root, &mut problems);
+    root.set_attribute("role", "img".to_owned());
+    Ok(Sanitized {
+        svg: xml::write(&root),
+        problems,
+    })
+}
+
+/// A colour that will not follow the light and dark themes, each named once.
+fn literal_colours(element: &Element, problems: &mut Vec<String>) {
+    for name in COLOUR_ATTRIBUTES {
+        let Some(value) = element.attribute(name).map(str::trim) else {
+            continue;
+        };
+        let follows_the_theme = value.starts_with("var(")
+            || value.starts_with("url(#")
+            || ["none", "currentColor", "transparent", "inherit"].contains(&value);
+        let problem = format!("the colour `{value}` is not a theme variable");
+        if !follows_the_theme && !problems.contains(&problem) {
+            problems.push(problem);
+        }
+    }
+    for child in element.child_elements() {
+        literal_colours(child, problems);
+    }
+}
+
 #[derive(Default)]
 struct Cleaner {
     removed: BTreeMap<&'static str, usize>,
@@ -557,20 +616,22 @@ enum Verdict {
     Drop(&'static str, Option<&'static str>),
 }
 
-/// A value that cannot reach outside the drawing or run anything.
+/// A value that cannot reach outside the drawing or run anything, however it is spelled: the browser decodes character
+/// references in an SVG attribute, and CSS escapes in a presentation value, before it reads either.
 fn safe_value(value: &str) -> bool {
-    let lower = value.to_ascii_lowercase();
+    if decode(value).contains('\\') {
+        return false;
+    }
+    let read = as_an_address(value);
     if ["javascript:", "expression(", "@import", "data:", "<script"]
         .iter()
-        .any(|bad| lower.contains(bad))
+        .any(|bad| read.contains(bad))
     {
         return false;
     }
-    let mut rest = lower.as_str();
+    let mut rest = read.as_str();
     while let Some(start) = rest.find("url(") {
-        let inside = rest[start + 4..]
-            .trim_start()
-            .trim_start_matches(['"', '\'']);
+        let inside = rest[start + 4..].trim_start_matches(['"', '\'']);
         if !inside.starts_with('#') {
             return false;
         }

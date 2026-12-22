@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use crate::address::{as_an_address, decode};
 use crate::catalogue::{self, Scope};
 use crate::directive::{self, Node};
 use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
@@ -126,14 +127,17 @@ fn attribute_offence(element: &str, name: &str, value: &str, found: &mut Vec<Str
         found.push("a `srcdoc` document".to_owned());
         return;
     }
-    let plain = as_the_browser_reads(value);
+    let plain = as_an_address(value);
     // An SVG animation can set an attribute that the checks above would have refused.
     if name == "attributename" && (plain.starts_with("on") || plain.ends_with("href")) {
         found.push(format!("an animation of `{plain}`"));
         return;
     }
     if name == "style" {
-        if loads_elsewhere_in_css(&plain) {
+        // CSS reads `\75rl(` as `url(`, so an escape in a proposed style is refused rather than decoded.
+        if decode(value).contains('\\') {
+            found.push(format!("a style with escapes: `{value}`"));
+        } else if loads_elsewhere_in_css(&plain) {
             found.push(format!("a style that loads from another site: `{value}`"));
         }
         return;
@@ -160,7 +164,7 @@ fn attribute_offence(element: &str, name: &str, value: &str, found: &mut Vec<Str
         && if name == "srcset" {
             value
                 .split(',')
-                .any(|candidate| another_site(&as_the_browser_reads(candidate)))
+                .any(|candidate| another_site(&as_an_address(candidate)))
         } else {
             another_site(&plain)
         };
@@ -237,69 +241,6 @@ fn read_tag(rest: &str) -> Option<Tag> {
     }
 }
 
-/// An attribute value as a browser reads an address in it: references decoded, spaces and control characters gone, lower
-/// case, backslashes as slashes.
-fn as_the_browser_reads(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    let mut rest = value;
-    while let Some(ch) = rest.chars().next() {
-        let (decoded, length) = match ch {
-            '&' => reference(rest).unwrap_or(('&', 1)),
-            other => (other, other.len_utf8()),
-        };
-        rest = &rest[length..];
-        if decoded.is_whitespace() || decoded.is_control() {
-            continue;
-        }
-        out.push(if decoded == '\\' {
-            '/'
-        } else {
-            decoded.to_ascii_lowercase()
-        });
-    }
-    out
-}
-
-/// The character reference at the start of `text` and its length. Numbers need no `;`; of the named ones, only those that
-/// could spell a scheme or an address are read, since no name stands for a letter.
-fn reference(text: &str) -> Option<(char, usize)> {
-    const NAMED: [(&str, char); 14] = [
-        ("amp;", '&'),
-        ("apos;", '\''),
-        ("bsol;", '\\'),
-        ("colon;", ':'),
-        ("gt;", '>'),
-        ("lpar;", '('),
-        ("lt;", '<'),
-        ("newline;", '\n'),
-        ("NewLine;", '\n'),
-        ("num;", '#'),
-        ("period;", '.'),
-        ("quot;", '"'),
-        ("sol;", '/'),
-        ("Tab;", '\t'),
-    ];
-    let body = text.strip_prefix('&')?;
-    if let Some(number) = body.strip_prefix('#') {
-        let (digits, radix, prefix) = match number.strip_prefix(['x', 'X']) {
-            Some(hex) => (hex, 16, 3),
-            None => (number, 10, 2),
-        };
-        let count = digits.chars().take_while(|c| c.is_digit(radix)).count();
-        if count == 0 {
-            return None;
-        }
-        let code = u32::from_str_radix(&digits[..count], radix).unwrap_or(u32::MAX);
-        let semicolon = usize::from(digits[count..].starts_with(';'));
-        let decoded = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
-        return Some((decoded, prefix + count + semicolon));
-    }
-    NAMED
-        .iter()
-        .find(|(name, _)| body.starts_with(name))
-        .map(|(name, decoded)| (*decoded, name.len() + 1))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -352,6 +293,7 @@ mod tests {
             "<img src=\"\\\\evil.example/a.png\">",
             "<img srcset=\"/a.png 1x, https://evil.example/b.png 2x\">",
             "<div style=\"background:url(https://evil.example/a)\">x</div>",
+            "<div style=\"background:u\\72l(https://evil.example/a)\">x</div>",
         ] {
             assert!(refused(remote), "{remote}");
         }

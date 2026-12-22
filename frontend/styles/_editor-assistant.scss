@@ -29,6 +29,10 @@
   position: absolute; inset-inline-start: 0; top: calc(100% + 12px); width: 300px; max-height: min(360px, 50vh); overflow-y: auto;
   overscroll-behavior: contain; scrollbar-width: none; z-index: 2;
   .mi { width: 100%; border: 0; background: none; text-align: start; cursor: pointer; font-family: var(--sans); &:hover { background: var(--inset); color: var(--fg); } }
+  // "Turn into" brings its own list, which in here is the menu's content rather than a second box inside it.
+  .k-fld { margin: 0; }
+  .k-fld-l { padding: 10px 12px 0; }
+  .k-fld > .ag-menu { border: 0; border-radius: 0; box-shadow: none; background: none; }
 }
 // The selection bar is the shared one (components/ui/SelectionMenu.tsx); this only places it over the selection.
 .ed-ws .ag-sel { width: max-content; max-width: 100%; }
@@ -40,6 +44,8 @@
     &.on { background: color-mix(in oklab, var(--vio) 10%, var(--panel)); color: var(--fg); box-shadow: inset 3px 0 0 var(--vio); }
     i { font-style: normal; font: 600 11px var(--mono); color: var(--c, var(--vio)); }
     small { font: 500 10.5px var(--mono); color: var(--dim); }
+    // The menu clips at its edges, so the focus ring is drawn inside the row.
+    &:focus-visible { outline-offset: -2px; }
   }
   .mg { padding: 8px 12px 4px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   // The hint has no room beside the label on a phone, so it goes under it instead of running over it.
@@ -209,6 +215,34 @@
   small { display: block; font-size: 11.5px; line-height: 1.4; color: var(--dim); }
   em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
 }
+
+// The AI tab by stage and its results (EditorRoom.dc.html section 2). A tool's row is the Tools tab's own.
+.ed-stages, .ed-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ed-stages .k-seg button { padding-inline: 6px; }
+.ed-stage-t { display: grid; gap: 6px; .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-inline-start: 40px; } }
+.ed-ws .ed-more {
+  display: grid; place-items: center; inline-size: 100%; block-size: 32px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 12px var(--mono); color: var(--mut); text-align: center; cursor: pointer;
+  &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); color: var(--fg); }
+}
+.ed-ai-top:empty { display: none; }
+.ed-res-h {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  .cap { border: 0; background: none; cursor: pointer; &:hover { color: var(--fg); } }
+}
+.ed-ws .ed-fold {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; inline-size: 100%; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  font-size: 13px; text-align: start; color: var(--fg); cursor: pointer;
+  &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); }
+  b { font-weight: 600; }
+  span { grid-column: 1; font-size: 12px; color: var(--dim); }
+  em { grid-area: 1 / 2 / 3 / 3; align-self: center; font: 500 11px var(--mono); font-style: normal; color: var(--dim); }
+}
+.ag-cardx .ed-res-b {
+  display: flex; gap: 2px; margin-inline-end: -4px;
+  button { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border: 0; border-radius: 6px; background: none; color: var(--dim); cursor: pointer; &:hover { color: var(--fg); background: var(--inset); } }
+}
+@media (max-width: 560px) { .ed-ws .ed-more { block-size: 44px; } .ag-cardx .ed-res-b button { inline-size: 36px; block-size: 36px; } }
+.ed-tight { white-space: pre-wrap; font-size: 13px; line-height: 1.6; }
 
 // What a conversion changed, under its preview (board "convert and make it visual").
 .ed-ws .ag-cardx .ed-md {
