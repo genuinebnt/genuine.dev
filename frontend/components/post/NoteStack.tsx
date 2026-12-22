@@ -79,7 +79,7 @@ function Pane({ path, index, role, onFocus, onClose }: { path: string; index: nu
       </header>
       <div ref={scrollRef} className="np-scroll" tabIndex={-1}>
         <h2 className="np-title">{title}</h2>
-        {doc ? <PostBody lede={doc.summary} html={doc.body_html} contained /> : doc === null ? <p className="np-miss">This page is not published.</p> : <p className="np-wait">Opening…</p>}
+        {doc ? <PostBody lede={doc.summary} html={doc.body_html} /> : doc === null ? <p className="np-miss">This page is not published.</p> : <p className="np-wait">Opening…</p>}
       </div>
     </section>
   );

@@ -280,12 +280,6 @@ html[data-code-lines="off"] { @include code-lines-off; }
 .k-lt { color: var(--lt); }
 .k-com { color: var(--com); font-style: italic; }
 
-// M180: a table or diagram the column cannot hold is let out to the page frame's width (`lib/wideFiguresDom.ts` sets the offset and width).
-// It sits above the rails it passes over, so it needs its own background.
-.px :is(.tbl-x, .tableWrapper, .diagram-wrap, .pl).is-wide {
-  position: relative; z-index: 2; width: var(--wide-w); max-width: none; margin-left: var(--wide-ml); box-sizing: border-box; background: var(--bg);
-}
-
 // Tables and the other directive blocks, as the board draws them. The editor's own table wrapper is the published `.tbl-x`.
 .px :is(.tbl-x, .tableWrapper) {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow-x: auto; overscroll-behavior-x: contain;
