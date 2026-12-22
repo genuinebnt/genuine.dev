@@ -16,7 +16,6 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "site-card": "Social card",
     "discussions-repo": "GitHub Discussions",
     "discussions-token": "Discussions token",
-    "db-backup": "Database copy",
   },
   appearance: {
     "default-theme": "Default theme",
