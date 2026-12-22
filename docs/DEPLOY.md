@@ -17,9 +17,9 @@ push to master ──► GitHub Actions (.github/workflows/ci.yml)
                    │    ├─ build + push ghcr.io/genuinebnt/genuine.dev-backend:<sha>
                    │    └─ build + push ghcr.io/genuinebnt/genuine.dev-frontend:<sha>
                    └─ deploy (master only, after all of them)
-                        ├─ retag :<sha> as :latest
                         ├─ ssh deploy@VM "deploy <sha>"  ─► deploy/ssh-deploy.sh ─► deploy/deploy.sh
-                        └─ smoke test https://blog.genuinebasil.dev/healthz and /
+                        ├─ smoke test https://blog.genuinebasil.dev/healthz and /
+                        └─ retag :<sha> as :latest (unless the server skipped an older commit)
 
 VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod.yml)
   caddy      the shared gateway for *.genuinebasil.dev (Caddyfile); ports 80/443, behind Cloudflare
@@ -31,6 +31,10 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
   postgres   pgvector/pgvector:pg17, volume pgdata
 ```
 
+- **Order:** deploy jobs run one at a time in the order their checks finish, which is not always commit order. A
+  commit older than the running release is skipped ("deploy: superseded" in the job log), so it can't replace a
+  newer one. Only CI's key is held to this: on the VM, `just prod-deploy <sha>`, `just deploy-manual <sha>` and
+  `just rollback` still go back. The script's tests: `python3 -m unittest discover -s deploy -p 'test_*.py'`.
 - **Images** are built in CI, never on the VM (a release build would starve the other sites of memory).
   cargo-chef and the GitHub Actions cache keep a code-only rebuild fast. A failing commit is never tagged
   `latest` and never reaches the server.
