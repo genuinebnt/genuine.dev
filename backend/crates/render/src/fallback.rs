@@ -83,6 +83,18 @@ fn quoted_all(args: &Args) -> Vec<&str> {
         .collect()
 }
 
+fn numbers(block: &Block) -> String {
+    let args = args_of(block);
+    match crate::chart::parse(&block.body) {
+        Ok(table) => format!(
+            "**{}**\n\n{}",
+            crate::chart::heading(&args).title,
+            table.to_markdown()
+        ),
+        Err(_) => inner(&block.body),
+    }
+}
+
 fn args_of(block: &Block) -> Args {
     Args::parse(&block.arg, block.line, &mut Vec::new())
 }
@@ -134,6 +146,7 @@ fn convert(block: &Block) -> String {
         }
         Fallback::Label => format!("**{}**", block.arg.trim()),
         Fallback::Figure => figure(block),
+        Fallback::Numbers => numbers(block),
         Fallback::Steps => block
             .children_named("step")
             .enumerate()

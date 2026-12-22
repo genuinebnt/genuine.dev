@@ -4,13 +4,6 @@ import { followTo } from "./figureFollow";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { PHONE_QUERY } from "./phone";
 
-// Mermaid's own colours for bars, lines and slices are pale tints of the theme, invisible on a light page. These hues stay apart for
-// colour blind readers, in this order, on light and on dark.
-const SERIES = {
-  light: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
-  dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-};
-
 /** A chart's own size; narrower on a screen that cannot take it, so it is drawn to fit rather than cut off. */
 const CHART_WIDTH = 700;
 
@@ -30,7 +23,8 @@ function configureMermaid(mermaid: typeof Mermaid) {
   const muted = v("--mut", "#6b7280");
   const acc = v("--acc", "#00d4a4");
   const mono = v("--mono", "ui-monospace, monospace");
-  const series = SERIES[css.colorScheme === "light" ? "light" : "dark"];
+  // Mermaid's own colours for bars, lines and slices are pale tints of the theme, invisible on a light page.
+  const series = Array.from({ length: 8 }, (_, i) => v(`--series-${i + 1}`, muted));
   const chartWidth = Math.min(CHART_WIDTH, window.innerWidth - 40);
   const axis = { LabelColor: muted, TitleColor: muted, TickColor: border, LineColor: border };
   const slices = Object.fromEntries(series.map((colour, i) => [`pie${i + 1}`, colour]));

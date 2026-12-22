@@ -180,7 +180,13 @@
       ],
       "aliases": [],
       "animates": false,
-      "args": [],
+      "args": [
+        {
+          "kind": "text",
+          "name": "label",
+          "required": true
+        }
+      ],
       "children": [],
       "content": true,
       "example": ":::section system architecture\n:::",
@@ -356,6 +362,59 @@
       "summary": "A graph, flowchart or sequence diagram written as Mermaid text.",
       "syntax": "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
       "whenToUse": "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges."
+    },
+    {
+      "a11y": "Every bar says its series and value in text, and the numbers are also a table under the chart.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": true
+        },
+        {
+          "kind": "word",
+          "name": "unit",
+          "required": false
+        },
+        {
+          "kind": {
+            "choice": [
+              "lower",
+              "higher"
+            ]
+          },
+          "name": "better",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::chart \"p99 latency\" ms lower\nqueue | 8 threads | 32 threads\nMutex | 104 | 410\nLock-free | 38 | 71\n:::",
+      "fallback": "numbers",
+      "menu": {
+        "code": "CH",
+        "group": "Data",
+        "hint": "bars from a table of numbers",
+        "icon": "▥",
+        "keywords": "bar graph benchmark latency throughput measurements",
+        "label": "Chart",
+        "picker": null,
+        "title": "Chart",
+        "tone": null
+      },
+      "name": "chart",
+      "since": 26,
+      "summary": "A bar chart drawn from a table of numbers.",
+      "syntax": "`:::chart \"What is measured\" [unit] [lower|higher]` (which way is better); body is one line naming the categories and each series, then one line per category, cells separated by `|`. Numbers are zero or more; up to 8 series and 24 lines.",
+      "whenToUse": "Benchmarks and measurements compared across a few cases. Only numbers that were measured or given, never made up."
     },
     {
       "a11y": "",
