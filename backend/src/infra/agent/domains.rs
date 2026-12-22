@@ -284,6 +284,8 @@ pub struct Roster {
     pub switches: Arc<KillSwitches>,
     /// The route the critic uses and what it falls back on, from the `verifier` agent's contract; none when no contract has one.
     pub critic_route: Option<(String, Vec<String>)>,
+    /// Set for one run when the owner asked for one model route in place of the agent's own, such as the small model.
+    pub only_route: Option<&'static str>,
 }
 
 impl AgentDomains {
@@ -1013,6 +1015,7 @@ fn build(
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
         switches: shared.switches.clone(),
+        only_route: None,
         critic_route: domains
             .iter()
             .flat_map(|domain| &domain.agents)

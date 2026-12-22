@@ -29,6 +29,7 @@ mod content_backup;
 mod cuttings;
 mod deploy;
 pub mod discussions;
+pub mod drafting;
 mod edit_many;
 mod error;
 pub(crate) mod errors;
@@ -700,6 +701,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_eval_cases::routes())
         .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
+        .merge(drafting::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
         .merge(agent_specs::routes())

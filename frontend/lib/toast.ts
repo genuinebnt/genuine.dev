@@ -10,6 +10,8 @@ export type Toast = {
   detail?: string;
   /** The one thing you might do about it, usually Undo. */
   action?: { label: string; run: () => void };
+  /** Stays until it is dismissed or its button is pressed. */
+  sticky?: boolean;
 };
 
 export type ToastInput = Omit<Toast, "id" | "tone"> & { tone?: Toast["tone"] };
@@ -63,6 +65,7 @@ export function showToast(input: ToastInput): number {
   const id = nextId++;
   toasts = [...toasts, { ...input, tone: input.tone ?? "ok", id }].slice(-TOAST_LIMIT);
   emit();
+  if (input.sticky) return id;
   clocks.set(id, { left: input.action ? TOAST_WITH_ACTION_MS : TOAST_MS, since: 0, timer: null });
   releaseToast(id);
   return id;

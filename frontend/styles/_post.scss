@@ -1241,7 +1241,7 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
 }
-@media (max-width: 900px) {
+@container room (max-width: 900px) {
   .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
   .post-rail.l { display: none; }
   .px .heading-anchor { display: none; }

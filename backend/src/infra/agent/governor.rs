@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use agent_runtime::activity::OwnerActivity;
+use agent_runtime::breaker::Breakers;
 use agent_runtime::capacity::DecisionLog;
 use agent_runtime::limit::{LimitConfig, ModelLimit};
 
@@ -12,6 +13,7 @@ pub struct Governor {
     decisions: DecisionLog,
     activity: Arc<OwnerActivity>,
     model_limit: Arc<ModelLimit>,
+    breakers: Arc<Breakers>,
 }
 
 impl Governor {
@@ -21,6 +23,7 @@ impl Governor {
         Self {
             activity: Arc::new(OwnerActivity::new(decisions.clone())),
             model_limit: Arc::new(ModelLimit::new(LimitConfig::default(), decisions.clone())),
+            breakers: Arc::default(),
             decisions,
         }
     }
@@ -33,6 +36,11 @@ impl Governor {
     /// Whether the owner is typing; background runs hold still while they are.
     pub fn activity(&self) -> &Arc<OwnerActivity> {
         &self.activity
+    }
+
+    /// The circuit of each model route, so what one run finds out about a failing provider holds for the others.
+    pub fn breakers(&self) -> &Arc<Breakers> {
+        &self.breakers
     }
 
     /// The limit on model calls in flight, shared by every run.

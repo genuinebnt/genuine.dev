@@ -116,6 +116,7 @@ mod tests {
             now_ms: 0,
             usage: Default::default(),
             calls: vec![],
+            attempts: 0,
         };
         StepRecord::with_messages(seq, &event, &[message]).expect("record")
     }
@@ -130,6 +131,7 @@ mod tests {
         let outcome = if error {
             ToolOutcome::Err {
                 class: agent_core::ToolErrorClass::Failed,
+                failure: 0,
             }
         } else {
             ToolOutcome::Ok {

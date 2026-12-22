@@ -193,6 +193,9 @@ erDiagram
     agent_runs ||--o{ agent_runs : "a child run names its parent in parent_run_id (ADR-163, migration 0093)"
     agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095)"
     agent_runs ||--o{ agent_artifacts : "a result too long to show the model, kept for the run that made it and read back in pieces (migration 20261221115139)"
+    drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made; ADR 2026-12-22-drafting-from-an-idea)"
+    drafting_parts ||--o{ drafting_sections : "waiting | writing | done | failed, written one at a time"
+    drafting_jobs ||--o{ action_journal : "the job's id is the run id of every section and draft it wrote, so one Undo takes the run back"
     insights ||--o{ insight_events : "raised, shown, acted, snoozed, dismissed, resolved: what the acted-on rate counts (ADR-178, migration 0097)"
     insights }o--|| insight_prefs : "a detector with no pref row is on"
 
@@ -202,6 +205,7 @@ erDiagram
     documents ||--o| document_working_copies : "the owner's pending edit of a post that is live (title, summary, body, cover, metadata, the live version its text was written against, the editor that wrote it); closed, never deleted, when published or discarded (migrations working_copies, working_copy_writer)"
     documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
+    documents ||--o| glossary_scans : "which running text of a published page was read for glossary terms (migration 20261222110526)"
     mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"
     agent_runs ||--o{ agent_run_snapshots : "a scrubbed copy of a finished run, named by the hash of its content; no foreign key, the copy outlives the log (ADR run-export, migration 20261221232151)"
     agent_runs ||--o{ agent_eval_cases : "a test case drafted from the owner's newest question in a run that ended with a cause that three or more runs share; one case per cause, proposed until the owner keeps or dismisses it (ADR failure-clusters, migration 20261222022827); `agent_runs.cause` is written when a run ends badly"
@@ -434,6 +438,22 @@ erDiagram
         uuid series_id FK
         timestamptz created_at
     }
+    drafting_jobs {
+        uuid id PK
+        uuid owner_id "whose session the writing acts as"
+        jsonb brief "idea, shape, readers, length, the owner's notes"
+        jsonb plan "title, parts, sections, blocks"
+        text state "planned | writing | paused | stopped | done (check)"
+        text pause_reason
+        timestamptz resume_at "set when the pause ends by itself"
+        int stop_after "parts to write before asking again; null writes all"
+        text_array guidance "suggestions for what is not written yet"
+        int waits "since the last section written; the next wait grows with it"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz started_at
+        timestamptz finished_at
+    }
     ai_calls {
         bigint id PK
         text feature "rewrite | continue | ask | passages | embeddings | connection-test"
@@ -518,6 +538,13 @@ erDiagram
         timestamptz created_at
         text reply "the owner's public answer, optional"
         timestamptz replied_at
+    }
+    glossary_scans {
+        uuid document_id PK
+        timestamptz page_updated_at
+        text text_hash
+        bool failed
+        timestamptz scanned_at
     }
     glossary_terms {
         uuid id PK

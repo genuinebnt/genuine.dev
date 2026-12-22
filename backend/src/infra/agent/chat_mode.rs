@@ -249,6 +249,7 @@ mod tests {
                     tool: applied,
                     args: json!({}),
                 }],
+                attempts: 0,
             },
             Event::ToolResult {
                 now_ms: 2,

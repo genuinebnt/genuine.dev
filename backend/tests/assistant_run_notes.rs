@@ -34,6 +34,7 @@ async fn log_a_set(pool: &PgPool, run: Uuid, seq: u64, id: &str, args: Value, su
         now_ms: 0,
         usage: Usage::default(),
         calls: vec![call.clone()],
+        attempts: 0,
     };
     let answered = Event::ToolResult {
         now_ms: 0,
@@ -49,6 +50,7 @@ async fn log_a_set(pool: &PgPool, run: Uuid, seq: u64, id: &str, args: Value, su
         } else {
             ToolOutcome::Err {
                 class: agent_core::ToolErrorClass::Failed,
+                failure: 0,
             }
         },
     };

@@ -6,12 +6,16 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use crate::event::{Effect, ErrorClass, Event, Nudge, ToolCall, ToolErrorClass, ToolOutcome};
+use crate::hash::hash_value;
 use crate::ids::{CallId, RoleId, RunId};
 use crate::policy::{Decision, DenyReason, Policy, PolicyInput};
 use crate::stagnation::{Detector, DetectorConfig, Pattern};
-use crate::stop::{GIVE_UP_TOOL, Limits, StopReason, Usage, check_limits, give_up_reason};
+use crate::stop::{
+    GIVE_UP_TOOL, Limits, SAME_FAILURE_STOPS_AT, StopReason, Usage, check_limits, give_up_reason,
+};
 use crate::tool::{Registry, Site};
 
 /// Why a run ended without a final answer.
@@ -161,6 +165,16 @@ pub struct Run {
     /// When the run last began to stand still, while it does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused_at: Option<u64>,
+    /// Calls made to a model so far, retries and fallbacks included, so a resumed run keeps its count.
+    #[serde(default, skip_serializing_if = "is_zero_count")]
+    pub wire_attempts: u32,
+    /// How often each distinct tool failure has come back, by a hash of the tool and what went wrong.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub failures: BTreeMap<u64, u32>,
+}
+
+fn is_zero_count(value: &u32) -> bool {
+    *value == 0
 }
 
 fn is_zero(value: &u64) -> bool {
@@ -217,6 +231,8 @@ impl Run {
             held: Vec::new(),
             paused_ms: 0,
             paused_at: None,
+            wire_attempts: 0,
+            failures: BTreeMap::new(),
         }
     }
 
@@ -411,6 +427,7 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
         Event::ModelFinished {
             ref usage,
             ref calls,
+            attempts,
             ..
         } => {
             if run.state != RunState::Running {
@@ -426,6 +443,7 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                 }
             }
             run.awaiting_model = false;
+            run.wire_attempts = run.wire_attempts.saturating_add(attempts);
             run.usage = run.usage.plus(*usage);
             run.steps += 1;
             if calls.is_empty() {
@@ -518,11 +536,14 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             }
             finish(run, effects)
         }
-        Event::ModelFailed { class, .. } => {
+        Event::ModelFailed {
+            class, attempts, ..
+        } => {
             if !run.awaiting_model {
                 return Err(Reject::NotAwaitingModel);
             }
             run.awaiting_model = false;
+            run.wire_attempts = run.wire_attempts.saturating_add(attempts);
             run.state = RunState::Failed(Failure::Model { class });
             finish(run, vec![Effect::Fail { class }])
         }
@@ -555,12 +576,13 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                     if matches!(
                         outcome,
                         ToolOutcome::Err {
-                            class: ToolErrorClass::InvalidInput
+                            class: ToolErrorClass::InvalidInput,
+                            ..
                         }
                     ) => {}
                 _ => return Err(Reject::UnknownCall(call.clone())),
             }
-            run.pending.remove(call);
+            let tool = run.pending.remove(call).map(|pending| pending.call.tool);
             match outcome {
                 ToolOutcome::Ok {
                     result_hash,
@@ -584,8 +606,21 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
                         return finish(run, effects);
                     }
                 }
-                ToolOutcome::Err { .. } => {
+                ToolOutcome::Err { class, failure } => {
                     run.consecutive_tool_errors += 1;
+                    if let Some(tool) = tool
+                        && *failure != 0
+                    {
+                        let same = hash_value(&json!([tool.as_str(), class, failure]));
+                        let seen = run.failures.entry(same).or_default();
+                        *seen += 1;
+                        if *seen >= SAME_FAILURE_STOPS_AT {
+                            let effects = run.stop(StopReason::RepeatedFailure {
+                                tool: tool.as_str().to_owned(),
+                            });
+                            return finish(run, effects);
+                        }
+                    }
                     if run.consecutive_tool_errors >= config.limits.max_consecutive_tool_errors {
                         let effects = run.stop(StopReason::ConsecutiveToolErrors);
                         return finish(run, effects);

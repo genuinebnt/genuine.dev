@@ -402,6 +402,8 @@ pub struct RecordingSink {
     pub effects: Vec<Effect>,
     /// The calls whose cards were shown with findings still open, and what they were.
     pub checked: Vec<(agent_core::CallId, Vec<agent_core::Finding>)>,
+    /// Every wait on purpose the run announced, in order.
+    pub waits: Vec<agent_core::WaitReason>,
 }
 
 impl ChunkSink for RecordingSink {
@@ -411,6 +413,10 @@ impl ChunkSink for RecordingSink {
 
     fn effect(&mut self, effect: &Effect) {
         self.effects.push(effect.clone());
+    }
+
+    fn waiting(&mut self, why: agent_core::WaitReason, _ms: u64) {
+        self.waits.push(why);
     }
 
     fn checked(&mut self, call: &agent_core::CallId, findings: &[agent_core::Finding]) {

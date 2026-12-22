@@ -343,7 +343,7 @@ export const adminPutReferenceSearch = (update: { provider: ReferenceSearchProvi
   authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
+export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent" | "glossary";
 
 /** A reply for the owner to edit and send themselves; nothing is posted. */
 export async function adminDraftReply(source: "comment" | "guestbook", message: string, postTitle?: string): Promise<string> {

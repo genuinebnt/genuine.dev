@@ -31,19 +31,19 @@ export function snapRightWidth(width: number, most = Infinity): number {
   return (allowed.length ? allowed : [RIGHT_SNAPS[0]]).reduce((best, snap) => (Math.abs(snap - width) < Math.abs(best - width) ? snap : best));
 }
 
-/** The room the page has left in a window `viewportWidth` wide with these two panels open (pass 0 for a closed one). */
-export function canvasRoom(viewportWidth: number, left: number, right: number): number {
-  return viewportWidth - ACTIVITY_BAR_PX - left - right;
+/** What is left for the canvas when the editor has `roomWidth` pixels and these two panels are open (pass 0 for a closed one). */
+export function canvasRoom(roomWidth: number, left: number, right: number): number {
+  return roomWidth - ACTIVITY_BAR_PX - left - right;
 }
 
-/** The widest right panel the window allows when the left panel is hidden: what is dragged to stays inside it. */
-export function widestRight(viewportWidth: number): number {
-  return canvasRoom(viewportWidth, 0, 0) - MIN_CANVAS_PX;
+/** The widest right panel the room allows when the left panel is hidden: what is dragged to stays inside it. */
+export function widestRight(roomWidth: number): number {
+  return canvasRoom(roomWidth, 0, 0) - MIN_CANVAS_PX;
 }
 
 /** The widest snap that leaves the page its room with the left panel still showing, at least the narrowest. */
-export function rightThatFitsBesideLeft(viewportWidth: number, left: number): number {
-  return snapRightWidth(RIGHT_EXPANDED, canvasRoom(viewportWidth, left, 0) - MIN_CANVAS_PX);
+export function rightThatFitsBesideLeft(roomWidth: number, left: number): number {
+  return snapRightWidth(RIGHT_EXPANDED, canvasRoom(roomWidth, left, 0) - MIN_CANVAS_PX);
 }
 
 /** The next snap width up (`1`) or down (`-1`) from the current one; the ends stay put. */

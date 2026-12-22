@@ -1,4 +1,5 @@
 import type { Estimate } from "./estimate";
+import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
@@ -30,8 +31,10 @@ export type RunView = {
   /** Tools the model was refused, so the screen can say so rather than look stuck. */
   denied: { call: ToolCall; reason: string }[];
   run?: Run;
-  /** A sentence for the person when the run could not be driven. */
-  error?: string;
+  /** What went wrong, as a message of the catalogue (`messages.ts`). */
+  problem?: Problem;
+  /** The run waits on purpose before it goes on: a model is tried again, or left alone for a while. */
+  waiting?: Waiting;
   /** The owner paused it: what was running has finished, and nothing new starts until Resume. */
   held?: boolean;
   /** The server speaks a newer contract than this page was built for. */
@@ -76,32 +79,16 @@ export type Action =
   /** An answer that never reached the run: its card is asked again. */
   | { t: "unanswered"; item: Pending }
   | { t: "connection_lost" }
+  /** The run never started: the server refused it, or could not be reached. */
+  | { t: "refused"; problem: Problem }
   | { t: "flagged"; note: string | null }
   | { t: "steered"; text: string }
   | { t: "estimated"; estimate: Estimate | null }
   /** The owner chose to wait longer: a new view, so the silence is counted from now. */
   | { t: "keep_waiting" };
 
-const MODEL_FAILURES: Record<string, string> = {
-  timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
-  transient: "The model's service had a problem. Retry in a moment.",
-  rate_limited: "The model's service has reached a limit. Retry in a minute; if it fails again, today's quota for this model may be used up, so choose another in Settings → AI.",
-  auth: "The model's key was refused. Check it in Settings → AI.",
-  context_too_long: "This conversation is too long for the model. Start a new chat.",
-  refused: "The model declined to answer this. Try rewording it.",
-};
-
-const RULE_STOPS: Record<string, string> = {
-  max_steps: "It used all its steps before finishing. Retry with a narrower question.",
-  wall_time: "It ran out of time before finishing. Retry, or ask something smaller.",
-  tokens: "It reached this run's size limit before finishing. Retry with a narrower question.",
-  cost: "It reached this run's spending limit before finishing. Retry with a narrower question.",
-  consecutive_tool_errors: "Its tools kept failing, so it stopped. Retry in a moment.",
-  stagnation: "It was going in circles, so it stopped. Try rewording the question.",
-};
-
 /** How a finished run reads on screen: the owner's own Stop is quiet, anything else says what happened and what to do. */
-function ending(run: Run): Pick<RunView, "status" | "error"> {
+function ending(run: Run): Pick<RunView, "status" | "problem"> {
   const state = run.state;
   switch (state.state) {
     case "done":
@@ -111,13 +98,9 @@ function ending(run: Run): Pick<RunView, "status" | "error"> {
     case "cancelled":
       return { status: "stopped" };
     case "failed":
-      if (state.kind === "model") return { status: "failed", error: MODEL_FAILURES[state.class] ?? "The model call failed. Retry." };
+      if (state.kind === "model") return { status: "failed", problem: modelProblem(state.class) };
       if (state.reason.rule === "cancelled") return { status: "stopped" };
-      if (state.reason.rule === "gave_up") {
-        const said = typeof state.reason.reason === "string" ? state.reason.reason : "";
-        return { status: "failed", error: said ? `It could not finish this: ${said}` : "It said it could not finish this." };
-      }
-      return { status: "failed", error: RULE_STOPS[state.reason.rule] ?? "It stopped before finishing. Retry." };
+      return { status: "failed", problem: ruleProblem(state.reason) };
     default:
       return { status: "streaming" };
   }
@@ -126,8 +109,12 @@ function ending(run: Run): Pick<RunView, "status" | "error"> {
 /** The calls still waiting once `call` got its answer. */
 const without = (pending: Pending[], call: string) => pending.filter((item) => item.call.id !== call);
 
+/** What shows the run has moved on from a wait. */
+const ENDS_A_WAIT = new Set<Action["t"]>(["text", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "finished", "failed", "connection_lost"]);
+
 /** Folds one frame into what the screen shows. Pure, so the same frames always give the same screen. */
 export function reduce(view: RunView, action: Action): RunView {
+  if (view.waiting && ENDS_A_WAIT.has(action.t)) view = { ...view, waiting: undefined };
   switch (action.t) {
     case "started":
       return {
@@ -190,6 +177,8 @@ export function reduce(view: RunView, action: Action): RunView {
       return { ...view, checking: "Checking the proposal" };
     case "checked":
       return { ...view, checks: { ...view.checks, [action.call]: action.findings } };
+    case "waiting":
+      return { ...view, waiting: { why: action.why, ms: action.ms } };
     case "flagged":
       return { ...view, flag: action.note ?? undefined };
     case "steered":
@@ -203,11 +192,16 @@ export function reduce(view: RunView, action: Action): RunView {
     case "finished":
       return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":
-      return { ...view, status: "failed", pending: [], error: action.message };
+      return { ...view, status: "failed", pending: [], problem: { id: "run_fault", detail: action.message } };
+    case "refused":
+      return { ...view, status: "failed", pending: [], problem: action.problem };
     case "connection_lost":
       // The server's last frame never arrived: the run may still be going, but this screen can no longer follow it.
       return view.status === "streaming"
-        ? { ...view, status: "failed", error: "The connection dropped before the assistant finished." }
+        ? { ...view, status: "failed", problem: { id: "connection_lost" } }
         : view;
+    default:
+      // A frame from a newer server than this page: nothing to show for it.
+      return view;
   }
 }

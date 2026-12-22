@@ -8,6 +8,8 @@
 #![deny(missing_docs)]
 
 pub mod activity;
+mod backoff;
+pub mod breaker;
 pub mod capacity;
 pub mod card_scrub;
 pub mod catalogue;
@@ -22,9 +24,9 @@ pub mod shelf;
 pub mod stall;
 pub mod switches;
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use agent_core::event::{Effect, Nudge};
@@ -33,7 +35,8 @@ use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
     CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Provenance, Role, Run, RunId,
-    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict, step,
+    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict, WaitReason,
+    step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -42,6 +45,8 @@ use agent_ports::{
     ToolOutput, Verifier,
 };
 use std::panic::AssertUnwindSafe;
+
+use backoff::{after_tries, jittered, what_failed};
 
 use futures_util::FutureExt;
 use futures_util::stream::{FuturesUnordered, StreamExt};
@@ -156,9 +161,8 @@ struct State {
     backlog: VecDeque<Inbound>,
     /// What the owner typed while the run was working, held until the next step boundary.
     said: Vec<String>,
-    /// Calls made to the model port in this run so far, retries included. A resumed run counts from zero again: the log
-    /// holds committed answers, not attempts.
-    wire_attempts: u32,
+    /// Tools that failed for a passing reason however often they were tried, which are not retried again in this run.
+    spent_tools: BTreeSet<ToolName>,
     /// How many times the check turned a proposal back, per tool. Counted from zero again after a resume: a run may then get
     /// one more round, never fewer.
     turned_back: BTreeMap<ToolName, u32>,
@@ -207,7 +211,7 @@ where
             queue: VecDeque::new(),
             backlog: VecDeque::new(),
             said: Vec::new(),
-            wire_attempts: 0,
+            spent_tools: BTreeSet::new(),
             turned_back: BTreeMap::new(),
         };
         let start = Event::Start {
@@ -267,7 +271,7 @@ where
             queue,
             backlog: VecDeque::new(),
             said: Vec::new(),
-            wire_attempts: 0,
+            spent_tools: BTreeSet::new(),
             turned_back: BTreeMap::new(),
         };
         // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
@@ -386,6 +390,11 @@ where
                             cancel: run_cancel.child_token(),
                             progress: progress.for_call(call.id.clone()),
                             budget: budget_left(config, &state.run, self.clock.now_ms()),
+                            tries: if state.spent_tools.contains(&call.tool) {
+                                1
+                            } else {
+                                MAX_TOOL_TRIES
+                            },
                         };
                         in_flight.push(self.run_tool(context, call));
                     }
@@ -441,6 +450,15 @@ where
                             result.is_ok(),
                             now_ms.saturating_sub(said.started_ms),
                         );
+                    }
+                    // It came back failing for a passing reason: whatever tries it had are used, and it gets no more.
+                    if result.as_ref().is_err_and(|error| {
+                        matches!(
+                            error.class,
+                            ToolErrorClass::Unavailable | ToolErrorClass::Timeout
+                        )
+                    }) {
+                        state.spent_tools.insert(call.tool.clone());
                     }
                     tool_event(now_ms, &call.id, result)
                 }
@@ -555,25 +573,34 @@ where
         match self.tools.hooks.before_model(&messages) {
             Ok(Some(revised)) => messages = revised,
             Ok(None) => {}
-            Err(reason) => return self.model_refused(config, state, "before", &reason).await,
+            Err(reason) => {
+                return self
+                    .model_refused(config, state, "before", &reason, 0)
+                    .await;
+            }
         }
         let request = ModelRequest {
             step: step_number,
             messages,
             tools: offered.to_vec(),
         };
+        // Every call made to a model for this step: the first, the chain's second tries and fallbacks, and the retries here.
+        let mut calls = 0_u32;
         let mut attempt = 0_u32;
         let answer = loop {
             let spoke = AtomicBool::new(false);
+            let again = AtomicU32::new(0);
+            calls += 1;
             let answer = {
                 let activity = Notify::new();
                 let mut watched = Watched {
                     inner: sink,
                     activity: &activity,
                     spoke: &spoke,
+                    again: &again,
+                    room: calls_left(state.run.wire_attempts, calls),
                 };
                 watched.inner.model_requested(step_number);
-                state.wire_attempts += 1;
                 let call = self.model.complete(request.clone(), &mut watched);
                 tokio::pin!(call);
                 let out_of_time = wall_clock_wait(config, &state.run, self.clock.now_ms());
@@ -596,24 +623,32 @@ where
                     }
                 }
             };
+            let tried_again = again.load(Ordering::Relaxed);
+            calls += tried_again;
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
                 && attempt < retries_for(error.class, error.retry_after_ms)
-                && state.wire_attempts < MAX_WIRE_ATTEMPTS_PER_RUN
+                // A route that already tried again or moved on has had its retry; only a rate limit is worth
+                // waiting out and going round once more.
+                && (tried_again == 0 || error.class == ErrorClass::RateLimited)
             {
-                attempt += 1;
-                let wait = retry_wait(error.class, error.retry_after_ms, attempt);
-                tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms = wait.as_millis() as u64, attempt, wire_attempts = state.wire_attempts, "the model call failed before answering; trying again");
-                if wait_or_cancel(wait, inbox, &mut state.backlog).await {
-                    break Answer::Cancelled;
+                if calls_left(state.run.wire_attempts, calls) > 0 {
+                    attempt += 1;
+                    let wait = jittered(retry_wait(error.class, error.retry_after_ms, attempt));
+                    let why = if error.class == ErrorClass::RateLimited {
+                        WaitReason::RateLimited
+                    } else {
+                        WaitReason::Retrying
+                    };
+                    let wait_ms = u64::try_from(wait.as_millis()).unwrap_or(u64::MAX);
+                    tracing::warn!(run = %state.run.id, class = ?error.class, wait_ms, attempt, calls, "the model call failed before answering; trying again");
+                    sink.waiting(why, wait_ms);
+                    if wait_or_cancel(wait, inbox, &mut state.backlog).await {
+                        break Answer::Cancelled;
+                    }
+                    continue;
                 }
-                continue;
-            }
-            if let Answer::Done(Err(error)) = &answer
-                && !spoke.load(Ordering::Relaxed)
-                && attempt < retries_for(error.class, error.retry_after_ms)
-            {
-                tracing::warn!(run = %state.run.id, class = ?error.class, wire_attempts = state.wire_attempts, "the run's model-call ceiling is reached; not trying again");
+                tracing::warn!(run = %state.run.id, class = ?error.class, calls, "the ceiling on model calls is reached; not trying again");
             }
             break answer;
         };
@@ -642,6 +677,7 @@ where
                 let event = Event::ModelFailed {
                     now_ms,
                     class: ErrorClass::Timeout,
+                    attempts: calls,
                 };
                 self.apply_own(config, state, event, Vec::new()).await
             }
@@ -649,6 +685,7 @@ where
                 let event = Event::ModelFailed {
                     now_ms,
                     class: error.class,
+                    attempts: calls,
                 };
                 self.apply_own(config, state, event, Vec::new()).await
             }
@@ -657,7 +694,9 @@ where
                     Ok(Some(revised)) => response.text = revised,
                     Ok(None) => {}
                     Err(reason) => {
-                        return self.model_refused(config, state, "after", &reason).await;
+                        return self
+                            .model_refused(config, state, "after", &reason, calls)
+                            .await;
                     }
                 }
                 let mut parts = Vec::new();
@@ -677,6 +716,7 @@ where
                     now_ms,
                     usage: response.usage,
                     calls: response.calls,
+                    attempts: calls,
                 };
                 let message = Message {
                     role: Role::Assistant,
@@ -695,11 +735,13 @@ where
         state: &mut State,
         when: &str,
         reason: &str,
+        attempts: u32,
     ) -> Result<(), DriverError> {
         tracing::warn!(run = %state.run.id, when, reason, "a hook refused a model call");
         let event = Event::ModelFailed {
             now_ms: self.clock.now_ms(),
             class: ErrorClass::Refused,
+            attempts,
         };
         self.apply_own(config, state, event, Vec::new()).await
     }
@@ -783,6 +825,7 @@ where
                 cancel,
                 progress,
                 budget,
+                tries,
             } = context;
             let Some(tool) = self.tools.by_name.get(&call.tool) else {
                 let error = ToolError {
@@ -809,20 +852,13 @@ where
                 };
                 return (call, Err(error));
             }
-            let context = ToolContext {
-                run,
-                call: call.id.clone(),
-                idempotency_key: format!("{run}:{}", call.id.as_str()),
-                cancel: cancel.clone(),
-                progress,
-                budget,
-            };
+            let key = format!("{run}:{}", call.id.as_str());
             let ledgered = match (&self.tools.ledger, descriptor.idempotency) {
                 (Some(ledger), Idempotency::Keyed) => Some(ledger),
                 _ => None,
             };
             if let Some(ledger) = ledgered {
-                match ledger.claim(&context.idempotency_key).await {
+                match ledger.claim(&key).await {
                     Ok(Claim::Fresh) => {}
                     Ok(Claim::Done(recorded)) => return (call, recorded.into()),
                     Ok(Claim::InDoubt) => {
@@ -851,40 +887,72 @@ where
                     }
                 }
             }
-            let key = context.idempotency_key.clone();
+            // Only a read is made twice. The ledger keeps a whole call from running again, but no effect passes its key
+            // on to what it writes, so a second try after a lost reply could apply it twice (plan §56).
+            let repeatable = descriptor.idempotency == Idempotency::Natural;
             let limit = Duration::from_millis(u64::from(descriptor.timeout_ms));
-            // A tool that panics must fail its own call, not the run or the request around it.
-            let guarded = AssertUnwindSafe(tool.call(context, call.args.clone())).catch_unwind();
-            let result = match tokio::time::timeout(limit, guarded).await {
-                Ok(Ok(result)) => result
-                    .and_then(|output| within_cap(output, descriptor))
-                    .and_then(|output| {
-                        self.tools
-                            .hooks
-                            .after_tool(&call, output)
-                            .map_err(|reason| ToolError {
-                                class: ToolErrorClass::Failed,
-                                message: format!(
-                                    "the result of {} was withheld by a hook ({reason})",
-                                    call.tool
-                                ),
-                            })
-                    })
-                    .and_then(|output| self.proposal_stands(&call, output)),
-                Ok(Err(_panic)) => Err(ToolError {
-                    class: ToolErrorClass::Failed,
-                    message: format!("{} panicked", call.tool),
-                }),
-                Err(_) => {
-                    // The future is dropped, but whatever the tool spawned only stops if it was told to.
-                    cancel.cancel();
-                    Err(ToolError {
-                        class: ToolErrorClass::Timeout,
-                        message: format!(
-                            "{} took longer than {} ms",
-                            call.tool, descriptor.timeout_ms
-                        ),
-                    })
+            let mut tried = 1;
+            let result = loop {
+                // Each try gets its own token, so one that timed out does not cancel the next before it starts.
+                let cancel = cancel.child_token();
+                let context = ToolContext {
+                    run,
+                    call: call.id.clone(),
+                    idempotency_key: key.clone(),
+                    cancel: cancel.clone(),
+                    progress: progress.clone(),
+                    budget,
+                };
+                // A tool that panics must fail its own call, not the run or the request around it.
+                let guarded =
+                    AssertUnwindSafe(tool.call(context, call.args.clone())).catch_unwind();
+                let result = match tokio::time::timeout(limit, guarded).await {
+                    Ok(Ok(result)) => result
+                        .and_then(|output| within_cap(output, descriptor))
+                        .and_then(|output| {
+                            self.tools
+                                .hooks
+                                .after_tool(&call, output)
+                                .map_err(|reason| ToolError {
+                                    class: ToolErrorClass::Failed,
+                                    message: format!(
+                                        "the result of {} was withheld by a hook ({reason})",
+                                        call.tool
+                                    ),
+                                })
+                        })
+                        .and_then(|output| self.proposal_stands(&call, output)),
+                    Ok(Err(_panic)) => Err(ToolError {
+                        class: ToolErrorClass::Failed,
+                        message: format!("{} panicked", call.tool),
+                    }),
+                    Err(_) => {
+                        // The future is dropped, but whatever the tool spawned only stops if it was told to.
+                        cancel.cancel();
+                        Err(ToolError {
+                            class: ToolErrorClass::Timeout,
+                            message: format!(
+                                "{} took longer than {} ms",
+                                call.tool, descriptor.timeout_ms
+                            ),
+                        })
+                    }
+                };
+                match result {
+                    Err(error)
+                        if repeatable && tried < tries && may_pass(error.class, descriptor) =>
+                    {
+                        tracing::warn!(%run, tool = %call.tool, class = ?error.class, tried, "a tool call failed for a passing reason; trying again");
+                        tried += 1;
+                        progress.note(format!("No answer yet, trying again ({tried} of {tries})"));
+                        tokio::time::sleep(jittered(TOOL_RETRY_AFTER * (tried - 1))).await;
+                    }
+                    Err(mut error) if tried > 1 => {
+                        // The model and the trace should know this was not one unlucky call.
+                        error.message = after_tries(&error.message, tried);
+                        break Err(error);
+                    }
+                    other => break other,
                 }
             };
             if let Some(ledger) = ledgered {
@@ -928,6 +996,17 @@ struct ToolRun {
     cancel: CancellationToken,
     progress: Progress,
     budget: BudgetLeft,
+    /// The most times this call may be made.
+    tries: u32,
+}
+
+/// Whether a failure may pass if the same call is made again a moment later.
+fn may_pass(class: ToolErrorClass, descriptor: &ToolDescriptor) -> bool {
+    match class {
+        ToolErrorClass::Unavailable => true,
+        ToolErrorClass::Timeout => descriptor.timeout_ms <= QUICK_TOOL_MS,
+        ToolErrorClass::InvalidInput | ToolErrorClass::Failed | ToolErrorClass::TooLarge => false,
+    }
 }
 
 /// What the run may still use, as it stands now.
@@ -991,7 +1070,10 @@ fn tool_event(
         }
         Err(error) => {
             let content = json!({ "error": error.class, "message": error.message });
-            let outcome = ToolOutcome::Err { class: error.class };
+            let outcome = ToolOutcome::Err {
+                class: error.class,
+                failure: hash_value(&json!(what_failed(&error.message))),
+            };
             (
                 event_for(now_ms, call, outcome),
                 vec![tool_message(call, content, true, Provenance::System)],
@@ -1118,6 +1200,9 @@ struct Watched<'a> {
     activity: &'a Notify,
     /// Set once any text has gone out: a call that failed after that cannot be tried again without repeating it.
     spoke: &'a AtomicBool,
+    /// Further calls the port made for this one, and how many it may make.
+    again: &'a AtomicU32,
+    room: u32,
 }
 
 impl ChunkSink for Watched<'_> {
@@ -1130,6 +1215,27 @@ impl ChunkSink for Watched<'_> {
     fn effect(&mut self, effect: &Effect) {
         self.inner.effect(effect);
     }
+
+    fn another_attempt(&mut self) -> bool {
+        let allowed = self.again.load(Ordering::Relaxed) < self.room;
+        if allowed {
+            self.again.fetch_add(1, Ordering::Relaxed);
+        }
+        allowed
+    }
+
+    fn waiting(&mut self, why: WaitReason, ms: u64) {
+        // A wait on purpose is not a provider gone quiet.
+        self.activity.notify_one();
+        self.inner.waiting(why, ms);
+    }
+}
+
+/// How many more calls a step may make: it has its own ceiling, and the run has one over all its steps.
+fn calls_left(run_so_far: u32, this_step: u32) -> u32 {
+    MAX_WIRE_ATTEMPTS_PER_STEP
+        .saturating_sub(this_step)
+        .min(MAX_WIRE_ATTEMPTS_PER_RUN.saturating_sub(run_so_far.saturating_add(this_step)))
 }
 
 /// What the owner last said to the run, as the model was given it: the text of the newest user message.
@@ -1166,11 +1272,19 @@ const CONTEXT_BUDGET_BYTES: usize = 200_000;
 /// How often a run the budget stopped asks whether it may go on.
 const BUDGET_RECHECK_EVERY: Duration = Duration::from_secs(20);
 
-/// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
-/// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
-/// (plan §59 D2). It is far above a healthy run, which makes one call per step.
+/// The most calls to a model one run may make, retries and fallbacks included, so a run of many steps that each need a
+/// retry cannot multiply into a bill nobody planned (plan §59 D2). It is far above a healthy run, which makes one call
+/// per step.
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
-const MODEL_RETRIES: u32 = 2;
+/// The same ceiling for one step: room for a route of two models to wait out a rate limit, and no more.
+const MAX_WIRE_ATTEMPTS_PER_STEP: u32 = 10;
+/// One retry after a passing fault (plan §56).
+const MODEL_RETRIES: u32 = 1;
+/// The most times one tool call is made when it keeps failing for a passing reason (plan §56).
+const MAX_TOOL_TRIES: u32 = 3;
+const TOOL_RETRY_AFTER: Duration = Duration::from_millis(500);
+/// A tool allowed longer than this is one that does real work, often paid: running out of that time is not tried again.
+const QUICK_TOOL_MS: u32 = 30_000;
 const RATE_LIMIT_RETRIES: u32 = 4;
 /// The longest a hiccup retry waits, whatever the provider asked for.
 const MAX_RETRY_WAIT_MS: u64 = 20_000;

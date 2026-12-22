@@ -7,6 +7,8 @@
  * A panel is any element with `data-panel="left|right"` whose frame marks its centre column `data-panel-main`.
  */
 
+import { roomWidth } from "./room";
+
 export type Side = "left" | "right";
 export type PanelChoice = "on" | "off";
 export type PanelChoices = Partial<Record<Side, PanelChoice>>;
@@ -98,7 +100,7 @@ export function panelInPlace(panel: HTMLElement): boolean {
   if (!panel.getClientRects().length || getComputedStyle(panel).visibility === "hidden") return false;
   const box = panel.getBoundingClientRect();
   // A drawer parked off the side of the window (the graph's, on a narrow one).
-  if (box.right <= 0 || box.left >= window.innerWidth) return false;
+  if (box.right <= 0 || box.left >= roomWidth()) return false;
   const centre = panel.parentElement?.querySelector(":scope > [data-panel-main]");
   return !centre || box.top < centre.getBoundingClientRect().bottom - 1;
 }

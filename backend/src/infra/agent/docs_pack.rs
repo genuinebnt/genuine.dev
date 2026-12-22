@@ -29,7 +29,7 @@ const MAX_TEXT_CHARS: usize = 4_000;
 const MAX_EDIT_CHARS: usize = 20_000;
 /// The longest text one append adds. A section or two: a longer piece is written in several calls, so no single reply of a
 /// model has to hold a whole article.
-const MAX_APPEND_CHARS: usize = 16_000;
+pub const MAX_APPEND_CHARS: usize = 16_000;
 
 pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {
@@ -72,6 +72,22 @@ impl std::fmt::Display for Refusal {
                 "`quote` appears {count} times in the draft; add a few neighbouring words so it matches once"
             ),
             Self::Unchanged => write!(f, "`replacement` is the same as `quote`"),
+        }
+    }
+}
+
+impl Refusal {
+    /// Why an Undo left the passage alone, in words for the owner: the Display text is advice to a model.
+    fn on_undo(&self) -> String {
+        match self {
+            Self::NotFound => {
+                "you edited this passage since, so your words were not overwritten".to_owned()
+            }
+            Self::Ambiguous(_) => {
+                "these words now appear more than once in the draft, so there is no telling which to put back"
+                    .to_owned()
+            }
+            other => other.to_string(),
         }
     }
 }
@@ -217,8 +233,12 @@ async fn plan(
     {
         return Ok(Plan::AlreadyDone);
     }
-    let changed =
-        replace_once(body, quote, replacement).map_err(|refusal| invalid(refusal.to_string()))?;
+    let changed = replace_once(body, quote, replacement).map_err(|refusal| {
+        invalid(match writer {
+            Writer::Assistant => refusal.to_string(),
+            Writer::Undo => refusal.on_undo(),
+        })
+    })?;
     if writer == Writer::Assistant {
         let added = render::proposal::problems(body, &changed);
         if !added.is_empty() {
@@ -899,6 +919,33 @@ mod tests {
                 json!({ "slug": "wal", "quote": quote, "replacement": replacement }),
             )
             .await
+    }
+
+    #[tokio::test]
+    async fn a_refused_undo_says_in_the_owners_words_what_is_in_the_way() {
+        let fake = draft("draft", "I rewrote this line myself.");
+        let entry = journal::Entry {
+            id: uuid::Uuid::nil(),
+            run_id: None,
+            actor: "assistant".to_owned(),
+            tool: TOOL_NAME.to_owned(),
+            target_kind: "document".to_owned(),
+            target_id: "wal".to_owned(),
+            before: json!({ "text": "Then the page." }),
+            after: json!({ "text": "Then the data page." }),
+            state: "applied".to_owned(),
+            parent_id: None,
+            revision_id: None,
+            created_at: time::OffsetDateTime::UNIX_EPOCH,
+        };
+        let Ok(Reversal::Refused(reason)) = reverse(&*fake, &entry, None).await else {
+            panic!("an edited passage is not overwritten");
+        };
+        assert_eq!(
+            reason,
+            "you edited this passage since, so your words were not overwritten. Nothing was changed."
+        );
+        assert!(fake.saved.lock().expect("lock").is_empty());
     }
 
     #[tokio::test]

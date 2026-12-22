@@ -5,6 +5,7 @@
 //! inbox; accepting makes the same save the chat's card makes and records the revision it created.
 
 use agent_core::ToolErrorClass;
+use agent_ports::ToolError;
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -13,7 +14,9 @@ use uuid::Uuid;
 
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied};
+use super::glossary_pack;
 use super::journal;
+use crate::domain::term_harvest::TermSuggestion;
 use crate::error::AppError;
 
 /// The most proposals waiting at once unless the owner set another number, so a routine that loops cannot bury the inbox.
@@ -190,6 +193,47 @@ pub async fn submit_replace_text(
     Ok(created)
 }
 
+/// The kind of a proposal to define a glossary term, or to redefine one.
+pub const GLOSSARY_TERM: &str = "glossary_term";
+
+/// What a glossary proposal says.
+pub struct GlossaryTermProposal<'a> {
+    /// The page it was found on.
+    pub slug: &'a str,
+    pub page: &'a str,
+    pub suggestion: &'a TermSuggestion,
+}
+
+/// Keeps a glossary suggestion. Refused with a validation error when the inbox takes no more from publishing.
+pub async fn submit_term(
+    pool: &PgPool,
+    proposal: &GlossaryTermProposal<'_>,
+) -> Result<(), AppError> {
+    let settings = super::inbox_settings::load(pool).await;
+    if let Some(reason) = settings.refusal(Source::Publishing) {
+        return Err(AppError::Validation(reason.to_owned()));
+    }
+    let suggestion = proposal.suggestion;
+    let payload = json!({
+        "term": suggestion.entry.term(),
+        "definition": suggestion.entry.definition(),
+        "quote": suggestion.quote,
+        "replaces": suggestion.replaces,
+        "page": proposal.page,
+    });
+    sqlx::query(
+        "insert into agent_proposals (id, source, kind, slug, payload) values ($1, $2, $3, $4, $5)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(Source::Publishing.as_str())
+    .bind(GLOSSARY_TERM)
+    .bind(proposal.slug)
+    .bind(payload)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// The proposals waiting for an answer, newest first.
 pub async fn pending(pool: &PgPool) -> Result<Vec<Proposal>, AppError> {
     Ok(sqlx::query_as(concat!(
@@ -327,6 +371,90 @@ fn text_of(proposal: &Proposal, field: &str) -> String {
         .to_owned()
 }
 
+/// What accepting a proposal made.
+#[derive(Default)]
+struct Made {
+    journal: Option<Uuid>,
+    revision: Option<Uuid>,
+    note: Option<&'static str>,
+}
+
+enum Refused {
+    Tool(ToolError),
+    Storage(AppError),
+}
+
+async fn replace(
+    pool: &PgPool,
+    dispatch: &dyn AdminDispatch,
+    actor: String,
+    proposal: &Proposal,
+) -> Result<Made, Refused> {
+    let (quote, replacement) = (text_of(proposal, "quote"), text_of(proposal, "replacement"));
+    let note = json!({ "made": {
+        "tool": docs_pack::TOOL_NAME,
+        "target_kind": "document",
+        "target_id": proposal.slug,
+        "before": { "text": quote },
+        "after": { "text": replacement },
+    } });
+    let outcome = docs_pack::change_draft(
+        dispatch,
+        &proposal.slug,
+        &quote,
+        &replacement,
+        actor,
+        Some(note),
+        docs_pack::Writer::Assistant,
+    )
+    .await
+    .map_err(Refused::Tool)?;
+    Ok(match outcome {
+        Applied::Changed(entry) => {
+            let revision = match entry {
+                Some(entry) => journal::get(pool, entry)
+                    .await
+                    .map_err(|error| Refused::Storage(error.into()))?
+                    .and_then(|row| row.revision_id),
+                None => None,
+            };
+            Made {
+                journal: entry,
+                revision,
+                note: None,
+            }
+        }
+        Applied::Staged => Made {
+            note: Some("waiting in the editor for you to apply and save"),
+            ..Made::default()
+        },
+        Applied::AlreadyDone => Made {
+            note: Some("the document already had it"),
+            ..Made::default()
+        },
+    })
+}
+
+async fn define(
+    dispatch: &dyn AdminDispatch,
+    actor: String,
+    proposal: &Proposal,
+) -> Result<Made, Refused> {
+    let (term, definition) = (text_of(proposal, "term"), text_of(proposal, "definition"));
+    let made = match proposal.payload.get("replaces").and_then(Value::as_str) {
+        Some(known) => {
+            let args = json!({ "term": known, "definition": definition });
+            glossary_pack::change_term(dispatch, actor, &args).await
+        }
+        None => glossary_pack::add_term(dispatch, actor, &term, &definition).await,
+    };
+    let (_, journal) = made.map_err(Refused::Tool)?;
+    Ok(Made {
+        journal: Some(journal),
+        ..Made::default()
+    })
+}
+
 /// Makes the change `id` asks for, as the owner on behalf of the assistant. One press wins: a second, or a proposal already
 /// answered, is [`AcceptError::NotWaiting`] and changes nothing.
 pub async fn accept(
@@ -346,60 +474,23 @@ pub async fn accept(
             "that proposal was just answered".to_owned(),
         ));
     }
-    let (quote, replacement) = (
-        text_of(&proposal, "quote"),
-        text_of(&proposal, "replacement"),
-    );
-    // The journal and the audit log name a run: the proposing run, or the proposal itself for an outside client.
-    let attributed_to = proposal.run_id.unwrap_or(proposal.id);
-    let note = json!({ "made": {
-        "tool": docs_pack::TOOL_NAME,
-        "target_kind": "document",
-        "target_id": proposal.slug,
-        "before": { "text": quote },
-        "after": { "text": replacement },
-    } });
-    let outcome = docs_pack::change_draft(
-        dispatch,
-        &proposal.slug,
-        &quote,
-        &replacement,
-        attributed_to.to_string(),
-        Some(note),
-        docs_pack::Writer::Assistant,
-    )
-    .await;
-    match outcome {
-        Ok(Applied::Changed(entry)) => {
-            let revision = match entry {
-                Some(entry) => journal::get(pool, entry)
-                    .await?
-                    .and_then(|row| row.revision_id),
-                None => None,
-            };
-            applied(pool, id, entry, revision, None).await?;
-        }
-        Ok(Applied::Staged) => {
-            applied(
-                pool,
-                id,
-                None,
-                None,
-                Some("waiting in the editor for you to apply and save"),
-            )
-            .await?;
-        }
-        Ok(Applied::AlreadyDone) => {
-            applied(pool, id, None, None, Some("the document already had it")).await?;
-        }
-        Err(error) if error.class == ToolErrorClass::InvalidInput => {
+    // The journal and the audit log name a run: the proposing run, or the proposal itself when there is none.
+    let actor = proposal.run_id.unwrap_or(proposal.id).to_string();
+    let made = match proposal.kind.as_str() {
+        GLOSSARY_TERM => define(dispatch, actor, &proposal).await,
+        _ => replace(pool, dispatch, actor, &proposal).await,
+    };
+    match made {
+        Ok(made) => applied(pool, id, made.journal, made.revision, made.note).await?,
+        Err(Refused::Tool(error)) if error.class == ToolErrorClass::InvalidInput => {
             went_stale(pool, id, &error.message).await?;
             return Err(AcceptError::Stale(error.message));
         }
-        Err(error) => {
+        Err(Refused::Tool(error)) => {
             release(pool, id).await?;
             return Err(AcceptError::Failed(error.message));
         }
+        Err(Refused::Storage(error)) => return Err(AcceptError::Storage(error)),
     }
     get(pool, id).await?.ok_or(AcceptError::NotFound)
 }

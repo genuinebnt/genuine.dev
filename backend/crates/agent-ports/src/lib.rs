@@ -11,7 +11,7 @@ use std::pin::Pin;
 
 use agent_core::{
     CallId, Effect, ErrorClass, Event, Finding, Message, RunId, ToolCall, ToolDescriptor,
-    ToolErrorClass, Usage, Verdict,
+    ToolErrorClass, Usage, Verdict, WaitReason,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -52,6 +52,15 @@ pub trait ChunkSink: Send {
 
     /// A running tool hands over a result it found early. The default ignores it.
     fn partial(&mut self, _call: &CallId, _content: &Value) {}
+
+    /// The model port is about to make one more call for the same step (a retry, or the next model on the route). False
+    /// means the run's ceiling on calls is reached: do not make it. The default allows it.
+    fn another_attempt(&mut self) -> bool {
+        true
+    }
+
+    /// Nothing is happening on purpose for about `ms` milliseconds, and `why`. The default ignores it.
+    fn waiting(&mut self, _why: WaitReason, _ms: u64) {}
 
     /// A server tool call ended: whether it returned a result rather than an error, and how long it ran in milliseconds. The
     /// default ignores it.
