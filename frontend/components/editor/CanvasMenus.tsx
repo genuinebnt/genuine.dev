@@ -553,7 +553,6 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
             <button
               key={form}
               type="button"
-              className="k-chip sm"
               onClick={() => {
                 editor.commands.askLink(link);
                 close();

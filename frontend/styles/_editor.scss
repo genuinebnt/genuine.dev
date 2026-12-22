@@ -802,14 +802,23 @@
 @media (pointer: coarse) { .ed-insert .ins button, .ed-insert .q button { min-height: 44px; } }
 .ed-pop.ed-link { padding: 10px; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; > .k-inp { flex: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
-.ed-link-as { display: flex; align-items: center; gap: 8px; padding-inline: 4px; font: 500 11.5px var(--mono); color: var(--dim); > span { margin-inline-end: auto; } }
+.ed-pop .ed-link-as {
+  display: flex; align-items: center; gap: 8px; padding-inline: 4px; font: 500 11.5px var(--mono); color: var(--dim);
+  > span { margin-inline-end: auto; }
+  button {
+    block-size: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 7px; font: inherit; color: var(--fg);
+    @include lit { background: var(--raise); }
+    @media (pointer: coarse) { block-size: 44px; padding-inline: 14px; }
+  }
+}
 // The box of a formula: its TeX, how it will look, and Done.
 .ed-pop.ed-texbox {
   padding: 13px; display: grid; gap: 11px; inline-size: min(360px, calc(100vw - 24px));
   .k-inp { font-family: var(--mono-code); }
   .ed-texbox-look { display: grid; place-items: center; min-block-size: 56px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 8px; overflow: auto; overscroll-behavior: contain; color: var(--fg); }
   .ed-texbox-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 400 11.5px/1.5 var(--mono); color: var(--dim); .bad { color: var(--bad); } }
-  .k-btn { flex: none; background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 600; @media (pointer: coarse) { block-size: 44px; } }
+  .k-btn { flex: none; border: 1px solid var(--line2); color: var(--fg); @media (pointer: coarse) { block-size: 44px; } }
+  .k-btn.go { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 600; }
 }
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
 .ed-pop.ed-link .ed-foot button { margin-inline-start: auto; color: var(--bad); }

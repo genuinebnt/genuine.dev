@@ -93,7 +93,7 @@ function OpenBox({ editor, formula }: { editor: Editor; formula: OpenFormula }) 
           {written === null ? "A formula can’t hold a backtick or end in a backslash" : (problem ?? "Type $…$ to start one")}
         </span>
         {canStandAlone && (
-          <button type="button" className="k-btn ghost" onClick={standAlone}>
+          <button type="button" className="k-btn" onClick={standAlone}>
             Own line
           </button>
         )}

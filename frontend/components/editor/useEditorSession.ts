@@ -231,8 +231,10 @@ export function useEditorSession(initial: EditDoc) {
     editorProps: {
       attributes: { class: "px-body", spellcheck: "false" },
       handleKeyDown(view, event) {
-        // ⌘K over a selection makes a link; anywhere else it's the command palette's.
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !view.state.selection.empty) {
+        // ⌘K over a selection makes a link and in a link opens it; anywhere else it's the command palette's.
+        const { empty, $from } = view.state.selection;
+        const forLink = !empty || $from.marks().some((mark) => mark.type.name === "link" || mark.type.name === "wikilink");
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && forLink) {
           event.preventDefault();
           event.stopPropagation();
           runAction("editor.openLink");
