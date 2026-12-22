@@ -268,7 +268,7 @@ exported through the existing Prometheus metrics (`axum-prometheus`, Grafana in 
   - *2026-12-18 partial, not ticked:* B1 exists as two `divan` benches with allocation counts (`agent-core/benches/reducer.rs`, `agent-runtime/benches/hooks.rs`) and its numbers are in [perf/agent-b1-reducer-and-hooks.md](perf/agent-b1-reducer-and-hooks.md): about 0.55 µs per reducer event against the 1 ms budget. No committed baseline, no CI gate, and B2, B3, B5, B8 do not exist yet.
 - [ ] P1 Unbuffered stream verified through API, Caddy and browser (test, not assumption)
 - [ ] P1 Long-lived provider client, connection pre-warm, write-behind step log
-- [ ] P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics
+- [ ] P1 Per-step telemetry (TTFT, tokens per second, cache ratio, overhead) and Prometheus metrics, as per-stage spans and histograms; slow runs keep the full trace; sampling rules; B16 measures the cost
 - [ ] P1 Static prefix ordering and cache-hit recording
 - [ ] P2 B4 with the index-vs-exact decision recorded; query-embedding cache; early embed
 - [ ] P3 B6 (sanitizer and diff, native vs WASM vs JS) and B7 (accept-to-paint); streamed-argument proposal cards
@@ -414,7 +414,7 @@ Visual checks (render at 390, 820, 1440; light and dark; reduced motion) need a 
 - [ ] P3 Deterministic verifier set, shared by the verifier role and the pre-card gate
 - [ ] P4 LLM verifier role, rubric skills, two-round repair loop, findings on the card
 - [ ] P4 Eval: verifier catches seeded defects (bad contrast, overflow, broken directive)
-- [ ] P6 Screenshot critique through the runner
+- *Listed once, in §55: screenshot critique (with W20 in §34.2).*
 
 ## 17. Loop and stagnation detection
 
@@ -436,7 +436,7 @@ Routing is deterministic: the entry point knows the task (alt text, tags, summar
 role handles provider outages. No LLM router in v1: it adds cost and a failure mode for choices we already know.
 
 - [x] P4 Child run type, budget slicing, handle return, depth limit (2026-12-20, ADR-163; depth one is the helper's roster having no `research.ask`)
-- [ ] P4 Routing table and escalation rule in settings
+- *Listed once, in §69: the routing table and the escalation rule, built.*
 - [x] P4 Test: child cannot exceed its slice; parent stops when its budget is gone; depth limit enforced (2026-12-20: `child::tests`, `a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_asked_again`, the visitors' tool list in `domains::tests`)
 
 ## 19. Speculative and parallel branch execution
@@ -584,7 +584,7 @@ Retries are safe because of the ledger (§22).
   - *2026-12-18 partial, not ticked:* `agent-runtime::hooks` has the `Hook` trait with two points, `before_tool` (allow or block) and `after_tool` (deliver, revise or withhold), registered with `Tools::with_hooks`; built-ins `Scrubber` (masks known secrets in any string of a result) and `LengthLimit` (withholds an over-long result; it withholds rather than truncates). No before-model, after-model, on-proposal or on-stop points and no audit hook yet. The assistant registers the scrubber with the provider key.
 - [ ] P1 Error classes, retry policy, repair limit
 - [ ] P1 Test: retries use the ledger; repair stops after two tries
-- [ ] P4 Fallback model per role
+- *Listed once, in §10: the fallback model per role, built.*
 
 ## 27. Just-in-time tool discovery and synthesis
 
@@ -633,7 +633,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-21:** 9 of 110 lines on this list are ticked, 101 open; the whole plan has 135 ticked and 502 open checkboxes. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 527 checkboxes, 194 ticked and 333 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 12 ticked and 96 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -667,7 +667,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
 - [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
 - [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
-- [ ] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0)
+- [ ] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0, §34.0.1)
 - [ ] Block diff for one block (done 2026-12-20), `/ai` menu, directive linter as proposal verifier (partial 2026-12-20), metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
 - [ ] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
 - [ ] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
@@ -706,7 +706,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32)
 - [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
 - [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
-- [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0)
+- [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0, §34.0.1)
 - [ ] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21)
 - [ ] Series continuity check and recap lines (§68 N8)
 
@@ -739,7 +739,7 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Events, background triggers, inbox (§21)
 - [ ] Tool discovery and recipes (§27)
 - [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
-- [ ] T3 "prepare" actions: the owner presses the final button (§31)
+- [ ] T3 "prepare" actions: the owner presses the final button (§31, §60)
 - [ ] Pack `web`; MCP mount with pinned schemas and expose of chosen packs; owner approval screen for changed schemas (§36)
 - [ ] Live claim verification and GitHub read-only diff import with repo allowlist (§34: W3, W13)
 - [ ] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
@@ -748,16 +748,14 @@ Tick items here as threads finish them; the sections above are the detail.
 - [ ] Inbound workflow trigger and MCP workflow tools (§45) (partial 2026-12-21: inbound trigger built; MCP tools wait for the MCP server)
 - [ ] Red-team pass and T3, T4, T9 tests before MCP and web ship; anneal reuse decision; version watch; `AGENT-CRATES.md` (§46, §50, §51)
 - [ ] Research notes from a fetched URL (§68 N3)
-- [ ] Prepare directive pull request (brief, copy, prefilled dialog) (§43)
+- [x] Prepare directive pull request (brief, copy, prefilled dialog) (§43, ticked in §58.5) (2026-12-21: Library → Extend)
 
 **P6 Optional, each with an ADR**
 - [ ] Sandboxed iframe widgets (§12)
 - [ ] Runner jobs: screenshots, code checks, Run on a code project (§12, §16, §31)
 - [ ] Sandboxed code tools (§27)
-- [ ] Agent-opened PRs for new motifs and UI
 - [ ] Preview service with headless browser, signed preview link, screenshot critique, axe pass (§34: W20, W21)
 - [ ] Agent-opened pull requests through a development agent for new primitives (§43)
-- [ ] Sandboxed interactive widgets with tests (§34: W12)
 
 ## 30. Risks and what would change the plan
 
@@ -789,7 +787,7 @@ table are in AGENT-ARCHITECTURE.md §10, including the **owner decisions** where
 - [ ] P3 CI lint: interactive controls must dispatch an action; unit test: every action has schema, tier, `enabled`
 - [ ] P3 Add "register your actions" to the PR checklist and CLAUDE.md
 - [ ] P5 WebMCP shim registers the same registry
-- [ ] P5 T3 "prepare" actions (owner chose this 2026-12-13): open the publish, schedule, delete or send dialog with checks run and fields filled; the final button stays the owner's. The agent has no tool that executes them
+- *Listed once, in §60: T3 prepared actions.*
 - [ ] P4 `run_code` for a code block in a draft (single file) through an admin-only runner path with quotas; runner test modes (Rust `--test`, `unittest`, `node:test`); fix-and-rerun loop with the runner as verifier
 - [ ] P6 Run on a multi-file code project through the runner service with quotas
 
@@ -884,14 +882,14 @@ crate's migrations run beside the host's without colliding with the "never fill 
 - [x] P1 `scripts/check-agent-crates.py` wired into CI; host-word test; `forbid(unsafe_code)`, `deny(missing_docs)` (2026-12-18: script checks the layer table, banned dependencies and host words; CI step "Agent crate boundaries")
 - [x] P1 `agent-example-host` with three tools, in CI, public API only (2026-12-18: a notes app; `tests/walkthrough.rs` composes a pack, compiles a spec against host caps and runs the agent end to end; it runs in CI through `cargo test --workspace`)
 - [ ] P1 `agent-model-rig`, `agent-store-postgres`, `agent-http-axum` as separate crates (2026-12-18: first two done, `agent-http-axum` not yet); genuine.dev's `infra/agent` is only wiring and genuine tools
-- [ ] P1 Wire types exported as JSON Schema; TypeScript generated; drift check in CI (2026-12-18: schema export, committed `contract/agent-wire.schema.json` and the drift test in CI done; TypeScript generation still open)
+- *Listed once, in §6: wire types as JSON Schema and the drift check.*
 - [ ] P1 B11 benchmark with baseline
 - [ ] P2 `agent-memory-pgvector`; memory and retrieval tests through the port with the testkit fake and the real adapter
 - [ ] P2 Extraction rehearsal: `git subtree split` into a temp repo builds and tests green on its own (CI job, not a move)
 - [ ] P4 `agentctl` replay, trace and diff
 - [ ] P5 `agent-mcp`, `agent-sandbox-http`
 - [ ] P5 Decide extraction (stage 2) and licence; `cargo-semver-checks` on the public API
-- [ ] P5 Document "use these crates in another app" as `docs/AGENT-CRATES.md` with the example host as the walkthrough
+- [ ] P5 Document "use these crates in another app" (how another app writes a pack and a spec) as `docs/AGENT-CRATES.md` with the example host as the walkthrough
 
 ## 34. The writing assistant: second batch of features
 
@@ -925,10 +923,8 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 | `:::diff` | Start with the ```` ```diff ```` fence the highlighter already knows; add `:::diff` (before and after panes) only if the fence reads poorly | Avoid a second way to do one thing |
 | `:::fallback` | **Decided 2026-12-17: `desc`.** A `desc` text on the directive (generated by the agent, edited by you) and registry-defined fallbacks, so there is no extra block to maintain. A separate `:::fallback` child is the alternative | See 34.19 |
 
-- [ ] P1 **Directive registry** in `backend/crates/render` as data; renderer dispatch reads it; the existing `match` is deleted, not kept beside it
-- [ ] P1 Codec and diagnostics read the same registry (required args, allowed children, nesting depth)
 - [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-210: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
-- [ ] P3 Slash menu generated from the registry (no hand-written list)
+- *Listed once, in §34.0.1: the registry as data, codec and diagnostics reading it, the generated slash menu.*
   - *2026-12-21 partial, not ticked (lane H):* the Insert and slash menus write the registry's examples and list any content directive without a drawn entry; icons and groups are still a hand list.
 - [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry
 
@@ -983,7 +979,7 @@ registry entry complete; renderer function; board section approved; parity case;
 
 - [ ] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted
 - [ ] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name
-- [ ] P1 Generated `directives.json` and the compile-time directive index for the prompt (fixed order); `describe_directive` tool
+- [ ] P1 The compile-time directive index for the prompt (fixed order); `describe_directive` tool (`directives.json` itself is ticked in §34.0)
   - *2026-12-21 partial, not ticked (lane H):* `directives.generated.json` and the `editor.describe_directive` assistant tool are built; the prompt still carries the full reference block per directive (`prompt_reference`), not one line each.
 - [ ] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request
 - [ ] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry
@@ -1162,8 +1158,8 @@ screen is on the Agent board.
 - [ ] P3 Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; spec `designer`; the Packs and Agents screen (settings) on the board (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
 - [ ] P4 Specs for `verifier`, `researcher`, `coder` (code packs), per-spec eval gates, spec version recorded on every run, A/B between two versions on the eval set
 - [ ] (partial 2026-12-21, not ticked: the server side is built and checked with curl and a browser: `POST /api/mcp` with a bearer token, tools `search_documents`, `read_document` and `propose_replace_text` (a suggestion lands in the inbox as source `mcp`), written by hand without an MCP crate, ADR 2026-12-21 mcp-server; chosen packs are not exposed, only those three tools; mounting another server as a pack is built separately; no resources or prompts) P5 Pack `web`; `agent-mcp`: **mount** an MCP server as a pack (allowlist, pinned schemas, caps, concurrency limit) and **expose** chosen packs as a server (token model §24)
-- [ ] P5 Owner screen: approve or reject changed MCP schemas; per-pack and per-tool switches
-- [ ] P5 `docs/AGENT-CRATES.md` shows how another app writes a pack and a spec (the example host is the walkthrough)
+- *Listed once, in §42.1: Tools and MCP settings with schema approvals.*
+- *Listed once, in §33: `docs/AGENT-CRATES.md`.*
 
 ## 37. Concurrency and performance engineering
 
@@ -1624,7 +1620,7 @@ no other new tables for settings. Existing `ai_features` stays as is.
 - [ ] P2 Models and routing with the role table, fallbacks, price table and "test this model"; Memory section; Chat section
 - [ ] P3 Agents and skills (specs, versions, eval status, custom instructions); Presence and motion; Insights section
 - [ ] P4 Quality (evals); policy dry-run preview on loosening a tier; Capacity page (Capacity built 2026-12-21: `CapacityPanel` in Settings, AI; board 23 minus the CPU-pool row and the cache-hit line, which have no source yet)
-- [ ] P5 Tools and MCP with token creation, scopes and schema approvals; GitHub allowlist and token; fetch domain allowlist
+- [ ] P5 Tools and MCP with token creation, scopes and schema approvals (an owner screen to approve or reject a changed MCP schema, per-pack and per-tool switches); GitHub allowlist and token; fetch domain allowlist
 
 ## 43. Can the agent add new functionality, such as a new `:::` directive?
 
@@ -1697,15 +1693,15 @@ What the assistant never does here: write to the repository itself, merge, deplo
 powers the code already checks, so it is safe to let the assistant add and you approve with a preview. New code can do anything, so it goes
 through review and CI like every other change to this site.
 
-- [ ] P1 Registry entry validator usable on its own (pure Rust, no build): the same checks CI runs, callable from the app (needed by lanes A and B)
+- [ ] P1 Registry entry and tool-descriptor validators usable on its own (pure Rust, no build): the same checks CI runs, callable from the app (needed by lanes A and B)
 - [ ] P4 `custom_directives` table and migration; pre-expansion pass in the render crate; the definitions passed to the WASM codec with the registry
 - [ ] P4 Limits: no raw HTML, slots escaped, depth 3, output cap, reserved `x-` names, referential checks, rename-everywhere proposal; tests for each
 - [ ] P4 Workflow recipe "Create a block": draft, validate, two-theme and phone preview, verifiers, accept; Blocks list in Settings → Agents and skills
 - [ ] P4 Content backup and the GitHub mirror include custom definitions; restore test
 - [ ] P4 Custom skills and drafted recipes and AgentSpecs as data, same preview-and-accept flow; specs cannot raise their own ceiling
-- [ ] P5 "Prepare directive pull request": brief generator, copy button, prefilled issue or branch dialog (prepare only)
-- [ ] P6 Agent-opened pull request through a development agent; CI generates the agent eval from the example; documented in `docs/AGENT-CRATES.md`
-- [ ] P6 Sandboxed widget lane (§34 W12)
+- *Listed once, in §58.5: the prepare-a-pull-request dialog, built.*
+- [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present; CI generates the agent eval from the example; documented in `docs/AGENT-CRATES.md`
+- *Listed once, in §34.2: W12 sandboxed widget.*
 
 ## 44. Ideas bank: making the agent and the blog exceptional
 
@@ -1778,7 +1774,7 @@ pick. Effort is S (days), M (weeks), L (a quarter of evenings). **Star = I would
 - [ ] P3 Layered-depth proposals with static storage and the reader's depth control (board first); maturity states; make-it-from-itself recipe; idea garden
 - [ ] (partial 2026-12-21, not ticked: board A6 (`docs/redesign/AgentReaderTrust.dc.html`) is ported; maturity is built: `metadata.maturity` (seedling, budding, evergreen) set in the Document tab, shown on the post beside the level, and a promotion suggested from edits, links and age with "Make …" and "Not yet" (remembered 90 days), `lib/maturity.ts`; computed in the editor, not as an engine insight, and not drawn on the graph; NOT built: layered depth, verified-fresh badge (the nightly runner is not set up), check yourself, reading paths (the topic page's Start here exists but is hand-picked)) P3 maturity states, board A6
 - [ ] P4 Verified-fresh nightly job and reader badge (board first); follow-the-tutorial test; common objections reviewer; shadow mode and arena; adversarial suite; formal model; game days; Check yourself
-- [ ] P5 Taint tracking; reference snapshots; cross-app reuse rehearsal with anneal (owner decision)
+- [ ] P5 Reference snapshots (taint tracking is in §46); cross-app reuse rehearsal with anneal (owner decision)
 - [ ] P6 Trace-to-diagram through the runner
 
 ## 45. Workflows and scheduling
@@ -2010,7 +2006,7 @@ The owner must be able to run and extend this cold (CLAUDE.md documentation disc
 
 - [ ] P1 `AGENT-GUIDE.md` skeleton and the pull-request checklist (docs, switch, evals, board)
 - [ ] P1 Generated tool and directive reference with a CI staleness check
-- [ ] P2 `AGENT-OPS.md`; P3 settings reference generated; P5 `AGENT-CRATES.md`
+- [ ] P2 `AGENT-OPS.md`; P3 settings reference generated; `AGENT-CRATES.md` is in §33
 
 ## 51. More features the owner can pick
 
@@ -2347,7 +2343,7 @@ Ordered by how often they pay in a program that waits on a network model, and by
 - [ ] P1 Benchmark harness: `divan` wall-time benches with a baseline-compare script that exits 1 beyond the margin (median of 5); instruction-count benches for B1, B3, B11 if Valgrind is available on the runner, otherwise recorded as unavailable
   - *2026-12-18 partial, not ticked:* the benches exist (see B1 above); the baseline-compare script is not written. Valgrind is not installed in the build sandbox, so instruction counts are recorded as unavailable here. The first profile-driven change was made and recorded: the scrubber's clean-result path went from 5.3 µs to 1.2 µs by looking before cloning (§57.1 loop).
 - [ ] P1 Allocation-count tests for the reducer step, a tool dispatch and a streamed chunk, with exact numbers
-- [ ] P1 Per-stage timings as spans and histograms on the Prometheus endpoint; slow runs keep the full trace; sampling rules; B16 measures the cost
+- *Listed once, in §8.6: per-step telemetry and Prometheus metrics.*
 - [ ] P1 Admin-only memory summary endpoint from the governor's counters (no on-demand profiler endpoint)
   - *2026-12-21 partial, not ticked:* `GET /api/admin/agent/capacity` gives the totals (runs by class, run memory against its budget, model-call limit, stall, start delay); there is no per-run or per-cache breakdown yet.
 - [ ] P1 Query-plan test: no sequential scan above a size on the `agent_` tables
@@ -2406,7 +2402,7 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 **Checklist**
 - [ ] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it (2026-12-18: every handler takes `AuthUser` first and a test posts to the four routes with no and a forged token; axum cannot list its routes, so a new route must be added to the test list by hand: not the enumerating test the item asks for)
 - [ ] P1 Test: a non-admin token and a missing token are refused on start, stream, tool result, decision, cancel, accept and every settings route; the public Companion can reach no `Propose` or `External` tool
-- [ ] P1 Registry entry and tool-descriptor validators callable without a build (feeds rung 7 and §43); table tests
+- *Listed once, in §43: the registry entry and tool-descriptor validators.*
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - [ ] P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
 - [x] P5 Change brief type and validator in `agent-pack`; tests: incomplete brief refused, reserved verb refused, screen without a board refused (2026-12-21, `agent-pack/src/brief.rs`, `POST /api/admin/agent/briefs/check`; CI does not yet run the validator on briefs found in pull requests)
@@ -2415,7 +2411,7 @@ How it is held. The harness has agent roles, not people; **who a person is stays
 - [ ] P5 Web vetting pipeline (provenance, pin, static scan, capability summary, sandbox trial, rewrite as own skill); adversarial set of malicious skills and servers in CI; test that a changed hash disables the item
   - Partial, not ticked (2026-12-21, ADR 2026-12-21-web-vetting): provenance, pin, static scan, per-tool flags and the plain-words summary are code (`agent-pack::vet`, 9 tests, Library → Extend). Not built: fetching, the sandbox trial (needs the runner), rewrite as own skill (model), mounting. The changed-hash test is the connector one (#601).
   - Approval of a changed MCP tool list built 2026-12-21 (ADR 2026-12-21-connector-tool-approval): the owner approves the exact new schema hash from Settings → Packs and agents; the rest of the pipeline is below.
-- [ ] P6 Agent-opened pull request through a development agent from a brief; CI checks the brief's tests are present
+- *Listed once, in §43: agent-opened pull request through a development agent.*
 - [ ] P3 Rung 9 (adopted): WASM runtime in the runner, manifest and host-function allowlist, fuel and memory caps, escape and exhaustion tests, source-and-capabilities review screen; admin-only (§58.5) (partial 2026-12-21, ADR 2026-12-21-wasm-tools: the `wasm` binding (format 1.3), the `agent-wasm` runner on wasmi (in its own crate, not in the code runner service: it runs no Docker and no network), the import allowlist through the contract, fuel, deadline, memory, call and answer caps, hash pin, admin-only audiences and a first example `text_stats` are built and tested, with 17 escape and exhaustion tests; the review screen is built as a read-only listing (Library → Extend, ADR 2026-12-21-sandbox-review: contract capabilities next to the module's own imports and exports, limits, pin; no source text since a module is a binary, no stored tests); **not built**: the toolchain that writes and compiles a module for the assistant, the passing-tests-before-offer sandbox trial)
 
 ## 59. What established harnesses taught us (reference review)
@@ -2499,7 +2495,7 @@ Voice, dictation and listening stay out of scope.
 - [ ] P3 The 58 read tools, offloaded results, `tools.find` and toolsets by group; live run answering questions from several groups — partial, not ticked (2026-12-19): 52 of the 58 reads (6 excluded: keys, sockets, outside reaches) behind two tools, `admin.find` and `admin.read`, so the prompt stays small (this replaces per-operation tools and `tools.find` for reads); large results are cut to 16 KB and say so, not offloaded to handles; live run against Gemini answered drafts, series progress and a post's 7-day figures from three groups. No toolsets by group yet
 - [ ] P3 T1 write tools as proposals for documents, series, ideas, glossary, redirects, tags, review links and moderation — partial, not ticked (2026-12-19): six tools, `docs.replace_text` and, since 2026-12-20, `ideas.add`, `ideas.update`, `glossary.add`, `glossary.update` `redirects.set`, and since the tag work `tags.merge` (rename or merge) `tags.remove`, `series.create`, `series.update`, `series.set_parts`, `docs.add_change_note` (published posts only), `docs.set_social` and `reviews.create_link` (the secret link is never shown to the model) (all journaled with Undo, live run on Gemini: Allow, Undo, Redo); `docs.replace_text` changes one passage of a DRAFT; the Allow card in the chat shows the words that go and come as a word diff and is the owner's press; checked before asking, so a change that cannot be made never reaches a card; live run on Gemini saved the change, audit names the run). Drafts only (live and scheduled posts wait for working copies, §39). `docs.duplicate`, `ideas.make_draft` and `series.from_template` (Undo removes the drafts only while none was written in; an idea goes back on the lane). Stored proposals (2026-12-21): `docs.propose_replace_text` leaves a change in the inbox for a routine or an outside client (`agent_proposals`, ADR 2026-12-21-stored-proposals); only the replace-text kind exists. Moderation (guestbook approve, delete a comment) is T3, prepare-only, so it is not a T1 tool
 - [ ] P4 T2 preference tools with Allow card, journal inverse entry and Undo — partial, not ticked (2026-12-20): `settings.set_theme`, `set_fonts`, `set_layout`, `set_navigation`, `set_profile`, `set_featured`, `set_topic` (one topic by key; changes or adds), `set_writing_goal` (`infra/agent/settings_pack.rs`, one row per setting) and `grammar.add_word`, `grammar.remove_word`, `grammar.set_rule` (`grammar_pack.rs`); the admin audience's tier cap is now T2. Each reads the value as the site serves it, lays only the fields sent over it, checks it with the setting's own validation BEFORE the Allow card, and journals the whole value; Undo puts it back unless the setting changed since. Live run on Gemini for the goal, a font and a word (Allow, Undo, Redo). Also built (2026-12-20 later): a per-day limit on setting changes, the "turn on and tell me" setting (Settings → AI, off by default, the Allow card returns once a run has read outside text) and the taint rule A6. Saved views (`library.save_view`), resolving a reviewer's comment, marking notifications read (`notifications.mark_read`) and moving a scheduled post to another slot (`calendar.move_post`) and setting a draft's due date (`calendar.set_due`, 2026-12-21; ADR-168) are T2 too; the daily limit counts every T2 tool
-- [ ] P4 T3 prepared actions with Allow cards and idempotency, documents first; guest-audience test for every write tool — partial, not ticked (2026-12-20): documents and records are built (`docs.set_status`, `docs.delete`, `ideas.delete`, `glossary.delete`, `redirects.delete`, `series.delete`; `infra/agent/lifecycle_pack.rs`, `removals_pack.rs`), each with a check before the card, Undo (a status is never put back to published; a deleted document returns as a draft) and a live Gemini run; a T3 tool that does not require the owner is refused at assembly. Moderation is built too (`guestbook.approve/delete`, `comments.delete`, `docs.remove_change_note`, `reviews.revoke_link`; `moderation_pack.rs`, visitors' emails withheld from the model). Resolving review comments (`reviews.resolve_comment`) and showing or hiding the sample content (`sample.set_shown`) are built too. Saved views (`library.save_view`) and the digest setting (`settings.set_digest`) are built as T2 (`views_pack.rs`, `settings_pack.rs`). Media delete is built (`media.delete`, `media_pack.rs`; the file is shelved so Undo restores it, ADR-122). Replying to a reviewer is built (`reviews.reply`, T3; Undo withdraws it through an owner-only route, ADR-169b). Operations are built too (`newsletter.send_test`, `backup.run`, `github.sync`; `operations_pack.rs`, no Undo, journaled with a sentence). Not built: deploys (the route asks for the owner's passphrase, so they stay a button)
+- [ ] P4 T3 prepared actions with Allow cards and idempotency, documents first; the final button stays the owner's and the agent has no tool that executes them; guest-audience test for every write tool — partial, not ticked (2026-12-20): documents and records are built (`docs.set_status`, `docs.delete`, `ideas.delete`, `glossary.delete`, `redirects.delete`, `series.delete`; `infra/agent/lifecycle_pack.rs`, `removals_pack.rs`), each with a check before the card, Undo (a status is never put back to published; a deleted document returns as a draft) and a live Gemini run; a T3 tool that does not require the owner is refused at assembly. Moderation is built too (`guestbook.approve/delete`, `comments.delete`, `docs.remove_change_note`, `reviews.revoke_link`; `moderation_pack.rs`, visitors' emails withheld from the model). Resolving review comments (`reviews.resolve_comment`) and showing or hiding the sample content (`sample.set_shown`) are built too. Saved views (`library.save_view`) and the digest setting (`settings.set_digest`) are built as T2 (`views_pack.rs`, `settings_pack.rs`). Media delete is built (`media.delete`, `media_pack.rs`; the file is shelved so Undo restores it, ADR-122). Replying to a reviewer is built (`reviews.reply`, T3; Undo withdraws it through an owner-only route, ADR-169b). Operations are built too (`newsletter.send_test`, `backup.run`, `github.sync`; `operations_pack.rs`, no Undo, journaled with a sentence). Not built: deploys (the route asks for the owner's passphrase, so they stay a button)
 - [x] P4 Untrusted-context rule applied to the new tools (reader-written text forces a fresh Allow) (2026-12-21: every write tool asks for the owner's Allow by default, and the ones that may skip the card (setting changes under "turn on and tell me") ask again once the run has read outside text (A6: `ToolOutput::outside`, `Run.outside_text`, `owner_when_tainted`; tests `a_tool_that_asks_only_when_tainted_runs_at_once_until_the_run_has_read_outside_text` in `agent-runtime` and `what_visitors_wrote_and_what_their_requests_left_behind_taints_a_run_and_owner_data_does_not` in `admin_ops.rs`); the rule is per run, not per argument)
 - [ ] P5 Library "Tools" page showing coverage and exclusions
 - [ ] (partial 2026-12-21: board A12 draws them; as saved routines on the Workflows screen they all exist: weekly review (1), nightly freshness (2), series planner (3), comments triage (5), content refresh (6) and what changed this week (9, with the new `journal.recent` tool), with 4, 7 and 8 covered by share copy, metadata care and workflows; a "Run now" row on the empty Assistant chat starts each by hand (a routine not yet saved is saved first, off); NOT built: Run buttons on the Library pages (parity-checked boards), and no routine has run against a live model) P5 Extras 1 to 9 in order, each with a board section first
