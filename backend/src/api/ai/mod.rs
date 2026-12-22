@@ -11,6 +11,7 @@
 mod analytics;
 mod budget;
 mod compose;
+mod directive_evals;
 mod edit_fields;
 mod extra_models;
 mod images;
@@ -26,6 +27,7 @@ mod visual;
 pub use analytics::ask as ask_analytics;
 pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use compose::compose;
+pub use directive_evals::{CaseResult, run_directive_evals};
 pub use edit_fields::edit_fields;
 pub use extra_models::{get_extra_models, put_extra_models};
 pub use images::{
