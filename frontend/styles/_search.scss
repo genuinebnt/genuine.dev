@@ -168,8 +168,6 @@
   .k-sheet-pull, .k-sheet-b { padding-inline: 0; }
   .k-sheet-b { padding-block-end: 0; }
   mark { background: transparent; color: var(--acc); font-weight: 700; }
-  // The field spans the sheet, so it is a row over a rule; the box is `_start-post.scss`'s, which shares the class name.
-  .sp-in { border-width: 0 0 1px; border-radius: 0; background: none; }
   .sp-x { min-width: 44px; height: 44px; margin-inline-end: -12px; svg { display: block; } }
   .sp-main { grid-template-columns: minmax(0, 1fr); > ul { max-height: none; padding-block-end: calc(6px + env(safe-area-inset-bottom, 0px)); } }
   .sp-ans { flex: 1; min-block-size: 0; max-height: none; }

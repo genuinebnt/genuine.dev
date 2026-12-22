@@ -316,16 +316,18 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 13px; font-weight: 500;
   white-space: nowrap; text-decoration: none; cursor: pointer; max-width: 100%;
   transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
+  // An icon with no size of its own; any rule that sizes one wins over this.
+  :where(& > svg:not([width])) { inline-size: 14px; block-size: 14px; flex: none; }
   // A label that can be longer than the screen (a post title) ends in an ellipsis instead of being clipped on both sides.
   .k-btn-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  &:hover { border-color: var(--mut); transform: translateY(-1px); }
+  @include lit { border-color: var(--mut); transform: translateY(-1px); }
   &:active { transform: scale(0.98); }
   // The board's full-size `.btn`, for a page's main call to action.
   &.lg { height: 54px; padding: 0 26px; font-size: 16px; gap: 12px; }
   &.xs { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
   &.go {
     position: relative; overflow: hidden; background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700;
-    &:hover { box-shadow: 0 10px 26px -12px var(--grn); }
+    @include lit { box-shadow: 0 10px 26px -12px var(--grn); }
     // A light sweep across the primary action on hover.
     &::after {
       content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -70px; pointer-events: none; transform: skewX(-18deg);
@@ -334,8 +336,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
     &:hover::after { animation: k-shine 0.8s var(--ease); }
   }
   .kb { font: 500 11px var(--mono); opacity: 0.7; }
-  &.fg { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; &:hover { border-color: var(--fg); } }
-  &.ghost { border-color: transparent; color: var(--mut); &:hover { background: var(--raise); color: var(--fg); } }
+  &.fg { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; @include lit { border-color: var(--fg); } }
+  &.ghost { border-color: transparent; color: var(--mut); @include lit { background: var(--raise); color: var(--fg); } }
   &:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
 }
 
@@ -393,7 +395,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   height: 30px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 12px;
   border: 1px solid var(--line2); background: none; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
   cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s;
-  &:hover { border-color: var(--line); color: var(--fg); }
+  @include lit { border-color: var(--line); color: var(--fg); }
   &.on { border-color: var(--c, var(--acc)); background: color-mix(in oklab, var(--c, var(--acc)) 14%, transparent); color: var(--c, var(--acc)); }
   &.sm { height: 24px; padding: 0 9px; border-radius: 9px; }
   em { font-style: normal; color: var(--dim); }
@@ -662,7 +664,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 // Touch hit targets: the boards draw these 20-36px tall, so a finger gets an invisible 44px target
 // around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
 @media (pointer: coarse) {
-  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, .lg-show, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .ly-pbar button, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
+  :is(.k-chip, .rf-chip, .rdl-chip button, .rdl-gl button, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .ly-pbar button, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button,
     .k-pg :is(a, button), .k-frow, .rx button, .nlp-f a, .hd-rd-at, .hd-cta, .k-rowck, .lb-more, .chg .show) {
     position: relative;
     &::before {
@@ -671,6 +673,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   }
   // A chip that holds its own button (a tag's ×): the chip's hit area would lie over it, so the button sits above that with one of its own.
   .k-chip > button { position: relative; z-index: 1; &::before { content: ""; position: absolute; inset-inline-start: 50%; top: 50%; width: max(100%, 32px); height: max(100%, 40px); translate: -50% -50%; } }
+  // Already positioned, over the end of its field, so it takes the target without the `position` above.
+  .lg-show::before { content: ""; position: absolute; inset: min(0px, (100% - 44px) / 2); }
   // The primary button clips its hover sweep with overflow, which would also clip the hit area; a touch screen has no hover to sweep.
   .k-btn.go { overflow: visible; &::after { display: none; } }
   // These two already draw with ::before (the avatar's initials, the topic's dot), so a hit area there would
@@ -683,6 +687,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   }
   // Text fields cannot borrow a hit area, so they are taller on touch screens (the keyboard needs the room too).
   input:not([type=checkbox], [type=radio], [type=range], [type=hidden]), .k-select, .k-inp { min-height: 44px; }
+  // A finger cannot use the corner that resizes a field. !important for the same reason as below.
+  textarea { resize: none !important; }
   // iOS zooms the page when a field under 16px takes focus and does not zoom back out. !important because
   // every surface sets its own field size with a more specific selector. The editor's title and dek are larger already.
   :is(input:not([type=checkbox], [type=radio], [type=range], [type=hidden], [type=color], [type=file]), textarea:not(.ed-title, .ed-dek), select) { font-size: 16px !important; }
@@ -699,13 +705,23 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   &:is([data-fade-start], [data-fade-end]) { mask-image: linear-gradient(var(--fade-to), transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent); }
 }
 
+// A row that scrolls sideways when it does not fit (`ScrollStrip`).
+.k-scroll {
+  display: flex; gap: 8px; min-inline-size: 0; overflow-x: auto; overscroll-behavior-x: contain;
+  > * { flex: none; }
+  // A scroller clips its children's 44px touch hit area, so on touch the row is padded to hold it.
+  @media (pointer: coarse) { padding-block: 7px; margin-block: -7px; }
+}
+
 // Icon button (board 27 M226, header board): one square control for an icon with no text. `IconButton` renders it and
 // requires the label that becomes its tooltip and accessible name; the coarse-pointer block below gives it a 44px hit area.
 .hd-ib {
   position: relative; width: 34px; height: 34px; display: grid; place-items: center; flex: none;
   border: 1px solid var(--line2); border-radius: 12px; background: none; padding: 0; color: var(--mut); cursor: pointer; text-decoration: none;
   transition: border-color var(--dur), transform var(--dur) var(--ease), background var(--dur), color var(--dur);
-  &:hover, &.is-open { border-color: var(--line); background: var(--raise); transform: translateY(-1px); color: var(--fg); }
+  @mixin raised { border-color: var(--line); background: var(--raise); transform: translateY(-1px); color: var(--fg); }
+  &.is-open { @include raised; }
+  @include lit { @include raised; }
   &.md { width: 32px; height: 32px; border-radius: 9px; }
   &.sm { width: 26px; height: 26px; border-radius: 7px; }
   svg { width: 15px; height: 15px; }
