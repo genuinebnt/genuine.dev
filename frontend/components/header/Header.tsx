@@ -48,6 +48,7 @@ import { useChromeAway } from "./useChromeAway";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import { LibraryBar } from "./LibraryBar";
+import { PanelToggles } from "./PanelToggles";
 import { ThemePicker } from "./ThemePicker";
 import { crumbSteps } from "../../lib/breadcrumbs";
 import IconButton from "../ui/IconButton";
@@ -513,6 +514,7 @@ export default function Header() {
                 </div>
               </>
             )}
+            <PanelToggles />
           </div>
         )}
       </header>

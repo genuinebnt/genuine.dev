@@ -51,7 +51,7 @@ export default function DiscoverRail({
   }, [pages, filter]);
 
   return (
-    <aside className="ly-lp rail" aria-label="Choose a page to discover from">
+    <aside className="ly-lp rail" data-panel="left" aria-label="Choose a page to discover from">
       <div className="rail-head">
         <div className="rail-h">Discover from</div>
         <Typeahead

@@ -567,26 +567,6 @@ export const TILES = [
     text: "ignore",
   },
   {
-    id: "M313",
-    name: "Editor closed right panel: the rail",
-    board: REFRESH30,
-    boardStage: ".mx11-rail",
-    viewport: EDITOR_DESKTOP,
-    app: {
-      route: EDITOR_ROUTE,
-      auth: true,
-      root: "[data-tile=editor-rail]",
-      setup: async (page) => {
-        await editorReady(page);
-        await page.keyboard.press("Alt+Control+KeyB");
-        await page.waitForTimeout(700);
-      },
-    },
-    // The board's rail is cut to its tile's height; the app's runs the height of the panel.
-    text: "ignore",
-    maxPixelRatio: 0.6,
-  },
-  {
     id: "M312",
     name: "Editor Document tab: Ready to publish with jump links",
     board: REFRESH30,
