@@ -252,3 +252,53 @@ mod fuzz {
         }
     }
 }
+
+#[test]
+fn an_address_spelled_with_references_or_css_escapes_is_still_refused() {
+    let smuggled = r##"<svg viewBox="0 0 9 9"><rect fill="url&#40;https://evil/a.svg#x)" stroke="u\72l(https://evil/b)"/><text aria-label="x" href="#a">t</text><set attributeName="x" to="java&#115;cript&colon;alert(1)"/></svg>"##;
+    let drawing = sanitize(smuggled).expect("read");
+    for bad in ["evil", "cript"] {
+        assert!(!drawing.svg.contains(bad), "{}", drawing.svg);
+    }
+}
+
+#[test]
+fn a_sanitized_drawing_keeps_its_shapes_and_says_what_it_lacks() {
+    let drawing = sanitize(
+        r##"<svg viewBox="0 0 9 9" onload="x()"><rect id="box" width="5" height="5" fill="#fff"/><script>x()</script></svg>"##,
+    )
+    .expect("read");
+    assert!(drawing.svg.contains(r#"<rect id="box""#), "{}", drawing.svg);
+    assert!(!drawing.svg.contains("x()"), "{}", drawing.svg);
+    let said = drawing.problems.join("; ");
+    for expected in [
+        "scripts were removed",
+        "event handlers",
+        "no <title>",
+        "no <desc>",
+        "`#fff`",
+    ] {
+        assert!(said.contains(expected), "missing {expected} in {said}");
+    }
+}
+
+#[test]
+fn the_safe_svg_block_publishes_only_what_was_kept_and_nothing_it_cannot_read() {
+    use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
+    let render = |markdown: &str| MarkdownRenderer::new().render(markdown, &NoLinkTargets);
+
+    let page = render(
+        ":::safe-svg \"Q\"\n<svg viewBox=\"0 0 9 9\"><script>x()</script><title>t</title><desc>d</desc></svg>\n:::",
+    );
+    assert!(
+        page.html.contains("<figcaption>Q</figcaption>"),
+        "{}",
+        page.html
+    );
+    assert!(!page.html.contains("x()"), "{}", page.html);
+    assert!(page.diagnostics[0].message.contains("scripts were removed"));
+
+    let broken = render(":::safe-svg\n<svg><g onload=x()></svg>\n:::");
+    assert!(!broken.html.contains("x()"), "{}", broken.html);
+    assert!(!broken.diagnostics.is_empty());
+}

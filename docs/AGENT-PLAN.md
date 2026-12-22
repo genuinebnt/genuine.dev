@@ -560,7 +560,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [x] P1 Argument types and structured validation errors for every P1 tool (2026-12-21: `agent_core::args` checks every tool call against the tool's declared JSON schema (type, required, enum, range, length, unknown fields) and names the field and what was expected (`a_missing_required_field_is_named`, `a_wrong_type_says_what_was_expected_and_where`); `arguments_that_do_not_fit_the_schema_never_reach_the_tool_and_the_model_hears_why` in `agent-runtime`; `assemble` refuses a contract tool whose input schema is not an object)
 - [ ] P1 Edit operation type with base hash; stale detection test
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
-- [ ] P3 New sanitized SVG directive and its renderer
+- [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` stay passthrough.*
 - [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
 - [ ] P5 URL policy shared by `fetch_url` and the MCP client
 
@@ -699,7 +699,7 @@ Tick items here as threads finish them; the sections above are the detail.
 **P3 Design language and assets**
 - [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
 - [ ] Design skills (§3)
-- [ ] SVG sanitizer, directive allowlist, new SVG directive (§25)
+- [x] SVG sanitizer, directive allowlist, new SVG directive (§25)
 - [ ] Cover, block, SVG and setting proposals with handles (§2, §12)
 - [ ] Deterministic verifier set (§16)
 - [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
