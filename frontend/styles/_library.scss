@@ -356,6 +356,9 @@
   margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px;
   a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
 }
+.c-more { justify-self: start; align-self: flex-start; }
+// Cards are dragged with a mouse; a finger has "Schedule here" and the date field.
+@media (hover: none) { .c-drag-tip { display: none; } }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
@@ -369,11 +372,15 @@
   .c-wrap { padding-inline: 20px; }
 }
 @media (max-width: 760px) {
-  .c-sum { grid-template-columns: 1fr; }
+  // The month comes first (board 32, M336); the figures about it follow the day's agenda.
+  .c-sum { order: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); .big, :last-child { grid-column: 1 / -1; } }
   .c-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
   .c-wk span { display: none; }
-  .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-run, .c-drophint { display: none; } .c-dots { display: flex; } }
+  .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-run, .c-drophint { display: none; } .c-dots { display: flex; gap: 2px; i { flex: none; } } }
+  .c-chips { flex-wrap: nowrap; .c-chip { flex: none; } .sp { display: none; } }
   .c-grid { padding: 8px; }
+  .c-top > .sp { display: none; }
+  .c-views { flex: 1 1 100%; button { flex: 1; height: 34px; padding: 0; } }
   .c-wrap { padding: 14px var(--frame-gutter) 0; }
   .c-h1 { @include page-title; }
   // The breadcrumb above the title already leads to the Library.
@@ -430,10 +437,15 @@
 // ── Library on a phone (docs/redesign Refresh13: `.mx2-chiprow`, `.mx2-week`, `.mx2-rows`) ──
 .lb-phone { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; padding-top: 14px; }
 .lb-chiprow {
-  display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain;
-  mask-image: linear-gradient(90deg, #000 85%, transparent);
   .k-chip { height: 34px; border-radius: 17px; font-size: 12px; flex: none; text-decoration: none; }
   .k-chip.on { border-color: var(--fg); background: none; color: var(--fg); }
+}
+.lb-find { display: grid; gap: 10px; }
+.lb-find-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+.lb-find-date {
+  display: grid; place-items: center; block-size: 44px; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--mut); cursor: pointer;
+  svg { inline-size: 16px; block-size: 16px; }
+  &.on { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); background: var(--acc-bg); color: var(--acc); }
 }
 .lb-search.lb-search {
   display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font: 400 16px var(--sans); color: var(--dim);
@@ -586,11 +598,9 @@
 
 // Board 32 M331: the calendar feed.
 .c-title-links { display: flex; gap: 18px; align-items: center; }
-.c-feed { position: relative; }
 button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
 .c-feed-pop {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 340px; max-width: calc(100vw - 24px); display: grid; gap: 8px; padding: 12px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--raise); box-shadow: 0 18px 40px -18px #000;
+  max-inline-size: calc(100vw - 16px); display: grid; gap: 8px; padding: 12px;
   .k-inp { font-size: 11px; }
 }
 
@@ -608,8 +618,18 @@ button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
   .ins-done { min-height: 36px; padding-block: 4px; }
 }
 .lb-strip-lab { flex: none; font: 600 10.5px/14px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-@media (max-width: 700px) {
-  .lb-strip { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 12px 10px; }
-  .lb-strip li { flex-wrap: wrap; }
-  .lb-strip li .ins-acts { flex-basis: 100%; }
+// A phone's: one line that opens in place.
+.lb-strip.fold {
+  display: block; margin: 0; padding: 0;
+  > summary {
+    @include disclosure-mark(after);
+    display: flex; align-items: center; gap: 10px; min-block-size: 44px; padding-inline: 14px 16px; cursor: pointer; font: 600 13px/18px var(--sans); color: var(--fg);
+    i { flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--c); }
+    b { flex: none; font-weight: 600; }
+    span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--dim); }
+  }
+  &[open] > summary span { visibility: hidden; }
+  > ul { display: grid; gap: 0; }
+  li { flex-wrap: wrap; padding: 10px 14px; border-block-start: 1px solid var(--line2); }
+  li .ins-acts { flex-basis: 100%; }
 }
