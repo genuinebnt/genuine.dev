@@ -171,4 +171,13 @@ export const SCREENS = [
       await p.getByRole("tab", { name: /^AI/ }).click();
     },
   }),
+  // The bar over a selected block, with the box its ✦ Ask opens; a seeded site has no model, so its answer is mocked.
+  admin("editor-block-bar", `/admin/edit/${MVCC.split("/").pop()}`, {
+    mock: { "/api/admin/ai/availability": { model: "test", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "rewrite", state: "ready" }] } },
+    open: async (p) => {
+      await p.locator(".nv-dir").first().click();
+      await p.locator(".ed-bar button.ask").click();
+      await p.locator(".ed-askpop, .ed-ssh").waitFor();
+    },
+  }),
 ];
