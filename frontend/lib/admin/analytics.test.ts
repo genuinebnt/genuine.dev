@@ -12,6 +12,7 @@ import {
   slotText,
   rangeSince,
 } from "./analytics";
+import { postPath } from "../cmsPages";
 
 describe("compactNumber", () => {
   it("keeps small counts whole and shortens large ones", () => {
@@ -86,6 +87,7 @@ describe("heatLevel", () => {
 
 describe("postSlug", () => {
   it("reads the slug of a post path and nothing else", () => {
+    expect(postSlug(postPath("rust-ownership"))).toBe("rust-ownership");
     expect(postSlug("/posts/rust-ownership")).toBe("rust-ownership");
     expect(postSlug("/writing")).toBeNull();
     expect(postSlug("/posts/a/b")).toBeNull();

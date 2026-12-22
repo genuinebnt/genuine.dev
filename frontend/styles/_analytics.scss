@@ -37,8 +37,11 @@
 
 // The visitors chart: an area for this period, a dashed line for the previous one,
 // and a point with its tooltip that follows the pointer.
+// A phone reads the picked step above the chart; a label on the line would cover the panel's own heading.
+.ax-read { display: none; margin: 0; font: 500 12px/1.5 var(--mono); color: var(--mut); b { color: var(--fg); } small { display: block; font: inherit; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 .ax-ch {
-  position: relative;
+  // A finger drags sideways to scrub; up and down still scrolls the page.
+  position: relative; touch-action: pan-y;
   svg { display: block; width: 100%; height: 210px; overflow: visible; }
   .g { stroke: var(--line2); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .a { fill: url(#ax-area); }
@@ -48,15 +51,17 @@
   }
   .p { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; animation: ax-fade 0.6s var(--ease) both; }
   // M244: the crosshair, point and tooltip glide between steps instead of jumping.
-  .vline, .pt, .tip { transition: left 0.14s var(--ease), top 0.14s var(--ease); }
+  .vline, .pt, .tip { transition: inset var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
   .pt {
     position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg);
     transform: translate(-50%, -50%); pointer-events: none;
   }
   .tip {
-    position: absolute; transform: translate(-50%, -120%); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    // It shifts from one edge of the point to the other along the line, so it never leaves the chart.
+    position: absolute; inset-inline-start: var(--x); transform: translate(calc(-1 * var(--x)), -120%); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
     background: var(--panel); box-shadow: 0 10px 24px var(--shadow); font: 500 11px/1.5 var(--mono); white-space: nowrap; pointer-events: none;
     b { color: var(--fg); }
+    small { display: block; font: inherit; }
   }
   .vline { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); pointer-events: none; }
   // A day an insight names (§38): a ring on the line, where the chip above the chart points.
@@ -89,6 +94,9 @@
 
 // ── tables ──────────────────────────────────────────────────────────────────
 .ax-tbl { display: grid; font-size: 13px; }
+.ax-tr.top { --cols: minmax(0, 1.6fr) 80px minmax(0, 1fr) 90px; }
+.ax-tr.route { --cols: minmax(0, 1.6fr) minmax(0, 1fr) 70px 70px; }
+.ax-tr.proc { --cols: minmax(120px, 1.4fr) minmax(90px, 1fr) minmax(100px, 1fr) 80px 90px minmax(80px, 1fr); }
 .ax-tr {
   display: grid; grid-template-columns: var(--cols, minmax(120px, 1.4fr) 90px minmax(80px, 1fr) minmax(90px, 1fr) minmax(100px, 1fr) minmax(90px, 1fr));
   gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line2); min-width: 0; color: inherit; text-decoration: none;
@@ -201,10 +209,11 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   i { aspect-ratio: 1.4; border-radius: 3px; background: color-mix(in oklab, var(--acc) calc(var(--o, 0) * 1%), var(--line2)); }
   // M243: this hour is outlined, and a view arriving brightens its cell.
   i.now { outline: 2px solid var(--fg); outline-offset: 1px; }
+  i[data-picked] { outline: 2px solid var(--acc); outline-offset: 1px; }
   i.hit { animation: ax-heat-hit 1.2s var(--ease); }
 }
 @keyframes ax-heat-hit { from { background: var(--acc); } }
-.an-heat-rows { display: grid; gap: 3px; }
+.an-heat-rows { display: grid; gap: 3px; touch-action: pan-y; }
 @keyframes an-grow { from { transform: scaleX(0); } }
 @keyframes ax-rise { from { transform: scaleY(0); } }
 
@@ -213,9 +222,28 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   .ax-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .ax-tbl { overflow-x: auto; overscroll-behavior-x: contain; }
-  .ax-tr { min-width: 520px; }
   .an-heat { gap: 2px; }
+}
+@media (max-width: $phone-max) {
+  .ax-read { display: block; }
+  .ax-ch .tip { display: none; }
+  .ax-post .ax-kpi small { white-space: normal; }
+  .ax-post .ax-post-kpis > :last-child { grid-column: 1 / -1; }
+  // A row says what it is over the width it needs, with its figure at the end and its bar under it; what a column's head would say
+  // stands beside the figure.
+  .ax-tr:is(.top, .route, .proc) {
+    gap: 6px 14px; padding-block: 12px;
+    &.th { display: none; }
+    > b { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+    :is(.ax-mono, small)[data-cap]::before { content: attr(data-cap) " "; color: var(--dim); }
+  }
+  .ax-tr.top { --cols: minmax(0, 1fr) 64px; > .ax-mono { justify-self: end; align-self: start; color: var(--fg); } .ax-spk { justify-self: end; inline-size: 100%; } }
+  .ax-tr.route { --cols: minmax(0, 1fr) auto auto; > b { grid-column: 1 / -1; } }
+  .ax-tr.proc {
+    --cols: repeat(2, minmax(0, 1fr));
+    > b { grid-column: 1; } > :last-child { grid-area: 1 / 2; justify-self: end; }
+    .ax-bar::after { content: attr(data-cap); grid-area: 2 / 1 / auto / -1; font: 500 11.5px var(--mono); color: var(--dim); }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ax-ch .l { animation: none; stroke-dashoffset: 0; }

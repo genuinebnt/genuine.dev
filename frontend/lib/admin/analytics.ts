@@ -177,7 +177,7 @@ export async function fetchPostPerformance(
 
 /** The slug of a post's page path, or `null` for any other page. */
 export function postSlug(path: string): string | null {
-  return /^\/posts\/([^/]+)$/.exec(path)?.[1] ?? null;
+  return /^\/(?:writing|posts)\/([^/]+)$/.exec(path)?.[1] ?? null;
 }
 
 /** 95 → "1m 35s", 40 → "40s": time on a page as a person says it. */

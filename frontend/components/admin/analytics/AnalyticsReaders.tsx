@@ -4,7 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import AskAiButton from "../../ai/AskAiButton";
 import { useAiGate } from "../../../lib/ai/useAiGate";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import AnswerSlot from "../../ai/AnswerSlot";
 import { useAssistantOn } from "../../../lib/agent/available";
 import { openAssistant } from "../../../lib/agent/dock";
@@ -305,8 +305,6 @@ function ReaderKpis({ data, liveViews, rules }: { data: Readers; liveViews: numb
   );
 }
 
-const TOP_COLUMNS = { "--cols": "minmax(0,1.6fr) 80px minmax(0,1fr) 90px" } as CSSProperties;
-
 function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost: (slug: string) => void; readLabel: string }) {
   return (
     <section className="k-pn">
@@ -318,7 +316,7 @@ function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost
         <EmptyState title="No views" text="Nothing was read in this range." />
       ) : (
         <div className="ax-tbl" role="table" aria-label="Top content">
-          <div className="ax-tr th" role="row" style={TOP_COLUMNS}>
+          <div className="ax-tr th top" role="row">
             <span>Page</span>
             <span>Views</span>
             <span>{readLabel}</span>
@@ -342,11 +340,11 @@ function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost
               </>
             );
             return slug ? (
-              <button key={row.path} type="button" className="ax-tr" role="row" style={TOP_COLUMNS} onClick={() => onOpenPost(slug)}>
+              <button key={row.path} type="button" className="ax-tr top" role="row" onClick={() => onOpenPost(slug)}>
                 {cells}
               </button>
             ) : (
-              <Link key={row.path} className="ax-tr" role="row" href={row.path} style={TOP_COLUMNS}>
+              <Link key={row.path} className="ax-tr top" role="row" href={row.path}>
                 {cells}
               </Link>
             );
@@ -424,7 +422,10 @@ function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
   );
 }
 
-/** The grid of when people read: this hour is outlined, and a view arriving brightens its cell (M243). */
+/**
+ * The grid of when people read: this hour is outlined, and a view arriving brightens its cell (M243). A mouse reads a cell in its
+ * tooltip; a finger, by a tap or a sideways drag, in the panel's header, since it covers the cell.
+ */
 function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSince: number }) {
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
@@ -437,16 +438,25 @@ function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSin
     const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return zoneAbbreviation(name, new Date());
   }, []);
+  const [picked, setPicked] = useState<{ day: number; hour: number } | null>(null);
+  const read = (day: number, hour: number) => `${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${hours.grid[day][hour]} views`;
+
+  function pick(event: PointerEvent) {
+    if (event.pointerType === "mouse") return;
+    // A finger keeps the cell it started on as its target, so the one under it now is looked up.
+    const cell = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-hour]");
+    if (cell) setPicked({ day: Number(cell.dataset.day), hour: Number(cell.dataset.hour) });
+  }
+
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
         <span>When people read</span>
         <span className="ax-note">
-          {zone}
-          {hours.best && ` · best slot ${slotText(hours.best)}`}
+          {picked ? read(picked.day, picked.hour) : `${zone}${hours.best ? ` · best slot ${slotText(hours.best)}` : ""}`}
         </span>
       </h5>
-      <div className="an-heat-rows">
+      <div className="an-heat-rows" onPointerDown={pick} onPointerMove={pick}>
         {hours.grid.map((row, day) => (
           <div key={day} className="an-heat">
             <span>{WEEKDAY_LABELS[day]}</span>
@@ -455,7 +465,10 @@ function ReadingHours({ hours, viewsSince }: { hours: Readers["hours"]; viewsSin
                 key={day === here.day && hour === here.hour ? `now-${viewsSince}` : hour}
                 className={day === here.day && hour === here.hour ? (viewsSince > 0 ? "now hit" : "now") : undefined}
                 style={{ "--o": heatLevel(views, busiest) } as CSSProperties}
-                data-tip={`${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${views} views`}
+                data-day={day}
+                data-hour={hour}
+                data-picked={picked?.day === day && picked.hour === hour ? "" : undefined}
+                data-tip={read(day, hour)}
               />
             ))}
           </div>
