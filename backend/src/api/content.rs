@@ -18,7 +18,6 @@ use crate::api::error::GoneNotice;
 use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::DocumentAdjacencyRepository as _;
-use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{
     AdjacentDoc, Comment, CommentRefused, CommentRepository, ContentRepository, NewComment,
     ReactionRepository, RevisionRepository,
@@ -39,7 +38,6 @@ use crate::infra::repo::{
     PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
     REVISION_RETENTION,
 };
-use crate::infra::subscribers::PgSubscriberRepository;
 use render::MarkdownRenderer;
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
@@ -287,18 +285,16 @@ pub async fn list_til(
     ))
 }
 
-/// What the footer shows: confirmed readers, recent publishing pace, the newest post, and the
+/// What the footer shows: recent publishing pace, the newest post, and the
 /// last year of posts (oldest first) for its timeline.
 #[derive(Serialize)]
 pub struct FooterSummary {
-    subscribers: i64,
     posts_last_90_days: usize,
     latest: Option<PostItem>,
     year: Vec<PostItem>,
 }
 
 pub async fn footer_summary(
-    State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<FooterSummary>, ApiError> {
     let now = time::OffsetDateTime::now_utc();
@@ -309,9 +305,7 @@ pub async fn footer_summary(
     let latest = posts.last().cloned().map(item);
     let year_ago = now - time::Duration::days(365);
     posts.retain(|d| d.published_at().is_some_and(|at| at > year_ago));
-    let subscribers = PgSubscriberRepository::new(pool).count_confirmed().await?;
     Ok(Json(FooterSummary {
-        subscribers,
         posts_last_90_days,
         latest,
         year: posts.into_iter().map(item).collect(),

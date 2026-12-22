@@ -1,7 +1,7 @@
 // Author tools (docs/redesign AuthorTools): a two-column grid of cards under the Library header,
 // and the public review page a review link opens.
 
-.at {
+.at-page {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start;
   > section {
     display: grid; gap: 14px; align-content: start; min-width: 0; padding: 24px;
@@ -68,10 +68,10 @@
 .at-toast { max-width: none; }
 
 @media (max-width: 960px) {
-  .at { grid-template-columns: minmax(0, 1fr); > section.w2 { grid-column: auto; } }
+  .at-page { grid-template-columns: minmax(0, 1fr); > section.w2 { grid-column: auto; } }
 }
 @media (max-width: 560px) {
-  .at > section { padding: 18px; }
+  .at-page > section { padding: 18px; }
   .at-imp { grid-template-columns: minmax(0, 1fr); }
   .at-g2 { grid-template-columns: minmax(0, 1fr); }
 }

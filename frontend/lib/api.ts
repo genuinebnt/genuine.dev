@@ -491,13 +491,9 @@ export const getNavSummary = () => get<import("./navigation").NavSummary>("/api/
 /** The header areas and widgets the owner configured (raw; parse with `parseNavigation`). */
 export const getNavigation = () => get<unknown>("/api/navigation");
 
-/** Public, non-sensitive figures for the sign-in page (`/api/status`). */
+/** Whether the API and database answer, and which build runs (`/api/status`). Public: nothing about readers. */
 export type SiteStatus = {
   db_ms: number;
-  readers_today: number;
-  readers_week_ago: number;
-  subscribers: number;
-  subscribers_this_week: number;
   build: string | null;
 };
 
