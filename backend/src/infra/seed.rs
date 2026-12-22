@@ -1317,6 +1317,7 @@ const PARSER_RESILIENT_MD: &str =
 const PARSER_TESTING_MD: &str = include_str!("seed_posts/crafting_a_parser_testing_fuzzing.md");
 
 const TERMINAL_BLOCKS_MD: &str = concat!(
+    ":::meta-pills\nTool | cargo\nFence | ansi\nThemes | light and dark\n:::\n\n",
     r#"Most technical posts paraphrase what happened: "and then I got a borrow-checker error."
 Here's the actual error, captured with `cargo build --color=always 2>&1` and pasted straight
 in — same colors the terminal gave me, not a screenshot, not retyped by hand.
@@ -1349,13 +1350,14 @@ The fix was dropping `existing` before the insert — obvious in hindsight, not 
     "\x1b[1m\x1b[32mtest result: ok.\x1b[0m 3 passed; 0 failed; 0 ignored; finished in 0.41s\n",
     r#"```
 
-Two things make this worth having as its own fence instead of a plain ```bash block: the
+Two things make this worth having as its own fence instead of a plain `bash` block: the
 color is real ANSI (`\x1b[31m`, `\x1b[1m`, …) converted through the site's own theme
 tokens — `\x1b[31m` renders as `var(--bad)`, not a fixed hex, so it still reads correctly
 on every theme this site ships, light or dark. And the copy button copies the plain text
 a reader would actually want — no escape bytes — even though the block itself is real,
 unedited output.
-"#
+"#,
+    include_str!("seed_posts/real_terminal_output_extra.md")
 );
 
 const LRU_ARENA_MD: &str = include_str!("seed_posts/lru_cache_arena_not_rc_refcell.md");
