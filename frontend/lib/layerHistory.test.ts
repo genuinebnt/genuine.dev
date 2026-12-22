@@ -7,12 +7,14 @@ function fakeBrowser() {
     let at = 0;
     let listener: (state: unknown) => void = () => {};
     const pending: Array<() => void> = [];
+    let held = false;
     const host: LayerHost = {
         state: () => entries[at],
         push: (state) => { entries.splice(at + 1); entries.push(state); at += 1; },
         replace: (state) => { entries[at] = state; },
         go: (delta) => { pending.push(() => { at += delta; listener(entries[at]); }); },
         onPop: (next) => { listener = next; },
+        holdScroll: (next) => { held = next; },
     };
     return {
         host,
@@ -23,6 +25,7 @@ function fakeBrowser() {
         /** Next's router pushes another page. */
         navigate: (url: string) => { entries.splice(at + 1); entries.push({ __NA: true, url }); at += 1; },
         depth: () => at,
+        scrollHeld: () => held,
         page: () => (entries[at] as { url?: string })?.url,
     };
 }
@@ -116,19 +119,54 @@ describe("layer history", () => {
         expect(browser.depth()).toBe(0);
     });
 
-    it("resolves a dismissed layer only after its entry is popped, and never closes it again", async () => {
+    it("closes only the top layer, and resolves only once its entry is popped", async () => {
         const browser = fakeBrowser();
         const stack = createLayerStack(browser.host);
-        let closes = 0;
-        const handle = stack.openLayer(() => { closes += 1; });
+        const closed: string[] = [];
+        stack.openLayer(() => closed.push("contents"));
+        const upper = stack.openLayer(() => {
+            closed.push("answer");
+            // The owner's own cleanup, which runs as the layer closes, must not pop a second entry.
+            upper.release();
+        });
         let popped = false;
-        const done = handle.dismiss().then(() => { popped = true; });
+        const done = stack.closeTopLayer().then(() => { popped = true; });
         await Promise.resolve();
+        expect(closed).toEqual(["answer"]);
         expect(popped).toBe(false);
         browser.flush();
         await done;
+        expect(browser.depth()).toBe(1);
+        expect(stack.openCount()).toBe(1);
+    });
+
+    it("keeps what a choice made inside a layer writes to the address, because the layer's entry is gone first", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        stack.openLayer(() => {});
+        const done = stack.closeTopLayer().then(() => browser.host.replace({ __NA: true, url: "/a#section" }));
+        browser.flush();
+        await done;
+        browser.flush();
+        expect(browser.page()).toBe("/a#section");
         expect(browser.depth()).toBe(0);
-        expect(closes).toBe(0);
+    });
+
+    it("holds the page's scroll until the last layer's entry is popped", () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        stack.openLayer(() => {});
+        stack.openLayer(() => {});
+        browser.back();
+        expect(browser.scrollHeld()).toBe(true);
+        browser.back();
+        expect(browser.scrollHeld()).toBe(false);
+    });
+
+    it("resolves at once when nothing is open", async () => {
+        const browser = fakeBrowser();
+        await createLayerStack(browser.host).closeTopLayer();
+        expect(browser.depth()).toBe(0);
     });
 
     it("drops a layer marker left by a reload instead of skipping past the page", () => {

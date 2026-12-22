@@ -20,6 +20,8 @@ export interface LayerHost {
     readonly replace: (state: Record<string, unknown>) => void;
     readonly go: (delta: number) => void;
     readonly onPop: (listener: (state: unknown) => void) => void;
+    /** While true, popping back to the entry now current leaves the page scrolled where it is. */
+    readonly holdScroll: (held: boolean) => void;
 }
 
 interface Layer {
@@ -34,11 +36,6 @@ export interface LayerHandle {
     release: () => void;
     /** Takes back a layer released in the same tick (React's strict-mode effect replay). */
     revive: () => boolean;
-    /**
-     * Pops the layer's entry now and resolves once the browser has done it. Await it before a
-     * navigation made from inside the layer, so the pop cannot land on the page navigated to.
-     */
-    dismiss: () => Promise<void>;
 }
 
 function layerIdOf(state: unknown): number | null {
@@ -80,6 +77,7 @@ export function createLayerStack(host: LayerHost) {
     function onPop(landedState: unknown) {
         if (ownTraversals > 0) {
             ownTraversals -= 1;
+            if (stack.length === 0) host.holdScroll(false);
             runSettled();
             return;
         }
@@ -92,6 +90,7 @@ export function createLayerStack(host: LayerHost) {
         }
         const landedOnGhost = landedOn !== null && !stack.some((layer) => layer.id === landedOn);
         if (landedOnGhost) ownTraversal(-1);
+        else if (stack.length === 0) host.holdScroll(false);
     }
 
     function install() {
@@ -115,6 +114,8 @@ export function createLayerStack(host: LayerHost) {
     function openLayer(close: () => void): LayerHandle {
         install();
         const layer: Layer = { id: nextId++, close, status: "open" };
+        // The layer's entry is the same page, so popping it must not put the page back where it was when the layer opened.
+        host.holdScroll(true);
         stack.push(layer);
         host.push({ ...plainState(host.state()), [STATE_KEY]: layer.id });
         return {
@@ -128,17 +129,21 @@ export function createLayerStack(host: LayerHost) {
                 layer.status = "open";
                 return true;
             },
-            dismiss() {
-                if (layer.status === "gone") return Promise.resolve();
-                const onItsEntry = layerIdOf(host.state()) === layer.id;
-                retire(layer);
-                if (!onItsEntry) return Promise.resolve();
-                return new Promise((resolve) => {
-                    settled.push(resolve);
-                    ownTraversal(-1);
-                });
-            },
         };
+    }
+
+    /** Closes the top layer and resolves once the browser has popped its entry. */
+    function closeTopLayer(): Promise<void> {
+        const top = stack.at(-1);
+        if (!top) return Promise.resolve();
+        const onItsEntry = layerIdOf(host.state()) === top.id;
+        retire(top);
+        top.close();
+        if (!onItsEntry) return Promise.resolve();
+        return new Promise((resolve) => {
+            settled.push(resolve);
+            ownTraversal(-1);
+        });
     }
 
     /**
@@ -160,9 +165,10 @@ export function createLayerStack(host: LayerHost) {
         });
     }
 
-    return { openLayer, closeAllLayers, openCount: () => stack.length };
+    return { openLayer, closeTopLayer, closeAllLayers, openCount: () => stack.length };
 }
 
+let scrollRelease: number | undefined;
 /** The browser's real history. Next's router owns `history.state`, so a layer's entry keeps whatever it holds. */
 const browserHost: LayerHost = {
     state: () => window.history.state,
@@ -170,6 +176,12 @@ const browserHost: LayerHost = {
     replace: (state) => window.history.replaceState(state, ""),
     go: (delta) => window.history.go(delta),
     onPop: (listener) => window.addEventListener("popstate", (event) => listener(event.state)),
+    holdScroll: (held) => {
+        window.clearTimeout(scrollRelease);
+        if (held) window.history.scrollRestoration = "manual";
+        // The browser restores just after `popstate`, so handing the scroll back has to wait for that to pass.
+        else scrollRelease = window.setTimeout(() => (window.history.scrollRestoration = "auto"));
+    },
 };
 
 let browserStack: ReturnType<typeof createLayerStack> | null = null;
@@ -181,6 +193,14 @@ function layers() {
 /** For overlays built outside React (the image lightbox): returns the handle to release when it closes. */
 export function openLayer(close: () => void): LayerHandle {
     return layers().openLayer(close);
+}
+
+/**
+ * Close the layer on top, then resolve. What is chosen inside a layer (a link, a section, a command) runs after this: run before, it
+ * would push its own entry and the layer would then pop that one instead of its own.
+ */
+export function closeTopLayer(): Promise<void> {
+    return layers().closeTopLayer();
 }
 
 /** Close every open layer, then resolve; await it before a `router.push` made from inside a layer. */

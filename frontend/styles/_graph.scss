@@ -237,7 +237,7 @@
 .gr-hop { display: inline-flex; margin: 0 0 6px; padding: 2px 9px; border: 1px solid var(--line2); border-radius: 9px; font: 600 10.5px var(--mono); color: var(--mut); }
 .gr-wrap:fullscreen { height: 100dvh; border-radius: 0; border: 0; }
 
-.ly-pbar, .ly-scrim, .gr-grab { display: none; }
+.ly-pbar, .ly-scrim { display: none; }
 
 @media (max-width: 900px) {
   .gr-wrap { height: clamp(380px, 112vw, 520px); min-height: 0; }
@@ -260,18 +260,16 @@
     span { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; }
   }
 
-  // The selected page is a bottom sheet (Mobile2 board `.sheet`); picking a page opens it, its grab bar closes it.
-  .gr-lay > .ly-rp {
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 98; max-height: 62%; padding: 10px 14px 22px; display: grid;
-    border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: color-mix(in oklab, var(--panel) 90%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 -30px 60px -30px var(--shadow);
-    transform: translateY(calc(100% + 24px)); transition: transform 0.35s var(--ease);
-  }
-  .gr-lay.sheet > .ly-rp { transform: none; }
-  .gr-grab {
-    display: grid; place-items: center; width: 64px; height: 17px; margin: 0 auto -4px; padding: 0 0 12px; border: 0; background: none; cursor: pointer;
-    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
-  }
+  // The selected page is the shared sheet here (`.gr-sheet`), so the column is not drawn, nor flashed before the script knows the width.
+  .gr-lay > .ly-rp { display: none; }
+}
+// Lower than other sheets: the page it describes has to stay in view above it.
+.gr-sheet {
+  --sheet-max: 0.62;
+  .k-sheet-b { gap: 12px; }
+  .ly-pnh { display: none; }
+  // The sheet brings its content in.
+  .gr-insp { animation: none; }
 }
 @media (max-width: 900px) {
   .gr-head { flex-wrap: wrap; align-items: stretch; margin-bottom: 14px; .ly-sub { margin-bottom: 0; } }
@@ -281,7 +279,7 @@
   .gr-ctl .gr-opt { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gr-lay > .ly-lp, .gr-lay > .ly-rp { transition: none; }
+  .gr-lay > .ly-lp { transition: none; }
 }
 
 // Hover tooltip over the canvas.

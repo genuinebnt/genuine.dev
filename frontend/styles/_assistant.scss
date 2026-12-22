@@ -223,28 +223,21 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-pd .ai-ins { color: var(--grn); }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 
-// Phone: a full-height sheet under the header, with a scrim over everything.
-.ag-scrim { position: fixed; inset: 0; z-index: 59; background: color-mix(in oklab, #000 67%, transparent); animation: ag-fade var(--dur) var(--ease) both; }
-.ag-sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; top: var(--nav-h); display: flex; flex-direction: column; min-height: 0; gap: 10px; padding: 8px 14px calc(26px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--panel); box-shadow: 0 -24px 50px -20px #000; animation: ag-rise var(--dur-slow) var(--ease) both; will-change: transform; }
-.ag-sheet.dragging { transition: none; animation: none; }
-.ag-sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); justify-self: center; align-self: center; margin: 2px 0 10px; flex: none; }
-.ag-sheet .gh { touch-action: none; display: grid; flex: none; }
-.ag-sheet .sh { display: flex; align-items: center; gap: 8px; flex: none; }
-.ag-sheet .sh b { font: 600 16px var(--sans); color: var(--fg); }
-.ag-sheet .sh .sp { flex: 1; }
-.ag-sheet .sh .k-chip { background: none; cursor: pointer; }
-.ag-sheet .sh .ag-ibx { width: 32px; height: 32px; }
-.ag-sheet .ag-dk-main { gap: 10px; }
-.ag-sheet .bd { padding: 0; gap: 10px; }
-.ag-sheet .ctx { margin: 0; }
-.ag-sheet .ctx .k-chip { height: 26px; font-size: 11.5px; border-color: color-mix(in oklab, var(--vio) 40%, var(--line2)); }
-.ag-sheet .msg { font-size: 14px; }
-.ag-sheet .ag-pd { font-size: 13.5px; }
-.ag-sheet .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
-.ag-sheet .ag-cp { padding: 0; border: 0; gap: 10px; }
+// Phone: the shared sheet (`_sheet.scss`), up to the header, where the conversation scrolls above its message box.
+.ag-sheet {
+  .k-sheet { block-size: calc(var(--sheet-h) - var(--nav-h)); max-block-size: none; }
+  .k-sheet-pull { padding-inline: 14px; }
+  .k-sheet-b { padding: 0 14px calc(26px + env(safe-area-inset-bottom, 0px)); overflow: hidden; }
+  .ag-dk-main { gap: 10px; }
+  .bd { padding: 0; gap: 10px; }
+  .ctx { margin: 0; }
+  .ctx .k-chip { height: 26px; font-size: 11.5px; border-color: color-mix(in oklab, var(--vio) 40%, var(--line2)); }
+  .msg { font-size: 14px; }
+  .ag-pd { font-size: 13.5px; }
+  .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
+  .ag-cp { padding: 0; border: 0; gap: 10px; }
+}
 @keyframes ag-fade { from { opacity: 0; } }
-@keyframes ag-rise { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ag-scrim, .ag-sheet { animation: none; } }
 
 // The jobs tray (board 16, `.mx2-tray`).
 .ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 30px 70px -30px #000; animation: ag-fade var(--dur) var(--ease) both; }

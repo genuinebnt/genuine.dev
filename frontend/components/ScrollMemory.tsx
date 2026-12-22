@@ -2,13 +2,15 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { recordVisit } from "../lib/visitTrail";
 import { readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
 
 const currentUrl = () => window.location.pathname + window.location.search;
 
 /**
  * Returns the reader to where they were when they press Back or Forward. A new visit still
- * starts at the top, and a link to a heading (`#section`) goes to the heading, not the memory.
+ * starts at the top, and a link to a heading (`#section`) goes to the heading, not the memory. It is also
+ * what knows a new visit from a Back, so it keeps the trail the reader's own Back button reads.
  */
 export default function ScrollMemory() {
   const pathname = usePathname();
@@ -37,6 +39,7 @@ export default function ScrollMemory() {
   useEffect(() => {
     const landedOn = traversedTo.current;
     traversedTo.current = null;
+    recordVisit(pathname, landedOn === currentUrl());
     if (landedOn !== currentUrl() || window.location.hash) return;
     const target = readScrollPositions()[currentUrl()] ?? 0;
     const started = performance.now();
