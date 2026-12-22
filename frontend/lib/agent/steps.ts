@@ -10,6 +10,9 @@ function argument(call: ToolCall, ...names: string[]): string {
   return "";
 }
 
+/** The first words of a text that may run to a paragraph. */
+const clipped = (text: string) => (text.length > 80 ? `${text.slice(0, 80).trimEnd()}…` : text);
+
 const quoted = (text: string) => (text ? ` “${text}”` : "");
 
 /** What a step of a run is called in the run card: the tool's work in words, with the post or search it was about. */
@@ -66,6 +69,8 @@ export function stepLabel(call: ToolCall): string {
       return `Prepared a change to${quoted(argument(call, "slug")) || " a draft"}`;
     case "research.ask":
       return "Asked a helper to research it";
+    case "web.research":
+      return `Searched the web for${quoted(clipped(argument(call, "question")))}`;
     case "series.list":
       return "Listed your series";
     case "comments.list":

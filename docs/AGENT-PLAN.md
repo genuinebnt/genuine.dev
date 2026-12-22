@@ -56,7 +56,7 @@ editor executors in `frontend/lib/agent/tools/`.
 - [x] P1 Propose tools: `propose_edit`, `propose_metadata` (title, summary, tags, alt text) (2026-12-21: `docs.replace_text` changes one passage of a draft and `docs.set_metadata` changes a draft's title, summary, tags and the alt text of its images in one change, each after the owner's Allow with Undo; ADR 2026-12-21-set-metadata-one-proposal)
 - [x] P1 Test: public registry contains no `Propose` or `External` tool (enumerating test) (2026-12-21: `each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages` and `every_visitor_run_shares_the_guest_tools_and_so_their_caches` (`infra/agent/domains.rs`) enumerate the visitors' roster, and `a_host_that_only_allows_reads_never_gets_a_proposing_or_reaching_tool_even_at_a_high_tier` (`agent-pack`) holds the ceiling)
 - [ ] P3 `propose_cover`, `propose_block`, `propose_svg`, `propose_setting`, `describe_ui`, `list_cover_catalogue`, `get_theme_tokens`
-- [ ] P5 `fetch_url`, `web_search`, MCP-provided tools
+- [ ] P5 `fetch_url`, `web_search`, MCP-provided tools (2026-12-22: the first two are `web.open` and `web.search`, held by the helper run behind `web.research`; MCP-provided tools are open)
 
 ## 3. Skills
 
@@ -739,7 +739,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 **P5 Outside world**
 - [ ] Credential broker; MCP token model (§24)
 - [ ] `rmcp` server and client with allowlist (§6, §2)
-- [ ] `fetch_url`, `web_search`, URL policy, per-domain limits (§23, §25)
+- [x] `fetch_url`, `web_search`, URL policy, per-domain limits (§23, §25) *2026-12-22: `web.open`, `web.search` behind `web.research`; ADR 2026-12-22-web-research-in-a-separate-run. The URL policy is the hardened link checker, the desk's known addresses and the owner's sites to skip; the pace per site is the checker's.*
 - [ ] Events, background triggers, inbox (§21)
 - [ ] Tool discovery and recipes (§27)
 - [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
@@ -2172,7 +2172,7 @@ Every item is versioned by content hash, a run records the versions it used, and
   - 2026-12-22 "Turn on" built (ADR `owner-specs-run-as-agents`): a stored version can be turned on as an owner agent under its own name, compiled by the same path and caps as a contract's agent (tests: it runs with its own limits and only its packs' tools; greedy limits or a missing pack are refused at compile); not built: "Run on sample tasks" and eval status (no eval cases stored), the spec version on each run, a chat picker for spec agents.
   - Board A11 specs editor built 2026-12-21 (ADR 2026-12-21-agent-specs-editor): `agent_specs` versioned rows, Settings → Agent specs with form and TOML, checks in `agent-pack::spec_check`, diff and save-as-next-version; NOT built: "Turn on" and "Run on sample tasks" (the runtime does not load stored specs, no eval cases are stored), so a saved spec is a draft only. The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - *Dropped by the owner 2026-12-22:* P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
-- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
+- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists (2026-12-22: search provider, daily budget and the deny list "Sites to skip" are built; an allow list and mounting proposals are not)
 - *Dropped by the owner 2026-12-22:* P5 Start a run from Agents; fork, save as workflow, mark as eval case
 
 ## 55. A review agent for screenshots, layout and code bugs

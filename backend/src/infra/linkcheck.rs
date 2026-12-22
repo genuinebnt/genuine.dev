@@ -391,12 +391,7 @@ impl LinkChecker {
         if !response.status().is_success() {
             return RobotsRules::default();
         }
-        match response.bytes().await {
-            Ok(bytes) if bytes.len() <= ROBOTS_MAX_BYTES => {
-                RobotsRules::parse(&String::from_utf8_lossy(&bytes))
-            }
-            _ => RobotsRules::default(),
-        }
+        RobotsRules::parse(&read_capped(response, ROBOTS_MAX_BYTES).await)
     }
 }
 
@@ -470,7 +465,7 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
 }
 
 fn is_public_v6(ip: Ipv6Addr) -> bool {
-    let first = ip.segments()[0];
+    let [first, second, ..] = ip.segments();
     !(ip.is_loopback()
         || ip.is_unspecified()
         || ip.is_multicast()
@@ -478,7 +473,10 @@ fn is_public_v6(ip: Ipv6Addr) -> bool {
         || (first & 0xfe00) == 0xfc00
         || (first & 0xffc0) == 0xfe80
         // Documentation 2001:db8::/32.
-        || (first == 0x2001 && ip.segments()[1] == 0x0db8))
+        || (first == 0x2001 && second == 0x0db8)
+        // Addresses that carry an IPv4 one a gateway would deliver to: NAT64 64:ff9b::/32 and 6to4 2002::/16.
+        || (first == 0x0064 && second == 0xff9b)
+        || first == 0x2002)
 }
 
 /// The slice of a robots.txt that applies to this checker: allow and disallow path prefixes.
@@ -581,6 +579,8 @@ mod tests {
     fn refuses_a_private_address_hidden_in_an_ipv4_mapped_ipv6() {
         assert!(!is_public_address(ip("::ffff:127.0.0.1")));
         assert!(!is_public_address(ip("::ffff:10.1.2.3")));
+        assert!(!is_public_address(ip("64:ff9b::7f00:1")));
+        assert!(!is_public_address(ip("2002:7f00:1::")));
     }
 
     #[test]

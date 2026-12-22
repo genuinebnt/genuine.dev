@@ -106,32 +106,35 @@ pub async fn get_search_provider(
 
 #[derive(Deserialize)]
 pub struct SearchProviderUpdate {
-    provider: SearchProviderKind,
+    /// Omitted keeps the provider, so the list of sites can be saved on its own.
+    #[serde(default)]
+    provider: Option<SearchProviderKind>,
     /// Omitted keeps the stored key, an empty string clears it, anything else replaces it, so choosing a different
     /// provider never needs the real key to leave the server again.
     #[serde(default)]
     api_key: Option<String>,
+    /// Omitted keeps the sites the assistant's research leaves alone.
+    #[serde(default)]
+    skipped_sites: Option<Vec<String>>,
 }
 
-/// `PUT /api/admin/references/search-provider`: switches the web-search provider on or off.
+/// `PUT /api/admin/references/search-provider`: switches the web-search provider on or off, and sets the sites the
+/// assistant's research never opens.
 pub async fn put_search_provider(
     _user: AuthUser,
     State(settings): State<SharedSiteSettingsRepo>,
     Json(update): Json<SearchProviderUpdate>,
 ) -> Result<StatusCode, ApiError> {
-    let api_key = match update.api_key {
-        Some(key) if !key.trim().is_empty() => Some(key.trim().to_owned()),
-        Some(_) => None,
-        None => {
-            site_blob::load::<ReferenceSearchSettings>(&settings)
-                .await?
-                .api_key
-        }
-    };
-    let next = ReferenceSearchSettings {
-        provider: update.provider,
-        api_key,
-    };
+    let mut next = site_blob::load::<ReferenceSearchSettings>(&settings).await?;
+    if let Some(provider) = update.provider {
+        next.provider = provider;
+    }
+    if let Some(key) = update.api_key {
+        next.api_key = Some(key.trim().to_owned()).filter(|key| !key.is_empty());
+    }
+    if let Some(sites) = update.skipped_sites {
+        next = next.with_skipped_sites(&sites)?;
+    }
     next.validate()?;
     let value = serde_json::to_value(&next).map_err(|_| ApiError::Internal)?;
     settings
