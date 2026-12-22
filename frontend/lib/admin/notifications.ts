@@ -121,8 +121,8 @@ const OPEN_LABELS: Record<string, string> = {
   reembed_failed: "Open post",
   reindex_failed: "AI settings",
   backup: "Backup settings",
-  backup_failed: "Site settings",
-  backup_restore_failed: "Site settings",
+  backup_failed: "See the backups",
+  backup_restore_failed: "See the backups",
   restore_drill_failed: "Backup settings",
 };
 

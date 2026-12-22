@@ -120,9 +120,16 @@ export function lifecycleCommands(request: { verb: LifecycleVerb; text: string }
     });
 }
 
-/** Applies a change and reports it with Undo, which puts the document back as it was. */
-export const applyLifecycle: ApplyLifecycle = (item, next, at) => {
-  void adminChangeLifecycle(item.slug, next, at).then(
+/** Applies a change and reports it with Undo, which puts the document back as it was. `askPublish` is the question asked before one goes live. */
+export const applyLifecycle = async (
+  item: AdminItem,
+  next: DocStatus,
+  at: string | null,
+  askPublish: (items: AdminItem[]) => Promise<{ email: boolean } | null>,
+) => {
+  const answer = next === "published" ? await askPublish([item]) : { email: true };
+  if (!answer) return;
+  await adminChangeLifecycle(item.slug, next, at, answer).then(
     () => {
       const verb = next === "published" ? "publish" : next === "scheduled" ? "schedule" : "unpublish";
       showUndoToast(`${PAST[verb]} “${item.title}”`, () => adminRestoreLifecycle(item).then(() => undefined));

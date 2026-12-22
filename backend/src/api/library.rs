@@ -30,6 +30,14 @@ pub struct LifecycleReq {
     /// publication, dated now and mailed to subscribers.
     #[serde(default, with = "time::serde::rfc3339::option")]
     published_at: Option<OffsetDateTime>,
+    /// The owner's answer to "email readers?" for this publish only; the post's own switch still has the last word on
+    /// a yes.
+    #[serde(default = "yes")]
+    email: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// Publish, schedule, reschedule or move back to draft, leaving the content as it is.
@@ -64,7 +72,7 @@ pub async fn change_lifecycle(
         }
     }
     .ok_or(ApiError::NotFound)?;
-    if saved.went_live && saved.doc.emails_subscribers() {
+    if saved.went_live && req.email && saved.doc.emails_subscribers() {
         spawn_publish_notification(&pool, &saved.doc.slug);
     }
     Ok(StatusCode::NO_CONTENT)

@@ -1,10 +1,20 @@
 import { authed } from "./client";
+import { alertTone, type DrillStatus } from "./restoreDrills";
 
 /**
  * The site health board (board 33, M354): what needs care across the published site. The server decides what is a finding
  * (`domain::site_health`); this file turns its answer into the board's rows and keeps the owner's ignores.
  */
-export type Check = "broken_links" | "missing_alt" | "series_gap" | "untouched" | "no_cover" | "no_backlinks";
+export type Check =
+  | "broken_links"
+  | "unreachable_links"
+  | "old_versions"
+  | "missing_alt"
+  | "not_in_search"
+  | "series_gap"
+  | "untouched"
+  | "no_cover"
+  | "no_backlinks";
 export type Severity = "error" | "warning" | "info";
 
 export interface HealthItem {
@@ -14,6 +24,9 @@ export interface HealthItem {
   months_untouched?: number;
   missing_parts?: number[];
   link_from?: { slug: string; title: string }[];
+  views_30d?: number;
+  /** What was found on the page: each dead link with its answer, each old version with the newest. */
+  details?: { text: string; url?: string }[];
 }
 
 export interface Finding {
@@ -32,6 +45,8 @@ export interface HealthBoard {
   findings: Finding[];
   settings: HealthSettings;
   links_checked_at: string | null;
+  /** Whether the backups are fresh and a restore drill has proven them. */
+  backups: DrillStatus;
 }
 
 export const fetchHealthBoard = async (): Promise<HealthBoard> => (await authed("/api/admin/site-health")).json();
@@ -47,7 +62,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** The button on a row, in the board's words. */
 const ACTION: Record<Check, string> = {
   broken_links: "Fix",
+  unreachable_links: "Review",
+  old_versions: "Review",
   missing_alt: "Suggest",
+  not_in_search: "Review",
   series_gap: "Open",
   untouched: "Review",
   no_cover: "Add cover",
@@ -70,8 +88,14 @@ function rowTitle(check: Check, months: number): string {
   switch (check) {
     case "broken_links":
       return "Broken links";
+    case "unreachable_links":
+      return "Links that did not answer";
+    case "old_versions":
+      return "Old crate versions";
     case "missing_alt":
       return "Missing alt text";
+    case "not_in_search":
+      return "Missing from search";
     case "series_gap":
       return "Series gap";
     case "untouched":
@@ -88,7 +112,9 @@ function rowMeta(finding: Finding): string {
   const total = items.reduce((sum, item) => sum + (item.count ?? 0), 0);
   switch (finding.check) {
     case "broken_links":
-      return `${total} in ${plural(items.length, "post")}`;
+    case "unreachable_links":
+    case "old_versions":
+      return `${total} in ${plural(items.length, "page")}`;
     case "missing_alt":
       return plural(total, "image");
     case "series_gap": {
@@ -117,13 +143,21 @@ export function boardRows(findings: Finding[], settings: HealthSettings): Health
     }));
 }
 
+const detailText = (detail: { text: string; url?: string }) => (detail.url ? `${detail.url} ${detail.text}` : detail.text);
+
 /** What a listed page adds after its title: how old, how many, which part. */
 export function itemNote(check: Check, item: HealthItem): string {
   switch (check) {
     case "untouched":
-      return `${plural(item.months_untouched ?? 0, "month")} ago`;
+      return `${plural(item.months_untouched ?? 0, "month")} ago, ${item.views_30d ? `${plural(item.views_30d, "view")} last month` : "not read last month"}`;
     case "broken_links":
       return plural(item.count ?? 0, "dead link");
+    case "unreachable_links":
+      return plural(item.count ?? 0, "link");
+    case "old_versions":
+      return plural(item.count ?? 0, "crate");
+    case "not_in_search":
+      return "Open it and save it. A page with no words has nothing to find.";
     case "missing_alt":
       return plural(item.count ?? 0, "image");
     case "series_gap":
@@ -153,6 +187,23 @@ export function moveFinding(findings: Finding[], check: Check, slug: string, ign
   });
 }
 
+/** The backups, when they are not proven: the one finding about the site and not a page, so it cannot be ignored. */
+export interface BackupsRow {
+  severity: Severity;
+  title: string;
+  reason: string;
+}
+
+export function backupsRow(backups: DrillStatus): BackupsRow | null {
+  const tone = alertTone(backups.alert);
+  if (tone === "ok") return null;
+  return {
+    severity: tone === "bad" ? "error" : tone === "warn" ? "warning" : "info",
+    title: backups.alert === "never_proven" ? "Backups have not been proven yet" : "Backups need attention",
+    reason: backups.reason,
+  };
+}
+
 /** Rows the owner has to ask for: a post that stands alone is not a fault. */
 export const quietRows = (rows: HealthRow[]) => rows.filter((row) => row.severity === "info");
 export const loudRows = (rows: HealthRow[]) => rows.filter((row) => row.severity !== "info");
@@ -162,8 +213,9 @@ export const loudRows = (rows: HealthRow[]) => rows.filter((row) => row.severity
  * answered one card at a time. It names pages by slug and leaves out what the owner ignored.
  */
 export function suggestPrompt(rows: HealthRow[]): string {
-  const lines = rows.map((row) => {
-    const pages = row.items.map((item) => `${item.slug} (${itemNote(row.check, item) || item.title})`).join(", ");
+  // A page is put back in search by saving it, which is not a change to its words.
+  const lines = rows.filter((row) => row.check !== "not_in_search").map((row) => {
+    const pages = row.items.map((item) => `${item.slug} (${item.details?.map(detailText).join("; ") || itemNote(row.check, item) || item.title})`).join(", ");
     return `- ${row.title}: ${pages}`;
   });
   return [
@@ -171,3 +223,11 @@ export function suggestPrompt(rows: HealthRow[]): string {
     ...lines,
   ].join("\n");
 }
+
+/** How many things one check found, over every page it names. */
+export function checkTotal(board: HealthBoard, check: Check): number {
+  const items = board.findings.find((finding) => finding.check === check)?.items ?? [];
+  return items.reduce((sum, item) => sum + (item.count ?? 1), 0);
+}
+
+export const healthHref = (check?: Check) => (check ? `/admin/health?open=${check}` : "/admin/health");

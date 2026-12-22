@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardRows, itemNote, loudRows, moveFinding, quietRows, suggestPrompt, withIgnore, type Finding, type HealthSettings } from "./siteHealth";
+import { backupsRow, boardRows, checkTotal, itemNote, loudRows, moveFinding, quietRows, suggestPrompt, withIgnore, type Finding, type HealthSettings } from "./siteHealth";
 
 const settings: HealthSettings = { untouched_months: 12, ignored: [] };
 const finding = (check: Finding["check"], items: Finding["items"], severity: Finding["severity"] = "warning", ignored: Finding["items"] = []): Finding => ({
@@ -22,7 +22,7 @@ describe("boardRows", () => {
       settings,
     );
     expect(rows.map((row) => [row.title, row.meta, row.action])).toEqual([
-      ["Broken links", "5 in 2 posts", "Fix"],
+      ["Broken links", "5 in 2 pages", "Fix"],
       ["Missing alt text", "4 images", "Suggest"],
       ["Series gap", "Part 3 missing", "Open"],
     ]);
@@ -67,8 +67,35 @@ describe("suggestPrompt", () => {
   });
 });
 
+describe("suggestPrompt details", () => {
+  it("tells the assistant which link is dead, and leaves out pages only a save can fix", () => {
+    const dead = post("a", { count: 1, details: [{ url: "https://a.dev/x", text: "404" }] });
+    const prompt = suggestPrompt(boardRows([finding("broken_links", [dead], "error"), finding("not_in_search", [post("b")])], settings));
+    expect(prompt).toContain("- Broken links: a (https://a.dev/x 404)");
+    expect(prompt).not.toContain("Missing from search");
+  });
+});
+
+describe("backupsRow", () => {
+  const backups = { alert: "ok" as const, reason: "The newest dump failed to restore.", newest_good_dump: null, newest_good_content_backup: null, last_passed_at: null };
+
+  it("is there only when something is wrong, and is quiet while nothing has been proven yet", () => {
+    expect(backupsRow(backups)).toBeNull();
+    expect(backupsRow({ ...backups, alert: "failing" })?.severity).toBe("error");
+    expect(backupsRow({ ...backups, alert: "never_proven" })?.severity).toBe("info");
+  });
+});
+
+describe("checkTotal", () => {
+  it("adds up what each page has, or counts the pages", () => {
+    const board = { settings, links_checked_at: null, backups: { alert: "ok" as const, reason: "", newest_good_dump: null, newest_good_content_backup: null, last_passed_at: null }, findings: [finding("missing_alt", [post("a", { count: 2 }), post("b", { count: 3 })]), finding("not_in_search", [post("a")])] };
+    expect([checkTotal(board, "missing_alt"), checkTotal(board, "not_in_search"), checkTotal(board, "broken_links")]).toEqual([5, 1, 0]);
+  });
+});
+
 describe("itemNote", () => {
-  it("says how old a post is in months", () => {
-    expect(itemNote("untouched", post("a", { months_untouched: 14 }))).toBe("14 months ago");
+  it("says how old a post is in months, and whether it is still read", () => {
+    expect(itemNote("untouched", post("a", { months_untouched: 14 }))).toBe("14 months ago, not read last month");
+    expect(itemNote("untouched", post("a", { months_untouched: 14, views_30d: 340 }))).toBe("14 months ago, 340 views last month");
   });
 });

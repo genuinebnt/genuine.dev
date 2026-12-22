@@ -27,6 +27,9 @@ pub struct PublishedPage {
     pub metadata: JsonValue,
     pub body_html: String,
     pub updated_at: OffsetDateTime,
+    pub has_cover: bool,
+    /// Its words reached the search index.
+    pub in_search: bool,
 }
 
 /// A code block in a published page.
@@ -59,16 +62,6 @@ pub struct PageRef {
     pub title: String,
 }
 
-/// A published page as the site health board sees it.
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct BoardPage {
-    pub slug: String,
-    pub title: String,
-    pub kind: String,
-    pub updated_at: OffsetDateTime,
-    pub has_cover: bool,
-}
-
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct SeriesPartRow {
     pub series_slug: String,
@@ -88,7 +81,8 @@ impl PgContentHealth {
 
     pub async fn published_pages(&self) -> Result<Vec<PublishedPage>, AppError> {
         Ok(sqlx::query_as::<_, PublishedPage>(
-            "select slug, title, kind, metadata, body_html, updated_at \
+            "select slug, title, kind, metadata, body_html, updated_at, \
+                    coalesce(cover_image, '') <> '' as has_cover, search_text <> '' as in_search \
              from documents where status = 'published' order by published_at desc",
         )
         .fetch_all(&self.pool)
@@ -119,16 +113,6 @@ impl PgContentHealth {
         .await?)
     }
 
-    /// Every published page with the one fact the board cannot get from the rendered pages: whether it has a cover.
-    pub async fn board_pages(&self) -> Result<Vec<BoardPage>, AppError> {
-        Ok(sqlx::query_as::<_, BoardPage>(
-            "select slug, title, kind, updated_at, coalesce(cover_image, '') <> '' as has_cover \
-             from documents where status = 'published' order by published_at desc",
-        )
-        .fetch_all(&self.pool)
-        .await?)
-    }
-
     /// Every part of every series in reading order, with whether it is public yet.
     pub async fn series_parts(&self) -> Result<Vec<SeriesPartRow>, AppError> {
         Ok(sqlx::query_as::<_, SeriesPartRow>(
@@ -136,16 +120,6 @@ impl PgContentHealth {
                     d.status = 'published' as published \
              from documents d join series s on s.id = d.series_id \
              order by s.slug, d.series_part",
-        )
-        .fetch_all(&self.pool)
-        .await?)
-    }
-
-    /// Published documents whose text never reached the search index.
-    pub async fn unindexed_pages(&self) -> Result<Vec<PageRef>, AppError> {
-        Ok(sqlx::query_as::<_, PageRef>(
-            "select slug, title from documents where status = 'published' and search_text = '' \
-             order by published_at desc",
         )
         .fetch_all(&self.pool)
         .await?)
@@ -452,7 +426,7 @@ async fn check_once(
                     "links now return"
                 }
             ),
-            Some("/admin/tools"),
+            Some("/admin/health?open=broken_links"),
             None,
         )
         .await?;
@@ -642,6 +616,8 @@ mod reference_link_tests {
             ]}),
             body_html: r#"<a href="https://doc.rust-lang.org/std/">std</a>"#.into(),
             updated_at: OffsetDateTime::UNIX_EPOCH,
+            has_cover: false,
+            in_search: true,
         };
         assert_eq!(
             page_links(&page, Some("example.dev")),

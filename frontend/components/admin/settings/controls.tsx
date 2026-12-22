@@ -5,36 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 
-/** The board's switch (`.sw`), as a real `role="switch"` button. */
-export function Switch({
-  on,
-  onChange,
-  label,
-  children,
-  disabled,
-}: {
-  on: boolean;
-  onChange: (on: boolean) => void;
-  /** Accessible name when the switch has no visible text. */
-  label?: string;
-  children?: ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      className="k-switch"
-      aria-checked={on}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-    >
-      <span className="k-track" />
-      {children}
-    </button>
-  );
-}
+export { Switch } from "@/components/ui/Switch";
 
 /** The shares of runs a tool or a model may be put on for: all of them, or a gradual rollout. */
 export const SHARES = [100, 50, 25, 10];

@@ -149,11 +149,11 @@ export default async function RootLayout({
               {children}
             </AppChrome>
           </AssistantProvider>
+          <PaletteLauncher />
         </ConfirmProvider>
         <ToastHost />
         <AnswerDrawer />
         <RouteFocus />
-        <PaletteLauncher />
         <KeyboardShortcuts readerShortcuts={reading.reader_shortcuts} />
         <Analytics skipOwnerVisits={analyticsRules.skip_owner_visits} />
         <BrowserColor />

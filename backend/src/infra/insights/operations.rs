@@ -173,7 +173,7 @@ impl Detector<InsightInput> for DiskSpace {
             headline: format!("The disk is {percent}% full"),
             body: "A full disk stops the database, and with it every save and every backup."
                 .to_owned(),
-            action: to("Open the site status", "/admin/settings/site"),
+            action: to("Open the server page", "/admin/analytics/server"),
             ask: None,
             surfaces: screens(),
             value: 0.85,
@@ -295,7 +295,7 @@ impl Detector<InsightInput> for ErrorSpike {
                 "That is far above the usual {} an hour.",
                 usual.round() as i64
             ),
-            action: to("Open the error log", "/admin/settings/site"),
+            action: to("Open the error log", "/admin/analytics/server#errors"),
             ask: None,
             surfaces: screens(),
             value: 0.9,
