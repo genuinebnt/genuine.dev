@@ -93,6 +93,9 @@ async function check({ screen, width }) {
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
   }, screen.storage ?? {});
   for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
+  const blocked = new Set();
+  await context.exposeBinding("reportBlocked", (_source, what) => blocked.add(what));
+  await context.addInitScript(() => addEventListener("securitypolicyviolation", (event) => window.reportBlocked(`${event.effectiveDirective} ${event.blockedURI} ${event.sourceFile ?? ""}:${event.lineNumber}`)));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   const label = `${screen.name} at ${width}px`;
@@ -104,6 +107,7 @@ async function check({ screen, width }) {
       await screen.open(page);
       await settle(page);
     }
+    if (blocked.size) throw new Error(`the page's own content policy (lib/contentPolicy.ts) blocked ${[...blocked].join(", ")}`);
     // Every size here depends on the text's width, so a run on the fallback font would report other things.
     if (!(await page.evaluate(() => [...document.fonts].some((face) => face.status === "loaded")))) throw new Error("the web fonts did not load");
     const findings = (await page.evaluate(detectInPage, { tapTargetPx: TAP_TARGET_PX, touchMaxWidth: TOUCH_MAX_WIDTH })).filter(blocks);
