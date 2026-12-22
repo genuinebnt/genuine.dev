@@ -64,7 +64,7 @@ function Tile({ spec, label, note, on, onPick }: { spec: CoverSpec; label: strin
  * rule-based suggestions or the full catalogue. Nothing chosen means the automatic pick.
  */
 export function CoverSelector({ session }: { session: EditorSession }) {
-  const { fields, setField, topics, aiModel, ask, aiFailed, markdown } = session;
+  const { fields, setField, topics, aiModel, ask, aiFailed, markdown, rendered } = session;
   const [round, setRound] = useState(0);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(ALL);
@@ -75,7 +75,9 @@ export function CoverSelector({ session }: { session: EditorSession }) {
 
   const topic = topics.find((entry) => entry.key === fields.topic);
   const color = topicColor(fields.topic);
-  const body = markdown();
+  // Read when typing settles, not on every key: the words of the whole post are weighed against the whole catalogue.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const body = useMemo(() => markdown(), [markdown, rendered]);
   const context: CoverContext = useMemo(
     () => ({
       slug: fields.slug || "draft",

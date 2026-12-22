@@ -26,15 +26,17 @@
 // Loading or failing to load the renderer: one line in the middle of the shell.
 .ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; b { font-size: 15px; } }
 
-// ── the strip of open documents ─────────────────────────────────────────────
-.ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
+// ── the row of open documents and what to do with this one ─────────────────────────────────────────────
+.ed-ws .vtabs { height: 46px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
 .ed-ws .vtabs .scroll { flex: 1 1 0; display: flex; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
 .ed-ws .vtab {
   position: relative; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-right: 1px solid var(--line2);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; text-decoration: none; transition: color 0.15s, background 0.15s;
   &:hover { color: var(--fg); background: color-mix(in oklab, var(--panel) 60%, transparent); }
   &.on { color: var(--fg); background: var(--bg); box-shadow: inset 0 2px 0 var(--acc); }
-  .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c, var(--dim)); }
+  .k { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--c, var(--dim)); }
+  .tx { max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
+  &.on .tx { max-width: 40ch; }
   .x { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; color: var(--dim); font-size: 13px; }
   .x:hover { background: var(--raise); color: var(--fg); }
   .dirty { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); margin: 0 5px; }
@@ -44,25 +46,18 @@
   // The tab list shrinks and scrolls; the switch and the panel toggles never do, or they run into each other.
   flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-left: 1px solid var(--line2);
   > i { width: 1px; height: 16px; background: var(--line2); margin: 0 4px; }
+  > .k-btn { width: auto; height: 30px; margin-inline: 2px; }
   // The seg sits inside `.k-lay`, whose icon buttons are a fixed 30px square.
   .k-seg { flex: none; padding: 2px; button { flex: none; width: auto; height: 26px; padding: 0 12px; display: inline-flex; } }
 }
 
-// ── the document bar ────────────────────────────────────────────────────────
-.ed-ws .subbar {
-  height: 46px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line2);
-  background: var(--panel); overflow-x: auto; overscroll-behavior-x: contain;
-}
-.ed-ws .crumb {
-  display: flex; gap: 8px; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; text-transform: uppercase;
-  a { color: inherit; text-decoration: none; &:hover { color: var(--fg); } }
-}
-.ed-ws .wtitle { font-weight: 600; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.ed-ws .sbr { margin-left: auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--mut); flex: none; }
 .ed-ws .ed-saved {
-  display: inline-flex; align-items: center; gap: 7px; color: var(--c, var(--grn));
-  &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  display: inline-flex; align-items: center; gap: 7px; min-width: 0; padding-inline: 6px; font: 500 12px var(--mono); color: var(--c, var(--grn)); white-space: nowrap;
+  .tx { overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
+  &::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 }
+// Without room for the words, the dot's colour says it; a failed save keeps its words.
+@media (max-width: 1100px) { .ed-ws .vtabs .ed-saved:not(.failed) .tx, .ed-ws .vtabs .k-btn .kb { display: none; } }
 .ed-ws .k-btn .kb { font: 600 10px var(--mono); color: var(--dim); }
 
 // ── the formatting strip ────────────────────────────────────────────────────
@@ -170,7 +165,6 @@
     &.ai b { background: var(--vio); color: #fff; }
   }
 }
-@media (min-width: 1201px) { .ed-ws.zen .ed-rail { visibility: hidden; } }
 // While a floating panel is open the page behind it dims; a press on it closes the panels (M316).
 .ed-ws .ed-pscrim {
   position: absolute; top: 0; bottom: 0; inset-inline: 44px 36px; z-index: 15; background: color-mix(in oklab, var(--bg) 55%, transparent); animation: ed-pscrim-in var(--dur) var(--ease) both;
@@ -324,6 +318,20 @@
   b.nm { font-weight: 700; }
   small { font: 500 10.5px var(--mono); color: var(--dim); }
 }
+.ed-ws .ed-hseg { width: 100%; margin-bottom: 12px; button { flex: 1; } }
+// What was cut from the draft (EditorRoom board, section 3): one card each, the picked one with its buttons.
+.ed-ws .ed-cuts { display: grid; gap: 8px; }
+.ed-ws .ed-cut {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); transition: border-color var(--dur-fast);
+  &:hover { border-color: var(--line); }
+  .txt { display: grid; gap: 6px; width: 100%; text-align: start; }
+  .txt span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 400 13px/1.5 var(--sans); color: var(--mut); }
+  .txt small { font: 500 11px/1.5 var(--mono); color: var(--dim); }
+  .txt:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 4px; border-radius: 4px; }
+  &.on { border-color: color-mix(in oklab, var(--acc) 50%, var(--line2)); .txt span { color: var(--fg); } }
+  .k-ai-acts button:hover:not(:disabled) { border-color: var(--acc); }
+  .k-ai-acts button.go { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+}
 .ed-ws .diff, .ed-dialog .diff {
   padding: 10px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--inset); font: 400 12px/1.7 var(--mono-code);
   overflow-x: auto; overscroll-behavior: contain; max-height: 320px; overflow-y: auto;
@@ -343,13 +351,20 @@
 }
 .ed-ws .ed-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .ed-ws .ed-doc { position: relative; max-width: 780px; margin: 0 auto; padding: 44px 64px 240px 96px; }
-// Zen centres the writing column on the screen, not on the canvas: the activity bar takes 44px on the
-// left, so the canvas gets an equal 44px margin on the right, and the padding is mirrored (the left
-// padding holds the block gutter, the right one balances it).
-.ed-ws.zen .vs > .pane.c { margin-right: 44px; }
-.ed-ws.zen .ed-doc { padding-inline: 96px; }
-@media (max-width: 900px) { .ed-ws.zen .ed-doc { padding-inline: 18px; } }
-@media (max-width: 560px) { .ed-ws.zen .vs > .pane.c { margin-right: 0; } .ed-ws.zen .ed-doc { padding-inline: 16px; } }
+// Zen (EditorRoom board, section 1): only the page. The site header, every bar and both panels go; the column's padding is
+// mirrored, as the left one holds the block gutter, so the words sit in the middle of the screen.
+:root:has(.ed-ws.zen) { --nav-h: 0px; .hdr { display: none; } }
+.ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; > .act, > .ed-rail { display: none; } }
+.ed-ws.zen .ed-doc { padding: 84px 96px 40vh; }
+@media (max-width: 900px) { .ed-ws.zen .ed-doc { padding-inline: 24px; } }
+.ed-zen {
+  position: fixed; inset-block-start: 14px; inset-inline: 0; margin-inline: auto; z-index: 30; inline-size: fit-content; max-inline-size: calc(100vw - 32px);
+  display: flex; align-items: center; gap: 10px; padding-block: 6px; padding-inline: 8px; border: 1px solid var(--line2); border-radius: 999px;
+  background: color-mix(in oklab, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: opacity var(--dur) var(--ease);
+  .k-btn { height: 26px; }
+  &.away:not(:focus-within) { opacity: 0; pointer-events: none; }
+}
 .ed-ws .ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; .x { margin-left: 2px; color: var(--dim); } }
 .ed-ws .ed-add {
   height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px;
@@ -851,7 +866,6 @@
   .ed-ws .ed-gut { display: none; }
   .ed-insert .ins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ed-dialog .g2 { grid-template-columns: minmax(0, 1fr); }
-  .ed-ws .crumb { display: none; }
 }
 @media (max-width: 560px) {
   // The phone editor is the Mobile board's: its own top bar and a toolbar above the keyboard,
@@ -862,12 +876,12 @@
     height: var(--vv-height, 100dvh); max-height: none;
   }
   .ed-ws .ed-mh, .ed-ws .ed-mtool { display: flex; }
-  .ed-ws :is(.vtabs, .subbar, .tstrip, .statusb) { display: none; }
+  .ed-ws :is(.vtabs, .tstrip, .statusb) { display: none; }
   // The side panel is the sheet here (PhoneSheet), reached from the bar above the toolbar.
   .ed-ws .vs > .pane.r { display: none; }
   .ed-ws .ed-doc { padding: 16px 16px 90px; }
   .ed-ws .ed-title { font-size: 28px; }
-  .ed-ws .vs, .ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
+  .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
   .ed-ws .act:not(button), .ed-ws .ed-rail { display: none; }
   .ed-ws .ed-pscrim { inset-inline: 0; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
@@ -1354,6 +1368,7 @@
   small { font: 500 12px var(--mono); color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .ed-ws .ed-mhd { display: flex; align-items: center; min-height: 30px; margin: 4px 12px 6px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.ed-ws .ed-msh .ed-cut .k-ai-acts button { height: 44px; padding: 0 14px; }
 .ed-ws .ed-mback { display: inline-flex; align-items: center; min-height: 44px; margin-inline: 12px; font: 600 13px var(--sans); color: var(--mut); }
 @media (min-width: 561px) { .ed-ws :is(.ed-mbar, .ed-msh) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-msh { animation: none; } }

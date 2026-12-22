@@ -13,7 +13,7 @@ import { shareVariants, xLength, X_POST_LIMIT } from "../../lib/editor/shareText
 import { SITE_URL } from "../../lib/site";
 import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
-import { useNow } from "./WorkspaceChrome";
+import { useNowEvery } from "../../hooks/useNowEvery";
 import type { EditorSession } from "./useEditorSession";
 
 /** Written when a publish lands, so the share step survives the editor reloading under a new slug. */
@@ -139,7 +139,7 @@ export function PublishDialog({
     [checks, fields.title, fields.summary, fields.tags, fields.seriesName, fields.seriesPart, stats],
   );
   const missing = [...new Set((rendered?.links ?? []).filter((link) => !link.resolved).map((link) => link.target))];
-  const now = useNow(30_000);
+  const now = useNowEvery(30_000);
   const past = mode === "schedule" && new Date(at).getTime() <= now;
   const ready = useMemo(() => readinessOf(checks), [checks]);
   const blocked = ready.blockers > 0;

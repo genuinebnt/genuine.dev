@@ -3,7 +3,7 @@
 import { adminRevision, adminRevisions } from "../../lib/admin/client";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { elsewhereSentence } from "../../lib/editor/elsewhere";
-import { useNow } from "./WorkspaceChrome";
+import { useNowEvery } from "../../hooks/useNowEvery";
 import type { EditorSession } from "./useEditorSession";
 
 /**
@@ -13,7 +13,7 @@ import type { EditorSession } from "./useEditorSession";
  */
 export function SavedElsewhere({ session, onCompare }: { session: EditorSession; onCompare: (theirs: RevisionDetail, label: string) => void }) {
   const { elsewhere, initial, takeTheirs, keepMine, notify } = session;
-  const now = useNow(30_000);
+  const now = useNowEvery(30_000);
   if (!elsewhere) return null;
 
   // Their save wrote a revision, the newest one: the version to set against what is in the editor.

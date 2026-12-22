@@ -156,6 +156,7 @@ erDiagram
     documents |o--o| github_post_discussions : "its GitHub Discussion, by slug, no FK (ADR-100)"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
+    documents ||--o{ document_cuttings : "what was cut, owner only"
     documents ||--o{ document_changes : "what changed"
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
@@ -490,6 +491,16 @@ erDiagram
         timestamptz created_at
         uuid revision_id FK "set null; revision the note describes (ADR-087)"
         uuid base_revision_id FK "set null; revision it changed from"
+    }
+    document_cuttings {
+        uuid id PK "made by the editor"
+        uuid document_id FK
+        text body_markdown
+        text section "heading it stood under"
+        text after_text "opening of the block it followed"
+        text origin "nullable: Cut to 1,500"
+        timestamptz created_at
+        timestamptz removed_at "nullable: put back or deleted"
     }
     document_revisions {
         uuid id PK

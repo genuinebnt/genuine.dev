@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LAYOUT, isZen, layoutReducer, leftViews, openingLayout, parseLayout, rightViews } from "./layout";
+import { DEFAULT_LAYOUT, layoutReducer, leftViews, openingLayout, parseLayout, rightViews } from "./layout";
 
 describe("layoutReducer", () => {
   it("closes the left panel when its open activity is picked again", () => {
@@ -17,21 +17,26 @@ describe("layoutReducer", () => {
     expect(layoutReducer(closed, { type: "activity", panel: "files" })).toMatchObject({ leftOpen: true, left: "files" });
   });
 
-  it("zen closes both panels and leaving it opens both", () => {
-    const zen = layoutReducer(DEFAULT_LAYOUT, { type: "toggleZen" });
-    expect(isZen(zen)).toBe(true);
-    const back = layoutReducer({ ...zen }, { type: "toggleZen" });
-    expect(back).toMatchObject({ leftOpen: true, rightOpen: true });
+  it("zen puts both panels away and leaving it brings back the ones that were open", () => {
+    const onlyLeft = { ...DEFAULT_LAYOUT, rightOpen: false };
+    const zen = layoutReducer(onlyLeft, { type: "toggleZen" });
+    expect(zen).toMatchObject({ leftOpen: false, rightOpen: false, zen: { leftOpen: true, rightOpen: false } });
+    expect(layoutReducer(zen, { type: "toggleZen" })).toEqual(onlyLeft);
+  });
+
+  it("asking for a panel ends zen with that panel open", () => {
+    const zen = layoutReducer({ ...DEFAULT_LAYOUT, leftOpen: false, rightOpen: false }, { type: "toggleZen" });
+    expect(layoutReducer(zen, { type: "openRight", tab: "checks" })).toMatchObject({ zen: null, rightOpen: true, right: "checks", leftOpen: false });
+    expect(layoutReducer(zen, { type: "toggleLeft" })).toMatchObject({ zen: null, leftOpen: true, rightOpen: false });
+  });
+
+  it("two closed panels alone are not zen", () => {
+    expect(layoutReducer(DEFAULT_LAYOUT, { type: "closePanels" }).zen).toBeNull();
   });
 
   it("closePanels shuts both panels and keeps which views they were on", () => {
     const next = layoutReducer({ ...DEFAULT_LAYOUT, left: "find", right: "ai" }, { type: "closePanels" });
     expect(next).toMatchObject({ leftOpen: false, rightOpen: false, left: "find", right: "ai" });
-  });
-
-  it("zen from one open panel closes it rather than opening the other", () => {
-    const onlyLeft = { ...DEFAULT_LAYOUT, rightOpen: false };
-    expect(isZen(layoutReducer(onlyLeft, { type: "toggleZen" }))).toBe(true);
   });
 });
 
@@ -44,6 +49,14 @@ describe("parseLayout", () => {
   it("returns the default for unreadable storage", () => {
     expect(parseLayout("{")).toEqual(DEFAULT_LAYOUT);
     expect(parseLayout("null")).toEqual(DEFAULT_LAYOUT);
+  });
+});
+
+describe("zen in storage", () => {
+  it("comes back with the panels to restore, and is dropped when it can't be read", () => {
+    const zen = { leftOpen: true, rightOpen: false };
+    expect(parseLayout(JSON.stringify({ ...DEFAULT_LAYOUT, zen })).zen).toEqual(zen);
+    expect(parseLayout(JSON.stringify({ ...DEFAULT_LAYOUT, zen: "yes" })).zen).toBeNull();
   });
 });
 

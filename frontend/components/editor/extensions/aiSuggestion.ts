@@ -57,6 +57,8 @@ export type Rewrite = {
   warning?: string;
   /** The id of the server's staged edit this card shows. */
   staged?: string;
+  /** For a rewrite made to shorten: what the sentences it drops are kept under among the cuttings. */
+  cutAs?: string;
   /** Where its words ended before their paragraph was split, so that joining it again gives the card the whole of them back. */
   splitEnd?: number;
 };
@@ -101,6 +103,8 @@ declare module "@tiptap/core" {
       staged: { want: (id: string, onServer: boolean) => void } | null;
       /** How to stop each press that is being answered. */
       stops: Map<string, () => void>;
+      /** Told of a rewrite just before it takes the place of the words it is over. */
+      accepting: ((rewrite: Rewrite) => void) | null;
     };
   }
   interface Commands<ReturnType> {
@@ -166,7 +170,7 @@ let nextId = 0;
 /** A rewrite of `from`–`to` to `content`, with its diff against the text there now. */
 export function createRewrite(
   doc: ProseNode,
-  part: { from: number; to: number; content: JSONContent[]; kind: string; instruction?: string; tweaks?: string[]; warning?: string },
+  part: { from: number; to: number; content: JSONContent[]; kind: string; instruction?: string; tweaks?: string[]; warning?: string; cutAs?: string },
 ): Rewrite {
   const original = doc.textBetween(part.from, part.to);
   const text = part.content.map((node) => node.text ?? "").join("");
@@ -174,9 +178,12 @@ export function createRewrite(
   return { id: `rw-${nextId}`, ...part, tweaks: part.tweaks ?? [], text, original, ops: diffWords(original, text), stale: false };
 }
 
+/** Whether the transaction writes an accepted rewrite into the draft. */
+export const isAcceptance = (tr: Transaction) => (tr.getMeta(aiSuggestionKey) as Meta | undefined)?.accept !== undefined;
+
 /** What to keep of a waiting rewrite so that `restoredRewrite` can show it again after a reload. */
-export function keptRewrite(doc: ProseNode, { from, to, original, content, kind, instruction, tweaks, warning }: Rewrite): KeptRewrite {
-  return { from, to, current: doc.textBetween(from, to), original, content, kind, instruction, tweaks, warning };
+export function keptRewrite(doc: ProseNode, { from, to, original, content, kind, instruction, tweaks, warning, cutAs }: Rewrite): KeptRewrite {
+  return { from, to, current: doc.textBetween(from, to), original, content, kind, instruction, tweaks, warning, cutAs };
 }
 
 /** A kept rewrite over `from`–`to`, still marked out of date if the author had edited its words. */
@@ -433,7 +440,7 @@ export const AiSuggestion = Extension.create({
   name: "aiSuggestion",
 
   addStorage() {
-    return { staged: null as { want: (id: string, onServer: boolean) => void } | null, stops: new Map<string, () => void>() };
+    return { staged: null as { want: (id: string, onServer: boolean) => void } | null, stops: new Map<string, () => void>(), accepting: null as ((rewrite: Rewrite) => void) | null };
   },
 
   addCommands() {
@@ -466,10 +473,13 @@ export const AiSuggestion = Extension.create({
         },
       acceptRewrite:
         (id) =>
-        ({ state, chain, dispatch }) => {
+        ({ editor, state, chain, dispatch }) => {
           const rewrite = pickRewrite(state, id);
           if (!rewrite) return false;
-          if (dispatch) recordOutcome(rewrite.kind, "accepted");
+          if (dispatch) {
+            recordOutcome(rewrite.kind, "accepted");
+            editor.storage.aiSuggestion.accepting?.(rewrite);
+          }
           return chain()
             .command(({ tr }) => {
               // One undo step per block, even when several are accepted in a row.

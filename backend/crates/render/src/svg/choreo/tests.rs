@@ -22,9 +22,10 @@ fn problems(json: &str) -> Vec<String> {
 }
 
 #[test]
-fn frames_are_the_start_then_the_state_after_each_step() {
+fn frames_are_the_start_then_the_state_after_each_group_of_steps() {
     let compiled = compile(DRAWING, &spec(STORY)).expect("compiled");
-    assert_eq!(compiled.frames.len(), 4);
+    // The third step runs with the second, so it shares that frame.
+    assert_eq!(compiled.frames.len(), 3);
     let queue = |frame: usize| {
         compiled.frames[frame]
             .svg
@@ -49,9 +50,9 @@ fn frames_are_the_start_then_the_state_after_each_step() {
             .svg
             .contains("transform=\"translate(100 0)\"")
     );
-    assert!(compiled.frames[3].svg.contains("opacity=\"0.35\""));
+    assert!(compiled.frames[2].svg.contains("opacity=\"0.35\""));
     assert_eq!(compiled.frames[1].caption, "A queue appears");
-    assert_eq!(compiled.frames[3].caption, "Step 3");
+    assert_eq!(compiled.frames[2].caption, "The token moves in");
 }
 
 #[test]
