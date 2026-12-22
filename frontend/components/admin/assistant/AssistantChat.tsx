@@ -17,6 +17,7 @@ import AnswerActions from "./AnswerActions";
 import Composer, { type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import OpenFindings from "./OpenFindings";
+import { useDiagramGate } from "./useDiagramGate";
 import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
 import Notice, { type Steps } from "./Notice";
@@ -78,6 +79,7 @@ function Bot({
   const { view } = turn;
   const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
+  const diagramGate = useDiagramGate(view.pending.map((item) => item.call));
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
       <span className="av">
@@ -102,6 +104,8 @@ function Bot({
           .filter((item) => item.kind === "owner")
           .map((item) => {
             const said = describeCall(item.call);
+            const diagrams = diagramGate(item.call);
+            const checks = view.checks?.[item.call.id];
             return (
               <div className="ag-prop" key={item.call.id}>
                 <div className="ph">
@@ -123,9 +127,9 @@ function Bot({
                     )}
                   </p>
                 )}
-                <OpenFindings findings={view.checks?.[item.call.id]} />
+                <OpenFindings findings={diagrams.finding ? [...(checks ?? []), diagrams.finding] : checks} />
                 <div className="ag-tw">
-                  <button className="k-btn xs go" type="button" onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
+                  <button className="k-btn xs go" type="button" disabled={diagrams.blocked} onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
                   <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>
                 </div>
               </div>

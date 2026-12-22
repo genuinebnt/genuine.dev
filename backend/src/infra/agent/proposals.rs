@@ -131,6 +131,20 @@ pub async fn leave_replace_text(
         }
         Err(error) => return Err(LeaveError::Failed(error.message)),
     }
+    match docs_pack::check_demo_of_passage(
+        dispatch,
+        proposal.slug,
+        proposal.quote,
+        proposal.replacement,
+    )
+    .await
+    {
+        Ok(()) => {}
+        Err(error) if error.class == ToolErrorClass::InvalidInput => {
+            return Err(LeaveError::Invalid(error.message));
+        }
+        Err(error) => return Err(LeaveError::Failed(error.message)),
+    }
     Ok(submit_replace_text(pool, run, source, proposal).await?)
 }
 

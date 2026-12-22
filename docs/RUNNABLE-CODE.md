@@ -26,6 +26,9 @@ browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer t
   relays the bytes untouched; Caddy flushes them (`flush_interval -1` on `/api/run`). Closing the page or pressing
   **■ Stop** drops the connection, and the runner kills the container.
 
+A demo the assistant proposes is run here before it is offered (`POST /api/admin/code/proposal`, admin only): it must
+state its output or assert something, and pass twice (ADR 2026-12-22-proposals-are-checked-before-they-are-offered).
+
 ## Code projects (a whole project as one runnable unit)
 
 A `:::codebase` block with exactly one `run="true"` fence is **one runnable unit**: it counts once among the page's
