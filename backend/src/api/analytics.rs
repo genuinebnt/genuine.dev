@@ -1036,10 +1036,7 @@ pub async fn server(
             os: host.os,
             kernel: host.kernel,
             cpus: host.cpus,
-            build: std::env::var("BUILD_SHA")
-                .ok()
-                .filter(|sha| !sha.is_empty())
-                .map(|sha| sha.chars().take(7).collect()),
+            build: crate::config::build_sha().map(|sha| sha.chars().take(7).collect()),
             started_at: metrics.started_at(),
         }),
         health: HealthOut {

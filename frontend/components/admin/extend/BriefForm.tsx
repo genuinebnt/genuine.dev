@@ -35,7 +35,7 @@ export function BriefForm() {
     setBrief(saved);
     setTests(saved.tests.join("\n"));
     setLoaded(true);
-    fetchDeployOverview().then((overview) => setRepository(overview.github_repository), () => undefined);
+    fetchDeployOverview().then((overview) => setRepository(overview.github.token_hint ? overview.github.repository : null), () => undefined);
   }, []);
 
   useEffect(() => {

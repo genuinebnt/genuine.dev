@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import { SecretField } from "../../../../components/admin/settings/controls";
 import Callout from "../../../../components/ui/Callout";
 import EmptyState from "../../../../components/ui/EmptyState";
 import { atEnd } from "../../../../lib/followLog";
@@ -13,11 +14,16 @@ import {
   durationLabel,
   fetchDeployLog,
   fetchDeployOverview,
+  newTokenUrl,
+  removeDeployToken,
   resultLabel,
+  saveDeployToken,
   shortSha,
   startDeploy,
+  workflowRunsUrl,
   type DeployOverview,
   type DeployRecord,
+  type GithubRoute,
 } from "../../../../lib/admin/deploy";
 
 const IDLE_REFRESH_MS = 15_000;
@@ -107,7 +113,8 @@ export default function DeploySettingsPage() {
   const controls = controlsFor(overview);
   const behind = upstream?.behind ?? 0;
   const latest = upstream?.latest ?? null;
-  const live = shortSha(state?.head ?? null);
+  const liveSha = state?.head ?? overview?.build ?? null;
+  const live = shortSha(liveSha);
 
   function ask(target: string, request: Omit<Extract<ConfirmRequest, { strength: "passphrase" }>, "strength" | "run">, via: "agent" | "github" = "agent") {
     setNotice(null);
@@ -122,7 +129,7 @@ export default function DeploySettingsPage() {
     });
   }
 
-  const deployLatest = () =>
+  const deployThroughAgent = () =>
     ask("latest", {
       title: `Deploy ${shortSha(latest)} to production`,
       pill: behind > 0 ? `${behind} commit${behind === 1 ? "" : "s"}` : undefined,
@@ -141,11 +148,22 @@ export default function DeploySettingsPage() {
       "latest",
       {
         title: "Deploy through GitHub Actions",
-        body: `Runs the checks for master on ${overview?.github_repository} and deploys when they pass. This can take several minutes and does not show a log here.`,
+        body: `Runs the checks for master on ${overview?.github.repository} and deploys when they pass. This can take several minutes and does not show a log here.`,
         confirmLabel: "Run on GitHub",
       },
       "github",
     );
+
+  const adoptGithub = (github: GithubRoute) => setOverview((current) => current && { ...current, github });
+  async function removeToken() {
+    const sure = await confirm({
+      title: "Remove the GitHub token?",
+      body: "Deploy through GitHub stops working until you paste a token again. Delete the token on GitHub too if you no longer want it to work.",
+      confirmLabel: "Remove token",
+      danger: true,
+    });
+    if (sure) adoptGithub(await removeDeployToken());
+  }
 
   return (
     <SettingsFrame
@@ -153,7 +171,7 @@ export default function DeploySettingsPage() {
       tiles={[
         busy && state?.current
           ? { label: "Deploying", value: shortSha(state.current.sha), small: durationLabel(state.current.started_at, null, now), hot: true, color: "var(--warn)" }
-          : { label: "Live", value: live, small: state?.history[0] ? relativeTime(state.history[0].started_at, now) : "not deployed from here yet", hot: Boolean(state?.head), color: "var(--grn)" },
+          : { label: "Live", value: live, small: state?.history[0] ? relativeTime(state.history[0].started_at, now) : "running now", hot: Boolean(liveSha), color: "var(--grn)" },
         { label: "Behind master", value: upstream ? behind : "–", small: behind === 1 ? "commit" : "commits" },
       ]}
       aside={
@@ -161,13 +179,13 @@ export default function DeploySettingsPage() {
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>How it works</span></h5>
             <p className="k-help" style={{ margin: 0 }}>
-              A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.
+              With a GitHub token, Deploy runs the checks on GitHub Actions and ships master when they pass. The server backs up the database first and rolls back by itself if the new release does not come up. An optional agent on the server adds a live log here.
             </p>
           </section>
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>Rollback</span></h5>
             <p className="k-help" style={{ margin: 0 }}>
-              Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.
+              Needs the server agent. Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.
             </p>
           </section>
         </>
@@ -182,11 +200,18 @@ export default function DeploySettingsPage() {
         latestSha={shortSha(latest)}
         previousSha={shortSha(state?.previous_release ?? null)}
         behind={behind}
-        onDeploy={deployLatest}
+        onDeploy={controls.route === "github" ? deployViaGithub : deployThroughAgent}
         onRollBack={rollBack}
         onGithub={deployViaGithub}
         onCheck={() => void refresh()}
       />
+      {overview && (
+        <GithubAccess
+          github={overview.github}
+          onSave={async (token) => adoptGithub(await saveDeployToken(token))}
+          onRemove={() => void removeToken()}
+        />
+      )}
       {upstream && (
         <section className="ly-pn set-pn">
           <h5 className="ly-pnh">
@@ -287,6 +312,7 @@ function ReleasePanel(props: {
   const agent = overview?.agent;
   const pill =
     agent?.status === "ready" ? <span className="k-pill c k-st-pub">agent ready</span>
+    : controls.route === "github" ? <span className="k-pill c k-st-pub">through GitHub</span>
     : agent?.status === "unreachable" ? <span className="k-pill c k-st-draft">agent not answering</span>
     : agent?.status === "not_configured" ? <span className="k-pill c k-st-draft">no agent</span>
     : null;
@@ -299,36 +325,63 @@ function ReleasePanel(props: {
           <p>The service on the server may be stopped. On the server run <code>sudo systemctl status genuine-deploy-agent</code>. You can still deploy by hand with <code>just deploy-manual</code>.</p>
         </Callout>
       )}
-      {agent?.status === "not_configured" && (
-        <Callout title="The deploy agent is not installed">
-          <p>Nothing here can start a deploy until it is. On the server, as root, run:</p>
-          <p><code>cd /home/deploy/genuine.dev &amp;&amp; runuser -u deploy -- git pull --ff-only origin master &amp;&amp; scripts/install-deploy-agent.sh</code></p>
-          <p>It sets everything up and takes a few minutes. As the deploy user with passwordless sudo, drop the <code>runuser</code> part. Details: docs/DEPLOY.md, “Deploy from the admin UI”.</p>
-        </Callout>
-      )}
-      {agent?.status === "ready" && overview?.state && (
+      {overview && (
         <div className="ly-kv" style={{ fontSize: 12.5 }}>
           <div><span>Live now</span><b>{props.live}</b></div>
-          <div><span>Latest on master</span><b>{props.latestSha}</b></div>
-          <div><span>Previous release</span><b>{props.previousSha}</b></div>
+          {agent?.status === "ready" && overview.state && (
+            <>
+              <div><span>Latest on master</span><b>{props.latestSha}</b></div>
+              <div><span>Previous release</span><b>{props.previousSha}</b></div>
+            </>
+          )}
         </div>
       )}
       <div className="dp-acts">
         <button type="button" className="k-btn xs go" disabled={!controls.canDeploy} onClick={props.onDeploy}>
-          {props.behind > 0 ? `Deploy latest · ${props.behind} commit${props.behind === 1 ? "" : "s"}` : "Redeploy current"}
+          {props.behind > 0 ? `Deploy latest · ${props.behind} commit${props.behind === 1 ? "" : "s"}` : controls.route === "agent" ? "Redeploy current" : "Deploy latest"}
         </button>
         <button type="button" className="k-btn xs" disabled={!controls.canRollBack} onClick={props.onRollBack}>
           {props.previousSha === "unknown" ? "Roll back" : `Roll back to ${props.previousSha}`}
         </button>
-        {overview?.github_repository && (
+        {controls.route === "agent" && overview?.github.token_hint && (
           <button type="button" className="k-btn xs ghost" onClick={props.onGithub}>Deploy through GitHub</button>
         )}
         <button type="button" className="k-btn xs ghost" onClick={props.onCheck}>Check for new commits</button>
       </div>
       {controls.reason && <span className="k-help">{controls.reason}</span>}
-      {!controls.reason && !controls.canRollBack && <span className="k-help">Roll back is off: no earlier release is recorded on the server.</span>}
+      {controls.route === "agent" && !controls.canRollBack && <span className="k-help">Roll back is off: no earlier release is recorded on the server.</span>}
+      {controls.route === "github" && <span className="k-help">Roll back needs the server agent (docs/DEPLOY.md).</span>}
       {props.notice && <span className="k-help" role="status">{props.notice}</span>}
       {props.unreachable && <span className="k-help" role="status">Can’t reach the site right now. This is expected for a moment while a new release starts; retrying.</span>}
+    </section>
+  );
+}
+
+/** The token that lets this page start a deploy without anyone logging in to the server. */
+function GithubAccess({ github, onSave, onRemove }: { github: GithubRoute; onSave: (token: string) => Promise<void>; onRemove: () => void }) {
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh"><span>GitHub access</span></h5>
+      <SecretField
+        key={github.token_hint ?? "none"}
+        id="deploy-token"
+        label="Access token"
+        masked={github.token_hint ? `github_pat_••••••••••••••••${github.token_hint}` : null}
+        placeholder="github_pat_…"
+        help={
+          <>
+            A fine-grained token for {github.repository} only, with Actions: read and write.{" "}
+            <a href={newTokenUrl(github.repository)} target="_blank" rel="noreferrer">Create one on GitHub ↗</a>.
+          </>
+        }
+        onSave={onSave}
+      />
+      {github.token_hint && (
+        <div className="dp-acts">
+          <a className="k-btn xs ghost" href={workflowRunsUrl(github.repository)} target="_blank" rel="noreferrer">Watch runs on GitHub ↗</a>
+          <button type="button" className="k-btn xs ghost" onClick={onRemove}>Remove token</button>
+        </div>
+      )}
     </section>
   );
 }

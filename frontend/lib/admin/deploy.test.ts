@@ -1,16 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { appendLog, controlsFor, durationLabel, resultLabel, type DeployOverview, type DeployRecord } from "./deploy";
 
+const NO_TOKEN = { repository: "o/r", token_hint: null };
+const WITH_TOKEN = { repository: "o/r", token_hint: "ghij" };
+
+const without = (agent: DeployOverview["agent"], github: DeployOverview["github"]): DeployOverview => ({
+  agent,
+  github,
+  build: null,
+  state: null,
+  upstream: null,
+});
+
 const ready = (over: Partial<NonNullable<DeployOverview["state"]>> = {}): DeployOverview => ({
   agent: { status: "ready" },
-  github_repository: null,
+  github: NO_TOKEN,
+  build: null,
   upstream: null,
   state: { head: "a".repeat(40), previous_release: "b".repeat(40), busy: false, current: null, history: [], ...over },
 });
 
 describe("controlsFor", () => {
   it("allows deploy and rollback when the agent is idle and a previous release exists", () => {
-    expect(controlsFor(ready())).toEqual({ canDeploy: true, canRollBack: true, reason: null });
+    expect(controlsFor(ready())).toEqual({ canDeploy: true, canRollBack: true, route: "agent", reason: null });
   });
 
   it("turns everything off while a deploy runs and says so", () => {
@@ -23,10 +35,14 @@ describe("controlsFor", () => {
     expect(controlsFor(ready({ previous_release: null }))).toMatchObject({ canDeploy: true, canRollBack: false });
   });
 
-  it("explains an unreachable or missing agent instead of leaving dead buttons", () => {
-    const base = { github_repository: null, state: null, upstream: null };
-    expect(controlsFor({ ...base, agent: { status: "unreachable", reason: "x" } }).reason).toMatch(/not answering/);
-    expect(controlsFor({ ...base, agent: { status: "not_configured" } }).reason).toMatch(/not set up/);
+  it("deploys through GitHub with a saved token when there is no agent", () => {
+    expect(controlsFor(without({ status: "not_configured" }, WITH_TOKEN))).toMatchObject({ canDeploy: true, canRollBack: false, route: "github" });
+    expect(controlsFor(without({ status: "unreachable", reason: "x" }, WITH_TOKEN))).toMatchObject({ canDeploy: true, route: "github" });
+  });
+
+  it("says what is missing when neither route exists", () => {
+    expect(controlsFor(without({ status: "not_configured" }, NO_TOKEN)).reason).toMatch(/token/);
+    expect(controlsFor(without({ status: "unreachable", reason: "x" }, NO_TOKEN)).reason).toMatch(/not answering/);
   });
 });
 

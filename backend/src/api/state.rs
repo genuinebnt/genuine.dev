@@ -20,7 +20,6 @@ use crate::infra::cache::{
     SharedSiteSettingsRepo,
 };
 use crate::infra::deploy_agent::DeployAgentClient;
-use crate::infra::deploy_dispatch::GithubDeployTrigger;
 use crate::infra::github_publish::GithubPublisher;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
@@ -51,7 +50,6 @@ pub struct AppState {
     pub github_publisher: GithubPublisher,
     /// `None` when `DEPLOY_AGENT_TOKEN` is unset: the Deploy panel then says the agent is not set up.
     pub deploy_agent: Option<DeployAgentClient>,
-    pub deploy_dispatch: Option<GithubDeployTrigger>,
     /// The owner's assistant runs that are live in this process.
     pub agent_hub: AgentHub,
     /// The guests' helper runs, counted apart so visitors can never use up the owner's share.
@@ -126,7 +124,6 @@ impl AppState {
             code_runner: RunnerClient::from_env(),
             github_publisher,
             deploy_agent: DeployAgentClient::from_env(),
-            deploy_dispatch: GithubDeployTrigger::from_env(),
             agent_hub: AgentHub::with_capacity(owner_capacity(), decisions.clone())
                 .with_frame_log(frame_log.clone()),
             guest_hub: GuestHub(
@@ -257,11 +254,5 @@ impl FromRef<AppState> for GithubPublisher {
 impl FromRef<AppState> for Option<DeployAgentClient> {
     fn from_ref(state: &AppState) -> Option<DeployAgentClient> {
         state.deploy_agent.clone()
-    }
-}
-
-impl FromRef<AppState> for Option<GithubDeployTrigger> {
-    fn from_ref(state: &AppState) -> Option<GithubDeployTrigger> {
-        state.deploy_dispatch.clone()
     }
 }
