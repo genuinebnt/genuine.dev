@@ -173,6 +173,9 @@ export function runCheckAction(
     case "replaceText":
       replaceRange(session, action);
       return;
+    case "defineTerm":
+      session.showToolCard({ kind: "define", term: action.term, after: action.after, definition: action.definition });
+      return;
     case "insertMarkdown":
       insertBlocks(session, action.at, action.markdown);
       return;
