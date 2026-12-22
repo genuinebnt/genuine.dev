@@ -54,7 +54,7 @@ import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
-import { ArticlesPhone, FilterSheet } from "./WritingPhone";
+import { ArticlesPhone } from "./WritingPhone";
 import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
@@ -274,7 +274,6 @@ export default function WritingPage({
       </OneRailLayout>
 
       <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
-      {sheet && <FilterSheet query={query} shown={selected.length} onFilter={go} onClose={() => setSheet(false)} />}
     </div>
   );
 }

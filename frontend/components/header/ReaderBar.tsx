@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { OPEN_CONTENTS_EVENT } from "../../lib/navigation";
 import type { Heading } from "../../lib/api";
+import { hasPageBehind } from "../../lib/visitTrail";
 import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT } from "../../lib/readHistory";
 import { useCurrentSection } from "../../lib/useReadingPosition";
@@ -11,8 +12,8 @@ import { useSignedIn } from "../../lib/auth/useSignedIn";
 import AssistantButtons from "../admin/assistant/AssistantButtons";
 import IconButton from "../ui/IconButton";
 
-/** True when the reader came here from another page of this site, so Back can return there. */
-function cameFromThisSite(): boolean {
+/** True when a full page load from another page of this site brought the reader here: the trail starts at this load. */
+function loadedFromThisSite(): boolean {
   try {
     return document.referrer !== "" && new URL(document.referrer).origin === window.location.origin;
   } catch {
@@ -21,8 +22,8 @@ function cameFromThisSite(): boolean {
 }
 
 /**
- * The phone header on a reading page (Refresh board 5): back, the section the reader is in with its place in the
- * outline (a tap opens the contents), and share. Scrolling down slides the bar away and the progress line stays.
+ * The phone header on a reading page (Refresh board 5): back, the section the reader is in with the minutes
+ * left (a tap opens the contents), and share. Scrolling down slides the bar away and the progress line stays.
  */
 export function ReaderBar({
   progress,
@@ -44,10 +45,10 @@ export function ReaderBar({
   const left = minutes ? `${minutesLeft(minutes, progress)} min left` : null;
   const status = `${percent}% read${left ? `, ${left}` : ""}`;
   const section = useCurrentSection(headings);
-  const where = headings.length > 0 ? { name: headings[section]?.text ?? "Contents", place: section < 0 ? `${headings.length} sections` : `${section + 1}/${headings.length}` } : null;
+  const where = headings.length > 0 ? { name: headings[section]?.text ?? "Contents", left: percent >= READ_PERCENT ? "finished" : (left ?? `${headings.length} sections`) } : null;
 
   const back = () => {
-    if (cameFromThisSite() && window.history.length > 1) router.back();
+    if (hasPageBehind() || (loadedFromThisSite() && window.history.length > 1)) router.back();
     else router.push(backHref);
   };
 
@@ -75,7 +76,7 @@ export function ReaderBar({
           <span className="toc">
             <i aria-hidden="true">☰</i>
             <u>{where.name}</u>
-            <span>· {where.place}</span>
+            <span>· {where.left}</span>
           </span>
         ) : (
           <span className="cap">{percent >= READ_PERCENT ? "Finished" : `${percent}%${left ? ` · ${left}` : ""}`}</span>

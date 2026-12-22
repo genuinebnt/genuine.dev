@@ -965,7 +965,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 .hl-share-card { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .hl-note-acts { display: flex; gap: 8px; justify-content: flex-end; }
 
-.hl-panel { width: 340px; max-height: min(520px, 70dvh); grid-template-rows: auto minmax(0, 1fr); }
+.rdl-panel.hl-panel { width: 340px; max-height: min(520px, 70dvh); grid-template-rows: auto minmax(0, 1fr); }
 .hl-panel .k-sech { margin-bottom: 0; button.c { padding: 0; border: 0; background: none; cursor: pointer; &:hover { color: var(--fg); } } }
 .hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hitem {
@@ -982,60 +982,72 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   small { display: block; margin-top: 6px; font: 500 11px var(--mono); color: var(--dim); }
 }
 
-// The contents sheet (Refresh board 5 `.rd-sheet`): the contents rail's stand-in where the rail doesn't fit. On a phone it also
-// holds the reading pill's tools, which a phone does not draw.
-.rdl-sheet {
-  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 78dvh;
-  display: flex; flex-direction: column; gap: 4px;
-  padding: 10px 16px max(26px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
-  background: var(--panel); box-shadow: 0 -24px 50px -20px #000;
-  animation: rd-up 0.26s var(--ease) both;
-  // The board's 36×4 bar; the button around it reaches to the sheet's edge so a thumb can find it.
-  .grab {
-    position: relative; flex: none; display: block; width: 36px; height: 12px; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer;
-    &::before { content: ""; position: absolute; left: 0; top: 0; width: 36px; height: 4px; border-radius: 2px; background: var(--line); }
-    &::after { content: ""; position: absolute; inset: -10px -14px -6px; }
-  }
-  header {
-    flex: none; display: flex; justify-content: space-between; margin-bottom: 4px; font: 600 15px var(--sans); color: var(--fg);
-    .cap { font: 500 12px var(--mono); color: var(--dim); }
-  }
-  .rdl-toc { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; }
-  .rdl-toc a {
-    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border-radius: 8px; color: var(--mut); text-decoration: none;
-    font: 500 14.5px var(--sans);
-    &::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); flex: none; }
-    &.l3 { padding-left: 20px; }
-    &.read { color: var(--dim); &::before { background: var(--grn); } }
-    &.on { background: var(--acc-bg); color: var(--fg); &::before { background: var(--acc); } }
-    small { margin-left: auto; padding-left: 10px; flex: none; font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
-    &.read small { color: var(--grn); }
+// What the contents sheet holds (Refresh board 5; the sheet itself is `_sheet.scss`): the contents rail's stand-in where the rail
+// doesn't fit. The sections are stops on one line, filled up to where the reader is.
+.rdl-toc {
+  --stop: 10px;
+  position: relative; flex: 0 1 auto; min-block-size: 132px; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start;
+  a {
+    position: relative; display: grid; grid-template-columns: var(--stop) minmax(0, 1fr) auto; align-items: center; gap: 14px; min-block-size: 44px;
+    padding: 6px 8px; border-radius: 10px; color: var(--mut); text-decoration: none; font: 500 15px/1.35 var(--sans);
+    // The line between this stop and the next, then the stop on top of it.
+    &::after { content: ""; position: absolute; inset-inline-start: calc(8px + var(--stop) / 2 - 0.5px); inset-block: 50% -50%; inline-size: 1px; background: var(--line); }
+    &:last-child::after { display: none; }
+    &::before {
+      content: ""; position: relative; z-index: 1; justify-self: center; box-sizing: border-box; inline-size: 9px; block-size: 9px; border-radius: 50%;
+      border: 1.5px solid var(--line); background: var(--panel);
+    }
+    &.l3 { font-size: 14px; > span { padding-inline-start: 14px; } &::before { inline-size: 5px; block-size: 5px; } }
+    &.read { &::before { border-color: var(--grn); background: var(--grn); } &::after { background: color-mix(in oklab, var(--grn) 45%, var(--line)); } }
+    &.on {
+      background: var(--acc-bg); color: var(--fg); font-weight: 650;
+      &::before { inline-size: 11px; block-size: 11px; border-color: var(--acc); background: var(--acc); box-shadow: 0 0 0 4px color-mix(in oklab, var(--acc) 22%, transparent); }
+    }
+    small { font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
   }
 }
 // The series line above the outline (M146, board 24 `.mx8-step`): name, "Part 3 of 8", and a step for every part.
 .rdl-series {
-  flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 4px; padding: 0 6px; border-radius: 8px; text-decoration: none;
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 4px; padding: 0 8px; border-radius: 8px; text-decoration: none;
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--sans); color: var(--fg); }
   .rdl-series-at { margin-left: auto; flex: none; font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); white-space: nowrap; }
   .rdl-step { flex: none; display: flex; gap: 3px; i { width: 10px; height: 4px; border-radius: 2px; background: var(--line2); &.d { background: var(--grn); } &.c { background: var(--vio); } } }
   &:hover { background: var(--raise); }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
+// The tools as one row of icons over their names, so the sheet's height goes to the sections; a row too long for the screen scrolls.
 .rdl-tools {
-  flex: none; display: grid; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line2);
+  flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain;
   button {
-    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 8px; background: none; cursor: pointer;
-    font: 500 14.5px var(--sans); color: var(--mut); text-align: left;
-    svg { width: 16px; height: 16px; flex: none; }
-    small { margin-left: auto; font: 500 12px var(--mono); color: var(--dim); }
-    &:hover { background: var(--raise); color: var(--fg); }
+    display: grid; justify-items: center; align-content: center; gap: 6px; min-block-size: 56px; padding: 0 4px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+    font: 500 11px var(--sans); color: var(--mut); white-space: nowrap;
+    svg { width: 18px; height: 18px; }
+    &:active { background: var(--raise); color: var(--fg); }
+    @media (hover: hover) { &:hover { background: var(--raise); color: var(--fg); } }
   }
 }
 @media (min-width: calc(#{$phone-max} + 1px)) {
-  .rdl-tools, .rdl-scrim.phone-only { display: none; }
+  .rdl-tools { display: none; }
 }
-.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: #000a; }
+
+// A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
+.rdl-tool {
+  // As tall as its rows: the sheet's body is what scrolls, and a panel shrunk to fit would lay the rows over each other.
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;
+  // The sheet's header has the panel's name, and the tool rows of the rails are for rails a phone does not draw.
+  > :is(.k-lab, .k-sech):first-child { display: none; }
+  :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
+  :is(.rdl-row, .ls-row) { grid-template-columns: 96px minmax(0, 1fr); .k-seg button { height: 40px; } }
+  .rdl-presets { align-items: center; }
+  :is(.rdl-chip, .rdl-chip-in) { height: 36px; padding-inline: 12px; font-size: 12.5px; }
+  .rdl-chip button.x { min-inline-size: 28px; justify-content: center; margin-inline-end: -8px; }
+  .rdl-font { gap: 8px; padding-block: 8px; }
+  .rdl-fonts button { padding: 9px 12px; }
+  .rdl-spacing { display: grid; gap: 8px; }
+  .rdl-pair { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; .k-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; } }
+  .rdl-gl { justify-self: start; button { min-inline-size: 52px; block-size: 40px; padding: 0; font-size: 13px; } }
+  &:is(.rdl-listen, .cmp) { gap: 16px; }
+}
 
 @keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 @keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1091,25 +1103,9 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .px .heading-anchor { display: none; }
   .rdl { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
-// Nothing floats over the text on a phone (Refresh board 5): the pill's tools are rows in the contents sheet, and the
-// panels they open are sheets of the same make.
+// Nothing floats over the text on a phone (Refresh board 5): the pill's tools are in the contents sheet, and so are its panels.
 @media (max-width: $phone-max) {
-  // Above the scrim (39) and the contents sheet (40), so a panel opened from the sheet is not dimmed by its own scrim.
-  .rdl { pointer-events: none; z-index: 41; }
-  .rdl-fab, .rdl-bar { display: none; }
-  .rdl .rdl-panel {
-    position: fixed; inset: auto 0 0 0; z-index: 40; width: auto; max-width: none; max-height: 78dvh; pointer-events: auto;
-    padding: 18px 16px max(26px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 18px 18px 0 0;
-    background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -24px 50px -20px #000;
-    animation: rd-up 0.26s var(--ease) both;
-    // Rows are as tall as a thumb, so no two tap areas share pixels.
-    gap: 0;
-    :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
-    .rdl-row .k-seg button, .rdl-gl button { height: 36px; }
-    .rdl-font { padding-block: 8px; }
-    // The pill is not drawn on a phone, so there is no position to put back.
-    .rdl-row:has(.rdl-reset) { display: none; }
-  }
+  .rdl { display: none; }
   .pbar { left: 16px; }
   .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -1118,7 +1114,7 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .pbar, .pbar-hint, .rdl-sheet, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .pbar, .pbar-hint, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   .pbar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
