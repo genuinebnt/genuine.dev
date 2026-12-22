@@ -43,7 +43,7 @@ export function PhoneSheetBar({ session, sheet, onToggle }: { session: EditorSes
   return (
     <div className="ed-mbar" data-tile="editor-phone-bar" role="toolbar" aria-label="Assistant, checks and details">
       {TABS.map((tab) => (
-        <button key={tab.id} type="button" className={tab.id === "ai" ? "v" : undefined} aria-pressed={sheet?.tab === tab.id} onClick={() => onToggle(tab.id)}>
+        <button key={tab.id} type="button" data-presence={`panel-${tab.id === "details" ? "document" : tab.id}`} className={tab.id === "ai" ? "v" : undefined} aria-pressed={sheet?.tab === tab.id} onClick={() => onToggle(tab.id)}>
           {tab.label}
           {tab.id === "checks" && problems > 0 && <em>{problems}</em>}
         </button>

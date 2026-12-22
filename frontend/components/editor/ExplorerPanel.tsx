@@ -10,6 +10,7 @@ import { Typeahead } from "../ui/Typeahead";
 import { pathPrefix } from "./DocumentTab";
 import { useFold } from "./Fold";
 import { walkTree } from "./panelTree";
+import { useRowMotion } from "./agent/useRowMotion";
 import type { EditorSession } from "./useEditorSession";
 import { useNowEvery } from "../../hooks/useNowEvery";
 import { formatDay, formatWeekday } from "../../lib/dates";
@@ -63,6 +64,7 @@ function dragLink(event: DragEvent, doc: AdminItem) {
  */
 export function Explorer({ session, pins, onPin, recent }: { session: EditorSession; pins: string[]; onPin: (slug: string) => void; recent: string[] }) {
   const { docs, tab, unsaved: dirty } = session;
+  const tree = useRowMotion(docs);
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
   const now = useNowEvery(60_000);
@@ -86,7 +88,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
     const current = doc.slug === tab;
     const unsaved = current && dirty;
     return (
-      <div key={doc.slug} className="ed-fr">
+      <div key={doc.slug} className="ed-fr" data-row={doc.slug}>
         <Link href={`/admin/edit/${encodeURIComponent(doc.slug)}`} data-tip={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`} draggable onDragStart={(event) => dragLink(event, doc)}>
           <span className="dot" style={{ background: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : "var(--dim)" }} aria-hidden="true" />
           <span className="t">{doc.title || doc.slug}</span>
@@ -134,7 +136,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
         <Typeahead className="k-inp" placeholder="Filter files…" aria-label="Filter files" value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
         {docs.length > 0 && <span className="meta">{query ? `${shown.length} of ${docs.length}` : `${docs.length} files`}</span>}
       </div>
-      <div className="tree" onKeyDown={walkTree}>
+      <div className="tree" ref={tree} onKeyDown={walkTree}>
         {!query && (pinned.length > 0 || recents.length > 0) && (
           <div className="ed-fcards">
             {pinned.length > 0 && (

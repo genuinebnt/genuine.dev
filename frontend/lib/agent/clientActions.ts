@@ -1,5 +1,6 @@
 import { runAgentAction, type AgentResult } from "../actions/registry";
 import { adminPacks } from "../admin/packs";
+import { onStage } from "./presence/stage";
 import type { ToolCall } from "./wire";
 
 /**
@@ -38,5 +39,6 @@ export async function answerCall(call: ToolCall): Promise<AgentResult> {
   }
   const action = table.get(call.tool);
   if (!action) return { ok: false, message: "This browser has no such tool." };
-  return runAgentAction(action, call.args);
+  // With the editor open the screen shows where it lands before it runs (and holds it while the owner has paused).
+  return onStage<AgentResult>(action, call.args, () => runAgentAction(action, call.args), { ok: false, message: "The owner stopped the run before this was done." });
 }

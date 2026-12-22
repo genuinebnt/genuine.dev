@@ -42,6 +42,7 @@ import { useRevisions } from "./HistoryPanel";
 import { LeftPanel } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
+import { PresenceLayer } from "./agent/PresenceLayer";
 import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
@@ -285,7 +286,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       const remaining = session.closeTab(closing);
       if (closing === session.tab) router.push(remaining.length ? tabHref(remaining[remaining.length - 1]) : "/admin");
     },
-    announce: (text, undo) => session.notify({ icon: "✦", tone: "var(--vio)", text, action: { label: "Undo", run: undo } }),
+    // A changed preference stays on screen until it is undone or dismissed (board "Put it back").
+    announce: (text, undo) => session.notify({ icon: "✦", tone: "var(--vio)", text, sticky: true, action: { label: "Undo", run: undo } }),
   };
   const surfaceNow = useRef(surface);
   useLayoutEffect(() => {
@@ -471,6 +473,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <section className="pane c">
           <SessionGuard session={session} />
           <SavedElsewhere session={session} onCompare={compare} />
+          {/* After the notices, so the banner never covers their buttons. */}
+          <PresenceLayer session={session} phone={onPhone} />
           {preview ? (
             <PreviewPane session={session} onClose={() => void runAction("editor.setPreview", { on: false })} />
           ) : visual ? (

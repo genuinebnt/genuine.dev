@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TilPage } from "../../components/til/TilPage";
+import { ExtrasNumeralView } from "../../components/extras/ExtrasNumeralView";
+import { ExtrasPage } from "../../components/extras/ExtrasPage";
+import { NoteList } from "../../components/til/NoteList";
+import { dayKey } from "../../lib/dates";
 import { fetchTils } from "../../lib/til";
 import { fetchSiteFeatures, fetchSiteWords } from "../../lib/siteTheme";
 import { fetchTopics } from "../../lib/topic";
@@ -15,5 +18,15 @@ export default async function Til() {
   const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
   if (!features.til) notFound();
   const [notes, topics] = await Promise.all([fetchTils(), fetchTopics()]);
-  return <TilPage notes={notes} topics={topicLabels(topics)} name={words.til} />;
+  return (
+    <ExtrasPage
+      page="til"
+      eyebrow={words.til}
+      title="Short notes, between posts"
+      colour="var(--acc)"
+      aside={<ExtrasNumeralView value={notes.length} unit={notes.length === 1 ? "note" : "notes"} />}
+    >
+      <NoteList notes={notes} topics={topicLabels(topics)} today={dayKey(new Date())} />
+    </ExtrasPage>
+  );
 }

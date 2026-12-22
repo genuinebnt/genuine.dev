@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
+import { onPresence, tellPresence } from "../../../lib/agent/presence/bus";
 import { formatTime } from "../../../lib/dates";
 
 function clock(iso: string): string {
@@ -32,6 +33,9 @@ export default function Changes({ run }: { run: string }) {
     return () => controller.abort();
   }, [load]);
 
+  // The editor's banner undid or redid this run: show what stands now.
+  useEffect(() => onPresence((event) => void (event.t === "journal" && event.from === "banner" && event.run === run && load())), [run, load]);
+
   if (changes.length === 0) return null;
 
   const press = async (change: Change) => {
@@ -40,6 +44,7 @@ export default function Changes({ run }: { run: string }) {
     setSummary(null);
     try {
       await undoChange(change.head);
+      tellPresence({ t: "journal", run, from: "card" });
     } catch (error) {
       setProblem({ head: change.head, text: error instanceof Error ? error.message : "That couldn't be undone." });
     }
@@ -54,6 +59,7 @@ export default function Changes({ run }: { run: string }) {
     setBusy("group");
     setProblem(null);
     const { done, skipped } = await undoMany(group);
+    if (done.length > 0) tellPresence({ t: "journal", run, from: "card" });
     setSummary({ text: undoSummary(done, skipped), warn: skipped.length > 0 });
     await load();
     setBusy(null);

@@ -115,18 +115,18 @@ export function DocRow({
         <SaveNote session={session} />
         <i />
         <div className="k-seg mono" role="group" aria-label="View">
-          <button type="button" className={layout.view === "visual" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "visual" })}>
+          <button type="button" data-presence="view-visual" className={layout.view === "visual" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "visual" })}>
             Visual
           </button>
-          <button type="button" className={layout.view === "markdown" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "markdown" })}>
+          <button type="button" data-presence="view-markdown" className={layout.view === "markdown" ? "on" : ""} onClick={() => void runAction("editor.setView", { view: "markdown" })}>
             Markdown
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "left" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" data-presence="toggle-left" className={layout.leftOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "left" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "right" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" data-presence="toggle-right" className={layout.rightOpen ? "on" : ""} onClick={() => void runAction("editor.togglePanel", { side: "right" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
         <button type="button" onClick={() => void runAction("editor.toggleZen")} data-tip="Zen: only the page ⌘." aria-label="Zen">
@@ -136,7 +136,7 @@ export function DocRow({
           </svg>
         </button>
         <i />
-        <button className="k-btn xs" type="button" onClick={onPreview} disabled={!initial.slug}>
+        <button className="k-btn xs" type="button" data-presence="preview" onClick={onPreview} disabled={!initial.slug}>
           Preview <span className="kb">⌘P</span>
         </button>
         {live ? (
@@ -324,6 +324,7 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
           <button
             key={id}
             type="button"
+            data-presence={`panel-${id}`}
             className={layout.leftOpen && layout.left === id ? "on" : ""}
             onClick={() => void runAction("editor.selectActivity", { panel: id })}
             aria-label={activity.label}

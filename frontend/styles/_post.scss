@@ -1198,13 +1198,3 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .pbar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
-
-// The changelog page (ReaderPlus board): notes under their day.
-.cl-list { padding: 8px 18px; }
-.cl-day { margin-top: 10px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-.cl-row {
-  display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
-  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
-  small { font: 500 11px var(--mono); color: var(--dim); }
-}
-.cl-day + .cl-row { border-top: 0; }

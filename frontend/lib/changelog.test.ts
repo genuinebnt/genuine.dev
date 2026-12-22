@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { groupByDay, type ChangelogItem } from "./changelog";
+import { newSince } from "./changelog";
 
-const item = (id: string, date: string): ChangelogItem => ({ id, date, note: "", title: "", path: "", topic: "" });
+const items = [
+  { id: "c", date: "2026-12-22" },
+  { id: "b", date: "2026-12-21" },
+  { id: "a", date: "2026-12-20" },
+];
 
-describe("groupByDay", () => {
-  it("puts notes of one day together and keeps newest-first order", () => {
-    const days = groupByDay([item("a", "2026-10-31"), item("b", "2026-10-31"), item("c", "2026-10-30")]);
-    expect(days.map((d) => [d.date, d.items.map((i) => i.id)])).toEqual([
-      ["2026-10-31", ["a", "b"]],
-      ["2026-10-30", ["c"]],
-    ]);
+describe("newSince", () => {
+  it("counts the entries above the newest one seen last time", () => {
+    expect(newSince(items, { day: "2026-12-21", top: "b" })).toBe(1);
+    expect(newSince(items, { day: "2026-12-22", top: "c" })).toBe(0);
+  });
+
+  it("falls back to the day when that entry is not among them", () => {
+    expect(newSince(items, { day: "2026-12-20", top: "gone" })).toBe(2);
   });
 });

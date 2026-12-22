@@ -90,6 +90,7 @@ import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 import { runAction } from "../../lib/actions/registry";
+import { followsDraft } from "../../lib/agent/presence/bus";
 
 declare global {
   interface Window {
@@ -700,6 +701,8 @@ export function useEditorSession(initial: EditDoc) {
         syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
         if (doc.version) adoptVersion(doc.version);
       }
+      // The assistant's banner is already saying it, with its own Undo run (§32).
+      if (kind === "refresh" && by === "the assistant" && followsDraft(initial.slug)) return;
       const who = by === "the assistant" ? "The assistant's" : "Another device's";
       notify({
         icon: "✦",
@@ -709,7 +712,7 @@ export function useEditorSession(initial: EditDoc) {
         action: { label: "Undo", run: () => putBack(mine) },
       });
     },
-    [partsNow, putBack, loadFromServer, adoptVersion, notify],
+    [partsNow, putBack, loadFromServer, adoptVersion, notify, initial.slug],
   );
   const otherFieldsUnchanged = useCallback(
     (doc: EditDoc) => JSON.stringify(doc.metadata ?? {}) === JSON.stringify(metadataBase.current) && doc.cover_image === fieldsRef.current.coverImage,
