@@ -663,6 +663,12 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
     }
 }
 
+/// What stands in the buttons of a step player, the diagram's and the code project's. The words are elements of their own: where the
+/// row is too short for all of them the stylesheet leaves the icon and keeps the word for a screen reader.
+pub(crate) const STEP_BACK: &str = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg><span>Back</span>"#;
+pub(crate) const STEP_NEXT: &str = r#"<span>Next</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#;
+pub(crate) const STEP_RESTART: &str = r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M4.6 1.6v2.7h2.7"/></svg><span>Restart</span>"#;
+
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
 /// steps through, drawn as the player block: a stage, a line saying what the
 /// current step shows, Back / Next / Play / Restart, and a tick per step. No
@@ -716,11 +722,9 @@ pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagn
 <div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
 <div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
 <div class="pl-say" aria-live="polite">{captions}</div>
-<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{back}Back</button><button type="button" class="pl-next"{next_disabled}>Next{next}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">Restart</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
+<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{STEP_BACK}</button><button type="button" class="pl-next"{next_disabled}>{STEP_NEXT}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">{STEP_RESTART}</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
 </figure>"#,
         strip = figure_strip(&sizes, &stage),
-        back = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>"#,
-        next = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#,
         next_disabled = if count == 1 { " disabled" } else { "" },
     )
 }

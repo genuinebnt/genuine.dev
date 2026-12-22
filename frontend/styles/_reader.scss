@@ -105,6 +105,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
 .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
+// Where `lib/mermaidBlocks.ts` draws a chart before it goes on the page: laid out, never seen.
+.mermaid-bench { position: fixed; inset: 0 auto auto 0; margin: 0; visibility: hidden; pointer-events: none; }
 .fig-strip {
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; text-align: center;
   &::-webkit-scrollbar { display: none; }

@@ -1,6 +1,7 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
-import { stackedFlowchart } from "./mermaidSource";
+import { followTo } from "./figureFollow";
+import { fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { PHONE_QUERY } from "./phone";
 
 /**
@@ -83,38 +84,79 @@ async function labelFontReady() {
 const sources = new WeakMap<HTMLElement, string>();
 let drawn = 0;
 
+type Chart = { svg: string; width: number; text: number | null };
+
+/**
+ * Draws one chart beside the page and measures it there. A block that is out of sight (in a closed box, an unchosen tab) has no size to
+ * draw by, and one in the article would stand empty while it is drawn again, so the text under it would jump.
+ */
+async function drawChart(mermaid: typeof Mermaid, source: string, column: number): Promise<Chart> {
+  const bench = document.createElement("div");
+  bench.className = "mermaid-wrap mermaid-bench";
+  bench.style.inlineSize = `${column}px`;
+  document.body.append(bench);
+  try {
+    drawn += 1;
+    const { svg } = await mermaid.render(`mermaid-${drawn}`, source, bench);
+    bench.innerHTML = svg;
+    return { svg, ...measured(bench) };
+  } finally {
+    bench.remove();
+  }
+}
+
+/** How wide the drawing is and how small its smallest text. */
+function measured(bench: HTMLElement): { width: number; text: number | null } {
+  const svg = bench.querySelector("svg");
+  const labels = [...bench.querySelectorAll("text, tspan, foreignObject *")].filter((label) =>
+    [...label.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()),
+  );
+  return {
+    width: svg?.viewBox.baseVal?.width ?? 0,
+    text: labels.length > 0 ? Math.min(...labels.map((label) => Number.parseFloat(getComputedStyle(label).fontSize))) : null,
+  };
+}
+
 async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   const source = sources.get(block) ?? block.textContent ?? "";
   sources.set(block, source);
-  const render = async (text: string) => {
-    drawn += 1;
-    block.innerHTML = (await mermaid.render(`mermaid-${drawn}`, text, block)).svg;
-    block.dataset.processed = "true";
-    measure(block);
-  };
-  await render(source);
+  const column = columnOf(block);
+  let chart = await drawChart(mermaid, source, column);
   const stacked = window.matchMedia(PHONE_QUERY).matches ? stackedFlowchart(source) : null;
-  if (!stacked || !scrolls(block)) return;
-  await render(stacked);
-  // Turned and still too wide, it would scroll and be long as well: a row that scrolls reads better.
-  if (scrolls(block)) await render(source);
-}
-
-/** Tells the stylesheet how wide the drawing is and how small its smallest text (`.fig-strip`), as the renderer does for a hand drawn one. */
-function measure(block: HTMLElement) {
+  if (stacked && !fitsColumn(chart, column)) {
+    // Turned and still too wide, it would scroll and be long as well: a row that scrolls reads better.
+    const turned = await drawChart(mermaid, stacked, column);
+    if (fitsColumn(turned, column)) chart = turned;
+  }
+  const first = block.dataset.processed !== "true";
+  block.innerHTML = chart.svg;
+  block.dataset.processed = "true";
   const strip = block.closest<HTMLElement>(".fig-strip");
-  const svg = block.querySelector("svg");
-  const width = svg?.viewBox.baseVal?.width;
-  if (!strip || !svg || !width) return;
-  const labels = [...svg.querySelectorAll("text, tspan, foreignObject *")].filter((label) => [...label.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
-  strip.style.setProperty("--fig-w", `${width}px`);
-  if (labels.length > 0) strip.style.setProperty("--fig-text", `${Math.min(...labels.map((label) => Number.parseFloat(getComputedStyle(label).fontSize)))}`);
+  if (!strip) return;
+  // What the stylesheet needs to know (`.fig-strip`), as the renderer writes it for a hand drawn figure.
+  strip.style.setProperty("--fig-w", `${chart.width}px`);
+  if (chart.text !== null) strip.style.setProperty("--fig-text", `${chart.text}`);
+  if (first) startAtFirstBox(strip);
 }
 
-/** Whether the drawing is wider than the column at a size at which it can be read. */
-function scrolls(block: HTMLElement): boolean {
-  const strip = block.closest(".fig-strip");
-  return strip !== null && strip.scrollWidth > strip.clientWidth + 1;
+/** The width the block has, or will have once what hides it opens: that of the nearest box around it that is laid out. */
+function columnOf(block: HTMLElement): number {
+  for (let at: HTMLElement | null = block.closest<HTMLElement>(".fig-strip") ?? block; at; at = at.parentElement) if (at.clientWidth > 0) return at.clientWidth;
+  return window.innerWidth;
+}
+
+/** A chart wider than its column scrolls, and its first box may stand anywhere across it: the strip opens there, once it is on the page. */
+function startAtFirstBox(strip: HTMLElement) {
+  const shown = new ResizeObserver(() => {
+    if (strip.clientWidth === 0) return;
+    shown.disconnect();
+    // Mermaid numbers the boxes in the order they are written.
+    const box = strip.querySelector<SVGGElement>('.node[id$="-0"]')?.getBoundingClientRect();
+    if (!box || strip.scrollWidth <= strip.clientWidth) return;
+    const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
+    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
+  });
+  shown.observe(strip);
 }
 
 // Two drawings at once share Mermaid's configuration and can leave one undrawn, and the editor's preview starts a new one on every

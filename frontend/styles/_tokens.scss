@@ -25,6 +25,9 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
 // Every character as typed. After the `font` shorthand, which resets it.
 @mixin unjoined-letters { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
 
+// Words a screen reader says and nobody sees.
+@mixin spoken-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 // The arrow of a `<summary>`, before or after its words: it points along the line, and down once the part is open.
 @mixin disclosure-mark($side) {
   --turn: -45deg;
@@ -47,6 +50,11 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   .pl-track, .pl-ticks { flex: 1 1 50%; }
   .n { order: 2; margin: 0; font-size: 11px; }
   .pl-keys { display: none; }
+  // One row for all of them: the two that are pressed least are their icons, and a step without "Changes" keeps its place, so the
+  // buttons beside it do not move.
+  :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { flex: 0 0 44px; > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
+  [data-act="changes"][data-idle] { display: inline-flex; visibility: hidden; }
+  @media (max-width: 360px) { .pl-ctl:has(> [data-act="changes"]) :is([data-act="back"], [data-act="next"]) > span { @include spoken-only; } }
 }
 // The words of a step as a strip: the step and its place on one line, the text under it at the full width.
 @mixin step-strip {
