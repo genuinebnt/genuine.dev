@@ -74,6 +74,7 @@ mod status;
 mod suggestions;
 mod theme;
 mod topics;
+mod working_copies;
 mod writing;
 
 pub use error::{ApiError, parse_slug_or_404};
@@ -564,6 +565,12 @@ fn api_routes() -> Router<AppState> {
             get(staged::list).post(staged::add),
         )
         .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
+        .route(
+            "/admin/docs/{slug}/working-copy",
+            get(working_copies::get)
+                .put(working_copies::put)
+                .delete(working_copies::discard),
+        )
         .merge(
             Router::new()
                 .route("/review/{token}", get(reviews::open_review))

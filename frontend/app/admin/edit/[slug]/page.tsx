@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { EditorSkeleton } from "../../../../components/editor/EditorSkeleton";
 import { EditorScreen } from "../../../../components/editor/EditorWorkspace";
-import { adminGet } from "../../../../lib/admin/client";
+import { adminOpenDoc } from "../../../../lib/admin/client";
 import type { EditDoc } from "../../../../lib/admin/types";
 
 export default function EditDocumentPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -15,7 +15,7 @@ export default function EditDocumentPage({ params }: { params: Promise<{ slug: s
     // without the guard the slower response wins and opens the wrong document.
     let cancelled = false;
     setDoc(null);
-    adminGet(slug)
+    adminOpenDoc(slug)
       .then((loaded) => !cancelled && setDoc(loaded))
       .catch(() => !cancelled && setDoc("error"));
     return () => {

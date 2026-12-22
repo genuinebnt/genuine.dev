@@ -1,14 +1,16 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import type { Range } from "@tiptap/core";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import type { Editor, Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
-import { composeActionsFor, type ComposeAction } from "../../lib/editor/compose";
-import { blockTargetAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
+import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose";
+import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
+import type { Tool } from "../../lib/editor/tools";
 import type { TriggerStorage } from "./extensions/suggestions";
 import { Popover } from "./Popover";
+import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
 import type { EditorSession } from "./useEditorSession";
 
@@ -62,6 +64,24 @@ function useMenuKeys(
   return [active, setActive] as const;
 }
 
+/**
+ * Tells a screen reader about a menu that leaves focus in the editor: while it is open the editor names the
+ * list it controls and the option the arrow keys are on.
+ */
+function useActiveDescendant(editor: Editor | null, listId: string, activeId: string | null) {
+  useEffect(() => {
+    const dom = editor?.view.dom;
+    if (!dom || !activeId) return;
+    dom.setAttribute("aria-controls", listId);
+    dom.setAttribute("aria-activedescendant", activeId);
+    document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
+    return () => {
+      dom.removeAttribute("aria-controls");
+      dom.removeAttribute("aria-activedescendant");
+    };
+  }, [editor, listId, activeId]);
+}
+
 /** The block a trigger was typed in, when the trigger is all it holds: replaced whole. */
 function triggerRange(session: EditorSession, range: Range): Range {
   const { editor } = session;
@@ -81,7 +101,7 @@ function activeBlockRect(editor: EditorSession["editor"]): DOMRect | null {
   return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
 }
 
-type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; action: ComposeAction };
+type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; tool: Tool };
 
 /** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request. */
 const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
@@ -105,15 +125,22 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     // The trigger text itself makes the line look non-empty.
     return found === "paragraph" && editor.state.doc.resolve(slash.range.from).parent.textContent.trim() === `/${query}`.trim() ? ("empty" as const) : found;
   }, [editor, slash, query]);
-  const actions = useMemo(() => (aiCommand ? composeActionsFor(kind) : []), [aiCommand, kind]);
+  const actions = useMemo(() => {
+    if (!aiCommand || !editor || !slash) return [];
+    const block = blockRangeAt(editor.state.doc, slash.range.from);
+    const drawing = Boolean(block && editor.state.doc.textBetween(block.from, block.to).includes("<svg"));
+    return composeActionsFor(kind, drawing);
+  }, [aiCommand, editor, slash, kind]);
+  // A block cannot be inserted inside code, so there the menu is the assistant alone.
+  const matches = useMemo(() => (aiCommand || kind === "code" ? { group: result.group, best: [], also: [] } : result), [aiCommand, kind, result]);
   const askable = Boolean(session.aiModel) && aiRequest.length > 0;
   const options: SlashOption[] = useMemo(
     () => [
-      ...actions.map((action): SlashOption => ({ kind: "action", action })),
-      ...(aiCommand ? [] : [...result.best, ...result.also].map((match): SlashOption => ({ kind: "item", match }))),
-      ...(askable ? [{ kind: "ai" } as SlashOption] : []),
+      ...actions.map((tool): SlashOption => ({ kind: "action", tool })),
+      ...[...matches.best, ...matches.also].map((match): SlashOption => ({ kind: "item", match })),
+      ...(askable && !all ? [{ kind: "ai" } as SlashOption] : []),
     ],
-    [actions, aiCommand, result, askable],
+    [actions, matches, askable, all],
   );
 
   /** Clears what was typed and says where an answer should go. */
@@ -124,13 +151,18 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
     // The paragraph held only the trigger, so it is gone and the answer takes its place.
     return range.from !== slash.range.from ? range.from : null;
   };
-  const askAssistant = (instruction: string, onBlock: boolean) => {
+  const askAssistant = (instruction: string) => {
     if (!editor || !slash) return;
     const replacedAt = clearTrigger();
-    const doc = editor.state.doc;
     const at = replacedAt ?? editor.state.selection.from;
-    const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : onBlock ? blockTargetAt(doc, at) : insertTargetAt(doc, at);
+    const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : insertTargetAt(editor.state.doc, at);
     void session.composer.run(instruction, target);
+  };
+  /** A registry tool decides for itself where its answer goes, so only the typed text is taken away: an emptied line stays. */
+  const runAction = (tool: Tool) => {
+    if (!editor || !slash) return;
+    editor.chain().focus().deleteRange(slash.range).run();
+    runTool(session, tool);
   };
 
   const insert = async (item: InsertItem | null) => {
@@ -155,33 +187,65 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
       editor.chain().focus().insertContentAt(range, renderer.parse(item.insert.source).content ?? []).run();
       return;
     }
-    askAssistant(aiRequest, false);
+    askAssistant(aiRequest);
   };
 
   const choose = (index: number) => {
     const option = options[index];
     if (!option) return;
-    if (option.kind === "action") askAssistant(option.action.instruction, option.action.onBlock);
+    if (option.kind === "action") runAction(option.tool);
     else void insert(option.kind === "item" ? option.match.item : null);
   };
   const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, (event) => {
-    if (event.key !== "Tab") return false;
+    if (event.key !== "Tab" || aiCommand || kind === "code") return false;
     setAll(true);
     return true;
   });
+  // The menu stays mounted between openings, so without this a new list would open on the last one's highlight.
+  const closed = slash === null;
+  useEffect(() => setActive(0), [closed, query, setActive]);
+  const listId = useId();
+  // In code with no assistant there is nothing to offer, so no menu gets in the way of typing.
+  const open = Boolean(slash?.rect) && !(kind === "code" && !session.aiModel);
+  useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
 
-  if (!slash || !slash.rect) return null;
+  if (!open || !slash?.rect) return null;
   let index = -1;
   const row = (option: SlashOption, hint: ReactNode, key: string) => {
     index += 1;
     const at = index;
     return (
-      <button key={key} type="button" className={`ed-opt${active === at ? " on" : ""}`} onMouseEnter={() => setActive(at)} onClick={() => choose(at)}>
+      <button key={key} id={`${listId}-${at}`} type="button" role="option" aria-selected={active === at} tabIndex={-1} className={`ed-opt${active === at ? " on" : ""}`} onMouseEnter={() => setActive(at)} onClick={() => choose(at)}>
         {hint}
-        {active === at && <kbd>↵</kbd>}
+        {active === at && <kbd aria-hidden="true">↵</kbd>}
       </button>
     );
   };
+  /** A headed run of options; the heading names the group for a screen reader. */
+  const group = (key: string, heading: ReactNode, rows: ReactNode) => (
+    <div role="group" aria-labelledby={`${listId}-${key}`} className="ed-grp">
+      <span className="gh" id={`${listId}-${key}`} role="presentation">
+        {heading}
+      </span>
+      {rows}
+    </div>
+  );
+  const itemRow = (match: SlashMatch, key: string) =>
+    row(
+      { kind: "item", match },
+      <>
+        <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties} aria-hidden="true">
+          {match.item.icon}
+        </span>
+        <span>
+          <b>
+            <Marked text={match.item.label} mark={match.mark} />
+          </b>
+          <small>{match.item.hint}</small>
+        </span>
+      </>,
+      key,
+    );
 
   return (
     <Popover anchor={slash.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-slash">
@@ -194,85 +258,62 @@ export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: 
         <kbd style={{ marginLeft: "auto" }}>esc</kbd>
       </div>
       {options.length === 0 && <span className="gh">Nothing matches “{query}”</span>}
-      {actions.length > 0 && <span className="gh">{kind === "empty" ? "On this line" : "On this block"}</span>}
-      {actions.map((action) =>
-        row(
-          { kind: "action", action },
-          <>
-            <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties}>
-              ✦
-            </span>
-            <span>
-              <b>{action.label}</b>
-              <small>{[action.onBlock ? "changes this block" : "adds a block", action.hint].filter(Boolean).join(" · ")}</small>
-            </span>
-          </>,
-          `action-${action.id}`,
-        ),
-      )}
-      {!aiCommand && result.best.length > 0 && <span className="gh">{all || !query ? "All blocks" : result.group}</span>}
-      {!aiCommand && result.best.map((match) =>
-        row(
-          { kind: "item", match },
-          <>
-            <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties}>
-              {match.item.icon}
-            </span>
-            <span>
-              <b>
-                <Marked text={match.item.label} mark={match.mark} />
-              </b>
-              <small>{match.item.hint}</small>
-            </span>
-          </>,
-          match.item.id,
-        ),
-      )}
-      {!aiCommand && (result.also.length > 0 || query.trim()) && !all && <span className="gh">Also matches</span>}
-      {!aiCommand && result.also.map((match) =>
-        row(
-          { kind: "item", match },
-          <>
-            <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties}>
-              {match.item.icon}
-            </span>
-            <span>
-              <b>
-                <Marked text={match.item.label} mark={match.mark} />
-              </b>
-              <small>{match.item.hint}</small>
-            </span>
-          </>,
-          `also-${match.item.id}`,
-        ),
-      )}
-      {askable &&
-        !all &&
-        row(
-          { kind: "ai" },
-          <>
-            <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties}>
-              ✦
-            </span>
-            <span>
-              <b>
-                Ask AI to write <mark>{aiRequest}</mark>
-              </b>
-              <small>checked by the renderer, with your draft in view</small>
-            </span>
-          </>,
-          "ai",
-        )}
+      <span className="ed-sr" role="status">
+        {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
+      </span>
+      <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp">
+        {actions.length > 0 &&
+          group(
+            "actions",
+            kind === "empty" ? "On this line" : "On this block",
+            actions.map((tool) =>
+              row(
+                { kind: "action", tool },
+                <>
+                  <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
+                    ✦
+                  </span>
+                  <span>
+                    <b>{tool.label}</b>
+                    <small>{[composeActionEffect(tool), tool.hint].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </>,
+                `action-${tool.id}`,
+              ),
+            ),
+          )}
+        {matches.best.length > 0 && group("best", all || !query ? "All blocks" : matches.group, matches.best.map((match) => itemRow(match, match.item.id)))}
+        {matches.also.length > 0 && !all && group("also", "Also matches", matches.also.map((match) => itemRow(match, `also-${match.item.id}`)))}
+        {askable &&
+          !all &&
+          row(
+            { kind: "ai" },
+            <>
+              <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
+                ✦
+              </span>
+              <span>
+                <b>
+                  Ask AI to write <mark>{aiRequest}</mark>
+                </b>
+                <small>checked by the renderer, with your draft in view</small>
+              </span>
+            </>,
+            "ai",
+          )}
+      </div>
       <div className="ed-foot">
         <span>
           <kbd>↑</kbd> <kbd>↓</kbd>
         </span>
         <span>
-          <kbd>↵</kbd> insert
+          <kbd>↵</kbd> {aiCommand ? "run" : "insert"}
         </span>
-        <span>
-          <kbd>⇥</kbd> all {SLASH_ITEMS.length}
-        </span>
+        {!aiCommand && kind !== "code" && (
+          <span>
+            <kbd>⇥</kbd> all {SLASH_ITEMS.length}
+          </span>
+        )}
         {session.aiModel && (
           <span>
             <kbd>ai</kbd> assistant

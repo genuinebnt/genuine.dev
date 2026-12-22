@@ -12,16 +12,15 @@ export type LeaveGuard = {
   unsaved: () => boolean;
   /** Writes the copy on this device; true when there was something to keep. */
   keepCopy: () => boolean;
-  /** Whether this document saves itself: a draft does, a live or scheduled post and a new one do not. */
+  /** Whether the server keeps this document's typing by itself: every document but a new one. */
   autosaves: boolean;
-  /** Saves now; false when it did not go through. */
+  /** Saves now, a live post's text to its working copy; false when it did not go through. */
   save: () => Promise<boolean>;
-  status: string;
 };
 
 /**
- * Keeps typing from being lost when the owner moves on inside the app, which `beforeunload` never sees: a draft is saved
- * first, a post that only saves when asked stops the move to ask, and however the editor goes its copy is kept here.
+ * Keeps typing from being lost when the owner moves on inside the app, which `beforeunload` never sees: what the server can
+ * keep is saved first, a new document stops the move to ask, and however the editor goes its copy is kept here.
  */
 export function useLeaveGuard(guard: LeaveGuard): { leave: (to: string) => void } {
   const router = useRouter();
@@ -33,9 +32,9 @@ export function useLeaveGuard(guard: LeaveGuard): { leave: (to: string) => void 
 
   const leave = useCallback(
     async (to: string) => {
-      const { unsaved, autosaves, save, status } = latest.current;
+      const { unsaved, autosaves, save } = latest.current;
       if (!unsaved() || (autosaves && (await save()))) return router.push(to);
-      const why = autosaves ? "It could not be saved just now." : status === "published" ? "This post is live, so it is saved only when you choose Update." : "It is saved only when you save it.";
+      const why = autosaves ? "It could not be saved just now." : "It is saved only when you save it.";
       if (!(await confirm({ title: "Leave without saving?", body: `${why} A copy stays on this device and is offered when you come back.`, confirmLabel: "Leave", cancelLabel: "Keep editing" }))) return;
       // The dialog holds a history entry of its own; popped after the move, it would take the owner straight back.
       await closeAllLayers();

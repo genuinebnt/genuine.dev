@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import IconButton from "../ui/IconButton";
+import { useConfirm } from "../ui/ConfirmDialog";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
+import { describePending } from "../../lib/editor/workingCopy";
 import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
@@ -117,12 +119,13 @@ export function useNow(intervalMs: number): number {
 
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
-  const { fields, save, persist, leave } = session;
+  const { fields, save, persist, workingCopy, leave } = session;
+  const pending = fields.status !== "draft" ? workingCopy.pending : null;
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
   const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
-  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : hasUnsavedChanges(save) ? "unsaved" : "saved";
+  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : pending ? "pending changes" : hasUnsavedChanges(save) ? "unsaved" : "saved";
 
   return (
     <div className="ed-mh">
@@ -160,7 +163,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
       )}
       {live ? (
         <button className="k-btn go xs" type="button" onClick={() => void persist()} disabled={save.kind === "saving"}>
-          Update
+          {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
         <button className="k-btn go xs" type="button" onClick={onPublish}>
@@ -183,8 +186,20 @@ export function DocBar({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost } = session;
+  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost, workingCopy } = session;
+  const confirm = useConfirm();
   const now = useNow(4000);
+  const pending = fields.status !== "draft" ? workingCopy.pending : null;
+  const discard = async () => {
+    const sure = await confirm({
+      title: "Discard your pending changes?",
+      body: "The live post stays as it is. Your pending text is set aside, not deleted: it stays on the server until you edit the post again.",
+      confirmLabel: "Discard changes",
+      cancelLabel: "Keep editing",
+      danger: true,
+    });
+    if (sure) await workingCopy.discard().catch(() => undefined);
+  };
   const collection = COLLECTIONS[KIND_COLLECTION[fields.kind] ?? "everything"];
   const status = fields.status;
   const live = status === "published";
@@ -206,7 +221,7 @@ export function DocBar({
       </span>
       <div className="sbr">
         <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} data-tip={save.kind === "failed" ? save.message : undefined}>
-          {save.kind === "failed" ? `Not saved · ${save.message}` : describeSaveState(save, now)}
+          {save.kind === "failed" ? `Not saved · ${save.message}` : pending ? describePending(pending, now) : describeSaveState(save, now)}
         </span>
         <span className="k-vr" />
         {aiModel && !startOpen && status === "draft" && (
@@ -224,11 +239,16 @@ export function DocBar({
         </button>
         {live ? (
           <>
+            {pending && (
+              <button className="k-btn xs" type="button" onClick={() => void discard()}>
+                Discard changes
+              </button>
+            )}
             <button className="k-btn xs" type="button" onClick={() => void unpublish()}>
               Unpublish
             </button>
             <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void persist()} disabled={save.kind === "saving"}>
-              Update
+              {pending ? "Publish changes" : "Update"}
             </button>
           </>
         ) : (

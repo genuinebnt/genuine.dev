@@ -8,6 +8,13 @@ describe("same post open somewhere else", () => {
     expect(elsewhereSentence({ version: "1", savedAt }, (savedAt + 120) * 1000)).toBe("Edited on another device 2 min ago.");
   });
 
+  it("says it was the assistant, and that nothing was overwritten, when the editor could not merge its edit", () => {
+    const savedAt = 1_766_000_000;
+    expect(elsewhereSentence({ version: "1", savedAt, by: "the assistant" }, (savedAt + 120) * 1000)).toBe(
+      "You and the assistant changed the same paragraph (2 min ago). Nothing was overwritten.",
+    );
+  });
+
   it("flags a server version the editor did not load or save itself", () => {
     expect(isSavedElsewhere("100", "100")).toBe(false);
     expect(isSavedElsewhere("100", "250")).toBe(true);
