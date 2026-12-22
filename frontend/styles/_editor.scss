@@ -603,8 +603,10 @@
   b { font: 600 14px var(--sans); }
   p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
 }
-.ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
-.ed-slash .ed-grp { display: grid; gap: 1px; }
+// The query and the key hints stay put; only the list between them scrolls.
+.ed-pop.ed-slash { width: min(340px, calc(100vw - 24px)); padding: 6px; display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+.ed-slash .ed-grp, .ed-link .ed-grp { display: grid; gap: 1px; grid-auto-rows: max-content; }
+.ed-pop [role="listbox"] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ed-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-slash .q {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; border-bottom: 1px solid var(--line2); margin: -2px -2px 4px;
@@ -613,7 +615,7 @@
   kbd { margin-left: auto; }
 }
 .ed-opt {
-  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: left; width: 100%;
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: start; width: 100%;
   &:hover, &.on { background: var(--raise); }
   .ic {
     width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
@@ -624,34 +626,47 @@
   kbd { font-size: 10px; }
   mark { background: none; color: var(--acc); font-weight: 700; }
 }
-.ed-foot { display: flex; gap: 14px; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
-.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; gap: 1px;
-  > button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: left; color: var(--mut);
+.ed-foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
+.ed-pop .ed-foot button { font: inherit; color: inherit; padding: 0; &:hover { color: var(--fg); } }
+// No arrow or Enter keys under a finger: the hints go, and what can be pressed gets a full row.
+@media (pointer: coarse) {
+  .ed-slash .ed-foot [data-keys], .ed-slash .ed-foot kbd { display: none; }
+  .ed-slash .ed-foot:not(:has(button)) { display: none; }
+  .ed-pop .ed-foot button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; color: var(--fg); }
+  .ed-slash .ed-foot button.all::before { content: "Show "; }
+}
+.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; grid-auto-rows: max-content; gap: 1px;
+  > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
+    @media (pointer: coarse) { min-height: 44px; }
     &:hover, &.on { background: var(--raise); color: var(--fg); }
-    kbd { margin-left: auto; }
+    kbd { margin-inline-start: auto; }
   }
 }
 .ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
-.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); }
+.ed-pop.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
 .ed-insert .q {
-  display: flex; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim);
-  input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--fg); }
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim);
+  input { flex: 1 1 14ch; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--fg); }
+  button:disabled { opacity: 0.45; cursor: default; }
 }
-.ed-insert .ins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.ed-insert .none { margin: 0 0 4px; padding: 4px 8px; font: 400 13px var(--sans); color: var(--mut); overflow-wrap: anywhere; }
+.ed-insert .ins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-content: start; }
 .ed-insert .ins .gh { padding: 0; margin-bottom: 6px; }
+.ed-insert .ins [role="group"] + [role="group"] .gh { margin-top: 10px; }
 .ed-insert .ins button {
-  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; font-size: 12.5px; color: var(--mut); text-align: left;
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; font-size: 12.5px; color: var(--mut); text-align: start;
   &:hover, &.on { background: var(--raise); color: var(--fg); }
   i {
     width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--line2);
     font: 700 10px var(--mono); font-style: normal; color: var(--c, var(--mut));
   }
 }
-.ed-link { padding: 10px; display: grid; gap: 8px; width: 340px; }
+@media (pointer: coarse) { .ed-insert .ins button, .ed-insert .q button { min-height: 44px; } }
+.ed-pop.ed-link { padding: 10px; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; > .k-inp { flex: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
-.ed-foot button { margin-left: auto; color: var(--bad); }
+.ed-pop.ed-link .ed-foot button { margin-inline-start: auto; color: var(--bad); }
 
 // ── the Markdown view ───────────────────────────────────────────────────────
 .ed-ws .mdsrc-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--inset); }

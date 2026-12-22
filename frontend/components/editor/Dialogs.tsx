@@ -12,7 +12,8 @@ import { diffLines } from "diff";
 import { failureReason, uploadImage } from "../../lib/admin/client";
 import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
-import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
+import { INSERT_COLUMNS, insertMatches, type InsertItem } from "../../lib/editor/blocks";
+import { Marked } from "./CanvasMenus";
 import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
 import { formatDay } from "../../lib/dates";
@@ -380,11 +381,25 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 /** Every template, in the board's five columns, searchable (EditorParts, "Insert"). */
 export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onDescribe: (description: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => {
-    if (!query.trim()) return new Set(INSERT_ITEMS.map((item) => item.id));
-    const { best, also } = matchSlash(query, INSERT_ITEMS);
-    return new Set([...best.filter((match) => match.mark || best.length === 1), ...also].map((match) => match.item.id));
-  }, [query]);
+  const [picked, setPicked] = useState(0);
+  const listId = useId();
+  const shown = useMemo(() => insertMatches(query), [query]);
+  const active = Math.min(picked, Math.max(0, shown.length - 1));
+  // A phone's keyboard would cover half the list before anything was read, so there the field waits for a tap.
+  const [typeAtOnce] = useState(() => !window.matchMedia("(pointer: coarse)").matches);
+
+  const onKey = (event: React.KeyboardEvent) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = shown.length ? (active + (event.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length : 0;
+      setPicked(next);
+      document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      if (shown[active]) onInsert(shown[active].item);
+    }
+  };
+
   return (
     <Popover anchor={anchor} onClose={onClose} className="ed-insert">
       <div className="q">
@@ -392,11 +407,26 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           <circle cx="7" cy="7" r="4.5" />
           <path d="M10.5 10.5 14 14" />
         </svg>
-        <input {...fieldProps("search")} autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input
+          {...fieldProps("search")}
+          autoFocus={typeAtOnce}
+          placeholder="Search blocks…"
+          aria-label="Search blocks"
+          role="combobox"
+          aria-expanded={shown.length > 0}
+          aria-controls={listId}
+          aria-activedescendant={shown.length > 0 ? `${listId}-${active}` : undefined}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPicked(0);
+          }}
+          onKeyDown={onKey}
+        />
         <button
           type="button"
           className="chip sm"
-          style={{ marginLeft: "auto", color: "var(--vio)" }}
+          style={{ marginInlineStart: "auto", color: "var(--vio)" }}
           disabled={!query.trim()}
           data-tip="Type what you want, then let the AI write the block"
           onClick={() => onDescribe(query.trim())}
@@ -404,22 +434,47 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
           ✦ describe it instead
         </button>
       </div>
-      <div className="ins">
+      <span className="ed-sr" role="status">
+        {shown.length === 1 ? "1 block" : `${shown.length} blocks`}
+      </span>
+      {shown.length === 0 && <p className="none">No block matches “{query.trim()}”.</p>}
+      <div className="ins" role="listbox" id={listId} aria-label="Blocks" data-scroll="">
         {INSERT_COLUMNS.map((groups) => (
-          <div key={groups.join()}>
-            {groups.map((group, index) => (
-              <div key={group}>
-                <div className="gh" style={index ? { marginTop: 10 } : undefined}>
-                  {group}
+          <div key={groups.join()} role="presentation">
+            {groups.map((group) => {
+              const inGroup = shown.filter((match) => match.item.group === group);
+              if (inGroup.length === 0) return null;
+              return (
+                <div key={group} role="group" aria-labelledby={`${listId}-${group}`}>
+                  <div className="gh" id={`${listId}-${group}`} role="presentation">
+                    {group}
+                  </div>
+                  {inGroup.map((match) => {
+                    const { item, mark } = match;
+                    const at = shown.indexOf(match);
+                    return (
+                      <button
+                        key={item.id}
+                        id={`${listId}-${at}`}
+                        type="button"
+                        role="option"
+                        aria-selected={at === active}
+                        tabIndex={-1}
+                        className={at === active ? "on" : undefined}
+                        style={item.tone ? ({ "--c": item.tone } as CSSProperties) : undefined}
+                        onMouseMove={() => at !== active && setPicked(at)}
+                        onClick={() => onInsert(item)}
+                      >
+                        <i aria-hidden="true">{item.icon}</i>
+                        <span>
+                          <Marked text={item.label} mark={mark} />
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-                {INSERT_ITEMS.filter((item) => item.group === group && shown.has(item.id)).map((item) => (
-                  <button key={item.id} type="button" style={item.tone ? ({ "--c": item.tone } as CSSProperties) : undefined} onClick={() => onInsert(item)}>
-                    <i>{item.icon}</i>
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            ))}
+              );
+            })}
           </div>
         ))}
       </div>

@@ -1,6 +1,6 @@
-import { Extension, type Range } from "@tiptap/core";
+import { Extension, type Editor, type Range } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
-import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
+import Suggestion, { exitSuggestion, type SuggestionOptions } from "@tiptap/suggestion";
 import { findSlashMatch } from "@/lib/editor/slashMatch";
 
 /** What a typed trigger (`/`, `[[`) hands the menu it opens. */
@@ -27,8 +27,17 @@ declare module "@tiptap/core" {
   }
 }
 
+const pluginKeys = new Map<string, PluginKey>();
+
+/** Closes an open trigger menu and leaves what was typed; typing a new trigger opens it again. */
+export function dismissTrigger(editor: Editor, name: "slashTrigger" | "wikilinkTrigger") {
+  const key = pluginKeys.get(name);
+  if (key) exitSuggestion(editor.view, key);
+}
+
 function typedTrigger(name: string, char: string, allowSpaces: boolean, findSuggestionMatch?: SuggestionOptions["findSuggestionMatch"]) {
   const pluginKey = new PluginKey(name);
+  pluginKeys.set(name, pluginKey);
   return Extension.create<TriggerOptions, TriggerStorage>({
     name,
     addOptions() {
