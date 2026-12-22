@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A recorded assistant run in a post (the trace block)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A13 · The trace block: a recorded assistant run in a post (H7, H8, IMPROVEMENT-PLAN §10g)</h1>
+<p class="ab-note">Readers scrub a <b>real run you exported</b>: what was asked, each step the model took, the tools it called and whether they worked, tokens and cost, and where every piece of text came from. <b>Replay only</b>: no model ever runs for a reader. Tool arguments and results, your working notes and memory are not in the copy.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">In a post <span><code>:::trace 9f3c…e1 "Which posts mention hazard pointers?"</code> · lazy: it loads when scrolled into view</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Recorded run</b> · Which posts mention hazard pointers?</div><div class="ab-st">
+      <div class="ab-row"><span class="ab-btn sm">◀</span><span class="ab-in" style="flex:1">step 3 of 6 ———●——————</span><span class="ab-btn sm">▶</span><span class="ab-seg"><span class="on">Steps</span><span>Colour by source</span></span></div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip v">1 asked</span><span class="ab-m">you</span></div><div class="ab-q">Which posts mention hazard pointers?</div></div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip v">2 model</span><span class="ab-m">1,240 tokens · $0.004</span></div><div class="ab-q">I'll search the published posts first.</div><div class="ab-row"><span class="ab-chip r">site.search</span></div></div>
+      <div class="ab-card"><div class="ab-row"><span class="ab-chip a r">3 tool</span><span class="ab-m">site.search · worked</span><span class="ab-chip w r">outside text</span></div><span class="ab-m">What the tool returned is not shown, only that it ran and that it carried text people outside wrote.</span></div>
+    </div><small>The step is deep-linkable: <code>#trace-9f3c-3</code>. Keyboard: ← → move one step, Home and End jump.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Colour by source</b></div><div class="ab-st">
+      <div class="ab-row"><span class="ab-chip v">you</span><span class="ab-chip">the model</span><span class="ab-chip w r">outside text</span><span class="ab-m">one colour each, and a word beside it so colour is never the only signal</span></div>
+      <span class="ab-m">Outside text is the part a reader should distrust: a comment or web page the tool brought back. The assistant's later change to anything asks you again when a run has read it.</span>
+    </div></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Run history → Export <span>makes the copy and gives the line to paste</span></div>
+  <div class="ab-tile"><div class="ab-st">
+    <div class="ab-row"><b>Which posts mention hazard pointers?</b><span class="ab-m">6 steps · finished</span><span class="ab-btn sm">Export for a post</span></div>
+    <div class="ab-card"><span class="ab-k">Copy this into a post</span><div class="ab-in" style="font-family:'JetBrains Mono',monospace;font-size:12px">:::trace 9f3c…e1 "Which posts mention hazard pointers?"<br>:::</div><div class="ab-btns"><span class="ab-btn sm pri">Copy</span></div><span class="ab-m">The copy is named by its content, so the post can never show anything but what you exported.</span></div>
+  </div></div>
+</section>
+</div>
+</x-dc>
+</body>
+</html>

@@ -222,7 +222,7 @@ async fn a_backup_imported_into_an_empty_database_reproduces_the_original() {
         .execute(&source)
         .await
         .unwrap();
-    sqlx::query("update topics set description = 'My own words' where key = 'rust'")
+    sqlx::query("update topics set description = 'My own words' where key = 'systems'")
         .execute(&source)
         .await
         .unwrap();
@@ -289,7 +289,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
     repo.upsert(&owner_post("shared", "written here since", published, None))
         .await
         .unwrap();
-    sqlx::query("update topics set description = 'kept here' where key = 'rust'")
+    sqlx::query("update topics set description = 'kept here' where key = 'systems'")
         .execute(&target)
         .await
         .unwrap();
@@ -299,7 +299,7 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
     assert_eq!(report.differing_documents, vec!["shared".to_owned()]);
     let kept = repo.get_by_slug(&slug("shared")).await.unwrap().unwrap();
     assert_eq!(kept.body_markdown, "written here since");
-    let topic: String = sqlx::query_scalar("select description from topics where key = 'rust'")
+    let topic: String = sqlx::query_scalar("select description from topics where key = 'systems'")
         .fetch_one(&target)
         .await
         .unwrap();

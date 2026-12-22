@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState } from "react";
+import { exportRun, traceDirective } from "../../../lib/agent/client";
 import { addMemory } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
 import { useAssistantThread } from "./AssistantProvider";
@@ -21,6 +22,9 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
   const [note, setNote] = useState("");
   const [remember, setRemember] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const [exportFailed, setExportFailed] = useState(false);
+  const [lineCopied, setLineCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const field = useRef<HTMLInputElement>(null);
   const flagged = turn.view.flag !== undefined;
@@ -35,6 +39,26 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
       setCopied(true);
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1600);
+    });
+  };
+
+  const exportForPost = async () => {
+    if (!turn.view.runId) return;
+    setExportFailed(false);
+    try {
+      const { hash } = await exportRun(turn.view.runId);
+      setExported(traceDirective(hash, turn.prompt));
+    } catch {
+      setExportFailed(true);
+    }
+  };
+
+  const copyLine = () => {
+    if (exported === null) return;
+    void navigator.clipboard.writeText(exported).then(() => {
+      setLineCopied(true);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setLineCopied(false), 1600);
     });
   };
 
@@ -79,8 +103,23 @@ export default function AnswerActions({ turn, last, busy, onRegenerate, onEdit }
             This was wrong
           </button>
         )}
+        {turn.view.runId && (
+          <button className="k-btn xs ghost" type="button" aria-expanded={exported !== null} data-tip="Make a copy of this run to show in a post" onClick={() => void exportForPost()}>
+            Export for a post
+          </button>
+        )}
         {failed && <span className="ag-cnt">The note could not be kept.</span>}
+        {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}
       </div>
+      {exported !== null && (
+        <div className="exported">
+          <span className="ag-cnt">Copy this into a post. The copy is named by its content, so the post can only ever show what you exported.</span>
+          <pre className="exported-line">{exported}</pre>
+          <button className="k-btn xs go" type="button" onClick={copyLine}>
+            {lineCopied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
       {asking && (
         <form
           className="wrong"

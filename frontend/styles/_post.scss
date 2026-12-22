@@ -422,6 +422,53 @@ html[data-notes="hover"] .px {
 }
 .pl-keys { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); }
 
+// ── a recorded assistant run (:::trace) ──────────────────────────────────────
+// Steps are read from a published run export; colour is never the only signal: each step also names its source in words.
+.trace {
+  margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-inline-size: var(--read-w);
+  figcaption { padding: 12px 16px; border-block-end: 1px solid var(--line2); font-size: 14px; font-weight: 700; color: var(--fg); }
+}
+.trace-body { padding: 12px 16px 16px; }
+.trace-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
+.trace-ctl {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-block-end: 12px;
+  button {
+    block-size: 34px; padding-inline: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+    font: 600 12px var(--sans); cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+    &:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--vio); color: var(--vio); }
+    &:disabled { opacity: 0.4; cursor: default; }
+    &[aria-pressed="true"] { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+  }
+  .trace-slider { flex: 1 1 140px; min-inline-size: 100px; accent-color: var(--vio); }
+  .trace-n { font: 600 12px var(--mono); color: var(--dim); }
+}
+.trace-steps {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-block-size: 420px; min-block-size: 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.trace-step {
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); border-inline-start: 4px solid var(--line);
+  &.on { border-color: var(--vio); border-inline-start-color: var(--vio); }
+}
+.trace-head {
+  inline-size: 100%; display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border: 0; background: none; color: var(--fg); text-align: start; cursor: pointer; font: 600 13px var(--sans);
+  .trace-i { flex: none; font: 600 11px var(--mono); color: var(--dim); }
+  .trace-t { flex: 1; min-inline-size: 0; }
+  .trace-who { flex: none; font: 500 11px var(--mono); color: var(--dim); }
+}
+.trace-detail {
+  display: none; padding: 0 12px 11px 34px; font-size: 13px; line-height: 1.55;
+  .trace-text { margin: 0 0 6px; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .trace-extra { margin: 0; color: var(--dim); font-size: 12px; }
+}
+.trace-step.on .trace-detail { display: block; }
+.by-source .trace-step {
+  &[data-source="owner"] { border-inline-start-color: var(--vio); }
+  &[data-source="model"] { border-inline-start-color: var(--grn); }
+  &[data-source="outside"] { border-inline-start-color: var(--warn); }
+}
+
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }

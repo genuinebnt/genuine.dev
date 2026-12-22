@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 20;
+pub const RENDERER_VERSION: i64 = 21;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -474,6 +474,7 @@ impl MarkdownRenderer {
             "signals" => render_signals(block, diagnostics),
             "tabs" => render_tabs(block, diagnostics),
             "timeline" => render_timeline(body, line, diagnostics),
+            "trace" => render_trace(block, diagnostics),
             "icon-cards" => render_icon_cards(block, diagnostics),
             "uses-section" => render_uses_section(block, diagnostics),
             "now-status" => render_now_status(body),
@@ -1144,6 +1145,26 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
         .collect();
 
     format!(r#"<div class="timeline">{items}</div>"#)
+}
+
+/// `:::trace <hash> "Caption"`: where the reader's browser puts a recorded run. The run itself is fetched by its hash when the
+/// block scrolls into view (`frontend/lib/traceBlock.ts`); the renderer only checks the hash is shaped like one.
+fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let hash = args.word(0).unwrap_or("");
+    if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: "trace needs the 64-character hash a run export gives, then an optional quoted caption".to_owned(),
+        });
+        return String::new();
+    }
+    let caption = args.quoted(1).unwrap_or("A recorded assistant run");
+    format!(
+        r#"<figure class="trace" data-trace="{hash}" aria-label="Recorded assistant run"><figcaption>{caption}</figcaption><div class="trace-body"><p class="trace-note">A recorded run of the assistant. It replays here when the page's scripts have loaded; nothing runs again.</p></div></figure>"#,
+        hash = hash.to_ascii_lowercase(),
+        caption = escape_html(caption),
+    )
 }
 
 /// One line of author text rendered as inline markdown (emphasis, code, links) without a wrapping `<p>`.
@@ -2387,6 +2408,30 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains("class=\"timeline\""));
         assert!(out.html.contains("genuine.dev"));
         assert!(out.html.contains("NotiQ"));
+    }
+
+    #[test]
+    fn trace_leaves_a_place_for_the_run_named_by_its_hash_and_escapes_the_caption() {
+        let hash = "AB".repeat(32);
+        let md = format!(":::trace {hash} \"Why <b>this</b>\"\n:::");
+        let out = MarkdownRenderer::new().render(&md, &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(&format!("data-trace=\"{}\"", "ab".repeat(32)))
+        );
+        assert!(out.html.contains("Why &lt;b&gt;this&lt;/b&gt;"));
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn trace_with_something_that_is_not_a_hash_renders_nothing_and_says_why() {
+        let out = MarkdownRenderer::new().render(":::trace latest \"Run\"\n:::", &NoLinkTargets);
+        assert!(!out.html.contains("data-trace"));
+        assert!(
+            out.diagnostics
+                .iter()
+                .any(|d| d.message.contains("64-character hash"))
+        );
     }
 
     #[test]
