@@ -5,7 +5,7 @@ import Link from "next/link";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { Typeahead } from "../ui/Typeahead";
 import NumberReels from "../ui/NumberReels";
-import TopicStack, { Pulse } from "./TopicStack";
+import TopicStack from "./TopicStack";
 import { allTags, searchTopics, shortDate, splitForIndex, type RankedTopic, type TopicSearchHit, type TopicSort } from "../../lib/topicPage";
 
 const SORTS: { value: TopicSort; label: string }[] = [
@@ -17,7 +17,7 @@ const SORTS: { value: TopicSort; label: string }[] = [
 const sortHref = (sort: TopicSort) => (sort === "posts" ? "/topics" : `/topics?sort=${sort}`);
 
 /**
- * Every topic (docs/redesign board 51, with the search of board 49): a stack of numbered colour bands of which one is
+ * Every topic (docs/redesign board 51, with the search of board 49): a stack of numbered rows of which one is
  * open; past eight topics only the first five stay bands and the others are numbered rows, so the page stays short
  * however many topics there are. The numbers follow the sort, which lives in the address so a link keeps it.
  */
@@ -160,7 +160,7 @@ function SearchResults({ query, found, onClear }: { query: string; found: { topi
   );
 }
 
-/** One line per topic, numbered like the bands: hovering floods the row with the topic's colour. */
+/** One line per topic, numbered like the stack above. */
 function TopicRows({ topics }: { topics: RankedTopic[] }) {
   return (
     <ul className="tc-ix">
@@ -176,7 +176,6 @@ function TopicRows({ topics }: { topics: RankedTopic[] }) {
             </span>
             <p>{topic.description}</p>
             <small>{topic.recent[0]?.date ? `newest ${shortDate(topic.recent[0].date)}` : ""}</small>
-            <Pulse weeks={topic.weeks} />
           </Link>
         </li>
       ))}

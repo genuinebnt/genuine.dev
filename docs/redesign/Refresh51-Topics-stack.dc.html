@@ -918,19 +918,13 @@ a {
   display: grid;
   grid-auto-rows: 1em;
   translate: 0 calc(var(--digit) * -1em);
-  transition: translate calc(var(--dur-slow) * 2.4) var(--ease) calc(var(--reel) * var(--stagger));
-  animation: reel-in calc(var(--dur-slow) * 3.4) var(--ease) calc((var(--reel) + var(--i, 0)) * var(--stagger)) backwards;
+  transition: translate calc(var(--dur-slow) * 1.4) var(--ease);
 }
 .reel-strip i {
   font-style: normal;
   line-height: 1;
 }
 
-@keyframes reel-in {
-  from {
-    translate: 0 0;
-  }
-}
 .topic-count {
   display: flex;
   align-items: baseline;
@@ -942,82 +936,53 @@ a {
 }
 
 .ts {
-  --ts-h: 92px;
-  --ts-o: 472px;
-  --ts-lap: 28px;
-  --ts-no: 380px;
-  --ts-no-s: 0.2;
-  --ts-name: 84px;
-  --ts-name-s: 0.42;
-  --ts-x: 38cqi;
-  --ts-pad: 32px;
-  --ts-move: calc(var(--dur-slow) * 1.9);
+  --ts-h: 78px;
+  --ts-o: 324px;
+  --ts-no: 150px;
+  --ts-no-s: 0.3;
+  --ts-name: 38px;
+  --ts-name-s: 0.6;
+  --ts-x: 250px;
+  --ts-pad: 28px;
+  --ts-move: calc(var(--dur-slow) * 1.3);
   list-style: none;
   margin: 0;
   padding: 0;
   container-type: inline-size;
+  overflow: clip;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  background: var(--panel);
 }
 
 .ts-band {
-  --ink: var(--on-acc);
-}
-@supports (color: oklch(from red l c h)) {
-  .ts-band {
-    --ink: oklch(from var(--c) clamp(0.16, (0.62 - l) * 1000, 0.99) 0.015 h);
-  }
-}
-.ts-band {
-  --bot: var(--ts-lap);
   position: relative;
-  block-size: calc(var(--ts-h) + var(--bot));
+  block-size: var(--ts-h);
   overflow: clip;
   contain: layout paint;
-  border-radius: var(--ts-lap) var(--ts-lap) 0 0;
-  background: var(--c);
-  color: var(--ink);
   transition: block-size var(--ts-move) var(--ease);
-  animation: ts-deal calc(var(--dur-slow) * 2.6) var(--ease) calc(var(--i) * var(--stagger) * 1.6) backwards;
-}
-.ts-band + .ts-band {
-  margin-block-start: calc(var(--ts-lap) * -1);
-}
-.ts-band:last-child {
-  --bot: 0px;
-  border-radius: var(--ts-lap);
 }
 .ts-band[data-open] {
-  block-size: calc(var(--ts-o) + var(--bot));
+  block-size: var(--ts-o);
 }
-.ts-band::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 0 1.5px 0 color-mix(in oklab, #fff 42%, transparent), inset 0 26px 30px -30px color-mix(in oklab, #fff 60%, transparent);
+.ts-band + .ts-band {
+  border-block-start: 1px solid var(--line2);
 }
 .ts-band::before {
   content: "";
   position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  inline-size: 760px;
-  block-size: 760px;
-  margin: -380px;
-  border-radius: 50%;
+  inset: 0;
   pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in oklab, #fff 30%, transparent), transparent);
-  translate: calc(var(--mx, 0) * 100cqi) calc(var(--my, 0) * var(--ts-o));
   opacity: 0;
-  transition: opacity var(--dur-slow) var(--ease);
+  transition: opacity var(--ts-move) var(--ease);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c) 13%, transparent), transparent 62%);
 }
-.ts-band[data-open]:hover::before {
+.ts-band[data-open]::before {
   opacity: 1;
 }
 .ts-band small {
-  font: 600 11.5px var(--mono);
-  letter-spacing: 0.02em;
-  color: inherit;
+  font: 500 11.5px var(--mono);
+  color: var(--dim);
   white-space: nowrap;
 }
 .ts-band a {
@@ -1029,42 +994,41 @@ a {
   font: inherit;
 }
 
-@keyframes ts-deal {
-  from {
-    transform: translateY(120px) rotate(1.2deg);
-    opacity: 0;
-  }
-}
 .ts-pulse {
-  position: absolute;
-  inset: 0 0 var(--bot, 0px);
   display: flex;
   align-items: flex-end;
-  gap: 3px;
+  gap: 1px;
   pointer-events: none;
 }
 .ts-pulse i {
-  --near: max(0, 1 - max(var(--w) - var(--px, -99), var(--px, -99) - var(--w)) / 6);
   flex: 1;
-  block-size: 78%;
-  border-radius: 4px 4px 0 0;
-  background: var(--ink);
-  opacity: 0.11;
+  block-size: 100%;
+  border-radius: 1.5px 1.5px 0 0;
+  background: var(--c);
+  opacity: 0.6;
   transform-origin: 50% 100%;
-  transform: scaleY(calc(0.02 + var(--h) * 0.72 + var(--near) * var(--near) * 0.2));
-  transition: transform var(--dur-slow) var(--ease);
-  animation: ts-grow calc(var(--dur-slow) * 2.4) var(--ease) calc(var(--stagger) * (var(--i, 0) * 1.6 + var(--w) / 4)) backwards;
+  transform: scaleY(calc(0.05 + var(--h) * 0.95));
 }
 
-@keyframes ts-grow {
-  from {
-    transform: scaleY(0);
-  }
+.ts-band > .ts-pulse {
+  position: absolute;
+  inset: auto auto 30px var(--ts-pad);
+  inline-size: 180px;
+  block-size: 44px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
 }
+
+.ts-band[data-open] > .ts-pulse {
+  opacity: 1;
+  transition: opacity var(--dur-slow) var(--ease) var(--dur);
+}
+
 .ts-no, .ts-name {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
+  color: var(--c);
   transform-origin: 0 0;
   transition: transform var(--ts-move) var(--ease);
   white-space: nowrap;
@@ -1076,48 +1040,47 @@ a {
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.07em;
-  transform: translate(26px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
+  transform: translate(24px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
 }
 
 [data-open] > .ts-no {
-  transform: translate(calc(14px + var(--mx, 0) * -26px), calc((var(--ts-o) - var(--ts-no)) / 2 + var(--my, 0) * -18px)) scale(1);
+  transform: translate(20px, 26px) scale(1);
 }
 
 .ts-name {
-  font: 800 var(--ts-name)/1 var(--sans);
-  letter-spacing: -0.045em;
-  transform: translate(150px, calc((var(--ts-h) - var(--ts-name) * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
+  font: 800 var(--ts-name)/1.1 var(--sans);
+  letter-spacing: -0.03em;
+  transform: translate(102px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
 }
 
 [data-open] .ts-name {
-  transform: translate(var(--ts-x), 30px) scale(1);
+  transform: translate(var(--ts-x), 26px) scale(1);
 }
 
 .ts-hit {
   position: absolute;
-  inset: 0 0 var(--bot);
-  border-radius: calc(var(--ts-lap) - 4px);
+  inset: 0;
 }
 .ts-hit:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: -7px;
+  outline: 2px solid var(--c);
+  outline-offset: -5px;
+  border-radius: 14px;
 }
 
 .ts-brief {
   position: absolute;
   inset: 0 var(--ts-pad) auto auto;
   block-size: var(--ts-h);
-  max-inline-size: 52cqi;
+  max-inline-size: 58cqi;
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 28px;
   pointer-events: none;
-  transition: opacity var(--dur-slow) var(--ease), translate var(--ts-move) var(--ease);
+  transition: opacity var(--dur) var(--ease);
 }
 
 [data-open] > .ts-brief {
   opacity: 0;
-  translate: 0 -18px;
 }
 
 .ts-latest {
@@ -1128,7 +1091,8 @@ a {
 }
 .ts-latest b {
   min-inline-size: 0;
-  font: 650 15px var(--sans);
+  font: 600 14.5px var(--sans);
+  color: var(--mut);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1136,64 +1100,50 @@ a {
 
 .ts-count {
   display: grid;
-  grid-template-columns: minmax(34px, auto) 36px;
+  grid-template-columns: minmax(30px, auto) 36px;
   align-items: baseline;
   gap: 7px;
-  font-family: var(--mono);
 }
 .ts-count b {
-  font: 800 26px/1 var(--mono);
-  letter-spacing: -0.05em;
+  font: 700 19px/1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--fg);
   text-align: end;
 }
 
 .ts-body {
   position: absolute;
-  inset: 128px var(--ts-pad) calc(var(--bot) + 26px) var(--ts-x);
+  inset: 78px var(--ts-pad) 24px var(--ts-x);
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 8px;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
 }
 .ts-body a {
   pointer-events: auto;
 }
-.ts-body > * {
-  opacity: 0;
-  translate: 0 22px;
-  transition: opacity var(--dur-fast) var(--ease), translate var(--dur-fast) var(--ease);
-}
 
-[data-open] > .ts-body > * {
+[data-open] > .ts-body {
   opacity: 1;
-  translate: 0 0;
-  transition: opacity calc(var(--dur-slow) * 1.4) var(--ease), translate calc(var(--dur-slow) * 2) var(--ease);
-}
-[data-open] > .ts-body > *:nth-child(1) {
-  transition-delay: calc(var(--dur-fast) + var(--stagger) * 1);
-}
-[data-open] > .ts-body > *:nth-child(2) {
-  transition-delay: calc(var(--dur-fast) + var(--stagger) * 2);
-}
-[data-open] > .ts-body > *:nth-child(3) {
-  transition-delay: calc(var(--dur-fast) + var(--stagger) * 3);
-}
-[data-open] > .ts-body > *:nth-child(4) {
-  transition-delay: calc(var(--dur-fast) + var(--stagger) * 4);
+  transition: opacity var(--dur-slow) var(--ease) var(--dur-fast);
 }
 
 .ts-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 16px;
   margin: 0;
-  font: 600 12.5px var(--mono);
+  font: 500 12px var(--mono);
+  color: var(--dim);
 }
 
 .ts-why {
   margin: 0;
-  max-inline-size: 62ch;
-  font: 500 16px/1.45 var(--sans);
+  max-inline-size: 68ch;
+  font: 400 15px/1.45 var(--sans);
+  color: var(--mut);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1202,29 +1152,31 @@ a {
 
 .ts-posts {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 36px;
   align-content: start;
-  padding-block-start: 14px;
+  padding-block-start: 8px;
 }
 
 .ts-newest {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   align-content: start;
 }
 .ts-newest b {
-  font: 800 23px/1.2 var(--sans);
-  letter-spacing: -0.02em;
+  font: 700 18px/1.3 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--fg);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 .ts-newest > span {
-  font: 500 14px/1.45 var(--sans);
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--mut);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1234,36 +1186,34 @@ a {
   margin: 0;
   padding: 0;
 }
-.ts-next li {
-  border-block-start: 1.5px solid color-mix(in oklab, var(--ink) 26%, transparent);
+.ts-next li + li {
+  border-block-start: 1px solid var(--line2);
 }
 .ts-next a {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 14px;
-  padding: 9px 0;
-  transition: translate var(--dur) var(--ease);
+  padding: 7px 0;
 }
-.ts-next a:hover {
-  translate: 6px 0;
+.ts-next li:first-child a {
+  padding-block-start: 0;
 }
 .ts-next b {
-  font: 650 14.5px/1.35 var(--sans);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  min-inline-size: 0;
+  font: 600 14px/1.4 var(--sans);
+  color: var(--fg);
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :is(.ts-newest, .ts-next a):hover b {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
+  color: var(--c);
 }
 :is(.ts-newest, .ts-next a):focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
+  outline: 2px solid var(--c);
+  outline-offset: 3px;
   border-radius: 4px;
 }
 
@@ -1274,76 +1224,51 @@ a {
   gap: 28px;
 }
 .ts-foot .k-rdbar {
-  --c: var(--ink);
-  --line2: color-mix(in oklab, var(--ink) 22%, transparent);
-  --dim: var(--ink);
-  --mut: var(--ink);
-  --fg: var(--ink);
   flex: 1;
-  max-inline-size: 340px;
+  max-inline-size: 300px;
 }
 
 .ts-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 20px;
-  border-radius: 999px;
-  background: var(--ink);
+  font: 600 13px var(--sans);
   color: var(--c);
-  font: 700 14px var(--sans);
   white-space: nowrap;
-}
-.ts-go i {
-  font-style: normal;
-  transition: translate var(--dur) var(--spring);
-}
-
-.ts-band:hover .ts-go i {
-  translate: 5px 0;
 }
 
 @container (max-width: 1100px) {
-  .ts-band {
-    --ts-no: 250px;
-    --ts-no-s: 0.29;
-    --ts-name: 60px;
-    --ts-name-s: 0.55;
-    --ts-x: 36cqi;
-  }
   .ts-posts {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ts-next li:nth-child(n+2) {
-    display: none;
-  }
-  .ts-newest > span {
+  .ts-next {
     display: none;
   }
 }
 @container (max-width: 760px) {
   .ts-band {
-    --ts-h: 74px;
-    --ts-o: 468px;
-    --ts-lap: 22px;
-    --ts-no: 168px;
-    --ts-no-s: 0.31;
-    --ts-name: 44px;
-    --ts-name-s: 0.54;
-    --ts-x: 20px;
-    --ts-pad: 20px;
+    --ts-h: 64px;
+    --ts-o: 318px;
+    --ts-no: 84px;
+    --ts-no-s: 0.43;
+    --ts-name: 30px;
+    --ts-name-s: 0.64;
+    --ts-x: 18px;
+    --ts-pad: 18px;
   }
   .ts-no {
-    transform: translate(16px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
+    transform: translate(14px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s));
   }
   [data-open] > .ts-no {
-    transform: translate(8px, 4px) scale(1);
+    transform: translate(14px, 12px) scale(1);
   }
   .ts-name {
-    transform: translate(88px, calc((var(--ts-h) - var(--ts-name) * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
+    transform: translate(72px, calc((var(--ts-h) - var(--ts-name) * 1.1 * var(--ts-name-s)) / 2)) scale(var(--ts-name-s));
   }
   [data-open] .ts-name {
-    transform: translate(var(--ts-x), 162px) scale(1);
+    transform: translate(var(--ts-x), 100px) scale(1);
+  }
+  .ts-band > .ts-pulse {
+    inset: 26px var(--ts-pad) auto auto;
+    inline-size: 150px;
+    block-size: 40px;
   }
   .ts-latest {
     display: none;
@@ -1355,129 +1280,73 @@ a {
     display: none;
   }
   .ts-count b {
-    font-size: 20px;
+    font-size: 16px;
   }
   .ts-body {
-    inset-block-start: 218px;
+    inset-block: 144px 18px;
   }
   .ts-why {
-    font-size: 14.5px;
-  }
-  .ts-posts {
-    padding-block-start: 4px;
+    font-size: 14px;
+    -webkit-line-clamp: 1;
   }
   .ts-newest b {
-    font-size: 19px;
-    -webkit-line-clamp: 2;
+    font-size: 16px;
   }
-  .ts-next {
+  .ts-newest > span {
     display: none;
   }
-  .ts-pulse {
-    gap: 1.5px;
-  }
-  .ts-pulse i {
-    border-radius: 2px 2px 0 0;
-  }
 }
 .tc-ix-row.ranked {
-  --ink: var(--on-acc);
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  padding-inline: 10px;
 }
-@supports (color: oklch(from red l c h)) {
-  .tc-ix-row.ranked {
-    --ink: oklch(from var(--c) clamp(0.16, (0.62 - l) * 1000, 0.99) 0.015 h);
-  }
+.tc-ix-row.ranked:hover {
+  background: color-mix(in oklab, var(--c) 8%, transparent);
 }
-.tc-ix-row.ranked {
-  position: relative;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  padding-inline: 14px;
-  border-radius: 14px;
-  border-top-color: transparent;
-  box-shadow: 0 -1px 0 var(--line2);
-  isolation: isolate;
-  overflow: clip;
-  transition: color var(--dur) var(--ease);
-}
-.tc-ix-row.ranked > :is(b, span:not(.ts-pulse), p, small) {
-  transition: color var(--dur) var(--ease);
-}
-.tc-ix-row.ranked::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--c);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform calc(var(--dur-slow) * 1.5) var(--ease);
-}
-.tc-ix-row.ranked .ts-pulse {
-  z-index: -1;
-  grid-area: 1/1/-1/-1;
-  inset: 0 140px 0 45%;
-  gap: 2px;
-}
-.tc-ix-row.ranked .ts-pulse i {
-  background: var(--c);
-  opacity: 0.3;
-  animation: none;
-  border-radius: 2px 2px 0 0;
-}
-.tc-ix-row.ranked:is(:hover, :focus-visible)::before {
-  transform: none;
-}
-.tc-ix-row.ranked:is(:hover, :focus-visible) > :is(b, span:not(.ts-pulse), p, small) {
-  color: var(--ink);
+.tc-ix-row.ranked:hover b {
   text-decoration: none;
-}
-.tc-ix-row.ranked:is(:hover, :focus-visible) .ts-rank {
-  color: var(--ink);
-  -webkit-text-stroke-color: transparent;
-}
-.tc-ix-row.ranked:is(:hover, :focus-visible) .ts-pulse i {
-  background: var(--ink);
-  opacity: 0.14;
 }
 
 .ts-rank {
   grid-row: 1/3;
-  font: 800 38px/1 var(--mono);
+  font: 800 26px/1 var(--mono);
   font-style: normal;
-  letter-spacing: -0.07em;
-  color: transparent;
-  -webkit-text-stroke: 1.4px var(--c);
-  transition: color var(--dur) var(--ease);
+  letter-spacing: -0.06em;
+  color: var(--c);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reel-strip, .ts-band, .ts-band *, .tc-ix-row.ranked, .tc-ix-row.ranked * {
-    animation: none;
+  .reel-strip, .ts-band, .ts-band * {
+    transition: none;
+  }
+  .ts-band::before {
     transition: none;
   }
 }
-html[data-motion=reduce] .reel-strip, html[data-motion=reduce] .ts-band, html[data-motion=reduce] .ts-band *, html[data-motion=reduce] .tc-ix-row.ranked, html[data-motion=reduce] .tc-ix-row.ranked * {
-  animation: none;
+html[data-motion=reduce] .reel-strip, html[data-motion=reduce] .ts-band, html[data-motion=reduce] .ts-band * {
+  transition: none;
+}
+html[data-motion=reduce] .ts-band::before {
   transition: none;
 }
 </style>
 </helmet>
 <div class="mx-sheet" style="width:1500px;box-sizing:border-box">
 <h1>51 · The Topics page: the numbered stack (owner, 2026-12-22)</h1>
-<p class="mx-note">Owner on board 50: "Mix of 1 and 3", "Innovate and impress me", "With motion and effects". A's numbered index and C's colour blocks become one thing: every index row is a colour sheet, and one sheet is open. Drawn from the working page, with its real markup and styles. The search, the sorts and the header stay as on board 49; the single topic page and Home are unchanged.</p>
+<p class="mx-note">Owner on board 50: "Mix of 1 and 3". The first build filled every row with solid colour, 380 px numerals and cursor effects; the owner called it "Too flashy", so this is the calm version. A's numbered index in one panel, with C's open lead: one row is open at a time. The topic's colour is on its number and name and in a faint wash of the open row, and everything else is the site's own ink. Drawn from the working page, with its real markup and styles. The search, the sorts and the header stay as on board 49.</p>
 <h2 class="m51-h">Dark, 01 open</h2>
-<p class="m51-note">The number is the topic's place in the chosen sort. The bars are the topic's own posts per week over the last year, so the texture is data and no two sheets look alike; a full bar is at least three posts in a week. The ink is near-black or near-white, worked out from the topic's colour, so custom colours and every theme stay readable.</p>
-<div class="fx t-dark m51-fr " style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0.2"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0.2"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0.4"></i><i style="--w:44;--h:0.4"></i><i style="--w:45;--h:0.2"></i><i style="--w:46;--h:0.2"></i><i style="--w:47;--h:0.6"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0.2"></i><i style="--w:50;--h:0.6"></i><i style="--w:51;--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0.3333333333333333"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0.3333333333333333"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0.3333333333333333"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0.3333333333333333"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0.3333333333333333"></i><i style="--w:49;--h:0.3333333333333333"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> <i>→</i></span></div></div></li></ol></div>
+<p class="m51-note">The number is the topic's place in the chosen sort. The small bars are the topic's posts per week over the last year; a full bar is at least three posts in a week.</p>
+<div class="fx t-dark m51-fr " style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
 <h2 class="m51-h">Light, 02 open</h2>
-<p class="m51-note">Every open sheet is 472 px tall and a closed one shows 92 px, so the stack keeps its height and the pointer stays on the sheet it opened.</p>
-<div class="fx t-light m51-fr " style="--t-systems:var(--fnc);--t-distributed:var(--vio);--t-infosec:var(--bad);--t-networking:var(--warn)"><ol class="ts"><li class="ts-band" data-key="systems" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0.2"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0.2"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0.4"></i><i style="--w:44;--h:0.4"></i><i style="--w:45;--h:0.2"></i><i style="--w:46;--h:0.2"></i><i style="--w:47;--h:0.6"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0.2"></i><i style="--w:50;--h:0.6"></i><i style="--w:51;--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1" data-open="true"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0.3333333333333333"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0.3333333333333333"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0.3333333333333333"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0.3333333333333333"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0.3333333333333333"></i><i style="--w:49;--h:0.3333333333333333"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> <i>→</i></span></div></div></li></ol></div>
+<p class="m51-note">Every open row is 324 px tall and a closed one 78 px, so the stack keeps its height and the pointer stays on the row it opened.</p>
+<div class="fx t-light m51-fr " style="--t-systems:var(--fnc);--t-distributed:var(--vio);--t-infosec:var(--bad);--t-networking:var(--warn)"><ol class="ts"><li class="ts-band" data-key="systems" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1" data-open="true"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
 <h2 class="m51-h">Phone</h2>
-<p class="m51-note">The first tap opens a sheet, the second goes to the topic. The numeral stands above the name.</p>
-<div class="fx t-dark m51-fr ph" style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0.2"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0.2"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0.4"></i><i style="--w:44;--h:0.4"></i><i style="--w:45;--h:0.2"></i><i style="--w:46;--h:0.2"></i><i style="--w:47;--h:0.6"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0.2"></i><i style="--w:50;--h:0.6"></i><i style="--w:51;--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0.3333333333333333"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0.3333333333333333"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0.3333333333333333"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0.3333333333333333"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0.3333333333333333"></i><i style="--w:49;--h:0.3333333333333333"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> <i>→</i></span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--w:0;--h:0"></i><i style="--w:1;--h:0"></i><i style="--w:2;--h:0"></i><i style="--w:3;--h:0"></i><i style="--w:4;--h:0"></i><i style="--w:5;--h:0"></i><i style="--w:6;--h:0"></i><i style="--w:7;--h:0"></i><i style="--w:8;--h:0"></i><i style="--w:9;--h:0"></i><i style="--w:10;--h:0"></i><i style="--w:11;--h:0"></i><i style="--w:12;--h:0"></i><i style="--w:13;--h:0"></i><i style="--w:14;--h:0"></i><i style="--w:15;--h:0"></i><i style="--w:16;--h:0"></i><i style="--w:17;--h:0"></i><i style="--w:18;--h:0"></i><i style="--w:19;--h:0"></i><i style="--w:20;--h:0"></i><i style="--w:21;--h:0"></i><i style="--w:22;--h:0"></i><i style="--w:23;--h:0"></i><i style="--w:24;--h:0"></i><i style="--w:25;--h:0"></i><i style="--w:26;--h:0"></i><i style="--w:27;--h:0"></i><i style="--w:28;--h:0"></i><i style="--w:29;--h:0"></i><i style="--w:30;--h:0"></i><i style="--w:31;--h:0"></i><i style="--w:32;--h:0"></i><i style="--w:33;--h:0"></i><i style="--w:34;--h:0"></i><i style="--w:35;--h:0"></i><i style="--w:36;--h:0"></i><i style="--w:37;--h:0"></i><i style="--w:38;--h:0"></i><i style="--w:39;--h:0"></i><i style="--w:40;--h:0"></i><i style="--w:41;--h:0"></i><i style="--w:42;--h:0"></i><i style="--w:43;--h:0"></i><i style="--w:44;--h:0"></i><i style="--w:45;--h:0"></i><i style="--w:46;--h:0"></i><i style="--w:47;--h:0"></i><i style="--w:48;--h:0"></i><i style="--w:49;--h:0"></i><i style="--w:50;--h:0"></i><i style="--w:51;--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> <i>→</i></span></div></div></li></ol></div>
-<h2 class="m51-h">Motion and effects</h2>
-<p class="m51-note"><b>Arriving:</b> the sheets are dealt up one after another, the numerals roll up from 00 on odometer reels, the bars grow. <b>Opening</b> (mouse rest of 120 ms, focus, tap or arrow keys): the numeral and name grow from the row to 380 px and 84 px, then the words arrive one after another. <b>Under the pointer:</b> the bars near it swell, a soft light follows behind the words and the numeral drifts against it. <b>Changing the sort:</b> the sheets slide to their new places and the numerals roll to their new numbers. All of it is timed with the site's motion tokens; Reduce motion turns it off and the page works the same.</p>
+<p class="m51-note">The first tap opens a row, the second goes to the topic.</p>
+<div class="fx t-dark m51-fr ph" style="--t-systems:#67b5e1;--t-distributed:#9e8fe9;--t-infosec:#e2726a;--t-networking:#e3b667"><ol class="ts"><li class="ts-band" data-key="systems" data-open="true" style="--c:var(--t-systems, var(--dim));--i:0"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.4"></i><i style="--h:0.4"></i><i style="--h:0.2"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:0"></i><i style="--h:0.2"></i><i style="--h:0.6"></i><i style="--h:1"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:1;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="true"><span class="ts-name">Systems</span></a></h2><div class="ts-brief" aria-hidden="true"><span class="ts-latest"><small>21 Dec</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b></span><span class="ts-count"><b>20</b><small>posts</small></span></div><div class="ts-body"><p class="ts-facts"><span>20 posts</span><span>3<!-- --> series</span><span>1 h 9 min</span></p><p class="ts-why">What the machine does underneath: memory, scheduling, I/O, compilers, databases and making it fast.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->24<!-- --> min</small><b>An LRU cache is easy; the data structure Rust won't let you write isn't</b><span>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</span></a><ul class="ts-next"><li><a><b>Showing real terminal output in a post, not paraphrasing it</b><small>2<!-- --> min</small></a></li><li><a><b>Writing a lock-free queue from scratch</b><small>2<!-- --> min</small></a></li><li><a><b>A ring buffer in Rust, file by file</b><small>5<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 20 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 20 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Systems<!-- --> →</span></div></div></li><li class="ts-band" data-key="distributed" style="--c:var(--t-distributed, var(--dim));--i:1"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:2;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Distributed</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>Consistent hashing without the magic</b></span><span class="ts-count"><b>4</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>4 posts</span><span>11 min</span></p><p class="ts-why">Consensus, replication, partitioning, gossip and CRDTs, each with a worked failure.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>Consistent hashing without the magic</b><span>Why 150 virtual nodes per worker is a heuristic, not a religion.</span></a><ul class="ts-next"><li><a><b>A key-value store that survives a restart</b><small>5<!-- --> min</small></a></li><li><a><b>Raft leader election, step by step</b><small>2<!-- --> min</small></a></li><li><a><b>SWIM gossip membership in plain language</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 4 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 4 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Distributed<!-- --> →</span></div></div></li><li class="ts-band" data-key="infosec" style="--c:var(--t-infosec, var(--dim));--i:2"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i><i style="--h:0.3333333333333333"></i><i style="--h:0"></i><i style="--h:0"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:3;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Security</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>3 Dec</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b></span><span class="ts-count"><b>3</b><small>posts</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>3 posts</span><span>6 min</span></p><p class="ts-why">Web security from recon to a report that gets read.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->2<!-- --> min</small><b>SSRF to internal dashboards: a bug-bounty walkthrough</b><span>How a forgotten URL preview endpoint exposed an entire metadata service.</span></a><ul class="ts-next"><li><a><b>IDOR via predictable IDs: a logic bug dressed as auth</b><small>2<!-- --> min</small></a></li><li><a><b>Logic bugs in checkout flows</b><small>2<!-- --> min</small></a></li></ul></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 3 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 3 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Security<!-- --> →</span></div></div></li><li class="ts-band" data-key="networking" style="--c:var(--t-networking, var(--dim));--i:3"><span class="ts-pulse" aria-hidden="true"><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0"></i><i style="--h:0.3333333333333333"></i></span><span class="ts-no"><span class="reels" aria-hidden="true"><span class="reel" style="--digit:0;--reel:0"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span><span class="reel" style="--digit:4;--reel:1"><span class="reel-strip"><i>0</i><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></span></span></span></span><h2><a class="ts-hit" aria-expanded="false"><span class="ts-name">Networking</span></a></h2><div class="ts-brief" aria-hidden="false"><span class="ts-latest"><small>16 Dec</small><b>A token bucket rate limiter in Python</b></span><span class="ts-count"><b>1</b><small>post</small></span></div><div class="ts-body" inert=""><p class="ts-facts"><span>1 post</span><span>4 min</span></p><p class="ts-why">Protocols, sockets and what travels between machines.</p><div class="ts-posts"><a class="ts-newest"><small>Newest · <!-- -->4<!-- --> min</small><b>A token bucket rate limiter in Python</b><span>A burst, then a steady rate: the bucket, a clock you can move by hand, and a simulation to run.</span></a></div><div class="ts-foot"><div class="k-rdbar flat" role="meter" aria-label="0 of 1 read" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="t"><span>0 of 1 read</span></div><i style="--p:0"><u></u></i></div><span class="ts-go" aria-hidden="true">Open <!-- -->Networking<!-- --> →</span></div></div></li></ol></div>
+<h2 class="m51-h">Motion</h2>
+<p class="m51-note">Resting the mouse for 120 ms, focus, a tap or the arrow keys opens a row: the number and name grow into place and the words fade in. A new sort slides the rows to their new places and rolls the numbers. Nothing moves on load or follows the cursor, and Reduce motion turns the rest off.</p>
 <h2 class="m51-h">At any count</h2>
-<p class="m51-note">Up to eight topics are sheets. Past eight, the first five stay sheets and the others are rows in two columns with an outlined numeral that floods with the topic's colour on hover; the numbers run on. A search keeps each topic's number.</p>
+<p class="m51-note">Up to eight topics are rows of the stack. Past eight, the first five stay and the others are one-line rows in two columns; the numbers run on. A search keeps each topic's number.</p>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":3400}}'>

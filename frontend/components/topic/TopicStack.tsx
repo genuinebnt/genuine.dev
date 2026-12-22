@@ -19,10 +19,10 @@ const NEXT_POSTS = 3;
 const countLabel = (count: number) => `${count} ${count === 1 ? "post" : "posts"}`;
 
 /**
- * The Topics page's stack (board 51): each topic is a numbered sheet in its own colour, textured by a year of its own
- * posting history, and exactly one sheet is open. Every sheet opens to the same height, so the stack never changes
- * size and the pointer stays on the sheet it opened. Resting a mouse on a sheet opens it, a first tap opens it on a
- * touch screen, and a second press goes to the topic; the arrow keys move between sheets.
+ * The Topics page's stack (board 51): numbered rows of which exactly one is open, showing the topic's newest posts and a
+ * year of its posting history. Every row opens to the same height, so the stack never changes size and the pointer
+ * stays on the row it opened. Resting a mouse on a row opens it, a first tap opens it on a touch screen, and a second
+ * press goes to the topic; the arrow keys move between rows.
  */
 export default function TopicStack({ topics }: { topics: RankedTopic[] }) {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -75,19 +75,10 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
   // Whether this press began on a closed band: the press that opens a band must not also leave the page.
   const pressedClosed = useRef(false);
 
-  const followPointer = (event: PointerEvent<HTMLLIElement>) => {
+  const openOnRest = (event: PointerEvent<HTMLLIElement>) => {
     // Browsers replay a still pointer after a scroll; only a real move may open a band.
-    if (event.pointerType !== "mouse" || (event.movementX === 0 && event.movementY === 0)) return;
-    const band = event.currentTarget;
-    if (!open) onRest();
-    const box = band.getBoundingClientRect();
-    const across = (event.clientX - box.left) / box.width;
-    band.style.setProperty("--px", String(across * (topic.weeks.length - 1)));
-    band.style.setProperty("--mx", String(across - 0.5));
-    band.style.setProperty("--my", String((event.clientY - box.top) / box.height - 0.5));
-  };
-  const settle = (event: PointerEvent<HTMLLIElement>) => {
-    for (const name of ["--px", "--mx", "--my"]) event.currentTarget.style.removeProperty(name);
+    if (open || event.pointerType !== "mouse" || (event.movementX === 0 && event.movementY === 0)) return;
+    onRest();
   };
 
   return (
@@ -96,8 +87,7 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
       data-key={topic.key}
       data-open={open || undefined}
       style={{ "--c": topic.color, "--i": index } as CSSProperties}
-      onPointerMove={followPointer}
-      onPointerLeave={settle}
+      onPointerMove={openOnRest}
     >
       <Pulse weeks={topic.weeks} />
       <span className="ts-no">
@@ -163,7 +153,7 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
         <div className="ts-foot">
           <Meter flat label={read === topic.count ? "All read" : `${read} of ${topic.count} read`} fraction={read / topic.count} />
           <span className="ts-go" aria-hidden>
-            Open {topic.label} <i>→</i>
+            Open {topic.label} →
           </span>
         </div>
       </div>
@@ -174,13 +164,13 @@ function TopicBand({ topic, index, open, onOpen, onRest }: { topic: RankedTopic;
 /** The posts a week needs to fill a bar when no week had more, so a topic's single post doesn't read as a busy week. */
 const FULL_BAR = 3;
 
-/** A topic's posts per week as bars across its band: they swell around the pointer (`--px` is the week under it). */
-export function Pulse({ weeks }: { weeks: number[] }) {
+/** A topic's posts per week as a row of bars. */
+function Pulse({ weeks }: { weeks: number[] }) {
   const busiest = Math.max(FULL_BAR, ...weeks);
   return (
     <span className="ts-pulse" aria-hidden>
       {weeks.map((count, week) => (
-        <i key={week} style={{ "--w": week, "--h": count / busiest } as CSSProperties} />
+        <i key={week} style={{ "--h": count / busiest } as CSSProperties} />
       ))}
     </span>
   );

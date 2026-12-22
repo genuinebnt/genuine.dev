@@ -3,8 +3,7 @@ import type { CSSProperties } from "react";
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /**
- * A number on odometer reels: when `value` changes each reel rolls to its new digit, and on first paint the reels roll up
- * from zero. The reels are hidden from screen readers, so the caller names the number where it matters.
+ * A number on odometer reels: when `value` changes each reel rolls to its new digit. The reels are hidden from screen readers, so the caller names the number where it matters.
  */
 export default function NumberReels({ value, digits = 1 }: { value: number; digits?: number }) {
   const text = String(value).padStart(digits, "0");
