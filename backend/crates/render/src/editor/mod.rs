@@ -313,6 +313,20 @@ mod tests {
     }
 
     #[test]
+    fn every_kind_of_block_is_saved_as_it_was_written() {
+        let layouts = [
+            ":::tabs side-by-side\n:::tab \"Before\"\n```rust\na();\n```\n:::\n:::tab \"After\"\nWords.\n:::\n:::",
+        ];
+        for example in crate::catalogue::DIRECTIVES
+            .iter()
+            .map(|spec| spec.example)
+            .chain(layouts)
+        {
+            assert_eq!(round_trip(example).trim_end(), example);
+        }
+    }
+
+    #[test]
     fn links_and_wikilinks_round_trip() {
         let markdown = "See [the docs](https://example.com \"Docs\"), [[ownership]] and [[borrowing|how borrows work]].\n";
         assert_eq!(round_trip(markdown), markdown);
