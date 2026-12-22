@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The same cover checks as cards.mjs, on the real Home "Latest" grid and the Library grid of a running site
 // (needs the backend with its seed data and the frontend): node cover-sheet/pages.mjs [outDir] [baseUrl]
-// Run after giving a few posts a catalogue cover (the sample posts use their topic animation). Exit 1 on a bad cover.
+// Exit 1 on a bad cover.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const S = process.argv[2] ?? "cover-sheet/out";

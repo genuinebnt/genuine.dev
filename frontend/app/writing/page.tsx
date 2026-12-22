@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getPosts } from "../../lib/api";
+import { withDefaultCovers } from "../../lib/cover/defaults";
 import { fetchFeatured } from "../../lib/featured";
 import { fetchPopular } from "../../lib/popular";
 import { fetchSeriesList } from "../../lib/series";
@@ -26,7 +27,7 @@ export default async function Writing() {
   return (
     // The filters live in the address, which a client component reads during render.
     <Suspense>
-      <WritingPage posts={posts} topics={topics} series={series} popular={popular} featured={featured} tagNotes={tagNotes} />
+      <WritingPage posts={withDefaultCovers(posts, topics)} topics={topics} series={series} popular={popular} featured={featured} tagNotes={tagNotes} />
     </Suspense>
   );
 }

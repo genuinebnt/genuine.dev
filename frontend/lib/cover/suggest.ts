@@ -6,7 +6,7 @@
  * topic explain different ideas. Options without a content match are ordered by a hash of the
  * slug, so the list is stable for a post and differs between posts.
  *
- * These feed the editor's selector. A post with no chosen cover draws its topic's own animation.
+ * These feed the editor's selector, and `withDefaultCovers` for posts whose author chose none.
  */
 import { COVER_LIBRARY, type CoverMotif } from "./library";
 import { hashText, type CoverSpec } from "./spec";
@@ -54,7 +54,8 @@ function patternFor(term: string): RegExp {
   return pattern;
 }
 
-const countMentions = (haystack: string, term: string) => haystack.match(patternFor(term))?.length ?? 0;
+// Nearly every term is absent from nearly every field, and a substring search rules that out far faster than the pattern.
+const countMentions = (haystack: string, term: string) => (haystack.includes(term) ? (haystack.match(patternFor(term))?.length ?? 0) : 0);
 
 type Scored = { motif: CoverMotif; score: number; matched: string[] };
 
@@ -102,9 +103,10 @@ export function suggestCovers(context: CoverContext, count = 4, round = 0): Cove
   const matches = ranked.filter((entry) => entry.matched.length > 0);
   const rest = ranked.filter((entry) => !matches.includes(entry));
   // Without a content match the topic's own family comes first, then a stable per-post shuffle.
-  const shuffled = [...rest].sort(
-    (a, b) => b.score - a.score || hashText(`${context.slug}|${a.motif}|${round}`) - hashText(`${context.slug}|${b.motif}|${round}`),
-  );
+  const shuffled = rest
+    .map((entry) => ({ entry, order: hashText(`${context.slug}|${entry.motif}|${round}`) }))
+    .sort((a, b) => b.entry.score - a.entry.score || a.order - b.order)
+    .map(({ entry }) => entry);
   return [...matches, ...shuffled].slice(0, count).map((entry) => ({
     spec: { motif: entry.motif, seed: seedFor(context, entry.motif, round) },
     reason: reasonFor(entry),

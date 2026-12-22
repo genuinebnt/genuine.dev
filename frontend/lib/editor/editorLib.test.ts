@@ -124,7 +124,7 @@ describe("runChecks", () => {
     expect(passedChecks(checks, facts).map((row) => row.id)).toContain("basics");
   });
 
-  it("notes, without blocking, that a post falls back to its topic's cover animation", () => {
+  it("notes, without blocking, that a post has only an automatic cover", () => {
     const checks = runChecks({ ...base, hasCoverAnimation: false });
     expect(checks.map((check) => [check.id, check.severity])).toEqual([["cover-animation", "note"]]);
   });

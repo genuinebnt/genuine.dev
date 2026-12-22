@@ -2,6 +2,7 @@ import { getComments, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/a
 import { featuredRow, type LeadStats } from "../lib/home";
 import { HomePage } from "../components/home/HomePage";
 import { fetchFeatured } from "../lib/featured";
+import { withDefaultCovers } from "../lib/cover/defaults";
 import { fetchPopular } from "../lib/popular";
 import { fetchSeriesList } from "../lib/series";
 import { fetchSiteProfile } from "../lib/siteProfile";
@@ -28,7 +29,7 @@ export default async function Home() {
     <HomePage
       tagline={profile.tagline}
       leadHtml={intro?.body_html ?? null}
-      posts={posts}
+      posts={withDefaultCovers(posts, topics)}
       featuredOrder={featuredOrder}
       series={series}
       topics={topics}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { CoverSpec } from "../../lib/cover/spec";
 import { drawingTools } from "./motifs/draw";
 import { MOTIF_DRAWS } from "./motifs";
@@ -37,15 +37,15 @@ function watchVisibility(element: Element) {
  * so it stays sharp at any size and pixel ratio. Two drawings are emitted and the frame's own shape
  * picks one (`_cover-art.scss`): the wide canvas for the wide cards, the narrow one for near-square
  * frames such as the Library grid. The motion is CSS keyframes (time-based; stilled for reduced motion)
- * and pauses while off-screen. `fallback` shows when the motif has no drawing (a stored id the catalogue dropped).
+ * and pauses while off-screen. An id with no drawing draws nothing; `withDefaultCovers` replaces such ids.
  * Not imported directly by pages: `CoverArt` loads this module on demand, because the drawings are most of a
- * page's script and a page without a chosen cover never needs them.
+ * page's script and a page without covers never needs them.
  */
-export default function DrawnCover({ spec, caption, fallback = null }: { spec: CoverSpec; caption?: string | null; fallback?: ReactNode }) {
+export default function DrawnCover({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => (ref.current ? watchVisibility(ref.current) : undefined), []);
   const draw = MOTIF_DRAWS[spec.motif];
-  if (!draw) return fallback;
+  if (!draw) return null;
   const native = NATIVE_WIDE_MOTIFS.has(spec.motif);
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
   const measured = MEASURED_BOXES[spec.motif];
