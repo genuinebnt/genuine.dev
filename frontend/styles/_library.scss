@@ -381,7 +381,7 @@
   .c-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
   .c-wk span { display: none; }
   .c-day { min-height: 54px; padding: 4px; .k, .t, .tg, .flag, .pin, .c-gap, .c-fill, .c-mail, .c-chk, .c-run, .c-drophint { display: none; } .c-dots { display: flex; gap: 2px; i { flex: none; } } }
-  .c-chips { flex-wrap: nowrap; .c-chip { flex: none; } .sp { display: none; } }
+  .c-chips.k-scroll { flex-wrap: nowrap; .c-chip { flex: none; } .sp { display: none; } }
   .c-grid { padding: 8px; }
   .c-top > .sp { display: none; }
   .c-views { flex: 1 1 100%; button { flex: 1; height: 34px; padding: 0; } }

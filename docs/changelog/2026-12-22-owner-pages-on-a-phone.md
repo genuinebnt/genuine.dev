@@ -6,4 +6,4 @@
 - Analytics: a tap or a sideways drag picks a day in the visitors chart, or an hour in the grid of when people read, and it is written above the chart instead of over the panel's heading. With a mouse the label stays inside the chart.
 - Tables of Analytics, Server and Extend fit a phone: a row says what it is over its whole width, with its figures and bar under it. They used to be cut in the middle of a column.
 - A row of Top content opens the post's own figures again. It looked for `/posts/…`, and posts have lived at `/writing/…` for a while, so the panel could not be reached.
-- The contents sheet of a post has "Edit" for the owner; the header's button has no room on a phone.
+- The contents sheet of a post has "Edit" for the owner; the header's button has no room on a phone. Its tools are two rows of four, so none hides past the edge.

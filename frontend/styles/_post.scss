@@ -1143,6 +1143,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 // What the contents sheet holds (Refresh board 5; the sheet itself is `_sheet.scss`): the contents rail's stand-in where the rail
 // doesn't fit. The sections are stops on one line, filled up to where the reader is.
 .rdl-toc {
+  // The list is what scrolls, and it would cut a ring drawn outside its rows.
+  a:focus-visible { outline-offset: -2px; }
   --stop: 10px;
   position: relative; flex: 0 1 auto; min-block-size: 132px; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start;
   a {
@@ -1174,7 +1176,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
 // The tools as one row of icons over their names, so the sheet's height goes to the sections; a row too long for the screen scrolls.
 .rdl-tools {
-  flex: none; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  flex: none; display: none; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px;
   button {
     display: grid; justify-items: center; align-content: center; gap: 6px; min-block-size: 56px; padding: 0 4px; border: 0; border-radius: 10px; background: none; cursor: pointer;
     font: 500 11px var(--sans); color: var(--mut); white-space: nowrap;
@@ -1185,6 +1187,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
 }
 // Elsewhere the pill has them.
 @media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
+@media #{$landscape-phone} { .rdl-tools button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 4px; min-block-size: 44px; padding: 0; svg { width: 14px; height: 14px; } } }
 
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {

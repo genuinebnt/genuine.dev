@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESTORE_GIVE_UP_MS, blockAtTop, restoreStep, withScrollPosition } from "./scrollMemory";
+import { ARTICLE_GIVE_UP_MS, RESTORE_GIVE_UP_MS, blockAtTop, restoreStep, withScrollPosition } from "./scrollMemory";
 
 describe("withScrollPosition", () => {
   it("keeps only the latest offset per url", () => {
@@ -35,6 +35,11 @@ describe("restoreStep", () => {
   it("waits while the page is too short, then scrolls the moment it can reach the spot", () => {
     expect(restoreStep(1200, 400, 100)).toEqual({ scrollTo: null, done: false });
     expect(restoreStep(1200, 1500, 300)).toEqual({ scrollTo: 1200, done: true });
+  });
+
+  it("waits longer for an article that is not there yet, and leaves the page alone when it never comes", () => {
+    expect(restoreStep(null, 400, RESTORE_GIVE_UP_MS)).toEqual({ scrollTo: null, done: false });
+    expect(restoreStep(null, 400, ARTICLE_GIVE_UP_MS)).toEqual({ scrollTo: null, done: true });
   });
 
   it("settles for the furthest reachable offset when the page never grows enough", () => {

@@ -36,6 +36,8 @@ export function useLongPress(onHold: (element: HTMLElement) => void) {
     },
     onPointerUp: cancel,
     onPointerCancel: cancel,
+    // What is around the element took the finger over, to drag.
+    onLostPointerCapture: cancel,
     onContextMenu(event: MouseEvent<HTMLElement>) {
       // Only the menu a finger's hold brings up; a right click still opens the browser's.
       if (held.current || press.current) event.preventDefault();

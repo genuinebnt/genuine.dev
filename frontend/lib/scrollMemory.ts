@@ -8,6 +8,8 @@ const KEY = "folio:scroll-places";
 const KEEP = 40;
 /** How long to wait for a page tall enough to scroll to the remembered spot before giving up. */
 export const RESTORE_GIVE_UP_MS = 2000;
+/** An article that streams in behind its skeleton is waited for longer: short of it there is nothing to go to. */
+export const ARTICLE_GIVE_UP_MS = 10_000;
 
 /**
  * Where a reader was: how far down the page, and in an article also which block of its text was at the top of the window and how much
@@ -38,9 +40,11 @@ export function currentPlace(): Place {
   return blocks && block >= 0 ? { y, mark: { block, of: blocks.length, into: Math.round(-topOf(block)) } } : { y };
 }
 
-/** The offset `place` has on the page as it is laid out now. */
-export function offsetOf({ y, mark }: Place): number {
+/** The offset `place` has on the page as it is laid out now, or null while its article is not there yet. */
+export function offsetOf({ y, mark }: Place): number | null {
   const blocks = blocksOfText();
+  // It streams in hidden, and hidden text is at no offset.
+  if (mark && !blocks?.item(0)?.checkVisibility()) return null;
   const block = mark && blocks?.length === mark.of ? blocks.item(mark.block) : null;
   if (!mark || !block) return y;
   const { top, height } = block.getBoundingClientRect();
@@ -94,9 +98,10 @@ export type RestoreStep = { scrollTo: number | null; done: boolean };
 
 /**
  * One tick of restoring: scroll once the page is tall enough to reach `target`, or as far as it
- * goes when waiting longer has stopped being worth it. `reachable` is the furthest offset now.
+ * goes when waiting longer has stopped being worth it. `target` is null while there is no telling yet. `reachable` is the furthest offset now.
  */
-export function restoreStep(target: number, reachable: number, elapsedMs: number): RestoreStep {
+export function restoreStep(target: number | null, reachable: number, elapsedMs: number): RestoreStep {
+  if (target === null) return { scrollTo: null, done: elapsedMs >= ARTICLE_GIVE_UP_MS };
   if (reachable >= target) return { scrollTo: target, done: true };
   return elapsedMs >= RESTORE_GIVE_UP_MS ? { scrollTo: reachable, done: true } : { scrollTo: null, done: false };
 }
