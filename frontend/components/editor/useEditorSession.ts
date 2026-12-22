@@ -180,7 +180,6 @@ export function useEditorSession(initial: EditDoc) {
   const notify = useCallback((toast: Omit<Toast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((all) => [...all, { ...toast, id }]);
-    if (!toast.sticky) window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
   }, []);
   const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
 
