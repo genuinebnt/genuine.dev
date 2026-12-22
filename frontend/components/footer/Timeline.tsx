@@ -8,7 +8,8 @@ import { topicColor } from "../../lib/topic";
 
 /**
  * Every post of the last year on a time axis, with one of them read out above it. A mouse previews
- * on hover and opens on click; a finger scrubs, and opens from the title.
+ * on hover and opens on click; a finger scrubs, and opens from the title. The track is one slider
+ * and the bars are only drawn: forty links a few pixels wide would be forty targets nobody can hit.
  */
 export function Timeline({ marks, slots, months, topics }: Tape) {
   const router = useRouter();
@@ -41,8 +42,6 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
   }
 
   function onClick(e: React.MouseEvent) {
-    // A keyboard "click" (detail 0) belongs to the focused bar's own link.
-    if (e.detail === 0) return;
     const { href } = marks[pick(e)];
     if (pointer.current !== "mouse") return;
     if (e.metaKey || e.ctrlKey) window.open(href, "_blank", "noopener");
@@ -50,13 +49,12 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter") return router.push(mark.href);
     const last = marks.length - 1;
-    const next = { ArrowLeft: selected - 1, ArrowRight: selected + 1, Home: 0, End: last }[e.key];
+    const next = { ArrowLeft: selected - 1, ArrowDown: selected - 1, ArrowRight: selected + 1, ArrowUp: selected + 1, Home: 0, End: last }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    const index = Math.min(last, Math.max(0, next));
-    setSelected(index);
-    track.current!.querySelectorAll("a")[index].focus();
+    setSelected(Math.min(last, Math.max(0, next)));
   }
 
   return (
@@ -74,8 +72,13 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
         ref={track}
         className={`ft2-track${drawn ? " drawn" : ""}${litTopic ? " sifted" : ""}`}
         style={{ "--slots": slots } as CSSProperties}
-        role="group"
-        aria-label="Posts from the last year by date. Arrow keys move between them."
+        role="slider"
+        tabIndex={0}
+        aria-label="Posts from the last year by date. Enter opens the one chosen."
+        aria-valuemin={1}
+        aria-valuemax={marks.length}
+        aria-valuenow={selected + 1}
+        aria-valuetext={`${mark.title}, ${mark.facts}`}
         onPointerDown={(e) => {
           pointer.current = e.pointerType;
           pick(e);
@@ -85,15 +88,11 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
         onKeyDown={onKeyDown}
       >
         {marks.map((m, i) => (
-          <Link
+          <i
             key={m.href}
-            href={m.href}
-            prefetch={false}
             className={`ft2-bar${i === selected ? " on" : ""}${m.topic === litTopic ? " lit" : ""}`}
             style={{ "--x": m.x, "--b": m.base, "--h": m.height, "--c": topicColor(m.topic) } as CSSProperties}
-            tabIndex={i === selected ? 0 : -1}
-            onFocus={() => setSelected(i)}
-            aria-label={`${m.title}, ${m.facts}`}
+            aria-hidden="true"
           />
         ))}
         <i className="ft2-now" aria-hidden="true" />
