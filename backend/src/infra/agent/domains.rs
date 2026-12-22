@@ -43,6 +43,7 @@ use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
+use super::spec_agents::SpecAgents;
 use super::{
     blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
     ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
@@ -234,6 +235,8 @@ pub struct AgentDomains {
     governor: Arc<Governor>,
     /// Skills the owner imported; the ones turned on are on the shelf of the owner's runs only.
     imported: Arc<ImportedSkills>,
+    /// Agents the owner wrote as specs and turned on; they run as the owner's agents under their own names.
+    spec_agents: Arc<SpecAgents>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
@@ -404,6 +407,7 @@ impl AgentDomains {
             switched_on: RwLock::new(BTreeSet::new()),
             governor,
             imported: Arc::default(),
+            spec_agents: Arc::default(),
         })
     }
 
@@ -442,17 +446,24 @@ impl AgentDomains {
 
     /// Whether `audience` has an agent called `name`.
     pub fn has_agent(&self, audience: Audience, name: &str) -> bool {
-        self.live().contracts.iter().any(|loaded| {
-            loaded
-                .contract
-                .agents
-                .iter()
-                .any(|decl| decl.spec.name == name && decl.audience == audience.name())
-        })
+        self.declared_agent_names(audience)
+            .iter()
+            .any(|declared| declared == name)
+            || (audience == Audience::Admin && self.spec_agents.get(name).is_some())
     }
 
-    /// The names of `audience`'s agents, which a saved routine may ask to run.
+    /// The names of `audience`'s agents, which a saved routine may ask to run: the contracts' and, for the owner, the specs
+    /// they turned on.
     pub fn agent_names(&self, audience: Audience) -> Vec<String> {
+        let mut names = self.declared_agent_names(audience);
+        if audience == Audience::Admin {
+            names.extend(self.spec_agents.all().into_keys());
+        }
+        names
+    }
+
+    /// The names of the agents the contracts declare for `audience`: the names a new spec may not take.
+    pub fn declared_agent_names(&self, audience: Audience) -> Vec<String> {
         self.live()
             .contracts
             .iter()
@@ -586,6 +597,11 @@ impl AgentDomains {
         &self.imported
     }
 
+    /// The agents the owner wrote as specs and turned on.
+    pub fn spec_agents(&self) -> &Arc<SpecAgents> {
+        &self.spec_agents
+    }
+
     /// The tool and model switches the owner set.
     pub fn kill_switches(&self) -> &Arc<KillSwitches> {
         &self.shared.switches
@@ -595,6 +611,7 @@ impl AgentDomains {
     pub async fn restore_switches(&self, pool: &PgPool) {
         self.shared.switches.restore(pool).await;
         self.imported.restore(pool).await;
+        self.spec_agents.restore(pool).await;
         let saved: Option<serde_json::Value> =
             sqlx::query_scalar("select value from site_settings where key = $1")
                 .bind(SWITCHES_KEY)
@@ -752,6 +769,9 @@ impl AgentDomains {
                 settings_without_card,
                 off: self.off_for_owner(),
                 extra_skills: self.imported.turned_on(),
+                stored: agent
+                    .and_then(|name| self.spec_agents.get(name))
+                    .map(|on| on.spec),
                 ..Whose::new(Audience::Admin)
             },
         )
@@ -827,6 +847,8 @@ struct Whose<'a> {
     off: BTreeSet<String>,
     /// Skills the owner imported and turned on; always empty for visitors.
     extra_skills: Vec<agent_spec::skill::Skill>,
+    /// The owner's turned-on spec of the same name as `agent`, run when no contract declares that name.
+    stored: Option<agent_spec::AgentSpec>,
 }
 
 impl Whose<'_> {
@@ -837,6 +859,7 @@ impl Whose<'_> {
             settings_without_card: false,
             off: BTreeSet::new(),
             extra_skills: Vec::new(),
+            stored: None,
         }
     }
 }
@@ -871,6 +894,7 @@ fn build(
         settings_without_card,
         off,
         extra_skills,
+        stored,
     } = whose;
     let off = &off;
     let shelf = SkillShelf::default();
@@ -922,18 +946,22 @@ fn build(
     )
     .map_err(|error| error.to_string())?;
     let agent = agent.unwrap_or_else(|| audience.agent_name());
-    let owner = domains
-        .iter()
-        .find(|domain| {
-            domain
-                .agents
-                .iter()
-                .any(|decl| decl.spec.name == agent && decl.audience == name)
-        })
-        .ok_or_else(|| format!("no domain has the {name} agent `{agent}`"))?;
-    let compiled = owner
-        .compile(agent, &packs)
-        .map_err(|error| error.to_string())?;
+    let declaring = domains.iter().find(|domain| {
+        domain
+            .agents
+            .iter()
+            .any(|decl| decl.spec.name == agent && decl.audience == name)
+    });
+    let compiled = match (declaring, stored) {
+        (Some(owner), _) => owner.compile(agent, &packs),
+        // The owner's own spec is compiled by the assistant's domain, under the owner's limits and the same tool exclusions.
+        (None, Some(spec)) => domains
+            .iter()
+            .find(|domain| domain.name == "assistant")
+            .ok_or_else(|| "the assistant domain is missing".to_owned())?
+            .compile_spec(&spec, name, &packs),
+        (None, None) => return Err(format!("no domain has the {name} agent `{agent}`")),
+    }?;
     let mut segments = Vec::new();
     for segment in domains
         .iter()
@@ -1238,6 +1266,83 @@ mod tests {
             Audience::Admin => domains
                 .owner_roster(&lazy_pool(), port, None, false)
                 .expect("the contracts are accepted"),
+        }
+    }
+
+    const OWNERS_SPEC: &str = r#"
+name = "tidy"
+version = 1
+role = "tidy"
+route = { primary = "fast" }
+packs = ["site"]
+tier_ceiling = "T0"
+limits = { steps = 3 }
+stop = ["budget", "owner_cancel"]
+"#;
+
+    #[tokio::test]
+    async fn a_spec_the_owner_turned_on_runs_as_an_agent_under_its_own_name_with_its_own_limits() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let spec = agent_spec::AgentSpec::from_toml(OWNERS_SPEC).expect("reads");
+        assert!(!domains.has_agent(Audience::Admin, "tidy"));
+
+        domains.spec_agents().put_in_memory(1, spec);
+
+        assert!(domains.has_agent(Audience::Admin, "tidy"));
+        assert!(
+            domains
+                .agent_names(Audience::Admin)
+                .contains(&"tidy".to_owned())
+        );
+        assert!(
+            !domains
+                .declared_agent_names(Audience::Admin)
+                .contains(&"tidy".to_owned()),
+            "a contract does not declare it, so its name is still free to save a next version under"
+        );
+        assert!(
+            !domains.has_agent(Audience::Guest, "tidy"),
+            "visitors never get the owner's agents"
+        );
+        let port = domains.owner_port("token".to_owned());
+        let roster = domains
+            .owner_roster(&lazy_pool(), port, Some("tidy"), false)
+            .expect("compiles under the owner's ceiling");
+        assert_eq!(roster.agent.name, "tidy");
+        assert_eq!(roster.agent.limits.max_steps, 3);
+        let tools: Vec<&str> = roster
+            .agent
+            .role_policy
+            .allowed_tools
+            .iter()
+            .map(|tool| tool.as_str())
+            .collect();
+        assert!(tools.contains(&"site.search"));
+        assert!(
+            !tools.iter().any(|tool| tool.starts_with("docs.")),
+            "only the tools of the packs it names: {tools:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_spec_cannot_take_more_than_the_owner_may_be_given_or_a_pack_that_is_not_installed() {
+        let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
+            .expect("the contracts read");
+        let greedy = OWNERS_SPEC.replace("limits = { steps = 3 }", "limits = { steps = 100000 }");
+        let missing = OWNERS_SPEC.replace("packs = [\"site\"]", "packs = [\"not-installed\"]");
+        for text in [greedy, missing] {
+            domains
+                .spec_agents()
+                .put_in_memory(1, agent_spec::AgentSpec::from_toml(&text).expect("reads"));
+            let port = domains.owner_port("token".to_owned());
+
+            let built = domains.owner_roster(&lazy_pool(), port, Some("tidy"), false);
+
+            assert!(
+                built.is_err(),
+                "refused at compile, as a contract's agent would be: {text}"
+            );
         }
     }
 

@@ -18,7 +18,19 @@ const PARSER_PARTS = [
 ];
 
 export const SCREENS = [
-  { board: "Main", prefixes: ["hm"], route: "/" },
+  // `storage` gives the reader two series under way, so "Pick up where you left off" is drawn and compared.
+  {
+    board: "Main",
+    prefixes: ["hm"],
+    route: "/",
+    storage: () => ({
+      "folio-progress": JSON.stringify(
+        Object.fromEntries(
+          [...PARSER_PARTS.slice(0, 2), "writing-a-lock-free-queue-from-scratch", "reclaiming-memory-hazard-pointers-vs-epochs"].map((part) => [part, { percent: 100, updatedAt: Date.now() }]),
+        ),
+      ),
+    }),
+  },
   { board: "Writing", prefixes: ["wri"], route: "/writing" },
   { board: "Post", prefixes: ["rdl"], route: ({ slug }) => `/writing/${slug}` },
   { board: "Series", prefixes: ["sp"], route: "/series" },
