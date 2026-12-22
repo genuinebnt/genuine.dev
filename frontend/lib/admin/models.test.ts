@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModel, keepAll, routeProblem, sizeNeedsMoreModels, withChoice, type ExtraModelView } from "./models";
+import { defaultModel, keepAll, routeProblem, sizeNeedsMoreModels, withChoice, withEscalation, type ExtraModelView } from "./models";
 
 describe("extra models", () => {
   it("knows a default name for Anthropic tiers and asks for one elsewhere", () => {
@@ -31,5 +31,13 @@ describe("extra models", () => {
     const set = withChoice({ writer: "opus" }, "assistant", "gpt");
     expect(set).toEqual({ writer: "opus", assistant: "gpt" });
     expect(withChoice(set, "writer", null)).toEqual({ assistant: "gpt" });
+  });
+});
+
+describe("withEscalation", () => {
+  it("lists an agent once when it is switched on and drops it when it is switched off", () => {
+    const on = withEscalation(withEscalation([], "assistant", true), "assistant", true);
+    expect(on).toEqual(["assistant"]);
+    expect(withEscalation([...on, "writer"], "assistant", false)).toEqual(["writer"]);
   });
 });

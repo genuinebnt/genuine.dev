@@ -3,15 +3,19 @@
 mod admin;
 mod agent;
 mod agent_proposals;
+mod agent_snapshots;
 mod agent_workflows;
 pub mod journal_note;
+mod mcp;
 pub mod revision_origin;
 pub use agent::resume_unfinished;
 pub use agent_workflows::spawn_worker as spawn_workflow_worker;
 pub use pins::spawn_refresh_worker as spawn_pinned_cards_worker;
 mod agent_briefs;
 mod agent_capacity;
+mod agent_connectors;
 mod agent_guest;
+mod agent_specs;
 mod ai;
 mod analytics;
 mod analytics_live;
@@ -53,6 +57,7 @@ mod reviews;
 mod run;
 mod sample_content;
 mod saved_views;
+mod screens;
 mod search;
 mod security;
 pub mod series;
@@ -612,8 +617,13 @@ fn api_routes() -> Router<AppState> {
         )
         .merge(agent::routes())
         .merge(agent_proposals::routes())
+        .merge(mcp::routes())
+        .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())
+        .merge(agent_connectors::routes())
+        .merge(agent_specs::routes())
+        .merge(screens::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
 }

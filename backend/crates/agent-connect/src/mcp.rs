@@ -4,10 +4,10 @@
 //! A tool whose schema no longer matches is switched off until the owner approves the new hash; a tool the server offers
 //! that no pin names does not exist here. Calls then go out one request each.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use agent_domain::{ConnectorDecl, PinnedTool, Request, Response};
+use agent_domain::{ConnectorDecl, PinnedTool, Request, Response, schema_sha256};
 use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
@@ -23,6 +23,18 @@ pub(crate) struct Mcp {
     pinned: Vec<PinnedTool>,
     next_id: AtomicU64,
     connection: Mutex<Option<Connection>>,
+    /// Schemas the owner approved after a server changed them, as tool name to the hash approved. Only that exact hash is
+    /// trusted: a further change refuses the tool again.
+    approved_changes: std::sync::Mutex<BTreeMap<String, String>>,
+}
+
+/// A pinned tool the server offers differently now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToolChange {
+    /// The tool's name.
+    pub tool: String,
+    /// The hash of the schema the server offers now; `None` when it no longer offers the tool.
+    pub offered_sha256: Option<String>,
 }
 
 #[derive(Clone)]
@@ -30,8 +42,8 @@ struct Connection {
     session: Option<HeaderValue>,
     /// The pinned tools whose schema the server still offers unchanged.
     approved: BTreeSet<String>,
-    /// The pinned tools the server offers with a different schema, or no longer offers.
-    refused: BTreeSet<String>,
+    /// The pinned tools the server offers with a different schema (its hash) or no longer offers (`None`).
+    refused: BTreeMap<String, Option<String>>,
 }
 
 impl Mcp {
@@ -41,14 +53,61 @@ impl Mcp {
             pinned: decl.pinned_tools.clone(),
             next_id: AtomicU64::new(1),
             connection: Mutex::new(None),
+            approved_changes: std::sync::Mutex::new(BTreeMap::new()),
         }
+    }
+
+    /// Loads the approvals the owner made earlier (at start-up).
+    pub(crate) fn restore(&self, approvals: impl IntoIterator<Item = (String, String)>) {
+        if let Ok(mut held) = self.approved_changes.lock() {
+            held.extend(approvals);
+        }
+    }
+
+    /// The pinned tools the last connection found changed, with the hash of what the server offers now.
+    pub(crate) fn changes(&self) -> Vec<ToolChange> {
+        match self.connection.try_lock().as_deref() {
+            Ok(Some(connection)) => connection
+                .refused
+                .iter()
+                .map(|(tool, offered)| ToolChange {
+                    tool: tool.clone(),
+                    offered_sha256: offered.clone(),
+                })
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The owner approves the schema the server offers for `tool` now. It must be the very hash the last connection saw, so an
+    /// approval given to a screen that is out of date cannot bless a schema nobody looked at. Takes effect at once.
+    pub(crate) async fn approve(&self, tool: &str, schema_sha256: &str) -> Result<(), String> {
+        let mut guard = self.connection.lock().await;
+        let connection = guard.as_mut().ok_or_else(|| {
+            "the server has not been reached yet, so there is nothing to approve".to_owned()
+        })?;
+        match connection.refused.get(tool) {
+            Some(Some(offered)) if offered == schema_sha256 => {}
+            Some(Some(_)) => {
+                return Err("the server offers another schema now; look at it again".to_owned());
+            }
+            Some(None) => return Err("the server no longer offers that tool".to_owned()),
+            None => return Err("that tool is not waiting for approval".to_owned()),
+        }
+        connection.refused.remove(tool);
+        connection.approved.insert(tool.to_owned());
+        self.approved_changes
+            .lock()
+            .map_err(|_| "the approvals could not be recorded".to_owned())?
+            .insert(tool.to_owned(), schema_sha256.to_owned());
+        Ok(())
     }
 
     /// What the last connection found. A connection being made right now counts as not tried, so the screen never waits.
     pub(crate) fn condition(&self) -> crate::Condition {
         match self.connection.try_lock().as_deref() {
             Ok(Some(connection)) if !connection.refused.is_empty() => {
-                crate::Condition::Changed(connection.refused.iter().cloned().collect())
+                crate::Condition::Changed(connection.refused.keys().cloned().collect())
             }
             Ok(Some(_)) => crate::Condition::Ready,
             _ => crate::Condition::NotTried,
@@ -73,7 +132,7 @@ impl Mcp {
         if !connection.approved.contains(tool) {
             return Err(format!(
                 "the server's schema for `{tool}` is not the one the owner approved, or the server no longer offers it; \
-                 it stays off until the pin in the contract is updated"
+                 it stays off until the owner approves the new schema or the pin in the contract is updated"
             ));
         }
         let arguments = request.body.unwrap_or_else(|| json!({}));
@@ -112,7 +171,7 @@ impl Mcp {
         let mut connection = Connection {
             session: None,
             approved: BTreeSet::new(),
-            refused: BTreeSet::new(),
+            refused: BTreeMap::new(),
         };
         let init = json!({
             "protocolVersion": PROTOCOL,
@@ -157,14 +216,25 @@ impl Mcp {
                 break;
             }
         }
+        let owner_approved = self
+            .approved_changes
+            .lock()
+            .map(|held| held.clone())
+            .unwrap_or_default();
         for pinned in &self.pinned {
-            let approved = offered
+            let schema = offered
                 .iter()
-                .any(|(name, schema)| *name == pinned.name && pinned.approves(schema));
+                .find(|(name, _)| *name == pinned.name)
+                .map(|(_, schema)| schema);
+            let hash = schema.map(schema_sha256);
+            let approved = schema.is_some_and(|schema| pinned.approves(schema))
+                || hash
+                    .as_ref()
+                    .is_some_and(|hash| owner_approved.get(&pinned.name) == Some(hash));
             if approved {
                 connection.approved.insert(pinned.name.clone());
             } else {
-                connection.refused.insert(pinned.name.clone());
+                connection.refused.insert(pinned.name.clone(), hash);
             }
         }
         *guard = Some(connection.clone());

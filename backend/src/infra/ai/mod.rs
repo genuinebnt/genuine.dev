@@ -5,6 +5,7 @@
 pub mod chunking;
 pub mod embeddings;
 pub mod model;
+pub mod model_list;
 pub mod pipeline;
 pub mod reindex;
 pub mod tools;

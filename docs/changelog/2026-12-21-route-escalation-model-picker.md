@@ -1,0 +1,3 @@
+## Move up a size when tools keep failing, and pick a model from the provider's list
+- Settings > AI > More models: each agent has a "move up a size" switch (off by default). On, when its tools have failed twice in a row its next step asks the next size up (fast, balanced, deep) and goes back down once a tool works. `Escalating` in `agent-runtime::router`, stored as `ai_agent_escalation`, carried by `GET/PUT /admin/agent/routes`. ADR `escalate-on-failed-tools`. Board 22f.
+- Adding a model: with the key entered, Load models asks the provider for its list (`POST /admin/agent/models/available`: Anthropic, OpenAI, Gemini, or a compatible server's `/models`) and the name box suggests as you type. The key is used for that request and not kept.

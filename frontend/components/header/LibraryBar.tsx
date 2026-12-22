@@ -15,6 +15,7 @@ const ICONS: Record<ToolIcon, string> = {
   guestbook: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z",
   authoring: "M10.5 2.5l3 3-7.5 7.5H3v-3z",
   extend: "M3 13V9h3v4M6.5 13V6h3v7M10 13V3h3v10",
+  screens: "M2.5 3.5h11v7.5h-11zM6 13.5h4M8 11v2.5",
 };
 
 function ToolMark({ icon }: { icon: ToolIcon }) {
@@ -27,7 +28,7 @@ function ToolMark({ icon }: { icon: ToolIcon }) {
 
 /**
  * The Library's bar under the header (board 29, M300 to M305, M319): six collections with their totals, a divider, then the
- * five tools. Nothing is ever cut off: what does not fit moves into a "More" menu, which shows only while something is folded into it. One tinted pill
+ * six tools. Nothing is ever cut off: what does not fit moves into a "More" menu, which shows only while something is folded into it. One tinted pill
  * slides to the current tab; the keys 1 to 6 jump between the collections.
  */
 export function LibraryBar({ tabs, current }: { tabs: HeaderTab[]; current: HeaderTab | undefined }) {

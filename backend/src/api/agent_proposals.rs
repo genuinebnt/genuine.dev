@@ -13,12 +13,15 @@ use uuid::Uuid;
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
 use crate::infra::agent::ASSISTANT_RUN_HEADER;
-use crate::infra::agent::docs_pack::{self, Plan};
-use crate::infra::agent::proposals::{self, AcceptError, Proposal, ReplaceText, Source};
+use crate::infra::agent::inbox_settings::{self, InboxSettings};
+use crate::infra::agent::proposals::{
+    self, AcceptError, LeaveError, Proposal, ReplaceText, Source,
+};
 
 const PROPOSALS: &str = "/admin/agent/proposals";
 const ACCEPT: &str = "/admin/agent/proposals/{id}/accept";
 const REJECT: &str = "/admin/agent/proposals/{id}/reject";
+const SETTINGS: &str = "/admin/agent/inbox/settings";
 
 /// The proposal routes.
 pub fn routes() -> Router<AppState> {
@@ -26,6 +29,7 @@ pub fn routes() -> Router<AppState> {
         .route(PROPOSALS, get(waiting).post(submit))
         .route(ACCEPT, post(accept))
         .route(REJECT, post(reject))
+        .route(SETTINGS, get(get_settings).put(put_settings))
 }
 
 /// Everything waiting for the owner's answer, newest first.
@@ -56,21 +60,6 @@ async fn submit(
     Json(req): Json<SubmitReq>,
 ) -> Result<(StatusCode, Json<Proposal>), ApiError> {
     let port = owner_port(&state, &user)?;
-    match docs_pack::plan_change(&*port, &req.slug, &req.quote, &req.replacement).await {
-        Ok(Plan::Save { .. } | Plan::Stage) => {}
-        Ok(Plan::AlreadyDone) => {
-            return Err(ApiError::BadRequest(
-                "the document already has the replacement; there is nothing to change".to_owned(),
-            ));
-        }
-        Err(error) if error.class == agent_core::ToolErrorClass::InvalidInput => {
-            return Err(ApiError::BadRequest(error.message));
-        }
-        Err(error) => {
-            tracing::error!(%error.message, "a proposal could not be checked against its document");
-            return Err(ApiError::Internal);
-        }
-    }
     let run = headers
         .get(ASSISTANT_RUN_HEADER)
         .and_then(|value| value.to_str().ok())
@@ -84,8 +73,9 @@ async fn submit(
         .as_deref()
         .map(str::trim)
         .filter(|why| !why.is_empty());
-    let stored = proposals::submit_replace_text(
+    let stored = proposals::leave_replace_text(
         &pool,
+        &*port,
         run,
         source,
         &ReplaceText {
@@ -95,7 +85,15 @@ async fn submit(
             why,
         },
     )
-    .await?;
+    .await
+    .map_err(|error| match error {
+        LeaveError::Invalid(message) => ApiError::BadRequest(message),
+        LeaveError::Failed(reason) => {
+            tracing::error!(%reason, "a proposal could not be checked against its document");
+            ApiError::Internal
+        }
+        LeaveError::Storage(error) => error.into(),
+    })?;
     Ok((StatusCode::CREATED, Json(stored)))
 }
 
@@ -144,4 +142,25 @@ fn owner_port(
 ) -> Result<std::sync::Arc<crate::infra::agent::router_port::RouterPort>, ApiError> {
     let token = super::auth::encode_jwt(user.user_id).map_err(|_| ApiError::Internal)?;
     Ok(state.agent_domains.owner_port(token))
+}
+
+async fn get_settings(_user: AuthUser, State(pool): State<PgPool>) -> Json<InboxSettings> {
+    Json(inbox_settings::load(&pool).await)
+}
+
+async fn put_settings(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(settings): Json<InboxSettings>,
+) -> Result<Json<InboxSettings>, ApiError> {
+    if let Some(problem) = settings.problem() {
+        return Err(ApiError::BadRequest(problem));
+    }
+    inbox_settings::save(&pool, &settings)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "the inbox settings could not be saved");
+            ApiError::Internal
+        })?;
+    Ok(Json(settings))
 }

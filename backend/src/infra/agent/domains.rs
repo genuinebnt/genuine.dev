@@ -21,6 +21,7 @@ use agent_ports::{ArtifactStore, BoxFuture, Tool};
 use agent_runtime::hub::Hub;
 use agent_runtime::offload::{ReadArtifact, offloading};
 use agent_runtime::shelf::{LoadSkill, SkillShelf};
+use agent_runtime::switches::{ToolSwitches, switchable};
 use agent_spec::Tier;
 use agent_spec::prompt::SegmentKind;
 use agent_wasm::WasmiRuntime;
@@ -34,21 +35,26 @@ use super::assistant::Audience;
 use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
+use super::imported_skills::ImportedSkills;
 use super::journal_pack;
+use super::kill_switches::KillSwitches;
 use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
 use super::{
-    calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack, ideas_pack,
-    lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack, notifications_pack,
-    operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack, reviews_pack,
-    sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
+    ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
+    notifications_pack, operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack,
+    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
 };
 use super::{memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
+
+mod reload;
+pub use reload::{PackOutcome, PackStatus, ReloadReport};
 
 /// The skill texts the built-in contracts include, read from the binary so no file has to sit beside it.
 fn built_in_files() -> InMemoryFiles {
@@ -175,6 +181,8 @@ struct Shared {
     swarm: Arc<AtomicUsize>,
     /// Runs the sandboxed `wasm` tools of the owner's contracts (ADR 2026-12-21-wasm-tools). One engine for all of them.
     sandbox: Arc<WasmiRuntime>,
+    /// The tools and models the owner switched off; every roster's tools ask it at each call.
+    switches: Arc<KillSwitches>,
 }
 
 /// Sends a request to the app's own router or to a connector client, by where it is for.
@@ -192,17 +200,30 @@ impl Dispatch for HostDispatch {
     }
 }
 
-/// The contracts, read once at boot, and the guests' roster built from them.
-pub struct AgentDomains {
+/// What the contracts came to: replaced as one piece by a reload, so a reader never sees half of a reload.
+struct Live {
     contracts: Vec<Loaded>,
+    /// Built once per load, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is
+    /// built per run because its admin tools hold that request's port, so its caches last one run.
+    guest: Roster,
+    /// Extra contracts found in the folder that were not accepted, with why. They are logged and never run.
+    refused: Vec<(String, String)>,
+    /// The folder each extra contract was read from, by domain name, so a reload can tell a broken edit of a running
+    /// contract from a new broken one.
+    folders: BTreeMap<String, String>,
+}
+
+/// The contracts, read at boot and again on a reload, and the guests' roster built from them.
+pub struct AgentDomains {
+    live: RwLock<Arc<Live>>,
     router: LateRouter,
     shared: Shared,
-    /// Built once, so its tool caches (the site's reads) are shared by every visitor's run. The owner's roster is built per
-    /// run because its admin tools hold that request's port, so its caches last one run.
-    guest: Roster,
-    /// Extra contracts found in the folder that were not accepted, with why. They are logged at boot and never run.
-    refused: Vec<(String, String)>,
-    /// How many of `contracts` ship with the app; the rest came from the owner's folder.
+    /// The folder of extra contracts, read again by a reload.
+    extra_dir: Option<std::path::PathBuf>,
+    guest_port: Arc<RouterPort>,
+    /// Held for the whole of a reload, so two reloads never read the folder at once.
+    reloading: std::sync::Mutex<()>,
+    /// How many of the contracts ship with the app; the rest came from the owner's folder.
     built_in: usize,
     /// The packs the owner switched off for their own assistant: their tools are not given to its runs. Visitors' runs are
     /// not affected, and a pack that holds an agent cannot be switched off.
@@ -211,6 +232,8 @@ pub struct AgentDomains {
     switched_on: RwLock<BTreeSet<String>>,
     /// What every run shares to keep the host responsive: the model-call limit and the owner's typing.
     governor: Arc<Governor>,
+    /// Skills the owner imported; the ones turned on are on the shelf of the owner's runs only.
+    imported: Arc<ImportedSkills>,
 }
 
 /// The `site_settings` key the switched-off packs are kept under.
@@ -247,6 +270,8 @@ pub struct Roster {
     pub system_prompt: String,
     /// What the audience's runs may use in a day: the tightest of the host's ceiling and every contract's own quota.
     pub quota: Quota,
+    /// The models the owner switched off, left out of every agent's route.
+    pub switches: Arc<KillSwitches>,
 }
 
 impl AgentDomains {
@@ -285,6 +310,7 @@ impl AgentDomains {
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
             sandbox: Arc::new(WasmiRuntime::new()),
+            switches: Arc::default(),
         };
         let guest_port = Arc::new(RouterPort::visitor(router.clone()));
         build(
@@ -296,6 +322,7 @@ impl AgentDomains {
         )
         .map_err(|error| config_error("contracts", error))?;
         let mut refused = Vec::new();
+        let mut folders = BTreeMap::new();
         if let Some(dir) = settings.extra_dir.as_deref() {
             for (name, loaded) in read_folder(dir, &mut refused) {
                 if let Some(clash) = clash(&contracts, &loaded) {
@@ -303,6 +330,7 @@ impl AgentDomains {
                     continue;
                 }
                 let mut with = contracts.clone();
+                let domain = loaded.contract.domain.clone();
                 with.push(loaded);
                 // Both audiences are tried: a contract that only fails for one would otherwise break that audience's runs.
                 let tried =
@@ -319,7 +347,10 @@ impl AgentDomains {
                             .map(|_| ())
                         });
                 match tried {
-                    Ok(()) => contracts = with,
+                    Ok(()) => {
+                        folders.insert(domain, name);
+                        contracts = with;
+                    }
                     Err(why) => refused.push((name, why)),
                 }
             }
@@ -330,7 +361,7 @@ impl AgentDomains {
         let guest = build(
             &contracts,
             pool,
-            guest_port,
+            guest_port.clone(),
             &shared,
             Whose::new(Audience::Guest),
         )
@@ -355,15 +386,22 @@ impl AgentDomains {
             }))
             .map_err(|why| AppError::Config(why.to_owned()))?;
         Ok(Self {
-            contracts,
+            live: RwLock::new(Arc::new(Live {
+                contracts,
+                guest,
+                refused,
+                folders,
+            })),
             router,
             shared,
-            guest,
-            refused,
+            extra_dir: settings.extra_dir.clone(),
+            guest_port,
+            reloading: std::sync::Mutex::new(()),
             built_in: BUILT_IN.len(),
             off: RwLock::new(BTreeSet::new()),
             switched_on: RwLock::new(BTreeSet::new()),
             governor,
+            imported: Arc::default(),
         })
     }
 
@@ -392,9 +430,17 @@ impl AgentDomains {
         Arc::new(RouterPort::owner(self.router.clone(), token))
     }
 
+    /// What the contracts came to at this moment; a reload replaces it, and whoever holds this keeps the old one.
+    fn live(&self) -> Arc<Live> {
+        self.live
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
     /// Whether `audience` has an agent called `name`.
     pub fn has_agent(&self, audience: Audience, name: &str) -> bool {
-        self.contracts.iter().any(|loaded| {
+        self.live().contracts.iter().any(|loaded| {
             loaded
                 .contract
                 .agents
@@ -405,7 +451,8 @@ impl AgentDomains {
 
     /// The names of `audience`'s agents, which a saved routine may ask to run.
     pub fn agent_names(&self, audience: Audience) -> Vec<String> {
-        self.contracts
+        self.live()
+            .contracts
             .iter()
             .flat_map(|loaded| loaded.contract.agents.iter())
             .filter(|decl| decl.audience == audience.name())
@@ -415,12 +462,18 @@ impl AgentDomains {
 
     /// What the owner's Packs and agents screen shows: the accepted contracts, their agents and connectors, and the refused.
     pub fn catalogue(&self) -> super::catalogue::Catalogue {
+        let live = self.live();
         super::catalogue::build(
-            &self.contracts,
+            &live.contracts,
             self.built_in,
-            &self.refused,
+            &live.refused,
             &self.shared.outside.conditions(),
+            &self.shared.outside.changes(),
             &self.switched_off(),
+            &super::catalogue::ToolStates {
+                off: &self.shared.switches.tools_off(),
+                shares: &self.shared.switches.shares().tools,
+            },
         )
     }
 
@@ -450,8 +503,96 @@ impl AgentDomains {
             .unwrap_or_else(|poisoned| poisoned.into_inner().clone())
     }
 
+    /// Gives the connectors the approvals the owner made before, at boot.
+    pub async fn restore_connector_approvals(&self, pool: &PgPool) {
+        let rows: Vec<(String, String, String, String)> = sqlx::query_as(
+            "select domain, connector, tool, schema_sha256 from connector_approvals",
+        )
+        .fetch_all(pool)
+        .await
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "the saved connector approvals could not be read");
+            Vec::new()
+        });
+        self.shared.outside.restore_approvals(rows);
+    }
+
+    /// The owner approves the schema an MCP server now offers for a pinned tool, and the approval is kept.
+    pub async fn approve_connector_tool(
+        &self,
+        pool: &PgPool,
+        domain: &str,
+        connector: &str,
+        tool: &str,
+        schema_sha256: &str,
+    ) -> Result<(), String> {
+        self.shared
+            .outside
+            .approve(domain, connector, tool, schema_sha256)
+            .await?;
+        sqlx::query(
+            "insert into connector_approvals (domain, connector, tool, schema_sha256) values ($1, $2, $3, $4) \
+             on conflict (domain, connector, tool) do update set schema_sha256 = excluded.schema_sha256, approved_at = now()",
+        )
+        .bind(domain)
+        .bind(connector)
+        .bind(tool)
+        .bind(schema_sha256)
+        .execute(pool)
+        .await
+        .map_err(|error| format!("the approval could not be saved: {error}"))?;
+        Ok(())
+    }
+
+    /// The skills the owner's assistant may load, by name, from the contracts in use.
+    pub fn owner_skills(&self) -> Vec<agent_spec::skill::Skill> {
+        let mut skills: Vec<_> = self
+            .live()
+            .contracts
+            .iter()
+            .flat_map(|loaded| &loaded.skill_files)
+            .filter(|file| file.audiences.iter().any(|audience| audience == "admin"))
+            .filter_map(|file| agent_spec::skill::Skill::parse(&file.text).ok())
+            .collect();
+        skills.sort_by(|a, b| a.name.cmp(&b.name));
+        skills.dedup_by(|a, b| a.name == b.name);
+        skills
+    }
+
+    /// Every tool name a skill may name: those the contracts declare, and the two the host codes itself.
+    pub fn known_tool_names(&self) -> BTreeSet<String> {
+        let mut names: BTreeSet<String> =
+            declared_tools(&self.live().contracts).into_keys().collect();
+        names.insert(agent_runtime::shelf::LOAD_TOOL.to_owned());
+        names.insert(agent_runtime::offload::READ_TOOL.to_owned());
+        names
+    }
+
+    /// Whether a contract declares a tool called `name`, so a switch for it means something.
+    pub fn declares_tool(&self, name: &str) -> bool {
+        self.live().contracts.iter().any(|loaded| {
+            loaded
+                .contract
+                .tools
+                .iter()
+                .any(|tool| tool.name.as_str() == name)
+        })
+    }
+
+    /// The skills the owner imported.
+    pub fn imported_skills(&self) -> &Arc<ImportedSkills> {
+        &self.imported
+    }
+
+    /// The tool and model switches the owner set.
+    pub fn kill_switches(&self) -> &Arc<KillSwitches> {
+        &self.shared.switches
+    }
+
     /// Reads the saved switches, at boot. A name that is no longer a pack, or now holds an agent, is dropped.
     pub async fn restore_switches(&self, pool: &PgPool) {
+        self.shared.switches.restore(pool).await;
+        self.imported.restore(pool).await;
         let saved: Option<serde_json::Value> =
             sqlx::query_scalar("select value from site_settings where key = $1")
                 .bind(SWITCHES_KEY)
@@ -492,7 +633,8 @@ impl AgentDomains {
     }
 
     fn can_switch(&self, name: &str) -> Result<(), SwitchError> {
-        let loaded = self
+        let live = self.live();
+        let loaded = live
             .contracts
             .iter()
             .find(|loaded| loaded.contract.domain == name)
@@ -575,20 +717,20 @@ impl AgentDomains {
     }
 
     /// The contracts that were found but not accepted, with why.
-    pub fn refused(&self) -> &[(String, String)] {
-        &self.refused
+    pub fn refused(&self) -> Vec<(String, String)> {
+        self.live().refused.clone()
     }
 
-    /// What every visitor's assistant runs with: built at boot and shared.
+    /// What every visitor's assistant runs with: built when the contracts are read, and shared.
     pub fn guest_roster(&self) -> Roster {
-        self.guest.clone()
+        self.live().guest.clone()
     }
 
     /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
     /// its `port`, because the admin tools reach the app as that owner.
     /// The tools a chat in Auto mode may apply without a card, read from the contracts in use.
     pub fn auto_tools(&self) -> BTreeSet<agent_core::ToolName> {
-        super::chat_mode::auto_tools(&self.contracts)
+        super::chat_mode::auto_tools(&self.live().contracts)
     }
 
     pub fn owner_roster(
@@ -599,7 +741,7 @@ impl AgentDomains {
         settings_without_card: bool,
     ) -> Result<Roster, AppError> {
         build(
-            &self.contracts,
+            &self.live().contracts,
             pool,
             port,
             &self.shared,
@@ -607,6 +749,7 @@ impl AgentDomains {
                 agent,
                 settings_without_card,
                 off: self.off_for_owner(),
+                extra_skills: self.imported.turned_on(),
                 ..Whose::new(Audience::Admin)
             },
         )
@@ -680,6 +823,8 @@ struct Whose<'a> {
     settings_without_card: bool,
     /// The packs switched off for this run; always empty for visitors.
     off: BTreeSet<String>,
+    /// Skills the owner imported and turned on; always empty for visitors.
+    extra_skills: Vec<agent_spec::skill::Skill>,
 }
 
 impl Whose<'_> {
@@ -689,6 +834,7 @@ impl Whose<'_> {
             agent: None,
             settings_without_card: false,
             off: BTreeSet::new(),
+            extra_skills: Vec::new(),
         }
     }
 }
@@ -722,6 +868,7 @@ fn build(
         agent,
         settings_without_card,
         off,
+        extra_skills,
     } = whose;
     let off = &off;
     let shelf = SkillShelf::default();
@@ -741,16 +888,20 @@ fn build(
             .enumerate()
             .filter(|(index, _)| live(*index))
             .flat_map(|(_, domain)| domain.skills_for(name).cloned())
+            .chain(extra_skills)
             .collect(),
     );
-    let tools = offloading(
-        domains
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| live(*index))
-            .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
-            .collect(),
-        &artifact_store(pool),
+    let tools = switchable(
+        offloading(
+            domains
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| live(*index))
+                .flat_map(|(_, domain)| domain.tools_for(name).iter().cloned())
+                .collect(),
+            &artifact_store(pool),
+        ),
+        &(shared.switches.clone() as Arc<dyn ToolSwitches>),
     );
     // A switched-off pack stays in the set with no tools, so an agent that names it still compiles and simply has none of them.
     let packs = PackSet::compose(
@@ -803,6 +954,17 @@ fn build(
                 .join(", ")
         ));
     }
+    let tools_off = shared.switches.tools_off();
+    if audience == Audience::Admin && !tools_off.is_empty() {
+        segments.push(format!(
+            "The owner has switched these tools off, so a call to one is refused: {}.",
+            tools_off
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
     Ok(Roster {
         tools,
         packs,
@@ -812,6 +974,7 @@ fn build(
             .iter()
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
+        switches: shared.switches.clone(),
     })
 }
 
@@ -887,6 +1050,7 @@ fn host_bindings(
     let memory = memory_pack::tools(pool).map_err(|error| config_error("tools", error))?;
     let recall = memory_pack::read_tools(pool).map_err(|error| config_error("tools", error))?;
     let mut docs = docs_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    docs.extend(blocks_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
@@ -1143,12 +1307,17 @@ mod tests {
                 "docs.add_change_note",
                 "docs.delete",
                 "docs.duplicate",
+                "docs.move_block",
+                "docs.outline",
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
+                "docs.set_directive_args",
                 "docs.set_metadata",
                 "docs.set_social",
                 "docs.set_status",
+                "docs.split_section",
+                "docs.wrap_in_directive",
                 "editor.audit_access",
                 "editor.describe_directive",
                 "editor.run_tool",
@@ -1228,7 +1397,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 79);
+        assert_eq!(registered(&admin).len(), 84);
         assert_eq!(
             registered(&guest),
             ["artifacts.read", "site.list_recent", "site.search"]
@@ -1379,6 +1548,7 @@ mod tests {
             )),
             swarm: Arc::new(AtomicUsize::new(DEFAULT_SWARM_SIZE)),
             sandbox: Arc::new(WasmiRuntime::new()),
+            switches: Arc::default(),
         };
         host_bindings(
             &lazy_pool(),
@@ -1510,6 +1680,142 @@ mod tests {
                 }
             }]
         })
+    }
+
+    fn write_contract(dir: &Path, folder: &str, contract: &Value) {
+        std::fs::create_dir_all(dir.join(folder)).expect("folder");
+        std::fs::write(dir.join(folder).join("domain.json"), contract.to_string())
+            .expect("contract");
+    }
+
+    fn outcome<'a>(report: &'a ReloadReport, pack: &str) -> &'a PackOutcome {
+        report
+            .packs
+            .iter()
+            .find(|outcome| outcome.pack == pack)
+            .unwrap_or_else(|| panic!("no outcome for `{pack}` in {report:?}"))
+    }
+
+    #[tokio::test]
+    async fn a_pack_put_in_the_folder_runs_after_a_reload_and_not_before() {
+        let dir = folder_with("reload-add", &[]);
+        std::fs::create_dir_all(&dir).expect("folder");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+
+        write_contract(&dir, "recent", &extra("/posts", json!(["admin"])));
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Added);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_changed_pack_replaces_the_running_one_only_with_a_higher_version() {
+        let dir = folder_with(
+            "reload-version",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        let mut edited = extra("/posts", json!(["admin"]));
+        edited["tools"][0]["description"] = json!("The newest posts, first.");
+
+        write_contract(&dir, "recent", &edited);
+        let stale = domains.reload(&lazy_pool()).expect("reloads");
+        let refused = outcome(&stale, "recent");
+        assert_eq!(refused.status, PackStatus::Refused);
+        assert!(
+            refused
+                .why
+                .as_deref()
+                .is_some_and(|why| why.contains("does not go above")),
+            "{refused:?}"
+        );
+        assert!(
+            domains.has_agent(Audience::Admin, "recent_helper"),
+            "the running one stays"
+        );
+
+        edited["version"] = json!(2);
+        write_contract(&dir, "recent", &edited);
+        let bumped = domains.reload(&lazy_pool()).expect("reloads");
+        let changed = outcome(&bumped, "recent");
+        assert_eq!(changed.status, PackStatus::Changed);
+        assert_eq!(
+            (changed.from_version, changed.to_version),
+            (Some(1), Some(2))
+        );
+        assert_eq!(changed.changes, ["tool `recent.list` changed"]);
+    }
+
+    #[tokio::test]
+    async fn reading_an_unchanged_folder_again_changes_nothing() {
+        let dir = folder_with(
+            "reload-same",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Unchanged);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_half_saved_pack_does_not_stop_the_one_that_is_running() {
+        let dir = folder_with(
+            "reload-broken",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        std::fs::write(dir.join("recent").join("domain.json"), "{ \"domain\": ").expect("write");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Refused);
+        assert!(domains.has_agent(Audience::Admin, "recent_helper"));
+    }
+
+    #[tokio::test]
+    async fn a_pack_whose_folder_is_gone_is_removed_for_new_runs() {
+        let dir = folder_with(
+            "reload-gone",
+            &[("recent", extra("/posts", json!(["admin"])))],
+        );
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        std::fs::remove_dir_all(dir.join("recent")).expect("remove");
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Removed);
+        assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+        assert!(domains.has_agent(Audience::Admin, "assistant"));
+    }
+
+    #[tokio::test]
+    async fn a_pack_that_brings_a_connector_waits_for_a_restart() {
+        let dir = folder_with("reload-connector", &[]);
+        std::fs::create_dir_all(&dir).expect("folder");
+        let settings = settings_with(&dir, &["https://api.example.org"], &[]);
+        let domains = AgentDomains::load(&lazy_pool(), &settings).expect("loads");
+        write_contract(
+            &dir,
+            "recent",
+            &with_connector(json!(["admin"]), json!({ "kind": "none" })),
+        );
+
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+
+        let refused = outcome(&report, "recent");
+        assert_eq!(refused.status, PackStatus::Refused);
+        assert!(
+            refused
+                .why
+                .as_deref()
+                .is_some_and(|why| why.contains("restarts")),
+            "{refused:?}"
+        );
     }
 
     #[tokio::test]
@@ -1743,6 +2049,25 @@ mod tests {
                 .starts_with("text_stats")),
             "visitors never get a sandboxed tool"
         );
+    }
+
+    #[tokio::test]
+    async fn the_catalogue_shows_a_sandboxed_tool_for_review() {
+        let dir = copied_example("review");
+        let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+        let catalogue = domains.catalogue();
+        let row = catalogue
+            .packs
+            .iter()
+            .flat_map(|pack| &pack.tools)
+            .find(|tool| tool.name == "text_stats.measure")
+            .and_then(|tool| tool.sandbox.as_ref())
+            .expect("the module is described");
+        assert!(row.readable && row.bytes > 0);
+        assert_eq!(row.sha256.len(), 64);
+        assert!(row.exports.iter().any(|name| name.contains("memory")));
+        assert!(row.allowed.is_empty() && row.imports.is_empty());
+        assert!(row.fuel > 0 && row.memory_pages > 0);
     }
 
     #[tokio::test]

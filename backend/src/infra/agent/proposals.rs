@@ -16,7 +16,7 @@ use super::docs_pack::{self, Applied};
 use super::journal;
 use crate::error::AppError;
 
-/// The most proposals waiting at once, so a routine that loops cannot bury the inbox. The owner clears some to allow more.
+/// The most proposals waiting at once unless the owner set another number, so a routine that loops cannot bury the inbox.
 pub const MAX_PENDING: i64 = 50;
 
 /// Where a proposal came from.
@@ -78,6 +78,56 @@ pub struct ReplaceText<'a> {
     pub why: Option<&'a str>,
 }
 
+/// Why a proposal was not kept.
+#[derive(Debug)]
+pub enum LeaveError {
+    /// The passage is not in the document exactly once, the document is not there, or there is nothing to change: words for the caller.
+    Invalid(String),
+    /// The document could not be read to check against.
+    Failed(String),
+    Storage(AppError),
+}
+
+impl From<AppError> for LeaveError {
+    fn from(error: AppError) -> Self {
+        match error {
+            AppError::Validation(message) => LeaveError::Invalid(message),
+            other => LeaveError::Storage(other),
+        }
+    }
+}
+
+/// Checks a change against its document as it is now, so the owner is never offered one that could not be made, then keeps it.
+/// The caller says who is asking: a run, or an outside client with none.
+pub async fn leave_replace_text(
+    pool: &PgPool,
+    dispatch: &dyn AdminDispatch,
+    run: Option<Uuid>,
+    source: Source,
+    proposal: &ReplaceText<'_>,
+) -> Result<Proposal, LeaveError> {
+    match docs_pack::plan_change(
+        dispatch,
+        proposal.slug,
+        proposal.quote,
+        proposal.replacement,
+    )
+    .await
+    {
+        Ok(docs_pack::Plan::Save { .. } | docs_pack::Plan::Stage) => {}
+        Ok(docs_pack::Plan::AlreadyDone) => {
+            return Err(LeaveError::Invalid(
+                "the document already has the replacement; there is nothing to change".to_owned(),
+            ));
+        }
+        Err(error) if error.class == ToolErrorClass::InvalidInput => {
+            return Err(LeaveError::Invalid(error.message));
+        }
+        Err(error) => return Err(LeaveError::Failed(error.message)),
+    }
+    Ok(submit_replace_text(pool, run, source, proposal).await?)
+}
+
 /// Keeps a replace-text proposal. The same change already waiting is returned instead of a second copy. Refused with a
 /// validation error when [`MAX_PENDING`] are already waiting.
 pub async fn submit_replace_text(
@@ -105,13 +155,18 @@ pub async fn submit_replace_text(
     {
         return Ok(waiting);
     }
+    let settings = super::inbox_settings::load(pool).await;
+    if let Some(reason) = settings.refusal(source) {
+        return Err(AppError::Validation(reason.to_owned()));
+    }
     let waiting: i64 =
         sqlx::query_scalar("select count(*) from agent_proposals where state = 'pending'")
             .fetch_one(pool)
             .await?;
-    if waiting >= MAX_PENDING {
+    if waiting >= settings.cap {
         return Err(AppError::Validation(format!(
-            "{MAX_PENDING} proposals are already waiting; the owner needs to answer some first"
+            "{} proposals are already waiting; the owner needs to answer some first",
+            settings.cap
         )));
     }
     let created = sqlx::query_as::<_, Proposal>(concat!(

@@ -1,0 +1,4 @@
+## Run export
+- `POST /api/admin/agent/runs/{id}/export` makes a scrubbed copy of a finished run and returns its hash; `GET /api/agent/snapshots/{hash}` serves it to anyone, immutable and cacheable. Same run, same hash (`agent_run_snapshots`, additive migration).
+- A copy holds what was asked, each model step's words, the tool names it called, whether each worked, whether a result carried outside text, tokens and cost. It leaves out the run's working notes and anything it asked of memory, every tool's arguments and results, and any secret the host holds (`Scrubber::mask`). At most 200 steps.
+- Not built: the `:::trace` block that shows a copy to readers. That is a new directive with an interactive scrubber and needs its board first (IMPROVEMENT-PLAN §10g), so H7 is half done and A6 and the trace block do not read provenance yet.

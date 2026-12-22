@@ -15,7 +15,7 @@ use axum::Router;
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde::Deserialize;
 use serde_json::Value;
@@ -32,6 +32,7 @@ use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
+use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
@@ -58,6 +59,7 @@ const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
+const FRAMES: &str = "/admin/agent/runs/{id}/frames";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
@@ -83,8 +85,20 @@ const REACH: &str = "/admin/agent/reach";
 const SETUP: &str = "/admin/agent/setup";
 const TOOL_USAGE: &str = "/admin/agent/tools/usage";
 const PACK_SWITCH: &str = "/admin/agent/packs/{name}/switch";
+const PACKS_RELOAD: &str = "/admin/agent/packs/reload";
+const SKILL_EXPORT: &str = "/admin/agent/skills/{name}/export";
+const SKILLS_EXPORT: &str = "/admin/agent/skills.zip";
+const SKILLS_CHECK: &str = "/admin/agent/skills/check";
+const SKILLS: &str = "/admin/agent/skills";
+const SKILLS_IMPORT: &str = "/admin/agent/skills/import";
+const SKILL_ITEM: &str = "/admin/agent/skills/{name}";
+const SKILL_SWITCH: &str = "/admin/agent/skills/{name}/switch";
+const TOOL_SWITCH: &str = "/admin/agent/tools/{name}/switch";
+const ROUTE_SWITCH: &str = "/admin/agent/routes/{name}/switch";
+const MODELS_AVAILABLE: &str = "/admin/agent/models/available";
 const SWARM: &str = "/admin/agent/swarm";
 const AGENT_ROUTES: &str = "/admin/agent/routes";
+const RUN_LIMITS: &str = "/admin/agent/limits";
 
 /// The assistant's routes.
 pub fn routes() -> Router<AppState> {
@@ -97,6 +111,7 @@ pub fn routes() -> Router<AppState> {
         .route(DECISION, post(decision))
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
+        .route(FRAMES, get(run_frames))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
@@ -122,8 +137,20 @@ pub fn routes() -> Router<AppState> {
         .route(SETUP, get(setup))
         .route(TOOL_USAGE, get(tool_usage))
         .route(PACK_SWITCH, post(switch_pack))
+        .route(SKILL_EXPORT, get(export_skill))
+        .route(SKILLS_EXPORT, get(export_skills))
+        .route(SKILLS_CHECK, post(check_skills))
+        .route(SKILLS, get(list_skills))
+        .route(PACKS_RELOAD, post(reload_packs))
+        .route(MODELS_AVAILABLE, post(available_models))
+        .route(SKILLS_IMPORT, post(import_skills))
+        .route(SKILL_ITEM, axum::routing::delete(remove_skill))
+        .route(SKILL_SWITCH, post(switch_skill))
+        .route(TOOL_SWITCH, post(switch_tool))
+        .route(ROUTE_SWITCH, post(switch_route))
         .route(SWARM, get(get_swarm).put(put_swarm))
         .route(AGENT_ROUTES, get(get_routes).put(put_routes))
+        .route(RUN_LIMITS, get(get_run_limits).put(put_run_limits))
 }
 
 #[derive(Deserialize)]
@@ -538,6 +565,20 @@ pub async fn events(
     Ok(frame_stream(watch))
 }
 
+/// What a run's tools said while it ran (progress, partial results, changed heartbeats), for a trace read after the live
+/// stream has gone.
+pub async fn run_frames(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(run): Path<Uuid>,
+) -> Result<Json<Vec<crate::infra::agent::frame_log::KeptFrame>>, ApiError> {
+    Ok(Json(
+        crate::infra::agent::frame_log::of_run(&pool, RunId(run))
+            .await
+            .map_err(crate::error::AppError::from)?,
+    ))
+}
+
 #[derive(Deserialize)]
 pub struct ListQuery {
     q: Option<String>,
@@ -938,10 +979,7 @@ async fn waiting_for_owner(
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
     let mut waiting = inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?;
-    // Stored proposals belong on the inbox page; the jobs tray counts the runs that are waiting for an answer.
-    if check_current {
-        inbox::add_proposals(pool, &mut waiting).await?;
-    }
+    inbox::add_proposals(pool, &mut waiting).await?;
     if check_current {
         inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
     }
@@ -1298,6 +1336,28 @@ pub struct SwitchReq {
     on: bool,
 }
 
+/// A tool's or model's switch, with the share of runs it is on for when it is on.
+#[derive(Deserialize)]
+pub struct ShareReq {
+    on: bool,
+    /// How many runs in a hundred it is on for, 1 to 100. Left out means all of them.
+    #[serde(default)]
+    percent: Option<u8>,
+}
+
+impl ShareReq {
+    /// The share, or a sentence about why it cannot be one.
+    fn share(&self) -> Result<u8, ApiError> {
+        match self.percent {
+            None => Ok(100),
+            Some(percent @ 1..=100) => Ok(percent),
+            Some(_) => Err(ApiError::BadRequest(
+                "percent: a share of runs is from 1 to 100".into(),
+            )),
+        }
+    }
+}
+
 /// Switches a pack on or off for the owner's assistant; the next run is built without its tools.
 pub async fn switch_pack(
     _user: AuthUser,
@@ -1316,6 +1376,367 @@ pub async fn switch_pack(
         Err(error @ SwitchError::HoldsAnAgent(_)) => Err(ApiError::BadRequest(error.to_string())),
         Err(SwitchError::Store(error)) => Err(crate::error::AppError::from(error).into()),
     }
+}
+
+/// One skill as an agentskills.io `SKILL.md`, to keep in the owner's own repository or open in another tool.
+pub async fn export_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let skill = state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .chain(
+            state
+                .agent_domains
+                .imported_skills()
+                .all()
+                .into_iter()
+                .map(|imported| imported.skill),
+        )
+        .find(|skill| skill.name == name)
+        .ok_or(ApiError::NotFound)?;
+    Ok((
+        [(header::CONTENT_TYPE, "text/markdown; charset=utf-8")],
+        skill.to_agentskills(),
+    ))
+}
+
+/// Every skill the owner's assistant may load, as one archive with a folder per skill.
+pub async fn export_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<impl IntoResponse, ApiError> {
+    let bytes = crate::infra::agent::skill_archive::zip_of(&state.agent_domains.owner_skills())
+        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/zip"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"skills.zip\"",
+            ),
+        ],
+        bytes,
+    ))
+}
+
+/// What one skill in an upload came to.
+#[derive(serde::Serialize)]
+pub struct CheckedSkill {
+    /// The folder it sat in; empty for a bare `SKILL.md`.
+    folder: String,
+    name: Option<String>,
+    /// What is wrong with it, in sentences; empty when it passes every check.
+    problems: Vec<String>,
+}
+
+/// Runs the checks a skill must pass on an upload (one `SKILL.md`, or a zip archive of folders holding one each) and says what
+/// each came to. Nothing is stored or turned on: this is the dry run.
+pub async fn check_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    body: axum::body::Bytes,
+) -> Result<Json<Vec<CheckedSkill>>, ApiError> {
+    use crate::infra::agent::skill_archive::{Found, looks_like_zip, skills_from_zip};
+    let found = if looks_like_zip(&body) {
+        skills_from_zip(&body).map_err(|error| ApiError::BadRequest(error.to_string()))?
+    } else {
+        let text = String::from_utf8(body.to_vec())
+            .map_err(|_| ApiError::BadRequest("the upload is not text".to_owned()))?;
+        vec![Found {
+            folder: String::new(),
+            text,
+        }]
+    };
+    let known = state.agent_domains.known_tool_names();
+    let built_in = built_in_skill_names(&state);
+    Ok(Json(
+        found
+            .into_iter()
+            .map(|file| checked(file.folder, &file.text, &known, &built_in))
+            .collect(),
+    ))
+}
+
+fn built_in_skill_names(state: &AppState) -> std::collections::BTreeSet<String> {
+    state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .map(|skill| skill.name)
+        .collect()
+}
+
+/// What the owner sees for each skill: built in or imported, and whether the assistant has it.
+#[derive(serde::Serialize)]
+pub struct SkillRow {
+    name: String,
+    description: String,
+    /// `built_in` or `imported`.
+    source: &'static str,
+    on: bool,
+}
+
+/// The skills the owner's assistant may load, and the imported ones waiting to be turned on.
+pub async fn list_skills(_user: AuthUser, State(state): State<AppState>) -> Json<Vec<SkillRow>> {
+    let built_in = state
+        .agent_domains
+        .owner_skills()
+        .into_iter()
+        .map(|skill| SkillRow {
+            name: skill.name,
+            description: skill.description,
+            source: "built_in",
+            on: true,
+        });
+    let imported = state
+        .agent_domains
+        .imported_skills()
+        .all()
+        .into_iter()
+        .map(|imported| SkillRow {
+            name: imported.skill.name,
+            description: imported.skill.description,
+            source: "imported",
+            on: imported.on,
+        });
+    Json(built_in.chain(imported).collect())
+}
+
+/// What importing one skill came to: the checks, and whether it was kept (switched off).
+#[derive(serde::Serialize)]
+pub struct ImportedSkillResult {
+    #[serde(flatten)]
+    checked: CheckedSkill,
+    kept: bool,
+}
+
+/// Checks an upload like `check_skills` and keeps every skill that passes, switched off. Nothing reaches the assistant
+/// until the owner turns the skill on.
+pub async fn import_skills(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    body: Bytes,
+) -> Result<Json<Vec<ImportedSkillResult>>, ApiError> {
+    use crate::infra::agent::skill_archive::{Found, looks_like_zip, skills_from_zip};
+    let found = if looks_like_zip(&body) {
+        skills_from_zip(&body).map_err(|error| ApiError::BadRequest(error.to_string()))?
+    } else {
+        let text = String::from_utf8(body.to_vec())
+            .map_err(|_| ApiError::BadRequest("the upload is not text".to_owned()))?;
+        vec![Found {
+            folder: String::new(),
+            text,
+        }]
+    };
+    let known = state.agent_domains.known_tool_names();
+    let built_in = built_in_skill_names(&state);
+    let mut results = Vec::new();
+    for file in found {
+        let result = checked(file.folder, &file.text, &known, &built_in);
+        let kept = match (
+            result.problems.is_empty(),
+            agent_spec::skill::Skill::parse(&file.text),
+        ) {
+            (true, Ok(skill)) => {
+                state
+                    .agent_domains
+                    .imported_skills()
+                    .keep(&state.pool, &file.text, skill)
+                    .await
+                    .map_err(crate::error::AppError::from)?;
+                true
+            }
+            _ => false,
+        };
+        results.push(ImportedSkillResult {
+            checked: result,
+            kept,
+        });
+    }
+    Ok(Json(results))
+}
+
+/// Reads the extra packs folder again and says what happened to each pack. Runs already going are not touched.
+pub async fn reload_packs(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<crate::infra::agent::domains::ReloadReport>, ApiError> {
+    let domains = state.agent_domains.clone();
+    let pool = state.pool.clone();
+    let report = tokio::task::spawn_blocking(move || domains.reload(&pool))
+        .await
+        .map_err(|_| ApiError::Internal)?
+        .map_err(ApiError::BadRequest)?;
+    Ok(Json(report))
+}
+
+#[derive(Deserialize)]
+pub struct AvailableModelsReq {
+    provider: crate::domain::AiProviderKind,
+    #[serde(default)]
+    base_url: Option<String>,
+    /// The key typed in the form. Left out, the key stored for `route` is used.
+    #[serde(default)]
+    api_key: Option<String>,
+    /// An extra model already saved, whose own key may be used.
+    #[serde(default)]
+    route: Option<String>,
+}
+
+/// The model names a provider offers for a key, for the picker in Settings. The key is used for this one request and not kept.
+pub async fn available_models(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<AvailableModelsReq>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    let typed = req.api_key.filter(|key| !key.trim().is_empty());
+    let key = match (typed, req.route) {
+        (Some(key), _) => key,
+        (None, Some(route)) => crate::infra::ai::load_extra_models(&pool)
+            .await?
+            .into_iter()
+            .find(|extra| extra.route == route)
+            .and_then(|extra| extra.api_key)
+            .ok_or_else(|| ApiError::BadRequest("api_key: that model has no key saved".into()))?,
+        (None, None) => return Err(ApiError::BadRequest("api_key: enter the key first".into())),
+    };
+    crate::infra::ai::model_list::available(req.provider, req.base_url.as_deref(), key.trim())
+        .await
+        .map(Json)
+        .map_err(ApiError::BadRequest)
+}
+
+/// Turns an imported skill on or off for the owner's assistant. It applies from the next run.
+pub async fn switch_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<SwitchReq>,
+) -> Result<StatusCode, ApiError> {
+    let found = state
+        .agent_domains
+        .imported_skills()
+        .set_on(&state.pool, &name, req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+/// Forgets an imported skill. A built-in skill cannot be removed.
+pub async fn remove_skill(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    let found = state
+        .agent_domains
+        .imported_skills()
+        .remove(&state.pool, &name)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    if found {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+fn checked(
+    folder: String,
+    text: &str,
+    known_tools: &std::collections::BTreeSet<String>,
+    built_in: &std::collections::BTreeSet<String>,
+) -> CheckedSkill {
+    match agent_spec::skill::Skill::parse(text) {
+        Ok(skill) => {
+            let mut problems: Vec<String> = skill
+                .check_tools(known_tools)
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+            if built_in.contains(&skill.name) {
+                problems.push(format!(
+                    "a built-in skill is already called `{}`",
+                    skill.name
+                ));
+            }
+            if !folder.is_empty() && folder != skill.name {
+                problems.push(format!(
+                    "the folder is called `{folder}` but the skill is called `{}`",
+                    skill.name
+                ));
+            }
+            CheckedSkill {
+                folder,
+                name: Some(skill.name),
+                problems,
+            }
+        }
+        Err(issues) => CheckedSkill {
+            folder,
+            name: None,
+            problems: issues.iter().map(ToString::to_string).collect(),
+        },
+    }
+}
+
+/// Switches one tool on or off for everyone's runs. A call to a switched-off tool is refused at once, in runs that are going.
+pub async fn switch_tool(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<ShareReq>,
+) -> Result<StatusCode, ApiError> {
+    if !state.agent_domains.declares_tool(&name) {
+        return Err(ApiError::NotFound);
+    }
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
+        .set_tool(&state.pool, &name, !req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    // Switching on sets the share (all runs when none is given); switching off leaves the share as it was.
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Tool, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Switches one model on or off for everyone's agents; from the next run each agent uses the next model behind it.
+pub async fn switch_route(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+    Json(req): Json<ShareReq>,
+) -> Result<StatusCode, ApiError> {
+    if !routes_view(&state).await?.routes.contains(&name) {
+        return Err(ApiError::NotFound);
+    }
+    let share = req.share()?;
+    let switches = state.agent_domains.kill_switches();
+    switches
+        .set_route(&state.pool, &name, !req.on)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    if req.on {
+        switches
+            .set_share(&state.pool, Kind::Route, &name, share)
+            .await
+            .map_err(crate::error::AppError::from)?;
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(serde::Serialize)]
@@ -1368,10 +1789,18 @@ pub async fn put_swarm(
 pub struct RoutesView {
     /// The owner's choices: agent name to route name.
     choices: std::collections::BTreeMap<String, String>,
+    /// The model each agent tries first when its own fails: agent name to route name.
+    fallbacks: std::collections::BTreeMap<String, String>,
     /// The owner's agents, by name.
     agents: Vec<String>,
     /// The routes that can be chosen: the built-in ones and each extra model.
     routes: Vec<String>,
+    /// The routes the owner switched off.
+    off: Vec<String>,
+    /// The agents that ask the next size up for a step when their tools have failed twice in a row.
+    escalate: Vec<String>,
+    /// The models that are on for only some runs: how many in a hundred.
+    shares: std::collections::BTreeMap<String, u8>,
 }
 
 async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
@@ -1381,10 +1810,20 @@ async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
         .map(|route| (*route).to_owned())
         .chain(extras.into_iter().map(|extra| extra.route))
         .collect();
+    let saved = crate::infra::agent::route_choice::load(&state.pool).await;
     Ok(RoutesView {
-        choices: crate::infra::agent::route_choice::load(&state.pool).await,
+        choices: saved.models,
+        fallbacks: saved.fallbacks,
+        escalate: saved.escalate.into_iter().collect(),
+        shares: state.agent_domains.kill_switches().shares().routes,
         agents: state.agent_domains.agent_names(Audience::Admin),
         routes,
+        off: state
+            .agent_domains
+            .kill_switches()
+            .routes_off()
+            .into_iter()
+            .collect(),
     })
 }
 
@@ -1399,16 +1838,29 @@ pub async fn get_routes(
 #[derive(Deserialize)]
 pub struct RoutesReq {
     choices: std::collections::BTreeMap<String, String>,
+    /// Absent from a client that predates fallbacks; read as none chosen.
+    #[serde(default)]
+    fallbacks: std::collections::BTreeMap<String, String>,
+    /// Absent from a client that predates escalation; read as none.
+    #[serde(default)]
+    escalate: std::collections::BTreeSet<String>,
 }
 
-/// Replaces the owner's choices. An agent or route that does not exist is refused. Applies from the next run.
+/// Replaces the owner's choices, fallbacks and escalations. An agent or route that does not exist is refused. Applies from the next run.
 pub async fn put_routes(
     _user: AuthUser,
     State(state): State<AppState>,
     Json(req): Json<RoutesReq>,
 ) -> Result<Json<RoutesView>, ApiError> {
     let view = routes_view(&state).await?;
-    for (agent, route) in &req.choices {
+    for agent in &req.escalate {
+        if !view.agents.contains(agent) {
+            return Err(ApiError::BadRequest(format!(
+                "there is no agent called `{agent}`"
+            )));
+        }
+    }
+    for (agent, route) in req.choices.iter().chain(&req.fallbacks) {
         if !view.agents.contains(agent) {
             return Err(ApiError::BadRequest(format!(
                 "there is no agent called `{agent}`"
@@ -1420,15 +1872,75 @@ pub async fn put_routes(
             )));
         }
     }
-    crate::infra::agent::route_choice::save(&state.pool, &req.choices)
+    let chosen = crate::infra::agent::route_choice::Choices {
+        models: req.choices,
+        fallbacks: req.fallbacks,
+        escalate: req.escalate,
+    };
+    crate::infra::agent::route_choice::save(&state.pool, &chosen)
         .await
         .map_err(crate::error::AppError::from)?;
     Ok(Json(routes_view(&state).await?))
 }
 
+/// The limits the owner set for one run of their agents; a blank number is the agent's own.
+pub async fn get_run_limits(
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<crate::infra::agent::run_limits::RunLimits>, ApiError> {
+    Ok(Json(
+        crate::infra::agent::run_limits::load(&state.pool).await,
+    ))
+}
+
+/// Replaces the limits. A number a run could not sensibly have is refused with a sentence saying which. Applies from the next run.
+pub async fn put_run_limits(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(limits): Json<crate::infra::agent::run_limits::RunLimits>,
+) -> Result<Json<crate::infra::agent::run_limits::RunLimits>, ApiError> {
+    if let Some(problem) = limits.problem() {
+        return Err(ApiError::BadRequest(problem));
+    }
+    crate::infra::agent::run_limits::save(&state.pool, &limits)
+        .await
+        .map_err(crate::error::AppError::from)?;
+    Ok(Json(limits))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{MAX_PROMPT_CHARS, checked_prompt};
+    use super::{MAX_PROMPT_CHARS, checked, checked_prompt};
+
+    #[test]
+    fn an_uploaded_skill_is_checked_for_its_tools_and_for_the_folder_it_sits_in() {
+        let known = std::collections::BTreeSet::from(["site.search".to_owned()]);
+        let text = "---\nname: voice\ndescription: d\nallowed-tools: site.search shell.run\n---\n## Verification\nok\n";
+        let none = std::collections::BTreeSet::new();
+        let result = checked("other".to_owned(), text, &known, &none);
+        assert_eq!(result.name.as_deref(), Some("voice"));
+        assert_eq!(result.problems.len(), 2, "{:?}", result.problems);
+        assert!(result.problems.iter().any(|p| p.contains("shell.run")));
+        assert!(result.problems.iter().any(|p| p.contains("`other`")));
+        let fixed = text.replace(" shell.run", "");
+        assert!(
+            checked("voice".to_owned(), &fixed, &known, &none)
+                .problems
+                .is_empty()
+        );
+        assert!(
+            checked(String::new(), "not a skill", &known, &none)
+                .name
+                .is_none()
+        );
+        let taken = std::collections::BTreeSet::from(["voice".to_owned()]);
+        assert!(
+            checked(String::new(), &fixed, &known, &taken)
+                .problems
+                .iter()
+                .any(|problem| problem.contains("already called"))
+        );
+    }
 
     #[test]
     fn a_pasted_section_is_a_valid_prompt_and_a_flood_is_not() {
@@ -1459,10 +1971,18 @@ mod tests {
         .map(|p| (Method::POST, p));
         let others = [
             (Method::GET, EVENTS),
+            (Method::GET, FRAMES),
+            (Method::GET, SKILLS),
+            (Method::POST, PACKS_RELOAD),
+            (Method::POST, MODELS_AVAILABLE),
+            (Method::GET, SKILL_EXPORT),
+            (Method::GET, SKILLS_EXPORT),
             (Method::GET, SWARM),
             (Method::PUT, SWARM),
             (Method::GET, AGENT_ROUTES),
             (Method::PUT, AGENT_ROUTES),
+            (Method::GET, RUN_LIMITS),
+            (Method::PUT, RUN_LIMITS),
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),

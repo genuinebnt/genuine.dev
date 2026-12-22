@@ -37,6 +37,17 @@ pub async fn trim_step_logs(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
+/// Deletes what tools said during runs once it is older than `keep_days`, with the step logs it belongs to.
+pub async fn trim_frames(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
+    Ok(
+        sqlx::query("delete from agent_run_frames where at < now() - make_interval(days => $1)")
+            .bind(keep_days)
+            .execute(pool)
+            .await?
+            .rows_affected(),
+    )
+}
+
 /// Deletes the artifacts (results too long to show the model) made more than `keep_days` ago by runs that are over. A run
 /// still going keeps its own, however old, so a long run can read back what it stored.
 pub async fn trim_artifacts(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::Error> {
@@ -95,6 +106,9 @@ pub fn spawn_trimming(pool: PgPool) {
                     );
                 }
                 Err(error) => tracing::warn!(%error, "old assistant run logs could not be deleted"),
+            }
+            if let Err(error) = trim_frames(&pool, KEEP_DAYS).await {
+                tracing::warn!(%error, "old notes of what tools said during runs could not be deleted");
             }
             if let Err(error) = trim_skill_notes(&pool, KEEP_DAYS).await {
                 tracing::warn!(%error, "old notes of the skills runs were given could not be deleted");

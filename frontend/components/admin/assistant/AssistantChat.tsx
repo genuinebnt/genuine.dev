@@ -71,6 +71,7 @@ function Bot({
   onDecide: (call: string, approve: boolean) => void;
 }) {
   const { view } = turn;
+  const { stop, keepWaiting } = useAssistantThread();
   const streaming = view.status === "streaming";
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
@@ -78,7 +79,16 @@ function Bot({
         <Spark />
       </span>
       <div className="tx">
-        <RunLine view={view} askedAt={turn.at} />
+        <RunLine
+          view={view}
+          askedAt={turn.at}
+          onKeepWaiting={keepWaiting}
+          onRetry={() => {
+            stop();
+            onRetry();
+          }}
+          onStop={stop}
+        />
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
         {!view.text && streaming && view.steps.length === 0 && <Waiting />}
         {!view.text && streaming && view.steps.length > 0 && (

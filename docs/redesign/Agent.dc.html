@@ -1142,6 +1142,109 @@ Cite sections as [§ Heading].</textarea>
     </div>
   </section>
 
+  <!-- 22b. kill switches -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Kill switches</div>
+    <h3>Turn one tool or one model off, without a deploy</h3>
+    <p class="why"><b>A pack switch takes tools from your own assistant. A kill switch is for a tool or a model that is misbehaving, and it holds for everyone.</b> A call to a switched-off tool is refused at once with a plain sentence, in your runs and in visitors&rsquo;; a switched-off model is skipped and the next one behind it is used. Switches can only take power away; turning one back on restores what the contract says. Nothing here is a percentage rollout: it is on or off.</p>
+    <div class="ag-pk">
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>docs <span class="m" style="display:inline">· 9 tools</span></b><span class="sw on"><span class="tr0"></span>On</span>
+          <div class="ag-tbl" role="table" aria-label="Tools in docs" style="grid-column:1/-1">
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px"><b class="m">docs.get</b><span class="m">read</span><span class="sw on"><span class="tr0"></span>On</span></div>
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px"><b class="m">docs.search</b><span class="m">read</span><span class="sw on"><span class="tr0"></span>On</span></div>
+            <div class="ag-tr" role="row" style="grid-template-columns: minmax(0,1fr) 70px 74px;opacity:.75"><b class="m">docs.replace_text</b><span class="m">propose</span><span class="sw"><span class="tr0"></span>Off</span></div>
+          </div>
+          <span class="m"><span class="tp" style="--c: var(--warn)">1 tool off for everyone</span><span>asked for it: the run is told it is switched off, and goes on without it</span></span>
+        </div>
+      </div>
+      <div class="ag-tbl" role="table" aria-label="Models">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 120px 74px"><span>Model</span><span>Used by</span><span>Switch</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px"><b class="m">balanced</b><span class="m">4 agents</span><span class="sw on"><span class="tr0"></span>On</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px"><b class="m">fast</b><span class="m">3 agents</span><span class="sw on"><span class="tr0"></span>On</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 120px 74px;opacity:.75"><b class="m">opus</b><span class="m">1 agent</span><span class="sw"><span class="tr0"></span>Off</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr)"><span class="m">An agent that picked a switched-off model uses the next one behind it. If every model an agent may use is off, its run says so and does not start.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22c. skills import and export -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Skills</div>
+    <h3>Bring a skill in, check it, then turn it on</h3>
+    <p class="why"><b>A skill is words the model reads. It can never add a tool or a permission.</b> Choose a <code>SKILL.md</code> or a zip with one folder per skill (the agentskills.io layout). Each skill is checked and kept switched off; nothing changes for your assistant until you press Turn on. A skill that names a tool this app does not have is refused and says which.</p>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Skills">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span>Skill</span><span>From</span><span></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span><b>voice</b><br><span class="m">Keep the owner's voice: plain, concrete, no filler.</span></span><span class="m">built in</span><span class="acts"><button class="btn xs ghost" type="button">Export</button></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px"><span><b>pdf-processing</b><br><span class="m">Extract text from PDFs and fill forms.</span></span><span class="m">imported</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs ghost" type="button">Export</button></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 90px 150px;opacity:.8"><span><b>release-notes</b><br><span class="m">Checked, kept off until you turn it on.</span></span><span class="m">imported</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span><button class="btn xs ghost bad" type="button">Remove</button></span></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Import</b><button class="btn xs go" type="button">Choose a file</button>
+          <span class="m"><span class="tp" style="--c: var(--grn)">✓ release-notes</span><span>passes every check; kept off</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">✕ shell-helper</span><span>names tool <code>shell.run</code>, which is not registered</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">✕ voice</span><span>a built-in skill already has this name</span></span>
+        </div>
+        <div class="ag-pkc"><b>Export</b><button class="btn xs" type="button">Download all (zip)</button><span class="m"><span>One folder per skill, each holding its SKILL.md.</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22d. steer or queue, stalled choices -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · while a run is going</div>
+    <h3>Steer it, queue after it, or decide what to do when it goes quiet</h3>
+    <p class="why"><b>Typing while the assistant works never throws your words away.</b> With text in the box and a run going, the send button splits in two. Steer adds your message at the run&rsquo;s next step; Queue sends it after the run ends. Stop is always there and does not take your text.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Composer, run going, text typed</b>
+        <div class="ag-tw"><span class="m" style="flex:1">Also skip the code blocks</span><button class="btn xs go" type="button">Steer</button><button class="btn xs" type="button">Queue</button><button class="btn xs ghost" type="button">Stop</button></div>
+        <span class="ag-cnt">Steer: applied at the next step. Queue: sent after this run. Esc stops.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Run line, nothing heard for 30 s</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b style="color:var(--warn)">Stalled</b><span class="what">No progress for 38 s</span></div></div>
+        <div class="ag-tw"><button class="btn xs" type="button">Keep waiting</button><button class="btn xs" type="button">Retry this step</button><button class="btn xs ghost" type="button">See the trace</button><button class="btn xs ghost" type="button">Stop</button></div>
+        <span class="ag-cnt">The words never claim it is working. Keep waiting hides this line for another 30 s. Retry stops the run and sends the same message again.</span></div>
+    </div>
+  </section>
+
+  <!-- 22e. reload the extra packs -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Packs and agents · Reload</div>
+    <h3>Read the packs folder again without restarting</h3>
+    <p class="why"><b>Reload never changes a run that is already going.</b> It reads your extra packs folder again and says what happened to each pack. A changed pack must carry a higher version than the one running, so a stale file never replaces a newer one. A pack that does not pass stays out and the one running keeps going.</p>
+    <div class="ag-pk">
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Extra packs</b><button class="btn xs go" type="button">Reload</button><span class="m"><span>Reads the folder again. Runs already going are not touched.</span></span></div>
+        <div class="ag-pkc"><b>What it found</b>
+          <span class="m"><span class="tp" style="--c: var(--grn)">added</span><span>release-notes v1: 2 tools, 1 skill</span></span>
+          <span class="m"><span class="tp" style="--c: var(--cy)">changed</span><span>calc v1 → v2: tool <code>calc.sum</code> changed, 1 added</span></span>
+          <span class="m"><span class="tp" style="--c: var(--warn)">removed</span><span>old-notes: its tools are gone for new runs</span></span>
+          <span class="m"><span class="tp" style="--c: var(--bad)">kept as it was</span><span>stats: version 2 does not go above the running 2; bump <code>version</code></span></span>
+        </div>
+  <!-- 22f. routing table and model picker -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · More models</div>
+    <h3>Which model each kind of work uses, and pick one from the provider&rsquo;s own list</h3>
+    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when that agent&rsquo;s tools fail twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a tool works. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Routing">
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 tool failures</span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>assistant</b><br><span class="m">Your own assistant</span></span><span class="m">Default</span><span class="m">Default</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span></span></div>
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>recent_helper</b><br><span class="m">From your extra packs</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span></span></div>
+      </div>
+      <div class="ag-cr">
+        <div class="ag-pkc"><b>Model name</b>
+          <div class="ag-tw"><span class="m" style="flex:1">claude-so</span><button class="btn xs" type="button">Load models</button></div>
+          <span class="m"><span>claude-sonnet-5-6</span></span><span class="m"><span>claude-sonnet-5-5</span></span>
+          <span class="ag-cnt">Left empty, the provider&rsquo;s own choice for the size is used. The key is used for this one request and is not kept.</span></div>
+        <div class="ag-pkc"><b>Share of runs</b>
+          <span class="m"><code>docs.write</code><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs" type="button">25% of runs ▾</button></span>
+          <span class="m"><code>deep</code><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs" type="button">All runs ▾</button></span>
+          <span class="ag-cnt">Beside the switch of a tool or a model. 10, 25, 50 or all runs: which runs is decided once per run, so a run never gains or loses a tool halfway. Off still means off for everyone. Raise it as you trust it.</span></div>
+      </div>
+    </div>
+  </section>
+
   <!-- 23. capacity -->
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · Capacity</div>

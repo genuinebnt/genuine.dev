@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useNow } from "../../../hooks/useNow";
+import { useSilence } from "../../../hooks/useSilence";
 import type { RunView } from "../../../lib/agent/reducer";
 import { stepLabel, took } from "../../../lib/agent/steps";
 
@@ -21,10 +22,25 @@ export function nowDoing(view: RunView): string {
  * One line above an answer (board 30): how many steps it took, what they were, how long and what it cost. While the run goes it says
  * what it is doing and counts the seconds, so a wait is never silent (AGENT-PLAN §53); the line opens to list every step.
  */
-export default function RunLine({ view, askedAt }: { view: RunView; askedAt: number }) {
+export default function RunLine({
+  view,
+  askedAt,
+  onKeepWaiting,
+  onRetry,
+  onStop,
+}: {
+  view: RunView;
+  askedAt: number;
+  /** What the owner may do about a stalled run (board 22d); without them the line only reports it. */
+  onKeepWaiting?: () => void;
+  onRetry?: () => void;
+  onStop?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const streaming = view.status === "streaming";
   const now = useNow(streaming);
+  const silent = useSilence(view);
+  const stalled = silent !== null;
   if (!streaming && view.steps.length === 0 && !view.run) return null;
 
   const steps = view.run?.steps ?? view.steps.length;
@@ -33,10 +49,10 @@ export default function RunLine({ view, askedAt }: { view: RunView; askedAt: num
   const summary = view.steps.slice(0, 2).map((step) => stepLabel(step.call)).join(" · ");
 
   return (
-    <div className={`ag-run${streaming ? " live" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
+    <div className={`ag-run${streaming ? " live" : ""}${stalled ? " stalled" : ""}${open ? " open" : ""}`} style={{ margin: 0 }}>
       <button type="button" className="rh" aria-expanded={open} disabled={view.steps.length === 0} onClick={() => setOpen(!open)}>
-        <b>{streaming ? "Working" : `${steps} ${steps === 1 ? "step" : "steps"}`}</b>
-        <span className="what">{streaming ? nowDoing(view) : summary}</span>
+        <b>{stalled ? "Stalled" : streaming ? "Working" : `${steps} ${steps === 1 ? "step" : "steps"}`}</b>
+        <span className="what">{stalled ? `No progress for ${silent} s` : streaming ? nowDoing(view) : summary}</span>
         <span className="sp" />
         {elapsed && <span>{elapsed}</span>}
         {!streaming && view.run && <span>{cents(view.run.usage.cost_micros)}</span>}
@@ -47,6 +63,23 @@ export default function RunLine({ view, askedAt }: { view: RunView; askedAt: num
         )}
       </button>
       {streaming && <span className="bar" aria-hidden="true" />}
+      {stalled && onKeepWaiting && onRetry && onStop && (
+        <div className="choices" role="group" aria-label="The run has gone quiet">
+          <button type="button" className="k-btn xs" onClick={onKeepWaiting}>Keep waiting</button>
+          <button type="button" className="k-btn xs" onClick={onRetry}>Retry this step</button>
+          {view.steps.length > 0 && !open && (
+            <button type="button" className="k-btn xs ghost" onClick={() => setOpen(true)}>See the trace</button>
+          )}
+          <button type="button" className="k-btn xs ghost" onClick={onStop}>Stop</button>
+        </div>
+      )}
+      {view.steered && view.steered.length > 0 && (
+        <div className="said" aria-label="What you added to this run">
+          {view.steered.map((text, index) => (
+            <span key={index}>You added: “{text}”</span>
+          ))}
+        </div>
+      )}
       {open && (
         <div className="steps">
           {view.steps.map((step) => (
@@ -54,7 +87,10 @@ export default function RunLine({ view, askedAt }: { view: RunView; askedAt: num
               <i className={step.state === "running" ? "run" : step.state === "failed" ? "bad" : ""} aria-hidden="true">
                 {step.state === "running" ? "…" : step.state === "failed" ? "✕" : "✓"}
               </i>
-              <span>{stepLabel(step.call)}</span>
+              <span>
+                {stepLabel(step.call)}
+                {step.note && <em className="note"> · {step.note}{step.total ? ` (${step.done ?? 0} of ${step.total})` : ""}</em>}
+              </span>
               <small>{step.ms !== undefined ? took(step.ms) : ""}</small>
             </div>
           ))}

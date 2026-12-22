@@ -56,7 +56,7 @@ type Props = {
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent }, handle) {
-  const { turns, busy, send, stop, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, send, stop, steer, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -151,7 +151,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   );
 
   const submit = useCallback(
-    async (typed: string) => {
+    async (typed: string, how: "steer" | "queue" = "steer") => {
       const text = typed.trim();
       if (!text) return;
       setNotice(null);
@@ -165,10 +165,15 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       const message: Waiting = { text, context: contextFor(carried, background?.()), attached: carried.map((item) => item.name) };
       setDraft("");
       setAttachments([]);
-      if (busy) setWaiting(message);
-      else dispatch(message);
+      if (!busy) {
+        dispatch(message);
+        return;
+      }
+      // Words go into the run that is going; files cannot, so a message that carries some waits for the run to end instead.
+      if (how === "steer" && carried.length === 0 && (await steer(message.text))) return;
+      setWaiting(message);
     },
-    [attachments, withPost, background, busy, dispatch, posts],
+    [attachments, withPost, background, busy, dispatch, posts, steer],
   );
 
   // What was queued goes once the run before it ends.
@@ -180,7 +185,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, [busy, waiting, dispatch]);
 
   useImperativeHandle(handle, () => ({
-    submit: (text) => void submit(text),
+    submit: (text) => void submit(text, "queue"),
     setDraft: (text) => {
       setDraft(text);
       box.current?.focus();
@@ -266,7 +271,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     const sends = variant === "page" ? event.key === "Enter" && (event.metaKey || event.ctrlKey) : event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing;
     if (sends || (event.key === "Enter" && (event.metaKey || event.ctrlKey))) {
       event.preventDefault();
-      void submit(draft);
+      // While a run goes, Enter adds to it and Alt+Enter waits for it to end.
+      void submit(draft, event.altKey ? "queue" : "steer");
       return;
     }
     // Up in an empty box brings back the last question, as a terminal does.
@@ -283,7 +289,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     void addFiles([...event.dataTransfer.files]);
   };
 
-  const hint = busy ? (draft.trim() ? "⌘↵ queues · esc stops" : "esc stops") : variant === "page" ? "⌘↵ send" : "↵ send";
+  const sendKey = variant === "page" ? "⌘↵" : "↵";
+  const hint = busy ? (draft.trim() ? `${sendKey} steers · ⌥↵ queues · esc stops` : "esc stops") : `${sendKey} send`;
   const modeNote = MODES.find((item) => item.id === mode)?.hint;
 
   return (
@@ -404,6 +411,16 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         )}
         <span className="sp" />
         {variant !== "phone" && <KeyHint as="span">{hint}</KeyHint>}
+        {busy && draft.trim() && (
+          <>
+            <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>
+              Steer
+            </button>
+            <button className="k-btn xs ghost" type="button" data-tip="Sends your message when the run ends" onClick={() => void submit(draft, "queue")}>
+              Queue
+            </button>
+          </>
+        )}
         {busy ? (
           <button className="send stop" type="button" aria-label="Stop" onClick={halt}>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">

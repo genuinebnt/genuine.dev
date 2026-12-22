@@ -18,6 +18,9 @@ import { spendBars } from "../../../../lib/admin/aiSpend";
 import { ChangesPanel } from "../../../../components/admin/settings/ChangesPanel";
 import { CapacityPanel } from "../../../../components/admin/settings/CapacityPanel";
 import { ModelsPanel } from "../../../../components/admin/settings/ModelsPanel";
+import { RunLimitsPanel } from "../../../../components/admin/settings/RunLimitsPanel";
+import { McpPanel } from "../../../../components/admin/settings/McpPanel";
+import { InboxSettingsPanel } from "../../../../components/admin/settings/InboxSettingsPanel";
 import { Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
   adminGetAiFeatures,
@@ -118,6 +121,9 @@ export default function AiSettingsPage() {
     >
       <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
       <ModelsPanel />
+      <RunLimitsPanel />
+      <McpPanel />
+      <InboxSettingsPanel />
       <EmbeddingsPanel onCall={refreshUsage} />
       <ReferenceSearchPanel />
       {features && <FeaturesPanel features={features} onChange={setFeatures} />}

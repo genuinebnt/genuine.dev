@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Let Claude Desktop leave suggestions in your inbox</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="agentboards.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#07080b}</style>
+</helmet>
+<div class="fx t-dark ab-sheet" style="width:1504px;box-sizing:border-box">
+<h1>A12 · The MCP server: access tokens, and where its suggestions land (§24, §36, P5)</h1>
+<p class="ab-note">An outside client such as Claude Desktop can list and read your documents and <b>leave a suggested change in your inbox</b>. It cannot change anything: a suggestion waits for your Accept, exactly like one from a routine. Tokens are shown once, kept only as a hash, expire and can be revoked.</p>
+
+<section class="ab-sec">
+  <div class="ab-h">Settings → AI → Connect an outside client <span>one panel under Run limits</span></div>
+  <div class="ab-g ab-g21">
+    <div class="ab-tile"><div class="ab-tag"><b>Access tokens</b> · address <code>/api/mcp</code></div><div class="ab-st">
+      <div class="ab-card"><div class="ab-row"><b>Claude Desktop</b><span class="ab-chip v">read and suggest</span><span class="ab-chip r">expires in 29 days</span></div>
+        <span class="ab-m">Last used 2 hours ago</span><div class="ab-btns"><span class="ab-btn sm ghost">Revoke</span></div></div>
+      <div class="ab-card dim"><div class="ab-row"><b>Phone notes</b><span class="ab-chip r">read only</span><span class="ab-chip w r">revoked</span></div></div>
+      <div class="ab-row"><span class="ab-in" style="flex:1">Name, e.g. Claude Desktop</span><span class="ab-seg"><span class="on">Read and suggest</span><span>Read only</span></span><span class="ab-in">30 days</span><span class="ab-btn sm pri">Make token</span></div>
+    </div><small>The list keeps revoked and expired tokens so you can see what was ever handed out.</small></div>
+    <div class="ab-tile"><div class="ab-tag"><b>Just made</b> · shown once</div><div class="ab-st">
+      <div class="ab-in" style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all">mcp_3f9a…c71e</div>
+      <div class="ab-btns"><span class="ab-btn sm pri">Copy token</span><span class="ab-btn sm ghost">Copy the Claude Desktop setting</span></div>
+      <span class="ab-m">Close this and it is gone. Make a new one if you lose it.</span>
+    </div></div>
+  </div>
+</section>
+
+<section class="ab-sec">
+  <div class="ab-h">Assistant → Inbox <span>a suggestion from outside reads like any other, and says where it came from</span></div>
+  <div class="ab-tile"><div class="ab-st">
+    <div class="ab-card"><div class="ab-row"><span class="ab-chip v">edit</span><b>Change “write-ahead-logs”</b></div>
+      <span class="ab-m">left by an outside client · asked 2 min ago</span>
+      <div class="ab-btns"><span class="ab-btn sm pri">Accept</span><span class="ab-btn sm ghost">Review</span><span class="ab-btn sm ghost">Discard</span></div></div>
+  </div></div>
+</section>
+<section class="ab-sec">
+  <div class="ab-h">Settings → AI → Suggestions in the inbox <span>who may leave one, and how many may wait</span></div>
+  <div class="ab-tile"><div class="ab-st">
+    <div class="ab-row"><b>From your routines</b><span class="ab-chip v">On</span><span class="ab-m">a saved routine leaves a suggestion instead of waiting for a card</span></div>
+    <div class="ab-row"><b>From outside clients</b><span class="ab-chip v">On</span><span class="ab-m">Claude Desktop with one of your tokens</span></div>
+    <div class="ab-row"><b>Most waiting at once</b><span class="ab-in">50</span><span class="ab-m">past this they are told the inbox is full</span></div>
+  </div><small>A conversation you are in is never held back: it asks with a card.</small></div>
+</section>
+</div>
+</x-dc>
+</body>
+</html>

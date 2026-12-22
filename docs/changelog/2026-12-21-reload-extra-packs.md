@@ -1,0 +1,2 @@
+## Reload the extra packs without a restart
+- Packs and agents has a Reload button (`POST /admin/agent/packs/reload`): it reads the extra packs folder again and says what happened to each pack (added, changed with what differs, removed, or kept as it was and why). A changed pack must carry a higher version; a broken edit leaves the running pack alone; runs already going are not touched. A pack that adds or changes a connector waits for a restart. Board 22e. ADR `host-reloads-extra-packs`.

@@ -155,4 +155,13 @@ describe("the steps of a run", () => {
     expect(marked.flag).toBe("It was last year.");
     expect(reduce(marked, { t: "flagged", note: null }).flag).toBeUndefined();
   });
+
+  it("keeps what the owner added to a run, in order, and a wait the owner chose is a new view", () => {
+    const going = fold([{ t: "started", run: "r1", contract: "0.3.0" }]);
+    const steered = reduce(reduce(going, { t: "steered", text: "skip the code" }), { t: "steered", text: "and the tables" });
+    expect(steered.steered).toEqual(["skip the code", "and the tables"]);
+    const waited = reduce(steered, { t: "keep_waiting" });
+    expect(waited).not.toBe(steered);
+    expect(waited).toEqual(steered);
+  });
 });

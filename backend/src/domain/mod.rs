@@ -5,6 +5,7 @@ mod ai_models;
 mod ai_settings;
 mod analytics;
 pub mod analytics_rules;
+pub mod block_ops;
 pub mod calendar_feed;
 mod change_note;
 mod color;
@@ -77,6 +78,7 @@ pub use ai_models::{
     ExtraModel, ExtraModelView, MAX_EXTRA_MODELS, ModelTier, RESERVED_ROUTES, default_model,
     validate_extra_models,
 };
+pub(crate) use ai_settings::validate_base_url;
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
     Bucket, DepthCounts, MIN_REFERRER_VISITS, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread,

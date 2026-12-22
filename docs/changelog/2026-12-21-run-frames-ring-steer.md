@@ -1,0 +1,4 @@
+## What tools say is kept, the launcher shows the run, and the composer can steer
+- `progress`, `partial` and changed `heartbeat` frames are written to a new table `agent_run_frames` through a `FrameLog` port (off the driver's path, trimmed with the step logs, read at `GET /admin/agent/runs/{id}/frames`). A side table rather than the sequenced step log: ADR `tool-frames-in-a-side-table`.
+- The ✦ launcher wears a ring while a run goes (grows and fades), a still warning ring when it has gone quiet, a still violet one when it needs you. A stalled run offers Keep waiting, Retry this step, See the trace (the step list, with what each step last said) and Stop. Board 22d.
+- While a run goes the composer offers Steer (adds the words at the run's next step, `POST /admin/agent/runs/{id}/say`) and Queue (sends them when the run ends). Enter steers, Alt+Enter queues; a message with files can only queue.

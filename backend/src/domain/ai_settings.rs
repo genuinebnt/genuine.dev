@@ -87,7 +87,7 @@ impl AiSettings {
 /// (e.g. a cloud metadata endpoint), with the response partially reflected
 /// back via `ApiError::AiProvider`. This is a literal-address check, not DNS
 /// resolution — it stops the obvious direct-IP case, not rebinding attacks.
-pub(super) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
+pub(crate) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
     let url = Url::parse(raw)
         .map_err(|_| DomainError::Validation("base_url must be a valid URL".into()))?;
 

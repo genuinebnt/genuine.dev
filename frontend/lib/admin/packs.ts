@@ -11,8 +11,31 @@ export interface PackTool {
   effect: Effect;
   audiences: string[];
   requires_owner: boolean;
+  /** Calls to it are allowed; the owner may switch a misbehaving tool off for everyone. */
+  on: boolean;
+  /** When it is on for only some runs: how many in a hundred. */
+  share: number | null;
   /** For a tool the browser runs: its action in the browser's registry. */
   client_action: string | null;
+  /** For a sandboxed (WASM) tool: what the owner reviews. */
+  sandbox?: Sandbox | null;
+}
+
+export interface Sandbox {
+  module: string;
+  sha256: string;
+  bytes: number;
+  /** The host functions the contract lets it call. */
+  allowed: { name: string; verb: string; path: string }[];
+  /** What the module imports, as it says. */
+  imports: string[];
+  exports: string[];
+  readable: boolean;
+  fuel: number;
+  memory_pages: number;
+  host_calls: number;
+  timeout_ms: number | null;
+  output_cap_bytes: number | null;
 }
 
 export interface Quota {
@@ -58,6 +81,8 @@ export interface PackConnector {
   state: ConnectorState;
   detail: string[];
   pinned: number;
+  /** Pinned tools the server offers differently now. */
+  changes: { tool: string; offered_sha256: string | null }[];
 }
 
 export interface Catalogue {
@@ -70,6 +95,11 @@ export interface Catalogue {
 /** Switches a pack on or off for the owner's assistant; the next run is built without its tools. */
 export const adminSwitchPack = async (name: string, on: boolean): Promise<void> => {
   await authed(`/api/admin/agent/packs/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
+
+/** Switches one tool on or off for every run; a call to a switched-off tool is refused at once. */
+export const adminSwitchTool = async (name: string, on: boolean, percent?: number): Promise<void> => {
+  await authed(`/api/admin/agent/tools/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on, percent }) });
 };
 
 /** One row of `GET /api/admin/agent/tools/usage`: how often a tool was asked for in the last 30 days. */
@@ -143,4 +173,106 @@ export function connectorWords(connector: PackConnector): string {
 /** The agents sorted with the owner's first, then by name. */
 export function agentsFor(agents: PackAgent[]): PackAgent[] {
   return [...agents].sort((a, b) => (a.audience === b.audience ? a.name.localeCompare(b.name) : a.audience === "admin" ? -1 : 1));
+}
+
+/** Approves the schema an MCP server now offers for a pinned tool. The hash is the one the screen showed, so a schema that changed again is refused. */
+export async function adminApproveTool(connector: PackConnector, tool: string, schemaSha256: string): Promise<void> {
+  await authed("/api/admin/agent/connectors/approve", {
+    method: "POST",
+    body: JSON.stringify({ domain: connector.domain, connector: connector.name, tool, schema_sha256: schemaSha256 }),
+  });
+}
+
+/** The first eight characters of a schema hash: enough to tell two apart on a screen. */
+export const shortHash = (hash: string): string => hash.slice(0, 8);
+
+/** One row of `GET /api/admin/agent/skills`. */
+export interface SkillRow {
+  name: string;
+  description: string;
+  source: "built_in" | "imported";
+  /** The assistant has it: always for a built-in one, once turned on for an imported one. */
+  on: boolean;
+}
+
+/** What importing one skill came to (`POST /api/admin/agent/skills/import`). */
+export interface ImportedSkill {
+  folder: string;
+  name: string | null;
+  problems: string[];
+  /** Kept, switched off. */
+  kept: boolean;
+}
+
+export const adminSkills = async (): Promise<SkillRow[]> => (await authed("/api/admin/agent/skills")).json();
+
+/** Sends a `SKILL.md` or a zip of skill folders; each skill that passes the checks is kept, switched off. */
+export const adminImportSkills = async (file: File): Promise<ImportedSkill[]> =>
+  (await authed("/api/admin/agent/skills/import", { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } })).json();
+
+export const adminSwitchSkill = async (name: string, on: boolean): Promise<void> => {
+  await authed(`/api/admin/agent/skills/${encodeURIComponent(name)}/switch`, { method: "POST", body: JSON.stringify({ on }) });
+};
+
+export const adminRemoveSkill = async (name: string): Promise<void> => {
+  await authed(`/api/admin/agent/skills/${encodeURIComponent(name)}`, { method: "DELETE" });
+};
+
+/** Hands the browser one skill as a `SKILL.md`, or every skill as a zip; the routes need the sign-in header, so a plain link cannot fetch them. */
+export async function downloadSkills(name: string | null): Promise<void> {
+  const path = name === null ? "/api/admin/agent/skills.zip" : `/api/admin/agent/skills/${encodeURIComponent(name)}/export`;
+  const blob = await (await authed(path)).blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name === null ? "skills.zip" : `${name}-SKILL.md`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+/** One line per skill of an import: kept, or why not. */
+export function importLines(results: ImportedSkill[]): { label: string; ok: boolean; why: string }[] {
+  return results.map((result) => ({
+    label: result.name ?? (result.folder || "this file"),
+    ok: result.kept,
+    why: result.kept ? "passes every check; kept switched off" : result.problems.join("; ") || "was not kept",
+  }));
+}
+
+/** What a reload did to one extra pack (`POST /api/admin/agent/packs/reload`). */
+export interface PackReload {
+  pack: string;
+  status: "added" | "changed" | "unchanged" | "removed" | "refused";
+  from_version: number | null;
+  to_version: number | null;
+  changes: string[];
+  why: string | null;
+}
+
+export interface ReloadReport {
+  folder: string | null;
+  packs: PackReload[];
+}
+
+/** Reads the extra packs folder again. Runs already going are not touched; new runs see what was accepted. */
+export const adminReloadPacks = (): Promise<ReloadReport> =>
+  authed("/api/admin/agent/packs/reload", { method: "POST" }).then((response) => response.json() as Promise<ReloadReport>);
+
+const RELOAD_WORDS: Record<PackReload["status"], string> = {
+  added: "added",
+  changed: "changed",
+  unchanged: "same as before",
+  removed: "removed",
+  refused: "kept as it was",
+};
+
+/** One line of the reload result: what happened to a pack and why. */
+export function reloadLine(row: PackReload): { label: string; detail: string } {
+  const versions =
+    row.status === "changed" && row.from_version !== null && row.to_version !== null
+      ? `v${row.from_version} → v${row.to_version}`
+      : row.to_version !== null
+        ? `v${row.to_version}`
+        : "";
+  const detail = row.why ?? (row.changes.length > 0 ? row.changes.join(", ") : "");
+  return { label: `${RELOAD_WORDS[row.status]}: ${row.pack}${versions ? ` ${versions}` : ""}`, detail };
 }

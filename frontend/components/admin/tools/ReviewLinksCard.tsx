@@ -17,7 +17,9 @@ import {
   type ReviewExpiry,
   type ReviewLink,
 } from "../../../lib/admin/authorTools";
-import { adminGet, failureReason } from "../../../lib/admin/client";
+import { adminAiCompose, adminDraftReply, adminGet, failureReason } from "../../../lib/admin/client";
+import { parseThemes, replyMaterial, themeChip, themeRequest, type Theme } from "../../../lib/admin/reviewThemes";
+import { useAiGate } from "../../../lib/ai/useAiGate";
 import { groupComments, triageSummary, type TriageView } from "../../../lib/admin/reviewTriage";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
@@ -39,6 +41,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [markdown, setMarkdown] = useState("");
+  const [title, setTitle] = useState("");
 
   const link = links ? currentLink(links) : null;
 
@@ -58,10 +61,11 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     setLinks(null);
     setComments([]);
     setMarkdown("");
+    setTitle("");
     if (slug) {
       void load(slug);
       // Comments are matched to a section by the words they quote, so the draft's text is read once.
-      adminGet(slug).then((doc) => setMarkdown(doc.body_markdown), () => {});
+      adminGet(slug).then((doc) => { setMarkdown(doc.body_markdown); setTitle(doc.title); }, () => {});
     }
   }, [slug, load]);
 
@@ -179,6 +183,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
           token={link.token}
           comments={comments}
           markdown={markdown}
+          title={title}
           onChange={() => void load(slug)}
           onError={setError}
         />
@@ -197,18 +202,24 @@ function CommentThread({
   token,
   comments,
   markdown,
+  title,
   onChange,
   onError,
 }: {
   token: string;
   comments: ReviewComment[];
   markdown: string;
+  title: string;
   onChange: () => void;
   onError: (message: string) => void;
 }) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [view, setView] = useState<TriageView>("newest");
+  const [view, setView] = useState<TriageView | "theme">("newest");
+  const [themes, setThemes] = useState<Theme[] | "asking" | "unreadable" | null>(null);
+  const [drafting, setDrafting] = useState<string | null>(null);
+  const compose = useAiGate("rewrite");
+  const replying = useAiGate("reply");
   const now = new Date();
   const reviewer = comments.filter((c) => !c.from_owner);
 
@@ -222,6 +233,31 @@ function CommentThread({
       onChange();
     } catch (err) {
       onError(failureReason(err, "The reply did not go through."));
+    }
+  };
+
+  const sortByTheme = async () => {
+    setView("theme");
+    if (Array.isArray(themes)) return;
+    setThemes("asking");
+    try {
+      const answer = await adminAiCompose(themeRequest(comments, markdown, title));
+      setThemes(parseThemes(answer.markdown, comments) ?? "unreadable");
+    } catch (err) {
+      setThemes(null);
+      setView("newest");
+      onError(failureReason(err, "The assistant could not sort the comments."));
+    }
+  };
+
+  const draftReply = async (comment: ReviewComment) => {
+    setDrafting(comment.id);
+    try {
+      setDraft(await adminDraftReply("comment", replyMaterial(comment), title));
+    } catch (err) {
+      onError(failureReason(err, "The assistant could not draft a reply."));
+    } finally {
+      setDrafting(null);
     }
   };
 
@@ -282,6 +318,9 @@ function CommentThread({
                 placeholder={`Reply to ${comment.author}`}
                 onChange={(e) => setDraft(e.target.value)}
               />
+              <button className="k-btn xs" type="button" disabled={!replying.ready || drafting === comment.id} data-tip={replying.ready ? "A draft for you to edit; nothing is sent" : (replying.reason ?? "Checking")} onClick={() => void draftReply(comment)}>
+                {drafting === comment.id ? "Drafting…" : "Draft a reply"}
+              </button>
               <button className="k-btn xs" type="submit" disabled={!draft.trim()}>
                 Send
               </button>
@@ -295,16 +334,39 @@ function CommentThread({
       <div className="ab-row">
         <span className="ab-m">{triageSummary(comments)}</span>
         <div className="k-seg r" role="radiogroup" aria-label="Group the comments">
-          {([["newest", "Newest"], ["passage", "By passage"], ["reviewer", "By reviewer"]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>
+          {([["theme", "By theme"], ["passage", "By passage"], ["reviewer", "By reviewer"], ["newest", "Newest"]] as const).map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} disabled={id === "theme" && !compose.ready && !Array.isArray(themes)} data-tip={id === "theme" && !compose.ready ? (compose.reason ?? "Checking") : undefined} onClick={() => (id === "theme" ? void sortByTheme() : setView(id))}>
               {label}
             </button>
           ))}
         </div>
       </div>
-      {view === "newest"
-        ? reviewer.map(row)
-        : groupComments(view, comments, markdown).map((group) => (
+      {view === "theme" && themes === "asking" && <p className="k-cap" role="status">Sorting the comments…</p>}
+      {view === "theme" && themes === "unreadable" && <p className="k-cap" role="alert">The assistant&rsquo;s answer was not a grouping, so nothing was changed. Try again.</p>}
+      {view === "theme" && Array.isArray(themes) && (
+        <>
+          {themes.map((theme) => (
+            <div key={theme.title} className={`ab-card${theme.conflict ? " w" : ""}`}>
+              <div className="ab-row">
+                <b>{theme.conflict ? "Two reviewers disagree" : theme.title}</b>
+                <span className={`ab-chip r${theme.conflict ? " w" : " a"}`}>{theme.conflict ? "conflict" : themeChip(theme, comments)}</span>
+              </div>
+              {theme.conflict && <span className="ab-m">{theme.title}. Both quoted, no side taken.</span>}
+              {theme.fix && (
+                <div className="ab-row">
+                  <span className="ab-chip v">proposed fix</span>
+                  <span style={{ fontSize: 13 }}>{theme.fix}</span>
+                </div>
+              )}
+              {comments.filter((comment) => theme.ids.includes(comment.id)).map(row)}
+            </div>
+          ))}
+          <span className="ab-m">Grouped by the assistant and checked here: every comment appears once, nothing is invented.</span>
+        </>
+      )}
+      {view === "newest" && reviewer.map(row)}
+      {view !== "newest" && view !== "theme" &&
+        groupComments(view, comments, markdown).map((group) => (
             <div key={group.key} className="ab-card">
               <b>{group.title}</b>
               <span className="ab-m">{group.subtitle}</span>
