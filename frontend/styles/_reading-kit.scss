@@ -487,7 +487,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px 0; border-top: 1px solid var(--line2);
     font: 500 11px var(--mono); color: var(--dim);
   }
-  .prog { @extend %bar-grows; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--grn) calc(var(--w, 0%) * var(--grow)), transparent 0); }
+  .prog { @extend %bar-grows; position: absolute; inset-inline: 0; inset-block-end: 0; height: 3px; background: linear-gradient(90deg, var(--grn) calc(var(--w, 0%) * var(--grow)), transparent 0); }
   .save {
     width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--dim); background: none; border: 0; cursor: pointer;
     svg { width: 15px; height: 15px; }
