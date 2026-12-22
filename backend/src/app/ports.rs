@@ -1080,6 +1080,13 @@ pub trait DiscussionHost {
         reply_to: Option<&str>,
         body: &CommentBody,
     ) -> Result<(), DiscussionError>;
+    /// The `owner/name` of the repository a comment lives in; `None` when `comment_id` is not a
+    /// Discussion comment.
+    async fn comment_repository(
+        &self,
+        reader: &str,
+        comment_id: &str,
+    ) -> Result<Option<String>, DiscussionError>;
     async fn edit_comment(
         &self,
         reader: &str,

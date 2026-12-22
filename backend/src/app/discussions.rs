@@ -5,7 +5,7 @@ use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::app::ports::{DiscussionError, DiscussionHost, ThreadRef, ThreadStore};
-use crate::domain::{CommentBody, RepoName, Thread};
+use crate::domain::{CommentBody, ReactionKind, RepoName, Thread};
 
 /// The post a thread belongs to, as a new Discussion names it.
 pub struct ThreadSubject<'a> {
@@ -61,6 +61,46 @@ impl<H: DiscussionHost, S: ThreadStore> PostThreads<'_, H, S> {
         self.host.add_comment(reader, &thread.id, None, body).await
     }
 
+    pub async fn edit(
+        &self,
+        reader: &str,
+        comment_id: &str,
+        body: &CommentBody,
+    ) -> Result<(), DiscussionError> {
+        self.ours(reader, comment_id).await?;
+        self.host.edit_comment(reader, comment_id, body).await
+    }
+
+    pub async fn delete(&self, reader: &str, comment_id: &str) -> Result<(), DiscussionError> {
+        self.ours(reader, comment_id).await?;
+        self.host.delete_comment(reader, comment_id).await
+    }
+
+    pub async fn react(
+        &self,
+        reader: &str,
+        comment_id: &str,
+        kind: ReactionKind,
+        on: bool,
+    ) -> Result<(), DiscussionError> {
+        self.ours(reader, comment_id).await?;
+        self.host.set_reaction(reader, comment_id, kind, on).await
+    }
+
+    /// A reader names the comment they change, and their token may reach further than this
+    /// site: the App is public, so anyone can install it on a repository of their own.
+    async fn ours(&self, reader: &str, comment_id: &str) -> Result<(), DiscussionError> {
+        let found = self.host.comment_repository(reader, comment_id).await?;
+        let repo = self.repo.to_string();
+        if found.is_some_and(|name| name.eq_ignore_ascii_case(&repo)) {
+            Ok(())
+        } else {
+            Err(DiscussionError::Refused(
+                "that comment is not part of this site".to_owned(),
+            ))
+        }
+    }
+
     /// A new thread, unless another request opened one since `stale` was read.
     async fn open(
         &self,
@@ -90,13 +130,14 @@ mod tests {
     use std::sync::Mutex as StdMutex;
 
     use super::*;
-    use crate::domain::ReactionKind;
 
     #[derive(Default)]
     struct FakeHost {
         opened: StdMutex<u32>,
         deleted: StdMutex<HashSet<String>>,
         posted: StdMutex<Vec<(String, Option<String>)>>,
+        /// Comments that were edited, deleted or reacted to.
+        changed: StdMutex<Vec<String>>,
     }
 
     impl DiscussionHost for FakeHost {
@@ -142,26 +183,42 @@ mod tests {
             Ok(())
         }
 
+        /// Comments named `foreign…` live in another repository, `issue…` are not comments.
+        async fn comment_repository(
+            &self,
+            _: &str,
+            comment_id: &str,
+        ) -> Result<Option<String>, DiscussionError> {
+            Ok(match comment_id {
+                id if id.starts_with("issue") => None,
+                id if id.starts_with("foreign") => Some("stranger/comments".to_owned()),
+                _ => Some("Owner/Comments".to_owned()),
+            })
+        }
+
         async fn edit_comment(
             &self,
             _: &str,
-            _: &str,
+            id: &str,
             _: &CommentBody,
         ) -> Result<(), DiscussionError> {
+            self.changed.lock().unwrap().push(id.to_owned());
             Ok(())
         }
 
-        async fn delete_comment(&self, _: &str, _: &str) -> Result<(), DiscussionError> {
+        async fn delete_comment(&self, _: &str, id: &str) -> Result<(), DiscussionError> {
+            self.changed.lock().unwrap().push(id.to_owned());
             Ok(())
         }
 
         async fn set_reaction(
             &self,
             _: &str,
-            _: &str,
+            id: &str,
             _: ReactionKind,
             _: bool,
         ) -> Result<(), DiscussionError> {
+            self.changed.lock().unwrap().push(id.to_owned());
             Ok(())
         }
     }
@@ -271,5 +328,40 @@ mod tests {
 
         assert!(matches!(refused, Err(DiscussionError::ThreadGone)));
         assert_eq!(*fixture.host.opened.lock().unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn nothing_outside_the_comments_repository_is_ever_changed() {
+        let fixture = Fixture::new();
+        let threads = fixture.threads();
+        let body = CommentBody::parse("hello").unwrap();
+
+        for id in ["foreign-comment", "issue-1"] {
+            let outcomes = [
+                threads.edit("reader-token", id, &body).await,
+                threads.delete("reader-token", id).await,
+                threads
+                    .react("reader-token", id, ReactionKind::Heart, true)
+                    .await,
+            ];
+            for outcome in outcomes {
+                assert!(matches!(outcome, Err(DiscussionError::Refused(_))), "{id}");
+            }
+        }
+
+        assert!(fixture.host.changed.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_comment_of_this_site_is_changed_however_the_repository_is_capitalised() {
+        let fixture = Fixture::new();
+
+        fixture
+            .threads()
+            .delete("reader-token", "DC_1")
+            .await
+            .unwrap();
+
+        assert_eq!(*fixture.host.changed.lock().unwrap(), ["DC_1"]);
     }
 }
