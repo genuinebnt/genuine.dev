@@ -43,6 +43,9 @@ pub struct AgentState {
     pub busy: bool,
     pub current: Option<DeployRecord>,
     pub history: Vec<DeployRecord>,
+    /// Whether the agent deploys new commits on master by itself. Absent from agents older than the switch.
+    #[serde(default)]
+    pub auto: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -132,6 +135,20 @@ impl DeployAgentClient {
             .await
             .map_err(unreachable)?;
         Self::decode(response).await
+    }
+
+    pub async fn set_auto(&self, on: bool) -> Result<(), DeployAgentError> {
+        let response = self
+            .http
+            .post(self.url("/v1/auto"))
+            .bearer_auth(&self.token)
+            .json(&serde_json::json!({ "on": on }))
+            .send()
+            .await
+            .map_err(unreachable)?;
+        Self::decode::<serde_json::Value>(response)
+            .await
+            .map(|_| ())
     }
 
     fn url(&self, path: &str) -> String {
@@ -228,6 +245,18 @@ mod tests {
         assert!(!state.busy);
         let raw = request.await.expect("request").to_lowercase();
         assert!(raw.contains(&format!("authorization: bearer {}", "t".repeat(40))));
+    }
+
+    #[tokio::test]
+    async fn switching_auto_deploy_tells_the_agent_which_way() {
+        let (client, socket) = client_for(fresh_socket());
+        let request = serve_once(socket, "200 OK", r#"{"auto":true}"#).await;
+
+        client.set_auto(true).await.expect("switched");
+
+        let raw = request.await.expect("request");
+        assert!(raw.starts_with("POST /v1/auto "), "{raw}");
+        assert!(raw.ends_with(r#"{"on":true}"#), "{raw}");
     }
 
     #[tokio::test]

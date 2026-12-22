@@ -943,6 +943,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ("PUT", "/admin/backup", "sets backup credentials"),
     ("PUT", "/admin/deploy/token", "sets the deploy credential"),
     (
+        "PUT",
+        "/admin/deploy/auto",
+        "decides what reaches production by itself; the owner's passphrase",
+    ),
+    (
         "DELETE",
         "/admin/deploy/token",
         "removes the deploy credential",

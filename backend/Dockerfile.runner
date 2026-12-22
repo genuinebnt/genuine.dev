@@ -1,6 +1,8 @@
 # The sandbox runner (crates/runner): the one service that talks to the Docker socket.
 # Deliberately separate from the API image so the API never holds that power (ADR-080).
 FROM rust:1-bookworm AS builder
+ARG CARGO_BUILD_JOBS=default
+ENV CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS
 WORKDIR /app
 COPY . .
 RUN cargo build --release --locked -p genuine-runner

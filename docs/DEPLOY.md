@@ -35,7 +35,8 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
   commit older than the running release is skipped ("deploy: superseded" in the job log), so it can't replace a
   newer one. Only CI's key is held to this: on the VM, `just prod-deploy <sha>`, `just deploy-manual <sha>` and
   `just rollback` still go back. The script's tests: `python3 -m unittest discover -s deploy -p 'test_*.py'`.
-- **Images** are built in CI, never on the VM (a release build would starve the other sites of memory).
+- **Images** of a CI deploy are built in CI, not on the VM (a release build competes with the other sites for
+  memory; a deploy from the server itself does build there, see Deploying without CI).
   cargo-chef and the GitHub Actions cache keep a code-only rebuild fast. A failing commit is never tagged
   `latest` and never reaches the server.
 - **The deploy key** in the `DEPLOY_SSH_KEY` secret is a dedicated key, not anyone's personal one. On the VM,
@@ -192,6 +193,10 @@ just rollback          # back to the previous release's images, still on the box
 
 Without `just`: `deploy/deploy-manual.sh`, `deploy/deploy-manual.sh <sha>`, `deploy/deploy-manual.sh rollback`.
 
+Before building it runs `scripts/check-migrations.py` against the running release and stops if a migration could lose
+data, the check CI does otherwise. The Rust builds use one core so the other sites on the box keep one; put
+`DEPLOY_BUILD_JOBS=2` in `.env` to build faster at their expense.
+
 It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES` in `.env` includes `runner`) with the
 Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
@@ -232,6 +237,17 @@ deploy's log and result on disk, so the log survives the API restarting during a
 Every start, by either route, needs your passphrase again, is limited to 6 per hour, and appears in Settings → Security
 → Audit log (`POST /admin/deploys/<latest|sha|rollback>`). The admin API authenticates with a bearer token, not a cookie,
 so there is no cross-site request to forge. The agent's token is never written to the log.
+
+**Deploy new commits automatically** (a switch in the panel, off by default): the agent checks `origin/master` every
+minute and deploys what is new, without tests. A commit that failed is not retried, and rolling back turns the switch
+off. Turn it on only when GitHub Actions no longer deploys, or both will deploy the same commit at once.
+
+### Reading a private repository
+
+The agent fetches with the deploy user's SSH key. `scripts/install-deploy-agent.sh` says whether that key answers. If
+it does not, on the VM as the deploy user: `ssh-keygen -t ed25519 -f ~/.ssh/genuine-dev-read`, add the `.pub` file
+under the repository's Settings → Deploy keys (read-only), add `Host github.com` with that `IdentityFile` to
+`~/.ssh/config`, and run `git remote set-url origin git@github.com:genuinebnt/genuine.dev.git`.
 
 ### One-time setup on the VM
 
