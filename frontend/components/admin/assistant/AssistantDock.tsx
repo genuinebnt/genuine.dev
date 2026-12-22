@@ -11,6 +11,7 @@ import { shouldClose } from "../../../lib/agent/sheetDrag";
 import { clampDockWidth, DOCK_DEFAULT_PX, saveDockWidth, savedDockWidth } from "../../../lib/agent/dockWidth";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
+import { Icon } from "./icons";
 import FloatingFrame from "../../ui/FloatingFrame";
 import { useLayer } from "../../../hooks/useLayer";
 import { useFocusTrap } from "../../ui/useFocusTrap";
@@ -42,7 +43,7 @@ export default function AssistantDock() {
   const on = useAssistantOn();
   const open = useDockOpen();
   const phone = usePhone();
-  const { busy, historyOpen, setHistoryOpen, turns, thread } = useAssistantThread();
+  const { busy, historyOpen, setHistoryOpen, turns, thread, newChat } = useAssistantThread();
   const scope = pageKind(pathname);
   const box = useRef<HTMLElement>(null);
   const sheet = useRef<HTMLElement>(null);
@@ -153,11 +154,14 @@ export default function AssistantDock() {
             <div className="sh">
               <b>Assistant</b>
               <span className="sp" />
-              <button type="button" className="k-chip sm" aria-expanded={historyOpen} onPointerDown={(event) => event.stopPropagation()} onClick={() => setHistoryOpen(!historyOpen)}>
-                History
+              <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onPointerDown={(event) => event.stopPropagation()} onClick={newChat}>
+                <Icon name="plus" size={17} />
+              </button>
+              <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onPointerDown={(event) => event.stopPropagation()} onClick={() => setHistoryOpen(!historyOpen)}>
+                <Icon name="history" size={17} />
               </button>
               <button type="button" className="ag-ibx" aria-label="Close the assistant" onPointerDown={(event) => event.stopPropagation()} onClick={() => setDockOpen(false)}>
-                ×
+                <Icon name="close" size={17} />
               </button>
             </div>
           </div>
@@ -195,10 +199,20 @@ export default function AssistantDock() {
       <span className="ttl">Assistant</span>
     </>
   );
-  const history = (
-    <button type="button" className="k-chip sm" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)} data-tip={thread?.title}>
-      History
-    </button>
+  const tools = (
+    <>
+      <button type="button" className="ag-ibx" aria-label="New chat" data-tip="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
+        <Icon name="plus" />
+      </button>
+      <button type="button" className="ag-ibx" aria-label="History" data-tip={thread ? `History · ${thread.title}` : "History"} aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
+        <Icon name="history" />
+      </button>
+    </>
+  );
+  const asPage = (
+    <Link className="ag-ibx" href="/admin/assistant" aria-label="Open as a page" data-tip="Open as a page" onClick={() => setDockOpen(false)}>
+      <Icon name="open" />
+    </Link>
   );
 
   if (floating) {
@@ -213,10 +227,8 @@ export default function AssistantDock() {
         title={header}
         actions={
           <>
-            {history}
-            <Link className="k-chip sm" href="/admin/assistant" aria-label="Open as a page" data-tip="Open as a page" onClick={() => setDockOpen(false)}>
-              ⇤
-            </Link>
+            {tools}
+            {asPage}
           </>
         }
         menuExtras={(close) => (
@@ -250,15 +262,13 @@ export default function AssistantDock() {
         {mark}
         Assistant
         <span className="sp" />
-        {history}
-        <button type="button" className="k-chip sm" aria-label="Float over the page" onClick={() => setDockMode("float")} data-tip="Float over the page">
-          ⇱
+        {tools}
+        <button type="button" className="ag-ibx" aria-label="Float over the page" data-tip="Float over the page" onClick={() => setDockMode("float")}>
+          <Icon name="float" />
         </button>
-        <Link className="k-chip sm" href="/admin/assistant" aria-label="Open as a page" data-tip="Open as a page" onClick={() => setDockOpen(false)}>
-          ⇤
-        </Link>
-        <button type="button" className="ag-ibx" aria-label="Close the assistant" onClick={() => setDockOpen(false)}>
-          ×
+        {asPage}
+        <button type="button" className="ag-ibx" aria-label="Close the assistant" data-tip="Close" onClick={() => setDockOpen(false)}>
+          <Icon name="close" />
         </button>
       </div>
       <DockChat phone={false} />
