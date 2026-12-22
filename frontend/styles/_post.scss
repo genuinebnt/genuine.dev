@@ -390,6 +390,7 @@ html[data-notes="hover"] .px {
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
+  container: pl / inline-size;
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
 // Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
@@ -456,6 +457,19 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
   .pl-keys { padding: 4px 16px 14px 0; }
+}
+// A narrow player (the editor beside a docked assistant): the buttons take the whole line, the step count moves down beside the
+// ticks, and the keyboard hint, which is what was squeezing them, goes.
+// A phone has its own foot (`player-foot`).
+@media (min-width: #{$phone-max + 1px}) {
+  @container pl (max-width: 560px) {
+    .pl-foot {
+      .pl-ctl { grid-column: 1 / -1; }
+      .pl-ticks { grid-column: 1; grid-row: 2; }
+      .n { grid-column: 2; grid-row: 2; margin-block: 0; padding-block-end: 8px; }
+      .pl-keys { display: none; }
+    }
+  }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }
