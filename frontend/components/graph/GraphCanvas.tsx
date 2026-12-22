@@ -34,6 +34,8 @@ export type GraphCanvasHandle = {
   fit: (slugs?: Set<string>) => void;
   /** Moves the view so `slug` is drawn between two heights of the canvas, when something covers the rest. */
   reveal: (slug: string, from: number, to: number) => void;
+  /** Puts the view back where `reveal` found it, unless it was moved since. */
+  unreveal: () => void;
   zoomBy: (factor: number) => void;
   reheat: () => void;
   shake: () => void;
@@ -153,6 +155,8 @@ export const GraphCanvas = forwardRef<
   // Every finger (or the mouse button) on the canvas, and what two of them held when the second came down.
   const pointersRef = useRef(new Map<number, Point>());
   const pinchRef = useRef<{ view: CameraView; from: readonly [Point, Point] } | null>(null);
+  /** The view `reveal` left and the one it went to. */
+  const revealedRef = useRef<{ before: CameraView; after: CameraView } | null>(null);
 
   const peakRank = useMemo(() => Math.max(...graph.nodes.map((n) => n.rank), Number.MIN_VALUE), [graph.nodes]);
 
@@ -618,13 +622,24 @@ export const GraphCanvas = forwardRef<
       // Room for the shape above and its label below.
       if (drawnAt >= from + 24 && drawnAt <= to - 40) return;
       followRef.current = false;
-      viewTargetRef.current = { ...v, y: v.y + (from + to) / 2 - drawnAt };
+      const moved = { ...v, y: v.y + (from + to) / 2 - drawnAt };
+      revealedRef.current = { before: v, after: moved };
+      viewTargetRef.current = moved;
       wake();
     },
     [wake],
   );
 
-  useImperativeHandle(handle, () => ({ fit, reveal, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.6), shake: () => { shakeBodies(bodiesRef.current); reheat(0.9); } }), [fit, reveal, zoomAt, reheat]);
+  const unreveal = useCallback(() => {
+    const revealed = revealedRef.current;
+    revealedRef.current = null;
+    // Every other move writes a view of its own, so the same one is still an untouched one.
+    if (!revealed || viewTargetRef.current !== revealed.after) return;
+    viewTargetRef.current = revealed.before;
+    wake();
+  }, [wake]);
+
+  useImperativeHandle(handle, () => ({ fit, reveal, unreveal, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.6), shake: () => { shakeBodies(bodiesRef.current); reheat(0.9); } }), [fit, reveal, unreveal, zoomAt, reheat]);
 
   useEffect(() => {
     paintRef.current = paint;
@@ -747,7 +762,10 @@ export const GraphCanvas = forwardRef<
     const onUp = (e: PointerEvent) => {
       pointersRef.current.delete(e.pointerId);
       if (pinchRef.current) {
-        pinchRef.current = null;
+        // One of three lifted: the two that stay start a pinch of their own.
+        const held = twoFingers();
+        pinchRef.current = held && { view: viewRef.current, from: held };
+        if (held) return;
         // The finger still down goes on moving the view from where it is; lifting it is not a tap.
         const [rest] = pointersRef.current.values();
         if (rest) pressRef.current = { body: null, startX: rest.x, startY: rest.y, lastX: rest.x, lastY: rest.y, moved: true };

@@ -186,9 +186,11 @@ export function PostPage({
   const references = postReferences(doc.metadata);
   const position = series ? series.parts.findIndex((p) => p.slug === doc.slug) + 1 : 0;
   const bySlug = new Map(posts.map((p) => [p.slug, p]));
+  // The other parts of its series have their own list and links on the page.
+  const inSeries = new Set(series?.parts.map((part) => part.slug));
   const related: RelatedPost[] = (doc.related ?? []).flatMap((r) => {
     const post = bySlug.get(r.slug);
-    return post ? [{ post, reason: r.reason }] : [];
+    return post && !inSeries.has(r.slug) ? [{ post, reason: r.reason }] : [];
   });
   const backlinks = doc.backlinks ?? [];
   const published = formatDate(doc.date);

@@ -8,7 +8,12 @@ import { usePillDrag } from "../../hooks/usePillDrag";
 import type { HeaderArea } from "../../lib/navigation";
 import { AreaIcon } from "./AreaIcon";
 
-export type DockArea = { id: HeaderArea; label: string; href: string; color: string; small: string; tip: string };
+export type DockArea = { id: HeaderArea; label: string; href: string; color: string; small: string; detail: string };
+
+/** An area's small count, "3/40", which is read out as what it means. */
+export function AreaCount({ area }: { area: DockArea }) {
+  return area.small && <small role="img" aria-label={area.detail}>{area.small}</small>;
+}
 
 /**
  * The phone's bottom bar (Mobile boards): the header's areas, moved under the thumb. Icons only,
@@ -41,13 +46,12 @@ export function Dock({ areas, current, admin }: { areas: DockArea[]; current: st
             go(area.id, area.href);
           }}
           aria-current={area.id === current ? "page" : undefined}
-          aria-label={area.tip}
           style={{ "--c": area.color } as CSSProperties}
         >
           <AreaIcon id={area.id} />
           <span className="lbl">
             <b>{area.label}</b>
-            {area.small && <small>{area.small}</small>}
+            <AreaCount area={area} />
           </span>
         </Link>
       ))}
