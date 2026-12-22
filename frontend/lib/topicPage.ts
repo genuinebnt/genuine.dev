@@ -299,7 +299,7 @@ export function parseTopicSort(value: string | string[] | undefined): TopicSort 
   return TOPIC_SORTS.find((sort) => sort === raw) ?? "posts";
 }
 
-/** What one topic card says about a topic, on Home and on the Topics index (board 47). */
+/** What a topic's card on Home and its band on the Topics page say about it (boards 47 and 51). */
 export type TopicCard = {
   key: string;
   label: string;
@@ -348,37 +348,67 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
 /** The most topics a row of cards holds; rows are balanced under it so the last one is never a lone card (board 48). */
 const MAX_PER_ROW = 4;
 
-/** Cards per row for up to eight cards (the most the Topics page draws): as few rows as fit, each as even as possible, e.g. 5 -> 3 + 2, 7 -> 4 + 3. */
+/** Cards per row for up to eight cards: as few rows as fit, each as even as possible, e.g. 5 -> 3 + 2, 7 -> 4 + 3. */
 export function topicRowSize(count: number): number {
   if (count <= 0) return 1;
   const rows = Math.ceil(count / MAX_PER_ROW);
   return Math.ceil(count / rows);
 }
 
-/** With more topics than this the Topics page draws only the biggest as cards and lists the rest as rows (board 49). */
-export const MAX_CARD_TOPICS = 8;
-/** How many stay cards once the rest become rows: the lead and three more. */
-export const BIG_TOPICS = 4;
+/** Weeks of posting history a topic's band is textured with, the current week last (board 51). */
+export const PULSE_WEEKS = 52;
 
-/** The cards and the index rows of the Topics page, in the order they were given. */
-export function splitForIndex(cards: TopicCard[]): { cards: TopicCard[]; rows: TopicCard[] } {
-  if (cards.length <= MAX_CARD_TOPICS) return { cards, rows: [] };
-  return { cards: cards.slice(0, BIG_TOPICS), rows: cards.slice(BIG_TOPICS) };
+const WEEK_MS = 7 * 86_400_000;
+
+/** Posts per week for the `weeks` weeks ending today, oldest week first; anything older or in the future is left out. */
+export function weeklyPosts(dates: (string | null)[], today: Date, weeks = PULSE_WEEKS): number[] {
+  const counts = new Array<number>(weeks).fill(0);
+  const endOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1);
+  for (const date of dates) {
+    if (!date) continue;
+    const age = Math.floor((endOfToday - 1 - Date.parse(`${date.slice(0, 10)}T00:00:00Z`)) / WEEK_MS);
+    if (age >= 0 && age < weeks) counts[weeks - 1 - age] += 1;
+  }
+  return counts;
+}
+
+/** A topic as the Topics page draws it: its card, its place in the chosen sort (from 1) and its posting history. */
+export type RankedTopic = TopicCard & { rank: number; weeks: number[] };
+
+/** Numbers `cards` in the order given; a search later narrows the list without renumbering it. */
+export function rankTopics(cards: TopicCard[], posts: PostItem[], today: Date): RankedTopic[] {
+  const dateOf = new Map(posts.map((post) => [post.slug, post.date]));
+  return cards.map((card, index) => ({ ...card, rank: index + 1, weeks: weeklyPosts(card.slugs.map((slug) => dateOf.get(slug) ?? null), today) }));
+}
+
+/** With more topics than this the Topics page keeps only the first few as colour bands and lists the rest as rows (board 51). */
+export const MAX_BANDS = 8;
+/** How many stay bands once the rest become rows. */
+export const LEADING_BANDS = 5;
+
+/** The colour bands and the index rows of the Topics page, in the order they were given. */
+export function splitForIndex<Card>(cards: Card[]): { bands: Card[]; rows: Card[] } {
+  if (cards.length <= MAX_BANDS) return { bands: cards, rows: [] };
+  return { bands: cards.slice(0, LEADING_BANDS), rows: cards.slice(LEADING_BANDS) };
 }
 
 export type TopicSearchHit = { tag: string; topicKey: string; topicLabel: string; color: string; count: number };
 
 const normalized = (text: string) => text.trim().toLowerCase();
 
+/** Every tag once, most-used first: a tag used under several topics is listed under the one with the most of its posts. */
+export function allTags(cards: TopicCard[]): TopicSearchHit[] {
+  const hits = cards
+    .flatMap((card) => card.tagCounts.map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  const seen = new Set<string>();
+  return hits.filter((hit) => !seen.has(hit.tag) && seen.add(hit.tag));
+}
+
 /** What a search on the Topics page finds: topics whose name or description holds the text, and tags that do. */
-export function searchTopics(cards: TopicCard[], query: string): { topics: TopicCard[]; tags: TopicSearchHit[] } {
+export function searchTopics<Card extends TopicCard>(cards: Card[], query: string): { topics: Card[]; tags: TopicSearchHit[] } {
   const needle = normalized(query).replace(/^#/, "");
   if (needle === "") return { topics: cards, tags: [] };
   const topics = cards.filter((card) => normalized(card.label).includes(needle) || normalized(card.description).includes(needle));
-  const tags = cards
-    .flatMap((card) => card.tagCounts.filter(({ tag }) => normalized(tag).includes(needle)).map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-  // A tag used under several topics is listed once, under the topic with the most of its posts.
-  const seen = new Set<string>();
-  return { topics, tags: tags.filter((hit) => (seen.has(hit.tag) ? false : (seen.add(hit.tag), true))) };
+  return { topics, tags: allTags(cards).filter((hit) => normalized(hit.tag).includes(needle)) };
 }
