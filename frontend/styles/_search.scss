@@ -161,25 +161,19 @@
 @keyframes sp-fade { from { opacity: 0; } }
 @keyframes sp-rise { from { opacity: 0; translate: -50% 8px; } }
 
-// On a phone the palette is the same bottom sheet as Contents and the assistant (board 45): 78% of the visible height, sitting on
-// the keyboard when it is up, closed by pulling the grip down, tapping the page above, or ✕.
-.sp-gh { display: none; }
-.sp-grab { inline-size: 38px; block-size: 4px; margin: 8px auto 2px; border-radius: 2px; background: var(--line); }
-@media (max-width: 720px) {
-  .sp-rz, .sp-size { display: none; }
-  .sp-pal {
-    inset-inline: 0; top: auto; translate: none; width: auto;
-    bottom: max(0px, calc(100dvh - var(--vv-top, 0px) - var(--vv-height, 100dvh)));
-    height: calc(var(--vv-height, 100dvh) * 0.78); max-height: none;
-    border-inline: 0; border-block-end: 0; border-radius: 18px 18px 0 0; will-change: transform;
-    animation: ag-rise var(--dur-slow) var(--ease) both;
-    &.dragging { transition: none; animation: none; }
-  }
-  .sp-gh { display: block; flex: none; touch-action: none; }
-  .sp-x { min-width: 44px; height: 44px; margin-inline-end: -12px; kbd { display: none; } svg { display: block; } }
+// On a phone the palette is the shared sheet (board 45, `_sheet.scss`) at one height, so results do not move it, and sitting on the
+// keyboard when that is up. It opens over every other layer, as the palette does.
+.sp-sheet {
+  --sheet-size: 0.78; --sheet-z: 90;
+  .k-sheet-pull, .k-sheet-b { padding-inline: 0; }
+  .k-sheet-b { padding-block-end: 0; }
+  mark { background: transparent; color: var(--acc); font-weight: 700; }
+  // The field spans the sheet, so it is a row over a rule; the box is `_start-post.scss`'s, which shares the class name.
+  .sp-in { border-width: 0 0 1px; border-radius: 0; background: none; }
+  .sp-x { min-width: 44px; height: 44px; margin-inline-end: -12px; svg { display: block; } }
   .sp-main { grid-template-columns: minmax(0, 1fr); > ul { max-height: none; padding-block-end: calc(6px + env(safe-area-inset-bottom, 0px)); } }
-  .sp-prev { display: none; }
-  .sp-hint { display: none; }
+  .sp-ans { flex: 1; min-block-size: 0; max-height: none; }
+  .sp-prev, .sp-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sp-veil, .sp-pal { animation: none; }

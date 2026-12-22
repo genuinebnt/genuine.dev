@@ -7,6 +7,7 @@ import { ago } from "../../lib/agent/time";
 import { isShortAnswer, metaLine, previewParts } from "../../lib/ai/answerPreview";
 import { openAnswer, publishAnswer, withdrawAnswer } from "../../lib/ai/answerPanel";
 import type { AnswerState } from "../../lib/companion/answer";
+import { warmRenderer } from "../../lib/editor/renderWasm";
 import RichAnswer from "./RichAnswer";
 
 /** Why an answer is not coming, in words for the person who asked. */
@@ -57,6 +58,12 @@ export default function AnswerSlot({
     publishAnswer({ id, about, question, answer, headings, links, tone, follow, stop });
   }, [id, about, question, answer, headings, links, tone, follow, stop]);
   useEffect(() => () => withdrawAnswer(id), [id]);
+
+  // Fetched as soon as a question is asked, while the model is still thinking; a reader who never asks downloads nothing.
+  const asked = answer.phase !== "idle";
+  useEffect(() => {
+    if (asked) warmRenderer();
+  }, [asked]);
 
   const finished = answer.phase === "done" || (answer.phase === "failed" && Boolean(answer.partial));
   useEffect(() => {

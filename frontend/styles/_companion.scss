@@ -81,6 +81,15 @@
   &:hover { border-color: var(--acc); transform: translateY(-1px); }
 }
 
+// In a phone's sheet: controls a thumb can hit, and a section list as long as it is, since the sheet's body scrolls.
+.rdl-tool.cmp {
+  :is(.cmp-sel, .cmp-ask input, .cmp-ask .k-btn) { height: 44px; }
+  .cmp-ask input { font-size: 16px; }
+  .cmp-chip { height: 40px; padding-inline: 14px; font-size: 13px; }
+  .cmp-list { max-height: none; a { display: flex; align-items: center; min-block-size: 44px; font-size: 14px; } }
+  .cmp-tools { padding-top: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cmp-list { animation: none; }
   .cmp-bar u, .cmp-next { transition: none; }

@@ -31,9 +31,13 @@ export type Upstream = {
 
 export type AgentAvailability = { status: "ready" } | { status: "not_configured" } | { status: "unreachable"; reason: string };
 
+export type GithubRoute = { repository: string; token_hint: string | null };
+
 export type DeployOverview = {
   agent: AgentAvailability;
-  github_repository: string | null;
+  github: GithubRoute;
+  /** The commit the running server was built from. */
+  build: string | null;
   state: AgentState | null;
   upstream: Upstream | null;
 };
@@ -53,6 +57,18 @@ export async function startDeploy(
 ): Promise<{ deploy_id: string | null }> {
   return (await authed(`/api/admin/deploys/${target}`, { method: "POST", body: JSON.stringify({ passphrase, via }) })).json();
 }
+
+export const saveDeployToken = async (token: string): Promise<GithubRoute> =>
+  (await authed("/api/admin/deploy/token", { method: "PUT", body: JSON.stringify({ token }) })).json();
+
+export const removeDeployToken = async (): Promise<GithubRoute> =>
+  (await authed("/api/admin/deploy/token", { method: "DELETE" })).json();
+
+/** Fine-grained token page with the name, owner and permission filled in; the repository is picked by hand. */
+export const newTokenUrl = (repository: string): string =>
+  `https://github.com/settings/personal-access-tokens/new?name=genuine.dev+deploy&target_name=${repository.split("/")[0]}&actions=write`;
+
+export const workflowRunsUrl = (repository: string): string => `https://github.com/${repository}/actions/workflows/ci.yml`;
 
 export const shortSha = (sha: string | null): string => (sha ? sha.slice(0, 7) : "unknown");
 
@@ -75,18 +91,21 @@ export function resultLabel(record: DeployRecord): string {
   return record.action === "rollback" && record.status === "succeeded" ? "Rolled back" : RESULT_LABEL[record.status];
 }
 
-export type Controls = { canDeploy: boolean; canRollBack: boolean; reason: string | null };
+/** `route` is what "Deploy latest" goes through; only the agent can roll back. */
+export type Controls = { canDeploy: boolean; canRollBack: boolean; route: "agent" | "github" | null; reason: string | null };
 
 /** What the buttons may do, and the one sentence that says why they are off. */
 export function controlsFor(overview: DeployOverview | null): Controls {
-  const off = (reason: string): Controls => ({ canDeploy: false, canRollBack: false, reason });
+  const off = (reason: string): Controls => ({ canDeploy: false, canRollBack: false, route: null, reason });
   if (!overview) return off("Loading…");
-  if (overview.agent.status === "not_configured") return off("Deploy is off: the deploy agent is not set up on the server.");
-  if (overview.agent.status === "unreachable") return off("Deploy is off: the deploy agent is not answering.");
-  const state = overview.state;
-  if (!state) return off("Deploy is off: the deploy agent is not answering.");
-  if (state.busy) return off("A deploy is running.");
-  return { canDeploy: true, canRollBack: Boolean(state.previous_release), reason: null };
+  const { agent, state } = overview;
+  if (agent.status === "ready" && state) {
+    if (state.busy) return off("A deploy is running.");
+    return { canDeploy: true, canRollBack: Boolean(state.previous_release), route: "agent", reason: null };
+  }
+  if (overview.github.token_hint) return { canDeploy: true, canRollBack: false, route: "github", reason: null };
+  if (agent.status === "not_configured") return off("Deploy is off: add a GitHub token below.");
+  return off("Deploy is off: the deploy agent is not answering.");
 }
 
 /** The log arrives in chunks of bytes; a chunk may end mid-line, so the unfinished tail waits for the next chunk. */

@@ -33,10 +33,7 @@ pub async fn get(State(pool): State<PgPool>) -> Result<Json<SiteStatus>, ApiErro
         readers_week_ago: figures.readers_week_ago,
         subscribers: figures.subscribers,
         subscribers_this_week: figures.subscribers_this_week,
-        build: std::env::var("BUILD_SHA")
-            .ok()
-            .filter(|sha| !sha.is_empty())
-            .map(|sha| sha.chars().take(7).collect()),
+        build: crate::config::build_sha().map(|sha| sha.chars().take(7).collect()),
     }))
 }
 

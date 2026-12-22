@@ -13,7 +13,8 @@ import { activateRenderedDoc } from "../DocInteractive";
  *
  * `links` says where the reply may lead (the owner's assistant: anywhere; a reader's: only this post and this site). A reader's reply
  * passes the post's `headings` so a "[§ Heading]" citation becomes a jump. While `streaming`, a `:::` block that has not closed waits
- * as plain lines (M434). Until the renderer has loaded, or if it can't, the reply shows as plain text so nothing is ever hidden.
+ * as plain lines (M434). The Markdown source is never shown in place of the reply while the renderer is on its way: dots wait there.
+ * Only if it can't load does the reply show as plain text, so nothing stays hidden.
  */
 export default function RichAnswer({
   text,
@@ -27,6 +28,7 @@ export default function RichAnswer({
   headings?: Heading[];
 }) {
   const [renderer, setRenderer] = useState<Renderer | null>(rendererIfLoaded);
+  const [unavailable, setUnavailable] = useState(false);
   const shown = useDeferredValue(text);
   const root = useRef<HTMLDivElement>(null);
 
@@ -35,7 +37,7 @@ export default function RichAnswer({
     let live = true;
     loadRenderer()
       .then((loaded) => live && setRenderer(loaded))
-      .catch(() => undefined);
+      .catch(() => live && setUnavailable(true));
     return () => {
       live = false;
     };
@@ -53,6 +55,15 @@ export default function RichAnswer({
     return element && html != null ? activateRenderedDoc(element) : undefined;
   }, [html]);
 
+  if (!renderer && !unavailable) {
+    return (
+      <span className="ans-dots" role="status" aria-label="Loading the answer">
+        <i />
+        <i />
+        <i />
+      </span>
+    );
+  }
   if (!prop) {
     return (
       <p className="answer ag-plain">
