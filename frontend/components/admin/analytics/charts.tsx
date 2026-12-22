@@ -141,7 +141,7 @@ export function VisitorsChart({ points: latest, marks = [] }: { points: ChartPoi
         <>
           <span className="vline" style={{ left: `${x}%` }} />
           <span className="pt" style={{ left: `${x}%`, top: `${y}%` }} />
-          <span className="tip" style={{ left: `${Math.min(88, Math.max(12, x))}%`, top: `${y}%` }}>
+          <span className="tip" style={{ left: `${x}%`, top: `${y}%`, "--at": `${x}%` } as CSSProperties}>
             <b>
               {point.label} · {point.value.toLocaleString()}
             </b>{" "}
