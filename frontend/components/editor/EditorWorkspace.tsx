@@ -55,7 +55,7 @@ import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocRow, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { ZenBar } from "./ZenBar";
 import { useVisualViewport } from "../../lib/useVisualViewport";
-import { useRoomWidth } from "../../lib/room";
+import { useRoomWidth } from "../../hooks/useRoomWidth";
 
 /** Whether the AI chat floats over the page rather than sitting in the side panel. */
 const AI_POPPED_KEY = "editor-ai-popped";

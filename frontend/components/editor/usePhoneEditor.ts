@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EDITOR_PHONE_QUERY, NARROW_LAYOUT_QUERY, NARROW_ROOM_PX } from "../../lib/editor/layout";
-import { useRoomWidth } from "../../lib/room";
+import { useRoomWidth } from "../../hooks/useRoomWidth";
 
 /** Whether a media query matches now, kept current; false until mounted so the server and client agree on the first frame. */
 function useMedia(query: string): boolean {

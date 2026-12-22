@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { applyPanels, choosePanel, findPanel, panelInPlace, REVEAL_PANEL_EVENT, withPanelTransition, type Side } from "../../lib/panels";
+import { roomWidth } from "../../lib/room";
 
 type State = "shown" | "hidden" | "absent";
 type States = Record<Side, State>;
@@ -131,10 +132,11 @@ export function PanelToggles() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     };
-    let width = document.body.clientWidth;
+    // The room, not the body's box: a docked panel takes its column as padding inside it.
+    let width = roomWidth();
     const resize = new ResizeObserver(() => {
-      if (document.body.clientWidth !== width) {
-        width = document.body.clientWidth;
+      if (roomWidth() !== width) {
+        width = roomWidth();
         const at = open.current;
         if (at) {
           drop(at.panel);

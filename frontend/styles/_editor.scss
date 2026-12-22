@@ -925,11 +925,11 @@
 }
 
 // ── narrow screens: the canvas alone, panels over it ────────────────────────
-// A panel slides over the page instead of pushing it, and the rail stays as its handle (M316): in a window up to 1200px, and in
-// less than 900px of room beside a docked assistant. `useFloatingPanels` answers the same two for the script.
+// A panel slides over the page instead of pushing it (M316): in a window up to 1200px, and in less than 900px of room beside a
+// docked assistant. `useFloatingPanels` answers the same two for the script.
 @mixin floating-panels {
   .ed-ws .ed-grip { display: none; }
-  .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0 36px; }
+  .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0; }
   .ed-ws .vs > .pane.l:not(.gone), .ed-ws .vs > .pane.r:not(.gone) {
     // `grid-area: auto` makes the whole grid, not the panel's 0px column, its containing block.
     position: absolute; grid-area: auto; z-index: 20; top: 0; bottom: 0; box-shadow: 0 20px 50px -20px var(--shadow);
@@ -961,7 +961,7 @@
   .ed-ws .vs > .pane.r { display: none; }
   .ed-ws .ed-doc { padding: 16px 16px 90px; }
   .ed-ws .ed-title { font-size: 28px; }
-  .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
+  .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
   .ed-ws .act:not(button) { display: none; }
   .ed-ws .ed-pscrim { inset-inline: 0; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }

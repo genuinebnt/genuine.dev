@@ -42,10 +42,10 @@ html.focus-mode .hd-panels { display: none; }
   }
 
   // Discover leaves its right panel out below 1180px (`_explore.scss`).
-  @media (max-width: 1180px) {
+  @container room (max-width: 1180px) {
     html[data-panel-left="off"] .ly-lay.dsc-lay.dsc-lay { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (min-width: 901px) and (max-width: 1180px) {
+  @container room (min-width: 901px) and (max-width: 1180px) {
     html[data-panel-left="off"][data-panel-right="on"] .ly-lay.dsc-lay.dsc-lay {
       grid-template-columns: minmax(0, 1fr) var(--panel-r);
       > .ly-rp { display: grid; }
@@ -64,10 +64,10 @@ html.focus-mode .hd-panels { display: none; }
   }
 
   // Analytics, a topic and the calendar.
-  html[data-panel-left="off"] .k-ly-lay { grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 340px); }
-  html[data-panel-right="off"] .k-ly-lay { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
+  html[data-panel-left="off"] .k-ly-lay { grid-template-columns: minmax(0, 1fr) clamp(270px, calc(var(--room-w) * 0.2), 340px); }
+  html[data-panel-right="off"] .k-ly-lay { grid-template-columns: clamp(244px, calc(var(--room-w) * 0.17), 290px) minmax(0, 1fr); }
   html[data-panel-left="off"][data-panel-right="off"] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
-  @media (max-width: 1100px) {
+  @container room (max-width: 1100px) {
     html[data-panel-left] .k-ly-lay.k-ly-lay, html[data-panel-right] .k-ly-lay.k-ly-lay { grid-template-columns: minmax(0, 1fr); }
   }
   html[data-panel-right="off"] .topic-lay.topic-lay,
@@ -97,9 +97,9 @@ html.focus-mode .hd-panels { display: none; }
 }
 // The picker rails keep their own shape: a head, and a list that scrolls under it.
 [data-panel][data-over].rail { display: flex !important; flex-direction: column; gap: 0; overflow: hidden; }
-[data-panel="right"][data-over] { inset-inline: auto 0 !important; border-inline-end: 0; border-inline-start: 1px solid var(--line); --panel-from: 28px; }
-// Beside the docked assistant, never over it.
-html[data-ag-dock="open"] [data-panel="right"][data-over] { inset-inline-end: var(--ag-dock-w, 340px) !important; }
+[data-panel="right"][data-over] { inset-inline: auto var(--side-taken, 0px) !important; border-inline-end: 0; border-inline-start: 1px solid var(--line); --panel-from: 28px; }
+// Beside the docked assistant, never over it, also in a window too narrow for the dock to take a column of its own.
+html[data-ag-dock="open"] [data-panel="right"][data-over] { inset-inline-end: var(--side-taken, var(--ag-dock-w, 340px)) !important; }
 [data-panel][data-over] .c-rail-in { position: static; }
 [data-panel][data-over][data-still] { animation: none; }
 [data-panel][data-over][data-leaving] { pointer-events: none; animation: panel-out var(--dur-fast) ease-in forwards; }
