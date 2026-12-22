@@ -1,6 +1,5 @@
 "use client";
 
-import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
@@ -8,6 +7,8 @@ import { openDrawing, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
+import { drawMermaid } from "../lib/mermaidBlocks";
 import { activateTraceBlocks } from "../lib/traceBlock";
 
 /**
@@ -28,110 +29,12 @@ function activateCodeProjectsOnDemand(root: ParentNode): () => void {
 }
 
 /**
- * Both libraries are only needed on pages that actually contain a mermaid
- * diagram or a math block — most posts have neither. Loading them eagerly
- * for every article would ship their (non-trivial) JS to every reader;
- * dynamic `import()` defers that cost to the pages that actually use them.
+ * Most posts have no maths, so its JS loads only on the pages that do (Mermaid's too, in `lib/mermaidBlocks.ts`).
  * The CSS import above stays static — Next only supports global CSS imports
  * at module scope, not through a dynamic `import()`.
  */
-async function loadMermaid(): Promise<typeof Mermaid> {
-  return (await import("mermaid")).default;
-}
-
 async function loadKatex(): Promise<typeof import("katex")["default"]> {
   return (await import("katex")).default;
-}
-
-/**
- * Configure Mermaid to render in the app's own palette + mono font instead of its
- * default theme, so diagrams blend into posts. Re-read on every render so the current
- * theme + per-post topic accent are picked up (e.g. after client-side navigation).
- */
-function configureMermaid(mermaid: typeof Mermaid) {
-  const css = getComputedStyle(document.documentElement);
-  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  const bg = v("--bg", "#0d0f12");
-  const surface = v("--panel", "#13161b");
-  const surface2 = v("--raise", "#1a1e25");
-  const border = v("--line", "#2e3540");
-  const text = v("--fg", "#e2e6ee");
-  const muted = v("--mut", "#6b7280");
-  const acc = v("--acc", "#00d4a4");
-  const mono = v("--mono", "ui-monospace, monospace");
-
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: "strict",
-    theme: "base",
-    fontFamily: mono,
-    // Layout tuned to match the hand-drawn portfolio SVGs: generous spacing, smooth edges.
-    flowchart: { curve: "basis", padding: 12, nodeSpacing: 46, rankSpacing: 52, useMaxWidth: true },
-    sequence: { useMaxWidth: true, mirrorActors: false },
-    themeVariables: {
-      fontFamily: mono,
-      fontSize: "13px",
-      background: bg,
-      // Flowchart nodes
-      primaryColor: surface,
-      primaryBorderColor: border,
-      primaryTextColor: text,
-      secondaryColor: surface2,
-      secondaryBorderColor: border,
-      secondaryTextColor: text,
-      tertiaryColor: surface2,
-      tertiaryBorderColor: border,
-      tertiaryTextColor: text,
-      mainBkg: surface,
-      nodeBorder: border,
-      nodeTextColor: text,
-      lineColor: muted,
-      textColor: text,
-      titleColor: text,
-      edgeLabelBackground: bg,
-      clusterBkg: surface2,
-      clusterBorder: border,
-      // Sequence diagrams — accent the actors to tie into the brand
-      actorBkg: surface,
-      actorBorder: acc,
-      actorTextColor: text,
-      actorLineColor: muted,
-      signalColor: text,
-      signalTextColor: muted,
-      labelBoxBkgColor: surface2,
-      labelBoxBorderColor: border,
-      labelTextColor: text,
-      loopTextColor: muted,
-      noteBkgColor: surface2,
-      noteBorderColor: border,
-      noteTextColor: text,
-    },
-  });
-}
-
-// `mermaid.run()` isn't safely reentrant — an overlapping call started before
-// a prior one settles can silently no-op instead of throwing. The published
-// page only ever calls this once per mount, so it never hits this; the
-// editor's split-mode preview re-renders on every debounced keystroke and
-// can easily fire a second call while the first is still in flight. Chaining
-// every call onto one module-level promise serializes them without the
-// caller needing to know or care that another render is in progress.
-let mermaidQueue: Promise<void> = Promise.resolve();
-
-async function renderMermaidBlocks(root: ParentNode) {
-  const blocks = root.querySelectorAll<HTMLElement>("pre.mermaid");
-  if (blocks.length === 0) return;
-  const mermaid = await loadMermaid();
-  configureMermaid(mermaid);
-  const nodes = Array.from(blocks);
-  mermaidQueue = mermaidQueue.then(async () => {
-    try {
-      await mermaid.run({ nodes });
-    } catch (err) {
-      console.error("Mermaid render failed", err);
-    }
-  });
-  await mermaidQueue;
 }
 
 async function renderMathBlocks(root: ParentNode) {
@@ -258,107 +161,18 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
-/** A figure's drawing, whole or a player's current step. On a phone it is too small to read in place, so it opens in the viewer. */
-const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl-stage";
-
-const EXPAND_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>';
-
-/** Puts the button that opens the drawing on each figure; the stylesheet shows it where it is needed. */
-function attachDrawingButtons(root: HTMLElement) {
-  root.querySelectorAll<HTMLElement>(DRAWN_FIGURES).forEach((figure) => {
-    if (figure.querySelector(":scope > .fig-open")) return;
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "fig-open";
-    open.setAttribute("aria-label", "Open the diagram larger");
-    open.innerHTML = EXPAND_SVG;
-    figure.append(open);
-  });
-}
+/** A figure's drawing, whole or a player's current step. On a phone it also opens in the viewer, to see all of it at once. */
+const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl";
 
 /** Opens the drawing when `target` is its button, or the drawing itself where that button shows. */
 function openFigureAt(target: HTMLElement): boolean {
   const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
-  const button = figure?.querySelector<HTMLElement>(":scope > .fig-open");
+  const button = figure?.querySelector<HTMLElement>(".fig-open");
   if (!figure || !button || button.offsetParent === null || target.closest("a")) return false;
-  const drawing = figure.querySelector<SVGSVGElement>(".pl-step.on svg, :scope > svg, .mermaid svg");
+  const drawing = figure.querySelector<SVGSVGElement>(".pl-step.on svg, .fig-strip > svg, .mermaid svg");
   if (!drawing || !(button.contains(target) || drawing.contains(target))) return false;
-  const step = drawing.closest<HTMLElement>(".pl-step");
-  openDrawing(drawing, (step?.dataset.say ?? figure.querySelector("figcaption")?.textContent ?? "").trim());
+  openDrawing(drawing, figure.querySelector(".pl-line.on > span, figcaption")?.textContent?.trim() ?? "");
   return true;
-}
-
-/** How long the player holds each step while playing. */
-const PLAYER_STEP_MS = 1600;
-
-/** The step a `:::diagram-sequence` player is showing. */
-function playerStep(player: HTMLElement): number {
-  return Number(player.querySelector(".pl-step.on")?.getAttribute("data-index") ?? 0);
-}
-
-/** Shows step `nextIndex` (clamped) of a player: the stage, the caption line, the
- *  counter, the ticks and the Back/Next buttons all follow. */
-function showPlayerStep(player: HTMLElement, nextIndex: number) {
-  const steps = Array.from(player.querySelectorAll<HTMLElement>(".pl-step"));
-  if (steps.length === 0) return;
-  const at = Math.max(0, Math.min(nextIndex, steps.length - 1));
-  steps.forEach((step, i) => step.classList.toggle("on", i === at));
-  player.querySelectorAll<HTMLElement>(".pl-tick").forEach((tick, i) => {
-    tick.classList.toggle("past", i < at);
-    tick.classList.toggle("now", i === at);
-  });
-  const say = player.querySelector<HTMLElement>(".pl-say");
-  if (say) {
-    say.querySelector("b")!.textContent = `STEP ${at + 1}`;
-    say.querySelector("span")!.textContent = steps[at].dataset.say ?? "";
-    // Replays the caption's rise each step.
-    say.style.animation = "none";
-    void say.offsetWidth;
-    say.style.animation = "";
-  }
-  const counter = player.querySelector<HTMLElement>(".pl-ctl .n");
-  if (counter) counter.textContent = `step ${at + 1} of ${steps.length}`;
-  player.querySelector<HTMLButtonElement>(".pl-back")!.disabled = at === 0;
-  player.querySelector<HTMLButtonElement>(".pl-next")!.disabled = at === steps.length - 1;
-}
-
-/** Play and pause, per player; a running timer is kept so pausing or leaving stops it. */
-function playerControls() {
-  const timers = new Map<HTMLElement, number>();
-
-  function setPlayLabel(player: HTMLElement, playing: boolean) {
-    const play = player.querySelector<HTMLButtonElement>(".pl-play");
-    if (!play) return;
-    play.textContent = playing ? "Pause" : "Play";
-    play.classList.toggle("on", playing);
-  }
-
-  function stop(player: HTMLElement) {
-    const timer = timers.get(player);
-    if (timer !== undefined) window.clearInterval(timer);
-    timers.delete(player);
-    setPlayLabel(player, false);
-  }
-
-  function play(player: HTMLElement) {
-    const last = Number(player.dataset.count ?? 1) - 1;
-    if (playerStep(player) >= last) showPlayerStep(player, 0);
-    setPlayLabel(player, true);
-    timers.set(
-      player,
-      window.setInterval(() => {
-        const at = playerStep(player);
-        if (at >= last) stop(player);
-        else showPlayerStep(player, at + 1);
-      }, PLAYER_STEP_MS),
-    );
-  }
-
-  return {
-    toggle: (player: HTMLElement) => (timers.has(player) ? stop(player) : play(player)),
-    stop,
-    stopAll: () => [...timers.keys()].forEach(stop),
-  };
 }
 
 export function highlightCodeLineFromHash() {
@@ -373,8 +187,8 @@ export function highlightCodeLineFromHash() {
   line.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
-/** What scrolls sideways inside an article when it is wider than the column: code, tables, display maths. */
-const SIDEWAYS = ".cb pre, .tbl-x, .comm-matrix-wrap, .math-block";
+/** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths. */
+const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .math-block";
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
@@ -476,8 +290,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
   attachImageLightbox(root);
-  attachDrawingButtons(root);
-  void renderMermaidBlocks(root);
+  const stopMermaid = drawMermaid(root);
   void renderMathBlocks(root);
 
   return () => {
@@ -491,5 +304,6 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
     players.stopAll();
+    stopMermaid();
   };
 }

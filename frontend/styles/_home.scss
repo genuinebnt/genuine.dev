@@ -270,11 +270,21 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
 @container mr (max-width: 699px) {
   .hm-mr-g { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .hm-mr-side { gap: 12px; }
-  .hm-mr-lead { .top { --rk: 170px; height: 170px; } .bd { padding: 14px 16px 16px; } h3 { font-size: 22px; } p { display: none; } }
-  .hm-mr-row { grid-template-columns: min(152px, 36%) minmax(0, 1fr); .top { --rk: 64px; --rk-gap: 14px; min-height: 120px; } .bd { padding: 12px 14px; } h4 { font-size: 16px; } }
+  // The cover is a band across the card; the rank and the ribbon stand beside the words instead of over the drawing.
+  .hm-mr-lead, .hm-mr-row {
+    grid-template-columns: auto minmax(0, 1fr); column-gap: 14px;
+    .top { display: contents; }
+    .top .cv { @include cover-band; grid-column: 1 / -1; }
+    .top b { position: static; grid-column: 1; grid-row: 2 / 4; align-self: center; margin-inline-start: 16px; font-size: 56px; -webkit-text-stroke-width: 1.5px; }
+    .rib { position: static; grid-area: 2 / 2; justify-self: start; margin-block-start: 14px; }
+    .bd { grid-area: 3 / 2; padding: 12px 16px 16px 0; }
+    p { display: none; }
+  }
+  .hm-mr-lead h3 { font-size: 22px; }
+  .hm-mr-row h4 { font-size: 17px; }
 }
 
-// Series as cover cards (Refresh board 41, B). Each card answers to its own cell: wide is a cover over the text, narrow is a row.
+// Series as cover cards (Refresh board 41, B). Each card answers to its own cell: a cover over the text at every width.
 .hm-ss-list { --grid-min: 340px; --grid-gap: 20px; }
 .hm-ss {
   position: relative; display: grid; align-content: start; min-width: 0; overflow: hidden; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
@@ -297,11 +307,10 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
 }
 @container card (max-width: 399px) {
   .hm-ss {
-    grid-template-columns: 96px minmax(0, 1fr); align-items: stretch;
-    // The count drops under the cover: beside it, a 96 px column would leave the cover a sliver.
-    .top { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: auto; min-height: 118px; border-block-end: 0; border-inline-end: 1px solid var(--line2); .st { display: none; } .cv { grid-column: 1; } .ct { grid-column: 1; grid-row: 2; padding: 0 10px 8px; font-size: 30px; small { font-size: 14px; } } }
-    .bd { gap: 7px; padding: 12px; }
-    .bd > .m { display: flex; }
+    // The cover is a band across the card, and the count stands on the line of facts under it.
+    .top { display: contents; .st { display: none; } .cv { @include cover-band; grid-area: 1 / 1; } .ct { z-index: 1; grid-area: 2 / 1; align-self: start; justify-self: end; padding: 14px 16px 0; font-size: 24px; small { font-size: 14px; } } }
+    .bd { grid-area: 2 / 1; gap: 8px; padding: 12px 16px; }
+    .bd > .m { display: flex; min-block-size: 28px; }
     h4 { font-size: 17px; }
     p { display: none; }
     .ft > .m { display: none; }

@@ -443,7 +443,7 @@ fn schedule(spec: &Spec, initial: &BTreeMap<String, State>) -> (Vec<Tween>, u32)
 
 fn warnings(spec: &Spec, timeline: &[Tween], root: &Element) -> Vec<String> {
     let mut warnings = Vec::new();
-    let (width, height) = view_box_size(root);
+    let (width, height) = root.view_box_size();
     let mut moved: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
     for step in spec.steps.iter().filter(|step| step.action == Action::Move) {
         if step.dx.abs() > MAX_MOVE || step.dy.abs() > MAX_MOVE {
@@ -497,22 +497,6 @@ fn warnings(spec: &Spec, timeline: &[Tween], root: &Element) -> Vec<String> {
         }
     }
     warnings
-}
-
-fn view_box_size(root: &Element) -> (Option<f64>, Option<f64>) {
-    let numbers: Vec<f64> = root
-        .attribute("viewBox")
-        .map(|value| {
-            value
-                .split([' ', ','])
-                .filter_map(|part| part.parse().ok())
-                .collect()
-        })
-        .unwrap_or_default();
-    match numbers.as_slice() {
-        [_, _, width, height] => (Some(*width), Some(*height)),
-        _ => (None, None),
-    }
 }
 
 /// Keyframes per tween over the site's duration and curve tokens, parts that first appear held hidden until their turn, and a reduced-motion

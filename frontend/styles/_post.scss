@@ -331,6 +331,28 @@ html[data-code-lines="off"] { @include code-lines-off; }
   .say { font-size: 14.5px; line-height: 1.65; color: var(--fg); opacity: 0.9; p { margin: 0; } p + p { margin-top: 8px; } }
 }
 
+// A phone has no width to give away twice. What holds other blocks keeps one small inset for its words, and a block in it (code, a table,
+// a drawing, a player) runs to the holder's edges and takes them for its own, so it is as wide as the same block outside.
+@media (max-width: $phone-max) {
+  .details > .details-body, .callout, .aside, .phase > .phase-body { --hold: 14px; padding-inline: var(--hold); }
+  .details > summary, .phase > .phase-header { padding-inline: 14px; }
+  :is(.details-body, .callout, .aside .say, .phase-body .decision) > :is(.cb, .tbl-x, .comm-matrix-wrap, .diagram-wrap, .mermaid-wrap, .math-block, .cp, .pl, .trace, .details) {
+    margin-inline: calc(-1 * var(--hold)); max-inline-size: none; border-inline-width: 0; border-radius: 0;
+  }
+  .math-block { padding-inline: var(--hold, 0px); }
+  // Cards in an open part are its own rows, a hairline between them, not boxes in a box.
+  .phase-body .decision-grid { gap: 0; }
+  .phase-body .decision { padding: 12px 0; border: 0; border-radius: 0; background: none; + .decision { border-block-start: 1px solid var(--line2); } &:first-child { padding-block-start: 0; } &:last-child { padding-block-end: 0; } }
+  // The icon stands on the title's line and the words have the whole width under it.
+  .aside {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center;
+    > div:not(.avatar) { display: contents; }
+    .avatar { inline-size: 28px; block-size: 28px; font-size: 13px; }
+    .who { margin: 0; }
+    .say { grid-column: 1 / -1; }
+  }
+}
+
 // ── notes: in the margin, on hover, or at the end (the Aa panel's Notes row) ──
 .sidenote { display: none; }
 .px section.footnotes {
@@ -385,25 +407,30 @@ html[data-notes="hover"] .px {
   background: radial-gradient(120% 150% at 15% 0%, color-mix(in oklab, var(--c, var(--vio)) 8%, var(--bg)), var(--bg));
   border-right: 1px solid var(--line2);
   .pl-body.solo & { border-right: 0; }
+  .fig-strip { display: grid; width: 100%; }
   svg { width: 100%; height: auto; max-height: 280px; overflow: visible; }
-  @media (max-width: $phone-max) { min-height: 0; padding: 12px; }
 }
-.pl-step { display: none; width: 100%; text-align: center; &.on { display: block; } }
+// The steps, and their captions, lie on one another and one of them shows: the player is as tall as its tallest step from the start.
+.pl-step, .pl-line { grid-area: 1 / 1; min-width: 0; visibility: hidden; &.on { visibility: visible; } }
+.pl-step { text-align: center; }
 .pl-say {
   display: flex; gap: 12px; align-items: center; min-height: 50px; margin: 14px 16px 0; padding: 11px 16px; border-radius: 13px;
   background: color-mix(in oklab, var(--c, var(--vio)) 12%, transparent); border: 1px solid color-mix(in oklab, var(--c, var(--vio)) 26%, transparent);
   color: var(--fg); font-size: 14px; line-height: 1.5; animation: rd-up 0.35s var(--ease);
   b { flex: none; font: 700 11px var(--mono); letter-spacing: 0.12em; color: var(--c, var(--vio)); }
 }
+// A diagram's captions lie on one another too, so the words move, not the box.
+.pl > .pl-say { display: grid; animation: none; }
+.pl-line { display: flex; gap: 12px; align-items: center; &.on { animation: rd-up var(--dur-slow) var(--ease); } }
 .pl-ctl {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px 8px;
   button {
     height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line);
     background: var(--panel); color: var(--fg); font: 600 12px var(--sans); cursor: pointer;
     transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.15s var(--ease);
-    &:hover:not(:disabled) { border-color: var(--c, var(--vio)); color: var(--c, var(--vio)); transform: translateY(-1px); }
+    &:not(:disabled) { @include lit { border-color: var(--c, var(--vio)); color: var(--c, var(--vio)); transform: translateY(-1px); } }
     &:disabled { opacity: 0.4; cursor: default; }
-    &.on { background: var(--c, var(--vio)); border-color: var(--c, var(--vio)); color: var(--on-acc); }
+    &.on, &.on:is(:hover, :active) { background: var(--c, var(--vio)); border-color: var(--c, var(--vio)); color: var(--on-acc); }
     svg { width: 12px; height: 12px; }
   }
   .n { margin-left: auto; font: 600 12px var(--mono); color: var(--dim); }
@@ -416,9 +443,34 @@ html[data-notes="hover"] .px {
     &::after { content: ""; position: absolute; inset: -9px -2px; }
     &.past { background: color-mix(in oklab, var(--c, var(--vio)) 50%, var(--line2)); }
     &.now { background: var(--c, var(--vio)); transform: scaleY(1.7); }
+    // While it plays, the current step's tick fills in the time the step has.
+    [data-playing] &.now { background: color-mix(in oklab, var(--c, var(--vio)) 35%, var(--line2)); }
+    [data-playing] &.now::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c, var(--vio)); transform-origin: 0 50%; animation: pl-fill var(--step-hold, 3s) linear both;
+    }
+    &:dir(rtl)::before { transform-origin: 100% 50%; }
   }
 }
+@keyframes pl-fill { from { transform: scaleX(0); } }
 .pl-keys { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); }
+.pl-foot {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
+  .pl-keys { padding: 4px 16px 14px 0; }
+}
+@media (max-width: $phone-max), (pointer: coarse) {
+  // The button that opens the drawing larger ends the line, as it does under every other drawing.
+  .pl-h { flex-direction: row-reverse; padding-block: 0; padding-inline-end: 4px; .lab { margin-inline: 0 auto; } }
+}
+@media (max-width: $phone-max) {
+  .pl { display: flex; flex-direction: column; }
+  // The drawing runs to the player's edges.
+  .pl-stage { min-height: 0; padding: 12px 0; svg { max-height: none; } }
+  .pl-stage .fig-strip { padding-inline: 12px; }
+  .pl-foot { @include player-foot; .pl-ctl { flex: 1 0 100%; padding: 0; gap: inherit; flex-wrap: nowrap; } .pl-ticks { padding: 0; } .pl-tick { max-inline-size: none; } }
+  .pl > .pl-say { order: 1; @include step-strip; padding: 0 12px 12px; }
+  .pl-line { display: grid; gap: 4px; align-content: start; justify-items: start; }
+}
 
 // ── a recorded assistant run (:::trace) ──────────────────────────────────────
 // Steps are read from a published run export; colour is never the only signal: each step also names its source in words.
@@ -520,11 +572,11 @@ html[data-motion="reduce"] {
     }
     .upn-ov { justify-self: end; max-inline-size: 100%; b::before { content: "↑ "; } &:first-child { grid-column: 1 / -1; } }
     .upn-nx {
-      grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px 14px; align-items: start; padding: 16px; border-radius: 16px; text-align: start;
+      grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; padding: 16px; border-radius: 16px; overflow: hidden; text-align: start;
       border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--vio) 14%, transparent), transparent 65%), var(--panel);
       small { grid-column: 1 / -1; letter-spacing: 0.04em; color: var(--vio); }
       b { font: 800 19px/1.25 var(--sans); letter-spacing: -0.02em; align-self: start; }
-      .cv { position: relative; display: block; block-size: 72px; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset); }
+      .cv { @include cover-band; order: -1; margin: -16px -16px 6px; }
       .k-parts { display: flex; grid-column: 1 / -1; margin-block-start: 6px; i { flex: 1; } }
     }
   }

@@ -22,6 +22,29 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   @media (hover: none) { &:active { @content; } }
 }
 
+// A step player on a phone, the diagram's and the code project's: the buttons in one row the thumb always finds in the same place, the
+// ticks and the counter on the line under it, and the step's words last, where a longer step moves nothing.
+@mixin player-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 12px;
+  button:not(.pl-tick) { flex: 1 1 auto; justify-content: center; min-inline-size: 0; block-size: 44px; padding: 0 8px; }
+  .pl-track, .pl-ticks { flex: 1 1 50%; }
+  .n { order: 2; margin: 0; font-size: 11px; }
+  .pl-keys { display: none; }
+}
+// The words of a step as a strip: the step and its place on one line, the text under it at the full width.
+@mixin step-strip {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: baseline; min-block-size: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: none; font-size: 14px; line-height: 1.45;
+}
+
+// A post's cover in a phone's card: a band across the card with nothing lying on it. The caption gets a line under the drawing.
+@mixin cover-band {
+  position: relative; inset: auto; display: block; block-size: 156px; min-inline-size: 0; overflow: hidden; border-block-end: 1px solid var(--line2);
+  background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 22%, transparent), transparent 65%), var(--inset);
+  .cva svg { inset-block: 10px auto; height: calc(100% - 20px); }
+  .cva:has(> em) svg { height: calc(100% - 44px); }
+}
+
 @function a($c, $alpha) {
   @return color.change($c, $alpha: $alpha);
 }

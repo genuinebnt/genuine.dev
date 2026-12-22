@@ -2,6 +2,7 @@ import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { fadeEdges } from "../edgeFade";
 import { openLayer, type LayerHandle } from "../layerHistory";
+import { stepHoldMs } from "../stepPace";
 import { showToast } from "../toast";
 import { attachIntel } from "./intel";
 import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
@@ -15,7 +16,6 @@ import {
   initialState,
   isHiddenByFolder,
   parseDeepLink,
-  PLAY_STEP_MS,
   reduce,
   type ReaderAction,
   type ReaderState,
@@ -265,7 +265,9 @@ function activateOne(figure: HTMLElement): () => void {
     const close = el("button", { type: "button", class: "cp-sidex", "aria-label": `Close ${file.path} on the side` }, "×");
     file.panel.querySelector(".cp-path")?.append(close);
   }
-  let timer: number | null = null;
+  /** While it plays: the step being held, and the timer that moves on from it. */
+  let held: number | null = null;
+  let timer: number | undefined;
   // Every file may carry stale marks the first time (a block re-activated after its markup was kept).
   let litPaths = new Set(project.files.map((f) => f.path));
 
@@ -452,6 +454,11 @@ function activateOne(figure: HTMLElement): () => void {
     const forward = narr.querySelector<HTMLButtonElement>('[data-act="next"]');
     if (back) back.disabled = at === null || at === 0;
     if (forward) forward.disabled = at !== null && at >= total - 1;
+    const hold = holdOf(at ?? 0);
+    const pace = narr.querySelector<HTMLElement>(".spd");
+    if (pace) pace.textContent = `${Math.round(hold / 1000)} s`;
+    narr.style.setProperty("--step-hold", `${hold}ms`);
+    narr.toggleAttribute("data-playing", next.playing);
     const play = narr.querySelector<HTMLButtonElement>('[data-act="play"]');
     if (play) {
       play.textContent = next.playing ? "Pause" : "Play";
@@ -713,14 +720,14 @@ function activateOne(figure: HTMLElement): () => void {
     applyLayout(next);
     previous = next;
 
-    // Play runs on a wall-clock timer, so it paces the same at 60, 120 and 144 Hz.
-    if (next.playing && timer === null) {
-      timer = window.setInterval(() => send({ type: "tick" }), PLAY_STEP_MS);
-    } else if (!next.playing && timer !== null) {
-      window.clearInterval(timer);
-      timer = null;
+    if (!next.playing || next.step !== held) {
+      window.clearTimeout(timer);
+      held = next.playing ? next.step : null;
+      if (held !== null) timer = window.setTimeout(() => send({ type: "tick" }), holdOf(held));
     }
   }
+
+  const holdOf = (step: number) => stepHoldMs(project.stepText[step]);
 
   /** The popup covers the page and the Files sheet covers the code, so the phone's Back closes them, as it does every other overlay. */
   let layer: LayerHandle | null = null;
@@ -1379,7 +1386,7 @@ function activateOne(figure: HTMLElement): () => void {
     main.classList.remove("split");
     figure.removeEventListener("beforematch", onBeforeMatch);
     window.removeEventListener("hashchange", onHash);
-    if (timer !== null) window.clearInterval(timer);
+    window.clearTimeout(timer);
     figure.dataset.cp = "idle";
   };
 }

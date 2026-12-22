@@ -77,9 +77,6 @@ export type ReaderAction =
 /** How many recently opened files quick open remembers. */
 const RECENT_LIMIT = 8;
 
-/** How long Play holds each step. */
-export const PLAY_STEP_MS = 2400;
-
 /** The state the server's markup already shows: step 1 lit, its file open (plus the initial tabs). */
 export function initialState(input: {
   files: readonly string[];

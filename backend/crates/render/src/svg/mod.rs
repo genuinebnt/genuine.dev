@@ -8,6 +8,7 @@
 
 pub mod choreo;
 mod colour;
+pub(crate) mod figure;
 mod names;
 mod xml;
 

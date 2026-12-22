@@ -29,12 +29,13 @@ use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 use crate::catalogue;
 use crate::directive::{self, Args, Block, FencedCode, Node};
 use crate::highlight::Highlighter;
+use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 23;
+pub const RENDERER_VERSION: i64 = 24;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -572,9 +573,13 @@ pub(crate) fn render_eyebrow(text: &str) -> String {
     format!(r#"<div class="eyebrow">{}</div>"#, escape_html(text))
 }
 
+/// Opens a figure in the viewer. It is in the markup, beside the drawing and never over it, so the page does not move when
+/// `DocInteractive` wires it; the stylesheet shows it on a phone.
+const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
+
 pub(crate) fn render_mermaid(source: &str) -> String {
     format!(
-        r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
+        r#"<div class="mermaid-wrap"><div class="fig-strip"><pre class="mermaid">{}</pre></div>{OPEN_FIGURE}</div>"#,
         escape_html(source.trim())
     )
 }
@@ -598,6 +603,14 @@ fn compact_svg(body: &str) -> String {
         .join("\n")
 }
 
+/// The strip a drawing scrolls in where the column is narrower than the width at which its text can be read.
+fn figure_strip(sizes: &[Measure], drawings: &str) -> String {
+    format!(
+        r#"<div class="fig-strip"{}>{drawings}</div>"#,
+        figure::size_style(sizes)
+    )
+}
+
 /// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
 /// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
 /// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
@@ -606,12 +619,15 @@ fn compact_svg(body: &str) -> String {
 /// the captioned diagrams in order and turns "Figure 3" in the text into a link to it.
 pub(crate) fn render_diagram(arg: &str, body: &str) -> String {
     let caption = arg.trim().trim_matches('"').trim();
+    let strip = figure_strip(
+        &figure::measure(body).into_iter().collect::<Vec<_>>(),
+        &compact_svg(body),
+    );
     if caption.is_empty() {
-        return format!(r#"<div class="diagram-wrap">{}</div>"#, compact_svg(body));
+        return format!(r#"<div class="diagram-wrap">{strip}{OPEN_FIGURE}</div>"#);
     }
     format!(
-        r#"<figure class="diagram-wrap" data-figure>{}<figcaption>{}</figcaption></figure>"#,
-        compact_svg(body),
+        r#"<figure class="diagram-wrap" data-figure>{strip}{OPEN_FIGURE}<figcaption>{}</figcaption></figure>"#,
         escape_html(caption)
     )
 }
@@ -661,33 +677,38 @@ pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagn
     let count = steps.len();
 
     let mut stage = String::new();
+    let mut captions = String::new();
     let mut ticks = String::new();
-    let mut first_caption = String::new();
+    let mut sizes = Vec::new();
     for (i, step) in steps.iter().enumerate() {
         let args = Args::parse(&step.arg, step.line, diagnostics);
         let caption = escape_html(args.text(0));
-        let (step_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
-        if i == 0 {
-            first_caption.clone_from(&caption);
-        }
+        let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+        let n = i + 1;
+        sizes.extend(figure::measure(&step.body));
+        // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
+        let drawing = compact_svg(&step.body);
+        let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing));
         stage.push_str(&format!(
-            r#"<div class="pl-step{step_class}" data-index="{i}" data-say="{caption}">{}</div>"#,
-            compact_svg(&step.body),
+            r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
+            figure::scope_ids(&drawing, &scope),
+        ));
+        captions.push_str(&format!(
+            r#"<div class="pl-line{on_class}"><b>STEP {n}</b><span>{caption}</span></div>"#
         ));
         ticks.push_str(&format!(
             r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
-            n = i + 1,
         ));
     }
 
     format!(
         r#"<figure class="pl{wide}" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
-<div class="pl-h"><span class="lab">diagram · {count} steps</span></div>
-<div class="pl-body solo"><div class="pl-stage">{stage}</div></div>
-<div class="pl-say" aria-live="polite"><b>STEP 1</b><span>{first_caption}</span></div>
-<div class="pl-ctl"><button type="button" class="pl-back" disabled>{back}Back</button><button type="button" class="pl-next"{next_disabled}>Next{next}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">Restart</button><span class="n">step 1 of {count}</span></div>
-<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
+<div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
+<div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
+<div class="pl-say" aria-live="polite">{captions}</div>
+<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{back}Back</button><button type="button" class="pl-next"{next_disabled}>Next{next}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">Restart</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
 </figure>"#,
+        strip = figure_strip(&sizes, &stage),
         back = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>"#,
         next = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#,
         next_disabled = if count == 1 { " disabled" } else { "" },
@@ -2656,13 +2677,11 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<figure class="pl" data-count="2""#));
+        assert!(out.html.contains(r#"class="pl-step on" data-index="0""#));
         assert!(
-            out.html
-                .contains(r#"class="pl-step on" data-index="0" data-say="Client connects""#)
-        );
-        assert!(
-            out.html
-                .contains(r#"class="pl-step" data-index="1" data-say="Server responds""#)
+            out.html.contains(
+                r#"<div class="pl-line"><b>STEP 2</b><span>Server responds</span></div>"#
+            )
         );
         assert!(out.html.contains("<circle/>"));
         assert!(out.html.contains("<rect/>"));
@@ -2677,6 +2696,28 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn steps_drawn_with_the_same_marker_id_do_not_share_it() {
+        let step = r##"<svg viewBox="0 0 640 9"><marker id="a"/><path marker-end="url(#a)"/><text font-size="10">x</text></svg>"##;
+        let md = format!(":::diagram-sequence\n:::step\n{step}\n:::\n:::step\n{step}\n:::\n:::");
+        let out = MarkdownRenderer::new().render(&md, &NoLinkTargets);
+        let ids: Vec<&str> = out
+            .html
+            .split(r#"<marker id=""#)
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+        assert_eq!(ids.len(), 2);
+        assert_ne!(ids[0], ids[1]);
+        for id in ids {
+            assert!(out.html.contains(&format!("url(#{id})")));
+        }
+        assert!(
+            out.html
+                .contains(r#"<div class="fig-strip" style="--fig-w: 640px; --fig-text: 10">"#)
+        );
+    }
+
+    #[test]
     fn diagram_sequence_with_one_step_disables_next() {
         let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
@@ -2684,12 +2725,12 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn diagram_sequence_escapes_captions_in_the_say_attribute() {
+    fn diagram_sequence_escapes_captions() {
         let md = ":::diagram-sequence\n:::step \"heads <up> & tails\"\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
-                .contains(r#"data-say="heads &lt;up&gt; &amp; tails""#),
+                .contains("<span>heads &lt;up&gt; &amp; tails</span>"),
             "{}",
             out.html
         );

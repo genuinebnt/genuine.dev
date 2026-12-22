@@ -496,6 +496,9 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   }
 }
 
+// On a phone the caption's plate would cover the drawing, so it has a line of its own under it, as the badge has one above.
+@media (max-width: $phone-max) { .k-pc { grid-template-rows: 176px auto 1fr auto; .cv .cva:has(> em) svg { inset-block: 36px auto; height: calc(100% - 66px); } } }
+
 // The frame a post's cover animation (`.cva`, `_cover-art.scss`) fills.
 // Markup: <span class="cov cva"><svg/><em>caption</em></span> inside `.k-pc .cv`.
 .cov {
@@ -699,7 +702,7 @@ a.cp-x { text-decoration: none; }
   }
 }
 .cp-body {
-  position: relative; display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: var(--h, 440px);
+  position: relative; display: grid; grid-template-columns: var(--tw, 224px) minmax(0, 1fr); height: 440px;
   transition: grid-template-columns var(--dur-slow) var(--ease);
   &.sizing { transition: none; user-select: none; cursor: col-resize; }
 }
@@ -843,7 +846,7 @@ a.cp-x { text-decoration: none; }
   .where[data-away]:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; border-radius: 4px; }
   .pl-ctl { padding: 10px 16px 6px; }
   .spd {
-    height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); font: 600 11px var(--mono); color: var(--dim);
+    height: 34px; min-inline-size: 58px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); font: 600 11px var(--mono); color: var(--dim);
   }
   .pl-ticks { padding: 2px 16px 12px; }
   .pl-keys kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
@@ -1104,9 +1107,17 @@ a.cp-x { text-decoration: none; }
 .cp.sheet-open .sheet { animation: cp-up 0.3s var(--ease); }
 .cp.sheet-open .scrim { animation: cp-fade 0.3s; }
 
+// With the tree beside it a long line plainly runs on under the frame; only the narrow block needs the fade to say so.
+@container cp (min-width: 641px) { .cp-code[data-fade] { mask-image: none; } }
+
 // The block answers to its own width, not the window's, so it also folds up inside a narrow column or a side panel.
 @container cp (max-width: 640px) {
-  .cp-body { grid-template-columns: minmax(0, 1fr); height: var(--hn, 360px); }
+  // The code gets most of the screen, and never less than 18 lines; a project of short files takes only what its longest needs.
+  // The bars are the tabs, the path and the flag over the step's first line.
+  .cp-body {
+    --cp-bars: 114px; --cp-line: calc(var(--code-size) * var(--cp-zoom, 1) * var(--code-lh));
+    grid-template-columns: minmax(0, 1fr); block-size: min(var(--cp-bars) + var(--cp-lines) * var(--cp-line), max(60svh, var(--cp-bars) + 18 * var(--cp-line)));
+  }
   .cp-tree { display: none; }
   .cp-fb { display: grid; }
   .cp-h { padding-left: 14px; .lab { display: none; } }
@@ -1120,14 +1131,18 @@ a.cp-x { text-decoration: none; }
   }
   .cp-code .ln .g { width: 34px; padding-right: 10px; }
   .cp-tab > button:first-child { padding-left: 12px; }
-  .cp-path { padding-left: 12px; }
-  .cp-narr {
-    .pl-say { flex-wrap: wrap; margin: 10px 12px 0; }
-    .where { flex-basis: 100%; margin-left: 0; text-align: left; }
-    .pl-say > .cp-say-stack:has(> .where) { flex-basis: 100%; margin-inline-start: 0; > .where { justify-self: start; } }
-    .pl-ctl { padding: 10px 12px 4px; gap: 6px; button { height: 40px; padding: 0 12px; } }
-    .pl-keys { display: none; }
-    .pl-ticks { padding: 2px 12px 12px; }
+  // The tab above names the file and the list has its folder, so the line keeps the name, the symbols and Copy.
+  .cp-path { padding-inline-start: 12px; > span:not(.sp) { display: none; } }
+  .cp:not(.expanded) > .cp-narr {
+    @include player-foot;
+    .pl-ctl, .pl-ticks { display: contents; }
+    .pl-track { order: 1; }
+    .pl-say {
+      @include step-strip; order: 3; flex: 1 0 100%;
+      > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+      .where { margin: 0; justify-self: start; }
+    }
+    .cp-say-ghost { display: none; }
   }
   .cp-narr .spd { display: none; }
   // Find takes the whole block on a phone, since the file list is not beside the code here either.
