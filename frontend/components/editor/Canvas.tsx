@@ -1,7 +1,7 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -23,13 +23,6 @@ import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { useSetField } from "./useSetField";
-
-/** Grows a textarea to its content, so the title and dek wrap like the page they become. */
-function fit(element: HTMLTextAreaElement | null) {
-  if (!element) return;
-  element.style.height = "auto";
-  element.style.height = `${element.scrollHeight}px`;
-}
 
 type Hovered = { index: number; pos: number; top: number };
 
@@ -216,9 +209,6 @@ export function Canvas({ session }: { session: EditorSession }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null);
   const dek = useRef<HTMLTextAreaElement>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
-  const titleRef = useCallback((element: HTMLTextAreaElement | null) => fit(element), []);
-
-  useLayoutEffect(() => fit(dek.current), [fields.summary]);
 
   // The gutter holds a place in the document; an edit can move that block or take it away.
   useEffect(() => {
@@ -275,16 +265,12 @@ export function Canvas({ session }: { session: EditorSession }) {
         )}
         <textarea {...areaProps("text")}
           id={fieldId("title")}
-          ref={titleRef}
           className="ed-title"
           rows={1}
           placeholder="Title"
           aria-label="Title"
           value={fields.title}
-          onChange={(event) => {
-            setField("title", event.target.value.replace(/\n/g, " "));
-            fit(event.target);
-          }}
+          onChange={(event) => setField("title", event.target.value.replace(/\n/g, " "))}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();

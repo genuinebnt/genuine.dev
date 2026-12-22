@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { runAction } from "../../lib/actions/registry";
 import { areaProps } from "../../lib/fieldKinds";
 import type { LineVerdict } from "../../lib/editor/purposeCheck";
@@ -14,17 +14,10 @@ const PROMISE_MAX = 400;
 /** A line being written: Enter keeps it and goes on, Escape leaves it as it was, and leaving the field keeps it. */
 function LineField({ value, label, placeholder, max, onKeep, onNext, onClose }: { value: string; label: string; placeholder: string; max: number; onKeep: (text: string) => void; onNext: () => void; onClose: () => void }) {
   const [text, setText] = useState(value);
-  const field = useRef<HTMLTextAreaElement>(null);
   const closing = useRef(false);
-  useLayoutEffect(() => {
-    if (!field.current) return;
-    field.current.style.height = "auto";
-    field.current.style.height = `${field.current.scrollHeight}px`;
-  }, [text]);
   return (
     <textarea
       {...areaProps("text")}
-      ref={field}
       className="k-inp"
       rows={1}
       autoFocus

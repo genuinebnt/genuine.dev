@@ -300,6 +300,7 @@
   }
   i { font-style: normal; color: var(--dim); }
   .k-inp { height: auto; min-height: 32px; padding: 6px 8px; resize: none; overflow: hidden; font: 400 12.5px/1.45 var(--sans); }
+  textarea.k-inp { field-sizing: content; }
   :is(.ed-prom, .why) button:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; border-radius: 4px; }
   .mk { font: 600 12px var(--mono); font-style: normal; &.ok { color: var(--grn); } &.no { color: var(--warn); } &.v { color: var(--vio); } }
   .k-ai-acts { margin-top: 10px; .vio { color: var(--vio); } }
@@ -454,13 +455,16 @@
 }
 .ed-ws .ed-focus-cap { font: 500 10.5px var(--mono); line-height: normal; color: var(--dim); letter-spacing: 0.02em; }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-focus-dot { transition: none; } }
+// The title and summary wrap like the page they become, as tall as their words at whatever width the column has.
 .ed-ws .ed-title {
-  display: block; width: 100%; font: 800 42px/1.08 var(--sans); letter-spacing: -0.035em; color: var(--fg); outline: 0; text-wrap: balance;
+  display: block; width: 100%; field-sizing: content; font: 800 42px/1.08 var(--sans); letter-spacing: -0.035em; color: var(--fg); outline: 0; text-wrap: balance;
   border: 0; background: none; resize: none; padding: 0; overflow: hidden;
+  // Its lines are set tighter than the font is tall: the outer lines' glyphs need this much to not be clipped.
+  padding-block: 0.08em; margin-block: -0.08em;
   &::placeholder { color: var(--dim); }
 }
 .ed-ws .ed-dek {
-  display: block; width: 100%; margin-top: 14px; font: 400 19px/1.55 var(--sans); color: var(--mut); outline: 0; border: 0; background: none;
+  display: block; width: 100%; field-sizing: content; margin-top: 14px; font: 400 19px/1.55 var(--sans); color: var(--mut); outline: 0; border: 0; background: none;
   resize: none; padding: 0; overflow: hidden;
   &::placeholder { color: var(--dim); }
 }
