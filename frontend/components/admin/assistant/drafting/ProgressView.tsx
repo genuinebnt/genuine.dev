@@ -18,6 +18,8 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
   const rest = awaitsTheRest(job);
   // The card's own Resume is for a pause; a job that stopped, or finished the parts it was asked for, says what more it would do.
   const goOn = job.state === "stopped" ? "Go on writing" : !writing && rest ? "Write the rest" : null;
+  const retryable = !writing && failed > 0;
+  const otherModel = job.state === "paused" && Boolean(job.resume_at);
 
   const move = async (to: "pause" | "resume" | "stop" | "retry") => {
     if (busy) return;
@@ -38,9 +40,30 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
       onPause={writing ? () => void move("pause") : undefined}
       onResume={goOn ? undefined : () => void move("resume")}
       onStop={job.state === "stopped" ? undefined : () => void move("stop")}
+      actions={
+        goOn || retryable || otherModel ? (
+          <>
+            {goOn && (
+              <button type="button" className="k-btn xs go" disabled={busy} onClick={() => void move("resume")}>
+                {goOn}
+              </button>
+            )}
+            {retryable && (
+              <button type="button" className="k-btn xs" disabled={busy} onClick={() => void move("retry")}>
+                Try those again
+              </button>
+            )}
+            {otherModel && (
+              <Link className="k-btn xs" href="/admin/settings/ai">
+                Use another model
+              </Link>
+            )}
+          </>
+        ) : undefined
+      }
     >
       {(marks > 0 || failed > 0) && (
-        <p className="said">
+        <p className="said look">
           {marks > 0 && <span>{marks} to check</span>}
           {failed > 0 && <span>{plural(failed, "section")} could not be written</span>}
         </p>
@@ -49,25 +72,6 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
         <p className="said" role="alert">
           {problem}
         </p>
-      )}
-      {(goOn || (!writing && failed > 0) || (job.state === "paused" && job.resume_at)) && (
-        <div className="choices">
-          {goOn && (
-            <button type="button" className="k-btn xs go" disabled={busy} onClick={() => void move("resume")}>
-              {goOn}
-            </button>
-          )}
-          {!writing && failed > 0 && (
-            <button type="button" className="k-btn xs" disabled={busy} onClick={() => void move("retry")}>
-              Try those again
-            </button>
-          )}
-          {job.state === "paused" && job.resume_at && (
-            <Link className="k-btn xs" href="/admin/settings/ai">
-              Use another model
-            </Link>
-          )}
-        </div>
       )}
     </Progress>
   );

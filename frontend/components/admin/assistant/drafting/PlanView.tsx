@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { aboutWords, blocksOf, plural, sectionsOf, startJob, type Job } from "../../../../lib/drafting";
+import Chevron from "../Chevron";
 
 const MADE_AS = { series: "series", article: "article", wiki: "wiki pages" } as const;
 
@@ -27,21 +28,23 @@ export default function PlanView({ job, onJob }: { job: Job; onJob: (job: Job) =
   return (
     <>
       <div className="dj" role="group" aria-label="The plan">
-        <h5>{job.title}</h5>
-        <span className="sub">
-          {MADE_AS[job.make]} · {plural(job.parts.length, job.make === "wiki" ? "page" : "part")} · {aboutWords(job)} · drafts only
-        </span>
+        <div className="top">
+          <h5>{job.title}</h5>
+          <span className="sub">
+            {MADE_AS[job.make]} · {plural(job.parts.length, job.make === "wiki" ? "page" : "part")} · {aboutWords(job)} · drafts only
+          </span>
+        </div>
         {job.parts.map((part, index) => (
           <div className="part" key={part.title}>
             <button type="button" className="pt" aria-expanded={open === index} onClick={() => setOpen(open === index ? null : index)}>
               <span className="n">{index + 1}</span>
               <b>{part.title}</b>
-              <span className="sub">
-                {plural(part.sections.length, "section")} {open === index ? "▴" : "▾"}
-              </span>
+              <span className="sub">{plural(part.sections.length, "section")}</span>
+              <Chevron />
             </button>
             {part.promise && <p className="why">{part.promise}</p>}
-            {open === index && (
+            {/* Open, every section names its own blocks; closed, the part names them all. */}
+            {open === index ? (
               <ul className="list">
                 {part.sections.map((section) => (
                   <li key={section.title}>
@@ -50,14 +53,15 @@ export default function PlanView({ job, onJob }: { job: Job; onJob: (job: Job) =
                   </li>
                 ))}
               </ul>
+            ) : (
+              <div className="row blks">
+                {blocksOf(part).map((block) => (
+                  <span className="blk" key={block}>
+                    {block}
+                  </span>
+                ))}
+              </div>
             )}
-            <div className="row blks">
-              {blocksOf(part).map((block) => (
-                <span className="blk" key={block}>
-                  {block}
-                </span>
-              ))}
-            </div>
           </div>
         ))}
         <div className="part">
@@ -72,7 +76,7 @@ export default function PlanView({ job, onJob }: { job: Job; onJob: (job: Job) =
           I write from what I know of public docs, papers and RFCs, and from what you tell me. A claim I am not sure of gets a <b>TODO: check this</b> line. Your own experience and measurements stay as <b>TODO: you</b>.
         </p>
         {problem && <p className="ag-cnt no" role="alert">{problem}</p>}
-        <div className="row">
+        <div className="row dj-acts">
           <button type="button" className="k-btn go" disabled={busy} onClick={() => void start("all")}>
             {many ? `Write all ${plural(job.parts.length, job.make === "wiki" ? "page" : "part")}` : "Write it"}
           </button>

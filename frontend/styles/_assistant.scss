@@ -3,11 +3,11 @@
 
 // The assistant's chat screen, ported from docs/redesign/Agent.dc.html ("30. chatbot screen"). The rules are the board's own;
 // only the page frame at the end is new (the board fixes the chat at 1140px for the picture, the page fills the window).
-.ag-run{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
+.ag-run{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line2);border-radius:12px;background:var(--bg);overflow:hidden}
 .ag-run .rh{display:flex;align-items:center;gap:8px;padding:9px 12px;font:500 11.5px var(--mono);color:var(--dim)}
 .ag-run .rh b{color:var(--fg);font-weight:600}
 .ag-run .rh .sp{flex:1}
-.ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:0 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
+.ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:4px 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
 .ag-run .st i{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font:700 8px var(--mono);font-style:normal;color:var(--on-acc);background:var(--grn)}
 .ag-run .st i.run{background:var(--vio)}
 .ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
@@ -589,7 +589,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-run .rh:disabled { cursor: default; }
 .ag-run .rh:not(:disabled):hover { background: var(--raise); }
 .ag-run .rh .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ag-run .rh .chev { flex: none; transition: transform var(--dur) var(--ease); }
+.ag-run .rh .chev { flex: none; margin-inline-start: auto; transition: transform var(--dur) var(--ease); }
 .ag-run.open .rh .chev { transform: rotate(180deg); }
 .ag-run .steps { display: grid; animation: ag-msg-in var(--dur) var(--ease) both; }
 .ag-run .st i.bad { background: var(--bad); }
@@ -681,19 +681,22 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 
 /* A run that has gone quiet: what the owner may do, then what the owner added to it (board 22d). */
 .ag-run .choices { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+/* A ghost button shows only its words, so leading the row they line up with the text above. */
+.ag-run .choices > .ghost:first-child { margin-inline-start: -11px; }
 .ag-run .said { display: grid; gap: 2px; padding: 0 12px 9px; font: 500 11.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
-.ag-run .st .note { font-style: normal; color: var(--dim); }
+.ag-run .said.look { color: var(--warn); }
+.ag-run .st .note { font: inherit; font-style: normal; color: var(--dim); }
 
-/* The progress card (components/admin/assistant/Progress.tsx): what it is doing wraps rather than being cut off while it is live,
+/* The progress card (components/admin/assistant/Progress.tsx): what it is doing wraps rather than being cut off until it is done,
    a share of a known whole fills the bar, and a job's sections sit under their part. */
 .ag-run .rh b { white-space: nowrap; }
-/* Live, the state and the clock keep the first row and the words get a row of their own, so a narrow dock does not
+/* Until then, the state and the clock keep the first row and the words get a row of their own, so a narrow dock does not
    squeeze them into a column between the two. */
-.ag-run.live .rh { flex-wrap: wrap; row-gap: 4px; }
-.ag-run.live .rh .what { order: 1; flex: 1 0 100%; white-space: normal; line-height: 1.45; }
-.ag-run.live .rh .sp { display: none; }
+.ag-run.unfinished .rh { flex-wrap: wrap; row-gap: 4px; }
+.ag-run.unfinished .rh .what { order: 1; flex: 1 0 100%; white-space: normal; line-height: 1.45; }
+.ag-run.unfinished .rh .sp { display: none; }
 .ag-run .rh .clock { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; min-inline-size: 0; }
-.ag-run.live .rh .clock { flex: 1 1 0; }
+.ag-run.unfinished .rh .clock { flex: 1 1 0; }
 .ag-run .rh .count { color: var(--dim); }
 .ag-run .rh .usually, .ag-run .rh .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ag-run .bar.of::after { content: none; }
@@ -774,21 +777,25 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hs .ag-ts { margin: 6px 12px 10px; box-shadow: none; }
 // ── drafting from one idea: the choices, plan, progress and drafts card ──
 .dj {
-  display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
+  display: grid; gap: 14px; padding: 14px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
   color: var(--fg); font-size: 13px; line-height: 1.55; min-width: 0;
   h5 { margin: 0; font: 700 15px var(--sans); color: var(--fg); overflow-wrap: anywhere; }
   .sub { font: 500 11px var(--mono); color: var(--dim); }
   .lab { font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .sp { flex: 1; }
-  .k-chip { --c: var(--vio); font-family: var(--sans); font-weight: 600; font-size: 12px; white-space: normal; min-height: 30px; height: auto; }
-  .part { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+  .top { display: grid; gap: 2px; }
+  .ask { display: grid; gap: 6px; }
+  .k-chip { --c: var(--vio); font-family: var(--sans); font-weight: 600; font-size: 12px; white-space: normal; min-height: 30px; height: auto; padding-block: 4px; }
+  .part { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; &.row { display: flex; gap: 10px; } }
   .pt {
     display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 0; border: 0; background: none; color: var(--fg);
     font: 400 13.5px var(--sans); text-align: start; cursor: pointer;
     b { flex: 1; font-weight: 600; min-width: 0; }
     .n { inline-size: 18px; flex: none; font: 600 11px var(--mono); color: var(--vio); }
     .sub { white-space: nowrap; }
+    .chev { flex: none; align-self: center; color: var(--dim); transition: transform var(--dur) var(--ease); }
+    &[aria-expanded="true"] .chev { transform: rotate(180deg); }
   }
   .why, .list, .blks { margin: 0; padding-inline-start: 28px; }
   .why { font-size: 12.5px; color: var(--mut); }
@@ -796,10 +803,29 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .blk { font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 6px; background: var(--raise); color: var(--mut); }
   .note { margin: 0; border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
   .draft {
-    display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px;
-    .t { display: grid; gap: 2px; flex: 1; min-width: 0; }
+    display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; border-top: 1px solid var(--line); padding-top: 12px;
+    // Beside the button only where the words keep a readable width; below that they take the row.
+    .t { display: grid; gap: 2px; flex: 1 1 300px; min-width: 0; }
+    .k-btn { margin-inline-start: auto; }
   }
   .flag { font: 600 10.5px var(--mono); color: var(--warn); white-space: nowrap; }
+}
+@media (max-width: $phone-max) {
+  .dj .dj-acts { display: grid; gap: 8px; .sp { display: none; } > .sub { text-align: center; } }
+}
+// A finger's target is 44px: these rows leave it real room, so two neighbours' targets do not lie over each other.
+@media (pointer: coarse) {
+  .dj {
+    .row, .ask { gap: 8px; }
+    .k-chip { min-height: 36px; }
+    .pt { min-height: 44px; align-items: center; padding-block: 6px; }
+    .part:has(> .pt) { padding-top: 4px; }
+    .dj-acts .k-btn { height: 44px; }
+    .k-btn.xs { height: 36px; }
+  }
+  .ag-run .choices { gap: 8px; .k-btn { height: 36px; } }
+  .ag-run .st:has(a), .ag-run button.st { min-height: 44px; padding-block: 0; }
+  .ag-run .st a { display: inline-block; padding-block: 12px; }
 }
 .ag-tr .dj { font-size: 12.5px; }
 .dj + .hint { margin: 0; color: var(--mut); }
