@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use super::layout::{Layout, PlacedEdge, PlacedNode};
-use super::{Direction, Spec};
+use super::layout::{Layout, PlacedEdge, PlacedNode, label_size};
+use super::{COLUMN_WIDTH, Spec};
 use crate::access::contrast_ratio;
 use crate::access::themes::THEMES;
 
@@ -23,13 +23,10 @@ pub struct Problem {
     pub message: String,
 }
 
-/// Wider than this and the figure scrolls or shrinks in the post's column.
-const COLUMN_WIDTH: u32 = 920;
 const TALLEST: u32 = 900;
 const MOST_CROSSINGS: usize = 4;
 const TEXT_CONTRAST: f64 = 4.5;
 const GRAPHIC_CONTRAST: f64 = 3.0;
-const LABEL_CHAR_WIDTH: f64 = 6.6;
 
 pub(super) fn verify(spec: &Spec, placed: &Layout) -> Vec<Problem> {
     let mut problems = Vec::new();
@@ -41,26 +38,36 @@ pub(super) fn verify(spec: &Spec, placed: &Layout) -> Vec<Problem> {
     };
     let curves: Vec<Vec<(f64, f64)>> = placed.edges.iter().map(|edge| edge.curve.clone()).collect();
     for (edge, curve) in placed.edges.iter().zip(&curves) {
+        let (from, to) = (&placed.nodes[edge.from].id, &placed.nodes[edge.to].id);
+        let words = edge.label.join(" ");
         for (index, node) in placed.nodes.iter().enumerate() {
-            if index == edge.from || index == edge.to {
-                continue;
-            }
-            let through = curve.iter().any(|&point| inside(node, point, 4.0));
-            if through {
+            let own_end = index == edge.from || index == edge.to;
+            if !own_end && curve.iter().any(|&point| inside(node, point, 4.0)) {
                 warn(format!(
-                    "the edge {} to {} passes through the node {}",
-                    placed.nodes[edge.from].id, placed.nodes[edge.to].id, node.id
+                    "the edge {from} to {to} passes through the node {}",
+                    node.id
                 ));
             }
-            if let Some(label) = &edge.label
-                && label_overlaps(edge, label, node)
-            {
+            if !edge.label.is_empty() && label_box(edge).overlaps(&node_box(node)) {
                 warn(format!(
-                    "the label \"{}\" on {} to {} overlaps the node {}",
-                    label.trim(),
-                    placed.nodes[edge.from].id,
-                    placed.nodes[edge.to].id,
+                    "the label \"{words}\" on {from} to {to} overlaps the node {}",
                     node.id
+                ));
+            }
+        }
+    }
+    let labelled: Vec<&PlacedEdge> = placed
+        .edges
+        .iter()
+        .filter(|edge| !edge.label.is_empty())
+        .collect();
+    for (at, edge) in labelled.iter().enumerate() {
+        for other in &labelled[at + 1..] {
+            if label_box(edge).overlaps(&label_box(other)) {
+                warn(format!(
+                    "the labels \"{}\" and \"{}\" overlap",
+                    edge.label.join(" "),
+                    other.label.join(" ")
                 ));
             }
         }
@@ -71,9 +78,9 @@ pub(super) fn verify(spec: &Spec, placed: &Layout) -> Vec<Problem> {
             "{crossings} edges cross each other; fewer, or a different direction, would read better"
         ));
     }
-    if placed.direction == Direction::Right && placed.width > COLUMN_WIDTH {
+    if placed.width > COLUMN_WIDTH {
         warn(format!(
-            "the diagram is {} wide, more than the post's column; try direction \"down\"",
+            "the diagram is {} wide, more than the post's column; put fewer nodes side by side",
             placed.width
         ));
     }
@@ -104,13 +111,28 @@ fn inside(node: &PlacedNode, (x, y): (f64, f64), margin: f64) -> bool {
         && y < node.y + node.height + margin
 }
 
-fn label_overlaps(edge: &PlacedEdge, label: &str, node: &PlacedNode) -> bool {
-    let half = label.trim().chars().count() as f64 * LABEL_CHAR_WIDTH / 2.0 + 2.0;
+/// Left, top, right and bottom.
+struct Area(f64, f64, f64, f64);
+
+impl Area {
+    fn overlaps(&self, other: &Area) -> bool {
+        self.0 < other.2 && self.2 > other.0 && self.1 < other.3 && self.3 > other.1
+    }
+}
+
+fn node_box(node: &PlacedNode) -> Area {
+    Area(node.x, node.y, node.x + node.width, node.y + node.height)
+}
+
+fn label_box(edge: &PlacedEdge) -> Area {
+    let (width, height) = label_size(&edge.label);
     let (x, y) = edge.label_at;
-    x + half > node.x
-        && x - half < node.x + node.width
-        && y + 8.0 > node.y
-        && y - 8.0 < node.y + node.height
+    Area(
+        x - width / 2.0,
+        y - height / 2.0,
+        x + width / 2.0,
+        y + height / 2.0,
+    )
 }
 
 fn count_crossings(edges: &[PlacedEdge], curves: &[Vec<(f64, f64)>]) -> usize {

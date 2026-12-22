@@ -221,7 +221,6 @@ fn a_spec_that_is_wrong_says_everything_wrong_with_it_at_once() {
         "label of `A b`",
         "`x` is used twice",
         "`ghost` that does not exist",
-        "`x` cannot point at itself",
     ] {
         assert!(text.contains(fragment), "{fragment} missing from: {text}");
     }
@@ -229,7 +228,7 @@ fn a_spec_that_is_wrong_says_everything_wrong_with_it_at_once() {
 }
 
 #[test]
-fn a_wide_chain_is_reported_with_the_fix_and_a_faint_theme_outline_is_named() {
+fn a_wide_chain_is_drawn_downwards_and_a_faint_theme_outline_is_named() {
     let nodes: Vec<String> = (0..8)
         .map(|i| format!(r#"{{"id":"n{i}","label":"Node number {i}","tone":"warn"}}"#))
         .collect();
@@ -248,10 +247,10 @@ fn a_wide_chain_is_reported_with_the_fix_and_a_faint_theme_outline_is_named() {
         .map(|problem| problem.message.as_str())
         .collect();
     assert!(
-        messages
-            .iter()
-            .any(|message| message.contains("try direction \"down\"")),
-        "{messages:?}"
+        compiled.width <= 720 && compiled.height > compiled.width,
+        "{} x {}",
+        compiled.width,
+        compiled.height
     );
     assert!(
         messages
@@ -274,6 +273,110 @@ fn the_block_is_a_diagram_directive_with_its_caption_and_survives_the_svg_cleane
     assert!(cleaned.ids.is_empty());
 }
 
+fn geometry(compiled: &Compiled) -> Vec<&str> {
+    compiled
+        .problems
+        .iter()
+        .map(|problem| problem.message.as_str())
+        .filter(|message| !message.contains("theme"))
+        .collect()
+}
+
+#[test]
+fn long_edge_labels_wrap_and_get_a_gap_wide_enough_to_be_read() {
+    let compiled = compile(&spec(
+        r#"{"nodes":[{"id":"follower","label":"Follower"},{"id":"candidate","label":"Candidate"},{"id":"leader","label":"Leader"}],
+            "edges":[{"from":"follower","to":"candidate","label":"election timeout"},{"from":"candidate","to":"leader","label":"majority of votes"},
+                     {"from":"candidate","to":"follower","label":"sees a newer term"},{"from":"leader","to":"follower","label":"sees a newer term"}]}"#,
+    ))
+    .expect("compiled");
+    assert_eq!(geometry(&compiled), Vec::<&str>::new(), "{}", compiled.svg);
+    assert!(
+        compiled.svg.contains(">majority of</tspan>"),
+        "{}",
+        compiled.svg
+    );
+}
+
+#[test]
+fn a_label_beside_the_outermost_line_stays_inside_the_picture() {
+    let compiled = compile(&spec(
+        r#"{"direction":"down","nodes":[{"id":"c","label":"C"},{"id":"s","label":"S"}],
+            "edges":[{"from":"c","to":"s","label":"ClientHello, keys"},{"from":"s","to":"c","label":"ServerFinished now"}]}"#,
+    ))
+    .expect("compiled");
+    assert_eq!(geometry(&compiled), Vec::<&str>::new(), "{}", compiled.svg);
+    for text in compiled.svg.split("<text ").skip(1) {
+        let x: f64 = text
+            .split('"')
+            .nth(1)
+            .and_then(|value| value.parse().ok())
+            .expect("x");
+        let widest = text
+            .split_once('>')
+            .and_then(|(_, rest)| rest.split_once("</text>"))
+            .map_or("", |(words, _)| words)
+            .split('<')
+            .map(|piece| piece.rsplit('>').next().unwrap_or(piece).chars().count())
+            .max()
+            .unwrap_or(0) as f64
+            * 6.6;
+        assert!(
+            x - widest / 2.0 >= 0.0 && x + widest / 2.0 <= f64::from(compiled.width),
+            "{text}\n{}",
+            compiled.svg
+        );
+    }
+}
+
+#[test]
+fn a_node_may_point_at_itself_in_either_direction() {
+    for direction in [Direction::Right, Direction::Down] {
+        let mut looped = spec(
+            r#"{"nodes":[{"id":"candidate","label":"Candidate"},{"id":"leader","label":"Leader"}],
+                "edges":[{"from":"candidate","to":"candidate","label":"split vote"},{"from":"candidate","to":"leader","label":"wins"}]}"#,
+        );
+        looped.direction = direction;
+        let compiled = compile(&looped).expect("compiled");
+        assert!(compiled.svg.contains("id=\"edge-candidate-candidate\""));
+        assert_eq!(geometry(&compiled), Vec::<&str>::new(), "{}", compiled.svg);
+    }
+}
+
+#[test]
+fn labels_on_lines_that_leave_one_node_together_stay_apart_in_either_direction() {
+    for direction in [Direction::Right, Direction::Down] {
+        let mut fan = spec(
+            r#"{"nodes":[{"id":"lb","label":"Balancer"},{"id":"a","label":"Worker 1"},{"id":"b","label":"Worker 2"},{"id":"c","label":"Worker 3"},{"id":"d","label":"Worker 4"}],
+                "edges":[{"from":"lb","to":"a","label":"round robin"},{"from":"lb","to":"b","label":"round robin"},{"from":"lb","to":"c","label":"round robin"},{"from":"lb","to":"d","label":"round robin"}]}"#,
+        );
+        fan.direction = direction;
+        let compiled = compile(&fan).expect("compiled");
+        assert_eq!(geometry(&compiled), Vec::<&str>::new(), "{}", compiled.svg);
+    }
+}
+
+#[test]
+fn a_node_where_lines_part_or_meet_sits_in_the_middle_of_them() {
+    let compiled = compile(&spec(
+        r#"{"direction":"down","nodes":[{"id":"client","label":"Client"},{"id":"lb","label":"Balancer"},{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"},{"id":"q","label":"Queue"},{"id":"db","label":"Store"}],
+            "edges":[{"from":"client","to":"lb"},{"from":"lb","to":"a"},{"from":"lb","to":"b"},{"from":"lb","to":"c"},{"from":"a","to":"q"},{"from":"b","to":"q"},{"from":"c","to":"q"},{"from":"q","to":"db"}]}"#,
+    ))
+    .expect("compiled");
+    let centre = |id: &str| {
+        let placed = node(&compiled, id);
+        placed.x + placed.width / 2.0
+    };
+    for id in ["client", "lb", "q", "db"] {
+        assert!(
+            (centre(id) - centre("b")).abs() < 1.0,
+            "{id} at {} and the middle branch at {}",
+            centre(id),
+            centre("b")
+        );
+    }
+}
+
 mod fuzz {
     use super::*;
     use proptest::prelude::*;
@@ -283,7 +386,7 @@ mod fuzz {
         #[test]
         fn any_small_graph_compiles_inside_its_viewbox(count in 1usize..8, raw_edges in prop::collection::vec((0usize..8, 0usize..8), 0..14), down in any::<bool>()) {
             let nodes: Vec<NodeSpec> = (0..count).map(|i| NodeSpec { id: format!("n{i}"), label: format!("Node {i}"), tone: Tone::Acc }).collect();
-            let edges: Vec<EdgeSpec> = raw_edges.into_iter().filter(|(a, b)| a != b && *a < count && *b < count).map(|(a, b)| EdgeSpec { from: format!("n{a}"), to: format!("n{b}"), label: None, dashed: false }).collect();
+            let edges: Vec<EdgeSpec> = raw_edges.into_iter().filter(|(a, b)| *a < count && *b < count).map(|(a, b)| EdgeSpec { from: format!("n{a}"), to: format!("n{b}"), label: (a % 2 == 0).then(|| "a fairly long edge label".to_owned()), dashed: false }).collect();
             let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges };
             let compiled = compile(&spec).expect("valid by construction");
             prop_assert_eq!(compiled.edges.len(), spec.edges.len());
