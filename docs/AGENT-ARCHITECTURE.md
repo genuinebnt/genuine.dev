@@ -227,6 +227,10 @@ flowchart LR
 ```
 
 - Retrieval is a **tool the agent chooses to call**, so a run only pays for it when needed.
+- **Built (2026-12-22):** words and vectors at once, fusion, the scope in every query, passages with heading anchors
+  (`infra::retrieval`, the tools `site.passages` and `docs.passages`). The vector search is exact, not through the index
+  (ADR 2026-12-22-hybrid-retrieval-exact-scan). **Not built:** the query-embedding cache and early embed, graph expansion,
+  the why-included label, and the catalogue and manifest corpora.
 - The graph step is cheap and uses data we already store: from the top passages it adds linked and series neighbours, which
   helps "what should this post link to" and "what did I already say about X".
 - The same store and the same query path serve memories, the cover catalogue and UI facts, so there is one retrieval

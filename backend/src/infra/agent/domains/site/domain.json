@@ -23,6 +23,21 @@
       }
     },
     {
+      "name": "site.passages",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin",
+        "guest"
+      ],
+      "bind": {
+        "kind": "host"
+      },
+      "cache": {
+        "ttl_seconds": 60
+      }
+    },
+    {
       "name": "site.search",
       "tier": "T0",
       "effect": "read",

@@ -1,0 +1,5 @@
+## The assistant can search passages by words and meaning (AGENT-PLAN §9)
+- `site.passages` (visitors and owner, published pages only) and `docs.passages` (owner only, drafts and scheduled posts too) answer a question with passages, each with its section and a link to that heading. Words and meaning are searched at once and fused by rank; without an embedding model the words answer alone. ADR 2026-12-22-hybrid-retrieval-exact-scan.
+- Fixed: reader search by meaning could quote text from an earlier draft of a published post when re-embedding it had failed or had not finished. A reader now only gets chunks that are still in the published text.
+- Fixed: the meaning search went through the HNSW index, which filters after it picks candidates and could return few or no published results while drafts sat nearer. It now scans exactly; numbers in [perf/retrieval-b4.md](perf/retrieval-b4.md).
+- A visitor's answer keeps a link to a section of another post (`/writing/slug#section`); it used to be flattened to plain text.

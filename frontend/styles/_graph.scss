@@ -301,8 +301,19 @@ body:has(.gr-sheet[data-open]) .gr-legend-wrap { opacity: 0; pointer-events: non
 .gr-lay > .ly-lp, .gr-lay > .ly-rp {
   overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
-  // Not the phone's drawer, which is as tall as the screen and clears its bottom edge itself.
-  @media (min-width: 901px) { max-height: calc(100dvh - var(--nav-h) - 28px); padding-bottom: 2px; }
+}
+// Only a column beside the canvas is capped, and at what is left of the window under the header and the title (the canvas
+// column's height): its scroll does not reach the page, so anything below the window could not be scrolled to from it.
+// The widths are where `.ly-lay` moves each column out from beside the canvas; a narrow window's drawer is as tall as the screen.
+$side-max: calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 152px);
+@media (min-width: 901px) {
+  @container page (min-width: 869px) { .gr-lay > .ly-lp { max-height: $side-max; padding-bottom: 2px; } }
+  @container page (min-width: 1021px) { .gr-lay > .ly-rp { max-height: $side-max; padding-bottom: 2px; } }
+}
+// With no room for three, the selected page goes under the canvas only: the left column sticks beside both and covers neither.
+@container page (min-width: 869px) and (max-width: 1020px) {
+  .gr-lay > .ly-lp { grid-row: span 2; }
+  .gr-lay > .ly-rp { grid-column: 2; }
 }
 .gr-kind {
   display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; font: 600 10.5px var(--mono); color: var(--dim);

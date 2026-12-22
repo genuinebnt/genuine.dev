@@ -64,4 +64,8 @@ describe("answerParts", () => {
       { text: ", then [elsewhere](https://example.com/x) or [odd](/admin/secret)." },
     ]);
   });
+
+  it("links to a section of another post", () => {
+    expect(answerParts("[Pratt](/writing/pratt#binding-power)", headings)).toEqual([{ link: "Pratt", href: "/writing/pratt#binding-power" }]);
+  });
 });
