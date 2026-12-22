@@ -153,6 +153,21 @@ fn every_block_becomes_a_page_with_no_controls_and_no_broken_references() {
 }
 
 #[test]
+fn a_video_and_a_link_card_are_their_title_as_a_link_and_their_words() {
+    let body = html(
+        ":::video \"https://youtu.be/dQw4w9WgXcQ\" \"Splits, drawn\"\nA channel\n:::\n\n:::link-card \"https://example.com/btree\" \"B-trees\"\nHow pages split.\n:::",
+    );
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    for expected in [
+        r#"<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">Splits, drawn</a></p><p>A channel · YouTube</p>"#,
+        r#"<a href="https://example.com/btree">B-trees</a></p><p>How pages split.</p><p>example.com</p>"#,
+    ] {
+        assert!(page.contains(expected), "{page}");
+    }
+}
+
+#[test]
 fn an_animation_becomes_its_steps_in_order_and_a_link_to_the_live_one() {
     let steps = DIRECTIVES
         .iter()

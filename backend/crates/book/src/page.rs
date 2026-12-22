@@ -256,6 +256,7 @@ impl Writer<'_> {
             "svg" => return self.loose_drawing(element),
             "img" => return self.image(element),
             "input" => return self.task_box(element),
+            "a" if is("link-card") => return self.linked(element, element),
             "a" => return self.link(element),
             "table" => return self.table(element),
             "details" => return self.fold(element),
@@ -269,6 +270,12 @@ impl Writer<'_> {
             "figure" if is("memory") => return self.memory(element),
             "figure" if is("explore") => return self.explore(element),
             "figure" if is("trace") => return self.trace(element),
+            "figure" if is("video") => {
+                if let Some(play) = by_class(element, "vid-play").next() {
+                    self.linked(element, play);
+                }
+                return;
+            }
             "figure" | "div" if is("diagram-wrap") => return self.diagram(element),
             "div" if is("mermaid-wrap") => return self.mermaid(element),
             "div" if is("math-block") => return self.math_block(element),
@@ -744,6 +751,28 @@ impl Writer<'_> {
             escape_text(&caption)
         );
         self.live_link("Replay this recorded run on the site", Some(&caption));
+        self.out.push_str("</div>");
+    }
+
+    /// A link card, or a video, which a book cannot play: the title as a link to where `link` goes, then its other words.
+    fn linked(&mut self, element: ElementRef<'_>, link: ElementRef<'_>) {
+        let words = |names: &[&str]| -> Vec<String> {
+            element
+                .descendent_elements()
+                .filter(|part| names.contains(&part.value().name()))
+                .map(plain_text)
+                .collect()
+        };
+        let title = escape_text(&words(&["b"]).concat());
+        let address = link.value().attr("href").unwrap_or_default();
+        let _ = write!(
+            self.out,
+            "<div class=\"item\"><p class=\"head\"><a href=\"{}\">{title}</a></p>",
+            escape_attribute(address)
+        );
+        for line in words(&["span", "small"]) {
+            let _ = write!(self.out, "<p>{}</p>", escape_text(&line));
+        }
         self.out.push_str("</div>");
     }
 
