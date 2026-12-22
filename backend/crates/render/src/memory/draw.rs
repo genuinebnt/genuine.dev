@@ -307,19 +307,26 @@ pub(super) fn figure(caption: Option<&str>, layouts: &[Layout<'_>]) -> String {
         block(&mut blocks, layout);
         let _ = write!(
             tables,
-            r#"<table><caption>{} · {}</caption><thead><tr><th scope="col">Offset</th><th scope="col">Field</th><th scope="col">Bytes</th></tr></thead><tbody>"#,
+            r#"<div class="fig-table"><table><caption>{} · {}</caption><thead><tr><th scope="col">Offset</th><th scope="col">Field</th><th scope="col">Bytes</th></tr></thead><tbody>"#,
             escape_html(&layout.of.name),
             heading(layout),
         );
         for [offset, name, ty, size] in lines(layout) {
-            let _ = write!(
-                tables,
-                r#"<tr><td>{offset}</td><th scope="row">{}<span class="mem-type">{}</span></th><td>{size}</td></tr>"#,
-                escape_html(&name),
-                escape_html(&ty)
-            );
+            let _ = if ty.is_empty() {
+                write!(
+                    tables,
+                    r#"<tr class="mem-gap"><td>{offset}</td><th scope="row">padding</th><td>{size}</td></tr>"#
+                )
+            } else {
+                write!(
+                    tables,
+                    r#"<tr><td>{offset}</td><th scope="row">{} <span class="mem-type">{}</span></th><td>{size}</td></tr>"#,
+                    escape_html(&name),
+                    escape_html(&ty)
+                )
+            };
         }
-        tables.push_str("</tbody></table>");
+        tables.push_str("</tbody></table></div>");
     }
     let difference = difference(layouts)
         .map(|said| format!(r#"<p class="mem-change"><span>{said}</span></p>"#))
@@ -330,7 +337,7 @@ pub(super) fn figure(caption: Option<&str>, layouts: &[Layout<'_>]) -> String {
     };
     let caption = format!("{caption} · {ROW} bytes to a row");
     format!(
-        r#"<figure class="memory" data-figure><div class="mem-card">{blocks}{difference}<details class="fig-data"><summary>Show the offsets</summary>{tables}</details></div><figcaption>{caption}</figcaption></figure>"#
+        r#"<figure class="memory" data-figure><div class="mem-card">{blocks}{difference}<details class="fig-data"><summary>Show the offsets</summary><div class="mem-tables">{tables}</div></details></div><figcaption>{caption}</figcaption></figure>"#
     )
 }
 

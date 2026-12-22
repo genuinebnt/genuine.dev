@@ -359,7 +359,7 @@ fn figure(heading: &Heading<'_>, table: &Table) -> String {
     };
     let chars = table.longest_value();
     format!(
-        r#"<figure class="{shape}" data-figure><div class="chart-card"><div class="chart-head"><span class="chart-title">{title}{unit}</span>{note}</div>{legend}<div class="chart-plot" style="--chars: {chars}"><div class="chart-axis" aria-hidden="true">{ticks}</div><ul class="chart-groups">{groups}</ul></div>{gap}<details class="fig-data"><summary>Show the numbers</summary>{numbers}</details></div><figcaption>{title}{by}</figcaption></figure>"#
+        r#"<figure class="{shape}" data-figure><div class="chart-card"><div class="chart-head"><span class="chart-title">{title}{unit}</span>{note}</div>{legend}<div class="chart-plot" style="--chars: {chars}"><div class="chart-axis" aria-hidden="true">{ticks}</div><ul class="chart-groups">{groups}</ul></div>{gap}<details class="fig-data"><summary>Show the numbers</summary><div class="fig-table">{numbers}</div></details></div><figcaption>{title}{by}</figcaption></figure>"#
     )
 }
 

@@ -1035,10 +1035,14 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
 .chart-said, .mem-said { @include spoken-only; }
 .fig-data {
   margin-block-start: 14px;
-  summary { width: fit-content; color: var(--dim); cursor: pointer; }
-  table { display: block; margin: 10px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-collapse: collapse; }
-  caption { color: var(--mut); font-weight: 600; text-align: start; }
-  th, td { padding: 5px 14px 5px 0; border-block-end: 1px solid var(--line2); text-align: start; white-space: nowrap; }
+  summary { width: fit-content; padding-block: 4px; color: var(--dim); cursor: pointer; @media (pointer: coarse) { padding-block: 14px; } }
+  .fig-table { margin-block-start: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  table { inline-size: 100%; margin: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { padding-block-end: 4px; font: 600 13px/1.4 var(--sans); color: var(--fg); text-align: start; }
+  // Names read from the start and figures line up on their last digit.
+  th, td { padding: 7px 0 7px 16px; border-block-end: 1px solid var(--line2); color: var(--fg); text-align: end; white-space: nowrap; &:first-child { padding-inline-start: 0; text-align: start; } }
+  thead th { color: var(--dim); font-weight: 500; }
+  tbody tr:last-child > * { border-block-end: 0; }
 }
 @mixin chart-across {
   .chart-plot { padding-block-start: 12px; }
@@ -1058,6 +1062,9 @@ figure.chart.chart-rows { @include chart-across; }
 
 // `:::memory`: eight bytes to a row. A cell's label is chosen for its width, once for the column and once for a phone.
 figure.memory { container: memory / inline-size; margin-block: 26px; }
+.mem-card { isolation: isolate; }
+// In front of the rows, so a field on its way to its place passes behind the heading and never over the words.
+.mem-head { position: relative; z-index: 2; background: var(--panel); }
 .mem-block + .mem-block { margin-block-start: 20px; }
 .mem-rows { display: grid; gap: 6px; }
 .mem-row { display: grid; grid-template-columns: 4ch repeat(8, minmax(0, 1fr)); column-gap: 3px; }
@@ -1073,15 +1080,21 @@ figure.memory { container: memory / inline-size; margin-block: 26px; }
 .memory[data-following] .mem-cell { opacity: 0.35; &.on { opacity: 1; background: color-mix(in oklab, var(--c) 38%, var(--panel)); } }
 .mem-card .mem-change { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 ul.mem-keys { margin-block-start: 10px; }
-// The type sits under its field, wrapping, so the offsets fit a phone without scrolling sideways.
-.memory .fig-data th[scope="row"] { white-space: normal; }
-.mem-type { display: block; color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
+// Two layouts side by side where there is room, so a field's offsets can be read across.
+.mem-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 12px 32px; }
+.memory .fig-data :is(th, td):nth-child(2) { text-align: start; white-space: normal; }
+.memory .fig-data td:first-child { inline-size: 7ch; }
+.memory .fig-data .mem-gap > * { color: var(--dim); font-weight: 400; }
+// Beside its field while it fits, under it when it does not, so the offsets fit a phone without scrolling sideways.
+.mem-type { display: inline-block; color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
 .mem-narrow { display: none; }
 @container memory (max-width: 660px) {
   .mem-cell { font-size: 11px; }
   .mem-wide { display: none; }
   span.mem-narrow { display: inline; }
   li.mem-narrow { display: list-item; }
+  // Every heading takes two lines here, whatever its note says, so the layouts match and nothing moves when a note changes.
+  .mem-head { flex-direction: column; align-items: flex-start; }
 }
 
 // `:::explore`: a slider per input, then what follows from them. Drawn whole by the server, so it reads without scripts.

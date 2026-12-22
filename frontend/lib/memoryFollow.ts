@@ -5,8 +5,10 @@ import { motionIsReduced, motionScale } from "./motion";
  * each, and the last layout can show its fields moving over from the first. The table under it says the same in words.
  */
 
-const MOVE_MS = 900;
-const STAGGER_MS = 90;
+const MOVE_MS = 620;
+/** Long enough that a reader follows one field at a time; a struct of many fields shares out the longest wait. */
+const STAGGER_MS = 420;
+const LONGEST_WAIT_MS = 1600;
 
 const cellsOf = (block: Element, field?: string) =>
   [...block.querySelectorAll<HTMLElement>(field === undefined ? ".mem-cell[data-field]" : `.mem-cell[data-field="${CSS.escape(field)}"]`)];
@@ -17,7 +19,9 @@ export function playMove(figure: HTMLElement) {
   if (blocks.length < 2 || motionIsReduced()) return;
   const scale = motionScale();
   const seen = new Set<string>();
-  cellsOf(blocks[blocks.length - 1]).forEach((cell) => {
+  const last = blocks[blocks.length - 1];
+  const stagger = Math.min(STAGGER_MS, LONGEST_WAIT_MS / new Set(cellsOf(last).map((cell) => cell.dataset.field)).size);
+  cellsOf(last).forEach((cell) => {
     const field = cell.dataset.field!;
     const from = cellsOf(blocks[0], field)[0];
     if (!from || seen.has(field)) return;
@@ -26,7 +30,7 @@ export function playMove(figure: HTMLElement) {
     const [a, b] = [from.getBoundingClientRect(), cell.getBoundingClientRect()];
     cell.animate([{ translate: `${a.left - b.left}px ${a.top - b.top}px`, zIndex: 1 }, { translate: "0 0", zIndex: 1 }], {
       duration: MOVE_MS * scale,
-      delay: seen.size * STAGGER_MS * scale,
+      delay: seen.size * stagger * scale,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       fill: "backwards",
     });
