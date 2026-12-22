@@ -1,14 +1,15 @@
 import { DIAGRAM_INSTRUCTION, fixable } from "./diagramSpec";
+import { blockBody } from "./askLines";
 import { askUntilRight, parseJsonObject, type Ask } from "./repairLoop";
 import { drawingFacts, extractSvg } from "./svgClean";
 import type { Renderer } from "./renderWasm";
 
 /**
- * The recipe of a drawing that was stored as a picture (`:::diagram`), written the first time someone asks about it: the model lists the
- * boxes and arrows it finds in the SVG, and the result is checked against the words the picture shows.
+ * The recipe of a drawing that is stored another way, as a picture (`:::diagram`) or as Mermaid: the model lists the boxes and arrows it
+ * finds, and the result is checked against the words the old one shows.
  */
 
-const RECIPE_INSTRUCTION = `The text is a drawing as SVG. Write the same boxes and arrows down; add nothing and leave nothing out, and keep every label word for word.
+const recipeInstruction = (as: string) => `The text is a drawing as ${as}. Write the same boxes and arrows down; add nothing and leave nothing out, and keep every label word for word.
 ${DIAGRAM_INSTRUCTION.slice(DIAGRAM_INSTRUCTION.indexOf("Shape:"))}
 Answer with the JSON only. If the drawing is not made of boxes joined by arrows (a plot, a memory layout, an illustration), answer {"not": "what it is, in a few words"} instead.`;
 
@@ -36,6 +37,25 @@ export function missingWords(words: string[], block: string): string[] {
 
 const captionOf = (block: string) => /^:::\S+[ \t]+"([^"]*)"/.exec(block)?.[1]?.trim() ?? "";
 
+/** The words of a Mermaid flowchart: what is in its boxes and on its arrows. */
+export function flowchartWords(source: string): string[] {
+  const words = [...source.replace(/%%.*/g, "").matchAll(/\[+([^[\]]+)\]|\(+([^()]+)\)|\{+([^{}]+)\}|\|([^|]+)\||--\s+([^->|]+?)\s+--/g)].map((match) => match.slice(1).find((group) => group !== undefined) ?? "");
+  return [...new Set(words.map((word) => word.replace(/<br\s*\/?>/gi, " ").replace(/^[("/\\]+|[)"/\\]+$/g, "").replace(/\s+/g, " ").trim()).filter(Boolean))];
+}
+
+/** Whether a Mermaid block is a flowchart, which a recipe can say; its sequences, charts and plans are not. */
+export const isFlowchart = (block: string): boolean => /^\s*(?:graph|flowchart)\b/m.test(block);
+
+/** What the model reads of the old drawing, and the words the new one has to have. */
+function oldDrawing(block: string): { as: string; text: string; words: string[] } | null {
+  if (/^:::mermaid\b/.test(block)) {
+    const text = blockBody(block);
+    return { as: "Mermaid source", text, words: flowchartWords(text) };
+  }
+  const svg = extractSvg(block)?.svg;
+  return svg ? { as: "SVG", text: sketch(svg), words: drawnWords(svg) } : null;
+}
+
 /** The SVG as the model needs it: what is drawn where, without the arrowheads, styles and comments. */
 function sketch(svg: string): string {
   const bare = svg.replace(/<(defs|style)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ");
@@ -44,15 +64,16 @@ function sketch(svg: string): string {
 }
 
 export async function writeRecipe(ask: Ask, renderer: Pick<Renderer, "compileDiagram">, block: string, abandoned: () => boolean = () => false): Promise<Recipe> {
-  const svg = extractSvg(block)?.svg;
-  if (!svg) return { kind: "other", what: "a picture with no drawing in it" };
-  const words = drawnWords(svg);
+  const old = oldDrawing(block);
+  if (!old) return { kind: "other", what: "a picture with no drawing in it" };
+  const { words } = old;
+  const first = recipeInstruction(old.as);
   const caption = captionOf(block);
   const result = await askUntilRight<Exclude<Recipe, { kind: "failed" }>>(
     ask,
-    RECIPE_INSTRUCTION,
-    (answer, problems) => `${RECIPE_INSTRUCTION}\nYour last answer was:\n${answer.slice(0, 1400)}\nThese problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`,
-    sketch(svg),
+    first,
+    (answer, problems) => `${first}\nYour last answer was:\n${answer.slice(0, 1400)}\nThese problems were found with it:\n${problems.map((problem) => `- ${problem}`).join("\n").slice(0, 600)}\nAnswer with the corrected JSON only.`,
+    old.text,
     (answer) => {
       const spec = parseJsonObject(answer) as Record<string, unknown> | null;
       if (!spec) return { value: null, problems: ["the answer was not a JSON object"] };
