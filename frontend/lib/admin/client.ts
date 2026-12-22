@@ -15,6 +15,8 @@ import type {
   AdminComment,
   AdminItem,
   AdminNotificationList,
+  CuttingBody,
+  CuttingItem,
   DocMetadata,
   DocumentViews,
   EditDoc,
@@ -653,6 +655,22 @@ export const adminDuplicate = async (slug: string): Promise<{ slug: string }> =>
 
 export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
   (await authed(`/api/admin/docs/${slug}/revisions`)).json();
+
+/** What was cut from a document, newest first (`CuttingItem`). */
+export const adminCuttings = async (slug: string): Promise<CuttingItem[]> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/cuttings`)).json();
+
+/** The browser lets a request outlive the page only while its body is under 64 KB; this many characters stay under it in any script. */
+const KEEPALIVE_CHARS = 15_000;
+
+/** Keeps a cutting under an id the editor made, so sending it twice keeps one. */
+export const adminKeepCutting = (slug: string, id: string, cutting: CuttingBody) => {
+  const body = JSON.stringify(cutting);
+  return authed(`/api/admin/docs/${encodeURIComponent(slug)}/cuttings/${id}`, { method: "PUT", body, keepalive: body.length < KEEPALIVE_CHARS });
+};
+
+export const adminRemoveCutting = (slug: string, id: string) =>
+  authed(`/api/admin/docs/${encodeURIComponent(slug)}/cuttings/${id}`, { method: "DELETE", keepalive: true });
 
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();

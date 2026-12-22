@@ -998,6 +998,7 @@ export function useEditorSession(initial: EditDoc) {
     persist,
     saveProblem,
     noteRestore,
+    savedSlug,
     autosaves,
     leave,
     layout,

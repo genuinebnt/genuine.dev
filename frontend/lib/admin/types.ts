@@ -3,6 +3,10 @@ import type { SeriesPlacement } from "../api";
 
 export type DocMetadata = Record<string, unknown>;
 
+/** Something cut from a document: its Markdown, the heading it stood under, the opening of the block it followed, and what cut it when that was not the author. */
+export type CuttingBody = { markdown: string; section: string; after: string; origin: string | null };
+export type CuttingItem = CuttingBody & { id: string; cut_at: string };
+
 /** Lightweight revision row for the History list. `created_at` is Unix seconds. */
 export type RevisionItem = {
   id: string;
