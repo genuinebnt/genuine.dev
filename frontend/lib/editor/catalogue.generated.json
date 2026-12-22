@@ -59,6 +59,12 @@
       "content": true
     },
     {
+      "name": "chart",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "math",
       "aliases": [],
       "children": [],
