@@ -232,6 +232,18 @@ function addStyleChecks(style: CheckInput["style"], add: (check: Omit<Check, "ar
   }
 }
 
+/** Every paragraph of a top-level block with where it starts: the block itself, or the paragraphs inside a list, quote, callout or table. */
+function proseIn(block: Node, pos: number): { text: string; pos: number }[] {
+  if (block.type.name === "paragraph") return [{ text: block.textContent, pos }];
+  const found: { text: string; pos: number }[] = [];
+  block.descendants((node, offset) => {
+    if (node.type.name !== "paragraph") return true;
+    found.push({ text: node.textContent, pos: pos + 1 + offset });
+    return false;
+  });
+  return found;
+}
+
 export function runChecks(input: CheckInput): Check[] {
   const checks: Check[] = [];
   const add = (check: Omit<Check, "area" | "pos">) => {
@@ -285,23 +297,22 @@ export function runChecks(input: CheckInput): Check[] {
       const name = String(image.attrs.src ?? "").split("/").pop() ?? "image";
       add({ id: `alt-${pos}`, severity: input.altRequired ? "error" : "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
-    if (node.type.name === "paragraph") {
-      const text = node.textContent;
+    for (const { text, pos: at } of proseIn(node, pos)) {
       const repeated = repeatedWord(text);
       if (repeated) {
-        add({ id: `repeat-${pos}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
+        add({ id: `repeat-${at}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
       }
       for (const claim of claimsInBlock(text, input.rendered?.claims ?? [])) {
         if (claims >= MAX_CLAIM_NOTES) break;
         const verdict = input.claimVerdicts?.[claim.id];
         if (isUnsourced(claim)) {
           claims += 1;
-          add({ id: `claim-${pos}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
+          add({ id: `claim-${at}-${claim.id}`, severity: "note", ...unsourcedNote(claim), detail: `Block ${block}: ${unsourcedNote(claim).detail}`, action: null });
         } else if (verdict && needsNote(verdict)) {
           claims += 1;
           const differs = verdict.verdict === "contradicted";
           add({
-            id: `claim-${pos}-${claim.id}`,
+            id: `claim-${at}-${claim.id}`,
             severity: differs ? "warning" : "note",
             title: differs ? "The cited page says something different" : "The cited page does not say this",
             detail: `Block ${block}: “${claim.text.length > 70 ? `${claim.text.slice(0, 70)}…` : claim.text}” · ${verdictLine(verdict)}`,
@@ -312,15 +323,15 @@ export function runChecks(input: CheckInput): Check[] {
           if (found.claim !== claim.id || claims >= MAX_CLAIM_NOTES) continue;
           claims += 1;
           const note = comparisonNote(found);
-          add({ id: `claim-${pos}-${claim.id}-vs-${found.post_slug}`, severity: note.severity, title: note.title, detail: `Block ${block}: ${note.detail}`, action: null });
+          add({ id: `claim-${at}-${claim.id}-vs-${found.post_slug}`, severity: note.severity, title: note.title, detail: `Block ${block}: ${note.detail}`, action: null });
         }
       }
       const syntax = brokenSyntaxIn(text);
-      if (syntax) add({ id: `syntax-${pos}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });
+      if (syntax) add({ id: `syntax-${at}`, severity: "warning", title: syntax.title, detail: `Block ${block} · ${syntax.detail}`, action: null });
       if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
-        add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
+        add({ id: `wall-${at}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
       } else if (longestSentence(text) > LONG_SENTENCE_WORDS) {
-        add({ id: `sentence-${pos}`, severity: "note", title: "Very long sentence", detail: `Block ${block} has a ${longestSentence(text)}-word sentence`, action: null });
+        add({ id: `sentence-${at}`, severity: "note", title: "Very long sentence", detail: `Block ${block} has a ${longestSentence(text)}-word sentence`, action: null });
       }
     }
     node.descendants((child) => {

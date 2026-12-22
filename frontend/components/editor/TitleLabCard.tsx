@@ -75,10 +75,10 @@ export function TitleLabCard({ session, onClose }: { session: EditorSession; onC
   const applyTitle = (title: string) => {
     const taken = new Set(docs.filter((doc) => doc.slug !== session.initial.slug).map((doc) => doc.slug));
     const slug = slugFollowing({ previousTitle: fields.title, newTitle: title, slug: fields.slug, mayChange: slugMayChange(session.initial.status, fields.status), taken });
-    session.setField("title", title);
-    if (alsoShare) session.setField("ogTitle", title.slice(0, CARD_TITLE_MAX));
-    if (slug) session.setField("slug", slug);
-    session.notify({ icon: "✦", tone: "var(--vio)", text: "Title set", detail: slug ? `the address now reads ${slug}` : alsoShare ? "and the share title" : "⌘Z in the field takes it back" });
+    session.takeFields(
+      { title, ...(alsoShare && { ogTitle: title.slice(0, CARD_TITLE_MAX) }), ...(slug && { slug }) },
+      { text: "Title set", detail: slug ? `the address now reads ${slug}` : alsoShare ? "and the share title" : undefined },
+    );
   };
 
   const addOpening = (text: string) => {

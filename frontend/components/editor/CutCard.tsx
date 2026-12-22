@@ -6,9 +6,8 @@ import type { CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import { cutBlocks, cutInstruction, parseCutAnswer, planCut, proseWords, targetWords, type CutMode, type CutProposal } from "../../lib/editor/cutToN";
 import { passMaterial, type FlaggedBlock } from "../../lib/editor/flaggedPass";
-import { inlineAnswer } from "./aiTasks";
+import { inlineAnswer, rangeMarkdown } from "./aiTasks";
 import { createRewrite, trackRange, type Rewrite, type TrackedRange } from "./extensions/aiSuggestion";
-import { paragraphMarkdown } from "./passTools";
 import type { EditorSession } from "./useEditorSession";
 
 const MODES: { id: CutMode; label: string; unit: string }[] = [
@@ -68,7 +67,7 @@ export function CutCard({ session, onClose }: { session: EditorSession; onClose:
     setState({ phase: "asking" });
     release();
     for (const block of blocks) places.current.set(block, trackRange(editor, block));
-    const markdownOf = (block: (typeof blocks)[number]) => paragraphMarkdown(session, doc, block);
+    const markdownOf = (block: (typeof blocks)[number]) => rangeMarkdown(session, doc, block);
     try {
       const answer = await session.ask(cutInstruction(), passMaterial(blocks, markdownOf), { before: "", after: "" });
       const { proposals, unreadable } = parseCutAnswer(answer, blocks, markdownOf);
@@ -106,7 +105,7 @@ export function CutCard({ session, onClose }: { session: EditorSession; onClose:
       </div>
       <label className="ab-row">
         <span className="ab-k">{mode === "percent" ? "Take out" : "End at"}</span>
-        <input className="k-in" style={{ width: 90 }} value={value} onChange={(event) => setValue(event.target.value)} aria-label={`Amount in ${unit}`} {...fieldProps("number")} />
+        <input className="k-inp" style={{ width: 90 }} value={value} onChange={(event) => setValue(event.target.value)} aria-label={`Amount in ${unit}`} {...fieldProps("number")} />
         <span className="ab-m">{unit}</span>
         {target !== null && <span className="ab-m r">→ {target.toLocaleString("en-US")} words</span>}
       </label>

@@ -7,6 +7,7 @@ export interface AiAvailability {
   model: string;
   monthly_cap_cents: number;
   spent_cents: number;
+  selection_only: boolean;
   features: { feature: AiFeature; state: Exclude<AiState, "checking" | "unreachable"> }[];
 }
 
