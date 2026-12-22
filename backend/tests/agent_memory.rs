@@ -11,6 +11,7 @@ use genuine_dev::infra::agent::memory_cleanup;
 use genuine_dev::infra::agent::memory_export;
 use genuine_dev::infra::agent::memory_judge;
 use genuine_dev::infra::agent::memory_pack;
+use genuine_dev::infra::agent::memory_scope::{self, Open, Scope};
 use genuine_dev::infra::agent::style_sheet;
 use genuine_dev::infra::agent::threads;
 use genuine_dev::infra::agent::voice;
@@ -105,7 +106,7 @@ async fn scope_never_leaks_between_documents() {
     let nothing_open = memory::recall(&pool, "anything", &[])
         .await
         .expect("recall");
-    let in_a = memory::recall(&pool, "anything", &[("document", "post-a")])
+    let in_a = memory::recall(&pool, "anything", &[Scope::Post("post-a".to_owned())])
         .await
         .expect("recall");
 
@@ -355,7 +356,7 @@ async fn meaning_never_reaches_another_documents_note_or_another_models_vectors(
     let in_a = memory::recall_by_meaning(
         &pool,
         question,
-        &[("document", "post-a")],
+        &[Scope::Post("post-a".to_owned())],
         Some(&memory::Question::new(vector_of(question), MODEL)),
     )
     .await
@@ -623,9 +624,13 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
     .expect("forget");
 
     assert_eq!(forgotten, 2);
-    let shown = memory::recall(&pool, "post", &[("document", "wal"), ("document", "other")])
-        .await
-        .expect("recall");
+    let shown = memory::recall(
+        &pool,
+        "post",
+        &[Scope::Post("wal".into()), Scope::Post("other".into())],
+    )
+    .await
+    .expect("recall");
     assert_eq!(
         bodies(&shown).len(),
         2,
@@ -650,7 +655,7 @@ async fn a_forgotten_scope_is_counted_trashed_without_its_vector_and_never_recal
         .expect("forget all");
     assert_eq!(everything, 2);
     assert!(
-        memory::recall(&pool, "post", &[("document", "other")])
+        memory::recall(&pool, "post", &[Scope::Post("other".into())])
             .await
             .expect("recall")
             .is_empty()
@@ -1133,4 +1138,232 @@ async fn the_first_run_card_counts_own_posts_notes_waiting_and_in_force_and_the_
     );
     assert!(!setup.sample_draft && !setup.settings_without_card);
     assert_eq!(setup.routines_on, 0);
+}
+
+// ---- notes about one post or series ----
+
+async fn post_in_series(pool: &PgPool, slug: &str, series: Option<&str>) {
+    if let Some(series) = series {
+        sqlx::query("insert into series (slug, name) values ($1, $1) on conflict do nothing")
+            .bind(series)
+            .execute(pool)
+            .await
+            .expect("series");
+    }
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, series_id, series_part)
+         select $1, $2, 'post', $2, '', '', 'draft', s.id, case when s.id is null then null else 1 end
+         from (select 1) one left join series s on s.slug = $3",
+    )
+    .bind(Uuid::now_v7())
+    .bind(slug)
+    .bind(series)
+    .execute(pool)
+    .await
+    .expect("post");
+}
+
+async fn keep_about(pool: &PgPool, scope: Scope, body: &str) {
+    memory::keep_for(pool, &scope, body, false, None)
+        .await
+        .expect("db")
+        .expect("accepted");
+}
+
+fn open(document: &str) -> Open {
+    Open {
+        document: Some(document.to_owned()),
+        series: None,
+    }
+}
+
+#[tokio::test]
+async fn an_open_post_brings_its_own_notes_and_its_series_notes_before_the_matching_ones() {
+    let pool = fresh_database().await;
+    post_in_series(&pool, "wal", Some("storage")).await;
+    post_in_series(&pool, "tags", None).await;
+    for n in 0..8 {
+        keep(&pool, &format!("Everyday note {n} about covers")).await;
+    }
+    keep_about(&pool, Scope::Post("wal".into()), "Keep the copper cover").await;
+    keep_about(&pool, Scope::Series("storage".into()), "End with a recap").await;
+    keep_about(&pool, Scope::Post("tags".into()), "Only for the tags post").await;
+
+    let scopes = memory_scope::scopes_of(&pool, &open("wal"))
+        .await
+        .expect("scopes");
+    let in_wal = memory::recall(&pool, "unrelated words", &scopes)
+        .await
+        .expect("recall");
+    let unsaved = memory_scope::scopes_of(&pool, &open("not-saved-yet"))
+        .await
+        .expect("scopes");
+
+    assert_eq!(
+        scopes,
+        [Scope::Post("wal".into()), Scope::Series("storage".into())]
+    );
+    let mut seen = bodies(&in_wal);
+    seen.sort_unstable();
+    assert_eq!(seen, ["End with a recap", "Keep the copper cover"]);
+    assert!(unsaved.is_empty());
+}
+
+#[tokio::test]
+async fn a_note_follows_its_post_and_its_series_when_they_are_renamed() {
+    use genuine_dev::domain::{Series, Slug};
+    use genuine_dev::infra::redirects::PgRedirectRepository;
+    use genuine_dev::infra::series::PgSeriesRepository;
+
+    let pool = fresh_database().await;
+    post_in_series(&pool, "wal", Some("storage")).await;
+    keep_about(&pool, Scope::Post("wal".into()), "Keep the copper cover").await;
+    keep_about(&pool, Scope::Series("storage".into()), "End with a recap").await;
+
+    PgRedirectRepository::new(pool.clone())
+        .rename_document("wal", "write-ahead-log")
+        .await
+        .expect("rename");
+    let series = PgSeriesRepository::new(pool.clone());
+    let old = Slug::parse("storage").expect("slug");
+    let mut renamed: Series = series
+        .get(
+            &old,
+            genuine_dev::infra::series::PartVisibility::IncludingDrafts,
+        )
+        .await
+        .expect("read")
+        .expect("there")
+        .series;
+    renamed.name = "Storage engines".to_owned();
+    renamed.slug = Slug::parse("storage-engines").expect("slug");
+    series.update(&old, &renamed, None).await.expect("renamed");
+
+    let scopes = memory_scope::scopes_of(&pool, &open("write-ahead-log"))
+        .await
+        .expect("scopes");
+    assert_eq!(
+        memory::recall(&pool, "anything", &scopes)
+            .await
+            .expect("recall")
+            .len(),
+        2
+    );
+}
+
+#[tokio::test]
+async fn the_remember_tool_keeps_a_note_about_one_post_and_refuses_a_post_that_does_not_exist() {
+    let pool = fresh_database().await;
+    post_in_series(&pool, "wal", None).await;
+    let remember = memory_pack::tools(&pool).expect("tools").remove(0);
+    let context = || {
+        ToolContext::detached(
+            RunId(Uuid::now_v7()),
+            CallId::new("c1").expect("id"),
+            "k".into(),
+        )
+    };
+
+    remember
+        .call(
+            context(),
+            json!({ "text": "Keep the copper cover", "post": "wal" }),
+        )
+        .await
+        .expect("kept");
+    let nowhere = remember
+        .call(context(), json!({ "text": "x", "post": "missing" }))
+        .await;
+    let both = remember
+        .call(
+            context(),
+            json!({ "text": "x", "post": "wal", "series": "s" }),
+        )
+        .await;
+
+    let kept = memory::list(&pool, None, false).await.expect("list");
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].about(), Some(Scope::Post("wal".into())));
+    assert!(nowhere.is_err() && both.is_err());
+}
+
+// ---- the clean-up check remembers what it was told ----
+
+/// Answers by what it is asked about, and counts the calls.
+#[derive(Default)]
+struct Judge(std::sync::atomic::AtomicUsize);
+
+impl genuine_dev::app::ports::TextModel for Judge {
+    async fn complete(
+        &self,
+        request: genuine_dev::app::ports::AiRequest,
+    ) -> Result<genuine_dev::app::ports::ModelAnswer, AppError> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let text = if request.messages[1].content.starts_with("STYLE SHEET") {
+            r#"{"covered":[{"note":1,"quote":"Short intros"}]}"#
+        } else {
+            r#"{"verdict":"contradicts","a_quote":"under 800 words","b_quote":"to 3000 words"}"#
+        };
+        Ok(genuine_dev::app::ports::ModelAnswer {
+            text: text.to_owned(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+impl Judge {
+    fn calls(&self) -> usize {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+#[tokio::test]
+async fn the_same_words_are_judged_once_and_an_edited_note_is_judged_again() {
+    let pool = fresh_database().await;
+    let old = keep(&pool, "Keep posts under 800 words").await;
+    let new = keep(&pool, "Posts may run to 3000 words").await;
+    embed_at(&pool, old, 1.0).await;
+    embed_at(&pool, new, 0.75).await;
+    keep(&pool, "Keep introductions short").await;
+    style_sheet::put(&pool, "Short intros. Code early.")
+        .await
+        .expect("db")
+        .expect("fits");
+    let model = Judge::default();
+
+    let first = memory_judge::conflicts(&pool, &model).await.expect("first");
+    let after_first = model.calls();
+    let second = memory_judge::conflicts(&pool, &model)
+        .await
+        .expect("second");
+    let after_second = model.calls();
+    style_sheet::put(&pool, "Short intros. Code first.")
+        .await
+        .expect("db")
+        .expect("fits");
+    memory_judge::conflicts(&pool, &model).await.expect("third");
+
+    assert_eq!(first.contradictions.len(), 1);
+    assert_eq!(
+        first.in_style_sheet[0].memory.body,
+        "Keep introductions short"
+    );
+    assert_eq!((after_first, after_second), (2, 2), "nothing asked twice");
+    assert_eq!(second.contradictions.len(), 1);
+    assert_eq!(second.in_style_sheet.len(), 1);
+    assert_eq!(model.calls(), 3, "a changed sheet is held against again");
+
+    sqlx::query("delete from agent_memories where id = $1")
+        .bind(old)
+        .execute(&pool)
+        .await
+        .expect("purged");
+    let quoting: i64 = sqlx::query_scalar(
+        "select count(*) from agent_memory_verdicts where memory_id = $1 or other_id = $1",
+    )
+    .bind(old)
+    .fetch_one(&pool)
+    .await
+    .expect("count");
+    assert_eq!(quoting, 0, "a verdict goes with the note it quotes");
 }

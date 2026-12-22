@@ -424,7 +424,8 @@ html[data-notes="hover"] .px {
 }
 .pl > figcaption { padding: 0 16px 14px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); text-align: center; &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } }
 // The steps, and their captions, lie on one another and one of them shows: the player is as tall as its tallest step from the start.
-.pl-step, .pl-line { grid-area: 1 / 1; min-width: 0; visibility: hidden; &.on { visibility: visible; } }
+// `inherit`, not `visible`: in a hidden pane (the code window's preview) the step that is on stays hidden too.
+.pl-step, .pl-line { grid-area: 1 / 1; min-width: 0; visibility: hidden; &.on { visibility: inherit; } }
 .pl-step { text-align: center; }
 .pl-say {
   display: flex; gap: 12px; align-items: center; min-height: 50px; margin: 14px 16px 0; padding: 11px 16px; border-radius: 13px;
@@ -1205,11 +1206,11 @@ figure.explore { margin-block: 26px; }
 
 // Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
 // and the pill's "My highlights" panel. Popovers take the board's glass.
-.hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
+mark.hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
 .hl-y { background: color-mix(in oklab, var(--warn) 28%, transparent); box-shadow: 0 2px 0 color-mix(in oklab, var(--warn) 70%, transparent); }
 .hl-v { background: color-mix(in oklab, var(--vio) 26%, transparent); }
 .hl-g { background: color-mix(in oklab, var(--grn) 24%, transparent); }
-.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(--fg) 45%, transparent); text-underline-offset: 3px; }
+mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(--fg) 45%, transparent); text-underline-offset: 3px; }
 
 // The one selection menu (Refresh board 33 M346, components/ui/SelectionMenu.tsx): Highlight, Note, Ask, Quote and "⋯".
 // `.sel-float` only places it; the note and quote card are the editor's popover (`.ed-pop`, `.note-pop`).

@@ -13,6 +13,12 @@
   .stack > div { height: 24px; padding: 0 8px; background: #ddd; margin-bottom: 4px; }
   .flowing { overflow: auto; height: 780px; margin-top: 24px; border: 1px solid #888; padding: 8px; }
   .clamp { width: 90px; line-height: 20px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  /* Two links that wrap: the box round each covers the other's words, the lines do not touch. */
+  .words { width: 260px; line-height: 28px; }
+  @media (max-width: 600px) { .words { display: none; } }
+  /* A menu open over a line of code: its button is above the text, not beside it. */
+  .code { position: relative; height: 90px; }
+  .menu { position: absolute; z-index: 2; top: 18px; left: 60px; padding: 8px; border: 1px solid #888; background: #fff; }
 </style></head>
 <body>
   <section id="flow"><button class="btn">First action</button><button class="btn">Second action</button></section>
@@ -24,4 +30,7 @@
   <section class="stack"><div>one</div><div>two</div><div>three</div></section>
   <section><p class="clamp">Showing real terminaloutputnotparaphrased from a long title that runs on</p></section>
   <aside class="flowing">A panel in the page's own flow: scrolling the page shows its end.</aside>
+  <p class="words">An <a href="#a">early exit in the first pass</a> and the <a href="#b">second pass that follows it</a> both.</p>
+  <section><button data-sentence style="width: 260px; padding: 0; border: 0; background: none; text-align: start; line-height: 24px">What this section is for, in the words of the person who wrote it</button></section>
+  <section class="code"><span>let ring = Ring::new(8); // a fixed number of slots</span><div class="menu"><button>A+</button></div></section>
 </body></html>

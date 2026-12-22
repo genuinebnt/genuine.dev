@@ -1,10 +1,12 @@
+import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
 import { modelProblem, ruleProblem, type Problem, type Waiting } from "./messages";
 import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
 export type Pending =
-  | { kind: "owner"; call: ToolCall }
+  /** `unsent` is the answer the owner gave when it did not reach the run: the card says so and offers it again. */
+  | { kind: "owner"; call: ToolCall; unsent?: "accept" | "reject" }
   | { kind: "browser"; call: ToolCall };
 
 /** One server tool call of a run, as the run card lists it: what it was, whether it is still going, how it ended. */
@@ -26,6 +28,8 @@ export type RunView = {
   text: string;
   /** Text was the last thing the model sent: it is writing the answer, not waiting on the model or a tool. */
   writing?: boolean;
+  /** The calls the model is writing, or wrote last: their words can be shown before anything is saved. */
+  composing?: Composing;
   /** The server tool calls so far, oldest first. */
   steps: Step[];
   /** Calls waiting for the owner's answer or for this browser to run them, oldest first. */
@@ -76,6 +80,15 @@ export function asPartialCard(content: unknown): PartialCard | null {
 /** Whether the run has not ended: it is working, or it waits for budget and goes on by itself. */
 export const isGoing = (view: RunView) => view.status === "streaming" || view.status === "paused";
 
+/** The changes the owner is asked about, oldest first. */
+export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
+
+/** Differs whenever the run may have changed something more: a step ended, or the run did. */
+export const changeStamp = (view: RunView) => `${view.status} ${view.steps.filter((step) => step.state !== "running").length}`;
+
+/** Whether there may be changes of this run to list: it ended, or a step of it did. */
+export const mayHaveChanged = (view: RunView) => !isGoing(view) || view.steps.some((step) => step.state !== "running");
+
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
 export type Action =
@@ -83,6 +96,8 @@ export type Action =
   | { t: "answered"; call: string }
   /** An answer that never reached the run: its card is asked again. */
   | { t: "unanswered"; item: Pending }
+  /** The run was over before the answer reached it. */
+  | { t: "answered_late" }
   | { t: "connection_lost" }
   /** The run never started: the server refused it, or could not be reached. */
   | { t: "refused"; problem: Problem }
@@ -117,11 +132,15 @@ function ending(run: Run): Pick<RunView, "status" | "problem"> {
 const without = (pending: Pending[], call: string) => pending.filter((item) => item.call.id !== call);
 
 /** What shows the run has moved on from a wait. */
-const ENDS_A_WAIT = new Set<Action["t"]>(["text", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "finished", "failed", "connection_lost"]);
+const ENDS_A_WAIT = new Set<Action["t"]>(["text", "composing", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "finished", "failed", "connection_lost"]);
+
+const ENDS_COMPOSING = new Set<Action["t"]>(["effect", "checking", "checked", "tool_done", "waiting", "finished", "failed", "connection_lost"]);
 
 /** Folds one frame into what the screen shows. Pure, so the same frames always give the same screen. */
 export function reduce(view: RunView, action: Action): RunView {
   if (view.waiting && ENDS_A_WAIT.has(action.t)) view = { ...view, waiting: undefined };
+  // Anything the run does after the model spoke ends the answer whose calls were being written.
+  if (view.composing?.open && ENDS_COMPOSING.has(action.t)) view = { ...view, composing: { ...view.composing, open: false } };
   switch (action.t) {
     case "started":
       return {
@@ -135,6 +154,8 @@ export function reduce(view: RunView, action: Action): RunView {
     case "text":
       // The model only speaks again once every call of the step before has its answer.
       return { ...view, text: view.text + action.text, writing: true, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
+    case "composing":
+      return { ...view, composing: compose(view.composing, action), writing: false, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
     case "effect": {
       const effect = action.effect;
       view = { ...view, writing: false };
@@ -197,7 +218,10 @@ export function reduce(view: RunView, action: Action): RunView {
     case "answered":
       return { ...view, pending: without(view.pending, action.call) };
     case "unanswered":
-      return isGoing(view) ? { ...view, pending: [action.item, ...without(view.pending, action.item.call.id)] } : view;
+      // A run this screen lost sight of may still be waiting; one whose end it saw is not.
+      return view.run || view.status === "done" || view.status === "stopped" ? view : { ...view, pending: [action.item, ...without(view.pending, action.item.call.id)] };
+    case "answered_late":
+      return { ...view, problem: { id: "answer_too_late" } };
     case "finished":
       return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":

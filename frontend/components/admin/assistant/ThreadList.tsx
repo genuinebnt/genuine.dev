@@ -7,7 +7,7 @@ import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
 import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
 import { plainLine, splitHit } from "../../../lib/agent/chatText";
-import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
+import { aboutWord, afterPatch, beforePatch, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { useMediaQuery } from "../../../lib/phone";
@@ -204,6 +204,8 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
             </h5>
             {group.threads.map((row, index) => {
               const running = busy && thread?.id === row.id;
+              const standing = stateWord(row.state);
+              const about = aboutWord(row.about_scope);
               const preview = row.hit ?? plainLine(row.preview);
               return (
                 <Fragment key={row.id}>
@@ -239,6 +241,13 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                         )}
                         <small>
                           {row.turns} {row.turns === 1 ? "turn" : "turns"} · {when(row.updated_at, now)}
+                          {about && ` · ${about}`}
+                          {standing && (
+                            <>
+                              {" · "}
+                              <span style={{ color: standing.color }}>{standing.text}</span>
+                            </>
+                          )}
                         </small>
                       </button>
                     )}

@@ -23,6 +23,7 @@ import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
 import { continueWriting, fieldId, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
+import { openPhotoDrawing, runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { FormulaBox } from "./FormulaBox";
@@ -33,6 +34,7 @@ import { SavedElsewhere } from "./SavedElsewhere";
 import { SessionGuard } from "./SessionGuard";
 import { useSaveOrPublish } from "./useSaveOrPublish";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
+import { BlockSheet } from "./BlockSheet";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
@@ -159,22 +161,32 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => void fixSentence(session, range, message).catch(session.aiFailed);
   }, [session]);
   const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
-  const saveOrPublish = useSaveOrPublish(session);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const compare = useCallback((revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label }), []);
+  const saveOrPublish = useSaveOrPublish(session, compare);
   useShowPlace(session);
   const router = useRouter();
   const history = useRevisions(session);
   const cuttings = useCuttings(session);
   const purposes = usePurposeCheck(session);
   const revisions = history.revisions;
-  const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
   const [typewriter, setTypewriter] = useTypewriterPreference(editor);
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [blockSheet, setBlockSheet] = useState(false);
   const onPhone = usePhoneEditor();
-  const floating = useFloatingPanels();
+  // A phone has sheets in place of both panels, so nothing floats there.
+  const floating = useFloatingPanels() && !onPhone;
   // Panels that float over the text and the phone's sheet are layers: Back closes them before it leaves the editor.
   useLayer(floating && (layout.leftOpen || layout.rightOpen), () => runAction("editor.closePanels"));
   useLayer(onPhone && sheet !== null, () => setSheet(null));
+  // A tool's answer opens the AI tab beside the text; on a phone that is the sheet.
+  const newestResult = session.aiResults[0]?.run ?? 0;
+  const [seenResult, setSeenResult] = useState(newestResult);
+  if (newestResult !== seenResult) {
+    setSeenResult(newestResult);
+    if (onPhone && newestResult > seenResult) setSheet((open) => (open?.tab === "ai" ? open : { tab: "ai", size: "half" }));
+  }
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -219,20 +231,19 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
   }, [editor, dispatchLayout, sendChat, onPhone]);
 
+  useEffect(() => {
+    if (editor) editor.storage.bridge.uncoverPage = () => setSheet(null);
+  }, [editor]);
+
+  useEffect(() => {
+    if (editor) editor.storage.bridge.codeTool = (tool, pos, line) => runCodeTool(session, tool, pos, line);
+  }, [editor, session]);
+
   // Code projects and drawings ask the assistant through the editor's storage, as they have no session of their own.
   useEffect(() => {
     if (!editor) return;
     editor.storage.bridge.assist = { unavailable: session.aiModel ? null : (session.aiReason ?? "No model is set up"), ask: session.ask, failed: session.aiFailed };
   }, [editor, session.aiModel, session.aiReason, session.ask, session.aiFailed]);
-  const { run: compose } = session.composer;
-  useEffect(() => {
-    if (!editor) return;
-    editor.storage.bridge.rewriteBlock = (pos, instruction) => {
-      const node = editor.state.doc.nodeAt(pos);
-      if (node) void compose(instruction, { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true });
-    };
-  }, [editor, compose]);
-
   const focusField = useCallback(
     (field: EditableField) => {
       if (field !== "title") {
@@ -264,13 +275,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     const { from, to } = editor.state.selection;
     void requestRewrite(session, action, from, to).catch(session.aiFailed);
   };
-  const compare = (revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label });
   const publishNow = () => void runAction("editor.publish", { mode: "now" });
   const [findSeed, setFindSeed] = useState<string | null>(null);
   const findSeeded = useCallback(() => setFindSeed(null), []);
 
   // What the actions act on: every button, shortcut, ⌘K command and assistant call goes through these.
   const showPanel = (panel: PanelId) => {
+    if (onPhone && panel === "block") return setBlockSheet(true);
     if (onPhone && (panel === "ai" || panel === "checks")) setSheet({ tab: panel, size: "half" });
     else if (onPhone && (panel === "document" || panel === "outline" || panel === "history")) setSheet({ tab: "details", size: "half", view: panel === "document" ? "form" : panel });
     else if (panel === "files" || panel === "outline" || panel === "find" || panel === "history") dispatchLayout({ type: "openLeft", panel });
@@ -301,6 +312,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     openMedia: (mode) => setOverlay({ kind: "media", mode }),
     openCodebase: () => setOverlay({ kind: "codebase" }),
     openTrace: () => setOverlay({ kind: "trace" }),
+    openPhotoDrawing: () => openPhotoDrawing(session),
     closeOverlay: close,
     find: setFindSeed,
     openTabs: session.openTabs,
@@ -517,6 +529,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {aiOpened && createPortal(<AiTab session={session} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
       {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} aiHost={aiHost} />}
+      {onPhone && <BlockSheet session={session} open={blockSheet} onClose={() => setBlockSheet(false)} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} />}

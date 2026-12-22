@@ -1,0 +1,86 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { AgentRefused, wasAnswered } from "../../../lib/agent/client";
+import type { NeedsYouJob } from "../../../lib/agent/jobs";
+import { answerWaiting } from "../../../lib/agent/jobsStore";
+import type { Problem } from "../../../lib/agent/messages";
+import AnswerAll from "./AnswerAll";
+import Changes from "./Changes";
+import Notice from "./Notice";
+import ProposalCard from "./ProposalCard";
+
+type Failed = { answer: "accept" | "reject"; reason?: string };
+
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : undefined);
+/** What to say of an answer that found nothing waiting. A run's change that another screen answered needs no words: it is done. */
+function lateProblem(job: NeedsYouJob, error: unknown): Problem | null {
+  if (job.proposal) return { id: "proposal_not_made", detail: reasonOf(error) };
+  return error instanceof AgentRefused && error.status === 404 ? { id: "answer_too_late" } : null;
+}
+const slugOf = (job: NeedsYouJob) => (typeof job.args.slug === "string" ? job.args.slug : "");
+
+/**
+ * Changes waiting outside the conversation on screen: asked in another one, or left by a routine, an outside client or a
+ * publish. Answered here, and what an answer changed is listed in the same place with Undo.
+ */
+export default function Elsewhere({ jobs, beside, onAnswered, onAdded }: { jobs: NeedsYouJob[]; /** A conversation is on screen above these. */ beside: boolean; onAnswered: () => void; onAdded: () => void }) {
+  const [failed, setFailed] = useState<Record<string, Failed>>({});
+  /** Why the last change could not be made, once its card is gone. */
+  const [late, setLate] = useState<Problem | null>(null);
+  /** The runs whose changes were accepted here, oldest first. */
+  const [accepted, setAccepted] = useState<string[]>([]);
+  /** The live posts whose accepted edits now wait in the editor. */
+  const [staged, setStaged] = useState<string[]>([]);
+
+  /** False when the answer did not arrive. One that came too late did, so the rest of "Accept all" still goes. */
+  const answer = async (job: NeedsYouJob, approve: boolean, words?: string): Promise<boolean> => {
+    onAnswered();
+    try {
+      await answerWaiting(job, approve, words);
+    } catch (error) {
+      if (wasAnswered(error)) {
+        setLate((earlier) => lateProblem(job, error) ?? earlier);
+        return true;
+      }
+      setFailed((all) => ({ ...all, [job.call]: { answer: approve ? "accept" : "reject", reason: reasonOf(error) } }));
+      return false;
+    }
+    const add = (one: string) => (all: string[]) => (all.includes(one) ? all : [...all, one]);
+    if (approve && job.stages) setStaged(add(slugOf(job)));
+    else if (approve) setAccepted(add(job.run));
+    return true;
+  };
+  const answerOne = (job: NeedsYouJob, approve: boolean, words?: string) => {
+    setLate(null);
+    void answer(job, approve, words);
+  };
+  const calls = jobs.map((job) => ({ id: job.call, tool: job.tool, args: job.args, job }));
+
+  if (jobs.length + staged.length + accepted.length === 0 && !late) return null;
+  return (
+    <div className="ag-tr">
+      {beside && calls.length > 0 && <p className="note">Also waiting for you, from other conversations and routines</p>}
+      {calls.map((call) => (
+        <ProposalCard
+          key={`${call.job.run} ${call.id}`}
+          call={call}
+          unsent={failed[call.id]}
+          stages={call.job.stages}
+          editable={!call.job.proposal}
+          onAllow={(words) => answerOne(call.job, true, words)}
+          onRefuse={() => answerOne(call.job, false)}
+        />
+      ))}
+      <AnswerAll calls={calls} onAnswer={(call, approve, words) => answer(call.job, approve, words)} />
+      {late && <Notice problem={late} />}
+      {staged.map((slug) => (
+        <p className="note" role="status" key={slug}>
+          Waiting in the editor of “{slug}”, which is live. <Link href={`/admin/edit/${encodeURIComponent(slug)}`}>Open it to apply and save</Link>
+        </p>
+      ))}
+      {accepted.length > 0 && <Changes runs={accepted} live onAdded={onAdded} />}
+    </div>
+  );
+}

@@ -5,7 +5,7 @@
 //! `password`). It cannot know that an ordinary string is a secret, so the tool also tells the owner how many things it masked
 //! and that nothing else was checked. Masking changes the source, never the owner's draft.
 
-use agent_runtime::card_scrub;
+use agent_runtime::{card_scrub, key_shapes};
 
 const MASK: &str = "[secret]";
 /// Names that say a quoted value after them is a credential.
@@ -30,14 +30,16 @@ pub struct Scrubbed {
 }
 
 pub fn scrub(code: &str) -> Scrubbed {
-    let (without_blocks, blocks) = mask_private_keys(code);
-    let cards = card_scrub::scan(&without_blocks);
-    let mut masked = blocks + cards.cards;
+    let keys = key_shapes::mask(code, MASK, |token| {
+        key_shapes::is_key(token) || is_signed_token(token)
+    });
+    let cards = card_scrub::scan(&keys.text);
+    let mut masked = keys.masked + cards.cards;
     let text = cards
         .masked
         .split_inclusive('\n')
         .map(|line| {
-            let (line, count) = mask_line(line);
+            let (line, count) = mask_assigned_value(line);
             masked += count;
             line
         })
@@ -45,94 +47,9 @@ pub fn scrub(code: &str) -> Scrubbed {
     Scrubbed { text, masked }
 }
 
-/// Replaces each `-----BEGIN … PRIVATE KEY-----` block, up to its END line (or the end of the text if it never ends).
-fn mask_private_keys(code: &str) -> (String, usize) {
-    let mut out = String::with_capacity(code.len());
-    let mut rest = code;
-    let mut count = 0;
-    while let Some(start) = rest.find("-----BEGIN ") {
-        let header_end = rest[start..]
-            .find("-----\n")
-            .map_or(rest.len(), |i| start + i);
-        if !rest[start..header_end].contains("PRIVATE KEY") {
-            out.push_str(&rest[..start + "-----BEGIN ".len()]);
-            rest = &rest[start + "-----BEGIN ".len()..];
-            continue;
-        }
-        out.push_str(&rest[..start]);
-        out.push_str(MASK);
-        count += 1;
-        rest = match rest[start..].find("-----END ") {
-            Some(end) => {
-                let after = start + end;
-                rest[after..]
-                    .find("-----")
-                    .and_then(|first| {
-                        rest[after + first + 5..]
-                            .find("-----")
-                            .map(|second| after + first + 5 + second + 5)
-                    })
-                    .map_or("", |next| &rest[next..])
-            }
-            None => "",
-        };
-    }
-    out.push_str(rest);
-    (out, count)
-}
-
-fn mask_line(line: &str) -> (String, usize) {
-    let mut count = 0;
-    let mut out = String::with_capacity(line.len());
-    let mut token = String::new();
-    let flush = |token: &mut String, out: &mut String, count: &mut usize| {
-        if is_secret_token(token) {
-            out.push_str(MASK);
-            *count += 1;
-        } else {
-            out.push_str(token);
-        }
-        token.clear();
-    };
-    for c in line.chars() {
-        if c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.') {
-            token.push(c);
-        } else {
-            flush(&mut token, &mut out, &mut count);
-            out.push(c);
-        }
-    }
-    flush(&mut token, &mut out, &mut count);
-    let (out, assigned) = mask_assigned_value(&out);
-    (out, count + assigned)
-}
-
-/// A token that identifies itself by its prefix and length.
-fn is_secret_token(token: &str) -> bool {
-    let long = |at: usize| token.len() >= at;
-    let body = |from: usize| {
-        token[from..]
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
-    };
-    (token.starts_with("AKIA") || token.starts_with("ASIA"))
-        && token.len() == 20
-        && token
-            .chars()
-            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
-        || ["ghp_", "gho_", "ghs_", "ghu_"]
-            .iter()
-            .any(|prefix| token.starts_with(prefix) && long(30) && body(4))
-        || token.starts_with("github_pat_") && long(40) && body(11)
-        || token.starts_with("sk-") && long(23) && body(3)
-        || token.starts_with("xox")
-            && long(20)
-            && token
-                .as_bytes()
-                .get(3)
-                .is_some_and(|b| b"abprs".contains(b))
-        || token.starts_with("AIza") && token.len() == 39 && body(4)
-        || token.starts_with("eyJ") && token.matches('.').count() == 2 && long(30)
+/// A JWT. Only this tool masks it: everywhere else one is as likely to be the example a post explains.
+fn is_signed_token(token: &str) -> bool {
+    token.starts_with("eyJ") && token.matches('.').count() == 2 && token.len() >= 30
 }
 
 /// `name = "value"` or `name: "value"` (also `"name": "value"` and a typed `name: &str = "value"`) where the name says

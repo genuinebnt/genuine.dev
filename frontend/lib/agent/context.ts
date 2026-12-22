@@ -21,7 +21,12 @@ export type ContextItem = {
   text: () => string;
   /** Whether those words may be someone else's. */
   outside: () => boolean;
+  /** The saved post or series this is, so the notes kept for it are recalled. */
+  open?: OpenPage;
 };
+
+/** The post or series the owner has open, by slug. */
+export type OpenPage = { document?: string; series?: string };
 
 export type ContextChip = Pick<ContextItem, "id" | "label" | "tip"> & { off: boolean };
 
@@ -82,6 +87,11 @@ export const pageContext = (): Background | undefined =>
       .filter((item) => !removed.has(item.id))
       .map((item) => ({ text: item.text(), outside: item.outside() })),
   );
+
+/** The post or series on offer that was not removed: what is not sent is not looked up either. */
+export function contextOpen(): OpenPage | undefined {
+  return items().find((item) => item.open && !removed.has(item.id))?.open;
+}
 
 export function useContextChips(): ContextChip[] {
   return useSyncExternalStore(

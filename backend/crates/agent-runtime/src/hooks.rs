@@ -7,9 +7,11 @@
 
 use std::sync::Arc;
 
-use agent_core::{Message, Part, Run, RunId, RunState, ToolCall};
+use agent_core::{Message, Run, RunId, RunState, ToolCall};
 use agent_ports::ToolOutput;
 use serde_json::Value;
+
+use crate::masked;
 
 /// What a hook says before a tool runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,7 +64,8 @@ pub trait Hook: Send + Sync {
     /// A short name for the trace.
     fn name(&self) -> &str;
 
-    /// Before the model is called, with the conversation it would be sent.
+    /// Before the model is called, with the conversation it would be sent. The calls of one answer all finish first, so this
+    /// is also the point that runs once per batch of tool calls, with every result of the batch in view.
     fn before_model(&self, _messages: &[Message]) -> Prompt {
         Prompt::Send
     }
@@ -91,6 +94,12 @@ pub trait Hook: Send + Sync {
 
     /// Once, when the run has ended. It can only observe: the run is over.
     fn on_stop(&self, _run: &Run) {}
+}
+
+/// Every change a hook makes is in the server log, by the hook's name and never with the text: what the model was sent then
+/// differs from what was said, and whoever reads the run later must be able to tell why.
+fn note_change(hook: &dyn Hook, what: &str, call: Option<&ToolCall>) {
+    tracing::info!(target: "audit", hook = hook.name(), what, call = call.map(|call| call.id.as_str()), "a hook changed text");
 }
 
 /// The registered hooks, in the order they run.
@@ -126,7 +135,10 @@ impl Hooks {
             let current = revised.as_deref().unwrap_or(messages);
             match hook.before_model(current) {
                 Prompt::Send => {}
-                Prompt::Revise(messages) => revised = Some(messages),
+                Prompt::Revise(messages) => {
+                    note_change(hook.as_ref(), "what the model is sent", None);
+                    revised = Some(messages);
+                }
                 Prompt::Refuse(reason) => refused.push(format!("{}: {reason}", hook.name())),
             }
         }
@@ -146,7 +158,10 @@ impl Hooks {
             let current = revised.as_deref().unwrap_or(text);
             match hook.after_model(current) {
                 Reply::Accept => {}
-                Reply::Revise(text) => revised = Some(text),
+                Reply::Revise(text) => {
+                    note_change(hook.as_ref(), "the model's answer", None);
+                    revised = Some(text);
+                }
                 Reply::Reject(reason) => rejected.push(format!("{}: {reason}", hook.name())),
             }
         }
@@ -211,7 +226,10 @@ impl Hooks {
                 Delivery::Warn(reason) => {
                     tracing::warn!(hook = hook.name(), tool = %call.tool, %reason, "a hook warned about a tool result");
                 }
-                Delivery::Revise(content) => current.content = content,
+                Delivery::Revise(content) => {
+                    note_change(hook.as_ref(), "a tool result", Some(call));
+                    current.content = content;
+                }
                 Delivery::Withhold(reason) => withheld.push(format!("{}: {reason}", hook.name())),
             }
         }
@@ -385,56 +403,21 @@ impl Scrubber {
         }
     }
 
-    /// Whether any string in `value` holds a secret. Looks only, so the common case, a clean result, allocates nothing.
-    fn holds_secret(&self, value: &Value) -> bool {
-        match value {
-            Value::String(text) => self
-                .secrets
-                .iter()
-                .any(|secret| text.contains(secret.as_str())),
-            Value::Array(items) => items.iter().any(|item| self.holds_secret(item)),
-            Value::Object(map) => map.values().any(|item| self.holds_secret(item)),
-            _ => false,
-        }
+    /// `text` with every secret this scrubber holds masked; for text the host writes somewhere the hook cannot reach.
+    pub fn mask(&self, text: &str) -> String {
+        self.masked(text).unwrap_or_else(|| text.to_owned())
     }
 
-    fn text_holds_secret(&self, text: &str) -> bool {
+    /// The masked copy, or `None` for clean text, so the common case allocates nothing.
+    fn masked(&self, text: &str) -> Option<String> {
         self.secrets
             .iter()
             .any(|secret| text.contains(secret.as_str()))
-    }
-
-    /// `text` with every secret this scrubber holds masked; for text the host writes somewhere the hook cannot reach.
-    pub fn mask(&self, text: &str) -> String {
-        self.masked_text(text)
-    }
-
-    fn masked_text(&self, text: &str) -> String {
-        self.secrets.iter().fold(text.to_owned(), |text, secret| {
-            text.replace(secret.as_str(), MASK)
-        })
-    }
-
-    /// A copy of `value` with every secret masked.
-    fn masked(&self, value: &Value) -> Value {
-        match value {
-            Value::String(text) => {
-                let mut masked = text.clone();
-                for secret in &self.secrets {
-                    masked = masked.replace(secret.as_str(), MASK);
-                }
-                Value::String(masked)
-            }
-            Value::Array(items) => {
-                Value::Array(items.iter().map(|item| self.masked(item)).collect())
-            }
-            Value::Object(map) => Value::Object(
-                map.iter()
-                    .map(|(key, item)| (key.clone(), self.masked(item)))
-                    .collect(),
-            ),
-            other => other.clone(),
-        }
+            .then(|| {
+                self.secrets.iter().fold(text.to_owned(), |text, secret| {
+                    text.replace(secret.as_str(), MASK)
+                })
+            })
     }
 }
 
@@ -444,67 +427,17 @@ impl Hook for Scrubber {
     }
 
     fn before_model(&self, messages: &[Message]) -> Prompt {
-        let holds = |part: &Part| match part {
-            Part::Text { text, .. } => self.text_holds_secret(text),
-            Part::ToolResult { content, .. } => self.holds_secret(content),
-            Part::File { .. } => false,
-            Part::ToolCall { call } => self.holds_secret(&call.args),
-        };
-        if !messages.iter().flat_map(|m| &m.parts).any(holds) {
-            return Prompt::Send;
-        }
-        Prompt::Revise(
-            messages
-                .iter()
-                .map(|message| Message {
-                    role: message.role,
-                    parts: message
-                        .parts
-                        .iter()
-                        .map(|part| match part {
-                            Part::Text { text, provenance } => Part::Text {
-                                text: self.masked_text(text),
-                                provenance: *provenance,
-                            },
-                            Part::ToolResult {
-                                call,
-                                content,
-                                is_error,
-                                provenance,
-                            } => Part::ToolResult {
-                                call: call.clone(),
-                                content: self.masked(content),
-                                is_error: *is_error,
-                                provenance: *provenance,
-                            },
-                            Part::File { .. } => part.clone(),
-                            Part::ToolCall { call } => Part::ToolCall {
-                                call: ToolCall {
-                                    args: self.masked(&call.args),
-                                    ..call.clone()
-                                },
-                            },
-                        })
-                        .collect(),
-                })
-                .collect(),
-        )
+        masked::messages(messages, &mut |text| self.masked(text))
+            .map_or(Prompt::Send, Prompt::Revise)
     }
 
     fn after_model(&self, text: &str) -> Reply {
-        if self.text_holds_secret(text) {
-            Reply::Revise(self.masked_text(text))
-        } else {
-            Reply::Accept
-        }
+        self.masked(text).map_or(Reply::Accept, Reply::Revise)
     }
 
     fn after_tool(&self, _call: &ToolCall, result: &Value) -> Delivery {
-        if self.holds_secret(result) {
-            Delivery::Revise(self.masked(result))
-        } else {
-            Delivery::Deliver
-        }
+        masked::value(result, &mut |text| self.masked(text))
+            .map_or(Delivery::Deliver, Delivery::Revise)
     }
 }
 

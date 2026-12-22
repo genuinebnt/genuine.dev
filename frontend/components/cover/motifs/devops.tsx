@@ -112,7 +112,7 @@ export const devopsObservability: MotifDraw = ({ int, float }) => {
   return (
     <>
       {[12, 88, 164].map((x) => <rect key={x} className="fl" x={x} y={28} width={64} height={100} rx={6} />)}
-      <path className="trace a-draw" pathLength={1} d={wave} style={phase(seconds, 0)} />
+      <path className="run a-draw" pathLength={1} d={wave} style={phase(seconds, 0)} />
       {range(rows).map((i) => <rect key={`l${i}`} className="ln a-grow" x={96} y={40 + i * 14} width={float(26, 48)} height={4} rx={2} style={phase(seconds, -i * 0.12)} />)}
       {range(rows).map((i) => {
         const offset = i * (36 / rows);

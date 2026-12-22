@@ -11,7 +11,7 @@ use std::pin::Pin;
 
 use agent_core::{
     CallId, Effect, ErrorClass, Event, Finding, Message, RunId, ToolCall, ToolDescriptor,
-    ToolErrorClass, Usage, Verdict, WaitReason,
+    ToolErrorClass, ToolName, Usage, Verdict, WaitReason,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,6 +36,10 @@ pub trait Clock: Send + Sync {
 pub trait ChunkSink: Send {
     /// A piece of the answer.
     fn text(&mut self, chunk: &str);
+
+    /// The arguments of a tool call grew while the model writes them. `call` counts the calls of this answer from 0 and
+    /// `first` opens one, so a client starts over when an answer is asked for again. The default ignores it.
+    fn arguments(&mut self, _tool: &ToolName, _call: u32, _json: &str, _first: bool) {}
 
     /// An effect the driver is about to carry out. The default ignores it.
     fn effect(&mut self, _effect: &Effect) {}
@@ -409,6 +413,13 @@ pub trait Tool: Send + Sync {
     fn preflight<'a>(&'a self, _args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async { Ok(()) })
     }
+
+    /// What is wrong with a change that could be made: things the owner may still want, so unlike [`Tool::preflight`] they
+    /// are only sent back to the model a few times, and shown on the card if they stay. Asked by a run that has a
+    /// [`Verifier`], before it, because a certain finding saves the judge's call.
+    fn review<'a>(&'a self, _args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
+        Box::pin(async { Vec::new() })
+    }
 }
 
 /// One row of a run's log: the unit the store keeps. A row is a state-machine event plus the messages that
@@ -613,6 +624,15 @@ pub trait Admission: Send + Sync {
     fn admit(&self, run: RunId, step: u32) -> impl Future<Output = Admit> + Send;
 }
 
+/// A call the owner reworded before allowing it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OwnerEdit {
+    /// The arguments the tool runs with, in place of the model's.
+    pub args: Value,
+    /// The words the owner wrote, which the model is told so it goes on from what was really done.
+    pub words: String,
+}
+
 /// Something that happens to a run from outside it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Inbound {
@@ -622,6 +642,16 @@ pub enum Inbound {
         call: CallId,
         /// Whether the answer was yes.
         approve: bool,
+        /// What the owner changed before saying yes.
+        edited: Option<OwnerEdit>,
+    },
+    /// The client's own check of a card found the proposal cannot work (a diagram its parser cannot read). The model hears
+    /// what is wrong, as it does from the [`Verifier`], instead of the owner refusing a card they could never accept.
+    TurnedBack {
+        /// The call that was waiting.
+        call: CallId,
+        /// What is wrong with it.
+        findings: Vec<Finding>,
     },
     /// A client-site tool finished.
     ClientToolResult {

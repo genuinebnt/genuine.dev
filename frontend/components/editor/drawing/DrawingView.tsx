@@ -2,29 +2,34 @@
 
 import { NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
 import { flowParts, flowSuggestions } from "../../../lib/editor/askFlow";
-import { askNoun, askPrompt, isAskedByLine, lineSuggestions, type Suggestion } from "../../../lib/editor/askKinds";
-import type { LinePart } from "../../../lib/editor/askLines";
+import { askNoun, askPrompt, isPicture, lineSuggestions, tappableParts, type Suggestion } from "../../../lib/editor/askKinds";
+import { looksLikeBoxes } from "../../../lib/editor/askSvg";
+import type { NumberedPart } from "../../../lib/editor/askChanges";
 import { isFlowchart } from "../../../lib/editor/drawingRecipe";
 import { drawingDrift } from "../../../lib/editor/drawingDrift";
 import { describeBlock } from "../../../lib/editor/blocks";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawingAskAt } from "../extensions/drawingAsk";
 import { openSourceAt } from "../extensions/sourceView";
+import { cardsOf, CardWords } from "../CardWords";
 import { Rendered } from "../Rendered";
 import { SourceBox } from "../SourceBox";
 import { DrawingAskBox } from "./DrawingAskBox";
 import { FlowFigure } from "./FlowFigure";
 import { LinesFigure } from "./LinesFigure";
+import { useAskPlace } from "./useAskPlace";
 import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
 
 /**
  * A visual block shown as the site draws it, with its ask box under it: a `:::flow`, a `:::diagram` stored as a picture, or one written as
  * lines (a chart, a struct, sliders, Mermaid…). Tapping a part asks about it, and a proposal is drawn in place until it is kept or thrown away.
+ * A timeline and a table are words, so a tap types in them; their ask box opens from the bar or the ✦ on an entry, and while it is open a
+ * tap points at a part, as in the others.
  */
-export function DrawingView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+export function DrawingView({ node, selected, updateAttributes, editor, getPos }: NodeViewProps) {
   const drawing: DrawingSource = useMemo(() => ({ name: String(node.attrs.name ?? ""), source: String(node.attrs.source ?? "") }), [node.attrs.name, node.attrs.source]);
   const state = useEditorState({
     editor,
@@ -41,7 +46,6 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
   const proposed = preview && !(phase.name === "ready" && phase.before) ? preview : null;
   const shown = proposed?.block ?? drawing.source;
   const noun = askNoun(drawing.name);
-  const byLine = isAskedByLine(drawing.name);
 
   const flow = useMemo(() => {
     if (drawing.name !== "flow") return null;
@@ -49,36 +53,22 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
     return "ok" in read ? { spec: read.ok.spec, parts: flowParts(read.ok.spec, read.ok.drawn.wide.edges) } : null;
   }, [drawing.name, shown]);
   // The parts of a block written as lines are known once it is drawn; `null` when it cannot be.
-  const [drawn, setDrawn] = useState<LinePart[] | null>(NOTHING);
+  const [drawn, setDrawn] = useState<NumberedPart[] | null>(NOTHING);
   const parts: readonly AskedPart[] = flow?.parts ?? drawn ?? NOTHING;
   const part = parts.find((candidate) => candidate.id === state.part) ?? null;
   const suggestions = useMemo((): Suggestion[] => {
     if (flow) return flowSuggestions(flow.spec, flow.parts, state.part);
-    return byLine ? lineSuggestions(drawing.name, drawing.source, state.around, part && "line" in part ? part : null) : NOTHING;
-  }, [flow, byLine, drawing, state.around, state.part, part]);
+    return drawing.name === "flow" ? NOTHING : lineSuggestions(drawing.name, drawing.source, state.around, part && "line" in part ? part : null);
+  }, [flow, drawing, state.around, state.part, part]);
 
+  const cards = useMemo(() => cardsOf(drawing.name, drawing.source), [drawing]);
   const drift = useMemo(() => (flow ? drawingDrift(flow.spec, state.around) : null), [flow, state.around]);
 
-  const pick = useCallback(
-    (id: string | null) => {
-      const pos = getPos();
-      if (pos !== undefined) editor.commands.askDrawing(pos, id);
-    },
-    [editor, getPos],
-  );
-  const tap = (id: string, focus: boolean) => {
-    if (phase.name !== "idle" || editor.storage.bridge.assist.unavailable !== null) return;
-    pick(state.open && state.part === id ? null : id);
-    if (focus) requestAnimationFrame(() => editor.view.dom.querySelector<HTMLInputElement>(".fa-in input")?.focus({ preventScroll: true }));
-  };
-  const close = () => {
-    editor.commands.closeDrawingAsk();
-    editor.view.focus();
-  };
-  /** The box stays open for what it says next, wherever the cursor went while the AI was working. */
-  const settle = (act: () => void) => () => {
-    act();
-    pick(null);
+  const { pick, tap, close, settled } = useAskPlace(editor, getPos, { ask, open: state.open, part: state.part });
+  const canAsk = editor.storage.bridge.assist.unavailable === null;
+  const askAbout = (card: HTMLElement) => {
+    const asked = tappableParts(drawing.name, card.closest(".nv-render") ?? card, drawing.source).find(({ elements }) => card.contains(elements[0]));
+    if (asked) tap(asked.id, matchMedia("(pointer: fine)").matches);
   };
   const fresh = proposed?.fresh ?? NOTHING_NEW;
 
@@ -97,7 +87,9 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
             </div>
           ) : flow ? (
             <FlowFigure markdown={shown} parts={flow.parts} picked={state.part} fresh={fresh} onPick={tap} />
-          ) : byLine ? (
+          ) : cards && !state.open && phase.name === "idle" ? (
+            <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={(source) => updateAttributes({ source })} onAsk={canAsk ? askAbout : undefined} />
+          ) : drawing.name !== "flow" ? (
             <LinesFigure directive={drawing.name} markdown={shown} picked={state.part} fresh={fresh} onDrawn={setDrawn} onPick={tap} />
           ) : (
             <Rendered markdown={drawing.source} />
@@ -122,9 +114,9 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
         )}
         {(state.open || phase.name !== "idle") && (
           <DrawingAskBox
-            ask={{ ...ask, preview: drawn ? preview : null, keep: settle(ask.keep), useNew: settle(ask.useNew), discard: settle(ask.discard), stop: settle(ask.stop) }}
+            ask={drawn ? settled : { ...settled, preview: null }}
             noun={noun}
-            prompt={byLine ? askPrompt(drawing.name) : flow ? "Tap a box, or ask" : "Ask, or say what to change"}
+            prompt={drawing.name === "flow" ? "Tap a box, or ask" : askPrompt(drawing.name)}
             suggestions={suggestions}
             recipe={recipeOffer(drawing)}
             parts={parts}
@@ -132,11 +124,6 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
             source={drawing.source}
             onPick={pick}
             onClose={close}
-            onWhole={(question) => {
-              const pos = getPos();
-              ask.discard();
-              if (pos !== undefined) editor.storage.bridge.rewriteBlock(pos, `${question}. Change only this block.`);
-            }}
           />
         )}
         {state.sourceOpen && (
@@ -162,7 +149,7 @@ const NOTHING_NEW: ReadonlySet<never> = new Set();
 
 /** What is offered for a drawing that could be stored as its boxes and arrows, and is not. */
 function recipeOffer({ name, source }: DrawingSource) {
-  if (name === "diagram")
+  if (isPicture(name) && looksLikeBoxes(source))
     return {
       label: "Make each box tappable",
       why: "Writes down its boxes and arrows, and shows both versions",

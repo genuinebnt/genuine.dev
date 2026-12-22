@@ -10,6 +10,7 @@ import { holdsBlock } from "../../lib/editor/blockRange";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
+import { GripIcon } from "./BlockIcons";
 import { BlockBar } from "./BlockBar";
 import { BlockMarquee } from "./BlockMarquee";
 import { BlockMenu } from "./BlockMenu";
@@ -95,7 +96,7 @@ function MetaChips({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-meta">
+    <div className="ed-meta" data-cloud="">
       <button type="button" className={`k-chip sm${fields.topic ? " on" : ""}`} style={{ "--c": fields.topic ? topicColor(fields.topic) : undefined } as CSSProperties} onClick={() => openField("topic")}>
         {fields.topic ? (
           <>
@@ -310,14 +311,7 @@ export function Canvas({ session }: { session: EditorSession }) {
                 </svg>
               </button>
               <button type="button" aria-label="Drag or open block menu" aria-haspopup="menu" aria-expanded={menu !== null} data-tip="Drag to move · click for menu" draggable onDragStart={startDrag} onClick={openFromHandle} onContextMenu={openFromHandle}>
-                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                  <circle cx="6" cy="4" r="1.2" />
-                  <circle cx="10" cy="4" r="1.2" />
-                  <circle cx="6" cy="8" r="1.2" />
-                  <circle cx="10" cy="8" r="1.2" />
-                  <circle cx="6" cy="12" r="1.2" />
-                  <circle cx="10" cy="12" r="1.2" />
-                </svg>
+                <GripIcon />
               </button>
             </div>
           )}

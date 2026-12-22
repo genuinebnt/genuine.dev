@@ -12,6 +12,7 @@ import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
 import { onOutsidePress } from "../../lib/outsidePress";
 import { AskList, type AskTarget } from "./AskList";
+import { TrashIcon } from "./BlockIcons";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
 import { setVariant } from "./blockAssist";
 import { ConvertField, convertibleFrom } from "./ConvertField";
@@ -35,12 +36,6 @@ type Menu = "ask" | "turn" | null;
 const keepSelection = (event: ReactPointerEvent | React.MouseEvent) => {
   if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.preventDefault();
 };
-
-const TrashIcon = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.7 7v3.8M9.3 7v3.8" />
-  </svg>
-);
 
 /**
  * The one bar above the selected block, whatever its kind: its name, ✦ Ask, its source, Turn into, "⋯" for the rest, and

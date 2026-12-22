@@ -115,7 +115,7 @@ export type ChoreoCompiled = {
   warnings: string[];
 };
 
-export type AccessRule = "image-alt" | "figure-text" | "motion" | "autoplay" | "flashing" | "colour" | "contrast";
+export type AccessRule = "image-alt" | "figure-text" | "motion" | "autoplay" | "flashing" | "colour" | "contrast" | "reflow" | "heading-order";
 
 export type AccessIssue = {
   line: number;

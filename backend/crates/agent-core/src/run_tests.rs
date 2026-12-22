@@ -230,6 +230,7 @@ fn a_tool_that_needs_the_owner_waits_for_a_yes() {
             now_ms: 30,
             call: c.id.clone(),
             approve: true,
+            edited: None,
         },
         &cfg,
     );
@@ -287,6 +288,7 @@ fn an_owner_refusal_is_reported_to_the_model_and_the_run_continues() {
             now_ms: 30,
             call: c.id.clone(),
             approve: false,
+            edited: None,
         },
         &cfg,
     );
@@ -953,7 +955,8 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
         (now.clone(), ids, any::<bool>()).prop_map(|(now_ms, id, approve)| Event::OwnerDecision {
             now_ms,
             call: CallId::new(id).expect("valid"),
-            approve
+            approve,
+            edited: None,
         }),
         now.clone().prop_map(|now_ms| Event::Tick { now_ms }),
         now.clone().prop_map(|now_ms| Event::Cancel { now_ms }),
@@ -1173,6 +1176,7 @@ fn a_card_the_owner_answers_an_hour_later_still_works_and_the_wait_is_not_the_ru
             now_ms: hour,
             call: CallId::new("c1").expect("a call id"),
             approve: false,
+            edited: None,
         },
         &cfg,
     );

@@ -1,7 +1,7 @@
 //! The files of a backup → database, adding what is missing and never overwriting the owner's
 //! writing. The same function previews (counts only) and applies.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -21,6 +21,7 @@ use crate::infra::search_text::reader_text;
 
 use super::collections::COLLECTIONS;
 use super::format::{CONTENT_DIR, FrontMatter, parse_document};
+use super::pending;
 
 #[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
 pub struct ImportReport {
@@ -95,6 +96,7 @@ pub async fn import(
     import_collections(pool, files, apply, &mut report).await?;
 
     let mut imported: Vec<(Slug, Uuid)> = Vec::new();
+    let mut same_as_backup: BTreeSet<String> = BTreeSet::new();
     for (path, bytes) in documents_in(files) {
         let (front_matter, body) = match parse_document(bytes) {
             Ok(parsed) => parsed,
@@ -105,7 +107,10 @@ pub async fn import(
         };
         let verdict = judge(existing.get(&front_matter.slug), &front_matter, &body);
         match verdict {
-            Verdict::Identical => report.identical_documents += 1,
+            Verdict::Identical => {
+                report.identical_documents += 1;
+                same_as_backup.insert(front_matter.slug.clone());
+            }
             Verdict::KeepExisting => report.differing_documents.push(front_matter.slug.clone()),
             Verdict::Add | Verdict::ReplaceSample => {
                 if verdict == Verdict::Add {
@@ -117,7 +122,10 @@ pub async fn import(
                 }
                 if apply {
                     match write_document(pool, &front_matter, &body).await {
-                        Ok(written) => imported.push(written),
+                        Ok(written) => {
+                            same_as_backup.insert(front_matter.slug.clone());
+                            imported.push(written);
+                        }
                         Err(err) => report.problems.push(format!("{path}: {err}")),
                     }
                 }
@@ -127,7 +135,55 @@ pub async fn import(
     if apply {
         resolve_links(pool, &imported).await?;
     }
+    import_pending(pool, files, apply, &same_as_backup, &mut report).await?;
     Ok(report)
+}
+
+/// The unpublished changes to live posts, last because each hangs on its document. A preview has not written the new
+/// documents, so theirs are counted from the file.
+async fn import_pending(
+    pool: &PgPool,
+    files: &BTreeMap<String, Vec<u8>>,
+    apply: bool,
+    same_as_backup: &BTreeSet<String>,
+    report: &mut ImportReport,
+) -> Result<(), AppError> {
+    let Some(bytes) = files.get(pending::PENDING_FILE) else {
+        return Ok(());
+    };
+    let rows: Value = match serde_json::from_slice(bytes) {
+        Ok(rows) => rows,
+        Err(err) => {
+            report
+                .problems
+                .push(format!("{}: not valid JSON: {err}", pending::PENDING_FILE));
+            return Ok(());
+        }
+    };
+    let mut tx = pool.begin().await?;
+    match pending::import(&mut tx, &rows, same_as_backup).await {
+        Ok(added) => report.new_collection_rows += added,
+        Err(err) => {
+            report
+                .problems
+                .push(format!("{}: {err}", pending::PENDING_FILE));
+            return Ok(());
+        }
+    }
+    if apply {
+        tx.commit().await?;
+        return Ok(());
+    }
+    tx.rollback().await?;
+    let on_new_documents = rows
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| row["slug"].as_str())
+        .filter(|slug| report.new_documents.iter().any(|new| new == slug))
+        .count();
+    report.new_collection_rows += on_new_documents as i64;
+    Ok(())
 }
 
 fn documents_in(files: &BTreeMap<String, Vec<u8>>) -> impl Iterator<Item = (&String, &Vec<u8>)> {

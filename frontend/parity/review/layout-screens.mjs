@@ -4,6 +4,8 @@
  *
  * Add a row when you add a page, a panel, a popover or a dialog. `open` brings the panel up; if its control is gone
  * the run fails instead of passing on a closed page. `widths` narrows a state that one width does not have.
+ * `explore` is for a panel no press of a control opens (typing, selecting, a right-click): the click-through check
+ * (explore.mjs) starts from it as well.
  */
 const DESKTOP = 1440;
 /** The narrow laptop window, where most cut-off and wrapping bugs show first. */
@@ -95,6 +97,62 @@ const openBell = async (p) => {
   await p.getByRole("button", { name: /A series plan/ }).waitFor();
 };
 
+/** The assistant with changes from earlier conversations waiting, which a seeded site does not have: the cards with Accept all under them, then what stands there after it. */
+const EDITS = [
+  ["wal-crash-recovery", "The log is flushed when the transaction commits.", "The log is flushed before the commit returns, so a crash loses nothing the client was told is safe."],
+  ["postgres-mvcc-dead-tuples-and-vacuum", "Vacuum is slow.", "Vacuum reads every page the visibility map cannot rule out."],
+  ["how-a-b-tree-survives-a-crash", "Pages split.", "A full page splits in two and the parent learns the new key."],
+];
+const WAITING = {
+  "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/jobs": {
+    running: [],
+    recent: [],
+    needs_you: EDITS.map(([slug, quote, replacement], index) => ({
+      run: `p${index}`,
+      call: `proposal:p${index}`,
+      tool: "docs.replace_text",
+      args: { slug, quote, replacement },
+      asked_at: "2026-12-22T10:00:00Z",
+      thread: null,
+      proposal: { id: `p${index}`, source: "publishing" },
+    })),
+  },
+  "/api/admin/agent/proposals/*/accept": {},
+  ...Object.fromEntries(
+    EDITS.map(([slug, quote, replacement], index) => [
+      `/api/admin/agent/journal?run=p${index}`,
+      [{ id: `e${index}`, run_id: `p${index}`, actor: "assistant", tool: "docs.replace_text", target_kind: "document", target_id: slug, before: { text: quote }, after: { text: replacement }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${index}:00Z` }],
+    ]),
+  ),
+};
+const openWaiting = async (p) => {
+  await p.locator("button.ag-ask").first().click();
+  await p.getByRole("button", { name: "Accept all 3" }).waitFor();
+};
+const acceptWaiting = async (p) => {
+  await openWaiting(p);
+  await p.getByRole("button", { name: "Accept all 3" }).click();
+  await p.getByRole("button", { name: "Undo all" }).waitFor();
+};
+/** Three ways to draw one text, with a name in the first that the text does not have. */
+const THREE_PICTURES = JSON.stringify({
+  best: 0,
+  pictures: [
+    { kind: "flow", why: "Best when the parts matter most: what a reader sees, and what it is hidden from.", title: "Which version a reader sees", desc: "A reader checks a version.", nodes: [{ id: "reader", label: "Reader", tone: "fnc" }, { id: "tuple", label: "Row version", tone: "acc" }, { id: "log", label: "Kafka", tone: "grn" }], edges: [{ from: "reader", to: "tuple", label: "checks" }, { from: "tuple", to: "log" }] },
+    { kind: "sequence", why: "Best here: it shows the check that comes before the answer.", people: ["Reader", "Row version", "Commit log"], messages: [{ from: "Reader", to: "Row version", text: "who wrote you?" }, { from: "Row version", to: "Commit log", text: "did it commit?" }, { from: "Commit log", to: "Reader", text: "yes, so it is visible", reply: true }] },
+    { kind: "compare", why: "Best for one version against the other.", columns: ["Visible", "Hidden"], rows: [{ name: "Writer", cells: ["committed", "still running"] }, { name: "Deleter", cells: ["none", "committed before"] }] },
+  ],
+});
+const PHOTO_ANSWER = JSON.stringify({
+  title: "How a job runs, from the whiteboard in the small meeting room", desc: "A job goes through a queue.", unsure: ["Postgres, one copy"],
+  nodes: [{ id: "api", label: "API", tone: "fnc" }, { id: "queue", label: "Queue", tone: "acc" }, { id: "worker", label: "Worker", tone: "vio" }, { id: "db", label: "Postgres, one copy", tone: "grn" }],
+  edges: [{ from: "api", to: "queue", label: "push" }, { from: "queue", to: "worker" }, { from: "worker", to: "db" }],
+});
+/** A picture small enough to write down here: what is in it is the mocked answer's business. */
+const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
 /** The assistant's message box with files on it, and while it listens: a seeded site has neither a model nor a microphone. */
 const HEARING = {
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
@@ -160,6 +218,7 @@ export const SCREENS = [
     ["trash", "/admin/trash"],
     ["assistant", "/admin/assistant"],
     ["assistant-inbox", "/admin/assistant/inbox"],
+    ["assistant-changes", "/admin/assistant/changes"],
     ["assistant-memory", "/admin/assistant/memory"],
     ["extend", "/admin/extend"],
     ["health", "/admin/health"],
@@ -217,6 +276,8 @@ export const SCREENS = [
     },
   }),
   admin("notifications", "/admin", { mock: BELL, open: openBell }),
+  admin("assistant-waiting", "/admin", { mock: WAITING, open: openWaiting }),
+  admin("assistant-accepted", "/admin", { mock: WAITING, open: acceptWaiting }),
   admin("notification-whole", "/admin", {
     mock: BELL,
     open: async (p) => {
@@ -260,6 +321,33 @@ export const SCREENS = [
       await p.locator(".ed-fold-h", { hasText: "References" }).click();
     },
   }),
+  admin("editor-slash-menu", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/");
+      await p.getByRole("listbox").last().waitFor();
+    },
+  }),
+  admin("editor-selection", EDITOR, {
+    widths: [DESKTOP, PHONE],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().dblclick();
+      await p.getByRole("toolbar").last().waitFor();
+    },
+  }),
+  admin("editor-block-menu", EDITOR, {
+    widths: [DESKTOP],
+    explore: true,
+    open: async (p) => {
+      await p.locator(".ProseMirror > p").first().click({ button: "right" });
+      await p.getByRole("menu").last().waitFor();
+    },
+  }),
   admin("editor-blocks-selected", EDITOR, {
     // Dragged from the margin into the second block, which leaves the bar for several blocks up.
     open: async (p) => {
@@ -294,6 +382,40 @@ export const SCREENS = [
       await p.locator(".nv-dir").first().click();
       await p.keyboard.press("ControlOrMeta+Shift+E");
       await p.locator(".ed-cw").waitFor();
+    },
+  }),
+  // A chart's settings: the Block tab, or on a phone the sheet. The chart is inserted, as no seeded post has one, and not saved.
+  admin("editor-block-settings", EDITOR, {
+    explore: true,
+    open: async (p) => {
+      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await p.locator(".ProseMirror > p").last().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/chart");
+      await p.keyboard.press("Enter");
+      const chart = p.locator(".nv-dir:has(.chart)").last();
+      await chart.scrollIntoViewIfNeeded();
+      await chart.click({ position: { x: 24, y: 24 } });
+      await p.locator(".ed-bar button[aria-haspopup=menu]").last().click();
+      await p.getByRole("menuitem", { name: "Block settings" }).click();
+      await p.locator('[data-cell="1:1"]').click();
+    },
+  }),
+  // Typing on a card, with its buttons and the place to add one. The grid is inserted, as above, and not saved.
+  admin("editor-card-words", EDITOR, {
+    explore: true,
+    open: async (p) => {
+      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await p.locator(".ProseMirror > p").last().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/coverage");
+      await p.keyboard.press("Enter");
+      const grid = p.locator(".nv-dir:has(.coverage-grid)").last();
+      await grid.scrollIntoViewIfNeeded();
+      await grid.locator("[data-word]").first().click();
+      await grid.locator(".cw-tools").waitFor();
     },
   }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
@@ -370,10 +492,65 @@ export const SCREENS = [
       },
     },
     open: async (p) => {
+      await p.locator(".comm-matrix-wrap td").filter({ hasText: "never touched" }).click();
+      await p.locator(".cw-ask").click();
       await p.locator(".fa-lines td.fa-tap").filter({ hasText: "never touched" }).click();
       await p.locator(".fa-in input").fill("Say it in fewer words");
       await p.locator(".fa-in button.go").click();
       await p.locator(".fa-ticks").waitFor();
+    },
+  }),
+  // Code with a line asked about and new lines proposed, and a picture kept as SVG with a shape tapped.
+  admin("editor-ask-code", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/compose": {
+        markdown: linesAnswer(
+          { words: "Say what the first line is for", edits: [{ do: "after", line: 1, text: "-- What the reader should look at first" }] },
+          { words: "Close it with a note", edits: [{ do: "after", line: 2, text: "-- and what follows from it" }] },
+        ),
+        diagnostics: [],
+        attempts: 1,
+      },
+    },
+    open: async (p) => {
+      await p.locator(".cb-gutter span").first().click();
+      await p.locator(".fa-in input").fill("Explain it in comments");
+      await p.locator(".fa-in button.go").click();
+      await p.locator(".fa-ticks").waitFor();
+    },
+  }),
+  admin("editor-ask-svg", "/admin/edit/tail-latency-and-why-averages-mislead", {
+    mock: { "/api/admin/ai/availability": MODEL_READY },
+    open: async (p) => {
+      await p.locator(".fa-lines svg text[data-ask-n].fa-tap").first().click({ timeout: 30_000 });
+      await p.locator(".fa-sug").first().waitFor();
+    },
+  }),
+  // Three pictures to choose from, reached from a line of code, and a photo beside the drawing read from it.
+  admin("editor-three-pictures", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
+    mock: { "/api/admin/ai/availability": MODEL_READY, "/api/admin/ai/compose": { markdown: THREE_PICTURES, diagnostics: [], attempts: 1 } },
+    open: async (p) => {
+      await p.locator(".cb-gutter span").first().click();
+      await p.locator(".fa-sug", { hasText: "Draw what this does" }).click();
+      await p.locator(".ag-shape").first().waitFor({ timeout: 30_000 });
+      await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
+    },
+  }),
+  admin("editor-photo-drawing", `/admin/edit/${MVCC.split("/").pop()}`, {
+    explore: true,
+    mock: { "/api/admin/ai/availability": { ...MODEL_READY, reads: { pictures: true, pdf: false } }, "/api/admin/ai/compose": { markdown: PHOTO_ANSWER, diagnostics: [], attempts: 1 } },
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror > p").first().click();
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/whiteboard");
+      await p.locator(".ed-slash, [role=listbox]").filter({ hasText: "Drawing from a photo" }).first().waitFor();
+      await p.keyboard.press("Enter");
+      await p.locator(".ag-cardx input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: DOT });
+      await p.locator(".ag-drawn").waitFor({ timeout: 30_000 });
+      await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
     },
   }),
 ];

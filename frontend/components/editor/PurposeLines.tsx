@@ -108,7 +108,7 @@ export function PurposeLine({ session, check, section, verdict, suggested, locke
   };
   return (
     <div className="why">
-      <button type="button" disabled={locked} onClick={onEdit}>
+      <button type="button" data-sentence="" disabled={locked} onClick={onEdit}>
         {section.line || <i>What is this section for?</i>}
       </button>
       {verdict && !verdict.met && (

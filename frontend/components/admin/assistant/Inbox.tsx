@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
-import { decideCall } from "../../../lib/agent/client";
 import { listStaged } from "../../../lib/agent/staged";
-import { answerProposal, listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
+import { listInbox, rowsOf, sourceWords, type InboxRow, type Waiting } from "../../../lib/agent/inbox";
 import { HeaderPlace } from "../../header/HeaderPlace";
 import { ago } from "../../../lib/agent/time";
 import { openAssistant } from "../../../lib/agent/dock";
-import { useJobs } from "../../../lib/agent/jobsStore";
+import { answerWaiting, useJobs } from "../../../lib/agent/jobsStore";
 import { deckCardOf } from "../../ai/deckCard";
 import ReviewDeck from "../../ai/ReviewDeck";
+import AnswerAll from "./AnswerAll";
+import Changes from "./Changes";
 import PullToRefresh from "../../ui/PullToRefresh";
 import RefreshButton from "../../ui/RefreshButton";
 import RefusedNote from "../../ui/RefusedNote";
@@ -30,11 +31,18 @@ export default function Inbox() {
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [deckOn, setDeckOn] = useState(false);
+  /** The runs whose changes were accepted on this page, so what they changed is listed here with Undo. */
+  const [accepted, setAccepted] = useState<string[]>([]);
   const { jobs } = useJobs();
   const rows = useMemo<InboxRow[]>(() => rowsOf(items ?? []), [items]);
   const diagramGate = useDiagramGate(rows);
   // A change that can no longer be made, or whose diagram cannot be read, is shown but not offered; neither goes into the one-by-one deck.
   const current = rows.filter((row) => !row.out_of_date && !diagramGate(row).blocked);
+  // An edit to a live post opens the editor when it is accepted, so each of those is pressed for itself.
+  const together = useMemo(
+    () => rows.filter((row) => !row.out_of_date && !row.stages).map((row) => ({ id: row.call, tool: row.tool, args: row.args, row })),
+    [rows],
+  );
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -56,7 +64,7 @@ export default function Inbox() {
   const decision = useOptimisticAction<{ row: Waiting; approve: boolean; index: number }>({
     keyOf: ({ row }) => row.call,
     apply: ({ row }) => setItems((current) => current && current.filter((item) => item.call !== row.call)),
-    send: ({ row, approve }) => (row.proposal ? answerProposal(row.proposal.id, approve) : decideCall(row.run, row.call, approve)),
+    send: ({ row, approve }) => answerWaiting(row, approve),
     rollback: ({ row, index }) =>
       setItems((current) => {
         if (!current || current.some((item) => item.call === row.call)) return current;
@@ -65,7 +73,10 @@ export default function Inbox() {
         return restored;
       }),
     // The run carries on; give it a moment to record the answer before the list is read again.
-    settle: () => void window.setTimeout(() => void load(), 600),
+    settle: (_, { row, approve }) => {
+      window.setTimeout(() => void load(), 600);
+      if (approve && !row.stages) setAccepted((runs) => (runs.includes(row.run) ? runs : [...runs, row.run]));
+    },
     reasonOf: (error) => (error instanceof Error ? error.message : null),
   });
   // On a live post "Stage in editor" is Accept: the assistant saves nothing, it leaves the edit for the editor, so the editor is
@@ -98,7 +109,7 @@ export default function Inbox() {
               <span>Inbox</span>
             </div>
             <h1 className="ly-h1">Inbox</h1>
-            <p className="ly-sub">Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it.</p>
+            <p className="ly-sub">Suggestions waiting for you, across all your conversations. Nothing here is applied until you accept it. <Link href="/admin/assistant/changes">See what it already changed</Link></p>
           </div>
           <RefreshButton onRefresh={() => load()} />
         </div>
@@ -127,6 +138,9 @@ export default function Inbox() {
           decision.refusals.map(([call, refusal]) => (
             <RefusedNote key={call} reason={refusal.reason} onRetry={() => void decision.retry(call)} />
           ))}
+        {/* One that is refused keeps its place with the reason, and the rest still go. */}
+        {!deckOn && <AnswerAll calls={together} onAnswer={async (call, approve) => (await answer(call.row, approve), true)} />}
+        {accepted.length > 0 && <Changes runs={accepted} live />}
         <ul className="list" aria-label="Suggestions" hidden={deckOn && current.length > 1}>
           {items === null && !failed && <li className="none">Loading…</li>}
           {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}

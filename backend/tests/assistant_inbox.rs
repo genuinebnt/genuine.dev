@@ -77,6 +77,7 @@ async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run
                 now_ms: 2,
                 call: CallId::new("b").expect("id"),
                 approve: true,
+                edited: None,
             },
         ],
     )

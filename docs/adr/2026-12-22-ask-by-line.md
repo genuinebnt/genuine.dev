@@ -17,6 +17,11 @@ all of it or nothing.
 - `askBlock` gives drawings and line blocks one shape, so there is one ask box, one set of states and one Undo for all of them.
 - What can be tapped is read from the drawn block and matched to its source in the editor (`lib/editor/askKinds.ts`). The pages readers get
   carry nothing for it.
+- A code block is one of these blocks: its line numbers are what is tapped, and line 1 of its Markdown, the fence, may not change. Drawing or
+  testing a line makes something new, so those two run the editor's own tools and go after the block.
+- A picture kept as SVG has no useful lines. Its elements are numbered on the way to the model, which answers with changes to those numbers
+  (`set`, `text`, `name`, `after`, `remove`, `lib/editor/askSvg.ts`); the numbers are never saved. A picture that turns out to be boxes and
+  arrows is offered as a recipe first.
 - A new kind of block written as lines needs one entry in `askKinds.ts`: its parts, and what is worth asking.
 
 ## Why

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
+import { acceptableTogether, describeCall, filterMemories, memoryCounts, scopeWords, usage, type MemoryItem } from "./memory";
 
 describe("describeCall", () => {
   it("shows a draft change as the words that go and the words that come", () => {
@@ -52,6 +52,11 @@ describe("describeCall", () => {
 
   it("says when a note applies to every request", () => {
     expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", always: true } }).title).toBe("Remember this for every request");
+  });
+
+  it("names the one post or series a note would be about", () => {
+    expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", post: "wal" } }).title).toBe("Remember this about the post “wal”");
+    expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", series: "storage" } }).title).toBe("Remember this about the series “storage”");
   });
 
   it("words an idea being added, with its fields on separate lines", () => {
@@ -274,5 +279,19 @@ describe("memory segments", () => {
   it("names where a note applies", () => {
     expect(scopeWords(items[0])).toBe("everywhere");
     expect(scopeWords(items[2])).toBe("post “wal”");
+  });
+});
+
+describe("what one press may accept together", () => {
+  const call = (tool: string, args: Record<string, unknown> = {}) => ({ id: tool, tool, args });
+
+  it("takes changes Undo can take back", () => {
+    const calls = [call("docs.replace_text"), call("docs.set_metadata"), call("glossary.add"), call("tags.merge")];
+    expect(acceptableTogether(calls)).toEqual(calls);
+  });
+
+  it("leaves out what goes live, leaves the site, deletes something or is not known", () => {
+    const calls = [call("docs.set_status", { status: "published" }), call("docs.set_status", { status: "scheduled" }), call("newsletter.send_test"), call("docs.delete"), call("tags.remove"), call("reviews.create_link"), call("web.research"), call("asm.view"), call("drafting.suggest"), call("made.up_later")];
+    expect(acceptableTogether(calls)).toEqual([]);
   });
 });

@@ -2,18 +2,18 @@
 
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { decideCall } from "../../../lib/agent/client";
 import { actionsFor, starterActions, type AgentAction } from "../../../lib/agent/actions";
 import { useAttached } from "../../../lib/agent/attached";
 import { pageBackground } from "../../../lib/agent/background";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
-import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
+import { contextOpen } from "../../../lib/agent/context";
+import { lookingAt, openOn, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
 import { PresenceSettingsSwitches } from "../../editor/agent/PresenceSettingsSwitches";
 import ContextChips from "./ContextChips";
 import JobsChip from "./JobsChip";
 import Transcript from "./Transcript";
-import ProposalCard from "./ProposalCard";
+import Elsewhere from "./Elsewhere";
 import History from "./History";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
@@ -36,7 +36,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const [contextOff, setContextOff] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const attached = useAttached();
-  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  /** A waiting change was answered here, so what came of it stays on screen instead of the welcome. */
+  const [answered, setAnswered] = useState(false);
   const feed = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const composer = useRef<ComposerHandle>(null);
@@ -50,6 +51,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
 
   /** What the pane adds to every message: where the owner is, what the page offers, and the selection they attached. */
   const background = useCallback(() => pageBackground(contextOff ? "" : looking.sentence), [contextOff, looking.sentence]);
+  const open = useCallback(() => contextOpen() ?? (contextOff ? undefined : openOn(pathname)), [contextOff, pathname]);
   const submit = useCallback((text: string) => composer.current?.submit(text), []);
   const nextSteps = (prompt: string) => ({
     retry_small: () => {
@@ -64,10 +66,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
   // What opened the panel.
   useHandedRequest(composer, openThread, setNotice);
 
-  useEffect(() => {
+  const toEnd = useCallback(() => {
     const el = feed.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [turns, jobs.needs_you.length]);
+  }, []);
+  useEffect(toEnd, [toEnd, turns, jobs.needs_you.length]);
 
   const choose = (action: AgentAction) => {
     if (action.ask) composer.current?.setDraft(action.prompt);
@@ -76,22 +79,9 @@ export default function DockChat({ phone }: { phone: boolean }) {
 
   // Changes waiting in conversations this panel is not showing: the tray's "needs you", answered here.
   const shown = new Set(turns.flatMap((turn) => (turn.role === "bot" ? turn.view.pending.map((item) => item.call.id) : [])));
-  const elsewhere = jobs.needs_you.filter((job) => !shown.has(job.call) && !answered.has(job.call));
-  const answerElsewhere = async (run: string, call: string, approve: boolean) => {
-    setAnswered((all) => new Set(all).add(call));
-    try {
-      await decideCall(run, call, approve);
-    } catch {
-      setAnswered((all) => {
-        const next = new Set(all);
-        next.delete(call);
-        return next;
-      });
-    }
-    refreshJobs();
-  };
+  const elsewhere = jobs.needs_you.filter((job) => !shown.has(job.call));
 
-  const empty = !restoring && turns.length === 0 && elsewhere.length === 0 && !attached;
+  const empty = !restoring && turns.length === 0 && elsewhere.length === 0 && !answered && !attached;
 
   return (
     <div className="ag-dk-main">
@@ -116,23 +106,22 @@ export default function DockChat({ phone }: { phone: boolean }) {
         )}
         {empty && <Welcome pathname={pathname} starters={starters} choose={choose} />}
         <Transcript
-          answerActions
+          composer={composer}
           turns={turns}
           onStop={stop}
           onKeepWaiting={keepWaiting}
           onRetry={submit}
           onRunPlan={() => submit("Go on with the plan.")}
           onDecide={decide}
+          onChanged={toEnd}
           onTryAgain={(turn, call) => {
-            decide(turn, call, false);
+            void decide(turn, call, false);
             submit("That is not quite right. Try again, differently.");
           }}
           nextSteps={nextSteps}
           aboutSelection={attached ? { fix: attached.suggestFix, source: () => submit(FIND_A_SOURCE) } : undefined}
         />
-        {elsewhere.map((job) => (
-          <ProposalCard key={job.call} call={{ id: job.call, tool: job.tool, args: job.args }} onAllow={() => void answerElsewhere(job.run, job.call, true)} onRefuse={() => void answerElsewhere(job.run, job.call, false)} />
-        ))}
+        <Elsewhere jobs={elsewhere} beside={turns.length > 0} onAnswered={() => setAnswered(true)} onAdded={toEnd} />
         {/* Watching it work is a thing of the editor. */}
         {pathname.startsWith("/admin/edit/") && <PresenceSettingsSwitches />}
       </div>
@@ -154,7 +143,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
           <ContextChips />
           {!phone && <JobsChip />}
         </div>
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} open={open} onSent={() => window.setTimeout(refreshJobs, 400)} />
       </div>
     </div>
   );

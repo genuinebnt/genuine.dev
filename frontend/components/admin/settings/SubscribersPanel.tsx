@@ -104,7 +104,7 @@ export default function SubscribersPanel({ onCounted }: { onCounted: (confirmed:
             <circle cx="7" cy="7" r="4.5" />
             <path d="M10.5 10.5 14 14" />
           </svg>
-          <Typeahead value={find} onChange={setFind} items={suggestions} placeholder="Find an address…" aria-label="Find an address" />
+          <Typeahead listsMatches value={find} onChange={setFind} items={suggestions} placeholder="Find an address…" aria-label="Find an address" />
         </label>
         <Segmented
           label="Show"

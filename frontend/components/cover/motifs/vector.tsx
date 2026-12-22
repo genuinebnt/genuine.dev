@@ -17,7 +17,7 @@ export const vecEmbedding: MotifDraw = ({ int, float }) => {
   return (
     <>
       {points.map((point, i) => dot(point.x, point.y, 3.5, "fl lit", i))}
-      {nearest.map((point, i) => seg(query.x, query.y, point.x, point.y, "trace a-draw", `n${i}`))}
+      {nearest.map((point, i) => seg(query.x, query.y, point.x, point.y, "run a-draw", `n${i}`))}
       {nearest.map((point, i) => dot(point.x, point.y, 4.5, "hot a-blink", `h${i}`, cycle(2.4, i * 0.2)))}
       <circle className="ln a-ripple" cx={query.x} cy={query.y} r={9} style={cycle(2.4)} />
       {dot(query.x, query.y, 5)}
@@ -121,7 +121,7 @@ export const vecCosine: MotifDraw = ({ float }) => {
       <circle className="ln faint dash" cx={CX} cy={CY} r={length} />
       <line className="ln wide" x1={CX} y1={CY} x2={CX + Math.cos(reference) * length} y2={CY + Math.sin(reference) * length} />
       <g className="a-spin" style={cycle(9)}>
-        <line className="trace" x1={CX} y1={CY} x2={CX + length} y2={CY} />
+        <line className="run" x1={CX} y1={CY} x2={CX + length} y2={CY} />
         <circle className="hot" cx={CX + length} cy={CY} r={4} />
       </g>
       {dot(CX + Math.cos(reference) * length, CY + Math.sin(reference) * length, 4, "fl lit")}

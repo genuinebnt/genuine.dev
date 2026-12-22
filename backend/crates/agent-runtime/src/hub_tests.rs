@@ -317,6 +317,34 @@ async fn a_full_hub_refuses_a_launch_until_a_run_ends() {
 }
 
 #[tokio::test]
+async fn what_is_said_after_a_tool_call_starts_a_new_paragraph() {
+    let hub = Hub::new();
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut watch = hub
+        .launch(
+            Class::Interactive,
+            runtime,
+            id(12),
+            opening(),
+            config,
+            |_| {},
+        )
+        .expect("launches");
+    until_effect(&mut watch).await;
+    answer_client(&hub, id(12));
+
+    let mut said = String::new();
+    let mut all = hub.watch(id(12), 0).expect("known");
+    while let Some(frame) = next_within(&mut all).await {
+        if let Frame::Text { text } = frame {
+            said.push_str(&text);
+        }
+    }
+
+    assert_eq!(said, "opening\n\ndone");
+}
+
+#[tokio::test]
 async fn a_run_id_cannot_be_live_twice_and_unknown_runs_are_refused() {
     let hub = Hub::new();
     let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
@@ -368,6 +396,7 @@ async fn an_answer_is_taken_once_and_only_for_a_call_the_run_asked_about() {
     let stray = Inbound::OwnerDecision {
         call: CallId::new("c9").expect("id"),
         approve: true,
+        edited: None,
     };
     assert_eq!(hub.deliver(id(7), stray), Err(DeliverError::NotWaiting));
     answer_client(&hub, id(7));
@@ -950,6 +979,8 @@ fn sink_logging_to(log: Arc<Recording>) -> FrameSink {
         class: Class::Interactive,
         log: Some((log, id(1))),
         last_said: HashMap::new(),
+        mid_line: false,
+        new_step: false,
     }
 }
 

@@ -3,10 +3,12 @@ import { Extension } from "@tiptap/core";
 /** What NodeViews ask of the workspace around them; the workspace fills these in. */
 export type EditorBridge = {
   explainCode: (code: string, language: string) => void;
+  /** Runs a tool on the code block at `pos`, with one of its lines in mind, and puts what comes back after the block. */
+  codeTool: (tool: "draw" | "test", pos: number, line: number | null) => void;
+  /** Puts away what covers the page on a phone, for something new on it to be seen. */
+  uncoverPage: () => void;
   /** The assistant, for blocks that ask from inside themselves: code project files and drawings. */
   assist: AssistHandle;
-  /** Asks for the whole block at `pos` to be written again; the answer comes as a card to accept. */
-  rewriteBlock: (pos: number, instruction: string) => void;
   /** Escape in the text when nothing else wanted it; says whether it did anything (Zen ends on it). */
   escape: () => boolean;
 };
@@ -34,7 +36,7 @@ export const Bridge = Extension.create<Record<string, never>, EditorBridge>({
   // Below every other extension, so a waiting suggestion or ghost text takes Escape first.
   priority: 1,
   addStorage() {
-    return { explainCode: () => {}, assist: { unavailable: "The assistant is not ready", ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, rewriteBlock: () => {}, escape: () => false };
+    return { explainCode: () => {}, codeTool: () => {}, uncoverPage: () => {}, assist: { unavailable: "The assistant is not ready", ask: () => Promise.reject(new Error("The assistant is not ready")), failed: () => {} }, escape: () => false };
   },
   addKeyboardShortcuts() {
     return { Escape: () => this.storage.escape() };

@@ -3,12 +3,18 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentRefused } from "../../../lib/agent/client";
+import type { Frame } from "../../../lib/agent/wire";
 import { useAssistant } from "./useAssistant";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../../lib/agent/estimate", () => ({ loadEstimate: () => Promise.reject(new Error("none")) }));
 const startRun = vi.fn();
-vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args) }));
+const followRun = vi.fn();
+const turnBack = vi.fn(() => Promise.resolve());
+vi.mock("../../../lib/agent/client", async (original) => ({ ...(await original<object>()), startRun: (...args: unknown[]) => startRun(...args), followRun: (...args: unknown[]) => followRun(...args), turnBack: (...args: unknown[]) => turnBack(...(args as [])) }));
+const answerWaiting = vi.fn();
+vi.mock("../../../lib/agent/jobsStore", async (original) => ({ ...(await original<object>()), answerWaiting: (...args: unknown[]) => answerWaiting(...args) }));
+vi.mock("../../../lib/editor/rustTypes", () => ({ lintMermaid: (source: string) => Promise.resolve(source.includes("-->>") ? { ok: false, message: "Parse error on line 2" } : { ok: true }) }));
 const getThread = vi.fn();
 vi.mock("../../../lib/agent/threads", async (original) => ({ ...(await original<object>()), getThread: (id: string) => getThread(id) }));
 
@@ -42,6 +48,31 @@ afterEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
+});
+
+describe("a change with a diagram", () => {
+  const proposing = (body: string) => ({ t: "effect", effect: { effect: "request_owner", call: { id: "c1", tool: "docs.insert_block", args: { directive: "mermaid", body } } } });
+  const ask = (body: string) => {
+    startRun.mockImplementation(async (_request: unknown, onFrame: (frame: unknown) => void) => {
+      onFrame({ t: "started", run: "r1", contract: "0.9.0" });
+      onFrame(proposing(body));
+      await new Promise(() => undefined);
+    });
+    return act(async () => void chat.send("draw it"));
+  };
+  const cards = () => chat.turns.flatMap((turn) => (turn.role === "bot" ? turn.view.pending : []));
+
+  it("goes back to the assistant with the parser's words when Mermaid cannot read it, and no card is left", async () => {
+    await ask("graph TD\nA -->> B");
+    expect(turnBack).toHaveBeenCalledWith("r1", "c1", [{ rule: "mermaid", detail: expect.stringContaining("Parse error on line 2") }]);
+    expect(cards()).toEqual([]);
+  });
+
+  it("waits for the owner when Mermaid can read it", async () => {
+    await ask("graph TD\nA --> B");
+    expect(turnBack).not.toHaveBeenCalled();
+    expect(cards()).toHaveLength(1);
+  });
 });
 
 describe("the assistant's conversations", () => {
@@ -98,5 +129,83 @@ describe("the assistant's conversations", () => {
     getThread.mockClear();
     await reload();
     expect(getThread).not.toHaveBeenCalled();
+  });
+
+  it("sends the message that was queued before a reload once the run it waited for has ended", async () => {
+    startRun.mockImplementation((request: { onThread: (id: string) => void }) => {
+      request.onThread("kept");
+      return new Promise(() => undefined);
+    });
+    getThread.mockImplementation((id: string) => Promise.resolve(answered(id)));
+    await act(async () => void chat.send("a long question"));
+    await act(async () => chat.queue({ text: "and then this" }));
+    expect(startRun).toHaveBeenCalledTimes(1);
+
+    await reload();
+
+    expect(startRun).toHaveBeenCalledTimes(2);
+    expect(startRun.mock.calls[1][0]).toMatchObject({ prompt: "and then this", thread: "kept" });
+    expect(chat.queued).toBeNull();
+    expect(window.sessionStorage.getItem("genuine:assistant.queued")).toBeNull();
+  });
+
+  it("asks again in the place of a turn, and shows only the way that leads there", async () => {
+    const turn = (run: string, prompt: string) => ({ run_id: run, prompt, answer: "an answer", status: "finished", created_at: "2026-12-22T10:00:00Z" });
+    getThread.mockImplementation((id: string) => Promise.resolve({ ...stored(id), turns_list: [turn("r1", "one"), turn("r2", "two"), turn("r3", "three")] }));
+    startRun.mockImplementation(() => new Promise(() => undefined));
+    await act(async () => void chat.openThread("kept"));
+
+    await act(async () => void chat.send("two, reworded", { place: { insteadOf: "r2" } }));
+
+    expect(chat.turns.flatMap((item) => (item.role === "me" ? [item.text] : []))).toEqual(["one", "two, reworded"]);
+    expect(startRun.mock.calls[0][0]).toMatchObject({ place: { insteadOf: "r2" } });
+  });
+});
+
+describe("answering a change", () => {
+  type OnFrame = (frame: Frame) => void;
+  const edit = { id: "c1", tool: "docs.replace_text", args: { slug: "wal" } };
+  const started: Frame = { t: "started", run: "r1", contract: "0.11.0" } as Frame;
+  const view = () => {
+    const turn = chat.turns.at(-1);
+    if (turn?.role !== "bot") throw new Error("no answer yet");
+    return turn;
+  };
+  /** A run asks for a change, then this browser stops hearing from it. */
+  const askThenDrop = async () => {
+    startRun.mockImplementation(async (_request: unknown, onFrame: OnFrame) => {
+      onFrame(started);
+      onFrame({ t: "effect", effect: { effect: "request_owner", call: edit } } as Frame);
+    });
+    await act(async () => void chat.send("tighten it"));
+    expect(view().view.problem?.id).toBe("connection_lost");
+  };
+
+  it("reaches the run and follows it again after the connection dropped", async () => {
+    await askThenDrop();
+    answerWaiting.mockResolvedValue(undefined);
+    followRun.mockImplementation(async (_run: string, onFrame: OnFrame) => {
+      onFrame(started);
+      onFrame({ t: "text", text: "Done." } as Frame);
+      return true;
+    });
+    await act(async () => void chat.decide(view().id, "c1", true));
+    expect(answerWaiting).toHaveBeenCalledWith({ run: "r1", call: "c1" }, true, undefined);
+    expect(view().view.text).toBe("Done.");
+  });
+
+  it("brings the card back, saying the answer did not arrive", async () => {
+    await askThenDrop();
+    answerWaiting.mockRejectedValue(new TypeError("offline"));
+    await act(async () => expect(await chat.decide(view().id, "c1", true)).toBe(false));
+    expect(view().view.pending).toEqual([{ kind: "owner", call: edit, unsent: "accept" }]);
+  });
+
+  it("says so when the run had ended before the answer", async () => {
+    await askThenDrop();
+    answerWaiting.mockRejectedValue(new AgentRefused(404, "Not found"));
+    followRun.mockResolvedValue(false);
+    await act(async () => void chat.decide(view().id, "c1", true));
+    expect(view().view.problem?.id).toBe("answer_too_late");
   });
 });

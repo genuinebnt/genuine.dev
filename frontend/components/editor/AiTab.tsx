@@ -23,7 +23,7 @@ import { AiStages, toolsOf } from "./AiStages";
 import { continueWriting } from "./aiTasks";
 import { PendingProposals } from "./PendingProposals";
 import { READERS } from "./ReviewCard";
-import { runTool } from "./runTool";
+import { openPhotoDrawing, runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
 /** "2 to fix, 1 to look at, 3 notes": what waits in Checks, on the row that opens it. */
@@ -49,12 +49,14 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
   const top = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
 
-  // A new message or a finished answer is brought into view above the composer.
+  // A new message, a change to answer, a finished answer and its Undo are brought into view above the composer.
+  const toEnd = useCallback(() => end.current?.scrollIntoView({ block: "nearest" }), []);
   const latest = turns.at(-1);
   const latestStatus = latest?.role === "bot" ? latest.view.status : null;
+  const asked = latest?.role === "bot" ? latest.view.pending.length : 0;
   useEffect(() => {
-    if (turns.length > 0) end.current?.scrollIntoView({ block: "nearest" });
-  }, [turns.length, latestStatus]);
+    if (turns.length > 0) toEnd();
+  }, [turns.length, latestStatus, asked, toEnd]);
   const newest = aiResults[0]?.run;
   useEffect(() => {
     if (newest !== undefined) top.current?.scrollIntoView({ block: "nearest" });
@@ -79,6 +81,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
         .finally(() => setBusy(false));
     },
     pictures: () => openResult({ kind: "images" }),
+    "photo-drawing": () => openPhotoDrawing(session),
     review: () => openResult({ kind: "review" }),
     "tighten-section": () => {
       if (!editor) return;
@@ -163,7 +166,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
 
       <div className="chat" aria-live="polite" aria-busy={chatBusy}>
         <Transcript
-          answerActions
+          composer={composer}
           turns={turns}
           onStop={stop}
           onKeepWaiting={keepWaiting}
@@ -178,8 +181,9 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
             reopen: thread ? () => void openThread(thread.id).catch(() => undefined) : undefined,
           })}
           onDecide={decide}
+          onChanged={toEnd}
           onTryAgain={(turn, call) => {
-            decide(turn, call, false);
+            void decide(turn, call, false);
             void sendChat("That is not quite right. Try again, differently.");
           }}
         />

@@ -36,10 +36,19 @@ export class CompanionRefused extends Error {
   }
 }
 
+/** Beyond this "in a minute" would be untrue. */
+const LONG_WAIT_SECONDS = 120;
+
+/** One id per tab and visit, so the server can count one sitting's questions. It is random, says nothing about the reader and is not kept. */
+let sitting: string | null = null;
+const sittingId = () => (sitting ??= crypto.randomUUID());
+
 async function refusal(res: Response): Promise<CompanionRefused> {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
   const message = body?.error ?? body?.message ?? "";
   if (res.status === 403) return new CompanionRefused(/cap|paused/i.test(message) ? "paused" : "off", message);
+  if (res.status === 429 && Number(res.headers.get("retry-after") ?? 0) > LONG_WAIT_SECONDS)
+    return new CompanionRefused("limited", "That's all the questions for now. Try again later; the posts are all here to read.");
   if (res.status === 429) return new CompanionRefused("limited", "That's a lot of questions at once. Try again in a minute.");
   return new CompanionRefused("failed", "The companion couldn't answer. Try again in a moment.");
 }
@@ -49,7 +58,7 @@ export async function streamCompanion(request: CompanionRequest, onEvent: (event
   const res = await fetch(`${API}/api/agent/guest/ask`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(request),
+    body: JSON.stringify({ ...request, session: sittingId() }),
     signal,
   });
   if (!res.ok || !res.body) throw await refusal(res);

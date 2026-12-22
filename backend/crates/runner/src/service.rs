@@ -77,7 +77,11 @@ async fn run<E: Executor>(
 /// Why a request cannot run: a block needs some source within the limit; a project needs files that
 /// pass `Project::problem` and no loose `code` beside them.
 fn request_problem(request: &RunRequest, max_code_bytes: usize) -> Option<&'static str> {
-    if request.task != Task::Run {
+    if request.task == Task::Test {
+        if !request.language.has_tests() {
+            return Some("only Rust, Python and JavaScript have a test runner here");
+        }
+    } else if request.task != Task::Run {
         if request.language != Language::Rust {
             return Some("only Rust has checks and timings");
         }
@@ -305,5 +309,27 @@ mod tests {
             task: Task::Check,
         };
         assert!(request_problem(&python, 100).is_some());
+    }
+
+    #[test]
+    fn tests_run_for_a_block_or_a_project_where_the_language_has_a_test_runner() {
+        let request = |language, project: bool| RunRequest {
+            language,
+            code: if project { "" } else { "x" }.to_owned(),
+            project: project.then(|| crate::project::Project {
+                entry: "main.py".to_owned(),
+                files: vec![crate::project::ProjectFile {
+                    path: "main.py".to_owned(),
+                    content: "x".to_owned(),
+                }],
+            }),
+            task: Task::Test,
+        };
+        assert_eq!(
+            request_problem(&request(Language::JavaScript, false), 100),
+            None
+        );
+        assert_eq!(request_problem(&request(Language::Python, true), 100), None);
+        assert!(request_problem(&request(Language::Shell, false), 100).is_some());
     }
 }

@@ -15,6 +15,7 @@
 .ag-prop .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .ag-prop .ph .sp{flex:1}
 .ag-prop p{margin:0;font-size:13px;line-height:1.55;color:var(--mut)}
+.k-inp.ag-rw{field-sizing:content;min-block-size:96px;max-block-size:320px;overflow-y:auto;overscroll-behavior:contain;resize:none}
 .ag-prop .why{font-size:12px;color:var(--dim)}
 .ag-prop.stale{opacity:.7}
 .ag-tw{display:flex;gap:8px;align-items:center}
@@ -44,7 +45,7 @@
 .ag-cb .code pre i{font-style:normal;color:var(--vio)}
 .ag-cb .code pre s{text-decoration:none;color:var(--dim)}
 .ag-cb .srcs{display:flex;flex-wrap:wrap;gap:6px}
-.ag-cb .acts{display:flex;align-items:center;gap:4px;margin-top:-2px}
+.ag-cb .acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:-2px}
 .ag-cb .acts .k-btn{color:var(--dim)}
 .ag-cb .acts .ag-cnt{margin-inline-start:6px}
 .ag-cb .caret,.ag-tr .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite} /* motion: caret blink is a texture, not a response to input */
@@ -73,11 +74,11 @@
   .ag-set li{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start}
   .ag-set li .k-btn{grid-column:2;justify-self:start}
 }
-.ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
+.ag-rt{container-type:inline-size;width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
-// Beside the history list there is no room for one row: even columns instead of a ragged second row.
-@container room (max-width: 1100px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+// Beside the history list, or what the model was given, there is no room for one row: even columns instead of a ragged second row.
+@container (max-width: 719px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ag-cb .sug button{display:grid;gap:4px;text-align:start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
 .ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
@@ -177,7 +178,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-dk-rz:hover::after, .ag-dk-rz:active::after { background: var(--vio); }
 .ag-dk .ph { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }
 .ag-dk .ph .sp { flex: 1; }
-.ag-dk .ph .k-mark { width: auto; height: auto; }
+.ag-dk .ph .k-mark { grid-auto-flow: column; gap: 6px; width: auto; height: auto; }
+.ag-dk .ph .k-mark-word { position: static; margin: 0; }
 .ag-ibx { width: 30px; height: 30px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mut); cursor: pointer; text-decoration: none; transition: background var(--dur-fast) var(--ease), color var(--dur-fast); }
 .ag-ibx:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
 .ag-ibx:disabled { opacity: 0.4; cursor: default; }
@@ -188,7 +190,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-dk-main .ctx { display: flex; gap: 8px; align-items: center; font: 500 12px var(--mono); color: var(--dim); }
 .ag-dk-main .ctx .k-chip { color: var(--fg); background: none; cursor: pointer; }
 // A post's title can be longer than the panel: the chip gives way with an ellipsis, and the lead-in never wraps.
-:is(.ag-dk-main, .ag-sheet) .ctx { min-width: 0; white-space: nowrap; > .k-chip { flex: 0 1 auto; min-width: 0; .lk { min-width: 0; overflow: hidden; text-overflow: ellipsis; } } > :not(.k-chip) { flex: none; } }
+:is(.ag-dk-main, .ag-sheet) .ctx { min-width: 0; flex-wrap: wrap; row-gap: 6px; white-space: nowrap; > .k-chip { flex: 0 1 auto; min-width: 0; .lk { min-width: 0; overflow: hidden; text-overflow: ellipsis; } } > :not(.k-chip) { flex: none; } }
 // The words the owner selected in the editor and asked about (AGENT-PLAN §64.1 S3).
 .ag-dk-main .ag-quote { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 .ag-dk-main .ctx .k-chip.off { color: var(--dim); }
@@ -206,7 +208,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // History opens over the conversation, not beside it.
 .ag-dk-main .ag-hl { position: absolute; inset: 0; grid-area: auto; width: 100%; border-inline-end: 0; box-shadow: none; z-index: 5; }
 // A wide floating pane (Wide and Focus layouts, or dragged wide) has room for the conversations beside the chat instead of over it.
-@container (min-width: 720px) {
+@container floating (min-width: 720px) {
   .ag-dk-main:has(> .ag-hl) { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .ag-dk-main:has(> .ag-hl) > .ag-hl { position: static; grid-column: 1; grid-row: 1 / -1; width: auto; border-inline-end: 1px solid var(--line2); min-height: 0; }
   .ag-dk-main:has(> .ag-hl) > .bd { grid-column: 2; grid-row: 1; }
@@ -234,6 +236,12 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-pd .ai-del { color: var(--bad); text-decoration: line-through; }
 .ag-pd .ai-ins { color: var(--grn); }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+.ag-all { display: grid; gap: 6px; min-width: 0; }
+.ag-all small { font: 500 11px/1.5 var(--mono); color: var(--dim); }
+@media (max-width: 560px) {
+  .ag-all .k-ai-acts button { height: 44px; padding: 0 16px; }
+  .ag-hs .k-btn.xs { min-height: 44px; }
+}
 
 // Phone: the shared sheet (`_sheet.scss`), up to the header, where the conversation scrolls above its message box.
 .ag-sheet {
@@ -246,7 +254,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .ctx .k-chip { height: 26px; font-size: 11.5px; border-color: color-mix(in oklab, var(--vio) 40%, var(--line2)); }
   .msg { font-size: 14px; }
   .ag-pd { font-size: 13.5px; }
-  .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
+  .ag-pd .k-ai-acts button { height: 44px; padding: 0 16px; }
   .ag-cp { padding: 0; border: 0; gap: 10px; }
 }
 // Its jobs and its earlier conversations are sheets of their own, over it.
@@ -345,6 +353,38 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // Beside the list, not under it, when the chat is wide enough for both.
 @media (min-width: 900px) { .ag-cb.hist:not(.bare) > .fd, .ag-cb.hist:not(.bare) > .cmp { margin-inline-start: 340px; } }
 
+// What the model was given (docs/redesign/Agent.dc.html, "Assistant page · chat"): a 300 px column beside the conversation.
+.ag-ctx {
+  position: absolute; grid-area: 2 / 1 / 4 / 2; inset-block: 0; inset-inline-end: 0; z-index: 5; width: min(300px, 100%); box-sizing: border-box; padding: 14px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border-inline-start: 1px solid var(--line2); background: var(--panel);
+  > b { font-size: 14px; color: var(--fg); }
+}
+.ag-ctx, .ag-ctx-sheet .k-sheet-b {
+  display: grid; gap: 10px; align-content: start;
+  ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; padding-block: 10px; border-block-start: 1px solid var(--line2); font-size: 13px; line-height: 1.5; color: var(--mut);
+    &:first-child { border-block-start: 0; }
+    b { color: var(--fg); font-weight: 600; }
+    small { display: block; margin-block-start: 2px; font: 500 11.5px/1.5 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+    summary { margin-block-start: 4px; font: 500 11.5px var(--mono); color: var(--mut); cursor: pointer; }
+    &[data-out] b { color: var(--dim); text-decoration: line-through; }
+  }
+  p { margin: 0; line-height: 1.6; }
+  .ag-bar { height: 8px; border-radius: 4px; background: var(--inset); overflow: hidden; }
+  .ag-bar i { display: block; height: 100%; border-radius: 4px; background: var(--vio); transform-origin: left; transform: scaleX(var(--w, 0)); transition: transform var(--dur-slow) var(--ease); }
+}
+.ag-ctx::-webkit-scrollbar { display: none; }
+.ag-ctx-sheet li { summary { padding-block: 10px; } .k-btn { min-height: 44px; } }
+@media (min-width: 900px) { .ag-cb.ctx > .fd, .ag-cb.ctx > .cmp { margin-inline-end: 300px; } }
+
+// With the versions in front, the row still fits the column on one line.
+@media (hover: hover) { .ag-cb .acts:has(> .ver) .k-btn { padding-inline: 7px; } }
+// "‹ 2 / 3 ›": the ways a conversation went at one question.
+.acts .ver { display: inline-flex; align-items: center; gap: 2px; font: 500 11px var(--mono); color: var(--dim);
+  button { width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; font: 600 14px var(--mono); color: var(--mut); cursor: pointer; &:hover:not(:disabled) { background: var(--raise); color: var(--fg); } &:disabled { opacity: 0.4; cursor: default; } }
+}
+@media (hover: none) { .acts .ver button { width: 44px; height: 44px; } }
+
 // Memory (board "Assistant · memory"): a plain list over a one-note composer.
 .ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;margin:0 auto;padding-bottom:40px}
 .ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
@@ -421,6 +461,9 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hs .g{padding:8px 12px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
 .ag-hs .g .sp{flex:1}
 .ag-hs .g.run{background:transparent;text-transform:none;letter-spacing:0;font:600 12px var(--sans);color:var(--fg)}
+.ag-hs .g .ask{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start}
+.ag-hs .g button.ask{cursor:pointer;&:hover{text-decoration:underline;text-underline-offset:3px}}
+.ag-hs .g time{flex:none;font:500 11px var(--mono);color:var(--dim)}
 .ag-hs .e{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-block-size:38px;padding:4px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
 .ag-hs .e b{color:var(--fg);font-weight:600;overflow-wrap:anywhere}
 .ag-hs .e small{display:block;font:500 11px var(--mono);color:var(--dim);overflow-wrap:anywhere}
@@ -528,8 +571,9 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .ag-ia-corner{opacity:1;inline-size:44px;block-size:44px;background:none;color:var(--dim);font-size:15px}
   .ag-ia-corner[aria-expanded="true"],.ag-ia:has(.ag-ia-strip,.ag-ia-badge) .ag-ia-corner{color:var(--vio)}
   :is(.lb-tc,.lb-cardx,.ct-idea):has(.ag-ia-corner){padding-inline-end:44px}
+  .ag-ia-q button{block-size:36px;padding-inline:14px}
 }
-.ag-ia-q{display:flex;align-items:center;gap:6px;block-size:28px;padding-inline:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ag-ia-q{display:flex;align-items:center;gap:6px;min-block-size:28px;padding-inline:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
 .ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}
 .ag-ia-q button:disabled{opacity:.45;cursor:default}
@@ -642,6 +686,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // A narrow composer (the editor's panel, the docked column) keeps Send on the toolbar's row; the keys are in the button tips.
 .cz { container: composer / inline-size; }
 @container composer (max-width: 460px) { .cz .tb :is(.k-hint, .lb) { display: none; } }
+@container composer (max-width: 380px) { .cz .tb { gap: 2px; } .cz .tb .k-btn { padding-inline: 6px; } }
+.cz .tb .send { margin-inline-start: auto; }
 .cz .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; gap: 2px; }
 .cz .seg button { height: 22px; padding: 0 9px; border: 0; border-radius: 6px; background: none; font: 600 11px var(--mono); color: var(--dim); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 .cz .seg button:hover { color: var(--fg); }
@@ -876,3 +922,12 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 }
 .ag-tr .dj { font-size: 12.5px; }
 .dj + .hint { margin: 0; color: var(--mut); }
+
+// "Clear a session": one tick a line, its name over what it covers.
+.ag-clear {
+  p { margin: 0; }
+  .no { color: var(--bad); }
+  .k-check { align-items: flex-start; padding: 9px 0; border-block-end: 1px solid var(--line2); > span:last-child { display: grid; gap: 2px; } }
+  b { font: 600 13px var(--sans); color: var(--fg); }
+  small { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
+}

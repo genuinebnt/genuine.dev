@@ -14,6 +14,23 @@
   <button>Save</button>
   <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" width="10" height="10">
   <label for="q">Search</label><input id="q" type="text">
+  <!-- Line numbers beside a code field, moved along when it is scrolled: they end where the field does. -->
+  <div style="display: flex; height: 90px; margin-top: 12px; font: 16px/20px monospace">
+    <pre aria-hidden="true" style="margin: 0; width: 40px; overflow: hidden">1
+2
+3
+4
+5
+6
+7</pre>
+    <textarea aria-label="Code" wrap="off" style="flex: 1; border: 0; padding: 0; margin: 0; font: inherit; resize: none; overflow: auto; scrollbar-width: none">a
+b
+c
+d
+e
+f
+g</textarea>
+  </div>
   <!-- A window over the page, inside a panel that clips: fixed, so nothing of it is cut off. -->
   <main style="position: absolute; inset: 40px 0 auto; height: 300px; overflow: hidden">
     <div role="dialog" aria-label="Code" style="position: fixed; inset: 20px 20px auto; background: #fff"><button type="button" style="width: 120px; height: 44px; color: #111; background: #eee">Done</button></div>

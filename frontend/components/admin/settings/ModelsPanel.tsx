@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
+import TestAction, { useTestAction } from "./TestAction";
 import { Segmented, ShareSelect, Switch } from "./controls";
 import {
   adminAgentRoutes,
@@ -14,6 +15,7 @@ import {
   adminPutSwarm,
   adminSwitchRoute,
   adminSwarm,
+  adminTestExtraModel,
   defaultModel,
   keepAll,
   routeProblem,
@@ -25,6 +27,7 @@ import {
   type ModelTier,
   type Swarm,
 } from "../../../lib/admin/models";
+import { testFailureReason } from "../../../lib/admin/aiSettings";
 import { failureReason, type AiProviderKind } from "../../../lib/admin/client";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
@@ -120,6 +123,7 @@ export function ModelsPanel() {
                 {model.provider} · {model.tier} · {model.model_in_use ?? "no model name"}
                 {model.api_key_masked ? ` · ${model.api_key_masked}` : " · no key"}
               </span>
+              {model.api_key_masked && <TestModel key={JSON.stringify(model)} route={model.route} />}
               <button type="button" className="set-btn" disabled={busy} onClick={() => void remove(model.route)}>
                 Remove
               </button>
@@ -195,6 +199,13 @@ export function ModelsPanel() {
       )}
     </section>
   );
+}
+
+/** Keyed by the model's own settings above, so a result never outlives the key or name it was about. */
+function TestModel({ route }: { route: string }) {
+  const run = useCallback(async () => (await adminTestExtraModel(route)).latency_ms, [route]);
+  const [state, start] = useTestAction(run, testFailureReason);
+  return <TestAction state={state} onTest={start} />;
 }
 
 function AddModel({

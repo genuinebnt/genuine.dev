@@ -18,9 +18,9 @@ pub struct RunRequest {
     pub task: Task,
 }
 
-/// What a container does with the source it is given. Everything but `Run` is for a single Rust block: the
-/// assistant checks a snippet for the owner before a post shows it, and times one to give a performance
-/// claim some evidence (docs/AGENT-PLAN.md §61 `rust.check`, `bench.run`).
+/// What a container does with the source it is given. `Test` takes a block or a project in a language with a test
+/// runner in its standard library; the rest are for a single Rust block: the assistant checks a snippet for the owner
+/// before a post shows it, and times one to give a performance claim some evidence (docs/AGENT-PLAN.md §31, §61).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Task {
@@ -34,6 +34,8 @@ pub enum Task {
     Format,
     /// An optimised build run several times with the clock around each run.
     Bench,
+    /// The tests the source holds, by the language's own runner: `rustc --test`, `unittest`, `node --test`.
+    Test,
 }
 
 impl Task {

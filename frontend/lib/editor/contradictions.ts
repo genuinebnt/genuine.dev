@@ -6,6 +6,8 @@
 
 export type Comparison = {
   standing: "contradicts" | "possible";
+  /** Why the two were put side by side: another figure for the same measurement, or one says the opposite. */
+  difference?: "figure" | "opposite";
   /** `ExtractedClaim.id` of the draft's sentence. */
   claim: string;
   mine: string;
@@ -33,8 +35,9 @@ const clip = (text: string, length: number) => (text.length > length ? `${text.s
 
 /** The line under a pair: which post, and whether anyone has decided. */
 export function comparisonLine(found: Comparison): string {
-  return found.standing === "contradicts"
-    ? `“${clip(found.post_title, 40)}” says something that cannot be true together with this`
+  if (found.standing === "contradicts") return `“${clip(found.post_title, 40)}” says something that cannot be true together with this`;
+  return found.difference === "opposite"
+    ? `“${clip(found.post_title, 40)}” seems to say the opposite`
     : `“${clip(found.post_title, 40)}” gives another figure for what looks like the same thing`;
 }
 
@@ -42,7 +45,7 @@ export function comparisonLine(found: Comparison): string {
 export function comparisonNote(found: Comparison): { severity: "warning" | "note"; title: string; detail: string } {
   return {
     severity: found.standing === "contradicts" ? "warning" : "note",
-    title: found.standing === "contradicts" ? "Another post of yours says something different" : "Another post of yours gives a different figure",
+    title: found.standing === "contradicts" ? "Another post of yours says something different" : found.difference === "opposite" ? "Another post of yours may say the opposite" : "Another post of yours gives a different figure",
     detail: `“${clip(found.mine, 60)}” · ${comparisonLine(found)}`,
   };
 }

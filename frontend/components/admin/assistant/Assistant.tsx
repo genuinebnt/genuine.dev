@@ -6,11 +6,14 @@ import { useEffect, useState } from "react";
 import { useViewport } from "../../../hooks/useViewport";
 import { MODES } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import ClearSessionDialog from "./ClearSessionDialog";
 import AssistantChat, { HISTORY_BESIDE_MIN } from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 import { HeaderPlace } from "../../header/HeaderPlace";
 
 const HISTORY_KEY = "genuine:assistant.history";
+/** The Context column, `.ag-ctx`. */
+const CONTEXT_WIDTH = 300;
 
 /**
  * The Assistant page: the open conversation, full width, with its title bar. On a wide window the history sits beside the chat and
@@ -20,6 +23,8 @@ export default function Assistant() {
   const { thread, historyOpen, setHistoryOpen, newChat, busy, turns, mode, rename } = useAssistantThread();
   const [renaming, setRenaming] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [contextOpen, setContextOpen] = useState(false);
   const { width } = useViewport();
   const wide = width >= HISTORY_BESIDE_MIN;
 
@@ -33,7 +38,15 @@ export default function Assistant() {
     if (!wide) setHistoryOpen(false);
   }, [wide, setHistoryOpen]);
 
+  // Both columns and a readable conversation need a wide window; below that the one asked for last is shown.
+  const roomForBoth = width >= HISTORY_BESIDE_MIN + CONTEXT_WIDTH;
+  const toggleContext = () => {
+    if (!contextOpen && !roomForBoth) setHistoryOpen(false);
+    setContextOpen(!contextOpen);
+  };
+
   const toggleHistory = () => {
+    if (!historyOpen && !roomForBoth) setContextOpen(false);
     if (wide) window.localStorage.setItem(HISTORY_KEY, historyOpen ? "closed" : "open");
     setHistoryOpen(!historyOpen);
   };
@@ -43,6 +56,7 @@ export default function Assistant() {
     <div className="ag-page">
       <HeaderPlace here="Assistant" />
       <AssistantChat
+        context={{ open: contextOpen, onClose: () => setContextOpen(false) }}
         header={
           <div className="hd">
             <button type="button" className="hbtn" aria-expanded={historyOpen} onClick={toggleHistory}>
@@ -80,6 +94,9 @@ export default function Assistant() {
               Memory
             </Link>
             <span className="ag-cnt">{MODES.find((item) => item.id === mode)?.hint}</span>
+            <button type="button" className="hbtn" aria-expanded={contextOpen} onClick={toggleContext}>
+              Context
+            </button>
             <button
               type="button"
               className="hbtn export"
@@ -87,6 +104,9 @@ export default function Assistant() {
               onClick={() => downloadConversation(title, turns)}
             >
               Export
+            </button>
+            <button type="button" className="hbtn export" disabled={busy || !thread} onClick={() => setClearing(true)}>
+              Clear…
             </button>
             <button
               type="button"
@@ -102,6 +122,7 @@ export default function Assistant() {
           </div>
         }
       />
+      {clearing && thread && <ClearSessionDialog thread={thread} onExport={() => downloadConversation(title, turns)} onClose={() => setClearing(false)} />}
     </div>
   );
 }

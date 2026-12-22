@@ -17,7 +17,9 @@ pub mod child;
 pub mod hidden_text;
 pub mod hooks;
 pub mod hub;
+pub mod key_shapes;
 pub mod limit;
+mod masked;
 pub mod offload;
 pub mod panel;
 pub mod router;
@@ -35,9 +37,9 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Provenance, Role, Run, RunId,
-    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict, WaitReason,
-    step,
+    CallId, Config, EffectClass, ErrorClass, Event, Finding, Idempotency, Message, Part,
+    Provenance, Role, Run, RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName,
+    ToolOutcome, Verdict, WaitReason, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -83,7 +85,7 @@ impl Tools {
         })
     }
 
-    /// Registers the deterministic hooks that run around every server tool call (plan §26).
+    /// Registers the deterministic hooks that run around every tool call, here and in the browser (plan §26).
     #[must_use]
     pub fn with_hooks(mut self, hooks: hooks::Hooks) -> Self {
         self.hooks = hooks;
@@ -142,6 +144,32 @@ pub enum DriverError {
         /// Why.
         reject: Reject,
     },
+}
+
+/// Renames the calls whose id the conversation or the same answer already used. Some providers number their calls from the
+/// start again at every step. The id is what a result, the owner's answer and the ledger are found by, so a second call under
+/// an old one would be given the first one's result without having run.
+fn give_each_call_its_own_id(calls: &mut [ToolCall], conversation: &[Message]) {
+    let mut taken: BTreeSet<CallId> = conversation
+        .iter()
+        .flat_map(|message| &message.parts)
+        .filter_map(|part| match part {
+            Part::ToolCall { call } => Some(call.id.clone()),
+            _ => None,
+        })
+        .collect();
+    for call in calls {
+        if taken.contains(&call.id) {
+            let start: String = call.id.as_str().chars().take(48).collect();
+            let free = (2_u32..)
+                .filter_map(|n| CallId::new(format!("{start}_{n}")).ok())
+                .find(|id| !taken.contains(id));
+            if let Some(free) = free {
+                call.id = free;
+            }
+        }
+        taken.insert(call.id.clone());
+    }
 }
 
 /// A run that has ended, or is waiting for something the caller will never send (its inbox closed).
@@ -354,6 +382,8 @@ where
         let _stop_tools_on_exit = run_cancel.clone().drop_guard();
         let (progress, mut signals) = Progress::channel();
         let mut running: BTreeMap<CallId, LastSaid> = BTreeMap::new();
+        let mut to_start: VecDeque<ToolCall> = VecDeque::new();
+        let mut changing: Option<CallId> = None;
         let mut beat = tokio::time::interval_at(
             tokio::time::Instant::now() + HEARTBEAT_EVERY,
             HEARTBEAT_EVERY,
@@ -364,6 +394,17 @@ where
                 // A call that cannot work is answered to the model now; the owner is only asked about one that can.
                 if let Effect::RequestOwner { call } = &effect
                     && let Some(error) = self.refused_before_asking(call).await
+                {
+                    let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
+                    self.apply_own(config, &mut state, event, messages).await?;
+                    continue;
+                }
+                // The browser runs what it is told, so what a server tool is spared has to be stopped here.
+                if let Effect::RunTool {
+                    call,
+                    site: Site::Client,
+                } = &effect
+                    && let Some(error) = self.unfit(call)
                 {
                     let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
                     self.apply_own(config, &mut state, event, messages).await?;
@@ -385,21 +426,7 @@ where
                     Effect::RunTool {
                         call,
                         site: Site::Server,
-                    } => {
-                        running.insert(call.id.clone(), LastSaid::started(self.clock.now_ms()));
-                        let context = ToolRun {
-                            run: state.run.id,
-                            cancel: run_cancel.child_token(),
-                            progress: progress.for_call(call.id.clone()),
-                            budget: budget_left(config, &state.run, self.clock.now_ms()),
-                            tries: if state.spent_tools.contains(&call.tool) {
-                                1
-                            } else {
-                                MAX_TOOL_TRIES
-                            },
-                        };
-                        in_flight.push(self.run_tool(context, call));
-                    }
+                    } => to_start.push_back(call),
                     // The client is told through `sink.effect`; its answer arrives on the inbox.
                     Effect::RunTool {
                         site: Site::Client, ..
@@ -417,6 +444,36 @@ where
             if state.run.state.is_terminal() {
                 break;
             }
+            // Tools that propose a change run one at a time, in the order they were allowed: two that ran together would
+            // each save over what the other wrote.
+            let mut held = VecDeque::new();
+            for call in to_start.drain(..) {
+                let changes = config
+                    .registry
+                    .get(&call.tool)
+                    .is_some_and(|tool| tool.effect == agent_core::EffectClass::Propose);
+                if changes && changing.is_some() {
+                    held.push_back(call);
+                    continue;
+                }
+                if changes {
+                    changing = Some(call.id.clone());
+                }
+                running.insert(call.id.clone(), LastSaid::started(self.clock.now_ms()));
+                let context = ToolRun {
+                    run: state.run.id,
+                    cancel: run_cancel.child_token(),
+                    progress: progress.for_call(call.id.clone()),
+                    budget: budget_left(config, &state.run, self.clock.now_ms()),
+                    tries: if state.spent_tools.contains(&call.tool) {
+                        1
+                    } else {
+                        MAX_TOOL_TRIES
+                    },
+                };
+                in_flight.push(self.run_tool(context, call));
+            }
+            to_start = held;
             let wake = if let Some(inbound) = state.backlog.pop_front() {
                 Wake::Inbound(Some(inbound))
             } else {
@@ -446,6 +503,9 @@ where
                     continue;
                 }
                 Wake::Tool(call, result) => {
+                    if changing.as_ref() == Some(&call.id) {
+                        changing = None;
+                    }
                     if let Some(said) = running.remove(&call.id) {
                         sink.tool_done(
                             &call.id,
@@ -469,15 +529,39 @@ where
                 Wake::Inbound(None | Some(Inbound::Cancel)) => {
                     (Event::Cancel { now_ms }, Vec::new())
                 }
-                Wake::Inbound(Some(Inbound::OwnerDecision { call, approve })) => (
-                    Event::OwnerDecision {
-                        now_ms,
-                        call,
-                        approve,
-                    },
-                    Vec::new(),
-                ),
+                Wake::Inbound(Some(Inbound::OwnerDecision {
+                    call,
+                    approve,
+                    edited,
+                })) => {
+                    let edited = edited.filter(|_| approve).map(|edit| {
+                        state.said.push(format!(
+                            "I changed your suggestion before I allowed it. What I allowed reads:\n\n{}",
+                            edit.words
+                        ));
+                        edit.args
+                    });
+                    (
+                        Event::OwnerDecision {
+                            now_ms,
+                            call,
+                            approve,
+                            edited,
+                        },
+                        Vec::new(),
+                    )
+                }
+                Wake::Inbound(Some(Inbound::TurnedBack { call, findings })) => {
+                    let error = turned_back_by_client(&mut state, &call, &findings);
+                    tool_event(now_ms, &call, Err(error))
+                }
                 Wake::Inbound(Some(Inbound::ClientToolResult { call, result })) => {
+                    let result = match state.run.pending.get(&call) {
+                        Some(asked) => {
+                            result.and_then(|output| self.delivered(&asked.call, output))
+                        }
+                        None => result,
+                    };
                     tool_event(now_ms, &call, result)
                 }
                 Wake::Inbound(Some(Inbound::Pause)) => (Event::Pause { now_ms }, Vec::new()),
@@ -597,6 +681,7 @@ where
                 let activity = Notify::new();
                 let mut watched = Watched {
                     inner: sink,
+                    offered,
                     activity: &activity,
                     spoke: &spoke,
                     again: &again,
@@ -701,6 +786,7 @@ where
                             .await;
                     }
                 }
+                give_each_call_its_own_id(&mut response.calls, &state.messages);
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -752,6 +838,18 @@ where
     /// schema, or its own check ([`Tool::preflight`]). Only `InvalidInput` is returned, the one answer the run accepts
     /// for a call that has not been allowed yet.
     async fn refused_before_asking(&self, call: &ToolCall) -> Option<ToolError> {
+        if let Some(error) = self.unfit(call) {
+            return Some(error);
+        }
+        let tool = self.tools.by_name.get(&call.tool)?;
+        match tool.preflight(&call.args).await {
+            Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
+            _ => None,
+        }
+    }
+
+    /// Why a call may not go ahead as it was sent: arguments that do not fit the tool's schema, or a hook that blocks it.
+    fn unfit(&self, call: &ToolCall) -> Option<ToolError> {
         let tool = self.tools.by_name.get(&call.tool)?;
         if let Err(mismatch) = agent_core::args::check(&tool.descriptor().input_schema, &call.args)
         {
@@ -766,13 +864,27 @@ where
                 message: format!("{} was not run: {reason}", call.tool),
             });
         }
-        match tool.preflight(&call.args).await {
-            Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
-            _ => None,
-        }
+        None
     }
 
-    /// Has the verifier judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
+    /// What a tool returned, as the hooks let it through to the model and the log. The same for a tool in the browser as
+    /// for one here.
+    fn delivered(&self, call: &ToolCall, output: ToolOutput) -> Result<ToolOutput, ToolError> {
+        let output = self
+            .tools
+            .hooks
+            .after_tool(call, output)
+            .map_err(|reason| ToolError {
+                class: ToolErrorClass::Failed,
+                message: format!(
+                    "the result of {} was withheld by a hook ({reason})",
+                    call.tool
+                ),
+            })?;
+        self.proposal_stands(call, output)
+    }
+
+    /// Has the tool, then the verifier, judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
     /// as an error with the findings, up to [`MAX_REPAIRS`] times; after that the findings still open are sent to the client
     /// ahead of the card and the owner decides.
     async fn check_before_asking(
@@ -789,8 +901,17 @@ where
             call,
             request: &request,
         };
-        let Verdict::Fail(findings) = verifier.verify(proposed).await else {
-            return None;
+        let found = match self.tools.by_name.get(&call.tool) {
+            Some(tool) => tool.review(&call.args).await,
+            None => Vec::new(),
+        };
+        let findings = if found.is_empty() {
+            match verifier.verify(proposed).await {
+                Verdict::Fail(findings) => findings,
+                Verdict::Pass => return None,
+            }
+        } else {
+            found
         };
         let turned_back = state.turned_back.entry(call.tool.clone()).or_default();
         if *turned_back >= MAX_REPAIRS {
@@ -917,19 +1038,7 @@ where
                 let result = match tokio::time::timeout(limit, guarded).await {
                     Ok(Ok(result)) => result
                         .and_then(|output| within_cap(output, descriptor))
-                        .and_then(|output| {
-                            self.tools
-                                .hooks
-                                .after_tool(&call, output)
-                                .map_err(|reason| ToolError {
-                                    class: ToolErrorClass::Failed,
-                                    message: format!(
-                                        "the result of {} was withheld by a hook ({reason})",
-                                        call.tool
-                                    ),
-                                })
-                        })
-                        .and_then(|output| self.proposal_stands(&call, output)),
+                        .and_then(|output| self.delivered(&call, output)),
                     Ok(Err(_panic)) => Err(ToolError {
                         class: ToolErrorClass::Failed,
                         message: format!("{} panicked", call.tool),
@@ -1205,6 +1314,8 @@ enum Answer {
 /// Passes the answer on and marks that the provider is still sending, for the idle timeout.
 struct Watched<'a> {
     inner: &'a mut dyn ChunkSink,
+    /// The tools of this step; only the arguments of one that proposes a change are worth showing while they are written.
+    offered: &'a [ToolDescriptor],
     activity: &'a Notify,
     /// Set once any text has gone out: a call that failed after that cannot be tried again without repeating it.
     spoke: &'a AtomicBool,
@@ -1218,6 +1329,17 @@ impl ChunkSink for Watched<'_> {
         self.spoke.store(true, Ordering::Relaxed);
         self.activity.notify_one();
         self.inner.text(chunk);
+    }
+
+    fn arguments(&mut self, tool: &ToolName, call: u32, json: &str, first: bool) {
+        // A long change is written without a word of text: it is still the provider answering.
+        self.activity.notify_one();
+        let proposes = |offered: &ToolDescriptor| {
+            offered.name == *tool && offered.effect == EffectClass::Propose
+        };
+        if self.offered.iter().any(proposes) {
+            self.inner.arguments(tool, call, json, first);
+        }
     }
 
     fn effect(&mut self, effect: &Effect) {
@@ -1244,6 +1366,27 @@ fn calls_left(run_so_far: u32, this_step: u32) -> u32 {
     MAX_WIRE_ATTEMPTS_PER_STEP
         .saturating_sub(this_step)
         .min(MAX_WIRE_ATTEMPTS_PER_RUN.saturating_sub(run_so_far.saturating_add(this_step)))
+}
+
+/// What the model is told of a proposal the client's own check turned back. It counts as a repair like the verifier's, and
+/// past [`MAX_REPAIRS`] the model is told to stop, since the owner could not accept such a card.
+fn turned_back_by_client(state: &mut State, call: &CallId, findings: &[Finding]) -> ToolError {
+    let mut message = agent_core::rejection_message(findings);
+    if let Some(pending) = state.run.pending.get(call) {
+        let turned_back = state
+            .turned_back
+            .entry(pending.call.tool.clone())
+            .or_default();
+        *turned_back += 1;
+        if *turned_back > MAX_REPAIRS {
+            message
+                .push_str("\nThat was the last try: do not propose it again, and tell the owner what could not be fixed.");
+        }
+    }
+    ToolError {
+        class: ToolErrorClass::InvalidInput,
+        message,
+    }
 }
 
 /// What the owner last said to the run, as the model was given it: the text of the newest user message.

@@ -2,7 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import type { CodeTarget } from "../../lib/editor/codeBlocks";
-import { MAX_FIX_ROUNDS, canFix, describeOutcome, diffLines, type CodeOutcome, type LineChange } from "../../lib/editor/codeResults";
+import { MAX_FIX_ROUNDS, canFix, describeOutcome, diffLines, runsToShow, type CodeOutcome, type LineChange } from "../../lib/editor/codeResults";
 import type { CodeBlocks, CodeEntry, CodeFix } from "./useCodeBlocks";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
@@ -93,9 +93,9 @@ function lookOf(entry: CodeEntry | undefined) {
   return describeOutcome(entry.outcome);
 }
 
-/** What the block printed: both runs side by side for a flaky block, otherwise the first run's error and output. */
+/** What the block printed: both runs side by side for a flaky block, otherwise the output of the run that explains the result. */
 function RunOutput({ outcome }: { outcome: CodeOutcome }) {
-  const runs = outcome.status === "flaky" ? outcome.runs : outcome.runs.slice(0, 1);
+  const runs = runsToShow(outcome);
   return (
     <div className="ed-run-out">
       {runs.map((run, index) => (

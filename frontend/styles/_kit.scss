@@ -145,7 +145,7 @@
   }
   .k-cal-foot {
     display: flex; align-items: flex-end; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2);
-    label { flex: 1; display: grid; gap: 4px; } .k-inp { width: 100%; height: 30px; }
+    label { flex: 1; display: grid; gap: 6px; } .k-inp { width: 100%; height: 30px; }
   }
 }
 // The date and time field (components/ui/DateTimeField.tsx, board 33 M353): a field to type in, the chosen value as a chip, the zone, presets.
@@ -239,7 +239,8 @@ textarea.k-inp {
 // `SmoothFill` sets `--p` as it eases, a static bar sets it inline. The label above names the unit ("41 of 57 pages").
 .k-rdbar {
   display: grid; gap: 8px;
-  .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+  // A long count goes under its label as a whole.
+  .t { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
   i { --p: 0; position: relative; display: block; block-size: 8px; border-radius: 999px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--line2); }
   u { display: block; block-size: 100%; inline-size: calc(var(--p) * 100%); border-radius: 999px 0 0 999px; background: var(--c, var(--acc)); }
   i::after {
@@ -585,6 +586,7 @@ textarea.k-inp {
   transition: translate 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s, background 0.2s;
   &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
   p { margin: 0; font-size: 12.5px; color: var(--mut); }
+  @media (prefers-reduced-motion: reduce) { transition: border-color var(--dur-fast); &:hover { translate: none; } }
 }
 .k-itt {
   display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
@@ -615,7 +617,7 @@ textarea.k-inp {
   p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
 .k-ai-acts {
-  display: flex; gap: 6px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   button {
     height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; font: 600 11.5px var(--sans);
     color: var(--fg); cursor: pointer; transition: border-color 0.15s, transform 0.15s var(--ease);

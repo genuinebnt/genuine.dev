@@ -54,7 +54,7 @@ export const patStrategy: MotifDraw = ({ float }) => {
           {box(148, y, 74, 30, "fl")}
           {glyph(kind, y)}
           {glowRect([kind * 2, kind * 2 + 1], seconds, 148, y, 74, 30)}
-          {over("on", [kind * 2, kind * 2 + 1], seconds, (a, slot) => <path key={slot} className={`trace ${a.className}`} style={a.style} d={`M86 75 L148 ${y + 15}`} />)}
+          {over("on", [kind * 2, kind * 2 + 1], seconds, (a, slot) => <path key={slot} className={`run ${a.className}`} style={a.style} d={`M86 75 L148 ${y + 15}`} />)}
         </g>
       ))}
     </>
@@ -95,7 +95,7 @@ export const patDecorator: MotifDraw = ({ float }) => {
   return (
     <>
       {layers.map((layer, i) => <rect key={i} className="fl" x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={14 - i * 3} />)}
-      {layers.map((layer, i) => over("on", [i, 5 - i], seconds, (a, slot) => <rect key={`${i}${slot}`} className={`trace ${a.className}`} style={a.style} x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={14 - i * 3} />))}
+      {layers.map((layer, i) => over("on", [i, 5 - i], seconds, (a, slot) => <rect key={`${i}${slot}`} className={`run ${a.className}`} style={a.style} x={layer.x} y={layer.y} width={layer.width} height={layer.height} rx={14 - i * 3} />))}
       <rect className="hot" x={105} y={CY - 10} width={30} height={20} rx={6} />
       {range(3).map((i) => leg(i, [inbound[i], CY], [inbound[i + 1], CY], seconds, "hot", 3, `in${i}`))}
       {range(3).map((i) => leg(3 + i, [i === 0 ? 135 : outbound[i - 1], CY], [outbound[i], CY], seconds, "fl lit", 4, `out${i}`))}
@@ -281,7 +281,7 @@ export const idiZeroCopy: MotifDraw = ({ float }) => {
       <line className="ln faint" x1={14} y1={75} x2={226} y2={75} />
       {box(20, 92, 50, 30, "fl lit")}
       {box(170, 92, 50, 30, "fl")}
-      <path className={`trace ${at("from", 0, seconds).className}`} style={cycle(seconds)} d="M170 107 L72 107" />
+      <path className={`run ${at("from", 0, seconds).className}`} style={cycle(seconds)} d="M170 107 L72 107" />
       <circle className="hot" cx={176} cy={107} r={4} />
     </>
   );
@@ -323,7 +323,7 @@ export const idiArena: MotifDraw = ({ int, float }) => {
           <rect className={`hot ${at("from", i, seconds).className}`} style={cycle(seconds)} x={cell.x} y={48} width={cell.width} height={36} rx={6} />
         </g>
       ))}
-      <path className={`trace ${at("from", 5, seconds).className}`} style={cycle(seconds)} d="M20 102 H220" />
+      <path className={`run ${at("from", 5, seconds).className}`} style={cycle(seconds)} d="M20 102 H220" />
     </>
   );
 };
@@ -410,11 +410,11 @@ export const tipGitInternals: MotifDraw = ({ float }) => {
   return (
     <>
       <line className="ln faint" x1={commitBox[0] + 48} y1={commitBox[1] + 15} x2={treeBox[0]} y2={treeBox[1] + 15} />
-      <path className={`trace ${at("from", 1, seconds).className}`} style={cycle(seconds)} d={`M${commitBox[0] + 48} ${commitBox[1] + 15} H${treeBox[0]}`} />
+      <path className={`run ${at("from", 1, seconds).className}`} style={cycle(seconds)} d={`M${commitBox[0] + 48} ${commitBox[1] + 15} H${treeBox[0]}`} />
       {blobs.map((blob, i) => (
         <g key={i}>
           <path className="ln faint" d={`M${treeBox[0] + 48} ${treeBox[1] + 15} L${blob[0]} ${blob[1] + 14}`} />
-          <path className={`trace ${at("from", 2 + i, seconds).className}`} style={cycle(seconds)} d={`M${treeBox[0] + 48} ${treeBox[1] + 15} L${blob[0]} ${blob[1] + 14}`} />
+          <path className={`run ${at("from", 2 + i, seconds).className}`} style={cycle(seconds)} d={`M${treeBox[0] + 48} ${treeBox[1] + 15} L${blob[0]} ${blob[1] + 14}`} />
           {box(blob[0], blob[1], 48, 28, "fl")}
           {glowRect([2 + i], seconds, blob[0], blob[1], 48, 28)}
           {hash(blob[0], blob[1])}
@@ -475,7 +475,7 @@ export const tipTdd: MotifDraw = ({ int, float }) => {
       {lines.map((line, i) => (
         <g key={i}>
           <line className="ln wide a-half-a" style={cycle(seconds)} x1={130 + line.indent} y1={30 + i * 18} x2={130 + line.indent + line.width} y2={30 + i * 18} />
-          <line className="trace a-half-b" style={cycle(seconds)} x1={130} y1={30 + i * 18} x2={196} y2={30 + i * 18} />
+          <line className="run a-half-b" style={cycle(seconds)} x1={130} y1={30 + i * 18} x2={196} y2={30 + i * 18} />
         </g>
       ))}
     </>
@@ -545,7 +545,7 @@ export const tipFocus: MotifDraw = ({ int, float }) => {
   return (
     <>
       <circle className="ln faint" cx={CX} cy={CY} r={radius} />
-      <path className="trace a-draw" style={cycle(seconds)} pathLength={1} d={`M${CX} ${CY - radius} A${radius} ${radius} 0 1 1 ${CX} ${CY + radius} A${radius} ${radius} 0 1 1 ${CX} ${CY - radius}`} />
+      <path className="run a-draw" style={cycle(seconds)} pathLength={1} d={`M${CX} ${CY - radius} A${radius} ${radius} 0 1 1 ${CX} ${CY + radius} A${radius} ${radius} 0 1 1 ${CX} ${CY - radius}`} />
       <circle className="hot a-ping" style={cycle(2)} cx={CX} cy={CY} r={5} />
       {range(interruptions).map((i) => {
         const angle = (i / interruptions) * Math.PI * 2 + float(0, 0.4);

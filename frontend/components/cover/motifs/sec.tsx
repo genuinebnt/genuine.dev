@@ -73,7 +73,7 @@ export const secRop: MotifDraw = ({ int, float, secs }) => {
       {grid(1, gadgets.length + 1, 22, 20, 40, 110, (r) => (r === 0 ? "fl dashbox" : "fl"))}
       {grid(1, gadgets.length + 1, 22, 20, 40, 110, (r) => (r > 0 ? "hot a-infect" : undefined), (r) => staggered(r, 0.8, gadgets.length * 0.8 + 2))}
       {gadgets.map((g, i) => box(g.x, g.y, 36, 16, "fl lit", i))}
-      <path className="trace a-draw" pathLength={1} d={path} style={secs(5, 6)} />
+      <path className="run a-draw" pathLength={1} d={path} style={secs(5, 6)} />
     </>
   );
 };
@@ -116,7 +116,7 @@ export const secCfg: MotifDraw = ({ secs }) => (
     {box(134, 62, 56, 20, "fl")}
     {box(CX - 28, 114, 56, 20, "fl lit")}
     <path className="ln" d={`M${CX} 34 L78 62 M${CX} 34 L162 62 M78 82 L${CX} 114 M162 82 L${CX} 114`} />
-    <path className="trace a-draw" pathLength={1} d={`M${CX} 34 L162 62 M162 82 L${CX} 114`} style={secs(3, 4)} />
+    <path className="run a-draw" pathLength={1} d={`M${CX} 34 L162 62 M162 82 L${CX} 114`} style={secs(3, 4)} />
   </>
 );
 

@@ -32,8 +32,10 @@ use super::admin_pack;
 use super::artifacts::PgArtifacts;
 use super::asm_pack::{self, AsmView};
 use super::assistant::Audience;
+use super::check_pack;
 use super::code_pack;
 use super::dir_files::DirFiles;
+use super::draft_code;
 use super::governor::Governor;
 use super::helpers::{Helpers, LateHelpers, Rosters};
 use super::imported_drafts;
@@ -55,6 +57,7 @@ use super::{
     views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
+use crate::domain::is_public_address;
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 use crate::infra::web::LiveWeb;
@@ -320,6 +323,12 @@ impl AgentDomains {
                     secrets.clone(),
                     Options {
                         allow_plain_http: settings.allow_plain_http,
+                        // Plain http is only ever on to try a server on this machine.
+                        may_reach: if settings.allow_plain_http {
+                            |_| true
+                        } else {
+                            is_public_address
+                        },
                     },
                 )
                 .map_err(|error| config_error("connectors", error))?,
@@ -1161,6 +1170,7 @@ fn host_bindings(
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(replace_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
+    let checks = check_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let drafts = drafts_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let reviews =
         reviews_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1221,7 +1231,8 @@ fn host_bindings(
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
     let journal = journal_pack::tools(pool).map_err(|error| config_error("tools", error))?;
-    let code = code_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    let mut code = code_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
+    code.extend(draft_code::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let asm = asm_pack::tools(shared.asm.clone()).map_err(|error| config_error("tools", error))?;
     let panel = panel_pack::tools(pool.clone(), shared.swarm.clone())
         .map_err(|error| config_error("tools", error))?;
@@ -1243,6 +1254,7 @@ fn host_bindings(
         coded(skills, Tier::T0, &["admin"]),
         coded(site, Tier::T0, &["admin", "guest"]),
         coded(own_passages, Tier::T0, &["admin"]),
+        coded(checks, Tier::T0, &["admin"]),
         coded(memory, Tier::T1, &["admin"]),
         coded(recall, Tier::T0, &["admin"]),
         coded(admin, Tier::T0, &["admin"]),
@@ -1532,10 +1544,15 @@ stop = ["budget", "owner_cancel"]
         let reviewer = named_roster("reviewer");
         let reviewer_tools = allowed(&reviewer);
         assert!(reviewer_tools.contains(&"admin.read"));
+        assert!(reviewer_tools.contains(&"docs.review"));
+        assert!(reviewer_tools.contains(&"code.run_block"));
         assert!(
-            !reviewer_tools
+            reviewer
+                .tools
                 .iter()
-                .any(|tool| tool.starts_with("docs.") && *tool != "docs.outline"),
+                .map(|tool| tool.descriptor())
+                .filter(|tool| reviewer_tools.contains(&tool.name.as_str()))
+                .all(|tool| tool.effect != EffectClass::Propose),
             "a reviewer proposes nothing: {reviewer_tools:?}"
         );
     }
@@ -1555,11 +1572,14 @@ stop = ["budget", "owner_cancel"]
                 "backup.run",
                 "calendar.move_post",
                 "calendar.set_due",
+                "code.list_blocks",
+                "code.run_block",
                 "code.rust_bench",
                 "code.rust_check",
                 "docs.add_change_note",
                 "docs.animate_diagram",
                 "docs.append_text",
+                "docs.check",
                 "docs.delete",
                 "docs.duplicate",
                 "docs.insert_block",
@@ -1572,6 +1592,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
+                "docs.review",
                 "docs.set_directive_args",
                 "docs.set_metadata",
                 "docs.set_social",
@@ -1680,7 +1701,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 108);
+        assert_eq!(registered(&admin).len(), 112);
         assert_eq!(
             registered(&guest),
             [
@@ -1986,7 +2007,14 @@ stop = ["budget", "owner_cancel"]
         let helpers = Arc::new(LateHelpers::default());
         let shared = Shared {
             outside: Arc::new(
-                Connectors::new(Secrets::default(), Options::default()).expect("clients"),
+                Connectors::new(
+                    Secrets::default(),
+                    Options {
+                        allow_plain_http: false,
+                        may_reach: is_public_address,
+                    },
+                )
+                .expect("clients"),
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
@@ -2331,6 +2359,20 @@ stop = ["budget", "owner_cancel"]
         let dir = folder_with("taken", &[("recent", taken)]);
         let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
         assert_eq!(domains.refused().len(), 1, "{:?}", domains.refused());
+    }
+
+    #[tokio::test]
+    async fn an_extra_contract_cannot_name_a_tool_outside_its_own_pack() {
+        for taken in ["docs.read", "docs.anything", "list"] {
+            let mut contract = extra("/posts", json!(["admin"]));
+            contract["tools"][0]["name"] = json!(taken);
+            let dir = folder_with("tool-name", &[("recent", contract)]);
+
+            let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+
+            assert_eq!(domains.refused().len(), 1, "{taken} was taken");
+            assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+        }
     }
 
     /// An extra contract with one web API connector and one tool bound to it.

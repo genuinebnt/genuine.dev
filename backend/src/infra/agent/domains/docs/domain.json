@@ -1,8 +1,8 @@
 {
   "format": "agent-domain/1.2",
   "domain": "docs",
-  "version": 1,
-  "description": "Find passages in everything written, write new text into a draft, change a passage of it, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
+  "version": 2,
+  "description": "Find passages in everything written, check a document or review it before it is published, write new text into a draft, change a passage of it, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
   "tools": [
     {
       "name": "docs.passages",
@@ -161,6 +161,28 @@
     {
       "name": "docs.outline",
       "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.check",
+      "tier": "T0",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.review",
+      "tier": "T0",
       "effect": "read",
       "audiences": [
         "admin"

@@ -186,30 +186,18 @@ async fn ranked_by_words(
     Ok(slugs)
 }
 
-/// The chunks nearest the question's meaning. Every failure, the service's or the query's, is no chunks.
-async fn nearest_by_meaning<E: EmbeddingProvider>(
+/// `question` as a vector, or `None` when the service failed or was slower than [`EMBED_TIMEOUT`]. `label` names the search
+/// in the usage log.
+pub async fn question_vector<E: EmbeddingProvider>(
     pool: &PgPool,
     question: &str,
-    scope: Scope,
-    embedder: Option<&QueryEmbedder<E>>,
-) -> (Meaning, Vec<RetrievedChunk>) {
-    let Some(embedder) = embedder.filter(|_| !question.is_empty()) else {
-        return (Meaning::Off, Vec::new());
-    };
-    let embedded = tokio::time::timeout(
-        EMBED_TIMEOUT,
-        embedder.provider.embed(vec![question.to_owned()]),
-    )
-    .await;
-    let vector = match embedded {
+    embedder: &QueryEmbedder<E>,
+    label: &str,
+) -> Option<Vec<f32>> {
+    let asked = embedder.provider.embed(vec![question.to_owned()]);
+    match tokio::time::timeout(EMBED_TIMEOUT, asked).await {
         Ok(Ok(mut embedded)) => {
-            ai_usage::record(
-                pool,
-                CallKind::Embeddings,
-                "retrieval · question",
-                &embedded.usage,
-            )
-            .await;
+            ai_usage::record(pool, CallKind::Embeddings, label, &embedded.usage).await;
             embedded.vectors.pop()
         }
         Ok(Err(error)) => {
@@ -220,8 +208,21 @@ async fn nearest_by_meaning<E: EmbeddingProvider>(
             tracing::warn!("embedding the question took too long; searching by words");
             None
         }
+    }
+}
+
+/// The chunks nearest the question's meaning. Every failure, the service's or the query's, is no chunks.
+async fn nearest_by_meaning<E: EmbeddingProvider>(
+    pool: &PgPool,
+    question: &str,
+    scope: Scope,
+    embedder: Option<&QueryEmbedder<E>>,
+) -> (Meaning, Vec<RetrievedChunk>) {
+    let Some(embedder) = embedder.filter(|_| !question.is_empty()) else {
+        return (Meaning::Off, Vec::new());
     };
-    let Some(vector) = vector else {
+    let Some(vector) = question_vector(pool, question, embedder, "retrieval · question").await
+    else {
         return (Meaning::Failed, Vec::new());
     };
     match embeddings_repo::nearest_chunks(pool, vector, &embedder.model, MEANING_CANDIDATES, scope)

@@ -97,30 +97,33 @@ function subjectClasses(selector) {
 /**
  * Classes one stylesheet styles page-wide (a rule for `.name` alone) while another styles its own element of that name,
  * which the page-wide rule reaches too (the Author tools grid `.at` also laid out every time in the assistant's Recent
- * list). `shared` names the files whose classes are meant to be restyled elsewhere. One entry per file and class.
+ * list, and the "Show more" button's dashed frame was drawn round a list of posts). One entry per file and class.
+ *
+ * `kits` are the files of shared parts, whose classes others may restyle in place but not declare again; `layers` are
+ * written over everything else and are left out; `adjusted` names the classes where both files mean the same component.
  */
-export function pageWideClasses(files, shared) {
+export function pageWideClasses(files, { kits = [], layers = [], adjusted = [] } = {}) {
   const owners = new Map();
   const users = new Map();
-  for (const { selector, definitions } of indexSelectors(files.filter((file) => !shared.includes(file.name))).values()) {
+  const add = (map, key, make) => map.get(key) ?? map.set(key, make()).get(key);
+  for (const { selector, definitions } of indexSelectors(files.filter((file) => !layers.includes(file.name))).values()) {
     const alone = selector.match(/^\.([\w-]+)$/)?.[1];
     for (const { file, line } of definitions) {
-      if (alone) owners.set(alone, (owners.get(alone) ?? new Set()).add(file));
-      for (const name of subjectClasses(selector)) {
-        const byFile = users.get(name) ?? new Map();
-        byFile.set(file, Math.min(line, byFile.get(file) ?? line));
-        users.set(name, byFile);
+      if (alone) add(owners, alone, () => new Set()).add(file);
+      const kit = kits.includes(file);
+      for (const name of kit ? [] : subjectClasses(selector)) {
+        const byFile = add(users, name, () => new Map());
+        const seen = byFile.get(file);
+        byFile.set(file, { line: Math.min(line, seen?.line ?? line), declares: seen?.declares || name === alone });
       }
     }
   }
-  // A class a shared file declares is a shared part, whoever else restyles it.
-  for (const { selector } of indexSelectors(files.filter((file) => shared.includes(file.name))).values()) {
-    owners.delete(selector.match(/^\.([\w-]+)$/)?.[1]);
-  }
-  return [...owners].flatMap(([name, owning]) =>
-    [...users.get(name)].flatMap(([file, line]) => {
+  return [...owners].filter(([name]) => !adjusted.includes(name)).flatMap(([name, owning]) =>
+    [...(users.get(name) ?? [])].flatMap(([file, { line, declares }]) => {
       const others = [...owning].filter((owner) => owner !== file);
-      return others.length ? [{ name, file, line, owners: others }] : [];
+      // A kit part restyled in place is what the kit is for; declaring its class a second time is not.
+      const clash = others.some((owner) => kits.includes(owner)) ? declares : others.length > 0;
+      return clash ? [{ name, file, line, owners: others }] : [];
     }),
   );
 }

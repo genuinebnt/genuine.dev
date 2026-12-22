@@ -32,8 +32,8 @@ pub mod uploads;
 pub use codebase::file_fence_info;
 pub use formula::formulas_in;
 pub use html::{
-    MarkdownRenderer, RENDERER_VERSION, RunnableEntry, RunnableProject, RunnableSource,
-    code_blocks, runnable_entries, runnable_sources,
+    CodeEntry, MarkdownRenderer, RENDERER_VERSION, RunnableEntry, RunnableProject, RunnableSource,
+    code_blocks, code_entries, runnable_entries, runnable_sources,
 };
 pub use types::{
     CodeBlock, Diagnostic, LinkTarget, LinkTargets, NoLinkTargets, Rendered, Renderer, WikiLinkRef,

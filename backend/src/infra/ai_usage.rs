@@ -8,7 +8,7 @@ use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
 use crate::app::ports::{AiUsage, SiteSettingsRepository};
-use crate::domain::{AiFeature, AiFeatures, AiRefusal};
+use crate::domain::{AiFeature, AiFeatures, AiRefusal, MonthSpend};
 use crate::error::AppError;
 use crate::infra::repo::PgSiteSettingsRepository;
 
@@ -47,6 +47,22 @@ pub async fn month_spend(pool: &PgPool) -> Result<f64, AppError> {
     Ok(spent.unwrap_or(0.0))
 }
 
+/// The same, with what readers' questions cost apart from the rest: they have a share of the cap of their own.
+pub async fn month_by_audience(pool: &PgPool) -> Result<MonthSpend, AppError> {
+    let (total_usd, guests_usd): (f64, f64) = sqlx::query_as(
+        "select coalesce(sum(cost_usd), 0)::float8, \
+                coalesce(sum(cost_usd) filter (where feature = $1), 0)::float8 \
+         from ai_calls where created_at >= date_trunc('month', now())",
+    )
+    .bind(AiFeature::Companion.key())
+    .fetch_one(pool)
+    .await?;
+    Ok(MonthSpend {
+        total_usd,
+        guests_usd,
+    })
+}
+
 /// Refuses upkeep calls (a reindex, the connection test) once the cap is spent.
 pub async fn admit_upkeep(pool: &PgPool) -> Result<(), AppError> {
     let features = load_features(pool).await;
@@ -57,19 +73,21 @@ pub async fn admit_upkeep(pool: &PgPool) -> Result<(), AppError> {
     }
 }
 
+const GUEST_SHARE_REACHED: &str = "the helper is paused: this month's share for readers is used up";
 const CAP_REACHED: &str = "AI is paused: this month's spend reached the cap in Settings → AI";
 
 /// Refuses a call for `feature` when the owner switched it off or the cap is spent.
 /// Returns the loaded settings so a caller can read its other options.
 pub async fn admit(pool: &PgPool, feature: AiFeature) -> Result<AiFeatures, AppError> {
     let features = load_features(pool).await;
-    let spent = month_spend(pool).await?;
+    let spent = month_by_audience(pool).await?;
     features.admit(feature, spent).map_err(|refusal| {
         AppError::AiPaused(match refusal {
             AiRefusal::FeatureOff(_) => {
                 "this AI feature is switched off in Settings → AI".to_owned()
             }
             AiRefusal::CapReached => CAP_REACHED.to_owned(),
+            AiRefusal::GuestShareReached => GUEST_SHARE_REACHED.to_owned(),
         })
     })?;
     Ok(features)
@@ -172,9 +190,20 @@ impl CallKind {
 /// Logs a finished call. A failed write is logged, never surfaced: the caller's
 /// result is already paid for and must still reach them.
 pub async fn record(pool: &PgPool, kind: CallKind, label: &str, usage: &AiUsage) {
+    record_for(pool, kind, label, usage, None).await;
+}
+
+/// [`record`] for a call one of the assistant's agents made, named so its spend can be judged against what it proposed.
+pub async fn record_for(
+    pool: &PgPool,
+    kind: CallKind,
+    label: &str,
+    usage: &AiUsage,
+    agent: Option<&str>,
+) {
     let result = sqlx::query(
         "insert into ai_calls (feature, label, input_tokens, output_tokens, cost_usd, \
-         cache_read_tokens, cache_write_tokens) values ($1, $2, $3, $4, $5, $6, $7)",
+         cache_read_tokens, cache_write_tokens, agent) values ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(kind.key())
     .bind(truncate_label(label))
@@ -183,6 +212,7 @@ pub async fn record(pool: &PgPool, kind: CallKind, label: &str, usage: &AiUsage)
     .bind(usage.cost_usd)
     .bind(i64::try_from(usage.cache_read_tokens).unwrap_or(i64::MAX))
     .bind(i64::try_from(usage.cache_write_tokens).unwrap_or(i64::MAX))
+    .bind(agent)
     .execute(pool)
     .await;
     if let Err(err) = result {

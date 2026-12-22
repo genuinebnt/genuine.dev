@@ -32,10 +32,21 @@
   // These touch their neighbours, so the mark goes inside.
   :is(td, th, .tl-item, .tab, .mem-cell).fa-tap { outline-offset: -2px; }
   // Mermaid styles its shapes by the drawing's own id, which outranks any class.
-  svg .fa-tap { outline: 0; :is(rect, polygon, circle, ellipse, path) { stroke-width: 2px !important; } }
-  svg .fa-tap:is(:hover, :focus-visible, .on, .fresh) :is(rect, polygon, circle, ellipse, path) { stroke: var(--mark) !important; }
-  svg .fa-tap.fresh :is(rect, polygon, circle, ellipse, path) { stroke-dasharray: 5 4 !important; }
-  svg text.fa-tap:is(:hover, :focus-visible, .on, .fresh) { fill: var(--mark) !important; }
+  svg .fa-tap { outline: 0; }
+  svg .fa-tap:not([data-ask-n]) { :is(rect, polygon, circle, ellipse, path) { stroke-width: 2px !important; } }
+  svg .fa-tap:not([data-ask-n]):is(:hover, :focus-visible, .on, .fresh) :is(rect, polygon, circle, ellipse, path) { stroke: var(--mark) !important; }
+  svg .fa-tap.fresh:not([data-ask-n]) :is(rect, polygon, circle, ellipse, path) { stroke-dasharray: 5 4 !important; }
+  // A shape of your own SVG has colours that mean something, so what marks it goes around it.
+  svg [data-ask-n].fa-tap:is([role="button"], :not(text)) { outline: 2px solid var(--mark); outline-offset: 4px; &.fresh { outline-style: dashed; } }
+  svg text.fa-tap:not([data-ask-n]):is(:hover, :focus-visible, .on, .fresh) { fill: var(--mark) !important; }
+}
+// Code as proposed, inside the frame of the code it stands in for.
+.ed-ws .fa-code {
+  figure { margin: 0; border: 0; border-radius: 0; }
+  figure > :first-child { display: none; }
+  pre { padding-inline-end: 0; }
+  // With its line numbers on a phone too, as the live code has them.
+  figure pre [data-line] { padding-inline-start: 0; > :first-child { display: block; } }
 }
 .ed-ws .fa-pair {
   display: grid; gap: 18px; padding: 12px;
@@ -60,7 +71,7 @@
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
     .k-check { min-height: 40px; padding: 4px 8px; gap: 12px; border-radius: 10px; font: inherit; color: var(--fg); &:hover:not(:disabled) { background: var(--raise); } }
     .k-check[aria-checked="true"] .k-box { background: var(--grn); border-color: var(--grn); }
-    small { display: block; font-size: 13px; color: var(--dim); }
+    small { display: block; font-size: 13px; color: var(--dim); &.warn { color: var(--warn); } }
   }
   .fa-note { font-size: 14px; color: var(--dim); }
   .fa-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); }

@@ -139,7 +139,7 @@ export const sysFork: MotifDraw = () => {
   return (
     <>
       {edges.map(([from, to]) => (
-        <line key={`${from}-${to}`} className="trace a-draw" pathLength={1} x1={nodes[from][0]} y1={nodes[from][1]} x2={nodes[to][0]} y2={nodes[to][1]} style={cycle(seconds, nodes[to][2] * 0.6)} />
+        <line key={`${from}-${to}`} className="run a-draw" pathLength={1} x1={nodes[from][0]} y1={nodes[from][1]} x2={nodes[to][0]} y2={nodes[to][1]} style={cycle(seconds, nodes[to][2] * 0.6)} />
       ))}
       {nodes.map(([x, y, depth], i) => (depth === 0 ? <circle key={i} className="hot" cx={x} cy={y} r={7} /> : <circle key={i} className="fl lit a-fadein" cx={x} cy={y} r={7} style={cycle(seconds, depth * 0.6)} />))}
     </>
@@ -178,7 +178,7 @@ export const sysMutex: MotifDraw = ({ int }) => {
         <g key={i}>
           <circle className="fl" cx={36} cy={threadY(i)} r={9} />
           <line className="ln faint" x1={46} y1={threadY(i)} x2={150} y2={CY} />
-          <line className="trace a-flag" x1={46} y1={threadY(i)} x2={150} y2={CY} style={turn(i, seconds)} />
+          <line className="run a-flag" x1={46} y1={threadY(i)} x2={150} y2={CY} style={turn(i, seconds)} />
           <circle className="hot a-flag" cx={36} cy={threadY(i)} r={5} style={turn(i, seconds)} />
         </g>
       ))}

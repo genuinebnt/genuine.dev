@@ -67,8 +67,8 @@ textarea.sp-box::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 .sp-entry { grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 14px 16px; }
 .sp-entry-text { display: grid; gap: 3px; }
 .sp-entry-text span { font-size: 12.5px; color: var(--mut); }
-.sp-strip { display: grid; gap: 8px; margin-bottom: 12px; }
-.sp-promise { background: var(--inset); padding: 9px 12px; margin-bottom: 12px; font-size: 13px; }
+.sp-strip { display: grid; gap: 8px; margin-block: 14px 12px; }
+.sp-promise { background: var(--inset); padding: 9px 12px; margin-block: 14px 12px; font-size: 13px; }
 .sp-section { gap: 10px; margin-top: 12px; }
 .sp-section-text { font-size: 14px; line-height: 1.65; color: var(--fg); white-space: pre-wrap; }
 .sp-sources { flex-wrap: wrap; }

@@ -9,6 +9,7 @@ use crate::app::ports::ChangeNote;
 use crate::domain::{Placement, Series, SeriesOutcome, SeriesStatus, Slug, Status, metadata_tags};
 use crate::error::AppError;
 use crate::infra::agent::journal;
+use crate::infra::agent::memory_scope::{Scope, follow_rename};
 use crate::infra::restored::Restored;
 
 /// A series with its parts in reading order.
@@ -269,6 +270,10 @@ impl PgSeriesRepository {
         .await;
         match result {
             Ok(done) if done.rows_affected() > 0 => {
+                if slug != &series.slug {
+                    let old = Scope::Series(slug.as_str().to_owned());
+                    follow_rename(&mut tx, &old, series.slug.as_str()).await?;
+                }
                 journal::commit_noted(tx, note).await?;
                 Ok(true)
             }

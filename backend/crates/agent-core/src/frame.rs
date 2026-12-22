@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::event::Effect;
-use crate::ids::{CallId, RunId};
+use crate::ids::{CallId, RunId, ToolName};
 use crate::run::Run;
 use crate::verdict::Finding;
 
@@ -37,6 +37,19 @@ pub enum Frame {
     Text {
         /// The text.
         text: String,
+    },
+    /// The model is writing the arguments of a call that proposes a change, before the call exists: a client may show the words
+    /// as they come. Nothing has been checked or allowed yet, so it is only ever something to look at.
+    Composing {
+        /// The tool it is about to call.
+        tool: ToolName,
+        /// Which call of this answer, from 0.
+        call: u32,
+        /// The next piece of the arguments' JSON.
+        json: String,
+        /// The first piece of the call. A client drops what it had for `call`: the answer may be a second try.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        first: bool,
     },
     /// Something the driver is doing that a client may need to act on: a client tool to run, a call awaiting permission.
     Effect {

@@ -1,28 +1,10 @@
 {
-  "styles/_admin-tools.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
-  "styles/_admin.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_agent-boards.scss": {
     "genuine/grid-track-can-shrink": {
       "count": 1
     }
   },
-  "styles/_answer.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_assistant.scss": {
-    "genuine/page-wide-class": {
-      "count": 6
-    },
     "genuine/grid-track-can-shrink": {
       "count": 3
     }
@@ -30,30 +12,9 @@
   "styles/_companion.scss": {
     "genuine/one-file-per-selector": {
       "count": 1
-    },
-    "genuine/page-wide-class": {
-      "count": 7
-    }
-  },
-  "styles/_content-tools.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
-  "styles/_cover-art.scss": {
-    "genuine/page-wide-class": {
-      "count": 2
-    }
-  },
-  "styles/_edit-with-ai.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
     }
   },
   "styles/_editor-assistant.scss": {
-    "genuine/page-wide-class": {
-      "count": 6
-    },
     "declaration-block-no-shorthand-property-overrides": {
       "count": 1
     },
@@ -67,9 +28,6 @@
     }
   },
   "styles/_editor.scss": {
-    "genuine/page-wide-class": {
-      "count": 9
-    },
     "genuine/grid-track-can-shrink": {
       "count": 3
     },
@@ -77,34 +35,11 @@
       "count": 2
     }
   },
-  "styles/_features.scss": {
-    "genuine/page-wide-class": {
-      "count": 3
-    }
-  },
-  "styles/_floating.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
-  "styles/_graph.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_header.scss": {
-    "genuine/page-wide-class": {
-      "count": 2
-    },
     "genuine/grid-track-can-shrink": {
       "count": 1
     },
     "declaration-block-no-shorthand-property-overrides": {
-      "count": 1
-    }
-  },
-  "styles/_home.scss": {
-    "genuine/page-wide-class": {
       "count": 1
     }
   },
@@ -116,15 +51,7 @@
       "count": 2
     }
   },
-  "styles/_landscape.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_library.scss": {
-    "genuine/page-wide-class": {
-      "count": 4
-    },
     "genuine/grid-track-can-shrink": {
       "count": 3
     }
@@ -134,31 +61,13 @@
       "count": 1
     }
   },
-  "styles/_note-stack.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_post.scss": {
     "genuine/one-file-per-selector": {
-      "count": 1
-    },
-    "genuine/page-wide-class": {
-      "count": 11
-    }
-  },
-  "styles/_presence.scss": {
-    "genuine/page-wide-class": {
       "count": 1
     }
   },
   "styles/_print.scss": {
     "genuine/one-file-per-selector": {
-      "count": 1
-    }
-  },
-  "styles/_reader.scss": {
-    "genuine/page-wide-class": {
       "count": 1
     }
   },
@@ -170,23 +79,12 @@
       "count": 2
     }
   },
-  "styles/_search.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
   "styles/_series-tags.scss": {
     "genuine/one-file-per-selector": {
       "count": 1
-    },
-    "genuine/page-wide-class": {
-      "count": 3
     }
   },
   "styles/_series.scss": {
-    "genuine/page-wide-class": {
-      "count": 2
-    },
     "declaration-block-no-shorthand-property-overrides": {
       "count": 1
     },
@@ -195,9 +93,6 @@
     }
   },
   "styles/_settings.scss": {
-    "genuine/page-wide-class": {
-      "count": 3
-    },
     "genuine/grid-track-can-shrink": {
       "count": 1
     }
@@ -217,16 +112,6 @@
       "count": 1
     },
     "genuine/grid-track-can-shrink": {
-      "count": 1
-    }
-  },
-  "styles/_topic-stack.scss": {
-    "genuine/page-wide-class": {
-      "count": 1
-    }
-  },
-  "styles/_wiki.scss": {
-    "genuine/page-wide-class": {
       "count": 1
     }
   },

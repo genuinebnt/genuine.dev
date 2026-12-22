@@ -35,14 +35,14 @@ struct CodeTool {
     which: Which,
 }
 
-fn invalid(message: impl Into<String>) -> ToolError {
+pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {
         class: ToolErrorClass::InvalidInput,
         message: message.into(),
     }
 }
 
-fn descriptor(
+pub(super) fn descriptor(
     name: &str,
     description: &str,
     schema: Value,

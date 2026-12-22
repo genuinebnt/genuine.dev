@@ -27,6 +27,14 @@
   &.admin, &.pink { --c: var(--pink); }
   &:hover { transform: translateY(-1px); }
 }
+// A concept's colour is on its name; one with a tag instead keeps the text colour.
+.concept-card {
+  &.dist { --c: var(--fnc); }
+  &.micro { --c: var(--vio); }
+  &.rust { --c: var(--warn); }
+  &.perf { --c: var(--pink); }
+  &:is(.dist, .micro, .rust, .perf) .concept-name { color: var(--c); }
+}
 .svc-name { font: 600 var(--fs-card) var(--mono); color: var(--c); margin-bottom: 4px; }
 .svc-owns { font-size: calc(var(--fs-card) - 1px); color: var(--dim); margin-bottom: 10px; }
 .svc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -36,7 +44,7 @@
   font: 500 11px/1.5 var(--mono); color: var(--mut); background: var(--inset);
 }
 // The tag is the chip, the code in it only its letters.
-:is(.px, .prose) .svc-tag > code { padding: 0; background: none; font-size: inherit; }
+:is(.px, .prose) .svc-tag code { padding: 0; background: none; font-size: inherit; }
 // `:is(.px, .prose)` here and below: the article's own paragraph and heading margins would otherwise win inside a card.
 .svc-details, .concept-desc, .cov-impl, .stack-role, .decision p, :is(.px, .prose) .decision p { font-size: var(--fs-card); color: var(--mut); line-height: 1.6; margin: 0; }
 // Titles keep the case they were written in: capitals would change the names of things (`xmin`, `Rc<K>`).
@@ -47,10 +55,6 @@
   display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 100px; font: 600 11px var(--mono); letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--c); border: 1px solid color-mix(in oklab, var(--c) 35%, var(--line2));
   background: color-mix(in oklab, var(--c) 10%, transparent);
-  &.dist { --c: var(--fnc); }
-  &.micro { --c: var(--vio); }
-  &.rust { --c: var(--warn); }
-  &.perf { --c: var(--pink); }
 }
 .stack-crate { font: 600 calc(var(--fs-card) - 0.5px) var(--mono); color: var(--fg); margin-bottom: 4px; }
 .decision { background: var(--inset); }

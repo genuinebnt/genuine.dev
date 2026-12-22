@@ -826,7 +826,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         scope: Scope::Content,
         summary: "Tabs, each holding concept cards.",
         when_to_use: "Alternatives of the same thing (per language, per approach) or a concept split into facets.",
-        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <domain> \"Name\"` cards. Domain is one short word (dist, micro, rust, perf have colours). Concept body is plain text.",
+        syntax: "`:::tabs` containing `:::tab \"Label\"` children, each containing `:::concept <word> \"Name\"` cards. The word dist, micro, rust or perf only colours the name; any other single word is shown as a tag, so use one only when it tells the reader something (default, writers). Concept body is plain text.",
         children: &["tab", "concept"],
         since: 1,
         fallback: Fallback::Headings,
@@ -857,7 +857,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A source or tool worth stopping for, on a line of its own. A link inside a sentence stays a link.",
         syntax: "`:::link-card \"https://address\" \"Title\"`. Body is one line on what is there, or empty.",
         children: &[],
-        since: 36,
+        since: 37,
         fallback: Fallback::Link,
         args: &[
             ArgSpec {
@@ -897,7 +897,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "A talk or demonstration the post builds on.",
         syntax: "`:::video \"https://www.youtube.com/watch?v=…\" \"Title\"`. Body is who made it, or empty. Only YouTube plays in the page.",
         children: &[],
-        since: 36,
+        since: 37,
         fallback: Fallback::Link,
         args: &[
             ArgSpec {
@@ -937,7 +937,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Code before and after a change, or two ways of doing one thing, where the reader looks from one to the other. Keep code lines short: each side is half a column.",
         syntax: "`:::compare` containing two `:::side \"Label\"` children. A side's body is Markdown; one code fence on its own takes the label as its name. Mark changed lines with `highlight=\"1\"` on the fence.",
         children: &["side"],
-        since: 36,
+        since: 37,
         fallback: Fallback::Headings,
         args: &[],
         a11y: "Every side needs a label that says what it is.",

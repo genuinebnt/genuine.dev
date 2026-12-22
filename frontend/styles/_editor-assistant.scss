@@ -57,7 +57,7 @@
 }
 
 .ed-ws .ag-cardx {
-  display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
   background: color-mix(in oklab, var(--vio) 6%, var(--panel));
   .ph { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); .sp { flex: 1; } .cap { letter-spacing: 0; text-transform: none; color: var(--dim); } }
   .tp {
@@ -138,6 +138,7 @@
     &:first-child { border-block-start: 0; }
     b { color: var(--fg); font-weight: 600; }
     small { display: block; font: 500 11.5px var(--mono); color: var(--dim); margin-block-start: 2px; overflow-wrap: anywhere; }
+    small > .k-btn { margin-block-start: 4px; }
     button { height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; &:hover { border-color: var(--vio); } }
     .ag-pair { display: flex; gap: 6px; }
   }
@@ -226,6 +227,8 @@
   display: grid; place-items: center; inline-size: 100%; block-size: 32px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 12px var(--mono); color: var(--mut); text-align: center; cursor: pointer;
   &:hover { border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); color: var(--fg); }
 }
+// Scrolled into view when an answer starts, with room for what it grows to: the box to write in lies over the end of the tab.
+.ed-ai-top { scroll-margin-block-end: 480px; }
 .ed-ai-top:empty { display: none; }
 .ed-res-h {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -441,7 +444,7 @@
   .mi.dis { opacity: 0.45; cursor: not-allowed; }
 }
 // Meaning check under a result: what it dropped, with one press to put a sentence back.
-.ed-ws .ag-cardx .ed-md .ed-md-drop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-inline-end: 8px; }
+.ed-ws .ag-cardx .ed-md .ed-md-drop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; + .ed-md-drop { margin-block-start: 8px; } }
 
 /* Suggest more · the line on which passage it supports, and the dimmed paywalled state. */
 .ed-ws .ed-found.ed-sug .ed-sug-why { grid-column: 2; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); i { font-style: normal; color: var(--fg); } }
@@ -482,7 +485,7 @@
   .sub { line-height: 1.5; }
   .k-ai-acts button { text-align: start; }
   .ed-part {
-    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2);
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 10px; align-items: start; padding: 8px 10px; border: 1px solid var(--line2);
     border-radius: 10px; background: var(--bg); font-size: 13px; line-height: 1.5; color: var(--fg);
     .n { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--raise); font: 700 11px var(--mono); color: var(--vio); }
     .t { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
@@ -492,7 +495,7 @@
     .rc { grid-column: 2 / 4; font-size: 12px; color: var(--mut); line-height: 1.5; }
   }
   .ed-part-name {
-    display: grid; gap: 4px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
+    display: grid; gap: 6px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
     input { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
   }
   .ed-part-err { color: var(--bad); }
@@ -563,6 +566,59 @@
   .ag-cnt.bad { color: var(--bad); }
   button { block-size: 26px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
 }
+// Three pictures to choose from (board AskDrawing.html): the chosen one at the size it can be read, the others small enough to compare.
+.ed-ws .ag-cardx .ag-shapes { display: grid; gap: 10px; }
+.ed-ws .ag-cardx .ag-shape {
+  position: relative; display: grid; gap: 10px; min-inline-size: 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  &:hover { border-color: color-mix(in oklab, var(--vio) 55%, var(--line2)); }
+  &[data-on] { border-color: var(--vio); box-shadow: 0 0 0 1px var(--vio); }
+  .ag-pic { min-inline-size: 0; overflow: hidden; :is(figure, .mermaid-wrap, .timeline, .comm-matrix-wrap) { margin-block: 0; } }
+  &[data-on] .ag-pic { max-block-size: 420px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  &:not([data-on]) .ag-pic {
+    max-block-size: 130px; mask-image: linear-gradient(#000 78%, transparent);
+    svg { max-block-size: 120px; inline-size: 100%; min-inline-size: 0; }
+    figcaption { display: none; }
+    // Lying down, a drawing fills the width there is and its parts can still be told apart.
+    .flow:has(.flow-wide) { .flow-wide { display: grid; } .flow-tall { display: none; } }
+  }
+  > button {
+    display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: start; color: var(--fg); cursor: pointer;
+    // The whole card is the target until it is chosen; then its picture can be scrolled.
+    &[aria-pressed="false"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+    &:focus-visible { outline: 0; }
+    b { font: 600 14px/1.35 var(--sans); }
+    small { font: 400 12.5px/1.45 var(--sans); color: var(--mut); }
+  }
+  &:has(> button:focus-visible) { outline: 2px solid var(--vio); outline-offset: 2px; }
+}
+// A photo beside the drawing made from it, side by side once both have room to be read.
+.ed-ws .ag-cardx .ag-two {
+  display: flex; flex-wrap: wrap; gap: 10px; min-inline-size: 0;
+  > * { flex: 1 1 260px; min-inline-size: 0; }
+  .ag-photo { position: relative; display: grid; }
+  .ag-photo > button {
+    position: absolute; inset-block-start: 8px; inset-inline-end: 8px; block-size: 28px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer;
+    &:hover { border-color: var(--vio); }
+    @media (pointer: coarse) { block-size: 44px; }
+  }
+  img { inline-size: 100%; block-size: auto; max-block-size: 240px; object-fit: contain; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset); }
+}
+// The drawing is put together part by part, as the board has it.
+@media (prefers-reduced-motion: no-preference) {
+  .ed-ws .ag-drawn [data-part] { animation: ag-part var(--dur-slow) var(--ease) both; animation-delay: calc(var(--at, 0) * var(--dur-fast)); }
+}
+@keyframes ag-part { from { opacity: 0; } }
+.ed-ws .ag-cardx .ag-drop {
+  display: grid; gap: 6px; padding: 22px 16px; border: 1.5px dashed var(--line); border-radius: 12px; background: var(--inset); text-align: center; color: var(--fg); cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+  &:hover, &[data-drag] { border-color: var(--vio); }
+  &:focus-visible { outline: 2px solid var(--vio); outline-offset: 2px; }
+  b { font: 600 14px/1.35 var(--sans); }
+  small { font: 400 12.5px/1.45 var(--sans); color: var(--mut); }
+}
+// A name or a number that the text does not have.
+.ed-ws .ag-pic [data-made-up] { fill: var(--warn) !important; color: var(--warn) !important; text-decoration: underline dashed; text-underline-offset: 3px; }
 // A compiled diagram shown as the post would show it; a wide one scrolls inside its own box.
 .ed-ws .ag-cardx .ag-diag {
   padding: 8px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
@@ -574,4 +630,4 @@
   button { flex: none; block-size: 26px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--fg); font: 600 11.5px var(--sans); cursor: pointer; }
   .ag-cnt { flex: none; white-space: nowrap; }
 }
-.ed-ws .ag-cardx .nt { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }
+.ed-ws .ag-cardx .rp-notes { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: var(--mut); }

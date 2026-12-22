@@ -25,11 +25,19 @@ const NUMBER = new RegExp(`(?<![\\w.,-])(\\d+(?:[.,]\\d+)*|${[...SMALL.slice(1),
 /** A number as it stands in a text: its value, what it counts, and where its digits are. */
 export type Quantity = { value: number; /** What it counts, or `limit` for a bare "max 100". */ unit: string; said: string; start: number; end: number };
 
-function valueOf(written: string): number {
-  const word = written.toLowerCase();
+/** A number written as a word ("five", "twenty", "twice"), or null. */
+export function spelledNumber(word: string): number | null {
   if (word === "twice") return 2;
   const small = SMALL.indexOf(word);
-  return small >= 0 ? small : (TENS[word] ?? Number(word.replace(/,(?=\d{3}(?!\d))/g, "")));
+  return small >= 0 ? small : (TENS[word] ?? null);
+}
+
+/** A small number as a sentence writes it ("four"), a larger one in digits. */
+export const inWords = (count: number): string => SMALL[count] ?? String(count);
+
+function valueOf(written: string): number {
+  const word = written.toLowerCase();
+  return spelledNumber(word) ?? Number(word.replace(/,(?=\d{3}(?!\d))/g, ""));
 }
 
 const unitOf = (word: string) => SAME[word] ?? SAME[word.replace(/s$/, "")] ?? word.replace(/s$/, "");

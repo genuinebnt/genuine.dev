@@ -1,6 +1,1 @@
 # Layout findings that predate the check (docs/UI-GUIDELINES.md). Delete a line when you fix it; never add one by hand.
-settings-agents|1440|crammed|div.ab-st > div > span.ab-k
-settings-agents|390|crammed|div.ab-st > div > span.ab-k
-settings-packs|1440|crammed|ul.pk-list > li.pk-row > span.pk-meta
-settings-packs|390|crammed|ul.pk-list > li.pk-row > span.pk-meta
-settings-workflows|1440|wrapped-row|section.ly-pn.set-pn > h5.ly-pnh > span.wf-head

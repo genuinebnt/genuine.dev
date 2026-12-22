@@ -1,6 +1,8 @@
 import registry from "./directives.generated.json";
-import type { LinePart } from "./askLines";
+import type { NumberedPart } from "./askChanges";
+import { wordsOnPhone } from "./askSvg";
 import { quantities } from "./drawingDrift";
+import { isNameless, isRun, pictureParts } from "./pictureParts";
 
 /**
  * What can be tapped in each block that is written as lines, and what is worth asking about it (AGENT-PLAN 70.3, board AskDrawing.html).
@@ -8,7 +10,9 @@ import { quantities } from "./drawingDrift";
  */
 
 /** A part and every element it is drawn with: a struct's field can run over two rows. */
-export type DrawnPart = LinePart & { elements: Element[] };
+export type DrawnPart = NumberedPart & {
+  elements: Element[];
+};
 
 export type Suggestion = {
   /** What is asked, and what the button says. */
@@ -17,6 +21,8 @@ export type Suggestion = {
   why: string | null;
   /** The part it is about, which is picked when it is tapped; `null` for the block as a whole. */
   part: string | null;
+  /** One of the editor's own tools answers it, with something new to put after the block, instead of a change to the block. */
+  tool?: "draw" | "test";
 };
 
 type Kind = {
@@ -26,9 +32,9 @@ type Kind = {
   prompt: string;
   parts: (drawn: Element, lines: readonly WrittenLine[]) => DrawnPart[];
   /** Questions about the whole block; `around` is the text next to it. */
-  whole: (lines: readonly WrittenLine[], opening: string, around: string) => Omit<Suggestion, "part">[];
+  whole: (lines: readonly WrittenLine[], opening: string, around: string, source: string) => Omit<Suggestion, "part">[];
   /** Questions about one part. */
-  about: (part: LinePart, lines: readonly WrittenLine[]) => Omit<Suggestion, "part">[];
+  about: (part: NumberedPart, lines: readonly WrittenLine[]) => Omit<Suggestion, "part">[];
 };
 
 type WrittenLine = { line: number; text: string };
@@ -219,18 +225,52 @@ const tabs: Kind = {
   about: () => [{ ask: "Say it in fewer words", why: null }, { ask: "Add an example", why: null }, MEANS],
 };
 
-const KINDS: Record<string, Kind> = { chart, memory, explore, mermaid, timeline, matrix, tabs };
+/** Smaller than this on a phone, words cannot be read there. */
+const READABLE_PX = 10;
 
-/** Whether a directive is asked about line by line. */
-export const isAskedByLine = (directive: string): boolean => Object.hasOwn(KINDS, directive);
+/** A drawing kept as its SVG. Its parts are elements rather than lines. */
+const picture: Kind = {
+  noun: "drawing",
+  prompt: "Tap a shape, or ask",
+  parts: pictureParts,
+  whole(_lines, _opening, _around, source) {
+    const named = (source.match(/<g\b[^>]*\bid=/g)?.length ?? 0) + (source.match(/<title\b/g)?.length ?? 0);
+    const small = wordsOnPhone(source);
+    return [
+      ...(small !== null && small < READABLE_PX ? [{ ask: "Make it readable on a phone", why: `Its smallest words are ${Math.round(small)} px there` }] : []),
+      ...(named < 3 ? [{ ask: "Give the parts names", why: "A screen reader has nothing to say about them" }] : []),
+      EXPLAIN,
+    ];
+  },
+  about: (part) => [...(isNameless(part.name) ? [{ ask: "Give it a name", why: "It has none yet" }] : isRun(part.name) ? [] : [{ ask: "Say it in fewer words", why: null }]), { ask: "Make it stand out", why: null }, MEANS],
+};
+
+/** A code block. Its parts are its lines, which the editor's own gutter shows. */
+const code: Kind = {
+  noun: "code",
+  prompt: "Tap a line number, or ask",
+  parts: () => [],
+  whole: () => [{ ask: "What does this code do?", why: "Answers in words, changes nothing" }, { ask: "Draw what this does", why: "A drawing to put under it", tool: "draw" }, { ask: "Add a test", why: "To put under it", tool: "test" }],
+  about: () => [{ ask: "What does this line do?", why: "Answers in words, changes nothing" }, { ask: "Draw what this does", why: "A drawing to put under the code", tool: "draw" }, { ask: "Add a test for this line", why: "To put under the code", tool: "test" }],
+};
+
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, diagram: picture, svg: picture };
+
+/** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
+export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);
+
+/** Whether a directive holds its drawing as SVG. */
+export const isPicture = (directive: string): boolean => KINDS[directive] === picture;
 
 export const askPrompt = (directive: string): string => KINDS[directive].prompt;
 
 /** What a block is called in a sentence; one with boxes and arrows is a drawing. */
 export const askNoun = (directive: string): string => KINDS[directive]?.noun ?? "drawing";
 
+const CODE_SYNTAX = "code between two fences. Line 1 opens it and stays as it is; what is under it stays code of that language, indented as its neighbours are.";
+
 /** How a block of this kind is written, from the catalogue. */
-export const syntaxOf = (directive: string): string => (registry as { directives: { name: string; syntax: string }[] }).directives.find((entry) => entry.name === directive)?.syntax ?? "";
+export const syntaxOf = (directive: string): string => directive === "code" ? CODE_SYNTAX : (registry as { directives: { name: string; syntax: string }[] }).directives.find((entry) => entry.name === directive)?.syntax ?? "";
 
 /** Parts go by their names, so one keeps its id when the block is put in another order; two of the same name are told apart by their place. */
 function unique(parts: DrawnPart[]): DrawnPart[] {
@@ -246,9 +286,9 @@ function unique(parts: DrawnPart[]): DrawnPart[] {
 export const tappableParts = (directive: string, drawn: Element, source: string): DrawnPart[] => unique(KINDS[directive].parts(drawn, bodyLines(source)));
 
 /** What is worth asking, read from the block and the text around it: no model call. */
-export function lineSuggestions(directive: string, source: string, around: string, picked: LinePart | null): Suggestion[] {
+export function lineSuggestions(directive: string, source: string, around: string, picked: NumberedPart | null): Suggestion[] {
   const kind = KINDS[directive];
   const lines = bodyLines(source);
-  const found = picked ? kind.about(picked, lines) : kind.whole(lines, source.split("\n")[0], around);
+  const found = picked ? kind.about(picked, lines) : kind.whole(lines, source.split("\n")[0], around, source);
   return found.slice(0, 3).map((suggestion) => ({ ...suggestion, part: picked?.id ?? null }));
 }

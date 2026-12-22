@@ -25,7 +25,9 @@ mod start_post;
 mod visual;
 
 pub use analytics::ask as ask_analytics;
-pub use budget::{availability, get_features, put_features, test_connection, usage};
+pub use budget::{
+    availability, get_features, put_features, test_connection, test_extra_model, usage,
+};
 pub(in crate::api) use compose::BODY_LIMIT as COMPOSE_BODY_LIMIT;
 pub use compose::compose;
 pub use directive_evals::{CaseResult, run_directive_evals};
@@ -87,7 +89,7 @@ const MAX_DOCUMENT_LEN: usize = 100_000;
 /// An instruction or context snippet is meant to be a sentence or
 /// two, not a second document — caps well above realistic use.
 const MAX_INSTRUCTION_LEN: usize = 4_000;
-const MAX_CONTEXT_LEN: usize = 20_000;
+pub(super) const MAX_CONTEXT_LEN: usize = 20_000;
 
 pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {

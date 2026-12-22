@@ -15,10 +15,12 @@ use crate::domain::attached_file::{
 };
 use crate::error::AppError;
 
+use super::given::{Given, GivenKind};
+
 /// Days a file that went with no message is kept (attached, then the page was closed).
 pub const UNSENT_KEEP_DAYS: i32 = 1;
-/// How many of the conversation's latest messages still have their files shown, so a follow-up can ask about them.
-const EARLIER_TURNS: i64 = 4;
+/// How many of the messages before a question still have their files shown, so a follow-up can ask about them.
+const EARLIER_TURNS: i64 = 3;
 
 /// A file as lists show it.
 #[derive(Debug, Clone, Serialize, FromRow)]
@@ -134,17 +136,18 @@ pub async fn keep_with_turn(pool: &PgPool, run: Uuid, files: &[FileRow]) -> Resu
     Ok(())
 }
 
-/// The files of the conversation's latest messages, newest message first.
-async fn earlier(pool: &PgPool, thread: Uuid) -> Result<Vec<FileRow>, AppError> {
+/// The files of the last messages up to `last_run`, newest message first. Those of a way the conversation left are not among them.
+async fn earlier(pool: &PgPool, last_run: Uuid) -> Result<Vec<FileRow>, AppError> {
     Ok(sqlx::query_as(
         "select f.id, f.name, f.media_type, octet_length(f.content) as bytes
-         from (select run_id, created_at from agent_thread_turns where thread_id = $1
-               order by created_at desc limit $2) turn
+         from (select t.run_id, t.created_at from agent_thread_turns t
+               where t.run_id in (select w.run_id from agent_turns_to($1) w)
+               order by t.created_at desc limit $2) turn
          join agent_turn_files t on t.run_id = turn.run_id
          join agent_files f on f.id = t.file_id
          order by turn.created_at desc, t.position",
     )
-    .bind(thread)
+    .bind(last_run)
     .bind(EARLIER_TURNS)
     .fetch_all(pool)
     .await?)
@@ -211,24 +214,69 @@ impl Room {
     }
 }
 
-/// What the model is given beside a question: the files that came with it, then those of the conversation's last few
-/// messages that still fit. Empty when there are none.
-pub async fn parts_for(
+/// A file the model is shown with a question.
+#[derive(Debug, Clone)]
+pub struct Shown {
+    file: FileRow,
+    /// It came with this question, not with an earlier one.
+    now: bool,
+}
+
+/// The files the model is shown with a question that follows the turn `before`: those that came with it, then those of the
+/// last few messages leading there that still fit.
+pub async fn shown_with(
     pool: &PgPool,
-    thread: Uuid,
+    before: Option<Uuid>,
     attached: &[FileRow],
-) -> Result<Vec<Part>, AppError> {
+) -> Result<Vec<Shown>, AppError> {
     let mut room = Room::default();
-    let mut shown: Vec<(FileRow, bool)> = attached
+    let mut shown: Vec<Shown> = attached
         .iter()
         .filter(|file| room.take(file))
-        .map(|file| (file.clone(), true))
+        .map(|file| Shown {
+            file: file.clone(),
+            now: true,
+        })
         .collect();
-    for file in earlier(pool, thread).await? {
-        if shown.iter().all(|(other, _)| other.id != file.id) && room.take(&file) {
-            shown.push((file, false));
+    let Some(before) = before else {
+        return Ok(shown);
+    };
+    for file in earlier(pool, before).await? {
+        if shown.iter().all(|other| other.file.id != file.id) && room.take(&file) {
+            shown.push(Shown { file, now: false });
         }
     }
+    Ok(shown)
+}
+
+/// The files as the Context drawer lists them. Only text has a size in characters.
+pub async fn as_given(pool: &PgPool, shown: &[Shown]) -> Result<Option<Given>, AppError> {
+    if shown.is_empty() {
+        return Ok(None);
+    }
+    let texts: Vec<Uuid> = shown
+        .iter()
+        .filter(|one| one.file.is_text())
+        .map(|one| one.file.id)
+        .collect();
+    // A file is kept as text only when it reads as UTF-8, so this cannot fail on its content.
+    let chars: i64 = sqlx::query_scalar(
+        "select coalesce(sum(char_length(convert_from(content, 'UTF8'))), 0)
+         from agent_files where id = any($1)",
+    )
+    .bind(&texts)
+    .fetch_one(pool)
+    .await?;
+    Ok(Some(Given {
+        kind: GivenKind::Files,
+        count: shown.len(),
+        chars: usize::try_from(chars).unwrap_or_default(),
+        names: shown.iter().map(|one| one.file.name.clone()).collect(),
+    }))
+}
+
+/// `shown` as the model reads it. Empty when there are none.
+pub async fn parts_for(pool: &PgPool, shown: Vec<Shown>) -> Result<Vec<Part>, AppError> {
     if shown.is_empty() {
         return Ok(Vec::new());
     }
@@ -236,7 +284,7 @@ pub async fn parts_for(
         text: listing(&shown),
         provenance: Some(Provenance::System),
     }];
-    for (file, _) in shown {
+    for Shown { file, .. } in shown {
         if file.is_text() {
             let Some((name, _, content)) = read(pool, file.id).await? else {
                 continue;
@@ -263,10 +311,10 @@ pub async fn parts_for(
 }
 
 /// Names the files, tells this message's from earlier ones, and says what their content is to the model.
-fn listing(shown: &[(FileRow, bool)]) -> String {
+fn listing(shown: &[Shown]) -> String {
     let lines: Vec<String> = shown
         .iter()
-        .map(|(file, now)| {
+        .map(|Shown { file, now }| {
             format!(
                 "- \"{}\" ({}, file id {}), attached {}",
                 file.name,

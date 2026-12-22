@@ -285,6 +285,7 @@ mod tests {
             now_ms: 2,
             call: CallId::new("a").expect("id"),
             approve: false,
+            edited: None,
         });
         assert!(
             unanswered(&answered, |_| true)

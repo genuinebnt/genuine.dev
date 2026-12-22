@@ -255,7 +255,11 @@ function moderationLabel(root: JournalEntry): string {
 
 const OPERATIONS = ["newsletter.send_test", "backup.run", "github.sync"];
 
+/** An old change is shrunk to which tool changed which item: what it held before and after is gone, so it can only be named. */
+const isShrunk = (entry: JournalEntry): boolean => Object.keys(entry.before).length === 0 && Object.keys(entry.after).length === 0;
+
 function labelFor(root: JournalEntry): string {
+  if (isShrunk(root)) return `Changed ${root.target_id}`;
   if (root.tool === "reviews.resolve_comment") return `${root.after.review_comment?.resolved ? "Resolved" : "Reopened"} a review comment on ${root.after.review_comment?.slug ?? "a draft"}`;
   if (root.tool === "calendar.set_due") return root.after.due ? `Set the due date of ${root.target_id} to ${root.after.due}` : `Cleared the due date of ${root.target_id}`;
   if (root.tool === "memory.remember") return `Remembered “${shorten(root.after.memory?.body ?? root.before.memory?.body ?? "")}”`;
@@ -321,7 +325,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
     changes.push({
       head: head.id,
       inEffect: length % 2 === 1,
-      canUndo: !OPERATIONS.includes(root.tool) && (root.tool !== "docs.replace_text" || Boolean((root.after.text ?? "").trim())),
+      canUndo: !isShrunk(root) && !OPERATIONS.includes(root.tool) && (root.tool !== "docs.replace_text" || Boolean((root.after.text ?? "").trim())),
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,
@@ -347,6 +351,38 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
     "What changed couldn't be loaded. Try again in a moment.",
   );
   return (await res.json()) as JournalEntry[];
+}
+
+/** How many preference changes the assistant made lately: what "Turn on and tell me" would have applied without asking. */
+export async function preferenceChanges(): Promise<{ days: number; changes: number }> {
+  const res = await ownerFetch("/api/admin/agent/journal/preferences", { cache: "no-store" });
+  if (!res.ok) throw new Error(`preference changes: ${res.status}`);
+  return (await res.json()) as { days: number; changes: number };
+}
+
+/** A run that changed something, as the history of changes lists it. */
+export type ChangedRun = {
+  run: string;
+  /** The conversation it belongs to, unless it had none or that one was deleted. */
+  thread: string | null;
+  question: string | null;
+  /** The saved routine it ran for. */
+  routine: string | null;
+  changes: number;
+  last_at: string;
+};
+
+/** How many runs the server sends at once; a full page means there may be more. */
+export const CHANGED_RUNS_PAGE = 20;
+
+/** The runs that changed something, the latest change first; `after` continues below the last line already shown. */
+export async function listChangedRuns(after?: ChangedRun, signal?: AbortSignal): Promise<ChangedRun[]> {
+  const query = after ? `?${new URLSearchParams({ before: after.last_at, run: after.run })}` : "";
+  const res = await check(
+    await ownerFetch(`/api/admin/agent/journal/runs${query}`, { headers, cache: "no-store", signal }),
+    "The changes couldn't be loaded. Try again in a moment.",
+  );
+  return (await res.json()) as ChangedRun[];
 }
 
 /**

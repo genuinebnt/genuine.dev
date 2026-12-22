@@ -266,12 +266,16 @@ export function classDiagram(types: RustType[]): string {
   return lines.join("\n");
 }
 
-export type MermaidLint = { ok: true } | { ok: false; message: string };
+export type MermaidLint =
+  | { ok: true }
+  /** `unread`: the parser itself did not load, so nothing was learnt about the diagram. */
+  | { ok: false; message: string; unread?: true };
 
 /** Mermaid's own parser decides, not a rule list of ours: the source that would render on the page is the source that passes here. */
 export async function lintMermaid(source: string): Promise<MermaidLint> {
+  const mermaid = await import("mermaid").then((module) => module.default).catch(() => null);
+  if (!mermaid) return { ok: false, message: "the diagram checker did not load; reload the page to check it", unread: true };
   try {
-    const mermaid = (await import("mermaid")).default;
     await mermaid.parse(source);
     return { ok: true };
   } catch (error) {

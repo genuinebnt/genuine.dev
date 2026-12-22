@@ -59,6 +59,11 @@
   &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); }
 }
 .lb-sched { gap: 10px; padding: 12px; min-width: 240px; }
+// Opened from a button of the selection bar: under it, clear of the bar.
+.k-bulk > .lb-menu { inset-inline: 12px auto; inset-block-start: calc(100% + 6px); }
+// Where something else already gives it a place: a row's popover, and the board's Scheduled column.
+.lb-rowmenu > .lb-menu, .lb-col > .lb-sched { position: static; }
+.lb-rowmenu > .lb-menu { border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .lb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .lb-col {
   display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--inset);
@@ -129,13 +134,14 @@
   display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel);
 }
 .lb-ph-head {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 14px 14px 12px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: start; padding: 14px 14px 12px;
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--vio) 12%, transparent), transparent 60%);
   h2 { margin: 0; font: 800 17px/1.3 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
-  .lb-ph-more { grid-row: 1 / 3; grid-column: 2; }
+  .lb-ph-more { grid-row: 1 / 3; grid-column: 2; + .lb-ph-more { grid-column: 3; } }
   .m { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--dim); }
   .segs { grid-column: 1 / -1; display: grid; gap: 4px; margin-top: 6px; i { height: 5px; border-radius: 2px; background: var(--line2); } .y { background: var(--grn); } .p { background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px); } }
 }
+:is(.lb-ph-ai > *, .lb-ph-group > .k-refused) { margin: 0 14px 12px; }
 .lb-ph-empty { margin: 0; padding: 14px; border-top: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim); }
 .lb-ph-row {
   display: grid; grid-template-columns: 30px minmax(0, 1fr) 44px; gap: 10px; align-items: center; min-height: 64px; box-sizing: border-box;
@@ -393,6 +399,7 @@
 .c-more { justify-self: start; align-self: flex-start; }
 // Cards are dragged with a mouse; a finger has "Schedule here" and the date field.
 @media (hover: none) { .c-drag-tip { display: none; } }
+.c-ask { flex: none; align-self: start; }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
 .c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }

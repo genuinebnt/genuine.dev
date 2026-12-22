@@ -135,6 +135,8 @@ export type InsertItem = {
     | { kind: "image" }
     /** Opens the code project templates; the project is written by the codec, not from a fixed text. */
     | { kind: "codebase" }
+    /** Opens the card that redraws a photo. */
+    | { kind: "photo" }
     /** Opens the list of exported assistant runs; the block names the one picked by its hash. */
     | { kind: "trace" };
 };
@@ -159,6 +161,9 @@ const DIRECTIVE_ITEMS: InsertItem[] = registry.directives.flatMap((entry): Inser
 
 const IMAGE_ITEM: InsertItem = { id: "image", label: "Image", hint: "upload or pick from the library", keywords: "picture photo upload", icon: "▨", group: "Media", insert: { kind: "image" } };
 
+/** A `:::flow` read from a picture of one: the block is the renderer's, the boxes are the photo's. */
+const PHOTO_ITEM: InsertItem = { id: "photo-drawing", label: "Drawing from a photo", hint: "a whiteboard or a sketch, redrawn", keywords: "whiteboard picture camera sketch paper scan ai", icon: "◱", tone: "var(--grn)", group: "Diagrams", insert: { kind: "photo" } };
+
 const CODE_ITEM: InsertItem = {
   id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
   icon: "</>", group: "Media",
@@ -171,6 +176,7 @@ const CODE_ITEM: InsertItem = {
  */
 export const INSERT_ITEMS: InsertItem[] = [
   ...DIRECTIVE_ITEMS.filter((item) => item.group !== "Media"),
+  PHOTO_ITEM,
   IMAGE_ITEM,
   ...DIRECTIVE_ITEMS.filter((item) => item.group === "Media" && item.insert.kind === "markdown"),
   CODE_ITEM,

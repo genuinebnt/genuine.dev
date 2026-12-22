@@ -34,6 +34,7 @@ content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown 
                               references are in the front matter's `metadata.references`
 content/wiki/<slug>.md  content/til/<slug>.md  content/pages/<slug>.md
 content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  redirects.json  ideas.json
+content/working-copies.json   unpublished changes to live posts; not ones already published or discarded
 content/workflows.json        assistant routines with every saved version; no runs, timers or inbound tokens
 content/assistant-memories.json   what the assistant keeps in mind, approved or waiting; not trashed or refused ones
 content/assistant-skills.json     imported skills, as their SKILL.md text
@@ -51,6 +52,9 @@ new and how many are there, or why it stopped (`infra::content_backup::images`).
 
 Restoring memories only adds: a note the database already has, trashed or not, is left alone. A restored skill
 comes back **switched off**. The drill reads every memory, skill and spec back and reports their counts.
+
+Unpublished changes are restored after the documents, onto a post that has none of its own here. On a post that reads as it did
+in the backup they can be published at once; on one that changed since, publishing asks to compare first.
 
 A restored routine always comes back **switched off** (and without its inbound token): the owner turns it on again on purpose. The restore drill checks that every routine and all its versions came back and reports a "routines" line in its counts.
 

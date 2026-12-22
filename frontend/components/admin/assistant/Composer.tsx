@@ -20,7 +20,7 @@ import {
   type PostChoice,
   type Trigger,
 } from "../../../lib/agent/composer";
-import type { Background } from "../../../lib/agent/context";
+import type { Background, OpenPage } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { ACCEPT, unreadWarning, type SentFile } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
@@ -28,10 +28,12 @@ import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { holdsImportedWords } from "../../../lib/imported";
 import { KeyHint } from "../../KeyHint";
+import type { Outgoing, Place } from "../../../lib/agent/queued";
 import { useAssistantThread } from "./AssistantProvider";
-import { FileCard } from "./FileCard";
+import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
 import { useAttachedFiles } from "./useAttachedFiles";
+import { filesOfSame } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import VoiceBar from "./VoiceBar";
 
@@ -40,15 +42,19 @@ const MAX_HEIGHT = 200;
 
 /** What the screen around the composer can ask of it: send something as if typed, fill the box, put the caret in it. */
 export type ComposerHandle = {
-  submit: (text: string) => void;
+  /** `place` sends it to an earlier point of the conversation instead of its end. */
+  submit: (text: string, place?: Place) => void;
   setDraft: (text: string) => void;
+  /** The next message goes to `at.place`; `at.said` is what the row above the box calls it. */
+  goOnFrom: (at: Aim, text?: string) => void;
   focus: () => void;
 };
 
-type Waiting = { text: string; context?: Background; posts: PostAttachment[]; files: SentFile[] };
-
 /** What is asked when files are sent with no words. */
 const WORDLESS = "Take a look at this.";
+
+/** An earlier point of the conversation the next message goes to, as the owner reads it. */
+export type Aim = { place: Place; kind: "editing" | "branch"; said: string };
 
 type Props = {
   /** `page` sends on ⌘↵, `dock` and `phone` on Enter; the phone drops what a thumb does not need. */
@@ -58,6 +64,8 @@ type Props = {
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
   background?: () => Background | undefined;
+  /** The post or series that is open there, read at the same moment. */
+  open?: () => OpenPage | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
   /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
@@ -72,13 +80,13 @@ type Props = {
  * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
-const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
-  const { turns, busy, restoring, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
+const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
+  const { turns, busy, restoring, send, queued, queue, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [attachedPosts, setAttachedPosts] = useState<PostAttachment[]>([]);
-  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -90,11 +98,19 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const unread = unreadWarning(files, gate.reads);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
 
+  // Another conversation has other turns to go back to.
+  const conversation = thread?.id;
+  useEffect(() => setAim(null), [conversation]);
+
   // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
   useEffect(() => warmRenderer(), []);
 
   // The unsent message survives a reload or leaving the page.
-  useEffect(() => setDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? ""), []);
+  useEffect(() => {
+    const kept = window.sessionStorage.getItem(DRAFT_KEY);
+    // Only what was kept: a question handed over as the panel opened is already in the box.
+    if (kept) setDraft(kept);
+  }, []);
   useEffect(() => {
     if (draft) window.sessionStorage.setItem(DRAFT_KEY, draft);
     else window.sessionStorage.removeItem(DRAFT_KEY);
@@ -139,15 +155,15 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, []);
 
   const dispatch = useCallback(
-    (message: Waiting) => {
-      void send(message.text, message.context, undefined, { posts: message.posts.map((post) => post.slug), files: message.files.length ? message.files : undefined });
+    (message: Outgoing) => {
+      void send(message.text, message);
       onSent?.();
     },
     [onSent, send],
   );
 
   const submit = useCallback(
-    async (typed: string, how: "steer" | "queue" = "steer") => {
+    async (typed: string, how: "steer" | "queue" = "steer", place = aim?.place) => {
       const text = typed.trim() || (files.length > 0 ? WORDLESS : "");
       if (!text) return;
       if (uploading) return setNotice("A file is still on its way up. Send when it is in.");
@@ -159,30 +175,31 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         setNotice("A post you mentioned could not be read. Send again, or remove the mention.");
         return;
       }
-      const message: Waiting = { text, context: contextFor(carried, background?.()), posts: carried, files: releaseFiles() };
+      const released = releaseFiles();
+      // A reworded question had its files in the box, so having none there means they were taken out.
+      const message: Outgoing = { text, context: contextFor(carried, background?.()), posts: carried, files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, open: open?.() };
       setDraft("");
+      setAim(null);
       setAttachedPosts([]);
       if (!busy && !restoring) {
         dispatch(message);
         return;
       }
       // Words go into the run that is going; files cannot, so a message that carries some waits for the run to end instead.
-      if (!restoring && how === "steer" && carried.length === 0 && message.files.length === 0 && (await steer(message.text))) return;
-      setWaiting(message);
+      if (!restoring && how === "steer" && carried.length === 0 && !message.files?.length && (await steer(message.text))) return;
+      queue(message);
     },
-    [attachedPosts, files.length, uploading, releaseFiles, withPost, background, busy, restoring, dispatch, posts, steer],
+    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, steer, queue],
   );
 
-  // What was queued goes once the run before it ends.
-  useEffect(() => {
-    if (busy || restoring || !waiting) return;
-    const next = waiting;
-    setWaiting(null);
-    dispatch(next);
-  }, [busy, restoring, waiting, dispatch]);
-
   useImperativeHandle(handle, () => ({
-    submit: (text) => void submit(text, "queue"),
+    submit: (text, place) => void submit(text, "queue", place),
+    goOnFrom: (at, text) => {
+      setAim(at);
+      if (at.kind === "editing") putBack(filesOfSame(turns, "", at.place) ?? []);
+      if (text !== undefined) setDraft(text);
+      box.current?.focus();
+    },
     setDraft: (text) => {
       setDraft(text);
       box.current?.focus();
@@ -192,12 +209,12 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   /** Brings the message waiting behind a run back to the box, with what goes with it. */
   const unqueue = useCallback(() => {
-    if (!waiting) return;
-    setDraft(waiting.text);
-    setAttachedPosts(waiting.posts);
-    putBack(waiting.files);
-    setWaiting(null);
-  }, [putBack, waiting]);
+    if (!queued) return;
+    setDraft(queued.text);
+    setAttachedPosts(queued.posts ?? []);
+    putBack(queued.files ?? []);
+    queue(null);
+  }, [putBack, queued, queue]);
 
   // Stopping is a decision about the run, not about the message waiting behind it: that comes back to the box.
   const halt = useCallback(() => {
@@ -393,20 +410,44 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         </div>
       )}
       {menu && menuSize === 0 && menu.kind === "mention" && posts && <div className="cz-menu none">No post matches “{trigger?.query}”.</div>}
-      {waiting && (
+      {queued && (
         <div className="att" role="status">
           <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
-          <span className="q">“{waiting.text}”</span>
+          <span className="q">“{queued.text}”</span>
           <button className="k-btn xs ghost" type="button" onClick={unqueue}>
+            Cancel
+          </button>
+        </div>
+      )}
+      {aim && (
+        <div className="att" role="status">
+          <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{aim.kind}</span>
+          <span className="q">{aim.said}</span>
+          <button
+            className="k-btn xs ghost"
+            type="button"
+            onClick={() => {
+              if (aim.kind === "editing") {
+                setDraft("");
+                releaseFiles();
+              }
+              setAim(null);
+            }}
+          >
             Cancel
           </button>
         </div>
       )}
       {(files.length > 0 || attachedPosts.length > 0) && (
         <div className="atch">
-          {files.map((file) => (
-            <FileCard key={file.key} file={{ name: file.name, media_type: file.type, bytes: file.bytes }} picture={file.picture} sent={file.sent} onRemove={() => removeFile(file.key)} />
-          ))}
+          {files.map((file) =>
+            // Put back from a question or the queue: this page never opened it, so there is no preview of its own.
+            file.kept && !file.picture ? (
+              <KeptFile key={file.key} file={file.kept} onRemove={() => removeFile(file.key)} />
+            ) : (
+              <FileCard key={file.key} file={{ name: file.name, media_type: file.type, bytes: file.bytes }} picture={file.picture} sent={file.sent} onRemove={() => removeFile(file.key)} />
+            ),
+          )}
           {attachedPosts.map((post) => (
             <span className="chip post" key={post.id}>
               <span className="nm">@{post.slug}</span>

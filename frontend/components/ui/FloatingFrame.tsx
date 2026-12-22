@@ -208,7 +208,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
           frame.current = element;
           if (frameRef) frameRef.current = element;
         }}
-        className={`fl ${className}${moving ? " moving" : ""}${easing ? " easing" : ""}`.trim()}
+        className={`fl-frame ${className}${moving ? " moving" : ""}${easing ? " easing" : ""}`.trim()}
         style={{ width: box.w, height: box.h, transform: `translate3d(${box.x}px, ${box.y}px, 0)` }}
         aria-label={label}
         data-tile={tile}

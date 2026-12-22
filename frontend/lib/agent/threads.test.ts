@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { afterPatch, beforePatch, groupThreads, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { aboutWord, afterPatch, beforePatch, clearRows, groupThreads, holdsLine, repeatsOutsideWords, stateWord, viewFromStored, type StoredTurn, type ThreadSummary } from "./threads";
 
 const thread = (id: string, updated_at: string, pinned = false): ThreadSummary => ({ id, title: id, pinned, archived: false, turns: 1, updated_at, preview: "", hit: null });
 
@@ -62,5 +62,53 @@ describe("archiving a thread in the list", () => {
     const pinned = afterPatch(rows, "b", { pinned: true });
     expect(pinned[1].pinned).toBe(true);
     expect(beforePatch(pinned, rows[1], 1)).toEqual(rows);
+  });
+});
+
+describe("clearing a conversation", () => {
+  const holds = { messages: 14, runs: 3, working: true, memories: 0, proposed: 2 };
+
+  it("says what the conversation holds, and leaves out what it does not", () => {
+    expect(holdsLine(holds)).toBe("14 messages · 3 runs · 2 memories proposed");
+    expect(holdsLine({ ...holds, messages: 1, runs: 1, proposed: 0 })).toBe("1 message · 1 run");
+  });
+
+  it("names what stays unless it is ticked", () => {
+    const detail = (over: Partial<typeof holds>, part: string) => clearRows({ ...holds, ...over }).find((row) => row.part === part)?.detail;
+    expect(detail({ memories: 1, proposed: 0 }, "memories")).toBe("1 memory stays unless you tick this");
+    expect(detail({ memories: 0, proposed: 0 }, "memories")).toBe("none were learned here");
+    expect(detail({ working: false }, "working")).toBe("it has not kept any yet");
+  });
+});
+
+describe("how a conversation stands", () => {
+  it("is said only when there is something to say", () => {
+    expect(stateWord("needs_you")?.text).toBe("needs you");
+    expect(stateWord("idle")).toBeNull();
+    expect(stateWord(undefined)).toBeNull();
+  });
+
+  it("calls a document a post, as the rest of the site does", () => {
+    expect(aboutWord("document")).toBe("post");
+    expect(aboutWord(null)).toBeNull();
+  });
+});
+
+describe("repeatsOutsideWords", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const serverSays = (turn: Partial<StoredTurn> | null) => vi.stubGlobal("fetch", async () => (turn ? new Response(JSON.stringify({ turns_list: [{ run_id: "r1", ...turn }] })) : new Response("", { status: 500 })));
+
+  it("clears an answer only when its turn has ended without outside words", async () => {
+    serverSays({ status: "finished", outside_text: false });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(false);
+    serverSays({ status: "finished", outside_text: true });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
+  });
+
+  it("does not clear one it cannot be sure of", async () => {
+    serverSays({ status: "running", outside_text: false });
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
+    serverSays(null);
+    expect(await repeatsOutsideWords("t1", "r1")).toBe(true);
   });
 });

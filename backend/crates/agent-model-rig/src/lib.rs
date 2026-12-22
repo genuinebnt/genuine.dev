@@ -1,7 +1,8 @@
 //! The model adapter: implements [`agent_ports::ModelPort`] on `rig-core`.
 //!
 //! The harness decides when to call the model, which tools exist and whether a call may run, so this adapter makes exactly
-//! one provider call per step and never executes a tool or loops. Text is forwarded to the sink as it streams; the folded
+//! one provider call per step and never executes a tool or loops. Text is forwarded to the sink as it streams, and so are the
+//! arguments of a call while the model writes them; the folded
 //! reply carries the tool calls and the usage.
 
 #![forbid(unsafe_code)]
@@ -10,20 +11,23 @@
 mod errors;
 mod wire;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
+use agent_core::ToolName;
 use agent_ports::{
     BoxFuture, ChunkSink, FileSource, ModelError, ModelPort, ModelRequest, ModelResponse,
 };
 use futures_util::StreamExt;
 use rig_core::DynModel;
+use rig_core::message::AssistantContent;
 use rig_core::operation::Completion;
-use rig_core::streaming::{Item, StreamEvent};
+use rig_core::streaming::{Item, Part as RigPart, PartKind, StreamEvent};
 
 pub use errors::classify;
 pub use wire::{
-    FileBytes, Pricing, Reads, file_as_content, from_rig_response, harness_tool_name,
-    to_rig_request, wire_tool_name,
+    FileBytes, Pricing, Reads, RepeatedFields, file_as_content, from_rig_response,
+    harness_tool_name, to_rig_request, wire_tool_name,
 };
 
 /// A rig completion model as the harness's [`ModelPort`].
@@ -95,15 +99,47 @@ impl RigModel {
             .model
             .stream(rig_request)
             .map_err(|error| classify(&error))?;
+        // The arguments as they were sent. The folded reply holds them parsed, where a field sent twice has become one.
+        let mut sent = HashMap::new();
+        let mut repeated = RepeatedFields::new();
+        // The calls this answer has opened, in the order the harness counts them.
+        let mut opened: Vec<(RigPart, Option<ToolName>, bool)> = Vec::new();
         while let Some(item) = stream.next().await {
-            if let Item::Event(StreamEvent::Text { text, .. }) =
-                item.map_err(|error| classify(&error))?
-            {
-                sink.text(&text);
+            match item.map_err(|error| classify(&error))? {
+                Item::Event(StreamEvent::Text { text, .. }) => sink.text(&text),
+                Item::Event(StreamEvent::Start {
+                    part,
+                    kind: PartKind::ToolCall,
+                    name,
+                }) => {
+                    let tool = name.and_then(|name| harness_tool_name(name.as_str()));
+                    opened.push((part, tool, true));
+                }
+                Item::Event(StreamEvent::Arguments { part, json }) => {
+                    let call = opened.iter().position(|(open, ..)| *open == part);
+                    if let Some(call) = call
+                        && let (_, Some(tool), first) = &mut opened[call]
+                    {
+                        let call = u32::try_from(call).unwrap_or(u32::MAX);
+                        sink.arguments(tool, call, &json, std::mem::take(first));
+                    }
+                    sent.entry(part).or_insert_with(String::new).push_str(&json);
+                }
+                Item::Event(StreamEvent::End {
+                    part,
+                    content: AssistantContent::ToolCall(call),
+                }) => {
+                    if let Some(json) = sent.remove(&part)
+                        && agent_core::args::repeated_field(&json).is_some()
+                    {
+                        repeated.insert(call.id.wire().into_owned(), json);
+                    }
+                }
+                _ => {}
             }
         }
         let response = stream.finish().await.map_err(|error| classify(&error))?;
-        from_rig_response(&response, self.pricing)
+        from_rig_response(&response, self.pricing, &repeated)
     }
 }
 

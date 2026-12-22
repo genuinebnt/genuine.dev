@@ -1,13 +1,19 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
 import { QUESTION_LIMIT } from "../../../lib/editor/askFlow";
+import { quoted } from "../../../lib/editor/madeUp";
 import type { Suggestion } from "../../../lib/editor/askKinds";
 import { Checkbox } from "../../ui/Checkbox";
 import { InlineMarkdown } from "../Rendered";
 import type { useDrawingAsk } from "./useDrawingAsk";
+
+/** A press on the box leaves the block selected, or the browser would put the cursor in code beside it and close the box; a field still takes the focus. */
+const keepSelection = (event: MouseEvent) => {
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+};
 
 const toneOf = (part: AskedPart) => ({ "--c": `var(--${"tone" in part ? part.tone : "vio"})` }) as CSSProperties;
 
@@ -15,7 +21,7 @@ const toneOf = (part: AskedPart) => ({ "--c": `var(--${"tone" in part ? part.ton
  * The ask box under a drawing, a chart, a struct or another visual block (board AskDrawing.html): what is asked, how far it is, and the
  * changes to keep, each with its tick.
  */
-export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, part, source, onPick, onClose, onWhole }: {
+export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, part, source, onPick, onTool, onClose }: {
   ask: ReturnType<typeof useDrawingAsk>;
   /** What the block is called in a sentence. */
   noun: string;
@@ -28,9 +34,9 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
   part: AskedPart | null;
   source: string;
   onPick: (id: string | null) => void;
+  /** Answers a suggestion that one of the editor's own tools does. */
+  onTool?: (tool: NonNullable<Suggestion["tool"]>) => void;
   onClose: () => void;
-  /** Has the whole block drawn again, for a picture that has no boxes to change. */
-  onWhole: (question: string) => void;
 }) {
   const { phase, preview } = ask;
   const [question, setQuestion] = useState("");
@@ -45,7 +51,9 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
   const shown = phase.name === "show" ? phase.shown : 0;
   useEffect(() => {
     box.current?.scrollIntoView({ block: "nearest" });
-    box.current?.previousElementSibling?.scrollIntoView({ block: "nearest" });
+    const block = box.current?.previousElementSibling;
+    // Code can be taller than the screen, so it is what was added that is brought into view.
+    (block?.querySelector("[data-line].add") ?? block)?.scrollIntoView({ block: "nearest" });
   }, [phase.name, shown]);
 
   const send = (words: string, about: AskedPart | null) => {
@@ -61,7 +69,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
   };
 
   return (
-    <div ref={box} className="fa-box" role="group" aria-label={`Ask about this ${noun}`} tabIndex={-1} onKeyDown={onKeyDown}>
+    <div ref={box} className="fa-box" contentEditable={false} role="group" aria-label={`Ask about this ${noun}`} tabIndex={-1} onMouseDown={keepSelection} onKeyDown={onKeyDown}>
       {(phase.name === "work" || phase.name === "show") && (
         <>
           <div className="fa-now" role="status">
@@ -95,11 +103,13 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
           <div className="fa-ticks">
             {phase.proposal.changes.map((change, index) => {
               const held = preview?.held.has(index) ?? false;
+              const notSaid = phase.proposal.notSaid[index];
               return (
                 <Checkbox key={index} checked={phase.ticked.has(index) && !held} disabled={held || phase.before} onChange={(on) => ask.tick(index, on)}>
                   <span>
                     {change.words}
                     {held && <small>needs one that is not ticked</small>}
+                    {notSaid.length > 0 && <small className="warn">{quoted(notSaid)} {notSaid.length > 1 ? "are" : "is"} not in the text around it. Check it.</small>}
                   </span>
                 </Checkbox>
               );
@@ -150,11 +160,6 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
                   Undo
                 </button>
               )}
-              {phase.whole && (
-                <button type="button" className="k-btn xs" onClick={() => onWhole(phase.whole ?? "")}>
-                  Draw it again
-                </button>
-              )}
             </div>
           )}
           <form
@@ -180,13 +185,14 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               ↑
             </button>
           </form>
-          <div className="fa-sugs">
+          <div className="fa-sugs" data-cloud="">
             {suggestions.map((found) => (
               <button
                 key={found.ask}
                 type="button"
                 className="fa-sug"
                 onClick={() => {
+                  if (found.tool) return onTool?.(found.tool);
                   onPick(found.part);
                   send(found.ask, parts.find((candidate) => candidate.id === found.part) ?? null);
                 }}
@@ -196,7 +202,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               </button>
             ))}
             {recipe && !part && (
-              <button type="button" className="fa-sug" onClick={() => void ask.toRecipe(null)}>
+              <button type="button" className="fa-sug" onClick={() => void ask.toRecipe(null, null)}>
                 {recipe.label}
                 <small>{recipe.why}</small>
               </button>

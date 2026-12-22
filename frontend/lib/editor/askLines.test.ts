@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { askLines, editLines, tickedLines, type LineEdit } from "./askLines";
+import { askForChanges, type CheckBlock } from "./askChanges";
+import { editLines, lineEdits, type LineEdit } from "./askLines";
+import type { Ask } from "./repairLoop";
 import { QUESTION_LIMIT } from "./askFlow";
 
 const CHART = ':::chart "p99" µs lower\nlock | 32 threads\nMutex | 410\nRwLock | 71\nAtomic | 9\n:::';
@@ -31,17 +33,18 @@ describe("editLines", () => {
 });
 
 const drawable = (block: string) => block.split("\n").slice(2, -1).filter((row) => !/\| \d+$/.test(row)).map((row) => `“${row}” has no number`);
-const asked = { block: CHART, syntax: "rows", check: drawable };
+const asked = { block: CHART, syntax: "rows", check: drawable as CheckBlock };
+const askLines = (ask: Ask, { block, syntax, check }: typeof asked, question: string, part: Parameters<typeof askForChanges>[5]) => askForChanges(ask, block, lineEdits(block, syntax), check, question, part);
 
-describe("askLines", () => {
+describe("asking for changes to lines", () => {
   it("sends back what cannot be drawn and keeps the corrected answer, one tick to a change", async () => {
     const right = { answer: "", changes: [change({ do: "after", line: 5, text: "Sharded | 19" }), change({ do: "order", lines: [5, 4, 3] })] };
     const ask = vi.fn().mockResolvedValueOnce(JSON.stringify({ changes: [change({ do: "after", line: 5, text: "Sharded | fast" })] })).mockResolvedValueOnce(JSON.stringify(right));
     const answer = await askLines(ask, asked, "Add the 19", null);
     expect(ask.mock.calls[1][0]).toContain("“Sharded | fast” has no number");
     if (!answer.ok) throw new Error("no answer");
-    expect(tickedLines(answer.proposal, new Set([0]))?.block).toContain("Atomic | 9\nSharded | 19");
-    expect(tickedLines(answer.proposal, new Set())?.block).toBe(CHART);
+    expect(answer.proposal.changes).toHaveLength(2);
+    expect(editLines(CHART, answer.proposal.changes.slice(0, 1))).toMatchObject({ ok: { block: expect.stringContaining("Atomic | 9\nSharded | 19") } });
   });
   it("does not blame an answer for what was wrong before it", async () => {
     const broken = { ...asked, block: CHART.replace("410", "many") };

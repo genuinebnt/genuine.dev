@@ -2,8 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openTab } from "../../../lib/docTabs";
-import { tappableParts, type DrawnPart } from "../../../lib/editor/askKinds";
-import { blockBody, type LinePart } from "../../../lib/editor/askLines";
+import { isPicture, tappableParts, type DrawnPart } from "../../../lib/editor/askKinds";
+import type { NumberedPart } from "../../../lib/editor/askChanges";
+import { blockBody } from "../../../lib/editor/askLines";
+import { numberedDrawing } from "../../../lib/editor/askSvg";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawMermaid } from "../../../lib/mermaidBlocks";
 import { motionIsReduced } from "../../../lib/motion";
@@ -94,11 +96,14 @@ function drawInto(host: HTMLElement, html: string, onReady: (figure: HTMLElement
   };
 }
 
+/** What an element says: a shape is its attributes, anything else what is in it. */
+const saidBy = (element: Element) => (element instanceof SVGElement ? element.outerHTML : element.innerHTML).replace(/ data-ask-n="\d+"/g, "");
+
 /** What is on show: the source it was drawn from, its parts, and what each has in it. */
 type Drawn = { markdown: string; parts: DrawnPart[]; inside: ReadonlyMap<string, string> };
 
 /**
- * A block written as lines (a chart, a struct, sliders, Mermaid, a timeline, a matrix, tabs) as the site draws it, with each part to tap.
+ * A block written as lines (a chart, a struct, sliders, Mermaid, a timeline, a matrix, tabs) or kept as its SVG, as the site draws it, with each part to tap.
  * `fresh` are the lines a proposal wrote, whose parts are marked. `onDrawn` gets the parts, or `null` when the block cannot be drawn;
  * the last version that could be stays on show.
  */
@@ -107,7 +112,7 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
   markdown: string;
   picked: string | null;
   fresh: ReadonlySet<string | number>;
-  onDrawn: (parts: LinePart[] | null) => void;
+  onDrawn: (parts: NumberedPart[] | null) => void;
   onPick: (id: string, focus: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -127,11 +132,11 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
     let stop = () => {};
     const draw = () => {
       const open = [...root.querySelectorAll(".tab")].findIndex((tab) => tab.classList.contains("active"));
-      stop = drawInto(root, loadedRenderer().render(markdown).html, (figure) => {
+      stop = drawInto(root, loadedRenderer().render(isPicture(directive) ? numberedDrawing(markdown) : markdown).html, (figure) => {
         const tab = figure.querySelectorAll<HTMLElement>(".tab")[open];
         if (tab) openTab(tab);
         const parts = tappableParts(directive, figure, markdown);
-        const inside = new Map(parts.map(({ id, elements }) => [id, elements[0].innerHTML]));
+        const inside = new Map(parts.map(({ id, elements }) => [id, elements.map(saidBy).join("")]));
         makeTappable(figure, parts);
         setDrawn({ markdown, parts, inside });
         calls.current.onDrawn(parts);
@@ -156,7 +161,7 @@ export function LinesFigure({ directive, markdown, picked, fresh, onDrawn, onPic
   useLayoutEffect(() => {
     const root = host.current;
     if (!root) return;
-    const isNew = ({ id, line }: DrawnPart) => drawn.markdown === markdown && fresh.has(line) && drawn.inside.get(id) !== kept.inside.get(id);
+    const isNew = ({ id, line, lines = [line] }: DrawnPart) => drawn.markdown === markdown && lines.some((at) => fresh.has(at)) && drawn.inside.get(id) !== kept.inside.get(id);
     for (const part of drawn.parts) {
       const { id, elements } = part;
       for (const element of elements) {

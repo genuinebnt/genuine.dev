@@ -42,6 +42,7 @@ export type Run = { id: string; state: RunState; steps: number; usage: Usage; [m
 export type Frame =
   | { t: "started"; run: string; contract: string }
   | { t: "text"; text: string }
+  | { t: "composing"; tool: string; call: number; json: string; first?: boolean }
   | { t: "effect"; effect: Effect }
   | { t: "progress"; call: string; note: string; done?: number; total?: number }
   | { t: "partial"; call: string; content: unknown }
@@ -54,7 +55,7 @@ export type Frame =
   | { t: "failed"; message: string };
 
 /** Every value the contract allows for a frame's `t`, an effect's `effect` and a run state's `state`. */
-export const FRAME_KINDS = ["started", "text", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "checked", "waiting", "finished", "failed"] as const;
+export const FRAME_KINDS = ["started", "text", "composing", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "checked", "waiting", "finished", "failed"] as const;
 export const EFFECT_KINDS = [
   "call_model",
   "run_tool",

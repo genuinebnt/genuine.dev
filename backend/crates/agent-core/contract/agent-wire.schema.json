@@ -541,6 +541,9 @@
               "$ref": "#/$defs/CallId",
               "description": "Which call."
             },
+            "edited": {
+              "description": "The arguments the owner allowed instead of the model's, when they changed the call before saying yes."
+            },
             "event": {
               "const": "owner_decision",
               "type": "string"
@@ -785,6 +788,40 @@
           "required": [
             "t",
             "text"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The model is writing the arguments of a call that proposes a change, before the call exists: a client may show the words\nas they come. Nothing has been checked or allowed yet, so it is only ever something to look at.",
+          "properties": {
+            "call": {
+              "description": "Which call of this answer, from 0.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "first": {
+              "description": "The first piece of the call. A client drops what it had for `call`: the answer may be a second try.",
+              "type": "boolean"
+            },
+            "json": {
+              "description": "The next piece of the arguments' JSON.",
+              "type": "string"
+            },
+            "t": {
+              "const": "composing",
+              "type": "string"
+            },
+            "tool": {
+              "$ref": "#/$defs/ToolName",
+              "description": "The tool it is about to call."
+            }
+          },
+          "required": [
+            "t",
+            "tool",
+            "call",
+            "json"
           ],
           "type": "object"
         },

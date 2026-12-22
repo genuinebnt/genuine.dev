@@ -29,7 +29,16 @@ export function useDiagramGate(calls: Pick<ToolCall, "tool" | "args">[]): (call:
   return (call) => {
     const sources = diagramsWritten(call);
     const problem = sources.map((source) => read[source]).find((message) => typeof message === "string");
-    if (problem) return { blocked: true, finding: { rule: "mermaid", detail: `Mermaid cannot read the diagram, so it cannot be accepted: ${problem}` } };
+    if (problem) return { blocked: true, finding: unreadable(problem) };
     return { blocked: sources.some((source) => read[source] === undefined) };
   };
+}
+
+const unreadable = (problem: string): Finding => ({ rule: "mermaid", detail: `Mermaid cannot read the diagram, so it cannot be accepted: ${problem}` });
+
+/** Why a proposed change could never be accepted: a diagram in it that Mermaid cannot read. `null` when it can, or when Mermaid did not load. */
+export async function unreadableDiagram(call: Pick<ToolCall, "tool" | "args">): Promise<Finding | null> {
+  const read = await Promise.all(diagramsWritten(call).map(lintMermaid));
+  const problem = read.find((lint) => !lint.ok && !lint.unread);
+  return problem && !problem.ok ? unreadable(problem.message) : null;
 }

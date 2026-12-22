@@ -1,5 +1,6 @@
 "use client";
 
+import { handDraft, HANDED_DRAFT_HREF } from "../../lib/editor/draftHandoff";
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../SmoothFill";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -341,7 +342,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         </>
       ) : (
         <>
-          <Typeahead className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
+          <Typeahead listsMatches className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
           {assets === null ? (
             <p className="cap">Loading…</p>
           ) : unread ? (
@@ -538,8 +539,9 @@ export function FromNotesDialog({ session, onClose }: { session: EditorSession; 
         "Turn these notes into a first draft of a technical blog post in genuine.dev Markdown: an opening paragraph, ## sections, code fences where the notes have code. Keep the author's claims; don't invent facts. Answer with the Markdown only, no title.",
         notes,
       );
-      sessionStorage.setItem("editor-draft-from-notes", draft);
-      router.push("/admin/new?from=notes");
+      // From the notes the owner just gave.
+      handDraft({ body: draft, outside: false });
+      router.push(HANDED_DRAFT_HREF);
     } catch (error) {
       session.aiFailed(error);
       setBusy(false);

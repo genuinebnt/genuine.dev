@@ -39,7 +39,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 36;
+pub const RENDERER_VERSION: i64 = 37;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -1126,14 +1126,28 @@ pub(crate) fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> S
     )
 }
 
+/// Words before a concept's name that only pick its colour. Any other word is a tag the reader sees.
+const CONCEPT_COLOURS: [&str; 4] = ["dist", "micro", "rust", "perf"];
+
 fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    // `domain "Card name"`
+    // `colour "Card name"` or `tag "Card name"`
     let args = Args::parse(&block.arg, block.line, diagnostics);
-    let domain = escape_html(args.word(0).unwrap_or_default());
+    let word = args.word(0).unwrap_or_default();
+    let (colour, tag) = if CONCEPT_COLOURS.contains(&word) {
+        (format!(" {word}"), String::new())
+    } else if word.is_empty() {
+        (String::new(), String::new())
+    } else {
+        let tag = escape_html(word);
+        (
+            String::new(),
+            format!(r#"<span class="concept-domain">{tag}</span>"#),
+        )
+    };
     let card_name = inline_label(args.quoted(1).unwrap_or(&block.arg));
     let words = inline_label(&block.body);
     format!(
-        r#"<div class="concept-card"><span class="concept-domain {domain}">{domain}</span><div class="concept-name">{card_name}</div><div class="concept-desc">{words}</div></div>"#
+        r#"<div class="concept-card{colour}">{tag}<div class="concept-name">{card_name}</div><div class="concept-desc">{words}</div></div>"#
     )
 }
 
@@ -1997,19 +2011,70 @@ pub fn runnable_entries(markdown: &str) -> Vec<RunnableEntry> {
         .enumerate()
         .filter(|(_, f)| f.run_index.is_some())
         .filter_map(|(at, f)| {
-            let source = match f.project {
-                None => RunnableSource::Block(f.code_block()),
-                Some(block) => crate::codebase::project_run(block).map(|run| {
-                    RunnableSource::Project(RunnableProject {
-                        language: run.language,
-                        entry: run.entry,
-                        files: run.files,
-                    })
-                })?,
-            };
             Some(RunnableEntry {
-                source,
-                next_fence: fences.get(at + 1).map(DocumentFence::code_block),
+                source: source_of(f)?,
+                next_fence: fence_after(&fences, at),
+            })
+        })
+        .collect()
+}
+
+/// The fence as something to run: itself, or the whole project it is a file of.
+fn source_of(fence: &DocumentFence<'_>) -> Option<RunnableSource> {
+    match fence.project {
+        None => Some(RunnableSource::Block(fence.code_block())),
+        Some(block) => crate::codebase::project_to_try(block).map(|run| {
+            RunnableSource::Project(RunnableProject {
+                language: run.language,
+                entry: run.entry,
+                files: run.files,
+            })
+        }),
+    }
+}
+
+/// The next fence after the one at `at` that is not another file of the same project.
+fn fence_after(fences: &[DocumentFence<'_>], at: usize) -> Option<CodeBlock> {
+    let project = fences[at].project.map(|block| block.line);
+    fences[at + 1..]
+        .iter()
+        .find(|later| project.is_none() || later.project.map(|block| block.line) != project)
+        .map(DocumentFence::code_block)
+}
+
+/// One code fence or `:::codebase` project of a document, whether or not readers can run it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeEntry {
+    /// The line of the document it starts on, 1-based.
+    pub line: usize,
+    /// Whether the page draws a Run button on it.
+    pub runnable: bool,
+    pub source: RunnableSource,
+    pub next_fence: Option<CodeBlock>,
+}
+
+/// Every code fence and project in document order, so a caller can try code that the page does not run. A project
+/// with no entry marked starts from its `main` or `index` file, else from its first.
+pub fn code_entries(markdown: &str) -> Vec<CodeEntry> {
+    let (nodes, _) = directive::parse(markdown);
+    let fences = document_code(&nodes);
+    let mut seen_projects = HashSet::new();
+    fences
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| {
+            f.project
+                .is_none_or(|block| seen_projects.insert(block.line))
+        })
+        .filter_map(|(at, f)| {
+            Some(CodeEntry {
+                line: f.project.map_or(f.fenced.line, |block| block.line),
+                runnable: match f.project {
+                    None => f.run_index.is_some(),
+                    Some(block) => crate::codebase::project_run(block).is_some(),
+                },
+                source: source_of(f)?,
+                next_fence: fence_after(&fences, at),
             })
         })
         .collect()
@@ -2605,6 +2670,26 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn code_entries_number_every_fence_and_whole_projects_with_the_output_that_follows_them() {
+        let md = "```rust\nlet a = 1;\n```\n\n:::codebase Queue\n```py filename=\"queue.py\"\nx = 1\n```\n```py filename=\"main.py\"\nprint(1)\n```\n:::\n\n```output\n1\n```\n";
+        let entries = code_entries(md);
+        assert_eq!(entries.len(), 3, "{entries:?}");
+        assert_eq!((entries[0].line, entries[0].runnable), (1, false));
+        let RunnableSource::Project(project) = &entries[1].source else {
+            panic!("the project is one entry")
+        };
+        assert_eq!(
+            (project.entry.as_str(), project.files.len()),
+            ("main.py", 2)
+        );
+        assert!(!entries[1].runnable);
+        assert_eq!(
+            entries[1].next_fence.as_ref().map(|f| f.language.as_str()),
+            Some("output")
+        );
+    }
+
+    #[test]
     fn a_runnable_entry_carries_the_fence_that_follows_it() {
         let md = "```py run=\"true\"\nprint(1)\n```\n\nIt prints:\n\n```output\n1\n```\n\n```py run=\"true\"\nprint(2)\n```";
         let entries = runnable_entries(md);
@@ -3077,6 +3162,26 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains(r#"<span class="npi-pct">60%</span>"#));
         assert!(out.html.contains(r#"style="background:var(--vio)""#));
         assert!(out.html.contains("done, <code>ch. 4</code>"));
+    }
+
+    #[test]
+    fn a_concept_shows_its_word_as_a_tag_unless_the_word_is_a_colour() {
+        let card = |head: &str| {
+            let md = format!(":::tabs\n:::tab \"One\"\n:::concept {head}\nWords.\n:::\n:::\n:::");
+            MarkdownRenderer::new().render(&md, &NoLinkTargets).html
+        };
+        let coloured = card("dist \"Redo only\"");
+        assert!(
+            coloured.contains(r#"class="concept-card dist""#),
+            "{coloured}"
+        );
+        assert!(!coloured.contains("concept-domain"), "{coloured}");
+        let tagged = card("writers \"Collisions wait\"");
+        assert!(
+            tagged.contains(r#"<span class="concept-domain">writers</span>"#),
+            "{tagged}"
+        );
+        assert!(!card("\"No word\"").contains("concept-domain"));
     }
 
     #[test]

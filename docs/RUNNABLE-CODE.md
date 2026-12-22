@@ -29,6 +29,10 @@ browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer t
 A demo the assistant proposes is run here before it is offered (`POST /api/admin/code/proposal`, admin only): it must
 state its output or assert something, and pass twice (ADR 2026-12-22-proposals-are-checked-before-they-are-offered).
 
+The assistant can also run what a draft already holds and try a corrected version (`code.list_blocks`, `code.run_block`,
+`POST /api/admin/code/run`; ADR 2026-12-22-assistant-runs-the-code-it-fixes). A request's `task` may be `test`, which runs the
+tests in the code: `rustc --test`, `python3 -m unittest`, `node --test`. Shell and Go have no such mode.
+
 ## Code projects (a whole project as one runnable unit)
 
 A `:::codebase` block with exactly one `run="true"` fence is **one runnable unit**: it counts once among the page's

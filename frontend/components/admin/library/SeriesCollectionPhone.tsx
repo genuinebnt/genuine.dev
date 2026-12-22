@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { shift } from "../../../lib/adminSeries";
+import { useAssistantOn } from "../../../lib/agent/available";
 import { type LibraryRow } from "../../../lib/library";
 import { docStatusKind } from "../../../lib/statusLabel";
 import RefusedNote from "../../ui/RefusedNote";
 import StatusLabel from "../../ui/StatusLabel";
-import ItemAssist from "../assistant/ItemAssist";
+import ItemAssist, { AskAbout } from "../assistant/ItemAssist";
 import PhoneRowMenu, { type RowAction } from "./PhoneRowMenu";
 import SeriesForm from "./SeriesForm";
 import SeriesTemplateForm from "./SeriesTemplateForm";
@@ -18,6 +19,8 @@ import type { SeriesModel } from "./useSeriesCollection";
 /** The Series collection on a phone: one card per series, its parts as rows, each with a "⋯" to move or remove it. */
 export default function SeriesCollectionPhone({ model }: { model: SeriesModel }) {
   const changed = useChangedMark();
+  const assistantOn = useAssistantOn();
+  const [asking, setAsking] = useState<string | null>(null);
   const { groups, loose, visible, editing, setEditing, reorder, setParts, save, remove, created } = model;
 
   return (
@@ -54,6 +57,11 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
               <button type="button" className="lb-ph-more" aria-label={`Edit ${record.name}`} aria-expanded={open} onClick={toggleEdit}>
                 ✎
               </button>
+              {assistantOn && (
+                <button type="button" className="lb-ph-more" aria-label={`Ask the assistant about ${record.name}`} aria-expanded={asking === record.slug} onClick={() => setAsking(asking === record.slug ? null : record.slug)}>
+                  ✦
+                </button>
+              )}
               <span className="m">
                 <StatusLabel kind={SERIES_STATUS[record.status]} />
                 {parts.length} {parts.length === 1 ? "part" : "parts"}
@@ -71,8 +79,9 @@ export default function SeriesCollectionPhone({ model }: { model: SeriesModel })
               )}
             </header>
             {reorder.refusalOf(record.slug) && <RefusedNote reason={reorder.refusalOf(record.slug)?.reason} onRetry={() => void reorder.retry(record.slug)} />}
-            <div className="ag-host">
-              <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} />
+            <div className="lb-ph-ai">
+              <ItemAssist item={{ kind: "series", id: record.slug }} title={record.name} ask={false} />
+              {assistantOn && <AskAbout item={{ kind: "series", id: record.slug }} title={record.name} open={asking === record.slug} />}
             </div>
             {open && <SeriesForm initial={record} partCount={parts.length} onSave={(fields) => save(record, fields)} onCancel={() => setEditing(null)} onDelete={() => void remove(record)} />}
             {parts.length === 0 && planned === 0 && <p className="lb-ph-empty">No parts yet. Add a post from the list below.</p>}

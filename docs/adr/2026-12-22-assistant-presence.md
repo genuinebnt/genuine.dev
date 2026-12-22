@@ -20,3 +20,6 @@ One way into the editor keeps the conflict rules of working copies (the owner's 
 change what is saved. Rejected: applying tool arguments to the editor as they arrive, which would be a second writer, and a new
 server frame per edit. The cost: words fade in when the save lands, not token by token, and a live post's staged edit is not
 animated.
+
+Later the same day the words of a change came to show while they are written, with one new frame: see
+[ADR 2026-12-22-words-shown-while-written](2026-12-22-words-shown-while-written.md).

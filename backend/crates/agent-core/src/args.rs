@@ -5,6 +5,10 @@
 //! `properties`, `required`, `additionalProperties: false`, `enum`, `items`, `minimum`, `maximum`, `minLength`,
 //! `maxLength`, `minItems`, `maxItems`). A keyword it does not know is not checked; the tool's own parsing still runs.
 
+use std::collections::HashSet;
+use std::fmt;
+
+use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
 /// Why the arguments do not fit the schema: where, and what was expected, in words the model can act on.
@@ -18,8 +22,91 @@ pub struct ArgsMismatch {
 }
 
 /// Checks `value` against `schema`.
+///
+/// Text in place of an object is what the adapter hands over when a provider sent something that is not one object with
+/// each field once (cut off half way, or a field twice). Guessing which half was meant could run something nobody saw.
 pub fn check(schema: &Value, value: &Value) -> Result<(), ArgsMismatch> {
+    if let Value::String(raw) = value {
+        let problem = match repeated_field(raw) {
+            Some(field) => format!("the field `{field}` is there twice"),
+            None => "this is not one complete JSON object".to_owned(),
+        };
+        return Err(mismatch(
+            "args",
+            format!("{problem}; send the whole call again"),
+        ));
+    }
     check_at(schema, value, "args")
+}
+
+/// The first field that appears twice in one object anywhere in `json`. A parser keeps only one of the two, and another
+/// parser may keep the other, so what was checked would not be what runs.
+pub fn repeated_field(json: &str) -> Option<String> {
+    let mut found = None;
+    let mut reader = serde_json::Deserializer::from_str(json);
+    // Text that does not parse has no fields to speak of; what was found before it broke still counts.
+    let _ = Fields(&mut found).deserialize(&mut reader);
+    found
+}
+
+/// Walks any JSON value and notes the first repeated field.
+struct Fields<'a>(&'a mut Option<String>);
+
+impl<'de> DeserializeSeed<'de> for Fields<'_> {
+    type Value = ();
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<(), D::Error> {
+        deserializer.deserialize_any(self)
+    }
+}
+
+impl<'de> Visitor<'de> for Fields<'_> {
+    type Value = ();
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON value")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+        let mut seen = HashSet::new();
+        while let Some(field) = map.next_key::<String>()? {
+            if seen.contains(&field) {
+                self.0.get_or_insert_with(|| field.clone());
+            }
+            seen.insert(field);
+            map.next_value_seed(Fields(self.0))?;
+        }
+        Ok(())
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut items: A) -> Result<(), A::Error> {
+        while items.next_element_seed(Fields(self.0))?.is_some() {}
+        Ok(())
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_i64<E>(self, _: i64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_u64<E>(self, _: u64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_f64<E>(self, _: f64) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_str<E>(self, _: &str) -> Result<(), E> {
+        Ok(())
+    }
+
+    fn visit_unit<E>(self) -> Result<(), E> {
+        Ok(())
+    }
 }
 
 fn mismatch(at: &str, problem: impl Into<String>) -> ArgsMismatch {
@@ -231,6 +318,37 @@ mod tests {
     }
 
     #[test]
+    fn a_field_sent_twice_is_found_at_any_depth_and_a_field_reused_in_another_object_is_not() {
+        assert_eq!(
+            repeated_field(r#"{"slug":"a","slug":"b"}"#).as_deref(),
+            Some("slug")
+        );
+        assert_eq!(
+            repeated_field(r#"{"edits":[{"old":"x"},{"old":"y","\u006fld":"z"}]}"#).as_deref(),
+            Some("old"),
+            "an escaped spelling is the same field"
+        );
+        assert_eq!(
+            repeated_field(r#"{"a":{"n":1},"b":{"n":2},"n":null}"#),
+            None
+        );
+    }
+
+    #[test]
+    fn a_call_that_is_not_one_whole_object_is_refused_with_what_is_wrong() {
+        let twice = check(&schema(), &json!(r#"{"query":"a","query":"b"}"#)).expect_err("refused");
+        let cut = check(&schema(), &json!(r#"{"query":"a"#)).expect_err("refused");
+        assert_eq!(
+            twice.to_string(),
+            "args: the field `query` is there twice; send the whole call again"
+        );
+        assert_eq!(
+            cut.to_string(),
+            "args: this is not one complete JSON object; send the whole call again"
+        );
+    }
+
+    #[test]
     fn arguments_that_fit_pass() {
         assert!(
             check(
@@ -280,7 +398,7 @@ mod tests {
 
     #[test]
     fn arguments_that_are_not_an_object_are_refused() {
-        let error = check(&schema(), &json!("rust")).expect_err("refused");
-        assert_eq!(error.to_string(), "args: expected object, got a string");
+        let error = check(&schema(), &json!([])).expect_err("refused");
+        assert_eq!(error.to_string(), "args: expected object, got a list");
     }
 }

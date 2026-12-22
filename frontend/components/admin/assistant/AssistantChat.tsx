@@ -3,22 +3,25 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
-import { describeCall } from "../../../lib/agent/memory";
-import { isGoing } from "../../../lib/agent/reducer";
+import { changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { SentWith } from "./FileCard";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
+import ContextDrawer from "./ContextDrawer";
 import RichAnswer from "../../ai/RichAnswer";
+import AnswerAll from "./AnswerAll";
 import Changes from "./Changes";
+import { NOT_SENT } from "./ProposalCard";
+import RefusedNote from "../../ui/RefusedNote";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
-import Composer, { type ComposerHandle } from "./Composer";
+import type { Place } from "../../../lib/agent/queued";
+import Composer, { type Aim, type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
-import OpenFindings from "./OpenFindings";
-import { useDiagramGate } from "./useDiagramGate";
+import PageProposal from "./PageProposal";
 import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
 import Notice, { type Steps } from "./Notice";
@@ -64,7 +67,8 @@ function Bot({
   busy,
   steps,
   onRetry,
-  onEdit,
+  onAskAgain,
+  onAim,
   onDecide,
   drafting,
 }: {
@@ -74,15 +78,16 @@ function Bot({
   /** What this page can do about a turn that failed. */
   steps: Steps;
   onRetry: () => void;
-  onEdit: () => void;
-  onDecide: (call: string, approve: boolean) => void;
+  onAskAgain: (place: Place) => void;
+  onAim: (at: Aim, text?: string) => void;
+  onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>;
   /** The cards of the drafting jobs this answer offered. */
   drafting?: ReactNode;
 }) {
   const { view } = turn;
   const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
-  const diagramGate = useDiagramGate(view.pending.map((item) => item.call));
+  const asked = waitingForOwner(view);
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
       <span className="av">
@@ -103,49 +108,18 @@ function Bot({
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
         {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
         {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <Waiting />}
-        {view.pending
-          .filter((item) => item.kind === "owner")
-          .map((item) => {
-            const said = describeCall(item.call);
-            const diagrams = diagramGate(item.call);
-            const checks = view.checks?.[item.call.id];
-            return (
-              <div className="ag-prop" key={item.call.id}>
-                <div className="ph">
-                  <span className="tp" style={{ ["--c" as string]: "var(--vio)" }}>{said.title}</span>
-                  <span className="sp" />
-                  <span>{item.call.tool}</span>
-                </div>
-                {said.detail && item.call.tool !== said.detail && <p className="quote">{said.detail}</p>}
-                {said.diff && (
-                  <p className="quote" aria-label="The change">
-                    {said.diff.map((part, index) =>
-                      part.op === "keep" ? (
-                        <span key={index}>{part.text}</span>
-                      ) : (
-                        <span key={index} className={part.op === "del" ? "ai-del" : "ai-ins"}>
-                          {part.text}
-                        </span>
-                      ),
-                    )}
-                  </p>
-                )}
-                <OpenFindings findings={diagrams.finding ? [...(checks ?? []), diagrams.finding] : checks} />
-                <div className="ag-tw">
-                  <button className="k-btn xs go" type="button" disabled={diagrams.blocked} onClick={() => onDecide(item.call.id, true)}>{said.allow}</button>
-                  <button className="k-btn xs" type="button" onClick={() => onDecide(item.call.id, false)}>{said.refuse}</button>
-                </div>
-              </div>
-            );
-          })}
+        {asked.map(({ call, unsent }) => (
+          <PageProposal key={call.id} call={call} checks={view.checks?.[call.id]} unsent={unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} />
+        ))}
+        <AnswerAll calls={asked.map((item) => item.call)} onAnswer={(call, approve, words) => onDecide(call.id, approve, words)} />
+        {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} />}
         {view.denied.length > 0 && (
           <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
         )}
         {drafting}
-        {view.runId && !streaming && <Changes run={view.runId} />}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
-        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, stop, ...steps }} />}
-        {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
+        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />}
+        {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} onAskAgain={onAskAgain} onAim={onAim} />}
       </div>
     </div>
   );
@@ -175,7 +149,7 @@ const sayProblem = (text: string | null) => void (text && showToast({ tone: "err
  * The transcript and the composer of the one assistant thread, shared by the Assistant page and the docked panel. `header`
  * is the page's title bar; the panel brings its own and passes none.
  */
-export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {
+export default function AssistantChat({ header, context, autoFocus = false }: { header?: ReactNode; /** The Context drawer beside the conversation, opened from the title bar. */ context?: { open: boolean; onClose: () => void }; autoFocus?: boolean }) {
   const { turns, busy, restoring, decide, historyOpen, openThread, thread, newChat, stop, armSmallModel } = useAssistantThread();
   const { width } = useViewport();
   const composer = useRef<ComposerHandle>(null);
@@ -220,7 +194,6 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
 
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;
   const lastBot = turns.findLast((turn) => turn.role === "bot");
-  const lastAsked = turns.findLast((turn) => turn.role === "me");
   const now = new Date();
   const stepsFor = (prompt: string): Steps => ({
     retry_small: () => {
@@ -234,9 +207,10 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   let previousAt: number | undefined;
 
   return (
-    <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}`}>
+    <div className={`ag-cb${header ? "" : " bare"}${historyOpen ? " hist" : ""}${context?.open ? " ctx" : ""}`}>
       {header}
       <History beside={beside} />
+      {context && <ContextDrawer {...context} />}
         <div
           className="fd"
           ref={feed}
@@ -300,8 +274,9 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                         busy={busy}
                         steps={stepsFor(turn.prompt)}
                         onRetry={() => composer.current?.submit(turn.prompt)}
-                        onEdit={() => lastAsked?.role === "me" && composer.current?.setDraft(lastAsked.text)}
-                        onDecide={(call, approve) => decide(turn.id, call, approve)}
+                        onAskAgain={(place) => composer.current?.submit(turn.prompt, place)}
+                        onAim={(at, text) => composer.current?.goOnFrom(at, text)}
+                        onDecide={(call, approve, words) => decide(turn.id, call, approve, words)}
                         drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={(text) => composer.current?.submit(text)} />)}
                       />
                     )}

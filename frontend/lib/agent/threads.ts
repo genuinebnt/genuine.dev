@@ -1,6 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { SentFile } from "./files";
+import type { Given } from "./given";
 import type { RunView } from "./reducer";
 
 /** A conversation as the history list shows it. */
@@ -15,15 +16,44 @@ export type ThreadSummary = {
   preview: string;
   /** The words around the search match, when something was searched and the match is not only in the title. */
   hit: string | null;
+  /** How it stands right now. Only the list says it. */
+  state?: ThreadState;
+  /** What it was started over: a post or a series. */
+  about_scope?: "document" | "series" | null;
 };
+
+/** `idle` when nothing has happened for a day. */
+export type ThreadState = "running" | "paused" | "needs_you" | "done" | "failed" | "idle";
+
+const STATE_WORDS: Record<ThreadState, { text: string; color: string } | null> = {
+  running: { text: "running", color: "var(--vio)" },
+  paused: { text: "paused", color: "var(--warn)" },
+  needs_you: { text: "needs you", color: "var(--warn)" },
+  done: { text: "done", color: "var(--grn)" },
+  failed: { text: "failed", color: "var(--bad)" },
+  // Most of the list is idle; saying so on every row would bury the ones that are not.
+  idle: null,
+};
+
+/** The word for how a conversation stands, or null when there is nothing to say. */
+export const stateWord = (state: ThreadState | undefined) => (state ? STATE_WORDS[state] : null);
+
+/** The word for what a conversation was started over. */
+export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "document" ? "post" : scope === "series" ? "series" : null);
 
 /** Which conversations the list shows. */
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; files?: SentFile[] };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[] };
 
-export type ThreadDetail = ThreadSummary & { turns_list: StoredTurn[] };
+export type ThreadDetail = ThreadSummary & {
+  /** The turns of the way the conversation now goes. */
+  turns_list: StoredTurn[];
+  /** What the owner took out of what the model is given here. */
+  left_out: string[];
+  context_limit_chars: number;
+};
 
 const headers = { "content-type": "application/json" };
 
@@ -46,16 +76,68 @@ export async function getThread(id: string): Promise<ThreadDetail> {
   return (await res.json()) as ThreadDetail;
 }
 
+/** Whether the answer of `run` may repeat words the owner did not write. When that cannot be told, it may. */
+export async function repeatsOutsideWords(id: string, run: string): Promise<boolean> {
+  const turn = await getThread(id).then(
+    (thread) => thread.turns_list.find((stored) => stored.run_id === run),
+    () => undefined,
+  );
+  return !(turn?.status === "finished" && turn.outside_text === false);
+}
+
 export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
   await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
 }
 
-export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean };
+/** What a conversation holds, for the dialog that clears it. */
+export type ThreadHolds = { messages: number; runs: number; working: boolean; memories: number; proposed: number };
+
+/** The parts of a conversation that can be cleared, each on its own. */
+export type ClearParts = { messages: boolean; working: boolean; traces: boolean; memories: boolean };
+
+/** What the dialog ticks at first: the traces keep spend and test cases honest, and what was learned outlives the talk. */
+export const CLEAR_FIRST: ClearParts = { messages: true, working: true, traces: false, memories: false };
+
+export async function threadHolds(id: string): Promise<ThreadHolds> {
+  const res = await check(await ownerFetch(`/api/admin/agent/threads/${id}/holds`, { headers, cache: "no-store" }));
+  return (await res.json()) as ThreadHolds;
+}
+
+/** Clears the ticked parts. `patchThread(id, { deleted: false })` puts them all back for 30 days. */
+export async function clearThread(id: string, parts: ClearParts): Promise<void> {
+  const res = await ownerFetch(`/api/admin/agent/threads/${id}/clear`, { method: "POST", headers, body: JSON.stringify(parts) });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new AgentRefused(res.status, body?.error ?? "Nothing was cleared. Try again in a moment.");
+}
+
+const counted = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** The line under the dialog's title: "14 messages · 3 runs · 2 memories proposed". */
+export function holdsLine(holds: ThreadHolds): string {
+  const parts = [counted(holds.messages, "message"), counted(holds.runs, "run")];
+  if (holds.proposed) parts.push(`${counted(holds.proposed, "memory", "memories")} proposed`);
+  return parts.join(" · ");
+}
+
+/** The four ticks, in the order the dialog shows them, with what each one covers. */
+export function clearRows(holds: ThreadHolds): { part: keyof ClearParts; title: string; detail: string }[] {
+  const learned = holds.memories + holds.proposed;
+  return [
+    { part: "messages", title: "Messages", detail: `${counted(holds.messages, "message")} · the conversation moves to Deleted` },
+    { part: "working", title: "Working memory of this session", detail: holds.working ? "the summary it kept of the older messages" : "it has not kept any yet" },
+    { part: "traces", title: "Run traces", detail: `${counted(holds.runs, "run")} · kept by default so test cases stay honest. What they cost always stays in the usage log` },
+    { part: "memories", title: "Memories learned here", detail: learned ? `${counted(learned, "memory stays", "memories stay")} unless you tick this` : "none were learned here" },
+  ];
+}
+
+export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean; /** Show the way that goes through this run. */ show?: string; left_out?: string[] };
 
 /** The list as it reads once `patch` is applied: a thread that is archived, deleted or restored leaves the tab it is in. */
 export function afterPatch(rows: ThreadSummary[], id: string, patch: ThreadPatch): ThreadSummary[] {
   if (patch.archived !== undefined || patch.deleted !== undefined) return rows.filter((row) => row.id !== id);
-  return rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
+  const { title, pinned } = patch;
+  return rows.map((row) => (row.id === id ? { ...row, ...(title !== undefined && { title }), ...(pinned !== undefined && { pinned }) } : row));
 }
 
 /** Puts a thread back as it was before `afterPatch`, at its old place when it had left the list. */

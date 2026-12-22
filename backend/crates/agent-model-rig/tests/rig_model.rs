@@ -100,6 +100,42 @@ async fn a_tool_call_comes_back_under_the_harness_name() {
 }
 
 #[tokio::test]
+async fn the_arguments_of_each_call_reach_the_sink_as_the_model_writes_them() {
+    let mock = MockCompletionModel::from_stream_turns([vec![
+        MockStreamEvent::tool_call_name_delta("call_1", "notes-list"),
+        MockStreamEvent::tool_call_arguments_delta("call_1", "{\"limit\""),
+        MockStreamEvent::tool_call_arguments_delta("call_1", ":3}"),
+        MockStreamEvent::tool_call_end("call_1"),
+        MockStreamEvent::tool_call_name_delta("call_2", "notes-add"),
+        MockStreamEvent::tool_call_arguments_delta("call_2", "{}"),
+        MockStreamEvent::tool_call_end("call_2"),
+        MockStreamEvent::final_response(usage(10, 5)),
+    ]]);
+    let mut sink = RecordingSink::default();
+
+    let response = RigModel::new(mock.into())
+        .complete(
+            request(
+                vec![Message::text(Role::User, "list")],
+                vec![descriptor("notes.list"), descriptor("notes.add")],
+            ),
+            &mut sink,
+        )
+        .await
+        .expect("the step succeeds");
+
+    assert_eq!(response.calls[0].args, json!({"limit": 3}));
+    let shown: Vec<_> = sink.arguments.into_iter().collect();
+    assert_eq!(
+        shown,
+        [
+            (("notes.add".to_owned(), 1), "{}".to_owned()),
+            (("notes.list".to_owned(), 0), "{\"limit\":3}".to_owned()),
+        ]
+    );
+}
+
+#[tokio::test]
 async fn the_provider_sees_dash_names_a_system_preamble_and_paired_tool_results() {
     let mock = MockCompletionModel::from_stream_turns([vec![
         MockStreamEvent::text("done"),
@@ -385,5 +421,46 @@ async fn a_file_the_model_cannot_be_shown_is_named_and_never_passed_over_in_sile
         let content = sent_with_file(id, media_type, sees).await;
         assert_eq!(content.len(), 2, "{content:?}");
         assert!(words(&content[0]).contains("is not shown"));
+    }
+}
+
+/// What comes back when the provider streams these pieces as a call's arguments.
+async fn arguments_read_from(pieces: &[&str]) -> serde_json::Value {
+    let mut events = vec![MockStreamEvent::tool_call_name_delta(
+        "call_1",
+        "notes-list",
+    )];
+    events.extend(
+        pieces
+            .iter()
+            .map(|piece| MockStreamEvent::tool_call_arguments_delta("call_1", *piece)),
+    );
+    events.push(MockStreamEvent::tool_call_end("call_1"));
+    events.push(MockStreamEvent::final_response(usage(1, 1)));
+    let model = RigModel::new(MockCompletionModel::from_stream_turns([events]).into());
+    let response = model
+        .complete(
+            request(
+                vec![Message::text(Role::User, "list")],
+                vec![descriptor("notes.list")],
+            ),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+    response.calls[0].args.clone()
+}
+
+#[tokio::test]
+async fn arguments_with_a_field_twice_or_cut_off_are_not_turned_into_a_guess() {
+    assert_eq!(
+        arguments_read_from(&[r#"{"slug":"mi"#, r#"ne","n":1}"#]).await,
+        json!({"slug": "mine", "n": 1})
+    );
+    for sent in [r#"{"slug":"mine","slug":"theirs"}"#, r#"{"slug":"mi"#] {
+        let args = arguments_read_from(&[&sent[..9], &sent[9..]]).await;
+        assert_eq!(args, json!(sent), "handed on as it was sent");
+        let schema = descriptor("notes.list").input_schema;
+        assert!(agent_core::args::check(&schema, &args).is_err());
     }
 }

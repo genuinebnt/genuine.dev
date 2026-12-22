@@ -35,6 +35,7 @@ use crate::app::ports::ContentRepository;
 use crate::domain::{AiAvailability, AiFeature, Document, metadata_topic, public_path};
 use crate::infra::agent::assistant::{self, Audience, Opening};
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::guest_answers;
 use crate::infra::agent::quota;
 use crate::infra::agent::reader_context::{
     self, CatalogueEntry, MAX_HEADING_LEN, MAX_QUESTION_LEN, MAX_SELECTION_LEN, ReaderRequest,
@@ -49,6 +50,11 @@ use crate::infra::series::{PartVisibility, PgSeriesRepository};
 
 /// A burst guard under the owner's hourly allowance, so one visitor cannot spend it in a few seconds.
 const BURST_PER_MINUTE: usize = 6;
+
+/// The most questions one sitting (a browser tab, by the id it made up for itself) may ask in a day. A visitor who sends no
+/// id, or a new one each time, is still held by the limits on their address.
+const SITTING_PER_DAY: usize = 30;
+const MAX_SITTING_LEN: usize = 64;
 
 const ASK: &str = "/agent/guest/ask";
 const STATUS: &str = "/agent/guest/status";
@@ -74,6 +80,8 @@ pub struct AskReq {
     selection: Option<String>,
     /// Heading text of the section the visitor is in; a summary ends with that section.
     through: Option<String>,
+    /// A random id the reader's tab made up, which only ever counts questions.
+    session: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -96,7 +104,7 @@ pub struct HelperStatus {
 pub async fn status(State(pool): State<PgPool>) -> Result<Json<HelperStatus>, ApiError> {
     let features = ai_usage::load_features(&pool).await;
     let key_present = resolve_api_key(&load(&pool).await?).is_some();
-    let spent = ai_usage::month_spend(&pool).await?;
+    let spent = ai_usage::month_by_audience(&pool).await?;
     let state = match features.availability(AiFeature::Companion, key_present, spent) {
         AiAvailability::Ready => HelperState::Ready,
         AiAvailability::CapReached => HelperState::Paused,
@@ -136,6 +144,7 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         | Frame::Waiting { .. }
         | Frame::Checking { .. }
         | Frame::Checked { .. }
+        | Frame::Composing { .. }
         | Frame::ToolDone { .. } => None,
     }
 }
@@ -273,6 +282,25 @@ fn href_of(doc: &Document) -> String {
         .unwrap_or_else(|| format!("/writing/{}", doc.slug))
 }
 
+fn stream_of(body: Body) -> Response {
+    let mut response = Response::new(body);
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/x-ndjson"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
+    response
+}
+
+/// An answer given before, said the way a fresh one is.
+fn told_again(answer: &str) -> Response {
+    let mut lines = event_line(&json!({ "t": "text", "text": answer })).to_vec();
+    lines.extend_from_slice(&event_line(&json!({ "t": "done" })));
+    stream_of(Body::from(lines))
+}
+
 /// Streams a visitor's answer as lines of JSON: `{"t":"text"}` pieces, then `{"t":"done"}` or `{"t":"error"}`.
 /// A visitor who leaves does not stop the run; its own time and cost limits end it.
 pub async fn ask(
@@ -303,9 +331,17 @@ pub async fn ask(
         ("question", req.question.as_deref(), MAX_QUESTION_LEN),
         ("selection", req.selection.as_deref(), MAX_SELECTION_LEN),
         ("through", req.through.as_deref(), MAX_HEADING_LEN),
+        ("session", req.session.as_deref(), MAX_SITTING_LEN),
     ] {
         check_max_len(field, value.unwrap_or(""), max)?;
     }
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        &format!("guest-sitting:{}", req.session.as_deref().unwrap_or("")),
+        SITTING_PER_DAY,
+        Duration::from_secs(24 * 60 * 60),
+    )?;
     let question = req.question.as_deref().map(str::trim);
     let prompt = reader_context::task_prompt(&ReaderRequest {
         task: req.task,
@@ -327,6 +363,26 @@ pub async fn ask(
     };
     let settings = load(&pool).await?;
     let roster = domains.guest_roster();
+    let plain = question.map(guest_answers::plain_question);
+    let same_question = reader_context::task_prompt(&ReaderRequest {
+        task: req.task,
+        question: plain.as_deref(),
+        selection: req.selection.as_deref(),
+    })
+    .unwrap_or_else(|_| prompt.clone());
+    let answer_key = guest_answers::key(
+        &pool,
+        &guest_answers::Asked {
+            instructions: &roster.system_prompt,
+            model: &settings.model,
+            reading: reading.as_deref(),
+            prompt: &same_question,
+        },
+    )
+    .await?;
+    if let Some(answer) = guest_answers::find(&pool, &answer_key).await? {
+        return Ok(told_again(&answer));
+    }
     quota::admit_start(&pool, Audience::Guest, &roster.quota).await?;
     let assistant = assistant::assemble(
         &pool,
@@ -381,6 +437,9 @@ pub async fn ask(
     if let Some(tap) = hub.watch(run, 0) {
         tokio::spawn(end_when_out_of_budget(hub.clone(), tap));
     }
+    if let Some(tap) = hub.watch(run, 0) {
+        tokio::spawn(guest_answers::keep_when_done(pool.clone(), answer_key, tap));
+    }
     let lines = futures_util::stream::unfold(Some(watch), |state| async move {
         let mut watch = state?;
         loop {
@@ -398,15 +457,7 @@ pub async fn ask(
         }
     });
 
-    let mut response = Response::new(Body::from_stream(lines));
-    let headers = response.headers_mut();
-    headers.insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("application/x-ndjson"),
-    );
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    headers.insert("x-accel-buffering", HeaderValue::from_static("no"));
-    Ok(response)
+    Ok(stream_of(Body::from_stream(lines)))
 }
 
 #[cfg(test)]

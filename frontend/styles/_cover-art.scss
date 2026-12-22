@@ -26,7 +26,7 @@
   .fl { fill: color-mix(in oklab, var(--c) 8%, transparent); stroke: color-mix(in oklab, var(--c) 65%, var(--line)); stroke-width: 1.8; &.lit { fill: color-mix(in oklab, var(--c) 28%, transparent); } }
   .hot { fill: var(--c); }
   .tx { fill: color-mix(in oklab, var(--c) 80%, var(--fg)); font: 500 9px var(--mono-code); &.on-hot { fill: var(--bg); } }
-  .trace { fill: none; stroke: color-mix(in oklab, var(--c) 72%, var(--c2, var(--c))); stroke-width: 3.2; stroke-linecap: round; }
+  .run { fill: none; stroke: color-mix(in oklab, var(--c) 72%, var(--c2, var(--c))); stroke-width: 3.2; stroke-linecap: round; }
   .band { fill: color-mix(in oklab, color-mix(in oklab, var(--c) 70%, var(--c2, var(--c))) 22%, transparent); }
   .dashbox { stroke-dasharray: 4 3; }
   .gate { fill: color-mix(in oklab, var(--c) 55%, transparent); }

@@ -6,11 +6,13 @@ import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } 
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
+import { cardsOf, CardWords } from "./CardWords";
 import { Rendered } from "./Rendered";
 import { ExpandButton } from "./ExpandIcon";
 import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
 import { DrawingView } from "./drawing/DrawingView";
+import { useCodeAsk } from "./drawing/useCodeAsk";
 import { SourceBox } from "./SourceBox";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
@@ -152,6 +154,7 @@ export function ImageView({ node, updateAttributes, editor, getPos, selected }: 
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+  const { line: asked, tapLine, proposal, box } = useCodeAsk({ node, editor, getPos });
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
@@ -205,11 +208,17 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
         </button>
         <ExpandButton editor={editor} getPos={getPos} />
       </div>
-      <div className="cb-body">
+      <div className="cb-body" style={proposal ? { display: "none" } : undefined}>
         {lineNumbers && (
+          // Hidden from screen readers, as numbers say nothing there: the bar's Ask list has the line the cursor is on.
           <div className="cb-gutter" contentEditable={false} aria-hidden="true">
             {Array.from({ length: lines }, (_, index) => (
-              <span key={index} className={lit.has(index + 1) ? "hl" : undefined}>
+              <span
+                key={index}
+                className={[lit.has(index + 1) && "lit", asked === index + 1 && "on"].filter(Boolean).join(" ") || undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => tapLine(index + 1)}
+              >
                 {index + 1}
               </span>
             ))}
@@ -220,13 +229,15 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
           <NodeViewContent<"code"> as="code" style={{ whiteSpace: node.attrs.wrap ? "pre-wrap" : "pre" }} />
         </pre>
       </div>
+      {proposal}
+      {box}
     </NodeViewWrapper>
   );
 }
 
 /**
- * Any other `:::` directive: shown as the site renders it. Its bar opens its source below, and the preview follows
- * each keystroke (rendering is local, in WASM).
+ * Any other `:::` directive: shown as the site renders it, with the words of its cards typed in place. Its bar opens its source below, and the
+ * preview follows each keystroke (rendering is local, in WASM).
  */
 export function DirectiveView(props: NodeViewProps) {
   if (isDrawing(props.node)) return <DrawingView {...props} />;
@@ -238,6 +249,9 @@ export function DirectiveView(props: NodeViewProps) {
 function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
+  const directive = String(node.attrs.name ?? "");
+  const cards = useMemo(() => cardsOf(directive, source), [directive, source]);
+  const change = (next: string) => updateAttributes({ source: next });
   const open = useEditorState({ editor, selector: ({ editor: e }) => openSourceAt(e.state) !== null && openSourceAt(e.state) === getPos() });
   // Closing the source removes what had the focus, so the text takes it back.
   const done = () => {
@@ -264,8 +278,8 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
             </button>
           </>
         )}
-        <Rendered markdown={source} />
-        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} editor={editor} getPos={getPos} />}
+        {cards ? <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={change} /> : <Rendered markdown={source} />}
+        {open && <SourceBox source={source} label={`${name} source`} onChange={change} onDone={done} editor={editor} getPos={getPos} />}
       </div>
     </NodeViewWrapper>
   );

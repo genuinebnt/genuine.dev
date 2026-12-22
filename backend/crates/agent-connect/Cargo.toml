@@ -12,7 +12,7 @@ agent-domain = { path = "../agent-domain" }
 agent-ports = { path = "../agent-ports" }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 serde_json = "1"
-tokio = { version = "1", features = ["sync", "time"] }
+tokio = { version = "1", features = ["net", "sync", "time"] }
 
 [dev-dependencies]
 axum = "0.8"

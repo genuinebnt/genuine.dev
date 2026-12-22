@@ -1,11 +1,15 @@
 "use client";
 
-import { leaveMotion } from "@/lib/leaveMotion";
-import { useEffect, useRef, useState } from "react";
+import { useLeaveRef } from "@/lib/leaveMotion";
+import { useCallback, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AdminItem } from "../../../lib/admin/types";
+import { useFloatingMenu } from "../../ui/useFloatingMenu";
+import { askAbout } from "../../../lib/agent/askAbout";
+import { useAssistantOn } from "../../../lib/agent/available";
+import { holdsImportedWords } from "../../../lib/imported";
 import RowActions, { type RowHandlers } from "./RowActions";
 import SchedulePrompt from "./SchedulePrompt";
-import { onOutsidePress } from "../../../lib/outsidePress";
 
 /** A row's "⋯": the lifecycle moves its state allows, then open, duplicate and delete. */
 export default function RowMenu({
@@ -15,45 +19,66 @@ export default function RowMenu({
   onDuplicate,
 }: RowHandlers & { row: AdminItem }) {
   const [open, setOpen] = useState<"menu" | "schedule" | null>(null);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    return onOutsidePress((target) => Boolean(ref.current?.contains(target)), () => setOpen(null));
-  }, [open]);
+  const assistant = useAssistantOn();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuLeave = useLeaveRef(menuRef);
+  const close = useCallback((returnFocus = true) => {
+    setOpen(null);
+    if (returnFocus) triggerRef.current?.focus();
+  }, []);
+  // On <body>: the table cuts off whatever reaches past its last row.
+  const { placement } = useFloatingMenu({ open: open !== null, triggerRef, menuRef, onClose: close, minWidth: open === "schedule" ? 264 : 180, measureKey: open });
 
   const pick = (run: () => void) => () => {
-    setOpen(null);
+    close(false);
     run();
   };
 
   return (
-    <div ref={ref} style={{ display: "contents" }}>
+    <>
       <button
+        ref={triggerRef}
         type="button"
         className="lb-more"
         aria-label={`More for ${row.title}`}
-        aria-expanded={open === "menu"}
-        onClick={() => setOpen(open ? null : "menu")}
+        aria-haspopup="menu"
+        aria-expanded={open !== null}
+        onClick={() => (open ? close() : setOpen("menu"))}
       >
         ⋯
       </button>
-      {open === "menu" && (
-        <div ref={leaveMotion} className="lb-menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(null)}>
-          <RowActions row={row} onLifecycle={onLifecycle} onDelete={onDelete} onDuplicate={onDuplicate} onSchedule={() => setOpen("schedule")} pick={pick} />
-        </div>
-      )}
-      {open === "schedule" && (
-        <SchedulePrompt
-          label={row.title}
-          initial={row.scheduled_at}
-          onCancel={() => setOpen(null)}
-          onSchedule={(at) => {
-            setOpen(null);
-            onLifecycle("scheduled", at);
-          }}
-        />
-      )}
-    </div>
+      {open &&
+        createPortal(
+          <div
+            ref={menuLeave}
+            className={`k-menu lb-rowmenu${placement?.flipped ? " up" : ""}`}
+            style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, width: placement?.width, maxHeight: placement?.maxHeight, visibility: placement ? "visible" : "hidden" }}
+          >
+            {open === "menu" ? (
+              <div className="lb-menu" role="menu">
+                <RowActions row={row} onLifecycle={onLifecycle} onDelete={onDelete} onDuplicate={onDuplicate} onSchedule={() => setOpen("schedule")} pick={pick}>
+                  {assistant && (
+                    <button role="menuitem" type="button" onClick={pick(() => askAbout({ id: `document:${row.slug}`, label: row.title, text: `The owner asks about the ${row.kind} “${row.title}” (slug: ${row.slug}, ${row.status}).`, outside: holdsImportedWords(row) }, `What should I do next with “${row.title}”?`))}>
+                      Ask the assistant
+                    </button>
+                  )}
+                </RowActions>
+              </div>
+            ) : (
+              <SchedulePrompt
+                label={row.title}
+                initial={row.scheduled_at}
+                onCancel={close}
+                onSchedule={(at) => {
+                  close();
+                  onLifecycle("scheduled", at);
+                }}
+              />
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

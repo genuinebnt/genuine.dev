@@ -313,13 +313,24 @@ fn record_response<B>(
     tracing::info!(parent: span, "finished processing request");
 }
 
+/// The response headers the frontend reads, which a browser hides from a page on another port unless they are named.
+const READ_BY_PAGES: [&str; 5] = [
+    "x-thread-id",
+    "x-frames-behind",
+    "x-import-folder",
+    "x-import-name",
+    "retry-after",
+];
+
 /// Dev allows any origin (the frontend dev server runs on its own port). Release
 /// scopes CORS to the public site origin — in production the frontend proxies
 /// `/api` same-origin anyway, so cross-origin browser access is not a use case.
 fn cors_layer() -> CorsLayer {
     if cfg!(debug_assertions) {
-        // Not `permissive()`: that one leaves cookies out, and the owner's sign-in is one.
-        return CorsLayer::very_permissive();
+        // Not `permissive()`: that one leaves cookies out, and the owner's sign-in is one. With cookies no wildcard may name
+        // the headers a page can read, so they are listed.
+        return CorsLayer::very_permissive()
+            .expose_headers(READ_BY_PAGES.map(HeaderName::from_static));
     }
     match crate::config::site_url().parse::<HeaderValue>() {
         Ok(origin) => CorsLayer::new()
