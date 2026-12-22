@@ -1,8 +1,9 @@
 //! What a model's proposed Markdown may not bring into a post (docs/AGENT-PLAN.md §25).
 //!
-//! The owner writes raw HTML and `:::svg` freely; a proposal may not add anything that runs script, or that makes the
-//! browser call another site (a picture whose address carries the draft out is how injected instructions leak it). It is
-//! judged on the HTML the renderer makes, so one walk covers every directive, argument and raw HTML block, and only what
+//! A proposal may not add anything that runs script, or that makes the browser call another site (a picture whose address
+//! carries the draft out is how injected instructions leak it). A published page has such parts taken out anyway; a model
+//! that offers one is told instead, so nothing it tried reaches the post's source. It is judged on the HTML the renderer
+//! makes before anything is taken out, so one walk covers every directive, argument and raw HTML block, and only what
 //! the change adds counts: what the post already had is the owner's. A drawing whose words collide or run out of it is
 //! refused the same way, with the words named, so a model redraws it before anyone sees it.
 
@@ -61,6 +62,7 @@ pub fn problems(before: &str, after: &str) -> Vec<String> {
 
 /// [`problems`] with a renderer the caller already has (the editor keeps one).
 pub fn problems_with(renderer: &MarkdownRenderer, before: &str, after: &str) -> Vec<String> {
+    let renderer = &renderer.as_written();
     let mut already: HashMap<String, usize> = HashMap::new();
     for offence in offences(renderer, before) {
         *already.entry(offence).or_default() += 1;

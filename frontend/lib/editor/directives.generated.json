@@ -284,7 +284,7 @@
       "since": 1,
       "summary": "An inline SVG with scripts, links and embedded content taken out.",
       "syntax": "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
-      "whenToUse": "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` publishes its SVG as written."
+      "whenToUse": "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` keeps an SVG as drawn, its own CSS included, and takes out only what could run or load something."
     },
     {
       "a11y": "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",

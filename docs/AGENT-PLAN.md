@@ -562,7 +562,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [x] P1 Argument types and structured validation errors for every P1 tool (2026-12-21: `agent_core::args` checks every tool call against the tool's declared JSON schema (type, required, enum, range, length, unknown fields) and names the field and what was expected (`a_missing_required_field_is_named`, `a_wrong_type_says_what_was_expected_and_where`); `arguments_that_do_not_fit_the_schema_never_reach_the_tool_and_the_model_hears_why` in `agent-runtime`; `assemble` refuses a contract tool whose input schema is not an object)
 - *Dropped by the owner 2026-12-22:* P1 Edit operation type with base hash; stale detection test
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
-- [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` stay passthrough.*
+- [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` are made safe too and keep their CSS.*
 - [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
 - [ ] P5 URL policy shared by `fetch_url` and the MCP client
 
@@ -636,7 +636,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 366 checkboxes, 258 ticked and 108 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 366 checkboxes, 259 ticked and 107 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -1047,7 +1047,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P3 W15 Choreography spec, compiler to CSS and `diagram-sequence`, reduced-motion generator, scrubber (WAAPI in the card's preview)
 - [ ] P3 W15 Leftovers: `propose_choreography` for the assistant page, a place for the CSS in a post, grouped steps (2026-12-22: `docs.animate_diagram` is the assistant page's `propose_choreography`) Steps that start together share one frame (2026-12-22).
 - [x] P3 W16 Cleaner (a bounded reader of its own instead of quick-xml, allowlist sanitizer, token mapping, semantic ids, targets list) (2026-12-21, lane H, ADR 2026-12-21-svg-cleaner-and-sanitizer: `render::svg`, WASM `clean_svg`, tool `clean-svg` and its AI-tab card; checked in a browser against the real WASM: a Figma-style paste became tokens, `node-producer`/`node-queue`/`edge-producer-queue`, an accepted title, and replaced only the `<svg>` in its `:::svg` block)
-- [ ] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg` (today a passthrough: publishing sanitized output changes published posts, the owner's call), and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`) (2026-12-22: the "Clean this SVG" card asks a model for the title and `<desc>`; ids are already named by rule. Sanitizing published `:::svg` stays the owner's call)
+- [x] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg`, and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`) (2026-12-22: the "Clean this SVG" card asks a model for the title and `<desc>`; ids are already named by rule. `:::diagram`, `:::svg`, player steps and the animation card's frames all go through `render::svg::publishable`; the owner agreed, and 851 existing drawings come out the same, ADR 2026-12-22-drawings-are-made-safe-on-the-page)
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
   - *2026-12-21 partial, not ticked (lane H):* the `state-matrix` tool proposes the missing states as a `:::matrix` through the composer (registry and unit tests only, not yet seen in the browser); the sandbox runs of the proposed inputs are not built.

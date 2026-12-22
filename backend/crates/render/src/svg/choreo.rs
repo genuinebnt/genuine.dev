@@ -168,8 +168,9 @@ const REST: State = State {
 
 /// Compiles `spec` against `svg`, which must hold every id the steps name.
 pub fn compile(svg: &str, spec: &Spec) -> Result<Compiled, ChoreoError> {
-    let root = xml::parse(svg)
+    let mut root = xml::parse(svg)
         .map_err(|error| problem(format!("the drawing could not be read: {error}")))?;
+    super::make_publishable(&mut root);
     let mut known = BTreeSet::new();
     collect_ids(&root, &mut known);
     check(spec, &known)?;
@@ -423,7 +424,7 @@ fn number(value: f64) -> String {
 fn apply(root: &Element, states: &BTreeMap<String, State>) -> String {
     let mut copy = root.clone();
     set_states(&mut copy, states);
-    xml::write(&copy)
+    xml::write_as_drawn(&copy)
 }
 
 fn set_states(element: &mut Element, states: &BTreeMap<String, State>) {
