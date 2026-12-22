@@ -30,4 +30,13 @@ describe("matchSlashText", () => {
     const typed = "/ai one then /ai two";
     expect(matchSlashText(typed, typed.length)?.range.from).toBe(13);
   });
+
+  it("leaves the slashes of code alone, so a comment or a path never opens the menu", () => {
+    for (const code of ["//", "let half = total /", "open(\"/tmp", "// see /ai notes"]) expect(matchSlashText(code, code.length, true), code).toBeNull();
+  });
+
+  it("opens in code for /ai on a line of its own, indented or not", () => {
+    const typed = "fn main() {\n    /ai add a test";
+    expect(matchSlashText(typed, typed.length, true)).toMatchObject({ query: "ai add a test", range: { from: 16, to: typed.length } });
+  });
 });
