@@ -54,6 +54,21 @@ describe("detectReferences", () => {
     expect(found[0].ecosystem).toBe("npm");
   });
 
+  it("proposes nothing from the markup of a drawing: its namespace, labels and tooltips are not sources", () => {
+    const figure = ':::diagram "Boxes"\n<svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">\n  <text>RFC 9110</text>\n</svg>\n:::';
+    expect(detect(figure)).toEqual([]);
+    expect(detect('<img src="https://example.com/a.png" alt="A study titled \'Queues\'">')).toEqual([]);
+  });
+
+  it("still proposes the address of an HTML link, and finds it on its own line after a drawing", () => {
+    const [found] = detect('<svg xmlns="http://www.w3.org/2000/svg">\n</svg>\n\nRead <a class="x" href="https://example.com/post">this</a>.');
+    expect(found).toMatchObject({ url: "https://example.com/post", line: 4 });
+  });
+
+  it("keeps an address written between angle brackets", () => {
+    expect(detect("See <https://example.com/post>.").map((reference) => reference.url)).toEqual(["https://example.com/post"]);
+  });
+
   it("ignores addresses and numbers inside code", () => {
     const found = detect("Use `https://example.com/a` and see:\n\n```text\nhttps://example.com/b arXiv:2301.12345 RFC 9110\n```");
     expect(found).toEqual([]);

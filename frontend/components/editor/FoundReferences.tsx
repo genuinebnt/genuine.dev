@@ -18,9 +18,10 @@ interface Found {
 /**
  * "Find in draft" (board "references"): what the draft already cites, each with how it will be checked,
  * and nothing added until Add. Asking about a paper, package or bare address happens as soon as the list
- * shows, so the status reads "found" before the author decides.
+ * shows, so the status reads "found" before the author decides. `button` goes in the fold's header and
+ * `list` in its body.
  */
-export function FoundReferences({
+export function useFoundReferences({
   markdown,
   rows,
   paragraphAt,
@@ -67,11 +68,13 @@ export function FoundReferences({
     setFound((current) => (current ? current.filter((entry) => !taken.has(entry.key)) : current));
   };
 
-  return (
+  const button = (
+    <button type="button" className="k-chip sm ed-refs-find" onClick={() => void find()}>
+      ✦ Find in draft
+    </button>
+  );
+  const list = (
     <>
-      <button type="button" className="k-chip sm ed-refs-find" style={{ "--c": "var(--vio)" } as CSSProperties} onClick={() => void find()}>
-        ✦ Find in draft
-      </button>
       {found !== null && (
         <div className="ed-found-list" role="group" aria-label="Found in your draft">
           <div className="ed-found-hd">Found in your draft · {found.length}</div>
@@ -111,4 +114,5 @@ export function FoundReferences({
       )}
     </>
   );
+  return { button, list };
 }

@@ -60,18 +60,34 @@ interface Fence {
   line: number;
 }
 
+/** A drawing, stylesheet, script or comment: nothing inside one is something the post says it draws on. */
+const UNREAD_HTML = /<!--[\s\S]*?-->|<(svg|style|script)(?=[\s/>])[\s\S]*?<\/\1\s*>/gi;
+/** A raw HTML tag as CommonMark reads one, so an `<https://…>` autolink is not mistaken for it. */
+const HTML_TAG = /<\/?[a-z][a-z0-9-]*(?:\s+[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>/gi;
+const LINK_TARGET = /^<a\s[\s\S]*?\bhref\s*=\s*["']?([^"'\s>]+)/i;
+
+const lineBreaksOf = (text: string) => text.replace(/[^\n]/g, "");
+
+/** Markup taken out of the text, leaving its line breaks and the address an HTML link points at. */
+function withoutMarkup(markdown: string): string {
+  return markdown.replace(UNREAD_HTML, lineBreaksOf).replace(HTML_TAG, (tag) => {
+    const target = LINK_TARGET.exec(tag)?.[1];
+    return `${target ? ` ${target} ` : ""}${lineBreaksOf(tag)}`;
+  });
+}
+
 /**
- * The draft with fenced and inline code and images taken out, and the fences kept apart for the import scan.
- * A fence leaves its line breaks behind, so a line number in the prose is the same line in the Markdown.
+ * The draft with fenced and inline code, images and markup taken out, and the fences kept apart for the import scan.
+ * Each leaves its line breaks behind, so a line number in the prose is the same line in the Markdown.
  */
 function splitCode(markdown: string): { prose: string; fences: Fence[] } {
   const fences: Fence[] = [];
   const withoutFences = markdown.replace(/^(```|~~~)([^\n]*)\n([\s\S]*?)^\1[ \t]*$/gm, (all: string, _fence: string, info: string, body: string, offset: number) => {
     fences.push({ language: info.trim().split(/\s+/)[0].toLowerCase(), body, line: markdown.slice(0, offset).split("\n").length });
-    return all.replace(/[^\n]/g, "");
+    return lineBreaksOf(all);
   });
-  // An image's address is a file, not a source.
-  const prose = withoutFences.replace(/`[^`\n]*`/g, "").replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, "");
+  // An image's address is a file, not a source. Code goes first: a tag quoted in it must not open a drawing.
+  const prose = withoutMarkup(withoutFences.replace(/`[^`\n]*`/g, "").replace(/!\[[^\]\n]*\]\([^)\n]*\)/g, ""));
   return { prose, fences };
 }
 

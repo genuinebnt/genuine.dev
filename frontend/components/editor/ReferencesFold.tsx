@@ -19,7 +19,7 @@ import {
   type ReferenceDraft,
 } from "../../lib/references";
 import { Fold } from "./Fold";
-import { FoundReferences } from "./FoundReferences";
+import { useFoundReferences } from "./FoundReferences";
 import { SuggestedReferences } from "./SuggestedReferences";
 import { toList } from "../../lib/editor/formState";
 import { blockAtLine } from "../../lib/editor/blockLines";
@@ -87,10 +87,12 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
     setField("references", rows.map((row) => ({ ...row, ...byKey.get(row.key) })));
   };
 
+  const found = useFoundReferences({ markdown, rows, paragraphAt, onAdd: (drafts) => setField("references", [...rows, ...drafts]) });
+
   return (
-    <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} startsOpen={saved > 0}>
+    <Fold id="references" title="References" keywords="sources citations papers links" hint={saved ? String(saved) : undefined} action={found.button} startsOpen={saved > 0}>
       <div className="k-fld">
-        <FoundReferences markdown={markdown} rows={rows} paragraphAt={paragraphAt} onAdd={(drafts) => setField("references", [...rows, ...drafts])} />
+        {found.list}
         <SuggestedReferences title={fields.title} tags={toList(fields.tags)} rows={rows} editor={editor} storageKey={fields.slug || "new"} onAdd={(draft) => setField("references", [...rows, draft])} />
         <ReferenceHealth rows={rows} blocks={blocks} onChange={(next) => setField("references", next)} />
         {rows.map((row, index) => {

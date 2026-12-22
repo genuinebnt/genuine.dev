@@ -99,7 +99,7 @@ function Result({ result, session, onStatus }: { result: AiResult; session: Edit
   return (
     <>
       {folded && (
-        <button type="button" className="ed-fold" onClick={() => setAiResults((all) => withFolded(all, run, false))}>
+        <button type="button" className="ed-res-fold" onClick={() => setAiResults((all) => withFolded(all, run, false))}>
           <b>{nameOf(result)}</b>
           <span>{line}</span>
           <em>open</em>
