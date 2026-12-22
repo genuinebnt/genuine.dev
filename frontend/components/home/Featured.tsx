@@ -93,17 +93,17 @@ export function Featured({
             const sideLook = lookOf(post, looks);
             return (
               <Link key={post.slug} className="ft-mini k-lift" href={postPath(post.slug)} style={topicStyle(sideLook.color, i)}>
+                <span className="ft-num">{String(i + 2).padStart(2, "0")}</span>
                 <div>
                   <div className="ft-top">
-                    <span className="ft-num">{String(i + 2).padStart(2, "0")}</span>
                     <span className="k-tp">{sideLook.label}</span>
                     <span className="k-cap">{post.reading_min} min</span>
                   </div>
                   <h3>{post.title}</h3>
                   {post.summary && <p>{post.summary}</p>}
                 </div>
-                <span className="thumb">
-                  <code>{postGlyph(post.metadata) ?? sideLook.label}</code>
+                <span className="ft-cv" aria-hidden="true">
+                  <PostCover metadata={post.metadata} topicCover={sideLook.cover} />
                 </span>
               </Link>
             );

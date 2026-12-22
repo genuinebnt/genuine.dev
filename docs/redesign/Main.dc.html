@@ -62,13 +62,15 @@
     </a>
     <div class="ft-side stag">
       <sc-for list="{{side}}" as="s" hint-placeholder-count="3">
+        <!-- Changed 2026-12-22 (owner): large heavy numbers, and the post's cover instead of a box of code text -->
         <a class="ft-mini lift" href="Post.dc.html" style="{{s.style}}">
-          <div style="display: grid; gap: 8px; min-width: 0">
-            <div style="display: flex; gap: 10px; align-items: center"><span class="ft-num">{{s.n}}</span><span class="tp" style="{{s.style}}">{{s.topic}}</span><span class="cap">{{s.min}} min</span></div>
+          <span class="ft-num">{{s.n}}</span>
+          <div style="display: grid; gap: 8px; align-content: center; min-width: 0; padding-block: 18px">
+            <div style="display: flex; gap: 10px; align-items: center"><span class="tp" style="{{s.style}}">{{s.topic}}</span><span class="cap">{{s.min}} min</span></div>
             <h3>{{s.title}}</h3>
             <p style="font-size: 13px; line-height: 1.5; color: var(--mut)">{{s.dek}}</p>
           </div>
-          <span class="thumb"><code style="font: 500 10.5px/1.5 var(--code); color: var(--c); text-align: center; padding: 6px; white-space: pre-line">{{s.glyph}}</code></span>
+          <span class="ft-cv"><span class="{{s.cov}}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></span>
         </a>
       </sc-for>
     </div>
@@ -249,9 +251,9 @@ class Component extends DCLogic {
     const TOPICS = [['all', 'All', 14], ['Rust', 'Rust', 5], ['Distributed', 'Distributed', 3], ['Security', 'Security', 3], ['Databases', 'Databases', 2], ['Systems', 'Systems', 1]];
     const topics = TOPICS.map(([id, label, n]) => ({ label, n, cls: id === t ? 'chip on' : 'chip', style: '--c:' + (C[id] || 'var(--fg)'), pick: () => this.setState({ topic: id }) }));
     const side = [
-      { n: '02', topic: 'Security', min: 12, title: 'SSRF to internal dashboards: a bug-bounty walkthrough', dek: 'A forgotten URL preview endpoint, and the metadata service behind it.', glyph: 'GET\n169.254.\n169.254' },
-      { n: '03', topic: 'Distributed', min: 14, title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug.", glyph: 'term 7\nvote →' },
-      { n: '04', topic: 'Databases', min: 7, title: 'What SKIP LOCKED actually does', dek: "A Postgres job queue in 30 lines that doesn't block.", glyph: 'SKIP\nLOCKED' }
+      { n: '02', topic: 'Security', min: 12, title: 'SSRF to internal dashboards: a bug-bounty walkthrough', dek: 'A forgotten URL preview endpoint, and the metadata service behind it.', cov: 'cov cov-sec' },
+      { n: '03', topic: 'Distributed', min: 14, title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug.", cov: 'cov cov-dist' },
+      { n: '04', topic: 'Databases', min: 7, title: 'What SKIP LOCKED actually does', dek: "A Postgres job queue in 30 lines that doesn't block.", cov: 'cov cov-db' }
     ].map((s, i) => ({ ...s, style: '--c:' + C[s.topic] + ';--i:' + i }));
     const topicCards = [
       ['Rust', 5, [['Writing a lock-free queue', '18m'], ["Tokio's cooperative scheduler", '11m'], ['Memory ordering in practice', '12m']]],
