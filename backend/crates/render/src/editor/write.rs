@@ -9,6 +9,7 @@
 //! [`super::parse_markdown`] must give the same document, and every seed document must render
 //! to the same HTML after a round trip (`infra::seed` tests).
 
+use super::text::children;
 use super::*;
 use crate::formula;
 
@@ -299,18 +300,42 @@ fn table(attrs: &TableAttrs, rows: &[EditorNode]) -> String {
     out
 }
 
-/// A GFM cell is one line: paragraphs join with a space, and `|` is escaped.
+/// What stands between two lines of a cell: GFM gives a cell one line of source, and this is the only break it can hold.
+const CELL_BREAK: &str = "<br>";
+
+/// A cell is one line of source, and any `|` in it ends the cell unless escaped, in a code span or a link as much as in text.
 fn cell_text(blocks: &[EditorNode]) -> String {
-    blocks
-        .iter()
-        .filter_map(|block| match block {
+    let mut lines = Vec::new();
+    cell_lines(blocks, &mut lines);
+    lines.join(CELL_BREAK).replace('|', "\\|")
+}
+
+/// The lines of text in `blocks`. The editor only puts paragraphs in a cell; anything else is written as the words it holds,
+/// because a cell has no Markdown for it and leaving it out would lose them.
+fn cell_lines(blocks: &[EditorNode], lines: &mut Vec<String>) {
+    for block in blocks {
+        match block {
             EditorNode::Paragraph { content } | EditorNode::Heading { content, .. } => {
-                Some(inline_text(content, Context::Cell))
+                lines.push(inline_text(content, Context::Cell));
             }
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+            EditorNode::CodeBlock { content, .. } => source_lines(&plain_text(content), lines),
+            EditorNode::Directive {
+                attrs: DirectiveAttrs { source, .. },
+            }
+            | EditorNode::RawBlock {
+                attrs: SourceAttrs { source },
+            } => source_lines(source, lines),
+            other => cell_lines(children(other), lines),
+        }
+    }
+}
+
+fn source_lines(source: &str, lines: &mut Vec<String>) {
+    lines.extend(source.lines().map(|line| {
+        let mut written = String::new();
+        escape_text(line, None, &mut written);
+        settle_dollars(written)
+    }));
 }
 
 fn push_quoted(opener: &mut String, title: &str) {
@@ -338,7 +363,7 @@ fn container(opener: &str, content: &[EditorNode]) -> String {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Context {
     Line,
-    /// Inside a table cell, where `|` ends the cell and a newline ends the row.
+    /// Inside a table cell, where a newline ends the row.
     Cell,
 }
 
@@ -548,7 +573,7 @@ fn write_runs(
                     } else {
                         let next_index = index + stretch.len();
                         let after = side_after(nodes, next_index, open, edges, corrections);
-                        escape_text(&text, after.touching, context, out);
+                        escape_text(&text, after.touching, out);
                         // What follows decides whether a dollar closes a formula.
                         if text.contains('$') && next_index < nodes.len() {
                             predictions.push(Prediction {
@@ -830,16 +855,11 @@ fn write_leaf(node: &EditorNode, context: Context, out: &mut String) {
     match node {
         EditorNode::HardBreak { .. } => match context {
             Context::Line => out.push_str("\\\n"),
-            Context::Cell => out.push(' '),
+            Context::Cell => out.push_str(CELL_BREAK),
         },
         EditorNode::Image { attrs, .. } => {
             out.push_str("![");
-            escape_text(
-                attrs.alt.as_deref().unwrap_or_default(),
-                Some(']'),
-                context,
-                out,
-            );
+            escape_text(attrs.alt.as_deref().unwrap_or_default(), Some(']'), out);
             out.push_str("](");
             write_destination(&attrs.src, out);
             if let Some(title) = attrs.title.as_deref().filter(|t| !t.is_empty()) {
@@ -879,11 +899,11 @@ fn code_span(text: &str, out: &mut String) {
 }
 
 /// Escape what would otherwise be read as inline syntax. `after` is the character that follows the text.
-fn escape_text(text: &str, after: Option<char>, context: Context, out: &mut String) {
+fn escape_text(text: &str, after: Option<char>, out: &mut String) {
     let special = |b: u8| {
         matches!(
             b,
-            b'\\' | b'*' | b'`' | b'[' | b']' | b'~' | b'_' | b'<' | b'&' | b'|' | b'$' | b'\n'
+            b'\\' | b'*' | b'`' | b'[' | b']' | b'~' | b'_' | b'<' | b'&' | b'$' | b'\n'
         )
     };
     if !text.bytes().any(special) {
@@ -894,7 +914,7 @@ fn escape_text(text: &str, after: Option<char>, context: Context, out: &mut Stri
     let mut chars = text.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {
         if ch == '$' {
-            let length = write_dollars(previous, &text[index..], after, context, out);
+            let length = write_dollars(previous, &text[index..], after, out);
             previous = text[..index + length].chars().next_back();
             while chars.next_if(|&(at, _)| at < index + length).is_some() {}
             continue;
@@ -915,7 +935,6 @@ fn escape_text(text: &str, after: Option<char>, context: Context, out: &mut Stri
             '<' | '&' if rest.trim_start().is_empty() => true,
             '<' => next.is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')),
             '&' => may_form_entity(rest),
-            '|' => context == Context::Cell,
             _ => false,
         };
         if escape {
@@ -932,7 +951,6 @@ fn write_dollars(
     previous: Option<char>,
     text: &str,
     after: Option<char>,
-    context: Context,
     out: &mut String,
 ) -> usize {
     let Some(length) = formula::length_at_start(previous, text, after) else {
@@ -940,11 +958,7 @@ fn write_dollars(
         out.extend(std::iter::repeat_n(OPEN_DOLLAR, count));
         return count;
     };
-    let formula = text[..length].replace('\n', " ");
-    match context {
-        Context::Cell => out.push_str(&formula.replace('|', "\\|")),
-        Context::Line => out.push_str(&formula),
-    }
+    out.push_str(&text[..length].replace('\n', " "));
     length
 }
 

@@ -226,29 +226,10 @@ html.focus-mode .hd-prog { opacity: 0; }
   b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   small { flex: none; font: 500 10px var(--mono); color: var(--dim); }
 }
-.thp-acs {
-  display: flex; flex-wrap: wrap; gap: 10px 8px;
-  button {
-    width: 28px; height: 28px; border-radius: 50%; background: var(--sw);
-    box-shadow: inset 0 0 0 2px color-mix(in oklab, #000 18%, transparent);
-    transition: transform 0.2s var(--ease), box-shadow 0.2s;
-    &:hover { transform: scale(1.12); }
-    &.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sw); }
-  }
-}
-// Far enough apart for the 44px target around each.
-@media (pointer: coarse) { .thp-acs { gap: 16px; } }
-
-.thp-custom {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px;
-  small { font: 500 10px var(--mono); color: var(--dim); text-align: right; }
-}
 // In a bottom sheet the same controls are sized for a thumb, and no text is under 11px.
 .k-sheet .thp-body {
-  .k-lab, .thc small, .thp-custom small { font-size: 11px; }
+  .k-lab, .thc small { font-size: 11px; }
   .thp-seg button { height: 40px; }
-  .thp-acs { gap: 14px 12px; padding-block: 3px; padding-inline: 4px; button { width: 36px; height: 36px; } }
-  .thp-custom .k-swatch { height: 40px; }
   .thc b { display: grid; gap: 2px; justify-content: start; font-size: 12.5px; }
   .k-switch { min-height: 44px; }
 }

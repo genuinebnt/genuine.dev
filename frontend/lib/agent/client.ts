@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import { takeFrames } from "./stream";
 import type { Frame } from "./wire";
@@ -14,9 +13,7 @@ export class AgentRefused extends Error {
   }
 }
 
-function headers(): Record<string, string> {
-  return { "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` };
-}
+const headers = { "content-type": "application/json" };
 
 async function refusal(res: Response): Promise<AgentRefused> {
   const body = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
@@ -64,9 +61,9 @@ export async function startRun(
 ): Promise<void> {
   const requestKey = crypto.randomUUID();
   const sendStart = () =>
-    fetch(`${API}/api/admin/agent/runs`, {
+    ownerFetch("/api/admin/agent/runs", {
       method: "POST",
-      headers: { ...headers(), "idempotency-key": requestKey },
+      headers: { ...headers, "idempotency-key": requestKey },
       body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined }),
       signal,
       cache: "no-store",
@@ -84,7 +81,7 @@ export async function startRun(
 
 /** The stream of `run` from frame `after` on. */
 const eventsOf = (run: string, after: number, signal: AbortSignal) =>
-  fetch(`${API}/api/admin/agent/runs/${run}/events?after=${after}`, { headers: headers(), signal, cache: "no-store" });
+  ownerFetch(`/api/admin/agent/runs/${run}/events?after=${after}`, { headers, signal, cache: "no-store" });
 
 /**
  * Follows a run that is already going, from its first frame: a conversation opened again after a reload, or from another
@@ -144,9 +141,9 @@ async function listen(res: Response, known: string | null, onFrame: (frame: Fram
 }
 
 async function post(run: string, action: string, body: unknown): Promise<void> {
-  const res = await fetch(`${API}/api/admin/agent/runs/${run}/${action}`, {
+  const res = await ownerFetch(`/api/admin/agent/runs/${run}/${action}`, {
     method: "POST",
-    headers: headers(),
+    headers,
     body: JSON.stringify(body),
     cache: "no-store",
   });
@@ -191,9 +188,9 @@ export const sendToolResult = (
 
 /** "This was wrong" on the answer of `run`, with what the owner says was wrong; `note` null takes the mark back. */
 export async function flagAnswer(run: string, note: string | null): Promise<void> {
-  const res = await fetch(`${API}/api/admin/agent/runs/${run}/flag`, {
+  const res = await ownerFetch(`/api/admin/agent/runs/${run}/flag`, {
     method: note === null ? "DELETE" : "PUT",
-    headers: headers(),
+    headers,
     body: note === null ? undefined : JSON.stringify({ note }),
   });
   if (!res.ok) throw await refusal(res);
@@ -201,7 +198,7 @@ export async function flagAnswer(run: string, note: string | null): Promise<void
 
 /** Makes the scrubbed, content-addressed copy of a finished run and returns its hash; exporting again gives the same hash. */
 export async function exportRun(run: string): Promise<{ hash: string; steps: number }> {
-  const res = await fetch(`${API}/api/admin/agent/runs/${run}/export`, { method: "POST", headers: headers(), cache: "no-store" });
+  const res = await ownerFetch(`/api/admin/agent/runs/${run}/export`, { method: "POST", headers, cache: "no-store" });
   if (!res.ok) throw await refusal(res);
   return (await res.json()) as { hash: string; steps: number };
 }
@@ -217,7 +214,7 @@ export type ExportedRun = { hash: string; asked: string | null; steps: number; c
 
 /** The newest exported copies, newest first. */
 export async function listExportedRuns(): Promise<ExportedRun[]> {
-  const res = await fetch(`${API}/api/admin/agent/snapshots`, { headers: headers(), cache: "no-store" });
+  const res = await ownerFetch("/api/admin/agent/snapshots", { headers, cache: "no-store" });
   if (!res.ok) throw await refusal(res);
   return (await res.json()) as ExportedRun[];
 }

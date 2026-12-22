@@ -3,6 +3,8 @@
 //! Code fences, directive bodies that are not prose (SVG, Mermaid, math), headings and tables are left out; list items and
 //! quotes each become their own paragraph; links become their text plus an address kept on the side.
 
+use crate::prose_only::{blank_directives, fence_marker};
+
 /// One paragraph of prose: plain text, and the addresses it links to with the character offset where each link begins.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Paragraph {
@@ -15,18 +17,11 @@ pub(super) struct Paragraph {
     pub quoted: bool,
 }
 
-/// Directive bodies that are data, not prose.
-const NON_PROSE_DIRECTIVES: [&str; 7] = [
-    "svg", "safe-svg", "mermaid", "math", "diagram", "codebase", "matrix",
-];
-
 pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
+    let markdown = blank_directives(markdown);
     let mut found = Vec::new();
     let mut open: Option<(usize, bool, Vec<&str>)> = None;
     let mut fence: Option<char> = None;
-    let mut skip_depth = 0usize;
-    let mut directive_depth = 0usize;
-    let mut skip_from_depth: Option<usize> = None;
 
     let mut flush = |open: &mut Option<(usize, bool, Vec<&str>)>| {
         if let Some((line, quoted, lines)) = open.take() {
@@ -66,31 +61,6 @@ pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
             fence = Some(marker);
             continue;
         }
-        if let Some(rest) = trimmed.strip_prefix(":::") {
-            flush(&mut open);
-            let name = rest
-                .trim_start_matches(':')
-                .split_whitespace()
-                .next()
-                .unwrap_or("");
-            if name.is_empty() {
-                directive_depth = directive_depth.saturating_sub(1);
-                if skip_from_depth == Some(directive_depth) {
-                    skip_from_depth = None;
-                    skip_depth = 0;
-                }
-            } else {
-                if skip_from_depth.is_none() && NON_PROSE_DIRECTIVES.contains(&name) {
-                    skip_from_depth = Some(directive_depth);
-                    skip_depth = 1;
-                }
-                directive_depth += 1;
-            }
-            continue;
-        }
-        if skip_depth > 0 {
-            continue;
-        }
         if trimmed.is_empty() {
             flush(&mut open);
             continue;
@@ -115,12 +85,6 @@ pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
     }
     flush(&mut open);
     found
-}
-
-fn fence_marker(line: &str) -> Option<char> {
-    ['`', '~']
-        .into_iter()
-        .find(|marker| line.starts_with(&marker.to_string().repeat(3)))
 }
 
 fn strip_quote(line: &str) -> (bool, &str) {

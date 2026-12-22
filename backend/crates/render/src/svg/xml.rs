@@ -113,19 +113,33 @@ impl std::fmt::Display for XmlError {
 
 /// The first top-level element of `source` (comments, declarations and a doctype before it are skipped).
 pub(super) fn parse(source: &str) -> Result<Element, XmlError> {
-    if source.len() > MAX_INPUT_BYTES {
-        return Err(XmlError::TooLarge);
-    }
-    let mut reader = Reader {
-        text: source,
-        at: 0,
-        nodes: 0,
-    };
+    let mut reader = Reader::new(source)?;
     reader.skip_prolog()?;
-    match reader.element(0)? {
-        Some(root) => Ok(root),
-        None => Err(XmlError::Empty),
+    reader.element(0)?.ok_or(XmlError::Empty)
+}
+
+/// Every top-level element of `source`, for a block that holds more than one drawing, and whether there was text beside them.
+pub(super) fn parse_all(source: &str) -> Result<(Vec<Element>, bool), XmlError> {
+    let mut reader = Reader::new(source)?;
+    let mut roots = Vec::new();
+    let mut loose_text = false;
+    loop {
+        reader.skip_prolog()?;
+        loose_text |= !reader.rest().is_empty() && !reader.rest().starts_with('<');
+        let Some(root) = reader.element(0)? else {
+            break;
+        };
+        roots.push(root);
     }
+    if reader.rest().contains('<') {
+        return Err(XmlError::Malformed(
+            "a closing tag matches nothing".to_owned(),
+        ));
+    }
+    if roots.is_empty() {
+        return Err(XmlError::Empty);
+    }
+    Ok((roots, loose_text))
 }
 
 struct Reader<'a> {
@@ -134,7 +148,18 @@ struct Reader<'a> {
     nodes: usize,
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
+    fn new(text: &'a str) -> Result<Self, XmlError> {
+        if text.len() > MAX_INPUT_BYTES {
+            return Err(XmlError::TooLarge);
+        }
+        Ok(Self {
+            text,
+            at: 0,
+            nodes: 0,
+        })
+    }
+
     fn rest(&self) -> &str {
         &self.text[self.at..]
     }
@@ -300,7 +325,8 @@ impl Reader<'_> {
             };
             if next > 0 {
                 let text = &rest[..next];
-                if !text.trim().is_empty() {
+                // Between the words of a label a space is drawn; anywhere else it only lays out the source.
+                if !text.trim().is_empty() || holds_text(&parent.name) {
                     parent.children.push(Node::Text(text.to_owned()));
                 }
                 self.at += next;
@@ -421,9 +447,46 @@ pub(super) fn write(root: &Element) -> String {
 
 const INLINE_TEXT: [&str; 5] = ["text", "tspan", "title", "desc", "textPath"];
 
-fn write_element(element: &Element, depth: usize, out: &mut String) {
-    let indent = "  ".repeat(depth);
-    out.push_str(&indent);
+pub(super) fn holds_text(name: &str) -> bool {
+    INLINE_TEXT.contains(&name)
+}
+
+/// `root` as it was written, for a page: every space inside a label stays where the author put it, since columns of code
+/// in a drawing are laid out with them.
+pub(super) fn write_as_drawn(root: &Element) -> String {
+    let mut out = String::new();
+    write_verbatim(root, &mut out);
+    out
+}
+
+fn write_verbatim(element: &Element, out: &mut String) {
+    write_opening(element, out);
+    if element.children.is_empty() {
+        out.push_str("/>");
+        return;
+    }
+    out.push('>');
+    let laid_out = !holds_text(&element.name);
+    for node in &element.children {
+        match node {
+            Node::Element(child) => {
+                if laid_out {
+                    out.push('\n');
+                }
+                write_verbatim(child, out);
+            }
+            Node::Text(text) => out.push_str(text),
+        }
+    }
+    if laid_out && element.child_elements().next().is_some() {
+        out.push('\n');
+    }
+    out.push_str("</");
+    out.push_str(&element.name);
+    out.push('>');
+}
+
+fn write_opening(element: &Element, out: &mut String) {
     out.push('<');
     out.push_str(&element.name);
     for (name, value) in &element.attributes {
@@ -433,11 +496,17 @@ fn write_element(element: &Element, depth: usize, out: &mut String) {
         out.push_str(&escape_attribute(value));
         out.push('"');
     }
+}
+
+fn write_element(element: &Element, depth: usize, out: &mut String) {
+    let indent = "  ".repeat(depth);
+    out.push_str(&indent);
+    write_opening(element, out);
     if element.children.is_empty() {
         out.push_str("/>\n");
         return;
     }
-    let mixed = INLINE_TEXT.contains(&element.name.as_str());
+    let mixed = holds_text(&element.name);
     if mixed {
         out.push('>');
         for node in &element.children {

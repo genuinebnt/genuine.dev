@@ -3,6 +3,7 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { runAction } from "../../lib/actions/registry";
 import { useAssistantOn } from "../../lib/agent/available";
+import { blockRunOf, blocksLabel, countOf, holdsBlock } from "../../lib/editor/blockRange";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
 import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
@@ -35,16 +36,24 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
   const phone = usePhoneEditor();
   const node = editor?.state.doc.nodeAt(at.pos);
   if (!editor || !node) return null;
+  // Opened on one of several blocks selected together, it acts on them all, and leaves out what one block alone can do.
+  const together = holdsBlock(editor.state.selection, at.pos);
+  const run = together ? blockRunOf(editor.state.selection) : null;
   const index = editor.state.doc.resolve(at.pos).index(0);
-  const range = { from: at.pos, to: at.pos + node.nodeSize };
-  const targets = at.fromBar ? [] : turnTargets(node);
-  const convertible = !at.fromBar && convertibleFrom(session, node) !== null;
+  const [first, last] = run ? [run.first, run.last] : [index, index];
+  const range = run ? { from: run.from, to: run.to } : { from: at.pos, to: at.pos + node.nodeSize };
+  // The bar has these already, and several blocks have no shape in common to turn into.
+  const shapes = !at.fromBar && !run;
+  const targets = shapes ? turnTargets(node) : [];
+  const convertible = shapes && convertibleFrom(session, node) !== null;
   const canAsk = !at.fromBar && assistantOn && Boolean(aiModel) && quoteOf(editor.state.doc, range.from, range.to).trim() !== "";
+  const hasSettings = !phone && !run;
 
   /** Closes first: the choice edits the document, and the menu's position in it would be stale. */
   const choose = (act: () => void) => () => {
     onClose();
-    editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, at.pos)));
+    if (run) editor.view.focus();
+    else editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, at.pos)));
     act();
   };
   const settings = () => void runAction("editor.openPanel", { panel: "block" });
@@ -62,16 +71,17 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
           More shapes…
         </button>
       )}
+      {run && <div className="mg">{blocksLabel(countOf(run))}</div>}
       {(targets.length > 0 || convertible) && <hr />}
-      {node.type.name === "directive" && (
+      {!run && node.type.name === "directive" && (
         <button type="button" role="menuitem" onClick={choose(() => fixDirectiveArguments(session, at.pos))}>
           Fix its arguments
         </button>
       )}
-      <button type="button" role="menuitem" disabled={index === 0} onClick={choose(() => void runAction("editor.moveBlock", { direction: "up" }))}>
+      <button type="button" role="menuitem" disabled={first === 0} onClick={choose(() => void runAction("editor.moveBlock", { direction: "up" }))}>
         Move up<kbd>⌥↑</kbd>
       </button>
-      <button type="button" role="menuitem" disabled={index === editor.state.doc.childCount - 1} onClick={choose(() => void runAction("editor.moveBlock", { direction: "down" }))}>
+      <button type="button" role="menuitem" disabled={last === editor.state.doc.childCount - 1} onClick={choose(() => void runAction("editor.moveBlock", { direction: "down" }))}>
         Move down<kbd>⌥↓</kbd>
       </button>
       <button type="button" role="menuitem" onClick={choose(() => void runAction("editor.duplicateBlock"))}>
@@ -82,13 +92,13 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
           Delete
         </button>
       )}
-      {(canAsk || !phone) && <hr />}
+      {(canAsk || hasSettings) && <hr />}
       {canAsk && (
-        <button type="button" role="menuitem" onClick={choose(() => askAboutSelection(session, ASK_KINDS[node.type.name] ?? "text", range, ""))}>
+        <button type="button" role="menuitem" onClick={choose(() => askAboutSelection(session, (!run && ASK_KINDS[node.type.name]) || "text", range, ""))}>
           Ask ✦
         </button>
       )}
-      {!phone && (
+      {hasSettings && (
         <button type="button" role="menuitem" onClick={choose(settings)}>
           Block settings
         </button>

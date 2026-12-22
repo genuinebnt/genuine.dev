@@ -16,7 +16,9 @@ import { common, createLowlight } from "lowlight";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
-import { TableKit, Table } from "@tiptap/extension-table";
+import type { Schema } from "@tiptap/pm/model";
+import { cellFromHtml } from "./tables";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 
 /** The callout tones the renderer knows (`CALLOUT_VARIANTS` in the Rust codec). */
 export const CALLOUT_VARIANTS = ["warn", "info", "tip", "success", "danger", "note"] as const;
@@ -45,6 +47,15 @@ export const EditorTable = Table.extend({
     return { ...this.parent?.(), alignments: { default: [], rendered: false } };
   },
 });
+
+/** A cell holds lines of text: Markdown has nothing else for one, so a list or another table in it would be gone on the next save. */
+const cell = (tag: "td" | "th") => ({
+  content: "paragraph+",
+  parseHTML: () => [{ tag, getContent: (dom: globalThis.Node, schema: Schema) => cellFromHtml(dom as HTMLElement, schema) }],
+});
+
+export const EditorTableCell = TableCell.extend(cell("td"));
+export const EditorTableHeader = TableHeader.extend(cell("th"));
 
 export const EditorLink = Link.extend({
   addAttributes() {
@@ -219,8 +230,10 @@ export function schemaExtensions(): Extensions {
     EditorCodeBlock,
     EditorLink,
     Image.configure({ inline: true }),
-    TableKit.configure({ table: false }),
     EditorTable,
+    TableRow,
+    EditorTableHeader,
+    EditorTableCell,
     Callout,
     Aside,
     Directive,

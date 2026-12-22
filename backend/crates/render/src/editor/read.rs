@@ -200,7 +200,7 @@ impl Reader<'_> {
                     .children()
                     .map(|cell| {
                         let content = vec![EditorNode::Paragraph {
-                            content: inlines(cell),
+                            content: cell_inlines(cell),
                         }];
                         if header {
                             EditorNode::TableHeader { content }
@@ -345,6 +345,25 @@ fn code_block(info: &str, literal: &str) -> EditorNode {
             }]
         },
     }
+}
+
+/// A cell's inlines. A cell can only break its line with `<br>` (the writer's `CELL_BREAK`), so here that tag is a line break.
+fn cell_inlines<'a>(cell: &'a AstNode<'a>) -> Vec<EditorNode> {
+    inlines(cell)
+        .into_iter()
+        .map(|node| match node {
+            EditorNode::RawInline { attrs } if is_break_tag(&attrs.source) => {
+                EditorNode::HardBreak { marks: vec![] }
+            }
+            other => other,
+        })
+        .collect()
+}
+
+fn is_break_tag(html: &str) -> bool {
+    html.strip_prefix('<')
+        .and_then(|tag| tag.strip_suffix('>'))
+        .is_some_and(|tag| tag.trim_end_matches(['/', ' ']).eq_ignore_ascii_case("br"))
 }
 
 fn inlines<'a>(node: &'a AstNode<'a>) -> Vec<EditorNode> {

@@ -9,8 +9,8 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::api::ApiError;
 use crate::api::auth::{AuthUser, refuse_session, session_id_from_token};
+use crate::api::{ApiError, owner_cookie};
 use crate::infra::sessions::{PgSessionRepository, SessionRow, due_for_touch};
 
 #[derive(Serialize)]
@@ -60,12 +60,8 @@ pub async fn end(
 /// Marks the signed-in device as seen, at most every few minutes, on admin requests. Never refuses a request.
 pub async fn note_activity(State(pool): State<PgPool>, request: Request, next: Next) -> Response {
     if request.uri().path().starts_with("/api/admin")
-        && let Some(session) = request
-            .headers()
-            .get(axum::http::header::AUTHORIZATION)
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| value.strip_prefix("Bearer "))
-            .and_then(session_id_from_token)
+        && let Some(session) =
+            owner_cookie::token(request.method(), request.headers()).and_then(session_id_from_token)
         && due_for_touch(session)
     {
         tokio::spawn(async move {

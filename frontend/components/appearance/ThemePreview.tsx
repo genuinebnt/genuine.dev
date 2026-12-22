@@ -1,34 +1,38 @@
 import type { CSSProperties } from "react";
-import { resolveFamily } from "../../lib/theme";
+import { customAccent } from "../../lib/accentCustom";
+import { isCustomAccent, resolveFamily, type ReaderLook } from "../../lib/theme";
+import { topicColor } from "../../lib/topic";
+import TopicPill from "../ui/TopicPill";
 
-type Props = {
-  /** Theme family key whose palette the page is drawn in. */
-  family: string;
-  light: boolean;
-  /** An accent preset, or `theme` for the family's own. */
-  accent: string;
-};
+/** A series is violet on every page, whatever the accent (`PostPage`, `SeriesPanel`). */
+const SERIES_COLOUR = { "--c": "var(--vio)" } as CSSProperties;
+/** The contents marker sits on the first link; on a post `PostContents` measures the place. */
+const MARKER_AT = { "--mk-y": "6px" } as CSSProperties;
 
-const CRUMB_COLOUR = { "--c": "var(--vio)" } as CSSProperties;
-const CHIP_COLOUR = { "--c": "var(--acc)" } as CSSProperties;
+/** The attributes and variables `applyTheme` sets on `<html>` for an accent, for this element instead. */
+function accentProps(accent: string): { "data-accent"?: string; style?: CSSProperties } {
+  if (!isCustomAccent(accent)) return { "data-accent": accent || undefined };
+  const { dark, light } = customAccent(accent);
+  return { "data-accent": "custom", style: { "--acc-custom-dark": dark.hex, "--acc-custom-light": light.hex } as CSSProperties };
+}
 
 /**
  * A sample post page drawn in a chosen theme, mode and accent (Themes board `.pvw`). The theme
  * attributes sit on this element rather than on `<html>`, so the owner can try a look without
- * changing the page they are on.
+ * changing the page they are on. Each part takes its colour from what a real post's does.
  */
-export function ThemePreview({ family, light, accent }: Props) {
+export function ThemePreview({ family, light, accent }: ReaderLook) {
   return (
     <div
       className="pvw"
       data-theme={resolveFamily(family, light)}
-      data-accent={accent === "theme" ? undefined : accent}
+      {...accentProps(accent)}
       aria-label="Preview of the selected look"
       role="img"
     >
       <div className="pvw-page">
         <div>
-          <div className="ly-crumb" style={CRUMB_COLOUR}>
+          <div className="ly-crumb" style={SERIES_COLOUR}>
             <span>Lock-free data structures</span>
             <i>/</i>
             <span>Part 1</span>
@@ -39,7 +43,8 @@ export function ThemePreview({ family, light, accent }: Props) {
           <div className="px" style={{ marginTop: 10, fontSize: 16 }}>
             <p>
               A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled.
-              Lock-free means <strong>some thread always makes progress</strong>: load → check → CAS → retry.
+              Lock-free means <strong>some thread always makes progress</strong>: load → check → CAS → retry, as in{" "}
+              <a>the original paper</a>.
             </p>
             <div className="callout">
               <div className="ctitle">Before you start</div>
@@ -102,11 +107,25 @@ export function ThemePreview({ family, light, accent }: Props) {
           </div>
         </div>
         <div className="pvw-rail">
+          <div className="rdbar">
+            <div className="t">
+              <span>On this page</span>
+              <b>40%</b>
+            </div>
+            <i>
+              <u style={{ width: "40%" }} />
+            </i>
+          </div>
+          <div className="toc" data-marker="on" style={MARKER_AT}>
+            <span className="toc-mk" />
+            <a className="on">The queue</a>
+            <a>Where the tail lags</a>
+          </div>
           <div className="ly-pn">
             <h5 className="ly-pnh">
               <span>Series · 1 of 3</span>
             </h5>
-            <ol className="ly-path" style={CRUMB_COLOUR}>
+            <ol className="ly-path" style={SERIES_COLOUR}>
               <li>
                 <span className="ly-ps cur">
                   <i />
@@ -128,9 +147,7 @@ export function ThemePreview({ family, light, accent }: Props) {
             </ol>
           </div>
           <div className="k-chips">
-            <span className="k-chip on" style={CHIP_COLOUR}>
-              Rust
-            </span>
+            <TopicPill label="systems" color={topicColor("systems")} />
             <span className="k-chip">#atomics</span>
             <span className="k-pill c" style={{ "--c": "var(--grn)" } as CSSProperties}>
               LIVE

@@ -98,9 +98,13 @@ pub async fn register_chat(
     .await
 }
 
-/// Records a run a tool of `parent` is about to start.
-pub async fn register_child(pool: &PgPool, run: Uuid, parent: Uuid) -> Result<(), AppError> {
-    insert(pool, run, Audience::Child, None, None, Some(parent), None).await
+/// Records a helper run that is about to start: for a tool of `parent`, or for other work of the owner's when there is none.
+pub async fn register_child(
+    pool: &PgPool,
+    run: Uuid,
+    parent: Option<Uuid>,
+) -> Result<(), AppError> {
+    insert(pool, run, Audience::Child, None, None, parent, None).await
 }
 
 async fn insert(

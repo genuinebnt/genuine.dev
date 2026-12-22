@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AdminItem } from "../../../lib/admin/types";
 import RowActions, { type RowHandlers } from "./RowActions";
 import SchedulePrompt from "./SchedulePrompt";
+import { onOutsidePress } from "../../../lib/outsidePress";
 
 /** A row's "⋯": the lifecycle moves its state allows, then open, duplicate and delete. */
 export default function RowMenu({
@@ -18,11 +19,7 @@ export default function RowMenu({
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(null);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    return onOutsidePress((target) => Boolean(ref.current?.contains(target)), () => setOpen(null));
   }, [open]);
 
   const pick = (run: () => void) => () => {

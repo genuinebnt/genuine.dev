@@ -1,5 +1,5 @@
 import { API } from "../api";
-import { getToken } from "../auth/session";
+import { hasSession } from "../auth/session";
 import type { Readers } from "./analytics";
 
 /** What the Analytics live socket sends: the current picture, or one thing that just happened. */
@@ -59,9 +59,7 @@ export function ageText(ms: number): string {
   return `${Math.floor(seconds / 60)}m`;
 }
 
-function socketUrl(token: string): string {
-  return `${API.replace(/^http/, "ws")}/api/admin/analytics/live?token=${encodeURIComponent(token)}`;
-}
+const socketUrl = () => `${API.replace(/^http/, "ws")}/api/admin/analytics/live`;
 
 /**
  * Keeps the live socket open with backoff reconnects, and closes it while the tab is
@@ -87,10 +85,9 @@ export function connectAnalyticsLive(onFrame: (frame: LiveFrame) => void, onConn
   };
 
   function open() {
-    const token = getToken();
-    if (stopped || document.hidden || !token) return;
+    if (stopped || document.hidden || !hasSession()) return;
     onConnection("connecting");
-    const next = new WebSocket(socketUrl(token));
+    const next = new WebSocket(socketUrl());
     socket = next;
     next.onmessage = (message) => {
       try {

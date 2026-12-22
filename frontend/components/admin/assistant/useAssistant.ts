@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, decideCall, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
-import { getToken } from "../../../lib/auth/session";
+import { hasSession } from "../../../lib/auth/session";
 import { rememberedThread, rememberThread } from "../../../lib/agent/currentThread";
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
@@ -265,7 +265,7 @@ export function useAssistant() {
   useEffect(() => {
     const id = rememberedThread();
     // A hand-off link names its own conversation.
-    if (!id || !getToken() || threadFromSearch(window.location.search)) return;
+    if (!id || !hasSession() || threadFromSearch(window.location.search)) return;
     setRestoring(true);
     void openThread(id)
       .catch((error: unknown) => {

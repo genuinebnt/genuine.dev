@@ -56,7 +56,7 @@ editor executors in `frontend/lib/agent/tools/`.
 - [x] P1 Propose tools: `propose_edit`, `propose_metadata` (title, summary, tags, alt text) (2026-12-21: `docs.replace_text` changes one passage of a draft and `docs.set_metadata` changes a draft's title, summary, tags and the alt text of its images in one change, each after the owner's Allow with Undo; ADR 2026-12-21-set-metadata-one-proposal)
 - [x] P1 Test: public registry contains no `Propose` or `External` tool (enumerating test) (2026-12-21: `each_audience_gets_its_tools_and_only_the_admin_reaches_memory_and_the_admin_pages` and `every_visitor_run_shares_the_guest_tools_and_so_their_caches` (`infra/agent/domains.rs`) enumerate the visitors' roster, and `a_host_that_only_allows_reads_never_gets_a_proposing_or_reaching_tool_even_at_a_high_tier` (`agent-pack`) holds the ceiling)
 - [ ] P3 `propose_cover`, `propose_block`, `propose_svg`, `propose_setting`, `describe_ui`, `list_cover_catalogue`, `get_theme_tokens`
-- [ ] P5 `fetch_url`, `web_search`, MCP-provided tools
+- [ ] P5 `fetch_url`, `web_search`, MCP-provided tools (2026-12-22: the first two are `web.open` and `web.search`, held by the helper run behind `web.research`; MCP-provided tools are open)
 
 ## 3. Skills
 
@@ -70,6 +70,7 @@ reviewed in a PR like code and versioned: a run records which skill versions it 
 - [x] P1 Loader, `load_skill` tool, skill version recorded on each run (2026-12-21: contracts include skill files (`include.skills`); `agent_runtime::shelf::{SkillShelf, LoadSkill}` and the tool `skills.load` (named to keep the `group.name` rule); the prompt lists names and one line; the first load of each skill version in a run is written to `agent_run_skills` by `infra::agent::skill_log::PgSkillLog` (`backend/tests/agent_skill_log.rs`, `agent-runtime/tests/shelf.rs`), trimmed after 30 days)
 - [x] P1 `voice` skill (from `docs/VOICE.md`) and `editor-review` (2026-12-21: `domains/skills/voice.md` and `editor-review.md`, loaded for the owner only; `editor-review` follows the order of the editor's own review in `api/ai/review.rs`; `scripts/check-skills.py` and the roster test)
 - [x] P3 `genuine-design-language`, `cover-animations`, `svg-for-articles`, `article-blocks`, `design-critic` (2026-12-21: all five are in `backend/src/infra/agent/domains/skills/` and the admin contract, each passes `scripts/check-skills.py`; `cover-animations` says plainly that there is no cover tool yet, so it covers briefing and review only)
+- [x] `line-edit`, and how to choose a figure in `article-blocks` (2026-12-22: tested against the same tasks without them; grammar, structure and explain-code skills were tried as tasks and left out because the assistant already did them well)
 - [x] P3 CI check: every skill has a Verification section and the files it links to exist (2026-12-21: `scripts/check-skills.py`, CI step "Skills": front matter, name matches file, Verification, links read from the repo root, each file listed by exactly one contract; `agent-spec` and `agent-runtime::catalogue` check the same text again at start-up)
 - *Dropped by the owner 2026-12-22:* P4 Skills per role (designer, researcher) once roles exist
 
@@ -562,7 +563,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [x] P1 Argument types and structured validation errors for every P1 tool (2026-12-21: `agent_core::args` checks every tool call against the tool's declared JSON schema (type, required, enum, range, length, unknown fields) and names the field and what was expected (`a_missing_required_field_is_named`, `a_wrong_type_says_what_was_expected_and_where`); `arguments_that_do_not_fit_the_schema_never_reach_the_tool_and_the_model_hears_why` in `agent-runtime`; `assemble` refuses a contract tool whose input schema is not an object)
 - *Dropped by the owner 2026-12-22:* P1 Edit operation type with base hash; stale detection test
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
-- [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` stay passthrough.*
+- [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` are made safe too and keep their CSS.*
 - [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
 - [ ] P5 URL policy shared by `fetch_url` and the MCP client
 
@@ -636,7 +637,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 366 checkboxes, 258 ticked and 108 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 366 checkboxes, 259 ticked and 107 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -738,7 +739,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 **P5 Outside world**
 - [ ] Credential broker; MCP token model (§24)
 - [ ] `rmcp` server and client with allowlist (§6, §2)
-- [ ] `fetch_url`, `web_search`, URL policy, per-domain limits (§23, §25)
+- [x] `fetch_url`, `web_search`, URL policy, per-domain limits (§23, §25) *2026-12-22: `web.open`, `web.search` behind `web.research`; ADR 2026-12-22-web-research-in-a-separate-run. The URL policy is the hardened link checker, the desk's known addresses and the owner's sites to skip; the pace per site is the checker's.*
 - [ ] Events, background triggers, inbox (§21)
 - [ ] Tool discovery and recipes (§27)
 - [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
@@ -1047,7 +1048,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P3 W15 Choreography spec, compiler to CSS and `diagram-sequence`, reduced-motion generator, scrubber (WAAPI in the card's preview)
 - [ ] P3 W15 Leftovers: `propose_choreography` for the assistant page, a place for the CSS in a post, grouped steps (2026-12-22: `docs.animate_diagram` is the assistant page's `propose_choreography`) Steps that start together share one frame (2026-12-22).
 - [x] P3 W16 Cleaner (a bounded reader of its own instead of quick-xml, allowlist sanitizer, token mapping, semantic ids, targets list) (2026-12-21, lane H, ADR 2026-12-21-svg-cleaner-and-sanitizer: `render::svg`, WASM `clean_svg`, tool `clean-svg` and its AI-tab card; checked in a browser against the real WASM: a Figma-style paste became tokens, `node-producer`/`node-queue`/`edge-producer-queue`, an accepted title, and replaced only the `<svg>` in its `:::svg` block)
-- [ ] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg` (today a passthrough: publishing sanitized output changes published posts, the owner's call), and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`) (2026-12-22: the "Clean this SVG" card asks a model for the title and `<desc>`; ids are already named by rule. Sanitizing published `:::svg` stays the owner's call)
+- [x] P3 W16 The sanitizer used by W14's emitter and by the renderer's `:::svg`, and the model route that names parts and writes `<desc>` (`name_svg_parts`, `propose_svg`) (2026-12-22: the "Clean this SVG" card asks a model for the title and `<desc>`; ids are already named by rule. `:::diagram`, `:::svg`, player steps and the animation card's frames all go through `render::svg::publishable`; the owner agreed, and 851 existing drawings come out the same, ADR 2026-12-22-drawings-are-made-safe-on-the-page)
 - [ ] P4 W17 Board addition and owner approval first; then narration linking
 - [ ] P4 W18 State matrix proposal and sandbox runs
   - *2026-12-21 partial, not ticked (lane H):* the `state-matrix` tool proposes the missing states as a `:::matrix` through the composer (registry and unit tests only, not yet seen in the browser); the sandbox runs of the proposed inputs are not built.
@@ -1927,7 +1928,7 @@ One page that gathers the safety rules scattered through §9, §24, §25, §26, 
 - [x] P0 Threat table copied to [AGENT-THREATS.md](AGENT-THREATS.md) with statuses and a review checklist; still to do: confirm which controls already exist in the repository (hardened fetcher, scrubber, SSRF guard)
 - [ ] P1 Adversarial suite scaffold in the testkit; T5, T6, T10, T11, T12, T13 tests green before the first release
 - [ ] P1 Threat-model checklist added to the pull-request template and `CLAUDE.md`
-- [ ] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded
+- [ ] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded *2026-12-22: the tests are in (`svg/publish_tests.rs`, `page/tests.rs`: known vectors and property tests, judged by another parser; ADR 2026-12-22-pages-hold-only-known-tags). The CSP is still report-only; enforcing it is under way with the sign-in cookie.*
 - [ ] P4 T1 corpus and taint tracking; T15 fault suite
 - [ ] P5 T3 and T4 tests; T9 tests; red-team pass before MCP and web ship
 
@@ -2171,7 +2172,7 @@ Every item is versioned by content hash, a run records the versions it used, and
   - 2026-12-22 "Turn on" built (ADR `owner-specs-run-as-agents`): a stored version can be turned on as an owner agent under its own name, compiled by the same path and caps as a contract's agent (tests: it runs with its own limits and only its packs' tools; greedy limits or a missing pack are refused at compile); not built: "Run on sample tasks" and eval status (no eval cases stored), the spec version on each run, a chat picker for spec agents.
   - Board A11 specs editor built 2026-12-21 (ADR 2026-12-21-agent-specs-editor): `agent_specs` versioned rows, Settings → Agent specs with form and TOML, checks in `agent-pack::spec_check`, diff and save-as-next-version; NOT built: "Turn on" and "Run on sample tasks" (the runtime does not load stored specs, no eval cases are stored), so a saved spec is a draft only. The workflow canvas, runs calendar, versions and auto-disable parts of A11 were built by the workflow lane (§45), and the Tools coverage and left-out list is Settings → Packs and agents → "What the assistant can reach" (board 46).
 - *Dropped by the owner 2026-12-22:* P4 Autonomy settings ("turn on and tell me" for low-risk drafts, Undo 30 days); import and export
-- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists
+- [ ] P5 Web and servers: search provider and budget, allow and deny list, mounting proposals with pinned tool lists (2026-12-22: search provider, daily budget and the deny list "Sites to skip" are built; an allow list and mounting proposals are not)
 - *Dropped by the owner 2026-12-22:* P5 Start a run from Agents; fork, save as workflow, mark as eval case
 
 ## 55. A review agent for screenshots, layout and code bugs
@@ -2957,3 +2958,28 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 - [x] P2 Pick a model from the provider's own list instead of typing (2026-12-21: Load models in the add form asks Anthropic, OpenAI, Gemini or a compatible server's `/models` with the key just typed (`POST /admin/agent/models/available`, not kept) and the name box suggests from the answer; list parsing tested, not run against the live providers; board 22f)
 - *Dropped by the owner 2026-12-22:* P2 Verifier uses a different model from the writer by default (§16)
 - *Dropped by the owner 2026-12-22:* P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict
+
+## 70. Ask a drawing (2026-12-22, ADR 2026-12-22-drawings-keep-their-recipe)
+
+Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as diagrams, Mermaid and SVG. Board: `redesign/AskDrawing.html`, approved the same day ("Build all four, in order"). Every change stays a proposal until it is kept.
+
+**70.1 Drawings keep their recipe, and tap a part to ask**
+- [x] `:::flow`: a drawing stored as its boxes and arrows, with a layout for a wide column and one for a phone; written by "Add a diagram for it" and `docs.insert_diagram`
+- [x] Small edits to a recipe, each accepted or refused on its own (`render::diagram::edit`, WASM `edit_flow`)
+- [ ] Tap a box or an arrow in the editor, ask about it, and see the drawing change in place; tick single changes; Before, Discard and Undo; desktop and phone
+- [ ] Suggestions that come from the drawing itself (a queue with no limit, a worker with no failure path), with no model call
+- [ ] A drawing stored as an SVG gets its recipe the first time it is asked about, with both versions shown side by side
+
+**70.2 Play it, and words linked to boxes**
+- [ ] Steps in the recipe that follow the text's sentences; Play, Back and Next for readers, still under reduced motion
+- [ ] A word in the text lights its box, and a box lights its words
+- [ ] "The text says five. The drawing still says 3": found by comparison, no model call
+
+**70.3 The same ask box on every block**
+- [ ] Charts, structs, sliders and Mermaid
+- [ ] Code, timeline, tabs and matrix; own SVGs last
+
+**70.4 Photo in, and a second look**
+- [ ] A photo of a whiteboard becomes a `:::flow`
+- [ ] The model looks at a picture of the result; a box or number that is not in the text is marked
+- [ ] From a paragraph, three different kinds of picture to choose from, each with its reason

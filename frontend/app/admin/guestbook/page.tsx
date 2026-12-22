@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminApproveGuestbookNote, adminGuestbook, adminRemoveGuestbookNote, adminReplyGuestbookNote, failureReason } from "../../../lib/admin/client";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import type { OwnerGuestbookNote } from "../../../lib/guestbook";
 import EmptyState from "../../../components/ui/EmptyState";
 import LoadError from "../../../components/admin/LoadError";
@@ -34,7 +34,7 @@ export default function AdminGuestbookPage() {
   useSiteChanges(["guestbook"], open);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

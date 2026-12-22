@@ -13,6 +13,7 @@ const features = (over: Partial<AiFeaturesView> = {}): AiFeaturesView => ({
   setting_changes_per_day: 30,
   settings_without_card: false,
   reference_searches_per_day: 20,
+  web_searches_per_day: 40,
   ...over,
 });
 

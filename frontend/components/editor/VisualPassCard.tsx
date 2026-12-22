@@ -22,7 +22,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
 
   const draftDiagram = (heading: string, to: number) =>
     void composer.run(
-      `Write a diagram for the section “${heading}”: a :::mermaid block if it is nodes and edges, otherwise a small :::diagram SVG. Use only what the section says. Answer with the diagram only.`,
+      `Write a diagram for the section “${heading}”: a :::flow block if it is boxes and arrows, a :::mermaid block for a sequence or a state chart, otherwise a small :::diagram SVG. Use only what the section says. Answer with the diagram only.`,
       { mode: "insert", from: to, to },
     );
 

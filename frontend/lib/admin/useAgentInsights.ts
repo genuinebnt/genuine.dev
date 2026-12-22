@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getToken } from "../auth/session";
+import { hasSession } from "../auth/session";
 import {
   actedOnInsight,
   adminInsights,
@@ -40,7 +40,7 @@ export function useAgentInsights(surface: string, subject?: InsightSubject, enab
 
   useEffect(() => {
     if (!enabled) return;
-    if (!getToken()) {
+    if (!hasSession()) {
       setState({ mode: "reader" });
       return;
     }

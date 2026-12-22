@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { onOutsidePress } from "../../lib/outsidePress";
 import { moveInMenu } from "./menuKeys";
 
 /** An element, a fixed rectangle, or a function that reads one afresh (the caret, which moves when the page scrolls). */
@@ -170,17 +171,12 @@ export function Popover({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
     };
-    const onDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (ref.current?.contains(target)) return;
-      if (anchor instanceof HTMLElement && anchor.contains(target)) return;
-      onClose();
-    };
+    const inside = (target: Element) => Boolean(ref.current?.contains(target)) || (anchor instanceof HTMLElement && anchor.contains(target));
+    const stop = onOutsidePress(inside, onClose);
     window.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onDown);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
+      stop();
     };
   }, [anchor, onClose, dismiss]);
 

@@ -64,7 +64,7 @@ const nextConfig = {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
-      `connect-src 'self' ws: wss:${dev ? " http://127.0.0.1:3001 ws://127.0.0.1:3001" : ""}`,
+      `connect-src 'self' ws: wss:${dev ? " http://localhost:3001 ws://localhost:3001" : ""}`,
       `frame-ancestors ${frameAncestors}`,
       "base-uri 'self'",
       "form-action 'self'",

@@ -1,5 +1,5 @@
 import { API } from "../api";
-import { getToken } from "../auth/session";
+import { hasSession } from "../auth/session";
 import type { AdminNotification } from "./types";
 
 /** What the server pushes to a signed-in browser. */
@@ -43,9 +43,8 @@ function close() {
 }
 
 function connect() {
-  const token = getToken();
-  if (!token || ws || listeners.size === 0) return;
-  const socket = new WebSocket(`${API.replace(/^http/, "ws")}/api/admin/notifications/ws?token=${encodeURIComponent(token)}`);
+  if (!hasSession() || ws || listeners.size === 0) return;
+  const socket = new WebSocket(`${API.replace(/^http/, "ws")}/api/admin/notifications/ws`);
   ws = socket;
   socket.onopen = () => {
     delay = MIN_RECONNECT_MS;
@@ -75,7 +74,7 @@ function connect() {
 }
 
 function onAuthChange() {
-  if (getToken()) connect();
+  if (hasSession()) connect();
   else close();
 }
 

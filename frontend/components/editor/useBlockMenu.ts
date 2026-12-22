@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } 
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/core";
 import { keepsBrowserMenu, opensContextMenu } from "../../lib/editor/contextMenu";
+import { holdsBlock } from "../../lib/editor/blockRange";
 import { selectedBlock } from "./extensions/blockFocus";
 import type { BlockMenuAt } from "./BlockMenu";
 
@@ -25,7 +26,8 @@ export function useBlockMenu(editor: Editor | null, column: HTMLElement | null, 
       if (!(block instanceof HTMLElement)) return;
       // Selecting the block marks it, so the menu says what it acts on; focus first, so Escape returns to the text.
       view.focus();
-      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
+      // Blocks selected together stay so, and the menu acts on them all.
+      if (!holdsBlock(view.state.selection, pos)) view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
       if (from instanceof HTMLElement) return setMenu({ pos, anchor: from });
       const start = block.getBoundingClientRect();
       const [dx, dy] = [from.x - start.left, from.y - start.top];

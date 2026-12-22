@@ -345,10 +345,6 @@ $between: 1.25;
   // The one focus ring (M161): accent, 2px, 2px off the control. High contrast mode widens it (_comfort.scss).
   --focus-w: 2px;
   --focus-gap: 2px;
-  --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
-  // Ink on an accent fill, the boards' `--on-acc` (oklch .17 .02 255 dark, .99 .002 255 light).
-  --on-acc: #091018;
-  --shadow: oklch(0 0 0 / 0.5);
   --panel-rail: minmax(240px, 280px); // sidebar rail
   --panel-rail-pad: 24px 20px;
   --panel-rail-title: 18px;
@@ -368,6 +364,15 @@ $between: 1.25;
   --glass-blur: 20px;
   --glass-saturate: 180%;
   --glass-tint: 70%;
+}
+
+// Tokens worked out from the theme's own. A custom property is resolved where it is declared, so every element that carries a
+// theme of its own (`.pvw`, the Appearance settings preview) declares them again; inherited, they would keep the page's theme.
+:root, .pvw {
+  --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
+  // Ink on an accent fill, the boards' `--on-acc` (oklch .17 .02 255 dark, .99 .002 255 light).
+  --on-acc: #091018;
+  --shadow: oklch(0 0 0 / 0.5);
   --glass-border: color-mix(in srgb, var(--fg) 13%, transparent);
   --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
@@ -435,7 +440,7 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 // The series of a chart (`:::chart` and Mermaid's): eight hues that stay apart for colour blind readers, in this order.
-:root { color-scheme: dark; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263; }
+:root, .pvw { color-scheme: dark; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263; }
 #{$light-selector} {
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
   color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14);
@@ -483,8 +488,8 @@ $accent-presets: (
 
 // A custom accent carries its own dark and light values (adjusted for contrast in `lib/accentCustom.ts`).
 // A topic page keeps its fixed colour, so the custom one steps aside wherever `data-topic` is set.
-html[data-accent="custom"]:not([data-topic]) { --acc: var(--acc-custom-dark); }
-html[data-accent="custom"]:not([data-topic]):is(#{$light-selector}) { --acc: var(--acc-custom-light); }
+:is(html:not([data-topic]), .pvw)[data-accent="custom"] { --acc: var(--acc-custom-dark); }
+:is(html:not([data-topic]), .pvw)[data-accent="custom"]:is(#{$light-selector}) { --acc: var(--acc-custom-light); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 // Ligatures on by default, everywhere: `font-variant-ligatures`/`font-feature-settings` are

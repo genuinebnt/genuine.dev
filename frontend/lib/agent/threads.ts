@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { RunView } from "./reducer";
 
@@ -25,7 +24,7 @@ export type StoredTurn = { run_id: string; prompt: string; answer: string | null
 
 export type ThreadDetail = ThreadSummary & { turns_list: StoredTurn[] };
 
-const headers = () => ({ "content-type": "application/json", authorization: `Bearer ${getToken() ?? ""}` });
+const headers = { "content-type": "application/json" };
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -37,17 +36,17 @@ export async function listThreads(query: string, view: ThreadView, signal?: Abor
   if (query.trim()) params.set("q", query.trim());
   if (view === "archived") params.set("archived", "true");
   if (view === "deleted") params.set("deleted", "true");
-  const res = await check(await fetch(`${API}/api/admin/agent/threads?${params}`, { headers: headers(), cache: "no-store", signal }));
+  const res = await check(await ownerFetch(`/api/admin/agent/threads?${params}`, { headers, cache: "no-store", signal }));
   return (await res.json()) as ThreadSummary[];
 }
 
 export async function getThread(id: string): Promise<ThreadDetail> {
-  const res = await check(await fetch(`${API}/api/admin/agent/threads/${id}`, { headers: headers(), cache: "no-store" }));
+  const res = await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { headers, cache: "no-store" }));
   return (await res.json()) as ThreadDetail;
 }
 
 export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
-  await check(await fetch(`${API}/api/admin/agent/threads/${id}`, { method: "PATCH", headers: headers(), body: JSON.stringify(patch) }));
+  await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
 }
 
 export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean };

@@ -21,7 +21,7 @@ import {
   type TrashedItem,
   type TrashFilter,
 } from "../../../lib/admin/trash";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import { relativeTime, withViews, type LibraryRow } from "../../../lib/library";
 import { useMediaQuery } from "../../../lib/phone";
 import type { SeriesRecord } from "../../../lib/series";
@@ -74,7 +74,7 @@ export default function TrashBoard() {
   );
   useSiteChanges(["documents", "series", "media"], load);
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

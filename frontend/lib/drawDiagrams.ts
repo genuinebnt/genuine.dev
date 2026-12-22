@@ -1,3 +1,4 @@
+import { shownDrawing } from "./figures";
 import { motionIsReduced, motionScale } from "./motion";
 
 /** How long a drawing's lines take, and the gap between one shape starting and the next (M165). */
@@ -43,7 +44,7 @@ export function drawDiagramsOnView(root: HTMLElement): () => void {
         const figure = entry.target as HTMLElement;
         reached.unobserve(figure);
         figure.style.visibility = "";
-        const svg = figure.querySelector("svg");
+        const svg = shownDrawing(figure);
         if (svg) draw(svg, scale);
       }),
     { threshold: 0.25 },

@@ -61,7 +61,7 @@ async fn report_for(
         .settings_without_card;
     let roster = domains.owner_roster(&state.pool, domains.owner_port(token), None, cardless)?;
     // A turned-on spec of the same name is not in the way: saving its next version is how it changes.
-    let taken: BTreeSet<String> = [Audience::Admin, Audience::Guest]
+    let taken: BTreeSet<String> = Audience::ALL
         .into_iter()
         .flat_map(|audience| domains.declared_agent_names(audience))
         .collect();

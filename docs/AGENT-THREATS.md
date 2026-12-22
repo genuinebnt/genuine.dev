@@ -9,7 +9,7 @@ send, deploy, secrets or settings.
 
 | # | Threat | First control | Test | Phase | Status |
 |---|---|---|---|---|---|
-| T1 | Prompt injection through content | Untrusted text wrapped and labelled; taint tracking; proposals show their source | Adversarial corpus in CI | P4 (scaffold P1) | planned |
+| T1 | Prompt injection through content | Untrusted text wrapped and labelled; taint tracking; proposals show their source | Web pages and search results: `agent/web_pack/tests.rs`. Other sources: adversarial corpus in CI | P4 (scaffold P1) | partly in place |
 | T2 | Poisoned memory | Memories are proposed and approved, with source run | No memory active without an approval event | P2 | planned |
 | T3 | Malicious or changed MCP server | HTTP only, allowlist, pinned schema hash, caps | Changed schema disables the tool | P5 | planned |
 | T4 | Token theft or misuse | Hashed, scoped, shown once, revocable | Max-scope token still cannot call a missing tool | P5 | planned |
@@ -17,7 +17,7 @@ send, deploy, secrets or settings.
 | T6 | Runaway cost | Budget gate, per-run limits, stagnation, caps | Always-another-tool stub stops | P1 | planned |
 | T7 | Unsafe generated markup | Sanitizer, allowlist, no raw HTML in custom blocks, sandboxed widgets | XSS vector fuzzing | P3 | planned |
 | T8 | Code execution abuse | Runner with no network and no Docker socket on the API | Hostile-code suite | P4 | planned |
-| T9 | SSRF and abusive fetching | Hardened fetcher, URL policy, limits | Private ranges, redirects, slow responses | P5 | planned |
+| T9 | SSRF and abusive fetching | Hardened fetcher, URL policy, limits | Private ranges, redirects, slow responses (`infra/linkcheck.rs`), invented addresses (`agent/web_pack/tests.rs`) | P5 | in place |
 | T10 | Overwriting the owner's work | Per-block staleness, `documents.version`, pinned snapshot, Undo run | Concurrent-save tests | P1 | planned |
 | T11 | Action without the owner's click | No such tool for agents, chat or workflows; tiers in code | Enumerating registry test | P1 | planned |
 | T12 | Privacy of readers | Public spec has no owner tools; no reader identity stored | Public spec resolves no owner tool | P1 | planned |

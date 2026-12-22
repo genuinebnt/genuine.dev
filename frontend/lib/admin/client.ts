@@ -1,5 +1,5 @@
 import { API } from "../api";
-import { AUTH_REFUSED_EVENT, getToken, setToken } from "../auth/session";
+import { AUTH_REFUSED_EVENT, ownerFetch, rememberSession } from "../auth/session";
 import type { ChangeEntry } from "../changes";
 import type { Layout as VisualLayout, Place as VisualPlace } from "../editor/visual";
 import type { PostBrief } from "../editor/postBrief";
@@ -78,12 +78,12 @@ function errorField(body: string): string | null {
  *  retries a network-level failure (`fetch` itself throwing — a dropped
  *  connection, DNS blip), never a non-OK HTTP response, which is handled
  *  separately below and isn't a "the request never happened" situation. */
-async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+async function fetchWithRetry(path: string, init: RequestInit): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
   const attempts = method === "GET" ? 3 : 1;
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fetch(url, init);
+      return await ownerFetch(path, init);
     } catch (err) {
       if (attempt >= attempts) throw err;
       await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
@@ -92,15 +92,13 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
 }
 
 export async function authed(path: string, opts: RequestInit = {}): Promise<Response> {
-  const headers: Record<string, string> = {
-    authorization: `Bearer ${getToken() ?? ""}`,
-  };
+  const headers: Record<string, string> = {};
   // FormData (image uploads) sets its own multipart content-type with a
   // boundary — forcing application/json on top of it would break the upload.
   if (opts.body && !(opts.body instanceof FormData)) {
     headers["content-type"] = "application/json";
   }
-  const res = await fetchWithRetry(`${API}${path}`, {
+  const res = await fetchWithRetry(path, {
     ...opts,
     headers: { ...headers, ...(opts.headers as Record<string, string>) },
     cache: "no-store",
@@ -305,20 +303,22 @@ export const adminGetEmbeddingSettings = async (): Promise<EmbeddingSettingsView
 export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
-/** The web-search provider behind "Suggest more" (official docs, talks); mirrors `domain::SearchProviderKind`. */
+/** The web-search provider behind the assistant's research and "Suggest more"; mirrors `domain::SearchProviderKind`. */
 export type ReferenceSearchProvider = "off" | "brave" | "tavily";
 
 export interface ReferenceSearchView {
   provider: ReferenceSearchProvider;
   /** Last four characters of the stored key; the key itself never comes back. */
   api_key_masked: string | null;
+  /** Sites neither search nor research may open, as bare names ("example.com" covers its subdomains). */
+  skipped_sites: string[];
 }
 
 export const adminGetReferenceSearch = async (): Promise<ReferenceSearchView> =>
   (await authed("/api/admin/references/search-provider")).json();
 
-/** Omit `api_key` to keep the stored one, send "" to clear it. */
-export const adminPutReferenceSearch = (update: { provider: ReferenceSearchProvider; api_key?: string }) =>
+/** What is left out keeps its stored value; an empty `api_key` clears the key. */
+export const adminPutReferenceSearch = (update: { provider?: ReferenceSearchProvider; api_key?: string; skipped_sites?: string[] }) =>
   authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
@@ -382,6 +382,8 @@ export interface AiFeaturesView {
   settings_without_card: boolean;
   /** The most "Suggest more" searches of outside indexes in a day. */
   reference_searches_per_day: number;
+  /** The most searches of the web the assistant's research makes in a day. */
+  web_searches_per_day: number;
 }
 
 export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
@@ -807,7 +809,7 @@ export function uploadImage(file: File, onProgress?: (fraction: number) => void,
     form.append("file", file);
     const request = new XMLHttpRequest();
     request.open("POST", `${API}/api/admin/upload`);
-    request.setRequestHeader("authorization", `Bearer ${getToken() ?? ""}`);
+    request.withCredentials = true;
     request.responseType = "json";
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(event.loaded / event.total);
@@ -1153,10 +1155,9 @@ export const adminPublishHistory = async (): Promise<PublishRun[]> =>
 
 /**
  * Ends every session, this one included, after asking for the passphrase again, and keeps this browser signed in
- * with the fresh token the server returns. Rejects with the server's refusal so the confirm dialog can show it.
+ * with the fresh sign-in the server returns. Rejects with the server's refusal so the confirm dialog can show it.
  */
 export async function signOutEverywhere(passphrase: string): Promise<void> {
   const res = await authed("/api/admin/auth/sign-out-everywhere", { method: "POST", body: JSON.stringify({ passphrase }) });
-  const { token } = (await res.json()) as { token: string };
-  setToken(token);
+  rememberSession((await res.json()) as { ends_at: number });
 }

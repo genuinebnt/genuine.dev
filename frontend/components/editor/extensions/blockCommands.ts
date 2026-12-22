@@ -1,6 +1,7 @@
 import { Extension, type JSONContent } from "@tiptap/core";
-import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { runAction } from "../../../lib/actions/registry";
+import { blockRunOf, selectBlocks, targetBlocks } from "../../../lib/editor/blockRange";
 import { selectedBlock } from "./blockFocus";
 
 declare module "@tiptap/core" {
@@ -15,22 +16,21 @@ declare module "@tiptap/core" {
   }
 }
 
-function moveBlock(state: EditorState, tr: Transaction, direction: -1 | 1): boolean {
-  const block = selectedBlock(state);
-  if (!block) return false;
-  const target = block.index + direction;
+function moveBlocks(state: EditorState, tr: Transaction, direction: -1 | 1): boolean {
+  const run = targetBlocks(state);
+  if (!run) return false;
+  const target = direction === -1 ? run.first - 1 : run.last + 1;
   if (target < 0 || target >= state.doc.childCount) return false;
-  const node = state.doc.child(block.index);
-  const neighbour = state.doc.child(target);
-  const offset = state.selection.from - block.pos;
-  tr.delete(block.pos, block.pos + node.nodeSize);
-  const insertAt = direction === -1 ? block.pos - neighbour.nodeSize : block.pos + neighbour.nodeSize;
-  tr.insert(insertAt, node);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(insertAt + offset, tr.doc.content.size))));
+  const moved = state.doc.slice(run.from, run.to).content;
+  const neighbour = state.doc.child(target).nodeSize;
+  const insertAt = run.from + direction * neighbour;
+  tr.delete(run.from, run.to).insert(insertAt, moved);
+  if (blockRunOf(state.selection)) tr.setSelection(selectBlocks(tr.doc, run.first + direction, run.last + direction));
+  else tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(insertAt + state.selection.from - run.from, tr.doc.content.size))));
   return true;
 }
 
-/** Whole-block editing: the Block tab's actions and their shortcuts (⌘D, ⌥↑, ⌥↓). */
+/** Whole-block editing, on one block or on every block of a block selection: the Block tab's actions and their shortcuts (⌘D, ⌥↑, ⌥↓). */
 export const BlockCommands = Extension.create({
   name: "blockCommands",
 
@@ -39,22 +39,27 @@ export const BlockCommands = Extension.create({
       duplicateBlock:
         () =>
         ({ state, tr, dispatch }) => {
-          const block = selectedBlock(state);
-          if (!block) return false;
-          const node = state.doc.child(block.index);
-          if (dispatch) tr.insert(block.pos + node.nodeSize, node.copy(node.content));
+          const run = targetBlocks(state);
+          if (!run) return false;
+          if (!dispatch) return true;
+          tr.insert(run.to, state.doc.slice(run.from, run.to).content);
+          // The copies are what is worked on next, as with a duplicated block selected whole.
+          const count = run.last - run.first + 1;
+          if (blockRunOf(state.selection)) tr.setSelection(selectBlocks(tr.doc, run.first + count, run.last + count));
           return true;
         },
       moveBlock:
         (direction) =>
         ({ state, tr, dispatch }) =>
-          dispatch ? moveBlock(state, tr, direction) : selectedBlock(state) !== null,
+          dispatch ? moveBlocks(state, tr, direction) : targetBlocks(state) !== null,
       deleteBlock:
         () =>
         ({ state, tr, dispatch }) => {
-          const block = selectedBlock(state);
-          if (!block) return false;
-          if (dispatch) tr.delete(block.pos, block.pos + state.doc.child(block.index).nodeSize);
+          const run = targetBlocks(state);
+          if (!run) return false;
+          if (!dispatch) return true;
+          tr.delete(run.from, run.to);
+          if (blockRunOf(state.selection)) tr.setSelection(Selection.near(tr.doc.resolve(Math.min(run.from, tr.doc.content.size))));
           return true;
         },
       replaceBlock:
@@ -70,6 +75,8 @@ export const BlockCommands = Extension.create({
 
   addKeyboardShortcuts() {
     return {
+      Escape: ({ editor }) =>
+        blockRunOf(editor.state.selection) !== null && editor.commands.command(({ tr }) => (tr.setSelection(Selection.near(tr.selection.$from)), true)),
       "Mod-d": () => runAction("editor.duplicateBlock").ok,
       "Alt-ArrowUp": () => runAction("editor.moveBlock", { direction: "up" }).ok,
       "Alt-ArrowDown": () => runAction("editor.moveBlock", { direction: "down" }).ok,

@@ -19,9 +19,12 @@ mod highlight;
 mod html;
 pub mod lint;
 mod memory;
+mod page;
 pub mod project;
 pub mod proposal;
+pub mod prose_only;
 pub mod svg;
+mod tag;
 mod types;
 pub mod uploads;
 

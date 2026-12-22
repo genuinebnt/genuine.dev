@@ -120,7 +120,12 @@ fn keeps_its_dollars(value: &NodeValue) -> bool {
     )
 }
 
-/// A pair of dollars is not a formula when it touches a letter or a digit, or when a code span begins or ends in it.
+/// Whether TeX could not hold this: a backtick belongs to a code span, and `<br>` ends a line of a table cell.
+fn is_no_tex(inner: &str) -> bool {
+    inner.contains('`') || inner.contains("<br>")
+}
+
+/// A pair of dollars is not a formula when it touches a letter or a digit, or when it holds what TeX cannot.
 fn is_words<'a>(node: &'a AstNode<'a>) -> bool {
     let NodeValue::Math(math) = &node.data().value else {
         return false;
@@ -131,7 +136,7 @@ fn is_words<'a>(node: &'a AstNode<'a>) -> bool {
             _ => false,
         })
     };
-    math.literal.contains('`')
+    is_no_tex(&math.literal)
         || !math.display_math
             && (touches(node.previous_sibling(), |text| text.chars().next_back())
                 || touches(node.next_sibling(), |text| text.chars().next()))
@@ -151,7 +156,7 @@ pub(crate) fn length_at_start(
         2 => inner.find("$$").filter(|&at| at > 0)?,
         _ => return None,
     };
-    (!inner[..end].contains('`')).then_some(end + 2 * dollars)
+    (!is_no_tex(&inner[..end])).then_some(end + 2 * dollars)
 }
 
 fn inline_end(inner: &str, after: Option<char>) -> Option<usize> {

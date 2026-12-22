@@ -25,6 +25,7 @@ import { Slider } from "./ui/Slider";
 import Sheet from "./ui/Sheet";
 import { copyPostMarkdown } from "../lib/postMarkdown";
 import { COPIED_MS } from "../lib/copyCheck";
+import { onOutsidePress } from "../lib/outsidePress";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
   { id: "narrow", label: "Narrow" },
@@ -362,11 +363,7 @@ export function ReadingTools({
   useEffect(() => {
     // The companion stays open while the reader selects text in the article, which is how they hand it a passage.
     if (!panel || phone || panel === "companion") return;
-    const onPointer = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setPanel(null);
-    };
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
+    return onOutsidePress((target) => wrapRef.current?.contains(target) ?? true, () => setPanel(null));
   }, [panel, phone]);
 
   const [markdown, setMarkdown] = useState<"copied" | "failed" | null>(null);

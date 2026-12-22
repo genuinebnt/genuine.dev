@@ -5,7 +5,7 @@
 //! the concrete path but never a query string or a body, which is where secrets travel.
 
 use axum::extract::{MatchedPath, Request, State};
-use axum::http::{Method, StatusCode, header};
+use axum::http::{Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::Response;
 use serde::Serialize;
@@ -14,6 +14,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::api::auth::user_id_from_token;
+use crate::api::owner_cookie;
 use crate::error::AppError;
 use crate::infra::analytics::visitor_hash;
 use crate::infra::ratelimit::client_ip;
@@ -201,11 +202,7 @@ fn redact_secrets_in_path(pattern: &str, path: &str) -> String {
 /// The signed-in owner, and the assistant's run when it sent the request for them (so the log never shows an
 /// assistant's change as the owner's own typing).
 fn signed_in_actor(request: &Request) -> String {
-    let owner = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
+    let owner = owner_cookie::token(request.method(), request.headers())
         .and_then(user_id_from_token)
         .map_or_else(|| "anonymous".to_owned(), |id| id.to_string());
     match request

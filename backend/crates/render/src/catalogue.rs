@@ -35,6 +35,24 @@ pub enum Scope {
     Page,
 }
 
+impl DirectiveSpec {
+    /// Whether the body is something other than sentences (a drawing, a table, numbers, source text), so a check on
+    /// wording has nothing to read in it. A code project holds files.
+    pub fn body_is_data(&self) -> bool {
+        self.name == "codebase"
+            || matches!(
+                self.fallback,
+                Fallback::Figure
+                    | Fallback::Steps
+                    | Fallback::Fence(_)
+                    | Fallback::Table
+                    | Fallback::Numbers
+                    | Fallback::Layout
+                    | Fallback::Values
+            )
+    }
+}
+
 /// One directive as a writer sees it.
 #[derive(Debug, Clone, Copy)]
 pub struct DirectiveSpec {
@@ -168,6 +186,8 @@ pub enum Fallback {
     Values,
     /// A heading or bold name per child, then its text.
     Headings,
+    /// What the drawing shows in words, then one bullet per arrow.
+    Arrows,
     /// The body, without the block around it.
     Body,
     /// Nothing: a page decoration with no meaning of its own.
@@ -382,11 +402,44 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         render: |_, block, _, _| html::render_section(&block.arg),
     },
     DirectiveSpec {
+        name: "flow",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
+        when_to_use: "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture.",
+        syntax: "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
+        children: &[],
+        since: 32,
+        fallback: Fallback::Arrows,
+        args: &[ArgSpec {
+            name: "caption",
+            kind: ArgKind::Quoted,
+            required: true,
+        }],
+        a11y: "The caption names the drawing and `@about` describes it; both are read out in place of the boxes.",
+        animates: false,
+        example: ":::flow \"How a job is retried\"\n@about The API puts a job on the queue, and a worker that fails puts it back.\napi fnc: API\nqueue: Job queue\nworker vio: Worker\napi -> queue: push\nqueue -> worker: take\nworker --> queue: retry\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Boxes and arrows",
+            code: "FL",
+            label: "Boxes and arrows",
+            hint: "a drawing from a short list, laid out for you",
+            keywords: "flow diagram architecture boxes arrows drawing",
+            icon: "⇢",
+            tone: Some("var(--fnc)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, problems| crate::diagram::render(block, problems),
+    },
+    DirectiveSpec {
         name: "diagram",
         aliases: &["svg"],
         scope: Scope::Content,
         summary: "A hand-drawn inline SVG in the site's colours.",
-        when_to_use: "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid.",
+        when_to_use: "A small static figure no other block draws: a data layout, a shape, a curve. For boxes and arrows use flow.",
         syntax: "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
         children: &[],
         since: 1,
@@ -412,14 +465,14 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             group: MenuGroup::Diagrams,
             picker: None,
         }),
-        render: |_, block, _, _| html::render_diagram(&block.arg, &block.body),
+        render: |renderer, block, _, problems| renderer.render_diagram(block, problems),
     },
     DirectiveSpec {
         name: "safe-svg",
         aliases: &[],
         scope: Scope::Content,
         summary: "An inline SVG with scripts, links and embedded content taken out.",
-        when_to_use: "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` publishes its SVG as written.",
+        when_to_use: "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` keeps an SVG as drawn, its own CSS included, and takes out only what could run or load something.",
         syntax: "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
         children: &[],
         since: 1,
@@ -478,7 +531,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             group: MenuGroup::Diagrams,
             picker: None,
         }),
-        render: |_, block, _, problems| html::render_diagram_sequence(block, problems),
+        render: |renderer, block, _, problems| renderer.render_diagram_sequence(block, problems),
     },
     DirectiveSpec {
         name: "mermaid",
