@@ -7,3 +7,4 @@
 - In a timeline and a table a tap now types; ✦ beside the grip asks about that entry or row.
 - A block written in a way that leaves doubt about which words are which is still changed in its source, as before.
 - Select all, and selecting past the end, stay inside the word: Chrome's own selected the whole post.
+- Site health: the "couldn't save" notice no longer touches the "Untouched after" menu below it. The new click-through check found it.
