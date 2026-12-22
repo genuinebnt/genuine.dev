@@ -34,11 +34,14 @@ describe("drafting", () => {
 
   it("draws a job being written with the words under the section in hand, and only that part opened", () => {
     const parts = [part(section("done"), section("writing")), part(section("waiting"))];
-    const live = { part: 0, position: 1, since: "2026-12-22T10:00:00Z", heard_at: "2026-12-22T10:00:05Z", text: "The log comes first." };
+    const live = { part: 0, position: 1, since: "2026-12-22T10:00:00Z", heard_at: "2026-12-22T10:00:05Z", text: "The log comes first.", reading: null };
     const status = draftingStatus(job(parts, { state: "writing", title: "Logs", live }), Date.parse("2026-12-22T10:00:41Z"));
     expect(status).toMatchObject({ state: "working", doing: "Writing “Logs”" });
     expect(status.steps.map((step) => [step.state, step.folded])).toEqual([["running", false], ["queued", true]]);
     expect(status.steps[0].steps?.[1]).toMatchObject({ state: "running", note: "writing · 41 s", live: "The log comes first." });
+    const reading = { ...live, text: "", reading: "Reading sqlite.org" };
+    const before = draftingStatus(job(parts, { state: "writing", title: "Logs", live: reading }), Date.parse("2026-12-22T10:00:41Z"));
+    expect(before.steps[0].steps?.[1]).toMatchObject({ note: "reading · 41 s", live: "Reading sqlite.org" });
   });
 
   it("says when a paused job goes on, and knows one that waits to be asked for the rest", () => {

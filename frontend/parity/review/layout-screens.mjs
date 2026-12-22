@@ -14,6 +14,15 @@ const WIDE = [DESKTOP, LAPTOP];
 
 const MVCC = "/writing/postgres-mvcc-dead-tuples-and-vacuum";
 const EDITOR = "/admin/edit/lru-cache-arena-not-rc-refcell";
+const MODEL_READY = { model: "test", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "rewrite", state: "ready" }] };
+const DRAWING_ANSWER = JSON.stringify({
+  answer: "",
+  changes: [
+    { do: "add", id: "reaper", label: "Reaper, every minute", tone: "warn" },
+    { do: "connect", from: "claimed", to: "reaper", label: "lease ran out", dashed: true },
+    { do: "connect", from: "reaper", to: "pending", label: "put back" },
+  ],
+});
 
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
@@ -254,11 +263,25 @@ export const SCREENS = [
   }),
   // The bar over a selected block, with the box its ✦ Ask opens; a seeded site has no model, so its answer is mocked.
   admin("editor-block-bar", `/admin/edit/${MVCC.split("/").pop()}`, {
-    mock: { "/api/admin/ai/availability": { model: "test", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, features: [{ feature: "rewrite", state: "ready" }] } },
+    mock: { "/api/admin/ai/availability": MODEL_READY },
     open: async (p) => {
       await p.locator(".nv-dir").first().click();
       await p.locator(".ed-bar button.ask").click();
       await p.locator(".ed-askpop, .ed-ssh").waitFor();
+    },
+  }),
+  // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
+  admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/compose": { markdown: DRAWING_ANSWER, diagnostics: [], attempts: 1 },
+    },
+    open: async (p) => {
+      await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
+      await p.locator(".fa-in input").fill("What if the worker crashes?");
+      await p.locator(".fa-in button.go").click();
+      await p.locator(".fa-ticks").waitFor();
+      await p.locator(".fa-ticks .k-check").first().click();
     },
   }),
 ];

@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::domain::drafting::{Brief, JobState, Make, Plan};
 use crate::error::AppError;
+use crate::infra::agent::web_pack::Report;
 
 /// How many jobs the list shows.
 const RECENT: i64 = 20;
@@ -48,6 +49,8 @@ pub struct Job {
     pub finished_at: Option<OffsetDateTime>,
     /// The draft of each part that has one.
     pub slugs: Vec<Option<String>>,
+    /// What was read for each part that has been looked into.
+    pub research: Vec<Option<Report>>,
     pub sections: Vec<SectionRow>,
 }
 
@@ -199,12 +202,16 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Job>, AppError> {
     else {
         return Ok(None);
     };
-    let slugs = sqlx::query_scalar::<_, Option<String>>(
-        "select slug from drafting_parts where job_id = $1 order by part",
+    let parts = sqlx::query_as::<_, (Option<String>, Option<sqlx::types::Json<Report>>)>(
+        "select slug, research from drafting_parts where job_id = $1 order by part",
     )
     .bind(id)
     .fetch_all(pool)
     .await?;
+    let (slugs, research) = parts
+        .into_iter()
+        .map(|(slug, research)| (slug, research.map(|json| json.0)))
+        .unzip();
     let sections = sqlx::query_as::<_, SectionRow>(
         "select part, position, state, words, note from drafting_sections where job_id = $1 order by part, position",
     )
@@ -227,6 +234,7 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Job>, AppError> {
         started_at: row.started_at,
         finished_at: row.finished_at,
         slugs,
+        research,
         sections,
     }))
 }
@@ -319,6 +327,22 @@ pub async fn set_slug(pool: &PgPool, job: Uuid, part: i32, slug: &str) -> Result
         .bind(job)
         .bind(part)
         .bind(slug)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
+/// Keeps what was read for a part, so a restart or a pause does not look it up again.
+pub async fn set_research(
+    pool: &PgPool,
+    job: Uuid,
+    part: i32,
+    research: &Report,
+) -> Result<(), AppError> {
+    sqlx::query("update drafting_parts set research = $3 where job_id = $1 and part = $2")
+        .bind(job)
+        .bind(part)
+        .bind(sqlx::types::Json(research))
         .execute(pool)
         .await?;
     Ok(())

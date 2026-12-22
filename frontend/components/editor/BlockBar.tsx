@@ -15,6 +15,7 @@ import { AskList, type AskTarget } from "./AskList";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
 import { setVariant } from "./blockAssist";
 import { ConvertField, convertibleFrom } from "./ConvertField";
+import { drawingAskAt, isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
 import { moveInMenu } from "./menuKeys";
 import { TONE_COLOURS } from "./nodeViews";
@@ -53,10 +54,10 @@ export function BlockBar({ session, column }: { session: EditorSession; column: 
     selector: ({ editor: e }) => {
       if (!e) return null;
       const target = barTarget(e.state);
-      return target && { ...target, sourceOpen: openSourceAt(e.state) === target.pos };
+      return target && { ...target, sourceOpen: openSourceAt(e.state) === target.pos, asking: drawingAskAt(e.state)?.pos === target.pos };
     },
     // Nodes are persistent: an untouched block keeps its object, so identity is enough.
-    equalityFn: (a, b) => a?.node === b?.node && a?.pos === b?.pos && a?.from === b?.from && a?.to === b?.to && a?.sourceOpen === b?.sourceOpen,
+    equalityFn: (a, b) => a?.node === b?.node && a?.pos === b?.pos && a?.from === b?.from && a?.to === b?.to && a?.sourceOpen === b?.sourceOpen && a?.asking === b?.asking,
   });
   const busy = composer.state.phase !== "idle" || suggest.state.phase !== "idle" || imageAssist.state.phase !== "idle";
   if (!editor || !column || !selected || busy) return null;
@@ -113,14 +114,14 @@ function TurnMenu({ session, pos, node, close }: { session: EditorSession; pos: 
   );
 }
 
-function Bar({ session, column, target }: { session: EditorSession; column: HTMLElement; target: BarTarget & { sourceOpen: boolean } }) {
+function Bar({ session, column, target }: { session: EditorSession; column: HTMLElement; target: BarTarget & { sourceOpen: boolean; asking: boolean } }) {
   const { editor, aiModel } = session;
   const phone = usePhoneEditor();
   const [menu, setMenu] = useState<Menu>(null);
   const [more, setMore] = useState<BlockMenuAt | null>(null);
   const [frame, setFrame] = useState<{ top: number; height: number; tall: boolean } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const { pos, node, what, from, to, sourceOpen } = target;
+  const { pos, node, what, from, to, sourceOpen, asking } = target;
 
   // The lane the bar sticks within: from just above the block to its end.
   useLayoutEffect(() => {
@@ -149,6 +150,8 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
 
   const asks = what === "image" || (editor !== null && quoteOf(editor.state.doc, from, to).trim() !== "");
   const canAsk = Boolean(aiModel);
+  // A drawing is asked about under itself, where its boxes can be tapped while asking.
+  const inPlace = isDrawing(node);
 
   // ⌘J asks about a block selected whole, as it does about selected words.
   useEffect(() => {
@@ -158,11 +161,12 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
       if (!editor.isFocused && !barRef.current?.contains(document.activeElement)) return;
       event.preventDefault();
       event.stopPropagation();
-      setMenu("ask");
+      if (inPlace) editor.commands.askDrawing(pos);
+      else setMenu("ask");
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [editor, asks, canAsk]);
+  }, [editor, asks, canAsk, inPlace, pos]);
 
   const takeInput = useCallback((panel: HTMLDivElement | null) => panel?.querySelector("input")?.focus(), []);
   if (!editor) return null;
@@ -171,11 +175,19 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
   // A code project is edited in its own form, which has no source box.
   const hasSource = directive && node.attrs.name !== "codebase";
   // A short block scrolls away with its bar, which would only cover it. Code and code projects have controls along their top edge.
-  const holds = frame?.tall && what !== "code" && node.attrs.name !== "codebase";
+  // While a drawing is asked about, the bar would cover the boxes to tap.
+  const holds = frame?.tall && !asking && what !== "code" && node.attrs.name !== "codebase";
   const turns = what !== "code" && what !== "image" && (turnTargets(node).length > 0 || convertibleFrom(session, node) !== null || directive || what === "table");
   const ask: AskTarget = { from, to, what, inCode: what === "code", kind: caretKind(editor.state.doc, from), block: { pos } };
   const root = column.closest<HTMLElement>(".ed-ws");
   const toggle = (next: Menu) => setMenu(menu === next ? null : next);
+  const askOpen = inPlace ? asking : menu === "ask";
+  const toggleAsk = () => {
+    if (!inPlace) return toggle("ask");
+    setMenu(null);
+    if (asking) editor.chain().closeDrawingAsk().focus().run();
+    else editor.commands.askDrawing(pos);
+  };
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -207,7 +219,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
           </span>
         )}
         {asks && (
-          <button type="button" className={`k-btn xs ghost ask${menu === "ask" ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={menu === "ask"} disabled={!canAsk} data-tip={canAsk ? undefined : (session.aiReason ?? undefined)} onClick={() => toggle("ask")}>
+          <button type="button" className={`k-btn xs ghost ask${askOpen ? " on" : ""}`} aria-haspopup={inPlace ? undefined : "dialog"} aria-expanded={askOpen} disabled={!canAsk} data-tip={canAsk ? undefined : (session.aiReason ?? undefined)} onClick={toggleAsk}>
             ✦ Ask
           </button>
         )}

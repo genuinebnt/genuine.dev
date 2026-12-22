@@ -20,6 +20,7 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
 use super::undo::Reversal;
+use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
@@ -454,24 +455,65 @@ fn changed_by(answer: &Value) -> Applied {
     )
 }
 
+fn put_references(metadata: &mut Value, listed: &[Reference]) {
+    metadata["references"] = json!(listed);
+}
+
+/// Lists `more` on the draft and returns the ones it did not have, as they are stored.
+fn add_references(metadata: &mut Value, more: Vec<Reference>) -> Vec<Reference> {
+    let mut listed = references_from_metadata(metadata);
+    let mut added = Vec::new();
+    for reference in more {
+        let address = canonical_address(&reference.url);
+        let known = listed
+            .iter()
+            .any(|known| canonical_address(&known.url) == address);
+        // One the site would refuse is left out: the text around it is still worth saving.
+        if let (false, true, Ok(reference)) = (
+            known,
+            listed.len() < MAX_REFERENCES,
+            Reference::parse(reference),
+        ) {
+            listed.push(reference.clone());
+            added.push(reference);
+        }
+    }
+    if !added.is_empty() {
+        put_references(metadata, &listed);
+    }
+    added
+}
+
+/// Takes `added` off the draft's list. One the owner has changed since is theirs and stays.
+fn remove_references(metadata: &mut Value, added: &[Reference]) {
+    if added.is_empty() {
+        return;
+    }
+    let mut listed = references_from_metadata(metadata);
+    listed.retain(|known| !added.contains(known));
+    put_references(metadata, &listed);
+}
+
 /// Adds `markdown` to the end of a draft (its first text when it is empty) as the assistant's change, journaled for Undo.
-/// Anything that writes new prose into a draft goes through this.
+/// Anything that writes new prose into a draft goes through this. `references` join the draft's list unless it has them.
 pub async fn append_to_draft(
     dispatch: &dyn AdminDispatch,
     slug: &str,
     markdown: &str,
+    references: Vec<Reference>,
     run: String,
 ) -> Result<Applied, ToolError> {
     for _ in 0..SAVE_TRIES {
-        let Some((request, added)) = plan_append(dispatch, slug, markdown).await? else {
+        let Some((mut request, added)) = plan_append(dispatch, slug, markdown).await? else {
             return Ok(Applied::AlreadyDone);
         };
+        let listed = add_references(&mut request["metadata"], references.clone());
         let note = json!({ "made": {
             "tool": APPEND_TOOL_NAME,
             "target_kind": "document",
             "target_id": slug,
             "before": { "text": "" },
-            "after": { "text": added },
+            "after": { "text": added, "references": listed },
         } });
         if let Posted::Saved(answer) = post_save(dispatch, request, run.clone(), Some(note)).await?
         {
@@ -482,7 +524,7 @@ pub async fn append_to_draft(
 }
 
 /// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
-/// audit log shows as the actor's run. Undo is this with the two texts swapped.
+/// audit log shows as the actor's run.
 ///
 /// `note` is what the journal says about the change; the save writes it in the same transaction as the document, so there is
 /// never a change without its row, and a row that could not be written means the draft is left as it was.
@@ -493,19 +535,11 @@ pub async fn change_draft(
     replacement: &str,
     run: String,
     note: Option<Value>,
-    writer: Writer,
 ) -> Result<Applied, ToolError> {
     for _ in 0..SAVE_TRIES {
-        let request = match plan(dispatch, slug, quote, replacement, writer).await? {
+        let request = match plan(dispatch, slug, quote, replacement, Writer::Assistant).await? {
             Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
-            Plan::Stage if writer == Writer::Assistant => {
-                return stage(dispatch, slug, quote, replacement, run).await;
-            }
-            Plan::Stage => {
-                return Err(invalid(format!(
-                    "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
-                )));
-            }
+            Plan::Stage => return stage(dispatch, slug, quote, replacement, run).await,
             Plan::Save { request } => request,
         };
         if let Posted::Saved(answer) =
@@ -570,33 +604,43 @@ pub async fn reverse(
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     // The save takes the change back and writes its inverse row in one transaction (`SaveNote::Undo`).
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
-    match change_draft(
-        dispatch,
-        &entry.target_id,
-        &put_in,
-        &was,
-        run,
-        Some(note),
-        Writer::Undo,
-    )
-    .await
-    {
-        Ok(Applied::Changed(_)) => Ok(Reversal::Noted),
-        // An undo is never staged; were it ever, nothing was put back.
-        Ok(Applied::Staged) => Ok(Reversal::Refused(
-            "the post is live, so nothing was put back. Nothing was changed".to_owned(),
-        )),
-        // The draft already reads as it did before: nothing to save, so only the journal needs to catch up.
-        Ok(Applied::AlreadyDone) => Ok(Reversal::Reversed { target: None }),
-        // Not the model's to retry: the owner is told what is in the way and nothing was overwritten.
-        Err(error) if error.class == ToolErrorClass::InvalidInput => {
-            Ok(Reversal::Refused(format!(
-                "{}. Nothing was changed.",
-                error.message.trim_end_matches('.')
-            )))
+    for _ in 0..SAVE_TRIES {
+        let planned = plan(dispatch, &entry.target_id, &put_in, &was, Writer::Undo).await;
+        let mut request = match planned {
+            Ok(Plan::Save { request }) => request,
+            // The draft already reads as it did before: nothing to save, so only the journal needs to catch up.
+            Ok(Plan::AlreadyDone) => return Ok(Reversal::Reversed { target: None }),
+            Ok(Plan::Stage) => {
+                return Ok(Reversal::Refused(format!(
+                    "`{}` is not a draft any more, so nothing is put back in it; change it in the editor. Nothing was changed.",
+                    entry.target_id
+                )));
+            }
+            Err(error) => return refused(error),
+        };
+        // The journal keeps what an append listed the way a draft's metadata does.
+        remove_references(
+            &mut request["metadata"],
+            &references_from_metadata(&entry.after),
+        );
+        match post_save(dispatch, request, run.clone(), Some(note.clone())).await {
+            Ok(Posted::Saved(_)) => return Ok(Reversal::Noted),
+            Ok(Posted::Moved) => {}
+            Err(error) => return refused(error),
         }
-        Err(error) => Err(error),
     }
+    Err(kept_moving())
+}
+
+/// What cannot be put back is not the model's to retry: the owner is told what is in the way and nothing was overwritten.
+fn refused(error: ToolError) -> Result<Reversal, ToolError> {
+    if error.class != ToolErrorClass::InvalidInput {
+        return Err(error);
+    }
+    Ok(Reversal::Refused(format!(
+        "{}. Nothing was changed.",
+        error.message.trim_end_matches('.')
+    )))
 }
 
 async fn redo_append(
@@ -608,17 +652,15 @@ async fn redo_append(
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
     for _ in 0..SAVE_TRIES {
-        let request = match plan_append(dispatch, &entry.target_id, added).await {
+        let mut request = match plan_append(dispatch, &entry.target_id, added).await {
             Ok(Some((request, _))) => request,
             Ok(None) => return Ok(Reversal::Reversed { target: None }),
-            Err(error) if error.class == ToolErrorClass::InvalidInput => {
-                return Ok(Reversal::Refused(format!(
-                    "{}. Nothing was changed.",
-                    error.message.trim_end_matches('.')
-                )));
-            }
-            Err(error) => return Err(error),
+            Err(error) => return refused(error),
         };
+        add_references(
+            &mut request["metadata"],
+            references_from_metadata(&entry.before),
+        );
         if let Posted::Saved(_) =
             post_save(dispatch, request, run.clone(), Some(note.clone())).await?
         {
@@ -672,6 +714,7 @@ impl Tool for AppendText {
                 &*self.dispatch,
                 &args.slug,
                 &args.markdown,
+                Vec::new(),
                 context.run.0.to_string(),
             )
             .await?;
@@ -732,7 +775,6 @@ impl Tool for ReplaceText {
                 &args.replacement,
                 context.run.0.to_string(),
                 Some(note),
-                Writer::Assistant,
             )
             .await?;
             if applied == Applied::Staged {

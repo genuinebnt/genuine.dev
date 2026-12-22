@@ -197,8 +197,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
     // Templates are many; they appear once searched for ("insert callout").
     for (const item of INSERT_ITEMS) {
       if (item.insert.kind !== "markdown") continue;
-      const source = item.insert.source;
-      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => runAction("editor.insertMarkdown", { source }) });
+      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => runAction("editor.insertItem", { item: item.id }) });
     }
   }
 
