@@ -260,7 +260,9 @@ export function runChecks(input: CheckInput): Check[] {
     const where = whereOf(check.id);
     // A check about a block that has no fix of its own can still take the author to the block.
     const action = check.action ?? (where.pos !== null ? { label: "go to", ai: false, run: { kind: "goToBlock" as const, pos: where.pos } } : null);
-    checks.push({ ...check, ...where, action });
+    // Two findings can share a name (two colours on one line); every row still needs its own.
+    const id = checks.some((other) => other.id === check.id) ? `${check.id}-${checks.length}` : check.id;
+    checks.push({ ...check, id, ...where, action });
   };
 
   if (isBlank(input.doc)) {
