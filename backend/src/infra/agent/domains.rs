@@ -460,6 +460,11 @@ impl AgentDomains {
             .map(|helpers| helpers.hub().clone())
     }
 
+    /// Research on the web, for work of the owner's that is not a chat.
+    pub fn web_research(&self) -> &web_pack::Research {
+        &self.shared.web
+    }
+
     /// The port of one owner's run: the router with that owner's token.
     pub fn owner_port(&self, token: String) -> Arc<RouterPort> {
         Arc::new(RouterPort::owner(self.router.clone(), token))
@@ -1597,6 +1602,7 @@ stop = ["budget", "owner_cancel"]
                 "lookup.docs",
                 "lookup.package",
                 "lookup.paper",
+                "media.add_attached",
                 "media.delete",
                 "memory.remember",
                 "memory.review",
@@ -1670,7 +1676,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 107);
+        assert_eq!(registered(&admin).len(), 108);
         assert_eq!(
             registered(&guest),
             [
@@ -1777,6 +1783,7 @@ stop = ["budget", "owner_cancel"]
                 "guestbook.approve",
                 "guestbook.delete",
                 "ideas.delete",
+                "media.add_attached",
                 "media.delete",
                 "newsletter.send_test",
                 "redirects.delete",

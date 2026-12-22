@@ -8,6 +8,7 @@ pub mod edit;
 mod emit;
 mod layout;
 pub mod recipe;
+mod steps;
 mod verify;
 
 use std::collections::HashMap;
@@ -19,6 +20,7 @@ use crate::html;
 use crate::svg::figure;
 use crate::types::Diagnostic;
 
+pub use steps::StepSpec;
 pub use verify::{Problem, Severity};
 
 const MAX_NODES: usize = 24;
@@ -110,6 +112,9 @@ pub struct Spec {
     pub nodes: Vec<NodeSpec>,
     #[serde(default)]
     pub edges: Vec<EdgeSpec>,
+    /// The order the drawing is told in; empty for one that is only looked at.
+    #[serde(default)]
+    pub steps: Vec<StepSpec>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -208,6 +213,7 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
             ));
         }
     }
+    problems.extend(steps::problems(spec));
     if problems.is_empty() {
         Ok(())
     } else {
@@ -304,10 +310,12 @@ pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String
     if caption.trim().is_empty() {
         report("give it a caption in quotes that says what it shows".to_owned());
     }
-    let drawn =
-        recipe::from_block(block).and_then(|spec| draw(&spec).map_err(|error| error.problems));
+    let drawn = recipe::from_block(block).and_then(|spec| match draw(&spec) {
+        Ok(drawn) => Ok(figure(&spec, &drawn, caption)),
+        Err(error) => Err(error.problems),
+    });
     match drawn {
-        Ok(drawn) => figure(&drawn, caption),
+        Ok(figure) => figure,
         Err(problems) => {
             problems.into_iter().for_each(&mut report);
             String::new()
@@ -315,7 +323,7 @@ pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String
     }
 }
 
-fn figure(drawn: &Drawn, caption: &str) -> String {
+fn figure(spec: &Spec, drawn: &Drawn, caption: &str) -> String {
     // Two layouts, and two drawings on a page, name their parts alike; an id has to be one element's.
     let key = figure::fingerprint(&drawn.wide.svg);
     let strip = |compiled: &Compiled, class: &str| {
@@ -331,11 +339,23 @@ fn figure(drawn: &Drawn, caption: &str) -> String {
         Some(narrow) => strip(&drawn.wide, "flow-wide") + &strip(narrow, "flow-tall"),
         None => strip(&drawn.wide, "flow-only"),
     };
-    format!(
-        r#"<figure class="diagram-wrap flow" data-figure>{strips}{}<figcaption>{}</figcaption></figure>"#,
-        html::OPEN_FIGURE,
-        html::inline_label(caption)
-    )
+    let caption = html::inline_label(caption);
+    if spec.steps.is_empty() {
+        return format!(
+            r#"<figure class="diagram-wrap flow" data-figure>{strips}{}<figcaption>{caption}</figcaption></figure>"#,
+            html::OPEN_FIGURE,
+        );
+    }
+    let steps: Vec<_> = spec
+        .steps
+        .iter()
+        .map(|step| html::PlayerStep {
+            caption: html::inline_label(&step.text),
+            lights: steps::lit(spec, step),
+        })
+        .collect();
+    let stage = format!(r#"<div class="diagram-wrap flow">{strips}</div>"#);
+    html::player(&stage, &steps, Some(&caption))
 }
 
 /// `svg` with each box and arrow's id repeated as `data-part`, which stays the same in every layout and on every page.
@@ -380,6 +400,12 @@ pub(crate) fn to_markdown(block: &Block) -> Option<String> {
             name(&edge.from),
             name(&edge.to)
         ));
+    }
+    if !spec.steps.is_empty() {
+        out.push('\n');
+    }
+    for (at, step) in spec.steps.iter().enumerate() {
+        out.push_str(&format!("{}. {}\n", at + 1, step.text));
     }
     Some(out.trim().to_owned())
 }

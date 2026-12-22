@@ -168,6 +168,12 @@ describe("describeCall for media", () => {
     expect(removal).toMatchObject({ title: "Delete a file from the library", allow: "Remove the file" });
     expect(removal.detail).toContain("File: /uploads/a-1000x500.png");
   });
+
+  it("says that an attached picture stops being private", () => {
+    const adding = describeCall({ id: "c1", tool: "media.add_attached", args: { file: "f1", name: "Whiteboard.jpg" } } as Parameters<typeof describeCall>[0]);
+    expect(adding).toMatchObject({ allow: "Add the picture", refuse: "Keep it private" });
+    expect(adding.detail).toContain("Picture: Whiteboard.jpg\nIt can then stand in a post, and anyone with its address can open it.");
+  });
 });
 
 describe("describeCall for a saved view", () => {

@@ -2,8 +2,20 @@
   "format": "agent-domain/1.2",
   "domain": "media",
   "version": 1,
-  "description": "Remove unused files from the media library, when the owner allows it",
+  "description": "Put attached pictures into the media library and remove unused files from it, when the owner allows it",
   "tools": [
+    {
+      "name": "media.add_attached",
+      "tier": "T3",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
     {
       "name": "media.delete",
       "tier": "T3",

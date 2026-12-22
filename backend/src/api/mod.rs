@@ -14,6 +14,7 @@ pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
+mod agent_files;
 mod agent_guest;
 mod agent_specs;
 mod ai;
@@ -285,7 +286,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/embedding-settings",
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
-        .route("/admin/ai/compose", post(ai::compose))
+        .route(
+            "/admin/ai/compose",
+            post(ai::compose).layer(DefaultBodyLimit::max(ai::COMPOSE_BODY_LIMIT)),
+        )
         .route("/admin/ai/edit-fields", post(ai::edit_fields))
         .route("/admin/ai/review/sections", post(ai::review_sections))
         .route("/admin/ai/review", post(ai::review))
@@ -690,6 +694,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_proposals::routes())
         .merge(mcp::routes())
         .merge(agent_eval_cases::routes())
+        .merge(agent_files::routes())
         .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
         .merge(drafting::routes())

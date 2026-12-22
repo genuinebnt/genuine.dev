@@ -8,7 +8,7 @@ mod support;
 use std::sync::{Arc, Mutex};
 
 use agent_core::{CallId, RunId};
-use agent_ports::{BoxFuture, ToolContext};
+use agent_ports::{BoxFuture, CancellationToken, Progress, ToolContext};
 use genuine_dev::api::AppState;
 use genuine_dev::api::auth::encode_jwt;
 use genuine_dev::app::ports::{AiRequest, Role};
@@ -18,6 +18,8 @@ use genuine_dev::infra::agent::drafting_pack;
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::router_port::RouterPort;
 use genuine_dev::infra::agent::undo::{Undo, undo};
+use genuine_dev::infra::agent::web_pack::{Finding, Report, Source};
+use genuine_dev::infra::drafting::sources::Reader;
 use genuine_dev::infra::drafting::worker::Writer;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -69,10 +71,15 @@ impl Writer for Scripted {
                 .nth(1)
                 .and_then(|rest| rest.split('`').next())
                 .expect("the section is named");
+            let backed = if request.messages[1].content.contains("Found on the web") {
+                "\n\nThe [log comes first](https://example.org/wal), whatever [a page nobody opened](https://example.com/x) says."
+            } else {
+                ""
+            };
             let text = format!(
                 "## {heading}\n\nA write ahead log records every change before the page it changes, so a crash in the middle of a \
 write can be repaired by replaying the log from the last checkpoint. That is what makes a commit durable without flushing \
-every page that it touched.\n\n```text\nrecord, then page\n```\n\nTODO: you — a crash you have seen."
+every page that it touched.{backed}\n\n```text\nrecord, then page\n```\n\nTODO: you — a crash you have seen."
             );
             heard(&text);
             Ok(text)
@@ -80,9 +87,48 @@ every page that it touched.\n\n```text\nrecord, then page\n```\n\nTODO: you — 
     }
 }
 
+/// Finds one page for a question that names a log's reason, and nothing for the rest.
+#[derive(Default)]
+struct Library {
+    asked: Mutex<Vec<String>>,
+}
+
+impl Reader for Library {
+    fn read_up<'a>(
+        &'a self,
+        question: &'a str,
+        _cancel: &'a CancellationToken,
+        _progress: Progress,
+    ) -> BoxFuture<'a, Result<Option<Report>, AppError>> {
+        Box::pin(async move {
+            self.asked.lock().expect("lock").push(question.to_owned());
+            if !question.contains("“Why a log”") {
+                return Err(AppError::Ai("no search answered".to_owned()));
+            }
+            Ok(Some(Report {
+                sources: vec![Source {
+                    n: 1,
+                    url: "https://example.org/wal".to_owned(),
+                    title: "Write-Ahead Logging".to_owned(),
+                    host: "example.org".to_owned(),
+                    author: String::new(),
+                    published: None,
+                }],
+                findings: vec![Finding {
+                    source: 1,
+                    finding: "The log is flushed before the page.".to_owned(),
+                    quote: "log records must be flushed first".to_owned(),
+                }],
+                ..Report::default()
+            }))
+        })
+    }
+}
+
 struct App {
     state: AppState,
     model: Arc<Scripted>,
+    library: Arc<Library>,
     owner: Arc<RouterPort>,
 }
 
@@ -91,6 +137,8 @@ async fn app() -> App {
     let mut state = AppState::new(pool);
     let model = Arc::new(Scripted::default());
     state.drafting.writer = model.clone();
+    let library = Arc::new(Library::default());
+    state.drafting.reader = library.clone();
     state
         .agent_domains
         .attach_router(genuine_dev::api::router().with_state(state.clone()))
@@ -100,6 +148,7 @@ async fn app() -> App {
     App {
         state,
         model,
+        library,
         owner,
     }
 }
@@ -206,6 +255,39 @@ async fn a_started_series_becomes_drafts_and_one_undo_takes_them_back() {
             .await
             .expect("count");
     assert_eq!(series, 0, "the series goes with its last part");
+}
+
+#[tokio::test]
+async fn a_part_is_read_up_once_and_its_drafts_link_and_list_only_the_pages_read() {
+    let app = app().await;
+    let id = app.planned().await;
+    app.post(&format!("jobs/{id}/start"), json!({ "parts": "all" }))
+        .await;
+    app.work().await;
+
+    assert_eq!(app.library.asked.lock().expect("lock").len(), 2);
+    let (_, first) = app.get("/api/admin/docs/why-a-log").await;
+    let body = first["body_markdown"].as_str().expect("body");
+    assert_eq!(
+        body.matches("[log comes first](https://example.org/wal)")
+            .count(),
+        2
+    );
+    assert!(!body.contains("example.com/x"), "{body}");
+    let listed = first["metadata"]["references"].as_array().expect("listed");
+    assert_eq!(listed.len(), 1, "{listed:?}");
+    assert_eq!(listed[0]["url"], "https://example.org/wal");
+    assert_eq!(
+        app.job(&id).await["state"],
+        "done",
+        "a part nothing was found for is still written"
+    );
+    let (_, second) = app.get("/api/admin/docs/replaying-it").await;
+    assert!(
+        second["metadata"]["references"]
+            .as_array()
+            .is_none_or(Vec::is_empty)
+    );
 }
 
 #[tokio::test]

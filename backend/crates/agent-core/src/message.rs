@@ -37,6 +37,19 @@ pub enum Provenance {
     Outside,
 }
 
+/// A picture or document attached to a message, by reference: the bytes stay with the host, so a run's log holds none of
+/// them and every step reads them again through the host's file source.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct FileRef {
+    /// The host's id for it.
+    pub id: String,
+    /// The name the owner's file had.
+    pub name: String,
+    /// What it is, as a media type (`image/png`, `application/pdf`).
+    pub media_type: String,
+}
+
 /// One piece of a message.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "part", rename_all = "snake_case")]
@@ -47,6 +60,14 @@ pub enum Part {
         /// The text.
         text: String,
         /// Where it came from.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        provenance: Option<Provenance>,
+    },
+    /// A picture or document. A model that cannot read its kind is told so in its place.
+    File {
+        /// Which file.
+        file: FileRef,
+        /// Where it came from: `Outside`, because whoever made the file wrote what is in it.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         provenance: Option<Provenance>,
     },

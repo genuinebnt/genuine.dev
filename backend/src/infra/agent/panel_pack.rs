@@ -159,9 +159,13 @@ impl Panel {
             .map_err(failed)?;
 
         let settings = ai::load_settings(&self.pool).await.map_err(failed)?;
-        let models = super::models_from_settings(&settings, &extras)
-            .await
-            .map_err(failed)?;
+        let models = super::models_from_settings(
+            &settings,
+            &extras,
+            Arc::new(super::files::PgFiles(self.pool.clone())),
+        )
+        .await
+        .map_err(failed)?;
         let judge = args.judge.as_deref().unwrap_or(DEFAULT_JUDGE);
         let outcome = tokio::select! {
             outcome = panel::run(&models, &members, judge, question) => outcome,

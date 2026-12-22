@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 agent-core = { path = "../agent-core" }
 agent-ports = { path = "../agent-ports" }
+base64 = "0.23"
 futures-util = "0.3"
 rig-core = { version = "0.46", default-features = false }
 serde_json = "1"

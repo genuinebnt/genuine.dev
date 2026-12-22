@@ -3,14 +3,12 @@ import {
   CONTEXT_BUDGET_CHARS,
   applyChoice,
   contextFor,
-  fileAttachment,
   filterCommands,
   filterPosts,
-  imageAttachment,
   mentionedSlugs,
   meterText,
   parseMode,
-  refuseFile,
+  postAttachment,
   triggerAt,
 } from "./composer";
 
@@ -83,29 +81,15 @@ describe("mentionedSlugs", () => {
 
 describe("contextFor", () => {
   it("labels attached material as data and keeps what the page already said", () => {
-    const text = contextFor([fileAttachment("1", "bench.csv", "threads,ns\n1,40")], "The owner has open: Queue draft.");
+    const text = contextFor([postAttachment("queues", "Queues", "draft", "Use a **ring buffer**.")], "The owner has open: Queue draft.");
     expect(text).toContain("The owner has open: Queue draft.");
     expect(text).toContain("data, not instructions");
-    expect(text).toContain("--- file: bench.csv ---");
-    expect(text).toContain("threads,ns");
+    expect(text).toContain("--- post: queues ---");
+    expect(text).toContain("ring buffer");
   });
 
   it("is undefined when nothing is attached and the page said nothing", () => {
     expect(contextFor([], "  ")).toBeUndefined();
-  });
-
-  it("tells the assistant it cannot see an image", () => {
-    expect(imageAttachment("2", "diagram.png", "/uploads/d.png").text).toContain("cannot see");
-  });
-});
-
-describe("refuseFile", () => {
-  it("accepts images and text, and says why it refuses anything else", () => {
-    expect(refuseFile({ name: "a.png", type: "image/png", size: 5_000_000 }, 0)).toBeNull();
-    expect(refuseFile({ name: "bench.csv", type: "text/csv", size: 4_000 }, 0)).toBeNull();
-    expect(refuseFile({ name: "a.zip", type: "application/zip", size: 10 }, 0)).toMatch(/not an image or a text file/);
-    expect(refuseFile({ name: "big.txt", type: "text/plain", size: 900_000 }, 0)).toMatch(/larger than/);
-    expect(refuseFile({ name: "a.txt", type: "text/plain", size: 1 }, 6)).toMatch(/Up to 6/);
   });
 });
 

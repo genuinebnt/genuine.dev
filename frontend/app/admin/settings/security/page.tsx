@@ -122,7 +122,7 @@ export default function SecuritySettingsPage() {
       section="security"
       tiles={[
         { label: "Blocked now", value: blocked.length + locked.length, hot: blocked.length + locked.length > 0, color: "var(--bad)" },
-        { label: "CSP reports", value: csp.length, small: "distinct, report-only" },
+        { label: "CSP reports", value: csp.length, small: "distinct, blocked" },
       ]}
       aside={
         <>
@@ -171,7 +171,7 @@ export default function SecuritySettingsPage() {
           <section className="ly-pn">
             <h5 className="ly-pnh">
               <span>CSP reports</span>
-              <span className="k-cap">report-only</span>
+              <span className="k-cap">blocked</span>
             </h5>
             <div>
               {cspByDirective(csp).map((group) => (

@@ -29,5 +29,9 @@ read as far as the runtime is concerned: nothing is written before the owner pre
   swarm of runs writing parts at once (parts repeat each other, and the provider limits them together anyway).
 
 ## Limits
-The writer has no web search: it writes from what the model knows and the owner's notes, and marks what it is unsure of.
+The writer has no web search of its own. Each part is read up once by the research helper before its first section
+(`infra/drafting/sources.rs`, ADR 2026-12-22-web-research-in-a-separate-run), from a question made of the plan's titles, and
+the findings stay with the part. A page can bend what the draft says, so the text only ever becomes a draft, and its web
+links are cut down to the pages that were read. Without findings it writes from what the model knows and marks what it is
+unsure of.
 Charts, memory-layout and interactive blocks do not exist yet; a section can only use blocks the catalogue has.

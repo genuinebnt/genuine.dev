@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
@@ -8,6 +8,7 @@ import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
+import { SentWith } from "./FileCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
@@ -130,9 +131,10 @@ export default function Transcript({
       {turns.map((turn) => {
         if (turn.role === "me") {
           return (
-            <div className="msg me" key={turn.id}>
-              {turn.text}
-            </div>
+            <Fragment key={turn.id}>
+              <SentWith files={turn.files} posts={turn.posts} />
+              <div className="msg me">{turn.text}</div>
+            </Fragment>
           );
         }
         runNumber += 1;

@@ -333,14 +333,20 @@ A worker can finish the outside effect and die before marking the job done. The 
 
 The full life of a job is a small state machine. The diagram shows the path through pending, claimed, done and failed.
 
-:::mermaid
-stateDiagram-v2
-  [*] --> pending: enqueue
-  pending --> claimed: dequeue
-  claimed --> done: success
-  claimed --> pending: retry or stale lease
-  claimed --> failed: too many attempts
-  done --> [*]
+:::flow "The life of a job"
+@about A pending job is claimed by a worker. It ends as done, or as failed after too many attempts; a retry or a stale lease puts it back to pending.
+pending: pending
+claimed vio: claimed
+done grn: done
+failed bad: failed
+pending -> claimed: dequeue
+claimed -> done: success
+claimed -> failed: too many attempts
+claimed --> pending: retry or stale lease
+@step pending, pending -> claimed, claimed: The dequeue statement claims the oldest pending job.
+@step claimed, claimed -> done, done: The handler succeeds, so the worker marks the job done.
+@step claimed, claimed -> pending, pending: The handler fails, or the worker dies and its lease goes stale. The job is pending again.
+@step claimed, claimed -> failed, failed: Once attempts passes the limit, the job is failed and waits for a person.
 :::
 
 ## Waking workers without hammering the table

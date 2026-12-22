@@ -38,6 +38,9 @@ pub struct TurnRow {
     pub flagged: bool,
     /// What they said was wrong with it; empty when they said nothing.
     pub flag_note: String,
+    /// The files that went with the question.
+    #[sqlx(skip)]
+    pub files: Vec<super::files::FileRow>,
 }
 
 /// How a turn ended.
@@ -335,13 +338,17 @@ pub async fn get(
     .fetch_optional(pool)
     .await?;
     let Some(head) = head else { return Ok(None) };
-    let turns = sqlx::query_as(
+    let mut turns: Vec<TurnRow> = sqlx::query_as(
         "select run_id, prompt, answer, status, created_at, (flagged_at is not null) as flagged, flag_note
          from agent_thread_turns where thread_id = $1 order by created_at",
     )
     .bind(thread)
     .fetch_all(pool)
     .await?;
+    let mut files = super::files::of_thread(pool, thread).await?;
+    for turn in &mut turns {
+        turn.files = files.remove(&turn.run_id).unwrap_or_default();
+    }
     Ok(Some((head, turns)))
 }
 
