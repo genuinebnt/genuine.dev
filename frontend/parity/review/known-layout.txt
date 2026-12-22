@@ -1,6 +1,4 @@
 # Layout findings that predate the check (docs/UI-GUIDELINES.md). Delete a line when you fix it; never add one by hand.
-analytics|1024|spills-box|section.k-pn > div.ax-ch > span.tip
-analytics|1440|spills-box|section.k-pn > div.ax-ch > span.tip
 analytics|390|horizontal-overflow|body
 analytics|390|horizontal-overflow|section.k-pn > div.ax-ch > span.tip
 analytics|390|spills-box|section.k-pn > div.ax-ch > span.tip

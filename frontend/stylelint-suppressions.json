@@ -16,7 +16,7 @@
   },
   "styles/_assistant.scss": {
     "genuine/page-wide-class": {
-      "count": 7
+      "count": 6
     },
     "genuine/grid-track-can-shrink": {
       "count": 3
