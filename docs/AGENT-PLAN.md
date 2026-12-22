@@ -925,7 +925,7 @@ linter, the feed output and the agent's `propose_block` schema are all generated
 
 - [x] P1 Build step exports `directives.json` into the UI manifest; CI fails on drift (2026-12-21, lane H, ADR-210: `frontend/lib/editor/directives.generated.json`, a cargo test fails when stale)
 - *Listed once, in §34.0.1: the registry as data, codec and diagnostics reading it, the generated slash menu.*
-  - *2026-12-21 partial, not ticked (lane H):* the Insert and slash menus write the registry's examples and list any content directive without a drawn entry; icons and groups are still a hand list.
+  - *2026-12-22:* the menus are generated from the registry, icons and groups included.
 - [ ] P3 Decisions applied: `steps` (new), `desc` for fallbacks; `diff` stays the existing fence unless it reads poorly; each new directive gets a board section, parity case, codec and renderer entry
 
 ### 34.0.1 Adding a directive: one entry, and the agent supports it
@@ -981,7 +981,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name *Checked against master 2026-12-22: the catalogue tests in `render/src/catalogue.rs` run in CI.*
 - [x] P1 The compile-time directive index for the prompt (fixed order); `describe_directive` tool (`directives.json` itself is ticked in §34.0) (2026-12-22: the owner's agent system prompt carries `catalogue::index`, one line per content directive in registry order, whenever it may call `editor.describe_directive`; tests `the_index_is_one_line_per_content_directive_in_registry_order` and `only_the_owners_agent_is_given_the_directive_index`. The one-shot composer, review and layout calls have no tools, so they keep the full reference)
 - [ ] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request
-- [ ] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry
+- [x] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry (2026-12-22: `catalogue::block_schema`, the generated menu items (`DirectiveSpec.menu`), the Make-block list, `render::fallback` and the audit's `drawing` field; the hand lists in `lib/editor/blocks.ts` are deleted)
 - [ ] P3 Pull-request template and `CLAUDE.md` gain the definition of done above
 - [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version
 
