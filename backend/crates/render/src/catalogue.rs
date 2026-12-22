@@ -513,7 +513,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         when_to_use: "Benchmarks and measurements compared across a few cases. Only numbers that were measured or given, never made up.",
         syntax: "`:::chart \"What is measured\" [unit] [lower|higher]` (which way is better); body is one line naming the categories and each series, then one line per category, cells separated by `|`. Numbers are zero or more; up to 8 series and 24 lines.",
         children: &[],
-        since: 26,
+        since: 27,
         fallback: Fallback::Numbers,
         args: &[
             ArgSpec {
