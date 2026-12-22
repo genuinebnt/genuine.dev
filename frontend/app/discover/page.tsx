@@ -11,7 +11,7 @@ import { MeaningMap } from "../../components/discover/MeaningMap";
 import { Passages } from "../../components/discover/Passages";
 import { QuestionBox } from "../../components/discover/QuestionBox";
 import MakePathCard from "../../components/companion/MakePathCard";
-import { HideReadToggle, ReadFilterProvider } from "../../components/discover/ReadFilter";
+import { ExcludeReadSwitch, ReadFilterProvider } from "../../components/discover/ReadFilter";
 import { ReadingPathView } from "../../components/discover/ReadingPathView";
 import { SurpriseView } from "../../components/discover/SurpriseView";
 import EmptyState from "../../components/ui/EmptyState";
@@ -108,7 +108,7 @@ export default async function DiscoverPage({
         <QuestionBox state={state} />
         <MakePathCard />
         <div className="k-kbar dsc-bar">
-          <div className="k-seg" role="group" aria-label="View">
+          <div className="k-seg" role="group" aria-label="View" style={fnc}>
             {DISCOVER_MODES.map(({ mode, label, short, phone }) => (
               <Link
                 key={mode}
@@ -117,7 +117,6 @@ export default async function DiscoverPage({
                 className={`${mode === state.mode ? "on" : ""}${phone ? "" : " dsc-wide-only"}`}
                 aria-current={mode === state.mode ? "true" : undefined}
                 aria-label={label}
-                style={fnc}
               >
                 <span className="dsc-wide-only">{label}</span>
                 <span className="dsc-phone-only" aria-hidden="true">
@@ -127,8 +126,8 @@ export default async function DiscoverPage({
             ))}
           </div>
           <span className="dsc-spacer" />
-          <span className="k-lab">k</span>
-          <div className="k-seg mono" role="group" aria-label="How many results">
+          <span className="k-lab">Results</span>
+          <div className="k-seg mono" role="group" aria-label="How many results" style={fnc}>
             {K_CHOICES.map((k) => (
               <Link
                 key={k}
@@ -136,14 +135,13 @@ export default async function DiscoverPage({
                 scroll={false}
                 className={k === state.k ? "on" : undefined}
                 aria-current={k === state.k ? "true" : undefined}
-                style={fnc}
               >
                 {k}
               </Link>
             ))}
           </div>
           <span className="dsc-vr" />
-          <HideReadToggle className="k-chip sm" label="Exclude read" />
+          <ExcludeReadSwitch className="dsc-read" />
         </div>
 
         {!discovery ? (
