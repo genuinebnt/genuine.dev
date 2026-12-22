@@ -15,3 +15,9 @@
 - Lines that join two things in a drawing are a middle grey instead of the frame tone; grids stay quiet. The words of a Mermaid message keep the lifeline off them.
 - Opened large, a drawing comes up on a black ground that hides the page first.
 - Seed drawings: no line runs through a name or a number any more. New databases get them; the sample articles are seeded once, so a database that has them keeps its own.
+- Back on a phone closes a post's figures in Analytics instead of leaving the page, through the same history layers as the sheets.
+- Bars in Analytics can be compared: every track of a list or table starts and ends in the same place (`CountBars` replaces three copies of the list), and on a phone a slow route's bar has a line of its own.
+- The reading above a Server chart always takes two lines, so the chart stays still under a finger.
+- Choosing when to publish no longer brings the keyboard up on a touch screen; the presets and the month need no typing.
+- 44px targets on touch for the calendar's links, arrows, views and topics, the quick dates, quick add, a plan's buttons, check boxes, accent swatches, the pack filters and the assistant's history and mode buttons.
+- Settings, Home at 320px: the card style goes under the section's name instead of cutting it.

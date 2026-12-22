@@ -236,6 +236,8 @@ html.focus-mode .hd-prog { opacity: 0; }
     &.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sw); }
   }
 }
+// Far enough apart for the 44px target around each.
+@media (pointer: coarse) { .thp-acs { gap: 16px; } }
 
 .thp-custom {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px;

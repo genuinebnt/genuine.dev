@@ -630,6 +630,16 @@ button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
   max-inline-size: calc(100vw - 16px); display: grid; gap: 8px; padding: 12px;
   .k-inp { font-size: 11px; }
 }
+@media (pointer: coarse) {
+  // A row of links or days close together: each is as tall as a finger needs, since a target drawn around it would lie over the next.
+  .c-also { gap: 0; a { display: flex; align-items: center; min-block-size: 44px; } }
+  .c-strip button { min-block-size: 44px; }
+  .c-list > div { padding-block: 0; .k-pt { padding-block: 12px; } }
+  .c-when .dtf-open { width: 44px; }
+  // Room for the targets around these small buttons.
+  .c-nav { gap: 10px; }
+  .c-qa { gap: 16px; }
+}
 
 // Refresh38 F: the admin home strip, the engine's `home` surface. One row as on the board: label, then each item as dot, headline and its controls.
 .lb-strip {
