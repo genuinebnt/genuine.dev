@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { useViewport } from "../../../hooks/useViewport";
 import { useAssistantThread } from "./AssistantProvider";
 import { describeCall } from "../../../lib/agent/memory";
+import { isGoing } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
@@ -33,7 +34,7 @@ const STARTERS = [
 
 const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], string>> = {
   stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI.",
+  paused: "Paused: this month's AI spend reached the cap in Settings → AI. It goes on by itself once there is budget again.",
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
@@ -138,7 +139,7 @@ function Bot({
             <button className="k-btn xs" type="button" onClick={onRetry}>Retry</button>
           </div>
         )}
-        {view.text && !streaming && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
+        {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
       </div>
     </div>
   );

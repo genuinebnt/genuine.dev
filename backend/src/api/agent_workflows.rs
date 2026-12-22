@@ -36,6 +36,7 @@ use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
+use crate::infra::agent::run_stats;
 use crate::infra::agent::threads;
 use crate::infra::agent::workflow_checks;
 use crate::infra::agent::workflow_starters::{self, Starter};
@@ -1176,7 +1177,7 @@ async fn run_agent(
         .await
         .map_err(|error| error.to_string())?;
     let mut tries = 0;
-    let mut watch = loop {
+    let launched = loop {
         let launched = state.agent_hub.launch(
             assistant.class,
             assistant.runtime.clone(),
@@ -1186,32 +1187,58 @@ async fn run_agent(
             |fault| tracing::error!(error = %fault, "a workflow run could not be driven"),
         );
         match launched {
-            Ok(watch) => break watch,
+            Ok(watch) => break Ok(watch),
             // The owner's own questions come first (a routine is background work and may not take the last slot): wait for room a few times, then give up and say so.
             Err(LaunchError::Refused { .. }) if tries < ROOM_TRIES => {
                 tries += 1;
                 tokio::time::sleep(ROOM_WAIT).await;
             }
             Err(LaunchError::Refused { .. }) => {
-                return Err(Failure::transient("the assistant was busy with other runs"));
+                break Err(Failure::transient("the assistant was busy with other runs"));
             }
             Err(LaunchError::Draining) => {
-                return Err("the server was restarting".to_owned().into());
+                break Err("the server was restarting".to_owned().into());
             }
             Err(LaunchError::Duplicate) => {
-                return Err("the run could not be started".to_owned().into());
+                break Err("the run could not be started".to_owned().into());
             }
+        }
+    };
+    let mut watch = match launched {
+        Ok(watch) => watch,
+        Err(failure) => {
+            run_index::finish(pool, run.0, "interrupted", None)
+                .await
+                .map_err(|error| error.to_string())?;
+            threads::end_turn(pool, run.0, "", threads::Ending::Stopped, &[])
+                .await
+                .map_err(|error| error.to_string())?;
+            return Err(failure);
         }
     };
     follow_run(&state.agent_hub, pool, run);
     let mut answer = String::new();
-    let mut asked_owner = false;
     while let Some(frame) = watch.next().await {
         match frame {
             Frame::Text { text } => answer.push_str(&text),
+            // A card is waiting for the owner: the routine did its part, and the run goes on by itself when they answer.
             Frame::Effect {
                 effect: Effect::RequestOwner { .. },
-            } => asked_owner = true,
+            } => {
+                return Ok(Ran {
+                    answer: String::new(),
+                    cost_micros: run_stats::cost_so_far(pool, run.0)
+                        .await
+                        .map_err(|error| error.to_string())?,
+                });
+            }
+            // A routine reports what stopped it and runs again on its next day; it does not hold on for budget.
+            Frame::Effect {
+                effect: Effect::Suspend,
+            } => {
+                let _ = state.agent_hub.deliver(run, Inbound::Cancel);
+                return Err("the monthly AI cap stopped the run".to_owned().into());
+            }
             // A failing provider is what a second try may mend; a stop on a limit or by the owner is not.
             Frame::Failed { message } => return Err(Failure::transient(message)),
             Frame::Finished { run: finished } => {
@@ -1221,21 +1248,7 @@ async fn run_agent(
                         answer,
                         cost_micros,
                     }),
-                    // A card is waiting for the owner: the routine did its part and the rest is the owner's to allow.
-                    RunState::AwaitingOwner | RunState::AwaitingClientTool | RunState::Paused => {
-                        Ok(Ran {
-                            answer: if asked_owner || answer.is_empty() {
-                                String::new()
-                            } else {
-                                answer
-                            },
-                            cost_micros,
-                        })
-                    }
                     RunState::Cancelled => Err("the run was stopped".to_owned().into()),
-                    RunState::BudgetStopped => {
-                        Err("the monthly AI cap stopped the run".to_owned().into())
-                    }
                     other => Err(format!("the run ended without an answer ({other:?})").into()),
                 };
             }

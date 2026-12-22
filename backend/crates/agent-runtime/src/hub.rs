@@ -6,7 +6,7 @@
 //! the tab or a phone putting the app in the background leaves it running, and only Stop or a limit ends it (plan §62 A1).
 //! Every frame a run sends is kept until shortly after it ends, so a watcher can join late and read from any frame on.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -72,7 +72,31 @@ pub enum LaunchError {
 struct Feed {
     frames: Vec<Frame>,
     closed: bool,
-    waiting: HashSet<CallId>,
+    /// The calls the run asked someone else to answer, and who.
+    waiting: HashMap<CallId, Asked>,
+    /// Why the run holds still, from its last `Hold`, `Suspend` or `Release`.
+    held: Option<Held>,
+}
+
+/// Who a run is waiting on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    Owner,
+    Browser,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    ByOwner,
+    ByBudget,
+}
+
+impl Feed {
+    /// Whether the run stands still for as long as a person or the budget takes. It costs no model or tool then, only the
+    /// memory of its frames, so it takes no slot from a run that would work.
+    fn parked(&self) -> bool {
+        self.held.is_some() || self.waiting.values().any(|asked| *asked == Asked::Owner)
+    }
 }
 
 struct Shared {
@@ -113,16 +137,22 @@ impl Shared {
 
     fn push(&self, frame: Frame) {
         let mut feed = self.feed();
-        if let Frame::Effect {
-            effect:
-                Effect::RequestOwner { call }
-                | Effect::RunTool {
+        if let Frame::Effect { effect } = &frame {
+            match effect {
+                Effect::RequestOwner { call } => {
+                    feed.waiting.insert(call.id.clone(), Asked::Owner);
+                }
+                Effect::RunTool {
                     call,
                     site: Site::Client,
-                },
-        } = &frame
-        {
-            feed.waiting.insert(call.id.clone());
+                } => {
+                    feed.waiting.insert(call.id.clone(), Asked::Browser);
+                }
+                Effect::Hold => feed.held = Some(Held::ByOwner),
+                Effect::Suspend => feed.held = Some(Held::ByBudget),
+                Effect::Release => feed.held = None,
+                _ => {}
+            }
         }
         if !feed.closed {
             self.account(&frame);
@@ -147,6 +177,13 @@ struct Entry {
     inbox: Option<mpsc::Sender<Inbound>>,
     shared: Arc<Shared>,
     class: Class,
+}
+
+impl Entry {
+    /// Whether the run is live and working: one that ended or stands still takes no slot.
+    fn working(&self) -> bool {
+        self.inbox.is_some() && !self.shared.feed().parked()
+    }
 }
 
 /// What a frame holds in memory, close enough to hold a budget to: its own size plus the text it carries.
@@ -208,6 +245,8 @@ pub struct LiveRun {
     pub waiting: bool,
     /// True while the owner has paused it.
     pub paused: bool,
+    /// True while the budget holds it: it goes on by itself once there is budget again.
+    pub out_of_budget: bool,
     /// The latest thing a running tool said, if any.
     pub said: Option<Said>,
     /// The tool call it started last: what it is working on now.
@@ -365,7 +404,7 @@ impl Hub {
     /// What the hub carries now.
     pub fn load(&self) -> Load {
         let mut live = [0; 4];
-        for entry in lock(&self.runs).values().filter(|e| e.inbox.is_some()) {
+        for entry in lock(&self.runs).values().filter(|e| e.working()) {
             live[entry.class.index()] += 1;
         }
         Load {
@@ -379,9 +418,9 @@ impl Hub {
         }
     }
 
-    /// How many runs are live.
-    pub fn live_runs(&self) -> usize {
-        live_count(&lock(&self.runs))
+    /// How many runs are working. A run that waits for the owner, or for budget, is not one of them.
+    pub fn working_runs(&self) -> usize {
+        lock(&self.runs).values().filter(|e| e.working()).count()
     }
 
     /// Every run that has not ended, with what it last reported. Runs that ended within the last two minutes are left out:
@@ -421,21 +460,6 @@ impl Hub {
                     }),
                     _ => None,
                 });
-                // The last Hold or Release the run said is whether it is paused now.
-                let paused = feed
-                    .frames
-                    .iter()
-                    .rev()
-                    .find_map(|frame| match frame {
-                        Frame::Effect {
-                            effect: Effect::Hold,
-                        } => Some(true),
-                        Frame::Effect {
-                            effect: Effect::Release,
-                        } => Some(false),
-                        _ => None,
-                    })
-                    .unwrap_or(false);
                 let latest_call = feed.frames.iter().rev().find_map(|frame| match frame {
                     Frame::Effect {
                         effect: Effect::RunTool { call, .. },
@@ -446,7 +470,8 @@ impl Hub {
                     run: *run,
                     steps,
                     waiting: !feed.waiting.is_empty(),
-                    paused,
+                    paused: feed.held == Some(Held::ByOwner),
+                    out_of_budget: feed.held == Some(Held::ByBudget),
                     said,
                     latest_call,
                 }
@@ -454,15 +479,15 @@ impl Hub {
             .collect()
     }
 
-    /// Stops taking new runs and waits up to `patience` for the live ones to end. Whatever is still live afterwards is
-    /// left to the host's resume on the next boot. Returns how many runs were still live.
+    /// Stops taking new runs and waits up to `patience` for the working ones to end or stand still. Whatever has not ended
+    /// afterwards is left to the host's resume on the next boot. Returns how many runs were still working.
     pub async fn drain(&self, patience: Duration) -> usize {
         self.draining.store(true, Ordering::SeqCst);
         let deadline = tokio::time::Instant::now() + patience;
-        while self.live_runs() > 0 && tokio::time::Instant::now() < deadline {
+        while self.working_runs() > 0 && tokio::time::Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        self.live_runs()
+        self.working_runs()
     }
 
     /// Delivers an outside event to a live run. An answer is taken once, and only for a call the run asked about.
@@ -471,18 +496,22 @@ impl Hub {
             .get(&run)
             .and_then(|entry| Some((entry.inbox.clone()?, entry.shared.clone())))
             .ok_or(DeliverError::NotLive)?;
-        if let Inbound::OwnerDecision { call, .. } | Inbound::ClientToolResult { call, .. } = &event
-            && !shared.feed().waiting.remove(call)
-        {
-            return Err(DeliverError::NotWaiting);
-        }
+        let answered = match &event {
+            Inbound::OwnerDecision { call, .. } | Inbound::ClientToolResult { call, .. } => {
+                let asked = shared
+                    .feed()
+                    .waiting
+                    .remove(call)
+                    .ok_or(DeliverError::NotWaiting)?;
+                Some((call.clone(), asked))
+            }
+            _ => None,
+        };
         sender.try_send(event).map_err(|error| match error {
-            mpsc::error::TrySendError::Full(event) => {
+            mpsc::error::TrySendError::Full(_) => {
                 // Not delivered, so the call is still waiting and the client may send it again.
-                if let Inbound::OwnerDecision { call, .. }
-                | Inbound::ClientToolResult { call, .. } = event
-                {
-                    shared.feed().waiting.insert(call);
+                if let Some((call, asked)) = answered {
+                    shared.feed().waiting.insert(call, asked);
                 }
                 DeliverError::Full
             }
@@ -533,9 +562,8 @@ impl Hub {
 
     /// Why a run of `class` may not start now, if it may not.
     fn refusal(&self, runs: &HashMap<RunId, Entry>, class: Class) -> Option<Refusal> {
-        let live = runs.values().filter(|entry| entry.inbox.is_some());
         let (mut of_class, mut all) = (0, 0);
-        for entry in live {
+        for entry in runs.values().filter(|entry| entry.working()) {
             all += 1;
             of_class += usize::from(entry.class == class);
         }
@@ -671,10 +699,6 @@ impl Hub {
             at: 0,
         })
     }
-}
-
-fn live_count(runs: &HashMap<RunId, Entry>) -> usize {
-    runs.values().filter(|entry| entry.inbox.is_some()).count()
 }
 
 /// A run's receiving end of [`Hub::deliver`].
@@ -851,6 +875,11 @@ impl Watch {
     /// How many frames this watch has read, counting from the run's first; a reconnect passes it as `after`.
     pub fn position(&self) -> usize {
         self.at
+    }
+
+    /// How many frames the run has already sent that this watch has not read yet: what it is about to read of the past.
+    pub fn behind(&self) -> usize {
+        self.shared.feed().frames.len().saturating_sub(self.at)
     }
 
     /// The next frame, or `None` after the last one.

@@ -710,8 +710,8 @@ async fn an_answer_for_a_call_nobody_asked_is_ignored_and_not_logged() {
     );
 }
 
-#[tokio::test]
-async fn a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step() {
+#[tokio::test(start_paused = true)]
+async fn a_refused_budget_pauses_the_run_and_it_goes_on_by_itself_once_there_is_budget() {
     let tools = tools(vec![read_tool("read_post", json!({}))]);
     let config = config(&tools, Limits::default());
     let model = ScriptedModel::new([answer("done", vec![])]);
@@ -719,10 +719,10 @@ async fn a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step() 
         tools,
         model,
         Arc::new(InMemoryRunStore::new()),
-        ScriptedAdmission::new([Admit::Denied, Admit::Allowed]),
+        ScriptedAdmission::new([Admit::Denied, Admit::Denied, Admit::Allowed]),
     );
     let mut sink = RecordingSink::default();
-    let mut inbox = ScriptedInbox::then_silent([Inbound::BudgetRaised]);
+    let mut inbox = ScriptedInbox::then_silent([]);
 
     let finished = runtime
         .start(run_id(), opening(), &config, &mut inbox, &mut sink)
@@ -738,8 +738,63 @@ async fn a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step() 
     assert_eq!(
         runtime.model.requests().len(),
         1,
-        "the model was called once, after the budget was raised"
+        "the model was called once, when there was budget again"
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_card_outlives_the_runs_time_limit_because_the_wait_is_the_owners() {
+    let mut ask = descriptor("ask_me", EffectClass::Propose, Site::Server);
+    ask.requires_owner = true;
+    let tools = tools(vec![Arc::new(FnTool::new(ask, |_| {
+        Ok(ToolOutput::content(json!({"ok": true})))
+    }))]);
+    let limits = Limits {
+        max_wall_ms: 1_000,
+        ..Limits::default()
+    };
+    let config = config(&tools, limits);
+    let runtime = Runtime {
+        model: ScriptedModel::new([
+            answer("", vec![call("c1", "ask_me", json!({}))]),
+            answer("done", vec![]),
+        ]),
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: TokioClock(tokio::time::Instant::now()),
+        tools,
+    };
+    let mut inbox = LateAnswer(Some(Duration::from_secs(3_600)));
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut inbox,
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+}
+
+/// Says yes to the first card, but only after a while.
+struct LateAnswer(Option<Duration>);
+
+impl Inbox for LateAnswer {
+    async fn next(&mut self) -> Option<Inbound> {
+        let Some(after) = self.0 else {
+            return std::future::pending().await;
+        };
+        tokio::time::sleep(after).await;
+        self.0 = None;
+        Some(Inbound::OwnerDecision {
+            call: CallId::new("c1").expect("a call id"),
+            approve: true,
+        })
+    }
 }
 
 #[tokio::test]

@@ -6,6 +6,7 @@
 mod support;
 
 use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
+use genuine_dev::infra::insights::owner_clock::{self, OwnerClock};
 use genuine_dev::infra::insights::store::PgInsightStore;
 use genuine_dev::infra::insights::{
     assistant, calendar, community, contradictions, gather_analytics, graph, operations,
@@ -78,7 +79,7 @@ async fn a_finding_keeps_its_ask_and_is_listed_by_surface_and_subject() {
 async fn every_analytics_query_runs_and_reads_what_was_recorded() {
     let pool = fresh_database().await;
     let now = OffsetDateTime::now_utc();
-    let empty = gather_analytics::analytics(&pool, now)
+    let empty = gather_analytics::analytics(&pool, now, &OwnerClock::default())
         .await
         .expect("empty site");
     assert_eq!(empty.history_days, 0);
@@ -113,10 +114,18 @@ async fn every_analytics_query_runs_and_reads_what_was_recorded() {
     .await
     .expect("search");
 
-    let facts = gather_analytics::analytics(&pool, now)
+    let facts = gather_analytics::analytics(&pool, now, &OwnerClock::default())
         .await
         .expect("facts");
     assert_eq!(facts.history_days, 40);
+    assert_eq!(
+        facts
+            .reading_hours
+            .iter()
+            .map(|hour| hour.views)
+            .sum::<i64>(),
+        5
+    );
     assert_eq!(
         facts.daily_views.iter().map(|day| day.views).sum::<i64>(),
         5
@@ -170,4 +179,24 @@ async fn every_other_gather_runs_against_the_real_schema() {
     calendar::gather(&pool, now).await.expect("calendar");
     let claims = contradictions::gather(&pool).await.expect("claims");
     assert!(claims.claims.is_empty());
+}
+
+#[tokio::test]
+async fn a_newly_reported_zone_marks_the_stored_findings_as_outdated() {
+    let pool = fresh_database().await;
+    let clock = owner_clock::load(&pool).await.expect("clock");
+    owner_clock::record_written(&pool, &clock)
+        .await
+        .expect("written");
+    owner_clock::remember_browser_zone(&pool, "not a zone")
+        .await
+        .expect("ignored");
+    assert!(!owner_clock::is_outdated(&pool).await.expect("same"));
+
+    owner_clock::remember_browser_zone(&pool, "Asia/Kolkata")
+        .await
+        .expect("remembered");
+    assert!(owner_clock::is_outdated(&pool).await.expect("changed"));
+    let clock = owner_clock::load(&pool).await.expect("clock");
+    assert_eq!(clock.zone_name(), "Asia/Kolkata");
 }

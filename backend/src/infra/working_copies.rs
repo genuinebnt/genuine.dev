@@ -6,7 +6,9 @@
 use serde_json::Value;
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
+use crate::domain::DocumentVersion;
 use crate::error::AppError;
 
 /// What the copy holds: the parts of a post the owner edits while it is live. The slug, kind, status and series stay the live
@@ -14,7 +16,7 @@ use crate::error::AppError;
 #[derive(Debug, Clone, PartialEq, sqlx::FromRow)]
 pub struct WorkingCopy {
     pub slug: String,
-    /// The live post's version this copy was started from.
+    /// The live post's version the copy's text was written against.
     pub base_version: String,
     pub title: String,
     pub summary: String,
@@ -22,7 +24,16 @@ pub struct WorkingCopy {
     pub cover_image: Option<String>,
     pub metadata: Value,
     pub source: String,
+    /// The editor that wrote it last.
+    pub writer: Option<Uuid>,
     pub updated_at: OffsetDateTime,
+}
+
+impl WorkingCopy {
+    /// This save of the copy, which the next one says it was made on top of.
+    pub fn version(&self) -> DocumentVersion {
+        DocumentVersion::of(self.updated_at)
+    }
 }
 
 /// The fields a save of the copy carries.
@@ -32,6 +43,24 @@ pub struct CopyFields {
     pub body_markdown: String,
     pub cover_image: Option<String>,
     pub metadata: Value,
+}
+
+/// What a save of the copy was made on top of, and by whom.
+pub struct WrittenOn {
+    /// The live version the text was written against.
+    pub base: DocumentVersion,
+    /// The copy the editor last read or wrote; `None` when it had none.
+    pub copy: Option<DocumentVersion>,
+    pub writer: Uuid,
+}
+
+/// How a save of the copy ended.
+#[derive(Debug, PartialEq)]
+pub enum SavedCopy {
+    Saved(WorkingCopy),
+    /// Another editor wrote the open copy since this one read it, so nothing was written over it.
+    ReplacedElsewhere(WorkingCopy),
+    NoSuchDocument,
 }
 
 /// How a copy ended, as the table records it.
@@ -53,7 +82,7 @@ impl Closed {
 /// The open copy of `slug`, if the owner has pending changes on it.
 pub async fn open_copy(pool: &PgPool, slug: &str) -> Result<Option<WorkingCopy>, AppError> {
     Ok(sqlx::query_as(
-        "select d.slug, w.base_version, w.title, w.summary, w.body_markdown, w.cover_image, w.metadata, w.source, w.updated_at
+        "select d.slug, w.base_version, w.title, w.summary, w.body_markdown, w.cover_image, w.metadata, w.source, w.writer, w.updated_at
          from document_working_copies w join documents d on d.id = w.document_id
          where d.slug = $1 and w.closed_at is null",
     )
@@ -62,43 +91,43 @@ pub async fn open_copy(pool: &PgPool, slug: &str) -> Result<Option<WorkingCopy>,
     .await?)
 }
 
-/// Saves the copy of `slug`. A copy that is already open keeps the version it was started from, because that is the live state
-/// its text was written against; a new or closed one starts from `live_version`. `None` when there is no such document.
+/// Saves the owner's copy of `slug`. A copy that is closed starts again; an open one is written over only by an editor that has
+/// seen it.
 pub async fn save_copy(
     pool: &PgPool,
     slug: &str,
-    live_version: &str,
     fields: &CopyFields,
-    source: &str,
-    run: Option<uuid::Uuid>,
-) -> Result<Option<WorkingCopy>, AppError> {
+    on: &WrittenOn,
+) -> Result<SavedCopy, AppError> {
     let written = sqlx::query(
-        "insert into document_working_copies
-             (document_id, base_version, title, summary, body_markdown, cover_image, metadata, source, run_id)
-         select id, $2, $3, $4, $5, $6, $7, $8, $9 from documents where slug = $1
+        "insert into document_working_copies as copy
+             (document_id, base_version, title, summary, body_markdown, cover_image, metadata, source, writer)
+         select id, $2, $3, $4, $5, $6, $7, 'owner', $8 from documents where slug = $1
          on conflict (document_id) do update set
-             base_version = case when document_working_copies.closed_at is null
-                                 then document_working_copies.base_version else excluded.base_version end,
+             base_version = excluded.base_version,
              title = excluded.title, summary = excluded.summary, body_markdown = excluded.body_markdown,
              cover_image = excluded.cover_image, metadata = excluded.metadata,
-             source = excluded.source, run_id = excluded.run_id,
-             updated_at = now(), closed_at = null, closed_how = null",
+             source = excluded.source, writer = excluded.writer, run_id = null,
+             updated_at = now(), closed_at = null, closed_how = null
+         where copy.closed_at is not null or copy.writer = excluded.writer or copy.updated_at = $9",
     )
     .bind(slug)
-    .bind(live_version)
+    .bind(on.base.to_string())
     .bind(&fields.title)
     .bind(&fields.summary)
     .bind(&fields.body_markdown)
     .bind(&fields.cover_image)
     .bind(&fields.metadata)
-    .bind(source)
-    .bind(run)
+    .bind(on.writer)
+    .bind(on.copy.map(DocumentVersion::saved_at))
     .execute(pool)
     .await?;
-    if written.rows_affected() == 0 {
-        return Ok(None);
-    }
-    open_copy(pool, slug).await
+    let saved = written.rows_affected() > 0;
+    Ok(match open_copy(pool, slug).await? {
+        Some(copy) if saved => SavedCopy::Saved(copy),
+        Some(copy) => SavedCopy::ReplacedElsewhere(copy),
+        None => SavedCopy::NoSuchDocument,
+    })
 }
 
 /// Closes the open copy of `slug`; `false` when none was open.

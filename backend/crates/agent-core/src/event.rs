@@ -127,7 +127,7 @@ pub enum Event {
         /// Milliseconds on the driver's clock.
         now_ms: u64,
     },
-    /// The cap was raised, so a budget-stopped run may continue.
+    /// The budget lets the run go on (the cap was raised, or a new month or day began).
     BudgetRaised {
         /// Milliseconds on the driver's clock.
         now_ms: u64,
@@ -260,7 +260,7 @@ pub enum Effect {
     Suspend,
     /// The owner paused the run: it holds still, with its work in flight finishing, until `Release`.
     Hold,
-    /// The owner resumed a held run; the work that was withheld follows.
+    /// The run goes on: the owner resumed it, or the budget is back; the work that was withheld follows.
     Release,
     /// The run ended because a rule said so.
     Stop {

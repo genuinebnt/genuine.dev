@@ -7,12 +7,11 @@ import { useConfirm } from "../ui/ConfirmDialog";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
-import { hasUnsavedChanges } from "../../lib/editor/saveState";
 import { isMovable, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
-import { SaveNote } from "./SaveNote";
+import { SaveNote, saveTrouble } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
 import { useSaveOrPublish } from "./useSaveOrPublish";
 import { useTabCounts } from "./RightPanel";
@@ -67,10 +66,9 @@ export function DocRow({
   onSchedule: () => void;
   onPreview: () => void;
 }) {
-  const { openTabs, tab, docs, layout, dispatchLayout, save, fields, initial, workingCopy } = session;
+  const { openTabs, tab, docs, layout, dispatchLayout, save, unsaved, fields, initial, workingCopy } = session;
   const saveOrPublish = useSaveOrPublish(session);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
-  const dirty = hasUnsavedChanges(save);
   const live = fields.status === "published";
   const pending = live ? workingCopy.pending : null;
   // With many documents open the row scrolls, and the open one must not be the tab that is out of sight.
@@ -91,7 +89,7 @@ export function DocRow({
               <span className="k" />
               <span className="tx">{title}</span>
               {current && <span className="cap">{STATUS_WORD[fields.status]}</span>}
-              {current && dirty ? (
+              {current && unsaved ? (
                 <span className="dirty" data-tip="Unsaved changes" />
               ) : (
                 <span
@@ -162,7 +160,7 @@ export function DocRow({
 
 /** Behind ⋯: Start a post, Duplicate, Schedule, Unpublish and Discard changes, whichever the document's state allows. */
 function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSession; anchor: HTMLElement; onSchedule: () => void; onClose: () => void }) {
-  const { fields, initial, aiModel, startOpen, startPost, workingCopy, duplicate, unpublish } = session;
+  const { fields, initial, aiModel, startOpen, startPost, workingCopy, takeLive, duplicate, unpublish } = session;
   const confirm = useConfirm();
   const { status } = fields;
   const discard = async () => {
@@ -173,7 +171,7 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
       cancelLabel: "Keep editing",
       danger: true,
     });
-    if (sure) await workingCopy.discard().catch(() => undefined);
+    if (sure) await takeLive();
   };
   const items = [
     { label: "Start a post", shown: Boolean(aiModel) && !startOpen && status === "draft", run: () => startPost.dispatch({ type: "begin" }) },
@@ -203,14 +201,15 @@ function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSess
 
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
-  const { fields, save, persist, workingCopy, leave } = session;
+  const { fields, save, unsaved, workingCopy, leave } = session;
+  const trouble = saveTrouble(session);
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
   const saveOrPublish = useSaveOrPublish(session);
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
-  const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
-  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : pending ? "pending changes" : hasUnsavedChanges(save) ? "unsaved" : "saved";
+  const savedColour = trouble ? "var(--bad)" : unsaved ? "var(--warn)" : "var(--grn)";
+  const saved = trouble ? "not saved" : save.kind === "saving" ? "saving" : pending ? "pending changes" : unsaved ? "unsaved" : "saved";
 
   return (
     <div className="ed-mh">
@@ -221,7 +220,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         {live ? "LIVE" : status.toUpperCase()}
       </span>
       <span className="sp" />
-      {save.kind === "failed" ? (
+      {trouble ? (
         <button type="button" className="cap" style={{ color: savedColour }} aria-haspopup="dialog" aria-expanded={Boolean(reason)} onClick={(event) => setReason(reason ? null : event.currentTarget)}>
           ● {saved}
         </button>
@@ -230,16 +229,16 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
           ● {saved}
         </span>
       )}
-      {reason && save.kind === "failed" && (
+      {reason && trouble && (
         <Popover anchor={reason} align="end" onClose={() => setReason(null)} className="ed-why">
-          <b>Couldn&apos;t save this draft</b>
-          <p>{save.message}</p>
+          <b>Couldn&apos;t save {status === "draft" ? "this draft" : "your changes"}</b>
+          <p>{trouble.message}</p>
           <button
             type="button"
             className="k-btn go sm"
             onClick={() => {
               setReason(null);
-              void persist();
+              trouble.again();
             }}
           >
             Try again
@@ -351,13 +350,14 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
 
 /** The status bar: sync, size, checks, where the cursor is, and the two keys worth knowing. */
 export function StatusBar({ session, where, revisions, onShortcuts }: { session: EditorSession; where: string; revisions: number; onShortcuts: () => void }) {
-  const { save, stats, checks, aiModel, dispatchLayout } = session;
+  const { save, unsaved, stats, checks, aiModel, dispatchLayout } = session;
+  const trouble = saveTrouble(session);
   const problems = toFix(checks);
   const goal = parseWordGoal(session.fields.wordGoal);
-  const synced = !hasUnsavedChanges(save) && save.kind !== "saving";
+  const synced = !unsaved && save.kind !== "saving";
   return (
     <div className="statusb">
-      <span className={synced ? "ok" : save.kind === "failed" ? "bad" : "warn"}>
+      <span className={synced ? "ok" : trouble ? "bad" : "warn"}>
         ● {synced ? "Synced" : save.kind === "saving" ? "Saving" : "Unsaved"}
         {revisions > 0 ? ` · v${revisions}` : ""}
       </span>

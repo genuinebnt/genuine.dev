@@ -82,6 +82,10 @@ impl PgInsightStore {
         Self { pool }
     }
 
+    pub(crate) fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
     /// Every row's identity and state, which is all [`agent_insights::reconcile`] needs.
     pub async fn stored(&self) -> Result<Vec<Stored>, AppError> {
         let rows = sqlx::query_as::<_, StoredRow>(

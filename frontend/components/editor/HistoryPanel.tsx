@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { diffLines } from "diff";
 import { adminRevision, adminRevisions, nameRevision } from "../../lib/admin/client";
 import type { RevisionDetail, RevisionItem } from "../../lib/admin/types";
-import { hasUnsavedChanges } from "../../lib/editor/saveState";
 import { fieldProps } from "../../lib/fieldKinds";
 import EmptyState from "../ui/EmptyState";
 import { Bar } from "../ui/Skeleton";
@@ -38,7 +37,7 @@ export function History({ session, history, cuttings, onCompare }: { session: Ed
 
 /** The server's revisions, newest first, each comparable with now and restorable. */
 function Versions({ session, history, onCompare }: { session: EditorSession; history: RevisionsState; onCompare: CompareHandler }) {
-  const { initial, save, markdown } = session;
+  const { initial, unsaved, markdown } = session;
   const [selected, setSelected] = useState<{ id: string; detail: RevisionDetail | null; failed?: boolean } | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
 
@@ -151,7 +150,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
         <button className={`ed-ver${selected === null ? " on" : ""}`} type="button" onClick={() => setSelected(null)}>
           <i />
           <b>Now</b>
-          <small>{hasUnsavedChanges(save) ? "unsaved" : "saved"}</small>
+          <small>{unsaved ? "unsaved" : "saved"}</small>
         </button>
         {revisions.map((revision, index) => (
           <button

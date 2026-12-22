@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState, type DragEvent } from "react";
 import type { AdminItem } from "../../lib/admin/types";
-import { hasUnsavedChanges } from "../../lib/editor/saveState";
 import { adminMetadata, docWiki } from "../../lib/metadata";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import StatusLabel from "../ui/StatusLabel";
@@ -63,7 +62,7 @@ function dragLink(event: DragEvent, doc: AdminItem) {
  * grouped the way the Library files them. Hovering a row's end pins it; dragging it onto the page links to it.
  */
 export function Explorer({ session, pins, onPin, recent }: { session: EditorSession; pins: string[]; onPin: (slug: string) => void; recent: string[] }) {
-  const { docs, tab, save } = session;
+  const { docs, tab, unsaved: dirty } = session;
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
   const now = useNowEvery(60_000);
@@ -73,7 +72,6 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
   const posts = (status: AdminItem["status"]) => shown.filter((doc) => doc.kind === "post" && doc.status === status);
   const books = shown.filter((doc) => doc.kind === "wiki" && docWiki(adminMetadata(doc))?.parent === null);
   const pages = shown.filter((doc) => doc.kind === "page");
-  const dirty = hasUnsavedChanges(save);
 
   const pinButton = (doc: AdminItem) => {
     const pinned = pins.includes(doc.slug);

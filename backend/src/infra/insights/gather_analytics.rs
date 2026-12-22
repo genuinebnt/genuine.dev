@@ -10,8 +10,9 @@ use super::analytics::{
     AnalyticsFacts, DaySource, DayViews, EmptySearch, MissingPage, NewSource, PartTraffic,
     PostDepth, PostTraffic, SeriesTraffic,
 };
+use super::owner_clock::OwnerClock;
 use crate::app::ports::{AnalyticsRepository, PostViewFilter, ViewFilter};
-use crate::domain::{WRITING_PATH, post_path};
+use crate::domain::{HourlyViews, WRITING_PATH, post_path};
 use crate::error::AppError;
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 
@@ -29,7 +30,11 @@ const DEPTH_POSTS: i64 = 40;
 const REREAD_POSTS: usize = 8;
 
 /// Reads everything the analytics detectors ask for.
-pub async fn analytics(pool: &PgPool, now: OffsetDateTime) -> Result<AnalyticsFacts, AppError> {
+pub async fn analytics(
+    pool: &PgPool,
+    now: OffsetDateTime,
+    clock: &OwnerClock,
+) -> Result<AnalyticsFacts, AppError> {
     let repo = PgAnalyticsRepository::new(pool.clone());
     let history_days = history_days(pool, now).await?;
     if history_days == 0 {
@@ -57,7 +62,7 @@ pub async fn analytics(pool: &PgPool, now: OffsetDateTime) -> Result<AnalyticsFa
         day_hosts: day_sources(pool, now, HOST_DAYS, "referrer_host", true).await?,
         posts: post_traffic(pool, &paths_now, &paths_before).await?,
         new_sources: new_sources(pool, now).await?,
-        reading_hours: repo.reading_hours(&reading, "UTC").await?,
+        reading_hours: reading_hours(pool, &reading, clock).await?,
         series: series_traffic(pool, &by_path).await?,
         depth: post_depth(pool, &repo, &reading).await?,
         empty_searches: empty_searches(pool, now).await?,
@@ -72,6 +77,24 @@ async fn history_days(pool: &PgPool, now: OffsetDateTime) -> Result<i64, AppErro
             .fetch_one(pool)
             .await?;
     Ok(first.map_or(0, |first| (now - first).whole_days().max(0)))
+}
+
+/// Views per weekday and hour of the owner's zone. Bucketed here, not by Postgres, whose list of zone names need not
+/// know every name a browser reports.
+async fn reading_hours(
+    pool: &PgPool,
+    window: &ViewFilter<'_>,
+    clock: &OwnerClock,
+) -> Result<Vec<HourlyViews>, AppError> {
+    let rows: Vec<(OffsetDateTime, i64)> = sqlx::query_as(
+        "select to_timestamp(floor(extract(epoch from occurred_at) / 900) * 900), count(*)::int8 from page_views \
+         where occurred_at >= $1 and occurred_at < $2 group by 1",
+    )
+    .bind(window.start)
+    .bind(window.end)
+    .fetch_all(pool)
+    .await?;
+    Ok(clock.hourly(&rows))
 }
 
 async fn daily_views(pool: &PgPool, now: OffsetDateTime) -> Result<Vec<DayViews>, AppError> {

@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, decideCall, flagAnswer, sayToRun, sendToolResult, startRun } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, decideCall, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { answerCall, type ActionContext } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { loadEstimate } from "../../../lib/agent/estimate";
-import { emptyView, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
+import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
+import type { Frame } from "../../../lib/agent/wire";
 import { getThread, patchThread, viewFromStored } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
@@ -58,6 +59,52 @@ export function useAssistant() {
     setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view: reduce(item.view, action) } : item)));
   }, []);
 
+  /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
+  const follow = useCallback(
+    async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal) => Promise<unknown>) => {
+      const mine: { turn: number; run?: string } = { turn };
+      active.current = mine;
+      const controller = new AbortController();
+      abort.current = controller;
+      // Freed with the run's last frame rather than with the stream, so a message queued behind the run is taken at once.
+      const release = () => {
+        if (active.current === mine) active.current = null;
+        if (abort.current === controller) abort.current = null;
+      };
+      const onFrame = (frame: Frame, past = false) => {
+        if (frame.t === "started") mine.run = frame.run;
+        if (frame.t === "finished" || frame.t === "failed") release();
+        apply(turn, frame);
+        // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
+        if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run) {
+          const run = mine.run;
+          const call = frame.effect.call;
+          // Asked before this page was listening: most likely done then, and doing it now could move the owner to another page.
+          const done = past ? Promise.resolve({ ok: false as const, message: "The page was reloaded before this was done." }) : answerCall(call, pageContext.current);
+          void done
+            .then((result) => sendToolResult(run, call.id, result))
+            .catch(() => undefined)
+            .finally(() => apply(turn, { t: "answered", call: call.id }));
+        }
+      };
+      try {
+        await listen(onFrame, controller.signal);
+        apply(turn, { t: "connection_lost" });
+      } catch (error) {
+        if (controller.signal.aborted) {
+          apply(turn, { t: "connection_lost" });
+        } else {
+          const message = error instanceof AgentRefused ? error.message : "The assistant couldn't be reached. Check your connection and try again.";
+          apply(turn, { t: "failed", message });
+        }
+      } finally {
+        release();
+        setListVersion((n) => n + 1);
+      }
+    },
+    [apply],
+  );
+
   const send = useCallback(
     async (prompt: string, context?: string, shown?: string, attached?: string[]) => {
       const text = prompt.trim();
@@ -70,7 +117,6 @@ export function useAssistant() {
       }
       const me = nextId.current++;
       const bot = nextId.current++;
-      active.current = { turn: bot };
       const planned = planNow.current;
       planNow.current = false;
       setPlanFirst(false);
@@ -82,10 +128,8 @@ export function useAssistant() {
         { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), attached: attached?.length ? attached : undefined },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
       ]);
-      const controller = new AbortController();
-      abort.current = controller;
-      try {
-        await startRun(
+      await follow(bot, (onFrame, signal) =>
+        startRun(
           {
             prompt: text,
             thread: threadId.current,
@@ -98,36 +142,12 @@ export function useAssistant() {
               setListVersion((n) => n + 1);
             },
           },
-          (frame) => {
-            if (frame.t === "started" && active.current) active.current.run = frame.run;
-            apply(bot, frame);
-            // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
-            if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && active.current?.run) {
-              const run = active.current.run;
-              const call = frame.effect.call;
-              void answerCall(call, pageContext.current)
-                .then((result) => sendToolResult(run, call.id, result))
-                .catch(() => undefined)
-                .finally(() => apply(bot, { t: "answered", call: call.id }));
-            }
-          },
-          controller.signal,
-        );
-        apply(bot, { t: "connection_lost" });
-      } catch (error) {
-        if (controller.signal.aborted) {
-          apply(bot, { t: "connection_lost" });
-        } else {
-          const message = error instanceof AgentRefused ? error.message : "The assistant couldn't be reached. Check your connection and try again.";
-          apply(bot, { t: "failed", message });
-        }
-      } finally {
-        active.current = null;
-        abort.current = null;
-        setListVersion((n) => n + 1);
-      }
+          onFrame,
+          signal,
+        ),
+      );
     },
-    [apply],
+    [apply, follow],
   );
 
   const stop = useCallback(() => {
@@ -162,11 +182,16 @@ export function useAssistant() {
   const decide = useCallback(
     (turn: number, call: string, approve: boolean) => {
       const run = active.current?.run;
-      if (!run) return;
-      void decideCall(run, call, approve).catch(() => undefined);
+      const asked = turns.find((item) => item.id === turn);
+      const item: Pending | undefined = asked?.role === "bot" ? asked.view.pending.find((waiting) => waiting.call.id === call) : undefined;
+      if (!run || !item) return;
       apply(turn, { t: "answered", call });
+      // The run still waits when the answer did not reach it, so its card comes back instead of leaving the run stuck.
+      void decideCall(run, call, approve).catch((error: unknown) => {
+        if (!wasAnswered(error)) apply(turn, { t: "unanswered", item });
+      });
     },
-    [apply],
+    [apply, turns],
   );
 
   // Leaving the admin closes the stream. The run finishes on the server and its answer is kept in the conversation.
@@ -197,7 +222,19 @@ export function useAssistant() {
       ];
     });
     setTurns(loaded);
-  }, []);
+
+    // Its last question may still be being answered, or its card be waiting: the run lives on the server, so join it.
+    const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
+    if (stored?.status !== "running" || shown?.role !== "bot") return;
+    const run = stored.run_id;
+    const show = (view: RunView) => setTurns((all) => all.map((item) => (item.id === shown.id && item.role === "bot" ? { ...item, view } : item)));
+    show({ ...emptyView, status: "streaming", runId: run });
+    void follow(shown.id, async (onFrame, signal) => {
+      if (await followRun(run, onFrame, signal)) return;
+      const settled = (await getThread(id)).turns_list.find((turn) => turn.run_id === run);
+      show(viewFromStored(settled ?? stored));
+    });
+  }, [follow]);
 
   /** The open conversation was renamed, archived or removed elsewhere (the list). */
   const changed = useCallback((id: string, title?: string, gone?: boolean) => {
@@ -250,6 +287,6 @@ export function useAssistant() {
       .catch(() => setThread((current) => (current ? { ...current, pinned: Boolean(thread?.pinned) } : current)));
   }, [thread?.pinned]);
 
-  const busy = turns.some((turn) => turn.role === "bot" && turn.view.status === "streaming");
+  const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
   return { turns, busy, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }
