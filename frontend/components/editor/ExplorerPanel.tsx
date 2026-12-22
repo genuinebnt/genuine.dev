@@ -181,6 +181,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
               <button
                 type="button"
                 className={`it${book.slug === tab ? " on" : ""}`}
+                aria-expanded={open}
                 onClick={() =>
                   setOpenBooks((current) => {
                     const next = new Set(current);
@@ -190,7 +191,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
                   })
                 }
               >
-                <span className="k">{open ? "▾" : "▸"}</span>
+                <span className="k" aria-hidden="true">{open ? "▾" : "▸"}</span>
                 <span className="t">{book.title}</span>
                 <span className="b">{chapters.length}</span>
               </button>

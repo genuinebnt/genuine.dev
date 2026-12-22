@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { shouldClose } from "../../lib/agent/sheetDrag";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { closeAnswer, useAnswerPanel, type PanelSession } from "../../lib/ai/answerPanel";
 import { metaLine } from "../../lib/ai/answerPreview";
 import { fieldProps } from "../../lib/fieldKinds";
 import { usePhone } from "../../lib/phone";
-import { useLayer } from "../../hooks/useLayer";
-import { useFocusTrap } from "../ui/useFocusTrap";
+import Sheet from "../ui/Sheet";
 import RichAnswer from "./RichAnswer";
 
 const SPARK = "M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z";
@@ -93,15 +91,13 @@ function Body({ session, onClose }: { session: PanelSession; onClose: () => void
 /**
  * The panel an answer opens in when its card is too small (board 39, M420 to M425), for every Ask that has no assistant to open: the
  * reader's, and the owner's when the assistant is off. Beside the page from 1400 px (the page makes room, like the assistant dock),
- * over its edge with a shadow below that, and on a phone a bottom sheet with a scrim, a grab bar and Back to close. It never opens by
+ * over its edge with a shadow below that, and on a phone the shared sheet. It never opens by
  * itself; Esc or × closes it and gives the focus back to the card's Open.
  */
 export default function AnswerDrawer() {
   const { open, session } = useAnswerPanel();
   const phone = usePhone();
   const panel = useRef<HTMLElement>(null);
-  const press = useRef<{ y: number; at: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
   const showing = open && session !== null;
 
   useEffect(() => {
@@ -113,73 +109,45 @@ export default function AnswerDrawer() {
   }, [showing, phone]);
 
   useEffect(() => {
-    if (!showing) return;
+    if (!showing || phone) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeAnswer();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [showing]);
+  }, [showing, phone]);
 
   // The panel is a place to read: the cursor goes in on a desktop, never on a phone, where the keyboard would cover the answer.
   useEffect(() => {
     if (showing && !phone) panel.current?.querySelector<HTMLElement>(".ans-x")?.focus({ preventScroll: true });
   }, [showing, phone]);
 
-  useFocusTrap(panel);
-  useLayer(showing && phone, closeAnswer);
-
-  if (!showing || !session) return null;
-
-  const startDrag = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
-    press.current = { y: event.clientY, at: event.timeStamp };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
-  };
-  const moveDrag = (event: PointerEvent<HTMLElement>) => {
-    const start = press.current;
-    if (start && panel.current) panel.current.style.transform = `translateY(${Math.max(0, event.clientY - start.y)}px)`;
-  };
-  const endDrag = (event: PointerEvent<HTMLElement>) => {
-    const start = press.current;
-    press.current = null;
-    setDragging(false);
-    if (!start || !panel.current) return;
-    panel.current.style.transform = "";
-    if (shouldClose(event.clientY - start.y, event.timeStamp - start.at)) closeAnswer();
-  };
-
-  const head = (
-    <>
-      <svg className="ans-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d={SPARK} />
-      </svg>
-      <b>Answer</b>
-      <span className="ans-about">{session.about}</span>
-      <button type="button" className="ans-x" aria-label="Close the answer" onPointerDown={(event) => event.stopPropagation()} onClick={closeAnswer}>
-        ×
-      </button>
-    </>
-  );
-
   if (phone) {
     return (
-      <>
-        <div className="ans-scrim" onClick={closeAnswer} aria-hidden="true" />
-        <section ref={panel} className={`ans-sheet tone-${session.tone}${dragging ? " dragging" : ""}`} role="dialog" aria-modal="true" aria-label="Answer">
-          <div className="ans-gh" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
-            <div className="ans-grab" />
-            <div className="ans-ph">{head}</div>
-          </div>
-          <Body session={session} onClose={closeAnswer} />
-        </section>
-      </>
+      <Sheet
+        open={showing}
+        onClose={closeAnswer}
+        title="Answer"
+        aside={session && <span className="ans-about">{session.about}</span>}
+        className={`ans-sheet tone-${session?.tone ?? "acc"}`}
+      >
+        {session && <Body session={session} onClose={closeAnswer} />}
+      </Sheet>
     );
   }
+  if (!showing || !session) return null;
   return (
     <aside ref={panel} className={`ans-dk tone-${session.tone}`} aria-label="Answer">
-      <div className="ans-ph">{head}</div>
+      <div className="ans-ph">
+        <svg className="ans-sp" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d={SPARK} />
+        </svg>
+        <b>Answer</b>
+        <span className="ans-about">{session.about}</span>
+        <button type="button" className="ans-x" aria-label="Close the answer" onClick={closeAnswer}>
+          ×
+        </button>
+      </div>
       <Body session={session} onClose={closeAnswer} />
     </aside>
   );

@@ -1,29 +1,26 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import { useLayer } from "../hooks/useLayer";
-import { useFocusTrap } from "./ui/useFocusTrap";
+import { useEffect, useRef, useState } from "react";
 import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_COMPANION_EVENT, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
-import { minutesLeft, sectionStates } from "../lib/postOutline";
-import { measureSectionWords, sectionMinutes } from "../lib/sectionTimes";
+import { jumpToHeading, jumpToHighlight, leaveSheetFor } from "../lib/jumpTo";
 import { CODE_THEMES, FONT_SCALES, readReadingPrefs, SPACING_STEPS, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { usePhone } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
-import { useCurrentSection, useScrollProgress } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
 import { ReadingPresets } from "./post/ReadingPresets";
-import { HighlightsPanel } from "./post/HighlightsPanel";
+import { ContentsLeft, ContentsOutline, type SeriesPlace, type SheetTool } from "./post/ContentsOutline";
+import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
 import { ListenPanel } from "./post/ListenPanel";
 import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
-import { usePlacement } from "./companion/usePlacement";
+import { usePlacement, type PillPosition } from "./companion/usePlacement";
 import { Slider } from "./ui/Slider";
+import Sheet from "./ui/Sheet";
 import { copyPostMarkdown } from "../lib/postMarkdown";
 import { COPIED_MS } from "../lib/copyCheck";
 
@@ -134,15 +131,15 @@ function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void;
 
 /**
  * The Aa panel. Zen swaps Font and Lines for the page colour and its own
- * switches (Zen board); the rest is shared.
+ * switches (Zen board); the rest is shared. `position` is left out in a phone's sheet, which has no pill to put back.
  */
-function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPrefs; moved: boolean; onResetPosition: () => void }) {
+function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: ReadingPrefs; position?: PillPosition; className?: string }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const zen = prefs.focusMode;
   // `site` shows as whichever mode the reader is already in.
   const page = prefs.zenPage === "site" ? (isLightTheme() ? "day" : "night") : prefs.zenPage;
   return (
-    <div className="rdl-panel" role="group" aria-label="Reading settings">
+    <div className={className} role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
       <ReadingPresets prefs={prefs} />
       <div className="rdl-row">
@@ -231,12 +228,14 @@ function ReadingSettings({ prefs, moved, onResetPosition }: { prefs: ReadingPref
           Hide images
         </Switch>
       )}
-      <div className="rdl-row">
-        <span className="k-lab">Place</span>
-        <button type="button" className="k-btn xs rdl-reset" disabled={!moved} onClick={onResetPosition}>
-          Reset position
-        </button>
-      </div>
+      {position && (
+        <div className="rdl-row">
+          <span className="k-lab">Place</span>
+          <button type="button" className="k-btn xs rdl-reset" disabled={!position.moved} onClick={position.reset}>
+            Reset position
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -245,143 +244,14 @@ function leaveZen() {
   writeReadingPrefs({ focusMode: false });
 }
 
-const DEFAULT_SCALE = FONT_SCALES.indexOf("default");
-
-function stepFontScale(delta: -1 | 1, from: number) {
-  const next = Math.min(FONT_SCALES.length - 1, Math.max(0, from + delta));
-  writeReadingPrefs({ fontScale: FONT_SCALES[next] });
-}
-
 type PanelName = "settings" | "highlights" | "companion" | "listen";
 
-/** A tool row in the phone's contents sheet: it stands in for a button of the pill, which a phone does not draw. */
-type SheetTool = { id: string; label: string; hint?: string; icon: string; run: () => void };
-
-/**
- * The contents sheet (Refresh board 5): the outline with the sections read and the one the reader is in, then text
- * size and zen, and on a phone the pill's tools as 44px rows. It stands in for the contents rail where that rail
- * doesn't fit. The grab bar closes it, as do the scrim and Esc. Focus moves to the section the reader is in, stays
- * inside the sheet, and returns to whatever opened it.
- */
-/** A post's place in its series, as the sheet and the stepper show it. */
-export type SeriesPlace = { name: string; href: string; position: number; total: number };
-
-function ContentsSheet({
-  headings,
-  prefs,
-  readingMin,
-  series,
-  tools,
-  onClose,
-}: {
-  headings: Heading[];
-  prefs: ReadingPrefs;
-  readingMin?: number;
-  series?: SeriesPlace | null;
-  tools: SheetTool[];
-  onClose: () => void;
-}) {
-  const current = useCurrentSection(headings);
-  const progress = useScrollProgress();
-  const states = sectionStates(headings.length, current);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const focusing = useRef({ opener: null as HTMLElement | null, openedAt: 0 });
-  useFocusTrap(sheetRef);
-  useLayer(true, onClose);
-  useEffect(() => {
-    const state = focusing.current;
-    state.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    state.openedAt = performance.now();
-    return () => state.opener?.focus({ preventScroll: true });
-  }, []);
-  useEffect(() => {
-    // The section is measured a frame after the sheet opens, so focus follows it once; later scrolling behind the scrim never moves focus.
-    if (performance.now() - focusing.current.openedAt > 300) return;
-    const sheet = sheetRef.current;
-    const row = sheet?.querySelector<HTMLElement>(".rdl-toc a[aria-current]") ?? sheet?.querySelector<HTMLElement>(".rdl-toc a");
-    row?.focus({ preventScroll: true });
-    // A long outline opens with the reader's own section in view.
-    row?.scrollIntoView({ block: "center" });
-  }, [current]);
-  // Measured when the sheet opens, from the words each section has in the page.
-  const minutes = useMemo(() => sectionMinutes(measureSectionWords(headings), readingMin ?? 0), [headings, readingMin]);
-  const scale = FONT_SCALES.indexOf(prefs.fontScale);
-  const sizes = [
-    { label: "A−", on: scale < DEFAULT_SCALE, pick: () => stepFontScale(-1, scale), name: "Smaller text" },
-    { label: "A", on: scale === DEFAULT_SCALE, pick: () => writeReadingPrefs({ fontScale: "default" }), name: "Default text size" },
-    { label: "A+", on: scale > DEFAULT_SCALE, pick: () => stepFontScale(1, scale), name: "Larger text" },
-  ];
-  return (
-    <>
-      <div className="rdl-scrim" onClick={onClose} aria-hidden />
-      <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents" ref={sheetRef}>
-        <button type="button" className="grab" aria-label="Close contents" onClick={onClose} />
-        <header>
-          <b>Contents</b>
-          <span className="cap">{readingMin ? `${minutesLeft(readingMin, progress)} min left` : `${headings.length} ${headings.length === 1 ? "section" : "sections"}`}</span>
-        </header>
-        {series && (
-          <Link className="rdl-series" href={series.href}>
-            <b>{series.name}</b>
-            <span className="rdl-series-at">
-              Part {series.position} of {series.total}
-            </span>
-            <span className="rdl-step" aria-hidden="true">
-              {Array.from({ length: series.total }, (_, i) => (
-                <i key={i} className={i + 1 < series.position ? "d" : i + 1 === series.position ? "c" : undefined} />
-              ))}
-            </span>
-          </Link>
-        )}
-        {headings.length > 0 && (
-          <nav className="rdl-toc">
-            {headings.map((h, i) => (
-              <a
-                key={h.id}
-                href={`#${h.id}`}
-                className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
-                aria-current={states[i] === "on" ? "location" : undefined}
-                onClick={onClose}
-              >
-                {h.text}
-                {readingMin ? <small>{states[i] === "read" ? "✓" : `${minutes[i] ?? 1} min`}</small> : null}
-              </a>
-            ))}
-          </nav>
-        )}
-        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and focus">
-          {sizes.map((size) => (
-            <button key={size.label} type="button" className={size.on ? "on" : ""} aria-pressed={size.on} aria-label={size.name} onClick={size.pick}>
-              {size.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={prefs.focusMode ? "on" : ""}
-            aria-pressed={prefs.focusMode}
-            onClick={() => {
-              writeReadingPrefs({ focusMode: !prefs.focusMode });
-              onClose();
-            }}
-          >
-            Focus
-          </button>
-        </div>
-        <div className="rdl-tools" role="group" aria-label="Reading tools">
-          {tools.map((tool) => (
-            <button key={tool.id} type="button" onClick={() => tool.run()}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={tool.icon} />
-              </svg>
-              <span>{tool.label}</span>
-              {tool.hint && <small>{tool.hint}</small>}
-            </button>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-}
+const PANEL_TITLES: Record<PanelName, string> = {
+  settings: "Reading settings",
+  highlights: "My highlights",
+  companion: "Reading companion",
+  listen: "Listen",
+};
 
 /** Sepia lives on this reading page only (`html[data-page-tone]`): it never follows the reader to another page. */
 function usePageTone(tone: ReadingPrefs["pageTone"]) {
@@ -424,9 +294,11 @@ export function ReadingTools({
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<PanelName | null>(null);
   const phone = usePhone();
-  // On a phone a panel is a sheet over the page, so Back closes it; on a larger screen it is a popover.
-  useLayer(phone && open && panel !== null, () => setPanel(null));
   const [outline, setOutline] = useState(false);
+  // A tool opened from the contents sheet takes its place in the same sheet, with a way back to it.
+  const [fromContents, setFromContents] = useState(false);
+  // On a phone a panel is a sheet over the page; on a larger screen it is a popover beside the pill.
+  const sheetView = outline ? "contents" : phone && open ? panel : null;
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const placement = usePlacement(wrapRef, `${open}:${panel}`);
@@ -437,6 +309,7 @@ export function ReadingTools({
 
   useEffect(() => {
     const openSettings = () => {
+      setFromContents(false);
       setOpen(true);
       setPanel("settings");
     };
@@ -446,6 +319,7 @@ export function ReadingTools({
 
   useEffect(() => {
     const openCompanion = () => {
+      setFromContents(false);
       setOpen(true);
       setPanel("companion");
     };
@@ -463,27 +337,27 @@ export function ReadingTools({
   // Esc closes what's open first, then leaves zen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (panel || outline) {
+      // An open sheet has taken the key for itself.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (panel) {
         setPanel(null);
-        setOutline(false);
       } else if (readReadingPrefs().focusMode) {
         leaveZen();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [panel, outline]);
+  }, [panel]);
 
   useEffect(() => {
     // The companion stays open while the reader selects text in the article, which is how they hand it a passage.
-    if (!panel || panel === "companion") return;
+    if (!panel || phone || panel === "companion") return;
     const onPointer = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setPanel(null);
     };
     document.addEventListener("mousedown", onPointer);
     return () => document.removeEventListener("mousedown", onPointer);
-  }, [panel]);
+  }, [panel, phone]);
 
   const [markdown, setMarkdown] = useState<"copied" | "failed" | null>(null);
   async function copyMarkdown() {
@@ -498,26 +372,90 @@ export function ReadingTools({
     window.setTimeout(() => setCopied(false), 1600);
   }
 
-  /** Opens one of the pill's panels from the phone sheet, where the pill itself is not drawn. */
-  const openPanel = (name: PanelName) => {
+  const openFromContents = (name: PanelName) => {
+    setFromContents(true);
     setOutline(false);
     setOpen(true);
     setPanel(name);
   };
+  const backToContents = () => {
+    setPanel(null);
+    setOutline(true);
+  };
+  const closeSheet = () => {
+    setOutline(false);
+    setPanel(null);
+  };
   const sheetTools: SheetTool[] = [
-    { id: "settings", label: "Reading settings", hint: "Aa", icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openPanel("settings") },
-    { id: "highlights", label: "My highlights", icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openPanel("highlights") },
-    ...(listen.supported ? [{ id: "listen", label: "Listen", icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openPanel("listen") }] : []),
-    { id: "companion", label: "Reading companion", icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openPanel("companion") },
-    { id: "link", label: copied ? "Link copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
-    { id: "markdown", label: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
+    { id: "settings", label: "Settings", name: PANEL_TITLES.settings, icon: "M2.5 12.5 6 3.5l3.5 9M3.8 9.5h4.4M10.5 12.5l2.2-5.5 2.2 5.5M11.2 10.8h3", run: () => openFromContents("settings") },
+    { id: "highlights", label: "Highlights", name: PANEL_TITLES.highlights, icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFromContents("highlights") },
+    ...(listen.supported ? [{ id: "listen", label: "Listen", name: PANEL_TITLES.listen, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFromContents("listen") }] : []),
+    { id: "companion", label: "Companion", name: PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFromContents("companion") },
+    { id: "link", label: copied ? "Copied" : "Copy link", name: copied ? "Copied" : "Copy link", icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: () => void copyLink() },
+    { id: "markdown", label: markdown === "copied" ? "Copied" : markdown === "failed" ? "Failed" : "Markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
   ];
+
+  /** One of the pill's panels: `shell` is the popover's class beside the pill, or the plain one inside a phone's sheet. */
+  const drawPanel = (name: PanelName, shell: "rdl-panel" | "rdl-tool") => {
+    const position = shell === "rdl-panel" ? placement.position : undefined;
+    switch (name) {
+      case "settings":
+        return <ReadingSettings prefs={prefs} position={position} className={shell} />;
+      case "companion":
+        return (
+          <CompanionPanel
+            slug={slug}
+            title={title ?? slug}
+            headings={headings}
+            readingMin={readingMin}
+            seriesNext={seriesNext}
+            picked={selection.picked}
+            onForgetPicked={selection.forget}
+            position={position}
+            onJump={shell === "rdl-tool" ? (id) => leaveSheetFor(() => jumpToHeading(id)) : undefined}
+            className={shell}
+          />
+        );
+      case "listen":
+        return <ListenPanel listen={listen} className={shell} />;
+      case "highlights":
+        return (
+          <HighlightsPanel
+            slug={slug}
+            className={shell}
+            onPick={(id) => {
+              if (shell === "rdl-tool") return leaveSheetFor(() => jumpToHighlight(id));
+              jumpToHighlight(id);
+              setPanel(null);
+            }}
+          />
+        );
+    }
+  };
 
   return (
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
-      {outline && <ContentsSheet headings={headings} prefs={prefs} readingMin={readingMin} series={series} tools={sheetTools} onClose={() => setOutline(false)} />}
-      {open && panel && <div className="rdl-scrim phone-only" onClick={() => setPanel(null)} aria-hidden />}
+      <Sheet
+        open={sheetView !== null}
+        onClose={closeSheet}
+        view={sheetView ?? undefined}
+        title={sheetView === null || sheetView === "contents" ? "Contents" : PANEL_TITLES[sheetView]}
+        onBack={sheetView !== "contents" && fromContents ? backToContents : undefined}
+        aside={
+          sheetView === "contents" ? (
+            <ContentsLeft headings={headings} readingMin={readingMin} />
+          ) : sheetView === "highlights" ? (
+            <ExportHighlights className="cmp-link" />
+          ) : undefined
+        }
+      >
+        {sheetView === "contents" ? (
+          <ContentsOutline headings={headings} prefs={prefs} readingMin={readingMin} series={series} tools={sheetTools} onClose={closeSheet} />
+        ) : (
+          sheetView && drawPanel(sheetView, "rdl-tool")
+        )}
+      </Sheet>
       <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">
@@ -610,22 +548,7 @@ export function ReadingTools({
             </button>
           </div>
         )}
-        {open && panel === "settings" && <ReadingSettings prefs={prefs} moved={placement.moved} onResetPosition={placement.reset} />}
-        {open && panel === "companion" && (
-          <CompanionPanel
-            slug={slug}
-            title={title ?? slug}
-            headings={headings}
-            readingMin={readingMin}
-            seriesNext={seriesNext}
-            picked={selection.picked}
-            onForgetPicked={selection.forget}
-            moved={placement.moved}
-            onResetPosition={placement.reset}
-          />
-        )}
-        {open && panel === "listen" && <ListenPanel listen={listen} />}
-        {open && panel === "highlights" && <HighlightsPanel slug={slug} onPick={() => setPanel(null)} />}
+        {!phone && open && panel && drawPanel(panel, "rdl-panel")}
         <button
           className={`rdl-fab${open ? " open" : ""}`}
           type="button"

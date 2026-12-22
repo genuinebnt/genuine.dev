@@ -3,8 +3,8 @@
 import { stepRightWidth, WIDTH_LIMITS, type PanelSide } from "../../lib/editor/panelWidths";
 
 /**
- * The draggable edge of a side panel. Arrow keys nudge it, double-click restores the default,
- * so the width is reachable without a pointer.
+ * The draggable edge of a side panel. Arrow keys nudge it, Home and End take it to its narrowest and
+ * widest, so the width is reachable without a pointer; double-click restores the default.
  */
 export function PanelGrip({ side, width, onResize, onResizing }: { side: PanelSide; width: number; onResize: (side: PanelSide, width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void }) {
   const [min, max] = WIDTH_LIMITS[side];
@@ -22,6 +22,10 @@ export function PanelGrip({ side, width, onResize, onResizing }: { side: PanelSi
       tabIndex={0}
       onDoubleClick={() => onResize(side, null)}
       onKeyDown={(event) => {
+        if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          return onResize(side, event.key === "Home" ? min : max, true);
+        }
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const toward = (event.key === "ArrowRight" ? 1 : -1) * direction;
@@ -41,11 +45,14 @@ export function PanelGrip({ side, width, onResize, onResizing }: { side: PanelSi
         const stop = () => {
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", stop);
+          window.removeEventListener("pointercancel", stop);
           onResizing(false);
           onResize(side, latest, true);
         };
         window.addEventListener("pointermove", move);
         window.addEventListener("pointerup", stop);
+        // A touch the system takes over never lifts, and the panel would stay in the drag.
+        window.addEventListener("pointercancel", stop);
       }}
     />
   );

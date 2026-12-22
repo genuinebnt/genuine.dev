@@ -26,7 +26,7 @@ export function SeriesHero({ series, topic }: { series: SeriesRecord; topic: Top
         )}
         {planned && <span className="k-pill c k-st-draft">{planned}</span>}
       </div>
-      <h1 className="h-hero">
+      <h1 className="h-hero vt-headline">
         {lead}
         <em className="rgb">{accent}</em>
       </h1>
@@ -57,14 +57,8 @@ function ReadingPhase({ reading }: { reading: SeriesReading }) {
       </div>
     );
   }
-  if (reading.stage === "finished") {
-    return (
-      <div className="k-phase done big">
-        Read · {total} of {total}
-        <span>{reading.totalMinutes} min</span>
-      </div>
-    );
-  }
+  // A finished series says so once, in the card under the hero (`SeriesDone`).
+  if (reading.stage === "finished") return null;
   return (
     <div className="k-phase ahead big">
       {total} {total === 1 ? "part" : "parts"}

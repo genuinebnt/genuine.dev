@@ -90,6 +90,9 @@ export type FactsCheck = { kept: true } | { kept: false; lost: string[] };
 
 /** Whether `proposed` still holds every fact `original` has. */
 export function factsKept(original: string, proposed: string): FactsCheck {
-  const lost = factsIn(original).filter((fact) => !proposed.includes(fact));
+  // "40000" written as "40,000" is the same number; a live model adds the comma unasked.
+  const plain = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/g, "");
+  const held = plain(proposed);
+  const lost = factsIn(original).filter((fact) => !held.includes(plain(fact)));
   return lost.length === 0 ? { kept: true } : { kept: false, lost };
 }

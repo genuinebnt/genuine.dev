@@ -99,7 +99,7 @@ function PartRowPhone({ reading, topics, index }: { reading: PartReading; topics
       style={{ "--i": index, ...(state === "done" ? { "--c": "var(--grn)" } : {}) } as CSSProperties}
     >
       <span className="n">{partNumber(part.part)}</span>
-      <b>{part.title}</b>
+      <b data-vt-title>{part.title}</b>
       <span className="k">
         {state === "done" ? <StatusLabel kind="read" /> : state === "reading" ? <StatusLabel kind="progress" percent={Math.round(percent)} /> : null}
       </span>
@@ -150,11 +150,12 @@ function SeriesCard({ series, index, linked, detail }: { series: SeriesRecord; i
           {card.plannedNames.join(" · ")}
         </p>
       )}
+      {/* A finished series' own page says so once, in the card under the parts (`SeriesDone`). */}
       {bar.target ? (
         <Link className={`sr-bar ${bar.tone}`} href={postPath(bar.target.slug)} style={{ "--w": `${bar.percent}%` } as CSSProperties}>
           {barBody}
         </Link>
-      ) : (
+      ) : detail && bar.tone === "ok" ? null : (
         <div className={`sr-bar ${bar.tone}`}>{barBody}</div>
       )}
       {!detail && (

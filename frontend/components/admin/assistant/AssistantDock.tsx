@@ -7,14 +7,12 @@ import { useAssistantOn } from "../../../lib/agent/available";
 import { threadFromSearch, withoutHandoff } from "../../../lib/agent/handoff";
 import { dockAvailable, dockPlacements, openAssistant, restoreDock, setDockMode, setDockOpen, toggleDock, useDockMode, useDockOpen } from "../../../lib/agent/dock";
 import { pageKind } from "../../../lib/agent/looking";
-import { shouldClose } from "../../../lib/agent/sheetDrag";
 import { clampDockWidth, DOCK_DEFAULT_PX, saveDockWidth, savedDockWidth } from "../../../lib/agent/dockWidth";
 import { PHONE_QUERY } from "../../../lib/phone";
 import AgentMark from "../../ui/AgentMark";
 import { Icon } from "./icons";
 import FloatingFrame from "../../ui/FloatingFrame";
-import { useLayer } from "../../../hooks/useLayer";
-import { useFocusTrap } from "../../ui/useFocusTrap";
+import Sheet from "../../ui/Sheet";
 import DockChat from "./DockChat";
 import { useAssistantThread } from "./AssistantProvider";
 
@@ -46,9 +44,6 @@ export default function AssistantDock() {
   const { busy, historyOpen, setHistoryOpen, turns, thread, newChat } = useAssistantThread();
   const scope = pageKind(pathname);
   const box = useRef<HTMLElement>(null);
-  const sheet = useRef<HTMLElement>(null);
-  const press = useRef<{ y: number; at: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [rendered, setRendered] = useState(false);
   const showing = on && open && dockAvailable(pathname);
   const mode = useDockMode();
@@ -97,9 +92,9 @@ export default function AssistantDock() {
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "a") {
         event.preventDefault();
         if (!dockAvailable(pathname)) return;
-        if (open) (box.current ?? sheet.current)?.querySelector<HTMLElement>("textarea, input")?.focus();
+        if (open) (box.current ?? document.querySelector(".ag-sheet"))?.querySelector<HTMLElement>("textarea, input")?.focus();
         else toggleDock();
-      } else if (event.key === "Escape" && open && !busy && (box.current ?? sheet.current)?.contains(document.activeElement)) {
+      } else if (event.key === "Escape" && open && !busy && box.current?.contains(document.activeElement)) {
         setDockOpen(false);
       }
     };
@@ -112,64 +107,33 @@ export default function AssistantDock() {
     if (showing && !phone && rendered) box.current?.querySelector<HTMLElement>("textarea")?.focus({ preventScroll: true });
   }, [showing, phone, rendered]);
 
-  useFocusTrap(sheet);
-  // The phone's sheet is a layer: Back closes it. The desktop dock is a docked panel, not an overlay.
-  useLayer(Boolean(showing && rendered && phone), () => setDockOpen(false));
-
+  if (phone) {
+    return (
+      <Sheet
+        open={showing && rendered}
+        onClose={() => setDockOpen(false)}
+        title="Assistant"
+        className="ag-sheet"
+        tile="sheet"
+        aside={
+          <>
+            <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onClick={newChat}>
+              <Icon name="plus" size={17} />
+            </button>
+            <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onClick={() => setHistoryOpen(!historyOpen)}>
+              <Icon name="history" size={17} />
+            </button>
+          </>
+        }
+      >
+        <DockChat phone />
+      </Sheet>
+    );
+  }
   if (!showing || !rendered) return null;
 
   const state = busy ? "working" : turns.some((turn) => turn.role === "bot" && turn.view.pending.some((item) => item.kind === "owner")) ? "needs-you" : "idle";
   const mark = <AgentMark state={state === "working" ? "thinking" : state} />;
-
-  const startDrag = (event: PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
-    press.current = { y: event.clientY, at: event.timeStamp };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
-  };
-  const moveDrag = (event: PointerEvent<HTMLElement>) => {
-    const start = press.current;
-    const el = sheet.current;
-    if (!start || !el) return;
-    el.style.transform = `translateY(${Math.max(0, event.clientY - start.y)}px)`;
-  };
-  const endDrag = (event: PointerEvent<HTMLElement>) => {
-    const start = press.current;
-    const el = sheet.current;
-    press.current = null;
-    setDragging(false);
-    if (!start || !el) return;
-    const distance = event.clientY - start.y;
-    el.style.transform = "";
-    if (shouldClose(distance, event.timeStamp - start.at)) setDockOpen(false);
-  };
-
-  if (phone) {
-    return (
-      <>
-        <div className="ag-scrim" onClick={() => setDockOpen(false)} aria-hidden="true" />
-        <section ref={sheet} className={`ag-sheet${dragging ? " dragging" : ""}`} role="dialog" aria-modal="true" aria-label="Assistant" data-tile="sheet">
-          <div className="gh" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
-            <div className="grab" />
-            <div className="sh">
-              <b>Assistant</b>
-              <span className="sp" />
-              <button type="button" className="ag-ibx" aria-label="New chat" disabled={busy || turns.length === 0} onPointerDown={(event) => event.stopPropagation()} onClick={newChat}>
-                <Icon name="plus" size={17} />
-              </button>
-              <button type="button" className="ag-ibx" aria-label="History" aria-expanded={historyOpen} onPointerDown={(event) => event.stopPropagation()} onClick={() => setHistoryOpen(!historyOpen)}>
-                <Icon name="history" size={17} />
-              </button>
-              <button type="button" className="ag-ibx" aria-label="Close the assistant" onPointerDown={(event) => event.stopPropagation()} onClick={() => setDockOpen(false)}>
-                <Icon name="close" size={17} />
-              </button>
-            </div>
-          </div>
-          <DockChat phone />
-        </section>
-      </>
-    );
-  }
 
   const resizeDock = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;

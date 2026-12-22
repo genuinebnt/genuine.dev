@@ -126,10 +126,10 @@ export function DocRow({
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip="Toggle left panel ⌘\\" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip={"Toggle left panel ⌘\\"} aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘\\" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip={"Toggle right panel ⌥⌘\\"} aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
         <button type="button" onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: only the page ⌘." aria-label="Zen">
@@ -378,7 +378,7 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
           ▲ {problems} check{problems === 1 ? "" : "s"}
         </button>
       )}
-      <span>{where}</span>
+      <span className="where">{where}</span>
       <span className="sp" />
       <span className={aiModel ? "vio" : undefined}>✦ AI {aiModel ? "on" : "off"}</span>
       <button type="button" onClick={onShortcuts}>

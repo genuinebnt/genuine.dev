@@ -669,6 +669,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
       content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
     }
   }
+  // A chip that holds its own button (a tag's ×): the chip's hit area would lie over it, so the button sits above that with one of its own.
+  .k-chip > button { position: relative; z-index: 1; &::before { content: ""; position: absolute; inset-inline-start: 50%; top: 50%; width: max(100%, 32px); height: max(100%, 40px); translate: -50% -50%; } }
   // The primary button clips its hover sweep with overflow, which would also clip the hit area; a touch screen has no hover to sweep.
   .k-btn.go { overflow: visible; &::after { display: none; } }
   // These two already draw with ::before (the avatar's initials, the topic's dot), so a hit area there would
@@ -687,6 +689,16 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 }
 
 // ── Refresh foundations (lane 0, docs/redesign/REFRESH.md) ──────────────────────
+// The fade at the edge of a strip or list that scrolls, drawn only where there is more past it (`lib/edgeFade.ts` sets the attributes).
+[data-fade] {
+  --fade-to: 90deg; --fade-a: 0px; --fade-b: 0px;
+  &[data-fade="y"] { --fade-to: 180deg; }
+  &[data-fade="x"]:dir(rtl) { --fade-to: 270deg; }
+  &[data-fade-start] { --fade-a: 28px; }
+  &[data-fade-end] { --fade-b: 28px; }
+  &:is([data-fade-start], [data-fade-end]) { mask-image: linear-gradient(var(--fade-to), transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent); }
+}
+
 // Icon button (board 27 M226, header board): one square control for an icon with no text. `IconButton` renders it and
 // requires the label that becomes its tooltip and accessible name; the coarse-pointer block below gives it a 44px hit area.
 .hd-ib {

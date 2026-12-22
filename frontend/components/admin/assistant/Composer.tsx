@@ -25,6 +25,7 @@ import {
   type Trigger,
 } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { KeyHint } from "../../KeyHint";
 import { Icon } from "./icons";
 import { useAssistantThread } from "./AssistantProvider";
@@ -78,6 +79,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
+
+  // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
+  useEffect(() => warmRenderer(), []);
 
   // The unsent message survives a reload or leaving the page.
   useEffect(() => setDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? ""), []);
@@ -213,15 +217,20 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   useEffect(() => {
     if (!globalKeys) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && busy && !menu) halt();
+      // This Escape is spent on the run: the sheet around the composer stays open for the next one.
+      if (event.key === "Escape" && busy && !menu) {
+        event.preventDefault();
+        halt();
+      }
       const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
       if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         box.current?.focus();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // In the capture phase, so the run is stopped before the sheet decides whether the key closes it.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [busy, halt, menu, globalKeys]);
 
   const finishChoice = (replacement: string, nextTrigger: Trigger) => {
@@ -273,9 +282,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     }
     // The pane's own Escape (minimise) must not also fire while this one stops a run.
     if (event.key === "Escape" && busy) {
+      if (!event.defaultPrevented) halt();
       event.preventDefault();
       event.stopPropagation();
-      halt();
       return;
     }
     const sends = variant === "page" ? event.key === "Enter" && (event.metaKey || event.ctrlKey) : event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing;

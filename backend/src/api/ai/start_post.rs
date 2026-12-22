@@ -1013,7 +1013,8 @@ const SECTION_SYSTEM: &str = "You write one section of a technical post from fac
 facts are the author's. Answer with only a JSON object {\"blocks\": [...]}. A block is {\"sentence\": \"...\", \"sources\": [fact ids]} for one \
 sentence, {\"code\": fact id} to show that fact's quote as a code block (the quote is copied for you; do not write code yourself) or \
 {\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command, code name, or the name of a person, product or day in a \
-sentence must be in the quote of a fact it names. Do not repeat what the earlier text already says. Write the body only, not the heading.";
+sentence must be in the quote of a fact it names. A log line or command goes in a code block, not pasted into a sentence; what the author \
+said in words is never a code block. Keep fact ids out of the sentence text. Do not repeat what the earlier text already says. Write the body only, not the heading.";
 
 /// One section of the draft, as sentences that each cite facts.
 pub async fn section(

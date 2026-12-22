@@ -73,8 +73,11 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "docs.list",
         path: "/admin/docs",
-        summary: "Every document (posts, wiki pages, pages, TIL) with title, slug, kind, lifecycle (draft, scheduled, published, retired), dates and tags, drafts included.",
-        query: &[],
+        summary: "Every document (posts, wiki pages, pages, TIL) with title, slug, kind, lifecycle (draft, scheduled, published, retired), dates and tags, drafts included. The whole list is long and may be cut: ask for one status or kind when that is what you want.",
+        query: &[
+            ("status", "draft, scheduled or published"),
+            ("kind", "post, page, wiki or til"),
+        ],
     },
     ReadOp {
         name: "docs.get",
