@@ -1,12 +1,19 @@
 "use client";
 
+import Composer, { type ComposerHandle } from "../admin/assistant/Composer";
+import ContextChips from "../admin/assistant/ContextChips";
 import Transcript from "../admin/assistant/Transcript";
-import { areaProps } from "@/lib/fieldKinds";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
+import { pageBackground } from "../../lib/agent/background";
+import type { Command } from "../../lib/agent/composer";
+import { restoreContext } from "../../lib/agent/context";
+import { DRAFT_CHIP } from "../../lib/agent/editorContext";
+import { caretKind } from "../../lib/editor/composeTargets";
 import type { Check } from "../../lib/editor/checks";
 import { sectionAround } from "../../lib/editor/composeTargets";
-import { CHAT_PROMPTS, TOOLS } from "../../lib/editor/tools";
+import { CHAT_PROMPTS, TOOLS, toolsFor } from "../../lib/editor/tools";
+import { COSTS, toolHint } from "../../lib/editor/toolCommands";
 import { continueWriting } from "./aiTasks";
 import { DefineCard } from "./DefineCard";
 import { ClaimsCard } from "./ClaimsCard";
@@ -51,22 +58,39 @@ function sectionAt(session: EditorSession): { from: number; to: number; heading:
   return editor ? sectionAround(editor.state.doc, editor.state.selection.from) : null;
 }
 
+type Chip = {
+  /** The chip's `/` command. */
+  name: string;
+  label: string;
+  /** What pressing it makes, for the `/` menu. */
+  hint: string;
+  go: () => void;
+  tone?: string;
+  /** Needs no model: it reads the checks already run. */
+  local?: boolean;
+};
+
+const PROMPT_NAMES: Record<(typeof CHAT_PROMPTS)[number]["label"], string> = { "Posts to link": "posts-to-link", "Check the code claims": "code-claims", "Suggest an outline": "outline" };
+
 /**
- * The AI tab: one-click asks about the draft, a conversation that sees the draft (and the
- * site, through retrieval), and the cards an answer becomes when it can be applied (Editor
- * board "✦ AI").
+ * The AI tab (board "Editor · assistant tab as a thread"): the assistant's one thread seen from the draft. What it is given shows
+ * as chips, one-click asks and the cards an answer becomes sit with the conversation, and the composer is the assistant's own,
+ * whose `/` menu also runs the editor's tools.
  */
-export function AiTab({ session, onAction, onPublish }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void }) {
-  const { editor, renderer, assistant, sendChat, stats, aiModel } = session;
+export function AiTab({ session, onAction, onPublish, phone = false }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void; phone?: boolean }) {
+  const { editor, renderer, assistant, sendChat, aiModel } = session;
   const { turns, busy: chatBusy, stop, decide } = assistant;
   const [card, setCard] = useState<Card | null>(null);
   const [busy, setBusy] = useState(false);
-  const [question, setQuestion] = useState("");
-  const thread = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLSpanElement>(null);
+  const composer = useRef<ComposerHandle>(null);
 
+  // A new message, a finished answer or a new card is brought into view above the composer.
+  const latest = turns.at(-1);
+  const latestStatus = latest?.role === "bot" ? latest.view.status : null;
   useEffect(() => {
-    thread.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
-  }, [turns.length, card]);
+    if (turns.length > 0 || card) end.current?.scrollIntoView({ block: "nearest" });
+  }, [turns.length, latestStatus, card]);
 
   const run = (task: () => Promise<void>) => {
     setBusy(true);
@@ -102,44 +126,64 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
     setCard(null);
   };
 
-  const ask = () => {
-    const text = question.trim();
-    if (!text || chatBusy) return;
-    setQuestion("");
-    void sendChat(text);
+  const open = (kind: Exclude<Card["kind"], "section" | "reader">) => () => setCard({ kind, run: Date.now() });
+
+  const chips: Chip[] = [
+    ...TOOLS.filter((tool) => tool.chip).map((tool) => ({ name: tool.id, label: tool.label, hint: toolHint(tool), go: () => runTool(session, tool), tone: "var(--vio)" })),
+    ...CHAT_PROMPTS.map((chip) => ({ name: PROMPT_NAMES[chip.label], label: chip.label, hint: `answers here, ${COSTS.model}`, go: () => void sendChat(chip.prompt, chip.label) })),
+    { name: "tighten-section", label: "Tighten section", hint: `a new section to accept, ${COSTS.model}`, go: tightenSection },
+    { name: "reader-questions", label: "Reader questions", hint: `questions a reader would ask, ${COSTS.model}`, go: open("questions"), tone: "var(--vio)" },
+    { name: "cut", label: "Cut to N", hint: `what to cut to reach a length, ${COSTS.model}`, go: open("cut"), tone: "var(--vio)" },
+    { name: "pictures", label: "Pictures", hint: `the draft's images, ${COSTS.local}`, go: open("images"), tone: "var(--vio)", local: true },
+    { name: "continue-writing", label: "Continue writing", hint: `from the cursor, ${COSTS.model}`, go: continueFromCursor },
+    { name: "review", label: "Review the whole draft", hint: `every section, fixes to accept, ${COSTS.model}`, go: open("review"), tone: "var(--vio)" },
+    { name: "links", label: "Suggest links", hint: `your posts to link, ${COSTS.model}`, go: open("links"), tone: "var(--vio)" },
+    { name: "metadata", label: "Check metadata", hint: `title, tags, summary and alt text, ${COSTS.model}`, go: open("metadata"), tone: "var(--vio)" },
+    ...(Object.keys(READERS) as ReviewReader[]).map((reader) => ({ name: `reader-${reader}`, label: READERS[reader].chip, hint: `the draft read as that reader, ${COSTS.model}`, go: () => setCard({ kind: "reader", run: Date.now(), reader }), tone: "var(--vio)" })),
+    { name: "claims", label: "Check claims", hint: `claims with no figure or source, ${COSTS.local}`, go: open("claims"), tone: "var(--vio)", local: true },
+    { name: "contradictions", label: "Check against my other posts", hint: `where posts disagree, ${COSTS.local}`, go: open("contradictions"), tone: "var(--vio)", local: true },
+    { name: "before-publish", label: "Review before publish", hint: `every check, ranked, ${COSTS.local}`, go: open("report"), tone: "var(--vio)", local: true },
+  ];
+  const blocked = (chip: Chip) => busy || (!aiModel && !chip.local);
+
+  /** A one-click ask is about the draft, so it puts the draft back into what the assistant is given. */
+  const press = (chip: Chip) => {
+    restoreContext(DRAFT_CHIP);
+    chip.go();
   };
 
-  const CHIPS: { label: string; go: () => void; tone?: string; /** Needs no model: it reads the checks already run. */ local?: boolean }[] = [
-    ...TOOLS.filter((tool) => tool.chip).map((tool) => ({ label: tool.label, go: () => runTool(session, tool), tone: "var(--vio)" })),
-    ...CHAT_PROMPTS.map((chip) => ({ label: chip.label, go: () => void sendChat(chip.prompt, chip.label) })),
-    { label: "Tighten section", go: tightenSection },
-    { label: "Reader questions", go: () => setCard({ kind: "questions", run: Date.now() }), tone: "var(--vio)" },
-    { label: "Cut to N", go: () => setCard({ kind: "cut", run: Date.now() }), tone: "var(--vio)" },
-    { label: "Pictures", go: () => setCard({ kind: "images", run: Date.now() }), tone: "var(--vio)", local: true },
-    { label: "Continue writing", go: continueFromCursor },
-    { label: "Review the whole draft", go: () => setCard({ kind: "review", run: Date.now() }), tone: "var(--vio)" },
-    { label: "Suggest links", go: () => setCard({ kind: "links", run: Date.now() }), tone: "var(--vio)" },
-    { label: "Check metadata", go: () => setCard({ kind: "metadata", run: Date.now() }), tone: "var(--vio)" },
-    ...(Object.keys(READERS) as ReviewReader[]).map((reader) => ({ label: READERS[reader].chip, go: () => setCard({ kind: "reader", run: Date.now(), reader }), tone: "var(--vio)" })),
-    { label: "Check claims", go: () => setCard({ kind: "claims", run: Date.now() }), tone: "var(--vio)", local: true },
-    { label: "Check against my other posts", go: () => setCard({ kind: "contradictions", run: Date.now() }), tone: "var(--vio)", local: true },
-    { label: "Review before publish", go: () => setCard({ kind: "report", run: Date.now() }), tone: "var(--vio)", local: true },
-  ];
+  // Read when the menu opens, so the tools offered suit the block the cursor is in then.
+  const commandsNow = useRef<() => Command[]>(() => []);
+  useLayoutEffect(() => {
+    commandsNow.current = () => {
+      const offered: Command[] = chips.filter((chip) => !blocked(chip)).map((chip) => ({ name: chip.name, hint: chip.hint, does: "call", run: () => press(chip) }));
+      if (!editor || !aiModel || busy) return offered;
+      const { from, empty } = editor.state.selection;
+      const tools = toolsFor(caretKind(editor.state.doc, from), !empty).filter((tool) => !offered.some((command) => command.name === tool.id));
+      return [...offered, ...tools.map((tool): Command => ({ name: tool.id, hint: toolHint(tool), does: "call", run: () => runTool(session, tool) }))];
+    };
+  });
+  const commands = useCallback(() => commandsNow.current(), []);
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="ed-ai">
       <PendingProposals session={session} />
-      <div className="chips" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {CHIPS.map((chip) => (
-          <button key={chip.label} className="k-chip sm" type="button" disabled={busy || (!aiModel && !chip.local)} style={chip.tone ? ({ "--c": chip.tone } as CSSProperties) : undefined} onClick={chip.go}>
+      <div className="ed-ai-ctx">
+        <span className="cap">What it is given</span>
+        <ContextChips />
+      </div>
+      <div className="chips">
+        {chips.map((chip) => (
+          <button key={chip.label} className="k-chip sm" type="button" disabled={blocked(chip)} style={chip.tone ? ({ "--c": chip.tone } as CSSProperties) : undefined} onClick={() => press(chip)}>
             {chip.label}
           </button>
         ))}
       </div>
       {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
 
-      <div className="chat" ref={thread}>
+      <div className="chat" aria-live="polite" aria-busy={chatBusy}>
         <Transcript
+          answerActions
           turns={turns}
           onStop={stop}
           onRetry={(prompt) => void sendChat(prompt)}
@@ -200,32 +244,16 @@ export function AiTab({ session, onAction, onPublish }: { session: EditorSession
             </span>
           </div>
         )}
+        <span className="ed-ai-end" ref={end} />
       </div>
 
-      <div className="ask">
-        <textarea {...areaProps("chat")}
-          className="k-inp"
-          placeholder="Ask about this draft…"
-          aria-label="Ask AI"
-          rows={1}
-          value={question}
-          disabled={!aiModel}
-          onChange={(event) => setQuestion(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              ask();
-            }
-          }}
-        />
-        <button className="k-btn" type="button" disabled={!aiModel || chatBusy || !question.trim()} onClick={ask}>
-          Ask
-        </button>
+      <div className="ed-ai-comp">
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} commands={commands} globalKeys={false} disabled={!aiModel} />
+        <span className="cap">
+          The same conversation as the Assistant page
+          {aiModel ? ` · ${aiModel}` : ""}
+        </span>
       </div>
-      <span className="cap">
-        Context: this draft · {stats.links} linked page{stats.links === 1 ? "" : "s"} · shared with the Assistant
-        {aiModel ? ` · ${aiModel}` : ""}
-      </span>
     </div>
   );
 }

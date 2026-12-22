@@ -51,13 +51,19 @@ type Props = {
   background?: () => string | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
+  /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
+  commands?: () => readonly Command[];
+  /** False where Escape and `/` belong to the page around the chat: they then work only from inside the box. */
+  globalKeys?: boolean;
+  /** Set when no model answers; the box cannot be typed in. */
+  disabled?: boolean;
 };
 
 /**
  * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch, files and
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
-const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent }, handle) {
+const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
   const { turns, busy, send, stop, steer, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -104,7 +110,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     ? null
     : trigger.kind === "mention"
       ? { kind: "mention", items: filterPosts(posts ?? [], trigger.query) }
-      : { kind: "command", items: filterCommands(trigger.query) }, [trigger, posts]);
+      : { kind: "command", items: filterCommands(trigger.query, commands?.()) }, [trigger, posts, commands]);
   const menuSize = menu?.items.length ?? 0;
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
 
@@ -205,6 +211,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, [stop, waiting]);
 
   useEffect(() => {
+    if (!globalKeys) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape" && busy && !menu) halt();
       const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
@@ -215,7 +222,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [busy, halt, menu]);
+  }, [busy, halt, menu, globalKeys]);
 
   const finishChoice = (replacement: string, nextTrigger: Trigger) => {
     const next = applyChoice(draft, nextTrigger, replacement);
@@ -236,7 +243,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     if (!trigger) return;
     if (command.does === "insert") return finishChoice(command.text, trigger);
     finishChoice("", trigger);
-    if (command.does === "mode") setMode(command.mode);
+    if (command.does === "call") command.run();
+    else if (command.does === "mode") setMode(command.mode);
     else if (command.action === "attach") files.current?.click();
     else if (command.action === "pin") togglePin();
     else if (command.action === "new") newChat();
@@ -361,6 +369,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         ref={box}
         aria-label="Message"
         autoFocus={autoFocus}
+        disabled={disabled}
         placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
         value={draft}
         onChange={(event) => {
@@ -436,7 +445,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             </svg>
           </button>
         ) : (
-          <button className="send" type="button" aria-label="Send" disabled={!draft.trim()} onClick={() => void submit(draft)}>
+          <button className="send" type="button" aria-label="Send" disabled={disabled || !draft.trim()} onClick={() => void submit(draft)}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
             </svg>

@@ -89,7 +89,7 @@ export function PhoneSheet({
       <div className="body">
         {sheet.tab === "ai" && (
           <div className="pad">
-            <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />
+            <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} phone />
           </div>
         )}
         {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}

@@ -661,6 +661,47 @@
     </div>
   </section>
 
+  <!-- 1b. editor assistant tab as a thread -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · assistant tab as a thread</div>
+    <h3>The same composer as everywhere, and it says what it is given</h3>
+    <p class="why"><b>The tab is a view of the thread, not a second chat box.</b> Above it, <b>What it is given</b> lists the open draft and the selected words as chips; take one off and it is not sent. The composer is the assistant's own: attach, <b>@</b> a post, <b>/</b> a command, Ask, Edit or Auto, Steer or Queue while a run goes. In the editor the <b>/</b> menu starts with the editor's own tools, each saying what it makes and what it costs.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-ins" style="border:1px solid var(--line2);border-radius:14px">
+        <div class="ag-body">
+          <div class="chips" style="gap:6px;align-items:center"><span class="ag-cnt">What it is given</span><button class="chip sm" type="button" style="--c: var(--vio)">Draft · Writing a lock-free queue ×</button><button class="chip sm" type="button" style="--c: var(--vio)">¶ 14 · 2 sentences ×</button></div>
+          <div class="chips" style="gap:6px"><button class="chip sm" type="button">Review the whole draft</button><button class="chip sm" type="button">Check claims</button><button class="chip sm" type="button">Suggest links</button></div>
+          <div class="chat">
+            <div class="msg me">Tighten “Tagged pointers”.</div>
+            <div class="ag-run"><div class="rh"><b>2 steps</b><span class="sp"></span><span>1.4 s</span></div></div>
+            <div class="ag-prop"><div class="ph"><span>Edit · ¶ 14</span></div><p>Shorter, and says why the spare bits matter.</p><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Discard</button></div></div>
+            <div class="ag-tw"><button class="btn xs ghost" type="button">Copy</button><button class="btn xs ghost" type="button">Regenerate</button><button class="btn xs ghost" type="button">Pin</button><button class="btn xs ghost" type="button">This was wrong</button></div>
+          </div>
+        </div>
+        <div class="ag-comp">
+          <textarea placeholder="Ask about this draft. @ for a post, / for a command" aria-label="Message the assistant"></textarea>
+          <div class="ft"><button class="btn xs ghost" type="button">＋ Attach</button><button class="btn xs ghost" type="button">@</button><button class="btn xs ghost" type="button">/</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><span class="sp"></span><button class="btn go xs" type="button">Send <span class="kb">↵</span></button></div>
+        </div>
+      </div>
+      <div class="ag-det"><b style="color:var(--fg)">/ in the editor</b>
+        <div class="ag-rcp" style="gap:0">
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/review</b><span>Every section, fixes you accept one by one · model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/claims</b><span>Claims with no figure or source · no model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/tldr</b><span>A short summary callout for the top · opens a card · one small call</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/tighten</b><span>The section the cursor is in · a diff · model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/ask, /edit, /auto</b><span>The same commands as everywhere follow the editor's</span></div>
+        </div>
+        <span class="ag-cnt">A command runs exactly what its button runs, so the chat has no power the page does not.</span>
+      </div>
+    </div>
+    <ul class="nt">
+      <li><b>Removed means not sent.</b> A removed chip stays, crossed out, so it can be put back. A new selection is a new chip.</li>
+      <li><b>One-click asks are about the draft,</b> so choosing one puts the draft chip back.</li>
+      <li><b>Escape</b> stops a run only from inside the tab; elsewhere in the editor it keeps its own meanings.</li>
+      <li>The composer stays at the foot of the panel while the conversation scrolls. The same tab floats (popped out) and opens in the phone sheet.</li>
+    </ul>
+  </section>
+
   <!-- 2. presence states -->
   <section class="w2">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Presence and motion</div>

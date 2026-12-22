@@ -35,6 +35,9 @@ import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
+import { currentAttached, useAttached } from "../../lib/agent/attached";
+import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { DRAFT_CHIP, editorContext } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
@@ -106,11 +109,8 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
 
-/** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** The server ignores the document metadata for a plain-text task; the field is still required. */
 const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
-
-const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -668,14 +668,39 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
+  // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
+  const attached = useAttached();
+  useEffect(() => {
+    const off = provideContext(() => {
+      const current = fieldsRef.current;
+      const { selection, doc } = editor.state;
+      const selected =
+        selection.empty || currentAttached()
+          ? null
+          : { from: selection.from, to: selection.to, paragraph: selection.$from.index(0) + 1, text: doc.textBetween(selection.from, selection.to, "\n") };
+      return editorContext(
+        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
+        selected,
+      );
+    });
+    editor.on("selectionUpdate", refreshContext);
+    return () => {
+      editor.off("selectionUpdate", refreshContext);
+      off();
+    };
+  }, [editor, markdown]);
+  useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
-   * the thread shows for a long prompt. The draft goes with the message and is never stored in the conversation.
+   * the thread shows for a long prompt. An ask about the draft puts its chip back; the draft is never stored in the conversation.
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    (message: string, shown: string = message) => sendAssistant(message, draftAsContext(docContext()), shown),
-    [docContext, sendAssistant],
+    (message: string, shown: string = message) => {
+      restoreContext(DRAFT_CHIP);
+      return sendAssistant(message, contextText(), shown);
+    },
+    [sendAssistant],
   );
 
   // ── derived ──
