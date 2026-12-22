@@ -474,7 +474,30 @@
 // An item's card or row with the assistant's strip, mark and question under it (components/admin/assistant/ItemAssist).
 .lb-cardx { display: grid; gap: 6px; }
 .lb-tc { display: grid; gap: 4px; min-width: 0; }
-.lb-rw { border-top: 1px solid var(--line2); &:first-child { border-top: 0; } .lb-r { border-top: 0; } .ag-ia { padding: 0 14px 12px; } .ag-ia-corner { inset-block-start: 36px; inset-inline-end: 8px; } }
+.lb-rw {
+  border-top: 1px solid var(--line2);
+  &:first-child { border-top: 0; }
+  // The row and its "⋯", each in its own column; what the assistant is doing to it goes under both.
+  .k-swipe-body { display: grid; grid-template-columns: minmax(0, 1fr) 44px; background: var(--panel); }
+  .lb-r { border-top: 0; padding-inline-end: 4px; }
+  .lb-more { inline-size: 44px; font-size: 16px; }
+  .ag-ia { grid-column: 1 / -1; padding: 0 14px 12px; }
+}
+// A row's actions in the phone's sheet: the menu's items, as tall as a thumb.
+.lb-acts {
+  display: grid;
+  > button, > a {
+    display: flex; align-items: center; min-block-size: 48px; padding: 0 4px; border: 0; border-block-end: 1px solid var(--line2); background: none; text-align: start;
+    font: 500 15px var(--sans); color: var(--fg); text-decoration: none; cursor: pointer;
+    &:last-child { border-block-end: 0; }
+    &:active { color: var(--acc); }
+    &.bad { color: var(--bad); }
+  }
+}
+.k-sheet {
+  .lb-sched { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; .k-btn { min-block-size: 44px; } }
+  .lb-ask { gap: 10px; .ag-ia-q { block-size: 48px; padding-inline: 14px 5px; border-radius: 12px; input { font-size: 16px; } button { block-size: 38px; padding-inline: 14px; border-radius: 9px; } } }
+}
 .lb-sga { padding-inline: 12px; .ag-ia-corner { inset-block-start: -34px; inset-inline-end: 2px; } .ag-ia:has(.ag-ia-strip, .ag-ia-ed, .ag-ia-q, .ag-ia-a) { padding-block: 6px; } }
 
 // Board 32 M329/M328: the week with hours.

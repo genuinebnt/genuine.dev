@@ -507,7 +507,13 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ia-ask{display:grid;gap:6px}
 .ag-ia-corner{position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:22px;block-size:22px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--acc-bg);color:var(--fg);font-size:12px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
 .ag-host:hover .ag-ia-corner,.ag-host:focus-within .ag-ia-corner,.ag-ia-corner[aria-expanded="true"]{opacity:1}
-@media (pointer:coarse){.ag-ia-corner{opacity:1;inline-size:32px;block-size:32px}}
+// On touch it is always there, so it is quiet: no fill, dim, violet once the assistant works on the item or changed it. It has a column
+// of its own beside the item, so it never lies over a control.
+@media (pointer:coarse){
+  .ag-ia-corner{opacity:1;inline-size:44px;block-size:44px;background:none;color:var(--dim);font-size:15px}
+  .ag-ia-corner[aria-expanded="true"],.ag-ia:has(.ag-ia-strip,.ag-ia-badge) .ag-ia-corner{color:var(--vio)}
+  :is(.lb-tc,.lb-cardx,.ct-idea):has(.ag-ia-corner){padding-inline-end:44px}
+}
 .ag-ia-q{display:flex;align-items:center;gap:6px;block-size:28px;padding-inline:8px 3px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .ag-ia-q input{flex:1;min-inline-size:0;border:0;outline:0;background:none;font:500 12px var(--sans);color:var(--fg)}
 .ag-ia-q button{block-size:22px;padding-inline:9px;border:0;border-radius:6px;background:var(--acc);color:var(--on-acc);font:600 11px var(--sans);cursor:pointer}

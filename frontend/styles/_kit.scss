@@ -966,3 +966,21 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
   @media (prefers-reduced-motion: reduce) { [data-sortable][data-sortable][data-sortable] { transition: none; } }
   html[data-motion="reduce"] & [data-sortable][data-sortable][data-sortable] { transition: none; }
 }
+
+// A row dragged sideways to act on it (`SwipeRow`): it moves over the action's name, which lights up once letting go does it.
+.k-swipe {
+  position: relative; overflow: hidden; touch-action: pan-y;
+  .k-swipe-body { position: relative; z-index: 1; transform: translateX(var(--swipe, 0px)); transition: transform var(--dur) var(--ease); }
+  &[data-swipe] .k-swipe-body { transition: none; }
+}
+.k-swipe-act {
+  --c: var(--acc);
+  position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 18px; visibility: hidden;
+  background: color-mix(in oklab, var(--c) 16%, var(--inset)); color: var(--mut); font: 600 13px var(--sans); transition: color var(--dur-fast), background var(--dur-fast);
+  &.end { justify-content: flex-end; }
+  @each $tone in vio, warn, bad { &[data-tone="#{$tone}"] { --c: var(--#{$tone}); } }
+  .k-swipe[data-swipe="start"] > &.start, .k-swipe[data-swipe="end"] > &.end { visibility: visible; }
+  .k-swipe[data-ready] > & { background: color-mix(in oklab, var(--c) 34%, var(--inset)); color: var(--fg); }
+}
+html[data-motion="reduce"] .k-swipe .k-swipe-body { transition: none; }
+@media (prefers-reduced-motion: reduce) { .k-swipe .k-swipe-body { transition: none; } }
