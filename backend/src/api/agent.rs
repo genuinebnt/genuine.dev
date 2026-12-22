@@ -61,6 +61,7 @@ const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const FRAMES: &str = "/admin/agent/runs/{id}/frames";
+const ESTIMATE: &str = "/admin/agent/estimate";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
@@ -113,6 +114,7 @@ pub fn routes() -> Router<AppState> {
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
         .route(FRAMES, get(run_frames))
+        .route(ESTIMATE, get(estimate))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
@@ -168,7 +170,15 @@ pub struct StartReq {
     /// How much this turn may do: Ask, Edit (the default) or Auto. See [`ChatMode`].
     #[serde(default)]
     mode: ChatMode,
+    /// Ask for a numbered plan first and use no tool until the owner says to go on (docs/AGENT-PLAN.md §53 C2).
+    #[serde(default)]
+    plan_first: bool,
 }
+
+/// What the model is told when the owner asked to see a plan before anything runs.
+const PLAN_FIRST_NOTE: &str = "The owner asked to see a plan first. Do not call any tool in this turn. Reply with a short \
+numbered plan: one line per step, naming the tool you would use and what for, then one line saying what you expect to change, \
+if anything. Stop there and wait for the owner to say go on or to change the plan.";
 
 /// Names the conversation a run belongs to, so the client can continue it.
 const THREAD_HEADER: &str = "x-thread-id";
@@ -368,6 +378,14 @@ async fn begin(
         (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
         (None, Some(mode)) => Some(mode.to_owned()),
         (notes, None) => notes,
+    };
+    let notes = if req.plan_first {
+        match notes {
+            Some(notes) => Some(format!("{notes}\n\n{PLAN_FIRST_NOTE}")),
+            None => Some(PLAN_FIRST_NOTE.to_owned()),
+        }
+    } else {
+        notes
     };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
@@ -1345,6 +1363,27 @@ pub async fn setup(
     ))
 }
 
+#[derive(Deserialize)]
+pub struct EstimateQuery {
+    /// The agent, by name; the owner's default assistant when left out.
+    agent: Option<String>,
+}
+
+/// How long the agent's longer runs usually take and cost, or nothing while there is too little history to say.
+pub async fn estimate(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<EstimateQuery>,
+) -> Result<Json<Option<crate::infra::agent::run_stats::Estimate>>, ApiError> {
+    let agent = query
+        .agent
+        .as_deref()
+        .unwrap_or(Audience::Admin.agent_name());
+    Ok(Json(
+        crate::infra::agent::run_stats::of_agent(&pool, agent).await?,
+    ))
+}
+
 /// Which tools the assistant asked for in the last 30 days, and how often.
 pub async fn tool_usage(
     _user: AuthUser,
@@ -1994,6 +2033,7 @@ mod tests {
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, FRAMES),
+            (Method::GET, ESTIMATE),
             (Method::GET, SKILLS),
             (Method::POST, PACKS_RELOAD),
             (Method::POST, MODELS_AVAILABLE),

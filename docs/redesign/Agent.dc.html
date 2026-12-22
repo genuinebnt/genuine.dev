@@ -403,6 +403,14 @@
 .ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
 .ag-mem .meta button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
 .ag-mem .meta button:hover{color:var(--fg)}
+.ag-part{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-part b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-part ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;overscroll-behavior:contain;overflow:auto;max-height:132px}
+.ag-part small{color:var(--dim)}
+.ag-plan{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-plan .m{flex:1;min-inline-size:0}
+.ag-run .rh .usually{color:var(--dim)}
+.ag-comp .ft .btn.on{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
 .ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut)}
 .ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
 .ag-find .r{font-weight:600;color:var(--fg)}
@@ -1268,6 +1276,23 @@ Cite sections as [§ Heading].</textarea>
       <div class="ag-tbl" role="table" aria-label="Routing">
         <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>verifier</b><br><span class="m">Checks proposals; use another model than the writer</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="m">Not used</span></span></div>
       </div>
+    </div>
+  </section>
+
+  <!-- 22h. long work: plan first, usual time, found so far -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · long work</div>
+    <h3>See the plan before anything runs, know how long it usually takes, read what it has found so far</h3>
+    <p class="why"><b>Plan first is for the next message only.</b> Turn it on in the composer and the assistant answers with a numbered plan and uses no tool; nothing has run when you read it. Run the plan sends the go-ahead; to change it, say so in the box. After ten seconds a run line shows how long this agent&rsquo;s longer runs usually take, as a range from its own last thirty runs and never as a percentage; with fewer than five such runs it says nothing. While a long search goes, what it has already looked at is listed so you can read along.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Plan first, then Run the plan</b>
+        <div class="ag-comp"><textarea aria-label="Message" placeholder="Message the assistant">Tighten the intro of WAL explained</textarea><div class="ft"><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><button class="btn xs ghost on" type="button" aria-pressed="true">Plan first</button><span class="sp"></span><span>⌘↵ send · esc stops</span></div></div>
+        <div class="ag-prop"><p>1. Read the draft &ldquo;WAL explained&rdquo; (docs.get)<br>2. Look for related posts (docs.related)<br>3. Propose a rewrite of the intro (docs.replace_text). Expect one change to the intro.</p></div>
+        <div class="ag-plan"><span class="m">Runs usually take 40 s to 2 min and cost about 3.0 ¢. Say what to change in the box, or run it as it is.</span><button class="btn xs go" type="button">Run the plan</button></div></div>
+      <div class="ag-det"><b style="color:var(--fg)">While a long search goes</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b>Working</b><span class="what">Helper: docs.get</span><span class="sp"></span><span class="usually">usually 40 s to 2 min</span><span>14 s</span></div></div>
+        <div class="ag-part"><b>Read so far</b><ul><li>wal-explained</li><li>memory-ordering</li><li>fsync-and-you</li></ul></div>
+        <span class="ag-cnt">The range appears after 10 s. Both go when the run ends and the answer takes their place.</span></div>
     </div>
   </section>
 

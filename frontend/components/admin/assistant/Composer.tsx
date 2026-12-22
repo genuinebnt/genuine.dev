@@ -58,7 +58,7 @@ type Props = {
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent }, handle) {
-  const { turns, busy, send, stop, steer, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
+  const { turns, busy, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -412,6 +412,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             </button>
           ))}
         </div>
+        <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
+          Plan first
+        </button>
         {chars > 0 && (
           <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
             {meterText(chars)}
