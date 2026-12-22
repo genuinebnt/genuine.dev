@@ -181,7 +181,8 @@
 }
 
 // ── the activity bar ────────────────────────────────────────────────────────
-.ed-ws .act {
+// `:not(button)`: a notice's action button is also `.act` and must not be styled, or hidden on a phone, as the bar is.
+.ed-ws .act:not(button) {
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-right: 1px solid var(--line2); background: var(--panel);
   button, a {
     position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--dim);
@@ -865,7 +866,7 @@
   .ed-ws .ed-doc { padding: 16px 16px 90px; }
   .ed-ws .ed-title { font-size: 28px; }
   .ed-ws .vs, .ed-ws.zen .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0 0; }
-  .ed-ws .act, .ed-ws .ed-rail { display: none; }
+  .ed-ws .act:not(button), .ed-ws .ed-rail { display: none; }
   .ed-ws .ed-pscrim { inset-inline: 0; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
   .ed-ws .vs .pane > .inner { width: min(var(--pw, 272px), 100vw); }

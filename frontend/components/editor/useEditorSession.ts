@@ -33,6 +33,8 @@ import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { differsFrom, fieldsInCopy, localCopy } from "../../lib/editor/localCopy";
+import { useLeaveGuard } from "./useLeaveGuard";
 import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
@@ -95,6 +97,8 @@ export type Toast = {
   text: string;
   detail?: string;
   action?: { label: string; run: () => void };
+  /** Stays until dismissed: an offer that must not be missed. */
+  sticky?: boolean;
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
@@ -175,7 +179,7 @@ export function useEditorSession(initial: EditDoc) {
   const notify = useCallback((toast: Omit<Toast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((all) => [...all, { ...toast, id }]);
-    window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
+    if (!toast.sticky) window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
   }, []);
   const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
 
@@ -666,23 +670,36 @@ export function useEditorSession(initial: EditDoc) {
     }
   }, [signedOut, persist, autosaves]);
 
-  // A local copy every few seconds while changed, for the "unsaved changes" restore.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (!hasUnsavedChanges(saveRef.current)) return;
-      const current = fieldsRef.current;
-      try {
-        writeEditorAutosave(autosaveKey, { title: current.title, slug: current.slug, summary: current.summary, body: markdown(), savedAt: Date.now() });
-      } catch {
-        // Storage full or blocked: the server copy is the safety net.
-      }
-    }, LOCAL_AUTOSAVE_MS);
-    return () => window.clearInterval(id);
+  // A local copy every few seconds while changed, for the "unsaved changes" restore, and again as the editor is left.
+  const keepLocalCopy = useCallback((): boolean => {
+    if (!hasUnsavedChanges(saveRef.current)) return false;
+    try {
+      writeEditorAutosave(autosaveKey, localCopy(fieldsRef.current, markdown(), Date.now()));
+    } catch {
+      // Storage full or blocked: the server copy is the safety net.
+    }
+    return true;
   }, [autosaveKey, markdown]);
+  useEffect(() => {
+    const id = window.setInterval(keepLocalCopy, LOCAL_AUTOSAVE_MS);
+    return () => window.clearInterval(id);
+  }, [keepLocalCopy]);
+
+  const keepWorkingCopy = workingCopy.keep;
+  const { leave } = useLeaveGuard({
+    unsaved: () => hasUnsavedChanges(saveRef.current),
+    keepCopy: keepLocalCopy,
+    autosaves: autosaves || keepsCopy,
+    save: () => {
+      if (keepsCopy) return keepWorkingCopy();
+      savingByItself.current = true;
+      return persist();
+    },
+  });
 
   const restoreLocal = useCallback(
     (saved: EditorAutosavePayload) => {
-      setFields((current) => ({ ...current, title: saved.title, summary: saved.summary }));
+      setFields((current) => ({ ...current, ...fieldsInCopy(saved) }));
       editor.commands.setContent(renderer.parse(saved.body));
       clearEditorAutosave(autosaveKey);
       dispatchSave({ type: "edited" });
@@ -690,10 +707,12 @@ export function useEditorSession(initial: EditDoc) {
     [renderer, autosaveKey, editor, dispatchSave],
   );
 
+  const offeredRestore = useRef(false);
   useEffect(() => {
     const saved = readEditorAutosave(autosaveKey);
-    if (!saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
-    if (saved.body === initial.body_markdown && saved.title === initial.title) return;
+    if (offeredRestore.current || !saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
+    if (!differsFrom(saved, fieldsFromDoc(initial), initial.body_markdown)) return;
+    offeredRestore.current = true;
     const minutes = Math.max(1, Math.round((Date.now() - saved.savedAt) / 60000));
     notify({
       icon: "↺",
@@ -701,8 +720,9 @@ export function useEditorSession(initial: EditDoc) {
       text: `Unsaved changes from ${minutes} min ago`,
       detail: "this device",
       action: { label: "Restore", run: () => restoreLocal(saved) },
+      sticky: true,
     });
-  }, [autosaveKey, initial.body_markdown, initial.title, notify, restoreLocal]);
+  }, [autosaveKey, initial, notify, restoreLocal]);
 
   useEffect(() => {
     const onLeave = (event: BeforeUnloadEvent) => {
@@ -959,6 +979,7 @@ export function useEditorSession(initial: EditDoc) {
     saveProblem,
     noteRestore,
     autosaves,
+    leave,
     layout,
     dispatchLayout,
     markdownText,
