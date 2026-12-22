@@ -93,6 +93,35 @@ export function positions(spec: ExploreSpec, wanted: ReadonlyMap<string, number>
   return { positions: found, values };
 }
 
+const MOST_SAMPLES = 60;
+
+/**
+ * The stretches of a slider's track, in percent, where the first verdict holds while the others stay put. The server draws
+ * the same strip at the starting values (`holds_along`).
+ */
+export function holdsAlong(spec: ExploreSpec, wanted: ReadonlyMap<string, number>, at: Position): [number, number][] {
+  const when = spec.says[0]?.when;
+  if (when === undefined || at.max <= at.min) return [];
+  const stops = Math.min(MOST_SAMPLES, Math.max(1, Math.floor((at.max - at.min) / at.step)));
+  const stretches: [number, number][] = [];
+  let from: number | null = null;
+  for (let stop = 0; stop <= stops; stop += 1) {
+    const moved = new Map(wanted).set(at.name, at.min + (stop / stops) * (at.max - at.min));
+    // A stop owns the half step on each side of it, so the strip changes where the thumb would snap.
+    const edge = Math.max(0, ((stop - 0.5) / stops) * 100);
+    if (holds(evaluate(when, positions(spec, moved).values))) from ??= edge;
+    else if (from !== null) {
+      stretches.push([from, edge]);
+      from = null;
+    }
+  }
+  if (from !== null) stretches.push([from, 100]);
+  return stretches;
+}
+
+const stripOf = (stretches: [number, number][]) =>
+  `linear-gradient(90deg, ${stretches.map(([a, b]) => `transparent ${a}%, var(--grn) ${a}% ${b}%, transparent ${b}%`).join(", ") || "transparent, transparent"})`;
+
 /** A count of dots from a formula's answer. */
 const whole = (value: number, most: number) => (Number.isNaN(value) ? 0 : Math.min(most, Math.max(0, Math.floor(value))));
 
@@ -103,6 +132,7 @@ function draw(figure: HTMLElement, spec: ExploreSpec, wanted: ReadonlyMap<string
     const track = figure.querySelector<HTMLElement>(`.k-rng[data-name="${CSS.escape(at.name)}"]`);
     if (!track) continue;
     track.style.setProperty("--v", `${percentOf(at.value, at.min, at.max)}%`);
+    track.style.setProperty("--holds", stripOf(holdsAlong(spec, wanted, at)));
     track.setAttribute("aria-valuemin", shown(at.min));
     track.setAttribute("aria-valuemax", shown(at.max));
     track.setAttribute("aria-valuenow", shown(at.value));
@@ -116,14 +146,18 @@ function draw(figure: HTMLElement, spec: ExploreSpec, wanted: ReadonlyMap<string
     const all = whole(evaluate(count, values), MOST_DOTS);
     const on = filled ? whole(evaluate(filled.count, values), all) : 0;
     const ring = ringed ? whole(evaluate(ringed.count, values), all) : 0;
-    dots.replaceChildren(
-      ...Array.from({ length: all }, (_, i) => {
-        const dot = document.createElement("span");
-        dot.className = `ex-dot${i < on ? " filled" : ""}${i >= all - ring ? " ringed" : ""}`;
-        dot.textContent = String(i + 1);
-        return dot;
-      }),
-    );
+    // The same dots stay, so filling one is a change a reader sees happen.
+    while (dots.childElementCount > all) dots.lastElementChild!.remove();
+    while (dots.childElementCount < all) {
+      const dot = document.createElement("span");
+      dot.className = "ex-dot";
+      dot.textContent = String(dots.childElementCount + 1);
+      dots.append(dot);
+    }
+    [...dots.children].forEach((dot, i) => {
+      dot.classList.toggle("filled", i < on);
+      dot.classList.toggle("ringed", i >= all - ring);
+    });
     const said = [`${all} in all`, filled && `${on} ${filled.word}`, ringed && `${ring} ${ringed.word}`];
     dots.setAttribute("aria-label", said.filter(Boolean).join(", "));
   }
@@ -171,6 +205,7 @@ export function attachExplores(root: HTMLElement): () => void {
     if (next === at.value) return;
     wanted.set(at.name, next);
     draw(figure, spec, wanted);
+    figure.toggleAttribute("data-moved", true);
   }
 
   function pick(slider: NonNullable<ReturnType<typeof found>>, clientX: number) {
@@ -203,12 +238,32 @@ export function attachExplores(root: HTMLElement): () => void {
     set(slider, next);
   };
 
+  // Shown once something has moved (`[data-moved]`), in a place kept for it, so nothing shifts when it appears.
+  const resets = [...root.querySelectorAll<HTMLElement>(".explore")].flatMap((figure) => {
+    const spec = specOf(figure);
+    if (!spec) return [];
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "k-btn xs ex-reset";
+    reset.textContent = "Reset";
+    reset.addEventListener("click", () => {
+      const wanted = new Map<string, number>();
+      reader.set(figure, wanted);
+      draw(figure, spec, wanted);
+      figure.querySelector<HTMLElement>(".k-rng")?.focus();
+      figure.removeAttribute("data-moved");
+    });
+    figure.querySelector(".ex-foot")?.append(reset);
+    return [reset];
+  });
+
   root.addEventListener("pointerdown", onPointerDown);
   root.addEventListener("pointermove", onPointerMove);
   root.addEventListener("pointerup", onPointerEnd);
   root.addEventListener("pointercancel", onPointerEnd);
   root.addEventListener("keydown", onKeyDown);
   return () => {
+    resets.forEach((reset) => reset.remove());
     root.removeEventListener("pointerdown", onPointerDown);
     root.removeEventListener("pointermove", onPointerMove);
     root.removeEventListener("pointerup", onPointerEnd);

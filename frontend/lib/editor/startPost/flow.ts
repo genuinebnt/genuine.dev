@@ -11,10 +11,11 @@ export type Step = (typeof STEPS)[number];
 
 export type Way = "material" | "interview";
 
-/** Something the owner gave: a paste, or the answer to an interview question (then `question` is set). */
-export type Piece = { id: string; question?: string; text: string };
+/** Something the owner gave: a paste, the answer to an interview question (then `question` is set), or a source file (then `path` is). */
+export type Piece = { id: string; question?: string; path?: string; text: string };
 
-export type Fact = { id: string; class: string; text: string; source: string; quote: string; line: number };
+/** A fact about a source file also says which file, and `end` is the last line of its quote. */
+export type Fact = { id: string; class: string; text: string; source: string; quote: string; line: number; path?: string; end?: number };
 
 /** One interview turn. `later` marks a question to come back to; a skipped or later turn has no answer. */
 export type Turn = { question: string; answer: string | null; later: boolean };
@@ -91,6 +92,7 @@ export type FlowAction =
   | { type: "back" }
   | { type: "chooseWay"; way: Way }
   | { type: "addPiece"; piece: Piece }
+  | { type: "addFiles"; pieces: Piece[] }
   | { type: "askQuestion"; question: string }
   | { type: "answer"; text: string }
   | { type: "skipQuestion" }
@@ -189,6 +191,12 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return { ...state, way: action.way };
     case "addPiece":
       return { ...state, pieces: [...state.pieces, action.piece] };
+    case "addFiles": {
+      const given = new Map(action.pieces.map((piece) => [piece.id, piece]));
+      const kept = state.pieces.map((piece) => given.get(piece.id) ?? piece);
+      const added = action.pieces.filter((piece) => !state.pieces.some((each) => each.id === piece.id));
+      return { ...state, pieces: [...kept, ...added] };
+    }
     case "askQuestion":
       return { ...state, turns: [...state.turns, { question: action.question, answer: null, later: false }] };
     case "answer": {

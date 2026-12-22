@@ -7,7 +7,9 @@ import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { attachChartCompare } from "../lib/chartCompare";
 import { attachExplores } from "../lib/explore";
+import { attachMemoryFollow } from "../lib/memoryFollow";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
@@ -304,7 +306,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.addEventListener("keydown", handleDirectiveKeydown);
 
   const detachCodeToggles = attachCodeToggles(root);
-  const detachExplores = attachExplores(root);
+  const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
@@ -319,7 +321,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     deactivateCodeProjects();
     deactivateTraces();
     detachCodeToggles();
-    detachExplores();
+    detachDataBlocks.forEach((detach) => detach());
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);

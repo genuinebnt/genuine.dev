@@ -5,8 +5,8 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 
 /**
- * "Exclude read" across a Discover page: the chip in the bar, the map's "Hide
- * read" and every result share one switch, and read history only lives in the
+ * "Exclude read" across a Discover page: the switch in the bar, the one on the map
+ * and every result share one value, and read history only lives in the
  * reader's browser, so the filtering happens here rather than in the query.
  */
 type ReadFilter = { read: Set<string>; hideRead: boolean; toggle: () => void };
@@ -52,12 +52,13 @@ export function ReadFilterProvider({ children }: { children: React.ReactNode }) 
 
 export const useReadFilter = () => useContext(ReadFilterContext);
 
-/** The bar's chip, or the map's control: same switch, the caller's look. */
-export function HideReadToggle({ className, label }: { className: string; label: string }) {
+/** "Exclude read" as a switch, so on and off can't be mistaken. The bar and the map show this same one. */
+export function ExcludeReadSwitch({ className }: { className: string }) {
   const { hideRead, toggle } = useReadFilter();
   return (
-    <button type="button" className={`${className}${hideRead ? " on" : ""}`} aria-pressed={hideRead} onClick={toggle}>
-      {label}
+    <button type="button" role="switch" aria-checked={hideRead} className={`k-switch ${className}`} onClick={toggle}>
+      Exclude read
+      <span className="k-track" />
     </button>
   );
 }

@@ -72,3 +72,9 @@ describe("answerFacts and metaLine", () => {
     expect(metaLine(LONG)).toMatch(/ · 1 code block · 1 callout · 1 table · 1 section$/);
   });
 });
+
+describe("previewParts on a thematic break", () => {
+  it("leaves the rule out of the words", () => {
+    expect(previewParts("Before.\n\n---\n\nAfter.")).toEqual([{ text: "Before. After." }]);
+  });
+});

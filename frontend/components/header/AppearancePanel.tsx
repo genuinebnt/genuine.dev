@@ -7,17 +7,17 @@ import { ColorField } from "../ui/ColorField";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   ACCENT_PRESETS,
-  STORAGE,
   currentTheme,
   familyOfVariant,
   isAccentPreset,
   isCustomAccent,
   isLightTheme,
   pickableFamilies,
-  sessionMode,
-  setSessionAccent,
-  setSessionFamily,
-  setSessionMode,
+  readThemePrefs,
+  readerMode,
+  setReaderAccent,
+  setReaderFamily,
+  setReaderMode,
   siteAccentWords,
   type ThemeMode,
 } from "../../lib/theme";
@@ -44,13 +44,13 @@ const MODES: { mode: ThemeMode; label: string }[] = [
 type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; customHex: string | null; motion: MotionPrefs; comfort: ComfortPrefs };
 
 function readLook(): Look {
-  const sessionAccent = sessionStorage.getItem(STORAGE.sessionAccent);
+  const { accent } = readThemePrefs();
   return {
-    mode: sessionMode(),
+    mode: readerMode(),
     light: isLightTheme(),
     family: familyOfVariant(currentTheme().theme),
-    accent: isAccentPreset(sessionAccent) ? sessionAccent : isCustomAccent(sessionAccent) ? "custom" : "theme",
-    customHex: isCustomAccent(sessionAccent) ? sessionAccent : null,
+    accent: isAccentPreset(accent) ? accent : isCustomAccent(accent) ? "custom" : "theme",
+    customHex: isCustomAccent(accent) ? accent : null,
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
   };
@@ -64,7 +64,7 @@ function CustomAccentRow({ hex }: { hex: string }) {
   const adjusted = dark.adjusted || light.adjusted;
   return (
     <div className="thp-custom">
-      <ColorField value={hex} onChange={setSessionAccent} ariaLabel="Custom accent colour" />
+      <ColorField value={hex} onChange={setReaderAccent} ariaLabel="Custom accent colour" />
       <small className="mono">
         Dark {dark.ratio.toFixed(1)}:1 · Light {light.ratio.toFixed(1)}:1{adjusted ? " · adjusted to read" : ""}
       </small>
@@ -73,9 +73,8 @@ function CustomAccentRow({ hex }: { hex: string }) {
 }
 
 /**
- * A reader's own look (Themes board): mode, theme family, accent, motion and comfort. Mode, family and accent last the
- * session; motion and comfort are kept in this browser. The owner's defaults live in Settings → Appearance. It is drawn
- * only once someone has opened it, so it can read the browser straight away.
+ * A reader's own look (Themes board): mode, theme family, accent, motion and comfort, all kept in this browser. The owner's
+ * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
  */
 export function AppearancePanel() {
   const [look, setLook] = useState<Look>(readLook);
@@ -103,7 +102,7 @@ export function AppearancePanel() {
               type="button"
               className={look.mode === mode ? "on" : ""}
               aria-pressed={look.mode === mode}
-              onClick={() => setSessionMode(mode)}
+              onClick={() => setReaderMode(mode)}
             >
               {label}
             </button>
@@ -122,7 +121,7 @@ export function AppearancePanel() {
                 type="button"
                 className={`thc${look.family === family.key ? " on" : ""}`}
                 aria-pressed={look.family === family.key}
-                onClick={() => setSessionFamily(family.key)}
+                onClick={() => setReaderFamily(family.key)}
               >
                 <span
                   className="sw2"
@@ -148,7 +147,7 @@ export function AppearancePanel() {
             style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
             aria-label="Theme default"
             aria-pressed={look.accent === "theme"}
-            onClick={() => setSessionAccent("")}
+            onClick={() => setReaderAccent("")}
           />
           {ACCENT_PRESETS.map((name) => (
             <button
@@ -158,7 +157,7 @@ export function AppearancePanel() {
               className={look.accent === name ? "on" : ""}
               aria-label={ACCENT_LABELS[name]}
               aria-pressed={look.accent === name}
-              onClick={() => setSessionAccent(name)}
+              onClick={() => setReaderAccent(name)}
             />
           ))}
           <button
@@ -168,7 +167,7 @@ export function AppearancePanel() {
             style={look.customHex ? ({ "--sw": look.customHex } as CSSProperties) : undefined}
             aria-label="Custom colour"
             aria-pressed={look.accent === "custom"}
-            onClick={() => setSessionAccent(look.customHex ?? STARTER_CUSTOM_ACCENT)}
+            onClick={() => setReaderAccent(look.customHex ?? STARTER_CUSTOM_ACCENT)}
           />
         </div>
         {look.customHex && <CustomAccentRow hex={look.customHex} />}

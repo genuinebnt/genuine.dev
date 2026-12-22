@@ -390,6 +390,7 @@ html[data-notes="hover"] .px {
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
+  container: pl / inline-size;
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
 // Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
@@ -456,6 +457,19 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
   .n { justify-self: end; margin-block: 12px 8px; margin-inline-end: 16px; font: 600 12px var(--mono); color: var(--dim); }
   .pl-keys { padding: 4px 16px 14px 0; }
+}
+// A narrow player (the editor beside a docked assistant): the buttons take the whole line, the step count moves down beside the
+// ticks, and the keyboard hint, which is what was squeezing them, goes.
+// A phone has its own foot (`player-foot`).
+@media (min-width: #{$phone-max + 1px}) {
+  @container pl (max-width: 560px) {
+    .pl-foot {
+      .pl-ctl { grid-column: 1 / -1; }
+      .pl-ticks { grid-column: 1; grid-row: 2; }
+      .n { grid-column: 2; grid-row: 2; margin-block: 0; padding-block-end: 8px; }
+      .pl-keys { display: none; }
+    }
+  }
 }
 @media (max-width: $phone-max) {
   .pl { display: flex; flex-direction: column; }
@@ -1016,25 +1030,43 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
 .chart-bars { display: flex; justify-content: center; align-items: flex-end; gap: 2px; inline-size: 100%; block-size: var(--h); }
 .chart-bar {
   position: relative; flex: 0 1 34px; block-size: calc(var(--v) * var(--h)); min-block-size: 1px; border-radius: 4px 4px 0 0; background: var(--c); print-color-adjust: exact;
-  b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; font-weight: 600; color: var(--fg); white-space: nowrap; &:dir(rtl) { translate: 50% 0; } }
+  // On the card's own colour, so a gridline never runs through a number.
+  b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; padding-inline: 2px; background: var(--panel); font-weight: 600; color: var(--fg); white-space: nowrap; &:dir(rtl) { translate: 50% 0; } }
 }
+.chart-bar { transition: block-size var(--dur-slow) var(--ease), inline-size var(--dur-slow) var(--ease), background var(--dur) var(--ease); }
+.chart-gap, .mem-change { color: var(--mut); b { color: var(--fg); } }
+.chart-card .chart-gap, .mem-card .mem-change { margin: 14px 0 0; font: 400 13.5px/1.5 var(--sans); }
+.chart-hint { display: block; margin-block-start: 2px; font: 500 12px/1.5 var(--mono); color: var(--dim); }
+// With scripts a category is a control: everything else is measured against the one picked (`lib/chartCompare.ts`).
+.chart[data-compares] {
+  .chart-group { cursor: pointer; }
+  .chart-label { border-radius: 4px; text-decoration: underline dotted var(--dim); text-underline-offset: 4px; &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: var(--focus-gap); } }
+  .chart-group:hover .chart-label, .base .chart-label { color: var(--fg); text-decoration: underline solid var(--acc); }
+}
+.chart[data-comparing] { .chart-bar b { font-size: 11px; } .chart-group:not(.base) .chart-bar { background: color-mix(in oklab, var(--c) 62%, var(--panel)); } }
+// Held at nothing only while below the screen; on paper there is no waiting.
+@media screen { .chart[data-waiting] .chart-bar { --v: 0 !important; b { opacity: 0; } } }
 .chart-said, .mem-said { @include spoken-only; }
 .fig-data {
   margin-block-start: 14px;
-  summary { width: fit-content; color: var(--dim); cursor: pointer; }
-  table { display: block; margin: 10px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-collapse: collapse; }
-  caption { color: var(--mut); font-weight: 600; text-align: start; }
-  th, td { padding: 5px 14px 5px 0; border-block-end: 1px solid var(--line2); text-align: start; white-space: nowrap; }
+  summary { width: fit-content; padding-block: 4px; color: var(--dim); cursor: pointer; @media (pointer: coarse) { padding-block: 14px; } }
+  .fig-table { margin-block-start: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  table { inline-size: 100%; margin: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { padding-block-end: 4px; font: 600 13px/1.4 var(--sans); color: var(--fg); text-align: start; }
+  // Names read from the start and figures line up on their last digit.
+  th, td { padding: 7px 0 7px 16px; border-block-end: 1px solid var(--line2); color: var(--fg); text-align: end; white-space: nowrap; &:first-child { padding-inline-start: 0; text-align: start; } }
+  thead th { color: var(--dim); font-weight: 500; }
+  tbody tr:last-child > * { border-block-end: 0; }
 }
 @mixin chart-across {
   .chart-plot { padding-block-start: 12px; }
   .chart-axis { display: none; }
   ul.chart-groups { flex-direction: column; gap: 14px; margin-inline-start: 0; }
   .chart-group { flex: none; align-items: stretch; }
-  .chart-label { order: 0; margin: 0 0 4px; color: var(--fg); font-weight: 600; text-align: start; }
+  .chart-label { order: 0; align-self: flex-start; margin: 0 0 4px; color: var(--fg); font-weight: 600; text-align: start; }
   .chart-bars { flex-direction: column; align-items: flex-start; block-size: auto; }
   .chart-bar {
-    flex: none; inline-size: calc(var(--v) * (100% - var(--chars) * 1ch - 12px)); min-inline-size: 1px; block-size: 16px; border-radius: 0 4px 4px 0;
+    flex: none; inline-size: calc(var(--v) * (100% - max(var(--chars), 5) * 1ch - 12px)); min-inline-size: 1px; block-size: 16px; border-radius: 0 4px 4px 0;
     &:dir(rtl) { border-radius: 4px 0 0 4px; }
     b { inset-block-end: auto; inset-block-start: 50%; inset-inline-start: calc(100% + 8px); translate: 0 -50%; &:dir(rtl) { translate: 0 -50%; } }
   }
@@ -1044,6 +1076,9 @@ figure.chart.chart-rows { @include chart-across; }
 
 // `:::memory`: eight bytes to a row. A cell's label is chosen for its width, once for the column and once for a phone.
 figure.memory { container: memory / inline-size; margin-block: 26px; }
+.mem-card { isolation: isolate; }
+// In front of the rows, so a field on its way to its place passes behind the heading and never over the words.
+.mem-head { position: relative; z-index: 2; background: var(--panel); }
 .mem-block + .mem-block { margin-block-start: 20px; }
 .mem-rows { display: grid; gap: 6px; }
 .mem-row { display: grid; grid-template-columns: 4ch repeat(8, minmax(0, 1fr)); column-gap: 3px; }
@@ -1051,31 +1086,48 @@ figure.memory { container: memory / inline-size; margin-block: 26px; }
 .mem-line { margin-block-start: 4px; padding-block-start: 6px; border-block-start: 1px dashed var(--line); color: var(--dim); }
 .mem-cell {
   grid-column: span var(--span); display: flex; justify-content: center; align-items: center; min-width: 0; min-block-size: 36px; overflow: hidden; white-space: nowrap;
-  border: 1px solid var(--c); border-radius: 6px; background: color-mix(in oklab, var(--c) 20%, transparent); color: var(--fg); font-weight: 600; print-color-adjust: exact;
+  border: 1px solid var(--c); border-radius: 6px; background: color-mix(in oklab, var(--c) 20%, var(--panel)); color: var(--fg); font-weight: 600; print-color-adjust: exact;
 }
 .mem-pad { --c: var(--line); background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line2) 6px 8px); color: var(--dim); font-weight: 500; }
+.mem-cell { transition: opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
+.mem-cell[data-field] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.memory[data-following] .mem-cell { opacity: 0.35; &.on { opacity: 1; background: color-mix(in oklab, var(--c) 38%, var(--panel)); } }
+.mem-card .mem-change { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 ul.mem-keys { margin-block-start: 10px; }
-// The type sits under its field, wrapping, so the offsets fit a phone without scrolling sideways.
-.memory .fig-data th[scope="row"] { white-space: normal; }
-.mem-type { display: block; color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
+// Two layouts side by side where there is room, so a field's offsets can be read across.
+.mem-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 12px 32px; }
+.memory .fig-data :is(th, td):nth-child(2) { text-align: start; white-space: normal; }
+.memory .fig-data td:first-child { inline-size: 7ch; }
+.memory .fig-data .mem-gap > * { color: var(--dim); font-weight: 400; }
+// Beside its field while it fits, under it when it does not, so the offsets fit a phone without scrolling sideways.
+.mem-type { display: inline-block; color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
 .mem-narrow { display: none; }
 @container memory (max-width: 660px) {
   .mem-cell { font-size: 11px; }
   .mem-wide { display: none; }
   span.mem-narrow { display: inline; }
   li.mem-narrow { display: list-item; }
+  // Every heading takes two lines here, whatever its note says, so the layouts match and nothing moves when a note changes.
+  .mem-head { flex-direction: column; align-items: flex-start; }
 }
 
 // `:::explore`: a slider per input, then what follows from them. Drawn whole by the server, so it reads without scripts.
 figure.explore { margin-block: 26px; }
 .ex-card { display: grid; gap: 14px; }
-.ex-controls { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+.ex-controls { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; }
 .ex-row { display: contents; }
+// Under each track, where the first verdict holds with the others left alone: the answer's edge is there to be seen, not hunted for.
+.ex-controls .k-rng::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: calc(50% + 10px); block-size: 3px; border-radius: 2px; background: var(--holds, none); print-color-adjust: exact; }
+.ex-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 28px; }
+.ex-key-holds { color: var(--dim); &::before { content: ""; display: inline-block; inline-size: 18px; block-size: 3px; margin-inline-end: 8px; border-radius: 2px; background: var(--grn); vertical-align: middle; print-color-adjust: exact; } }
+.ex-reset { margin-inline-start: auto; visibility: hidden; }
+.explore[data-moved] .ex-reset { visibility: visible; }
 .ex-label { color: var(--mut); overflow-wrap: anywhere; }
 .ex-value { min-width: 3ch; font: 700 14px var(--mono); color: var(--fg); text-align: end; }
 .ex-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-block: 4px; }
 .ex-dot {
   display: grid; place-items: center; box-sizing: border-box; inline-size: 36px; block-size: 36px; border: 2px solid var(--line); border-radius: 50%; color: var(--fg); font-weight: 600; print-color-adjust: exact;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
   &.filled { border-color: var(--series-1); background: color-mix(in oklab, var(--series-1) 24%, transparent); }
   &.ringed { outline: 2px dashed var(--series-2); outline-offset: 3px; }
 }

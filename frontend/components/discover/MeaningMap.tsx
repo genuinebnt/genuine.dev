@@ -3,7 +3,7 @@ import type { DiscoverMap, MapPoint } from "../../lib/api";
 import { neighbourRing, topicRegions } from "../../lib/discover";
 import { topicCounts } from "../../lib/discoverFallback";
 import { topicColor } from "../../lib/topic";
-import { HideReadToggle, UnlessRead } from "./ReadFilter";
+import { ExcludeReadSwitch, UnlessRead } from "./ReadFilter";
 import EmptyState from "../ui/EmptyState";
 
 /** Points stay this far inside the map's edges, so a dot and its label never clip. */
@@ -87,7 +87,7 @@ export function MeaningMap({
             {map.points.length} pages{byTopic ? "" : ` · ${map.model}`}
           </span>
           <i />
-          <HideReadToggle className="dsc-map-btn" label="Hide read" />
+          <ExcludeReadSwitch className="dsc-map-read" />
         </div>
       </div>
       <div className="dsc-leg">
