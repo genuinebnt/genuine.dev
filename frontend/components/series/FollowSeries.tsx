@@ -5,7 +5,9 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { checkInboxPath, followProblem, followSeries, slowDownPath } from "../../lib/newsletter";
+import { usePhone } from "../../lib/phone";
 import type { SeriesRecord } from "../../lib/series";
+import Sheet from "../ui/Sheet";
 
 /**
  * A follow button that asks for an email in a small panel under itself. New addresses go through the
@@ -15,13 +17,10 @@ export function FollowSeries({
   series,
   label,
   size,
-  bar,
 }: {
   series: SeriesRecord;
   label: string;
   size?: "xs";
-  /** Draws the button as the phone card's full-width bar (Refresh board 12) instead of a `k-btn`. */
-  bar?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -29,9 +28,11 @@ export function FollowSeries({
   const [following, setFollowing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  // A phone asks in a sheet: a panel hanging off the button would be cut by the card it sits in.
+  const phone = usePhone();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || phone) return;
     const closeOutside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -44,7 +45,7 @@ export function FollowSeries({
       document.removeEventListener("pointerdown", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open]);
+  }, [open, phone]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,35 +66,47 @@ export function FollowSeries({
     }
   }
 
+  const form = (
+    <>
+      <p>An email when each new part of {series.name} is published. Nothing else.</p>
+      <form onSubmit={onSubmit}>
+        <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />
+        <input {...fieldProps("email")} className="rail-in" aria-label="Email" name="email" type="email" placeholder="you@company.com" required autoFocus />
+        <button className="k-btn go" type="submit" disabled={sending}>
+          Follow
+        </button>
+      </form>
+      {problem && (
+        <p className="sr-follow-msg" role="status">
+          {problem}
+        </p>
+      )}
+    </>
+  );
+
   const sizeClass = size ? ` ${size}` : "";
   if (following) {
     return (
-      <button className={bar ? "sr-bar go" : `k-btn${sizeClass}`} type="button" disabled>
+      <button className={`k-btn${sizeClass}`} type="button" disabled>
         Following
       </button>
     );
   }
   return (
-    <div className={`sr-follow${bar ? " bar" : ""}`} ref={root}>
-      <button className={bar ? "sr-bar go" : `k-btn${size ? sizeClass : " lg"}`} type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+    <div className="sr-follow" ref={root}>
+      <button className={`k-btn${size ? sizeClass : " lg"}`} type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {label}
       </button>
-      {open && (
-        <div ref={leaveMotion} className="sr-follow-pop" role="dialog" aria-label={`Follow ${series.name}`}>
-          <p>An email when each new part of {series.name} is published. Nothing else.</p>
-          <form onSubmit={onSubmit}>
-            <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />
-            <input {...fieldProps("email")} className="rail-in" aria-label="Email" name="email" type="email" placeholder="you@company.com" required autoFocus />
-            <button className="k-btn go" type="submit" disabled={sending}>
-              Follow
-            </button>
-          </form>
-          {problem && (
-            <p className="sr-follow-msg" role="status">
-              {problem}
-            </p>
-          )}
-        </div>
+      {phone ? (
+        <Sheet open={open} onClose={() => setOpen(false)} title="Follow series">
+          <div className="sr-follow-body">{form}</div>
+        </Sheet>
+      ) : (
+        open && (
+          <div ref={leaveMotion} className="sr-follow-pop" role="dialog" aria-label={`Follow ${series.name}`}>
+            {form}
+          </div>
+        )
       )}
     </div>
   );

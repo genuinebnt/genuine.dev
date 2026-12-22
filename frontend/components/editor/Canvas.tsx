@@ -9,6 +9,8 @@ import { objectPosition } from "../../lib/cover/focus";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
+import { BlockMenu } from "./BlockMenu";
+import { useBlockMenu } from "./useBlockMenu";
 import { ComposeCard } from "./ComposeCard";
 import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
@@ -23,13 +25,6 @@ import { continueWriting, draftTags, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { useSetField } from "./useSetField";
-
-/** Grows a textarea to its content, so the title and dek wrap like the page they become. */
-function fit(element: HTMLTextAreaElement | null) {
-  if (!element) return;
-  element.style.height = "auto";
-  element.style.height = `${element.scrollHeight}px`;
-}
 
 type Hovered = { index: number; pos: number; top: number };
 
@@ -216,9 +211,6 @@ export function Canvas({ session }: { session: EditorSession }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null);
   const dek = useRef<HTMLTextAreaElement>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
-  const titleRef = useCallback((element: HTMLTextAreaElement | null) => fit(element), []);
-
-  useLayoutEffect(() => fit(dek.current), [fields.summary]);
 
   // The gutter holds a place in the document; an edit can move that block or take it away.
   useEffect(() => {
@@ -230,8 +222,12 @@ export function Canvas({ session }: { session: EditorSession }) {
     };
   }, [editor]);
 
+  const blockPosAt = useCallback((target: EventTarget | null) => (column ? (blockAt(session, target, column)?.pos ?? null) : null), [session, column]);
+  const { menu, openAt, close, onContextMenu } = useBlockMenu(editor, column, blockPosAt);
+
   const onMove = (event: React.MouseEvent) => {
-    if (!column || (event.target as Element).closest?.(".ed-gut")) return;
+    // The handle stays on the block whose menu is open.
+    if (!column || menu || (event.target as Element).closest?.(".ed-gut")) return;
     const block = blockAt(session, event.target, column);
     if (block && (block.index !== hovered?.index || block.top !== hovered?.top)) setHovered(block);
   };
@@ -240,10 +236,11 @@ export function Canvas({ session }: { session: EditorSession }) {
     if (hovered) runAction("editor.insertBlockBelow", { pos: hovered.pos });
   };
 
-  const selectBlock = () => {
-    if (!editor || !hovered) return;
-    editor.chain().focus().setNodeSelection(hovered.pos).run();
-    runAction("editor.openPanel", { panel: "block" });
+  const openFromHandle = (event: React.MouseEvent) => {
+    event.preventDefault();
+    if (!hovered) return;
+    if (menu?.pos === hovered.pos) close();
+    else openAt(hovered.pos, event.currentTarget as HTMLElement);
   };
 
   const startDrag = (event: React.DragEvent) => {
@@ -275,16 +272,12 @@ export function Canvas({ session }: { session: EditorSession }) {
         )}
         <textarea {...areaProps("text")}
           id={fieldId("title")}
-          ref={titleRef}
           className="ed-title"
           rows={1}
           placeholder="Title"
           aria-label="Title"
           value={fields.title}
-          onChange={(event) => {
-            setField("title", event.target.value.replace(/\n/g, " "));
-            fit(event.target);
-          }}
+          onChange={(event) => setField("title", event.target.value.replace(/\n/g, " "))}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
               event.preventDefault();
@@ -311,7 +304,7 @@ export function Canvas({ session }: { session: EditorSession }) {
         <StartStrip session={session} />
         <PromiseBar session={session} />
         <StartEntry session={session} />
-        <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => setHovered(null)}>
+        <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => !menu && setHovered(null)} onContextMenu={onContextMenu}>
           {hovered && (
             <div className="ed-gut" style={{ top: hovered.top, left: -60 }}>
               <button type="button" aria-label="Add a block below" data-tip="Add a block below" onClick={addBelow}>
@@ -319,7 +312,7 @@ export function Canvas({ session }: { session: EditorSession }) {
                   <path d="M8 3v10M3 8h10" />
                 </svg>
               </button>
-              <button type="button" aria-label="Drag, or click for the block's settings" data-tip="Drag to move · click for settings" draggable onDragStart={startDrag} onClick={selectBlock}>
+              <button type="button" aria-label="Drag or open block menu" aria-haspopup="menu" aria-expanded={menu !== null} data-tip="Drag to move · click for menu" draggable onDragStart={startDrag} onClick={openFromHandle} onContextMenu={openFromHandle}>
                 <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                   <circle cx="6" cy="4" r="1.2" />
                   <circle cx="10" cy="4" r="1.2" />
@@ -332,7 +325,7 @@ export function Canvas({ session }: { session: EditorSession }) {
             </div>
           )}
           <EditorContent editor={editor} />
-          <SelectionTooltip session={session} column={column} />
+          {menu ? <BlockMenu session={session} at={menu} onClose={close} /> : <SelectionTooltip session={session} column={column} />}
           <ComposeCard session={session} column={column} />
           <StartSectionCard session={session} column={column} />
           <VisualCard session={session} column={column} />

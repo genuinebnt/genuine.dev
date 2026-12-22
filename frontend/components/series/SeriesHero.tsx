@@ -4,7 +4,7 @@ import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
-import { heroTitle, plannedLabel, seriesReading, type SeriesReading } from "../../lib/seriesView";
+import { heroTitle, plannedLabel, resumeLabel, seriesReading, type SeriesReading } from "../../lib/seriesView";
 import { FollowSeries } from "./FollowSeries";
 import type { TopicLabel } from "./topicLabel";
 import TopicPill from "../ui/TopicPill";
@@ -88,15 +88,9 @@ function ReadingSegments({ series, reading }: { series: SeriesRecord; reading: S
 function ResumeLink({ reading }: { reading: SeriesReading }) {
   const target = reading.next ?? reading.parts[0];
   if (!target) return null;
-  const label =
-    reading.stage === "reading"
-      ? `Continue part ${target.part.part}`
-      : reading.stage === "finished"
-        ? "Read part 1 again"
-        : "Start part 1";
   return (
     <Link className="k-btn lg go" href={postPath(target.part.slug)} style={{ background: "var(--vio)", borderColor: "var(--vio)" }}>
-      {label}
+      {resumeLabel(reading)}
     </Link>
   );
 }
