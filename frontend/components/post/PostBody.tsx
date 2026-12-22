@@ -9,7 +9,6 @@ import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
 import { SymbolPeeks, type EarlierPart } from "./SymbolPeeks";
-import { applyWideFigures } from "../../lib/wideFiguresDom";
 import type { Citation } from "../../lib/citationDom";
 
 const NO_CITATIONS: Citation[] = [];
@@ -24,7 +23,6 @@ export function PostBody({
   html,
   page,
   earlier = [],
-  contained = false,
   citations = NO_CITATIONS,
 }: {
   lede: string | null;
@@ -33,8 +31,6 @@ export function PostBody({
   page?: HighlightPage;
   /** The parts of its series before this one, whose code the names in this post can point back to. */
   earlier?: EarlierPart[];
-  /** Inside a stacked pane (M262): wide figures stay in the pane's own width instead of breaking out of the reading column. */
-  contained?: boolean;
   /** The references tied to a sentence of this post, each marked [n] after that sentence. */
   citations?: Citation[];
 }) {
@@ -49,16 +45,12 @@ export function PostBody({
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
-    const widen = () => applyWideFigures(root);
-    if (!contained) widen();
-    if (!contained) window.addEventListener("resize", widen);
     return () => {
-      window.removeEventListener("resize", widen);
       deactivate();
       stopDrawing();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
-  }, [html, page?.slug, contained]);
+  }, [html, page?.slug]);
 
   return (
     <div className="px">

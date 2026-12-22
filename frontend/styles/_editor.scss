@@ -711,8 +711,9 @@
 .ed-ws .ed-fold { border-top: 1px solid var(--line2); padding: 4px 0;
   &:first-child { border-top: 0; padding-top: 0; }
 }
+.ed-ws .ed-fold-top { display: flex; align-items: center; gap: 8px; > .k-chip { flex: none; } }
 .ed-ws .ed-fold-h {
-  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; text-align: left; color: var(--fg);
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 34px; text-align: start; color: var(--fg);
   font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
   svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.18s; }
   &[aria-expanded="true"] svg { transform: rotate(90deg); }

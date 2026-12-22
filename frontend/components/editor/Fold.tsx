@@ -58,8 +58,11 @@ export function foldMatches(entry: FoldEntry, query: string): boolean {
   return !needle || `${entry.title} ${entry.keywords}`.toLowerCase().includes(needle);
 }
 
-/** A collapsible group of fields in the inspector. `hint` stays visible when the fold is closed; `keywords` are what the section search also finds it by. */
-export function Fold({ id, title, hint, keywords = "", startsOpen = true, children }: { id: string; title: string; hint?: ReactNode; keywords?: string; startsOpen?: boolean; children: ReactNode }) {
+/**
+ * A collapsible group of fields in the inspector. `hint` stays visible when the fold is closed; `action` sits at the end
+ * of the header while it is open; `keywords` are what the section search also finds it by.
+ */
+export function Fold({ id, title, hint, action, keywords = "", startsOpen = true, children }: { id: string; title: string; hint?: ReactNode; action?: ReactNode; keywords?: string; startsOpen?: boolean; children: ReactNode }) {
   const [stored, toggle] = useFold(id, startsOpen);
   const { query, register } = useContext(FoldFilter);
   useEffect(() => register({ id, title, keywords }), [register, id, title, keywords]);
@@ -69,13 +72,16 @@ export function Fold({ id, title, hint, keywords = "", startsOpen = true, childr
   const open = stored || searching;
   return (
     <section className={`ed-fold${open ? " open" : ""}`} data-fold={id}>
-      <button type="button" className="ed-fold-h" aria-expanded={open} onClick={toggle}>
-        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <path d="m4.5 3 3 3-3 3" />
-        </svg>
-        <span>{title}</span>
-        {hint && <em>{hint}</em>}
-      </button>
+      <div className="ed-fold-top">
+        <button type="button" className="ed-fold-h" aria-expanded={open} onClick={toggle}>
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="m4.5 3 3 3-3 3" />
+          </svg>
+          <span>{title}</span>
+          {hint && <em>{hint}</em>}
+        </button>
+        {open && action}
+      </div>
       {open && <div className="ed-fold-b">{children}</div>}
     </section>
   );
