@@ -6,7 +6,7 @@ import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
 import { CARD_TITLE_MAX } from "../../lib/socialCard";
-import { captionFigure, putColoursOnTokens } from "./accessFixes";
+import { addReducedMotion, captionFigure, putColoursOnTokens } from "./accessFixes";
 import { blockAtLine } from "../../lib/editor/blockLines";
 import { ALT_INSTRUCTION } from "../../lib/editor/blockActions";
 import { factsKept } from "../../lib/editor/clarity";
@@ -206,6 +206,9 @@ export function runCheckAction(
       return;
     case "themeColours":
       if (!putColoursOnTokens(session, action.line)) ui.showLine(action.line);
+      return;
+    case "reduceMotion":
+      if (!addReducedMotion(session, action.line)) ui.showLine(action.line);
       return;
     case "captionFigure":
       captionFigure(session, action.line)
