@@ -310,4 +310,31 @@ export const SCREENS = [
       await p.locator(".fa-ticks").waitFor();
     },
   }),
+  // Code with a line asked about and new lines proposed, and a picture kept as SVG with a shape tapped.
+  admin("editor-ask-code", `/admin/edit/${MVCC.split("/").pop()}`, {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/compose": {
+        markdown: linesAnswer(
+          { words: "Say what the first line is for", edits: [{ do: "after", line: 1, text: "-- What the reader should look at first" }] },
+          { words: "Close it with a note", edits: [{ do: "after", line: 2, text: "-- and what follows from it" }] },
+        ),
+        diagnostics: [],
+        attempts: 1,
+      },
+    },
+    open: async (p) => {
+      await p.locator(".cb-gutter span").first().click();
+      await p.locator(".fa-in input").fill("Explain it in comments");
+      await p.locator(".fa-in button.go").click();
+      await p.locator(".fa-ticks").waitFor();
+    },
+  }),
+  admin("editor-ask-svg", "/admin/edit/tail-latency-and-why-averages-mislead", {
+    mock: { "/api/admin/ai/availability": MODEL_READY },
+    open: async (p) => {
+      await p.locator(".fa-lines svg text[data-ask-n].fa-tap").first().click({ timeout: 30_000 });
+      await p.locator(".fa-sug").first().waitFor();
+    },
+  }),
 ];

@@ -3,7 +3,9 @@
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askBlock, type AskedPart, type BlockProposal } from "../../../lib/editor/askBlock";
-import { askNoun, isAskedByLine } from "../../../lib/editor/askKinds";
+import { flowParts } from "../../../lib/editor/askFlow";
+import { askNoun, isPicture } from "../../../lib/editor/askKinds";
+import { looksLikeBoxes } from "../../../lib/editor/askSvg";
 import { writeRecipe } from "../../../lib/editor/drawingRecipe";
 import { loadedRenderer, type FlowEdit } from "../../../lib/editor/renderWasm";
 import type { Ask } from "../../../lib/editor/repairLoop";
@@ -14,13 +16,13 @@ export type DrawingSource = { name: string; source: string };
 
 /** Where asking about a drawing has got to. Only "Keep" and "Use the new one" write to the post. */
 export type AskPhase =
-  | { name: "idle"; say?: string; note?: string; /** What Undo goes back to, while the block still reads `after`. */ undo?: { before: DrawingSource; after: string }; /** A question the drawing can only answer by being drawn again whole. */ whole?: string }
+  | { name: "idle"; say?: string; note?: string; /** What Undo goes back to, while the block still reads `after`. */ undo?: { before: DrawingSource; after: string } }
   | { name: "work"; now: string }
   /** The changes come in one at a time, each moving the drawing. */
   | { name: "show"; proposal: BlockProposal; shown: number }
   | { name: "ready"; proposal: BlockProposal; ticked: ReadonlySet<number>; before: boolean }
   /** An old drawing beside the one its recipe draws. */
-  | { name: "compare"; block: string; missing: string[]; question: string | null };
+  | { name: "compare"; block: string; missing: string[]; question: string | null; part: AskedPart | null };
 
 /** Long enough for one change to land before the next starts. */
 const SHOW_MS = 620;
@@ -73,29 +75,27 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   const askAbout = useCallback(
     (asked: DrawingSource, question: string, part: AskedPart | null) =>
-      request(`Reading the ${askNoun(asked.name)} and the text around it`, async (ask, abandoned) => {
-        const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned);
-        if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], askNoun(asked.name))} ${UNCHANGED}` };
-        const { proposal } = answer;
-        if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };
-        return motionIsReduced() ? ready(proposal) : { name: "show", proposal, shown: 0 };
-      }),
+      request(`Reading the ${askNoun(asked.name)} and the text around it`, (ask, abandoned) => answered(ask, asked, question, part, abandoned)),
     [request],
   );
 
-  /** Has the boxes and arrows of a drawing that is stored another way written down, to go on with `question` once they are taken. */
+  /**
+   * Has the boxes and arrows of a drawing that is stored another way written down, to go on with `question` once they are taken. One that
+   * turns out to be something else is asked about as it is.
+   */
   const toRecipe = useCallback(
-    (question: string | null) =>
+    (question: string | null, part: AskedPart | null) =>
       request("Writing down its boxes and arrows", async (ask, abandoned) => {
         const recipe = await writeRecipe(ask, loadedRenderer(), drawing.source, abandoned);
-        if (recipe.kind === "written") return { name: "compare", block: recipe.block, missing: recipe.missing, question };
-        if (recipe.kind === "failed") return { name: "idle", note: `Its boxes and arrows could not be written down. ${UNCHANGED}`, whole: question ?? undefined };
-        return { name: "idle", note: `This is ${recipe.what}, not boxes and arrows, so it can only be drawn again as a whole.`, whole: question ?? undefined };
+        if (recipe.kind === "written") return { name: "compare", block: recipe.block, missing: recipe.missing, question, part };
+        if (question) return answered(ask, drawing, question, part, abandoned);
+        const why = recipe.kind === "failed" ? "Its boxes and arrows could not be written down." : `This is ${recipe.what}, not boxes and arrows.`;
+        return { name: "idle", note: `${why} You can still tap a part of it and ask.` };
       }),
     [drawing, request],
   );
   const run = useCallback(
-    (question: string, part: AskedPart | null) => (drawing.name === "flow" || isAskedByLine(drawing.name) ? askAbout(drawing, question, part) : toRecipe(question)),
+    (question: string, part: AskedPart | null) => (isPicture(drawing.name) && looksLikeBoxes(drawing.source) ? toRecipe(question, part) : askAbout(drawing, question, part)),
     [drawing, askAbout, toRecipe],
   );
 
@@ -147,7 +147,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
     useNew: () => {
       if (phase.name !== "compare") return;
       put({ name: "flow", source: phase.block }, "Now each box can be tapped.");
-      if (phase.question) void askAbout({ name: "flow", source: phase.block }, phase.question, null);
+      if (phase.question) void askAbout({ name: "flow", source: phase.block }, phase.question, samePart(phase.block, phase.part));
     },
     undo: () => {
       if (phase.name !== "idle" || phase.undo?.after !== drawing.source) return;
@@ -155,6 +155,21 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
       setPhase({ name: "idle", note: "Undone." });
     },
   };
+}
+
+/** Asks, and says what is to be shown for the answer. */
+async function answered(ask: Ask, asked: DrawingSource, question: string, part: AskedPart | null, abandoned: () => boolean): Promise<AskPhase> {
+  const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned);
+  if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], askNoun(asked.name))} ${UNCHANGED}` };
+  const { proposal } = answer;
+  if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };
+  return motionIsReduced() ? ready(proposal) : { name: "show", proposal, shown: 0 };
+}
+
+/** The part of the new drawing that has the name of the one tapped in the old. */
+function samePart(block: string, part: AskedPart | null): AskedPart | null {
+  const read = part && loadedRenderer().editFlow(block);
+  return read && "ok" in read ? (flowParts(read.ok.spec, read.ok.drawn.wide.edges).find(({ name }) => name === part.name) ?? null) : null;
 }
 
 /** Why an answer was thrown away; how it should have been written is between the model and the check. */

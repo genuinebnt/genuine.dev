@@ -596,7 +596,7 @@
 }
 .ed-ws .nv-aside .avatar input { text-align: center; }
 .ed-ws .cb {
-  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset); line-height: 1;
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: clip; background: var(--inset); line-height: 1;
   .cb-h {
     display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; height: auto; min-height: 38px; padding-block: 4px; padding-inline: 16px 8px; border-bottom: 1px solid var(--line2); background: var(--panel);
     font: 500 12px var(--mono); color: var(--dim);
@@ -616,6 +616,9 @@
   .cb-gutter { flex: none; padding: 14px 0; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
   .cb-gutter span.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
+  // Tapping a line's number asks about it.
+  .cb-gutter span { cursor: pointer; transition: color var(--dur-fast), background var(--dur-fast); @include lit { color: var(--vio); opacity: 1; } }
+  .cb-gutter span.on { background: color-mix(in oklab, var(--vio) 20%, transparent); box-shadow: inset 3px 0 0 var(--vio); color: var(--vio); opacity: 1; }
   pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); color: var(--fg); background: none; border: 0; }
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }

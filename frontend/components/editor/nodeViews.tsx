@@ -12,6 +12,7 @@ import { ExpandButton } from "./ExpandIcon";
 import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
 import { DrawingView } from "./drawing/DrawingView";
+import { useCodeAsk } from "./drawing/useCodeAsk";
 import { SourceBox } from "./SourceBox";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
@@ -105,6 +106,7 @@ export function AsideView({ node, updateAttributes }: NodeViewProps) {
 
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+  const { line: asked, tapLine, proposal, box } = useCodeAsk({ node, editor, getPos });
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
@@ -158,11 +160,17 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
         </button>
         <ExpandButton editor={editor} getPos={getPos} />
       </div>
-      <div className="cb-body">
+      <div className="cb-body" style={proposal ? { display: "none" } : undefined}>
         {lineNumbers && (
+          // Hidden from screen readers, as numbers say nothing there: the bar's Ask list has the line the cursor is on.
           <div className="cb-gutter" contentEditable={false} aria-hidden="true">
             {Array.from({ length: lines }, (_, index) => (
-              <span key={index} className={lit.has(index + 1) ? "hl" : undefined}>
+              <span
+                key={index}
+                className={[lit.has(index + 1) && "hl", asked === index + 1 && "on"].filter(Boolean).join(" ") || undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => tapLine(index + 1)}
+              >
                 {index + 1}
               </span>
             ))}
@@ -173,6 +181,8 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
           <NodeViewContent<"code"> as="code" style={{ whiteSpace: node.attrs.wrap ? "pre-wrap" : "pre" }} />
         </pre>
       </div>
+      {proposal}
+      {box}
     </NodeViewWrapper>
   );
 }

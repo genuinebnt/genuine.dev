@@ -2,7 +2,7 @@ import { PROSE_ABOUT_CODE, unquotedClaims } from "../../lib/editor/codeActions";
 import { blockRangeAt, blockTargetAt, insertTargetAt } from "../../lib/editor/composeTargets";
 import { drawnSvg } from "../../lib/editor/svgClean";
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
-import type { Tool } from "../../lib/editor/tools";
+import { toolById, type Tool } from "../../lib/editor/tools";
 import { requestRewrite } from "./aiTasks";
 import { runCite } from "./citeTool";
 import { runClarityPass, runConsistency, runStylePass } from "./passTools";
@@ -51,6 +51,20 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
 }
 
 type Range = { from: number; to: number };
+
+/** Draws or tests the code block at `pos`, and `line` of it above all; what comes back is offered after the block. */
+export function runCodeTool(session: EditorSession, what: "draw" | "test", pos: number, line: number | null): void {
+  const node = session.editor?.state.doc.nodeAt(pos);
+  if (!node) return;
+  const code = node.textContent;
+  const pointed = line === null ? "" : `line ${line}, “${code.split("\n")[line - 1]?.trim() ?? ""}”`;
+  if (what === "draw") {
+    session.openResult({ kind: "diagram-spec", source: pointed ? `${code}\n\nShow what ${pointed}, does and what it touches; leave out what has nothing to do with it.` : code, after: pos + node.nodeSize });
+    return;
+  }
+  const tool = toolById("add-test");
+  if (tool) runTool(session, pointed ? { ...tool, instruction: `${tool.instruction} Test what ${pointed}, is there for: the test must fail without it.` } : tool, { from: pos + 1, to: pos + node.nodeSize - 1 });
+}
 
 /** The code block holding `range`, with the selected text when something inside it is selected and the whole block otherwise. */
 function codeContextAt(session: EditorSession, { from, to }: Range): CodeContext | null {

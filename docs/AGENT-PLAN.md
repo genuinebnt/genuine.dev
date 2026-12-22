@@ -2978,7 +2978,7 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 **70.3 The same ask box on every block**
 - [x] Charts, structs, sliders and Mermaid (2026-12-22, `lib/editor/askKinds.ts`; browser-checked with scripted answers, not with a live model)
 - [x] Timeline, tabs and matrix (same change)
-- [ ] Code; own SVGs last
+- [x] Code, by the line, and own SVGs, by the shape (2026-12-22, `lib/editor/askCode.ts`, `askSvg.ts`, `pictureParts.ts`; browser-checked with scripted answers, not with a live model)
 
 **70.4 Photo in, and a second look**
 - [ ] A photo of a whiteboard becomes a `:::flow`
