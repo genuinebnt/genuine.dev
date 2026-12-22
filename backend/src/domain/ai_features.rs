@@ -39,10 +39,12 @@ pub enum AiFeature {
     /// The assistant (docs/AGENT-PLAN.md): runs that read, propose and prepare on the owner's behalf. Opt-in, because a
     /// run can make many model calls from one request.
     Agent,
+    /// Glossary terms suggested from published pages, for the owner to accept.
+    Glossary,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 8] = [
+    pub const ALL: [AiFeature; 9] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Passages,
@@ -51,6 +53,7 @@ impl AiFeature {
         AiFeature::Companion,
         AiFeature::Reply,
         AiFeature::Agent,
+        AiFeature::Glossary,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -65,6 +68,7 @@ impl AiFeature {
             AiFeature::Companion => "companion",
             AiFeature::Reply => "reply",
             AiFeature::Agent => "agent",
+            AiFeature::Glossary => "glossary",
         }
     }
 

@@ -46,6 +46,7 @@ pub async fn run() -> Result<(), BoxError> {
     );
     crate::infra::scheduler::spawn_clock(state.pool.clone(), state.notifications.clone());
     crate::infra::live_changes::spawn(config.database_url.clone(), state.notifications.clone());
+    crate::infra::agent::glossary_harvest::spawn(state.pool.clone());
     crate::infra::events::spawn(
         state.pool.clone(),
         crate::infra::agent::run_notices::RunNotices::new(
