@@ -323,8 +323,8 @@ OpenAI-compatible), and embeddings stay separate (ADR-026). Tier names are setti
 
 **Approach.** A **context assembler** builds each model request from a token budget, in this order: fixed prefix (system,
 tool schemas, style sheet) → pinned items (the owner's goal, decisions, pending proposals; never compacted) → recalled
-memories → loaded skills → recent turns verbatim → older turns as a summary. Compaction runs at a fraction of the window
-using the small tier; **the summary is itself a recorded step**, so replay is deterministic. Tool outputs over a byte cap
+memories → loaded skills → recent turns verbatim → older turns as a summary. Compaction runs after a turn ends, using the
+small tier; **the summary is recorded in the opening messages of every run that reads it**, so replay is deterministic. Tool outputs over a byte cap
 are written to `agent_artifacts` and the model sees a **handle plus preview** (size, head, tail, shape); `read_artifact(handle,
 range or query)` fetches pieces. Token counts come from provider usage when present and a conservative estimate otherwise.
 
@@ -332,9 +332,9 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
 
 - [x] P1 Output cap per tool; oversize results become artifacts with a preview (2026-12-21: `agent_runtime::offload::offloading` stores a result over its tool's cap (under 1 MiB) in `agent_artifacts` and answers with the handle, sizes and the first and last 600 characters; where the stub cannot fit the cap the result is still refused, `a_result_over_the_tools_size_cap_is_refused_not_truncated`; tests in `agent-runtime/tests/offload.rs`)
 - [x] P1 `read_artifact` tool (range and search) (2026-12-21: `artifacts.read`: `offset` and `length` in characters (at most 6 000 a read) or a `query` that lists up to 40 matching lines; for both audiences)
-- [ ] P2 Context assembler with the ordering above and pinned items
-- [ ] P2 Compaction step recorded as a step; replay uses the recorded summary
-- [ ] P2 Test: pinned items survive compaction; assembled prompt never exceeds the budget
+- [x] P2 Context assembler with the ordering above and pinned items (2026-12-22: `infra/agent/context.rs`: the system block holds the prompt, style sheet and recalled memories, then a pinned turn (how the conversation began, the summary of older turns, proposals still waiting), then the four newest turns whole; within a run `agent_core::fit_to_budget` replaces the oldest tool results past 200 000 bytes. Decisions are kept by the summary, which a model writes. Loaded skills arrive as tool results, not as their own slot)
+- [x] P2 Compaction step recorded as a step; replay uses the recorded summary (2026-12-22: the summary is written after a turn ends by the fast model, kept on the thread and logged in `ai_calls`; each run records it in its first step. Not run against a live model)
+- [x] P2 Test: pinned items survive compaction; assembled prompt never exceeds the budget (2026-12-22: `infra::agent::context` and `agent_core::context` unit tests, `tests/agent_threads.rs`. In a run the budget holds for what can be removed: instructions, the question and the newest tool results are never cut)
 
 ## 12. Isolated sandboxes and pass-by-reference handles
 

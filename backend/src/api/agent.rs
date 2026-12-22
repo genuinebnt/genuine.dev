@@ -28,6 +28,7 @@ use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::chat_mode::ChatMode;
+use crate::infra::agent::context;
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
 use crate::infra::agent::jobs;
@@ -201,9 +202,30 @@ impl TurnRecorder {
             let findings = findings_of(&pool, run).await;
             if let Err(error) = threads::end_turn(&pool, run, &said, ending, &findings).await {
                 tracing::error!(%error, "a conversation turn could not be closed");
+            } else if let Err(error) = summarise_older_turns(&pool, run).await {
+                tracing::warn!(?error, "a conversation's summary could not be written");
             }
         });
     }
+}
+
+/// Folds what the next question will no longer be shown whole into the conversation's summary, with the fast model. Does
+/// nothing when the assistant cannot be asked (no key, switched off, over its cap).
+async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError> {
+    let Some(thread) = threads::thread_of(pool, run).await? else {
+        return Ok(());
+    };
+    let mut settings = load(pool).await?;
+    if let Some(fast) = settings.fast_model_name() {
+        settings.model = fast.to_owned();
+    }
+    let label = "conversation summary";
+    if let Some(model) =
+        MeteredModel::admitted(pool, Arc::new(settings), AiFeature::Agent, label).await
+    {
+        context::compact(pool, &model, thread).await?;
+    }
+    Ok(())
 }
 
 /// What the run's tools found, read from its log. A log that cannot be read costs the turn its findings, not its answer.
@@ -329,7 +351,7 @@ async fn begin(
             if !threads::exists(&pool, thread).await? {
                 return Err(ApiError::NotFound);
             }
-            (thread, threads::context(&pool, thread).await?)
+            (thread, context::assemble(&pool, thread).await?)
         }
         None => (
             threads::create(&pool, &threads::title_from(prompt)).await?,
