@@ -42,7 +42,7 @@ import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
 import AssistantButtons from "../admin/assistant/AssistantButtons";
 import { AreaIcon } from "./AreaIcon";
-import { Dock, type DockArea } from "./Dock";
+import { AreaCount, Dock, type DockArea } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { useChromeAway } from "./useChromeAway";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
@@ -154,13 +154,12 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
               className={on ? "on" : ""}
               href={pill.href}
               aria-current={on ? "page" : undefined}
-              aria-label={pill.tip}
-              data-tip={pill.tip}
+              data-tip={pill.detail ? `${pill.label} · ${pill.detail}` : pill.label}
               style={{ "--c": pill.color } as CSSProperties}
             >
               <AreaIcon id={pill.id} />
               {pill.label}
-              {pill.small && <small>{pill.small}</small>}
+              <AreaCount area={pill} />
             </Link>
           );
         })}
@@ -283,20 +282,19 @@ export default function Header() {
         href: ADMIN_AREAS[id].href,
         color: ADMIN_AREAS[id].color,
         small: "",
-        tip: ADMIN_AREAS[id].label,
+        detail: "",
       }))
     : navigation.areas
         .filter((setting) => setting.enabled)
         .map((setting) => {
-          const label = areaLabel(setting.area, navigation);
           const progress = ringsByArea?.[setting.area];
           return {
             id: setting.area,
-            label,
+            label: areaLabel(setting.area, navigation),
             href: PUBLIC_AREAS[setting.area].href,
             color: PUBLIC_AREAS[setting.area].color,
             small: progress?.small ?? "",
-            tip: progress ? `${label} · ${progress.tip}` : label,
+            detail: progress?.detail ?? "",
           };
         });
 

@@ -63,6 +63,9 @@
   border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); overflow: hidden; transition: border-color 0.2s;
   &:hover, &[open] { border-color: var(--line); }
 }
+// Rows of one accordion stand together, and the accordion keeps the distance of any other block.
+.phase:not(.phase + .phase) { margin-block-start: 18px; }
+.phase:not(:has(+ .phase)) { margin-block-end: 18px; }
 .phase + .phase { margin-block-start: 10px; }
 .phase-header {
   @include disclosure-mark(after);
@@ -95,11 +98,12 @@
 .tabs-wrap .tab-panel { display: none; &.active { display: block; animation: k-rise 0.3s var(--ease); } }
 .tabs-wrap .tab-panel .concept-grid { margin: 0; }
 
+// Heads keep the case they were written in, as card titles do: `xmin` is a name.
 // ── matrix: the communication table ─────────────────────────────────────────
 .comm-matrix-wrap {
   margin: 20px 0; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
   table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
-  th { padding: 9px 14px; text-align: left; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
+  th { padding: 9px 14px; text-align: start; font: 600 var(--fs-lab) var(--mono); color: var(--dim); border-bottom: 1px solid var(--line2); }
   td { padding: 10px 14px; color: var(--mut); border-top: 1px solid var(--line2); }
   tr:first-child td { border-top: 0; }
   td:first-child { color: var(--fg); font: 600 12.5px var(--mono); white-space: nowrap; }
@@ -116,6 +120,24 @@
   }
   // The first column stays put while the rest scroll under it, so nothing fades at its edge.
   .tbl-x[data-fade-start] { --fade-a: 0px; }
+  // When the edge falls between two columns no word is cut, and the fade alone reads as the end of the table. An arrow in the
+  // head says there is more. It shares the table's grid cell, which is as wide as the table, so it can stay at the edge.
+  :is(.comm-matrix-wrap, .tbl-x):has(:is(th, td):nth-child(3)) {
+    display: grid; grid-template-columns: minmax(100%, max-content);
+    > table, &::before { grid-area: 1 / 1; }
+    &::before {
+      content: "›" / ""; position: sticky; inset-inline-end: 0; z-index: 2; align-self: start; justify-self: end; inline-size: 28px; block-size: 34px;
+      display: grid; place-items: center end; padding-inline-end: 8px; background: linear-gradient(var(--fade-to), transparent, var(--panel) 50%);
+      font: 600 17px/1 var(--mono); color: var(--fg); pointer-events: none; opacity: 0; transition: opacity var(--dur-fast);
+    }
+    &[data-fade-end]::before { opacity: 1; }
+    // The fade leaves out the corner the arrow stands in.
+    &[data-fade-end] {
+      mask-image: linear-gradient(var(--fade-to), transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent), linear-gradient(#000 0 0);
+      mask-size: auto, 28px 34px; mask-position: 0 0, 100% 0; mask-repeat: no-repeat;
+    }
+    &[data-fade-end]:dir(rtl) { mask-position: 0 0; }
+  }
 }
 
 // ── timeline: dated entries, the current one in the accent ──────────────────

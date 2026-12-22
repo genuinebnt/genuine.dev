@@ -1,6 +1,7 @@
+import { pinchView, zoomAround, type CameraView, type Point } from "./graphCamera";
 import { openLayer } from "./layerHistory";
 import { leaveMotion } from "./leaveMotion";
-import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, pinchZoom, readableZoom, stepPicture, type Size } from "./lightboxMath";
+import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, readableZoom, stepPicture, type Size } from "./lightboxMath";
 import { motionIsReduced, motionScale } from "./motion";
 import { DURATION_MS, EASING } from "./motionTokens";
 import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
@@ -162,11 +163,20 @@ function openViewer(
     paint();
     if (view instanceof HTMLImageElement) view.addEventListener("load", measure, { once: true });
   };
-  const setZoom = (to: number) => {
-    zoom = clampZoom(to);
-    if (zoom === MIN_ZOOM) pan = { x: 0, y: 0 };
+  const camera = (): CameraView => ({ k: zoom, ...pan });
+  const look = ({ k, x, y }: CameraView) => {
+    zoom = k;
+    // `clampPan` brings a picture that is all in view back to the middle.
+    pan = { x, y };
     paint();
   };
+  /** A point of the screen as the camera has it: from where the middle of the picture is when nothing has moved it. */
+  const fromMiddle = (at: Point): Point => {
+    const { left, top, width, height } = stage.getBoundingClientRect();
+    return { x: at.x - left - width / 2, y: at.y - top - height / 2 };
+  };
+  /** Zooms around a point of the screen, or around the middle for the keys, which point at nothing. */
+  const zoomTo = (to: number, at?: Point) => look(zoomAround(camera(), to / zoom, at ? fromMiddle(at) : { x: 0, y: 0 }, clampZoom));
   const step = (by: 1 | -1) => show(stepPicture(index, by, pictures.length));
   const teardown = () => {
     // Closing releases the Back entry, which calls this again.
@@ -196,8 +206,8 @@ function openViewer(
     if (e.key === "Escape") dismiss();
     else if (e.key === "ArrowRight" && pictures.length > 1) step(1);
     else if (e.key === "ArrowLeft" && pictures.length > 1) step(-1);
-    else if (e.key === "+" || e.key === "=") setZoom(zoom + ZOOM_KEY_STEP);
-    else if (e.key === "-") setZoom(zoom - ZOOM_KEY_STEP);
+    else if (e.key === "+" || e.key === "=") zoomTo(zoom + ZOOM_KEY_STEP);
+    else if (e.key === "-") zoomTo(zoom - ZOOM_KEY_STEP);
     else if (e.key === "Tab") {
       // Keep focus inside the viewer while it is open.
       const at = controls.indexOf(document.activeElement as HTMLButtonElement);
@@ -209,27 +219,36 @@ function openViewer(
   }
 
   // Touch and mouse share pointer events: two pointers pinch, one drags (zoomed) or swipes (not zoomed).
-  const pointers = new Map<number, { x: number; y: number }>();
-  let pinch: { gap: number; zoom: number } | null = null;
-  let swipeFrom: { x: number; y: number } | null = null;
+  const pointers = new Map<number, Point>();
+  let pinch: { view: CameraView; from: readonly [Point, Point] } | null = null;
+  let swipeFrom: Point | null = null;
   let dragged = false;
-  const gap = () => {
-    const [a, b] = [...pointers.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
+  const twoFingers = (): readonly [Point, Point] | null => {
+    if (pointers.size !== 2) return null;
+    const [a, b] = [...pointers.values()].map(fromMiddle);
+    return [a, b];
+  };
+  /** Two fingers hold the picture from where it is now. Also when one of three was lifted. */
+  const hold = () => {
+    const held = twoFingers();
+    pinch = held && { view: camera(), from: held };
   };
   stage.addEventListener("pointerdown", (e) => {
     stage.setPointerCapture(e.pointerId);
     if (pointers.size === 0) dragged = false;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2) pinch = { gap: gap(), zoom };
+    hold();
     swipeFrom = pointers.size === 1 && zoom === MIN_ZOOM ? { x: e.clientX, y: e.clientY } : null;
   });
   stage.addEventListener("pointermove", (e) => {
     const last = pointers.get(e.pointerId);
     if (!last) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 2 && pinch) setZoom(pinchZoom(pinch.zoom, pinch.gap, gap()));
-    else if (pointers.size === 1 && zoom > MIN_ZOOM) {
+    const fingers = twoFingers();
+    if (pinch && fingers) {
+      dragged = true;
+      look(pinchView(pinch.view, pinch.from, fingers, clampZoom));
+    } else if (pointers.size === 1 && zoom > MIN_ZOOM) {
       dragged = true;
       pan = { x: pan.x + e.clientX - last.x, y: pan.y + e.clientY - last.y };
       paint();
@@ -238,7 +257,7 @@ function openViewer(
   const release = (e: PointerEvent) => {
     const from = swipeFrom;
     pointers.delete(e.pointerId);
-    pinch = null;
+    hold();
     swipeFrom = null;
     if (from && e.type === "pointerup" && pictures.length > 1) {
       const dx = e.clientX - from.x;
@@ -247,17 +266,21 @@ function openViewer(
   };
   stage.addEventListener("pointerup", release);
   stage.addEventListener("pointercancel", release);
-  stage.addEventListener("dblclick", () => setZoom(zoom > MIN_ZOOM ? MIN_ZOOM : DOUBLE_TAP_ZOOM));
+  stage.addEventListener("dblclick", (e) => zoomTo(zoom > MIN_ZOOM ? MIN_ZOOM : DOUBLE_TAP_ZOOM, { x: e.clientX, y: e.clientY }));
   stage.addEventListener("wheel", (e) => {
     e.preventDefault();
-    setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+    zoomTo(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), { x: e.clientX, y: e.clientY });
   }, { passive: false });
   // A click on the backdrop (not the picture or a control) closes. The stage captures the pointer, so the click names the stage
   // wherever it lands, and the picture is told apart by where it is.
   overlay.addEventListener("click", (e) => {
     if (dragged || (e.target !== overlay && e.target !== stage)) return;
-    const at = view.getBoundingClientRect();
-    if (e.clientX >= at.left && e.clientX <= at.right && e.clientY >= at.top && e.clientY <= at.bottom) return;
+    // Only what the stage shows of a zoomed picture counts; the rest of it lies unseen under the caption and the bars.
+    const [at, room] = [view.getBoundingClientRect(), stage.getBoundingClientRect()];
+    const onPicture =
+      e.clientX >= Math.max(at.left, room.left) && e.clientX <= Math.min(at.right, room.right) &&
+      e.clientY >= Math.max(at.top, room.top) && e.clientY <= Math.min(at.bottom, room.bottom);
+    if (onPicture) return;
     dismiss();
   });
   close.addEventListener("click", dismiss);

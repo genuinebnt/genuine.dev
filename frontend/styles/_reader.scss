@@ -137,6 +137,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
   svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
   @include lit { color: var(--acc); svg { border-color: var(--acc); } }
+  // Round the square one sees: a player's head is as tall as the target and cuts a ring round that.
+  &:focus-visible { outline: none; svg { outline: var(--focus-w) solid var(--acc); outline-offset: 2px; } }
 }
 // The button has the line under the drawing, with the caption where there is one. `:has` keeps this off the viewer's stage,
 // which borrows `.mermaid-wrap` for the drawing's colours and must not take its layout.
