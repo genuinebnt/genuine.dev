@@ -6,6 +6,7 @@ import { parseTldr, TLDR_INSTRUCTION, tldrCallout, type Tldr } from "../../lib/e
 import { tldrPromiseNote } from "../../lib/editor/startPost/promise";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Phase = { name: "loading" } | { name: "ready"; tldr: Tldr } | { name: "failed" };
 
@@ -70,9 +71,7 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            Reading the draft for its main points
-          </p>
+          <Working label="Reading the draft for its main points" />
         </>
       )}
       {phase.name === "failed" && <div className="issue">The AI did not answer. Nothing was changed.</div>}

@@ -6,6 +6,7 @@ import { dismissKey, phraseInstruction, phrasingTrue, questionInstruction, quest
 import { insertBlocks } from "./aiTasks";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Phase = { phase: "idle" } | { phase: "asking" } | { phase: "listed"; questions: ReaderQuestion[]; none: boolean } | { phase: "failed"; message: string };
 type Phrased = { text: string; line: string; checked: boolean };
@@ -102,6 +103,7 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
       {state.phase === "idle" && (
         <p className="sub">What a reader meeting each section cold would ask. You answer in a line; the text stays yours. Up to five questions a run, and none the post already answers.</p>
       )}
+      {state.phase === "asking" && <Working label="Reading the post as a newcomer" />}
       {state.phase === "failed" && <p className="sub" role="alert">{state.message}</p>}
       {state.phase === "listed" && state.questions.length === 0 && <p className="sub">{state.none ? "No section is long enough to ask about yet." : "Nothing a cold reader would stop on, or you have dismissed what there was."}</p>}
       {state.phase === "listed" &&
@@ -137,6 +139,7 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
                     onChange={(event) => setLines((now) => ({ ...now, [question.id]: event.target.value }))}
                     {...areaProps("text")}
                   />
+                  {made === "working" && <Working label="Turning your line into text" />}
                   <div className="ab-btns">
                     <button type="button" className="ab-btn pri sm" disabled={made === "working" || !(lines[question.id] ?? "").trim()} onClick={() => void makeText(question)}>
                       {made === "working" ? "Writing…" : "Make it text"}

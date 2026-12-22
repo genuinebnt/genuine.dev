@@ -6,6 +6,7 @@ import { keepEverySentenceInstruction } from "../../lib/editor/convert";
 import type { EditorSession } from "./useEditorSession";
 import { mayAccept, targetNow } from "./useComposer";
 import { Rendered } from "./Rendered";
+import { Working } from "../admin/assistant/Progress";
 
 /**
  * The card under the block the assistant is writing for (Agent board, "Editor · selection tooltip and block
@@ -79,9 +80,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
 
       {state.phase === "working" && (
         <>
-          <p className="sub" role="status">
-            Writing “{instruction.length > 80 ? `${instruction.slice(0, 79)}…` : instruction}”
-          </p>
+          <Working label={`Writing “${instruction.length > 80 ? `${instruction.slice(0, 79)}…` : instruction}”`} />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

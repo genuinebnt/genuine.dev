@@ -9,6 +9,7 @@ import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { openConceptTab } from "../lib/conceptTabs";
 import { attachCodeEnds } from "../lib/codeEnd";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { attachExplores } from "../lib/explore";
 import { playerControls, playerStep, showPlayerStep } from "../lib/diagramPlayer";
 import { fitFormulas } from "../lib/formulaFit";
 import { drawMermaid } from "../lib/mermaidBlocks";
@@ -180,7 +181,7 @@ const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .mat
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
  * mermaid diagrams, KaTeX math, notes beside their references, code copy buttons,
- * concept tabs, diagram players, heading anchors and the image lightbox.
+ * concept tabs, diagram players, `:::explore` sliders, heading anchors and the image lightbox.
  *
  * Scoped to `root` (never the whole document) and returns a cleanup, so it can be
  * re-run safely each time the HTML is replaced — which is what the admin editor's
@@ -268,6 +269,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
+  const detachExplores = attachExplores(root);
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
@@ -283,6 +285,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     deactivateTraces();
     detachCodeEnds();
     detachCodeToggles();
+    detachExplores();
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);

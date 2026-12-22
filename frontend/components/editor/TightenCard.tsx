@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ResultHead } from "./ResultHead";
 import { useHeldRange } from "./useHeldRange";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Phase = { name: "asking" } | { name: "failed" } | { name: "ready"; markdown: string; delta: number };
 
@@ -62,9 +63,7 @@ export function TightenCard({ session, section, heading, onClose }: { session: E
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            Rewriting the section with fewer words
-          </p>
+          <Working label="Rewriting the section with fewer words" />
         </>
       )}
       {phase.name === "failed" && <div className="issue">The AI did not answer. Nothing was changed.</div>}

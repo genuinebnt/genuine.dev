@@ -119,7 +119,7 @@ const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
   { title: "Publishing", ids: ["publishing_gap", "calendar_gap", "best_slot", "email_clash"] },
   {
     title: "Readers",
-    ids: ["traffic_spike", "traffic_drop", "post_decay", "new_referrer", "series_dropoff", "scroll_dropoff", "empty_searches", "unanswered_comments", "held_comments", "reader_questions", "subscriber_growth"],
+    ids: ["traffic_spike", "traffic_drop", "post_decay", "new_referrer", "series_dropoff", "scroll_dropoff", "empty_searches", "reader_questions", "subscriber_growth"],
   },
   { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
   { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },

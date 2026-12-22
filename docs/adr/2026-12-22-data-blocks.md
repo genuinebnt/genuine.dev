@@ -15,3 +15,7 @@ A block that shows data is written as that data, and the server draws it. `:::ch
 ## Why
 
 A model that types numbers into a table cannot misplace a bar or overlap a label. HTML keeps the text at its own size on a phone, where a scaled drawing shrinks it, and needs no script in the reader's browser. Rejected: Mermaid's `xychart` as the only chart (no legend, no table, drawn in the browser) and a charting library (a script on every post for a picture that never changes).
+
+## Sliders and safety
+
+`:::explore` is the one block a reader can change. A post cannot carry script for it. The server parses its formulas with its own parser into a tree of numbers, slider names and a fixed list of operations, refuses anything else, and puts the tree in an escaped data attribute. The page walks that tree with a table of the same operations; a shared, generated list of cases holds the two evaluators to one set of answers. Depth, slider, stop and dot counts are capped, so a formula cannot hang a tab. Rejected: authors' JavaScript in a sandboxed frame (a second origin, a content policy and messaging to keep safe, for widgets that are all arithmetic so far) and `eval` or `Function` over the formula.

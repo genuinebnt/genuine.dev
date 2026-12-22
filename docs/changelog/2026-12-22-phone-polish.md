@@ -4,7 +4,7 @@
 - On a phone every button of the header, and every tab of its second row, has 44px of its own. The second row is 4px taller for it.
 - The big "01" on an empty newsletter archive and guestbook is drawn, as the numerals of the Wiki are, and no longer counts as text too faint to read.
 - J pressed five times in a row goes five sections on: the next one counts from where the page is going, not from where it is.
-- `$…$` in a sentence is a formula wherever words can stand: a paragraph, a list, a table, a card, a callout. The Markdown parser reads it (`RENDERER_VERSION` 28), so `\,` and `_` reach KaTeX; prices, `$argon2id$v=19$…` and `$HOME:$PATH` stay text. The page-side search for dollars, which never looked in articles, is gone.
+- `$…$` in a sentence is a formula wherever words can stand: a paragraph, a list, a table, a card, a callout. The Markdown parser reads it (`RENDERER_VERSION` 30), so `\,` and `_` reach KaTeX; prices, `$argon2id$v=19$…` and `$HOME:$PATH` stay text. The page-side search for dollars, which never looked in articles, is gone.
 - A display formula up to 6% too wide for a phone is fitted to the column; wider ones scroll as before.
 - The sentence in a content card is 15px on a phone, not 13, through one token (`--fs-card`), and only words of nine letters and more are hyphenated, never in captions, cards and titles.
 - Tabs in an article are one row that scrolls, each with a 44px target; the chosen one comes into view and the height glides to the new panel.

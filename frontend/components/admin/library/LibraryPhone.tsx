@@ -10,9 +10,9 @@ import ScrollStrip from "../../ui/ScrollStrip";
 import SwipeRow, { type SwipeAction } from "../../ui/SwipeRow";
 import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 import type { RowHandlers } from "./RowActions";
 import RowSheet, { type RowSheetView } from "./RowSheet";
-import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the search field, the "This week" card, then the
@@ -123,7 +123,7 @@ export function PhoneRows({ rows, bookTitles, now, handlersOf }: { rows: Library
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <SwipeRow key={row.slug} className="lb-rw" mark={changed(row.slug)} {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
+          <SwipeRow key={row.slug} className="lb-rw" {...changed(row.slug)} {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
             <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
               <b>{row.title}</b>
               <span className="n">{facts.figure}</span>

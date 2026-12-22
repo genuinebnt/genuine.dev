@@ -8,6 +8,7 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { SITE_URL } from "../../lib/site";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Phase = { name: "short" } | { name: "loading" } | { name: "ready"; ideas: LabIdeas } | { name: "failed" };
 
@@ -113,9 +114,7 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            Reading the draft and the post’s title… titles and openings appear as they arrive.
-          </p>
+          <Working label="Writing titles and openings from the draft" />
         </>
       )}
       {phase.name === "short" && <p className="sub">The draft is too short to suggest from: write the first section, or give a title and a summary.</p>}

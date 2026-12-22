@@ -25,6 +25,7 @@ import { blockRangeAt } from "../../lib/editor/composeTargets";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
+import { Working } from "../admin/assistant/Progress";
 
 const KINDS: { id: ImageKind; label: string }[] = [
   { id: "header", label: "Header" },
@@ -220,6 +221,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
         </>
       )}
 
+      {busy !== null && <Working label={busy === "making" ? "Making the picture" : "Filing it in the media library"} />}
       {error && <p className="sub" role="alert">{error}</p>}
       <div className="k-ai-acts">
         {(state?.state === "ready" || made) && (

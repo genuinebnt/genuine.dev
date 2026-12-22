@@ -9,6 +9,7 @@ import { useHeldRange } from "./useHeldRange";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Phase = { name: "paste" } | { name: "loading" } | { name: "ready"; explanation: string; unquoted: string[] } | { name: "failed" };
 
@@ -75,9 +76,7 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            Reading the error against the code
-          </p>
+          <Working label="Reading the error against the code" />
         </>
       )}
       {phase.name === "ready" && (

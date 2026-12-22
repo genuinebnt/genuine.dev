@@ -29,6 +29,8 @@ export function arriveAt(id: string): () => void {
     for (const moves of READER_MOVES) window.removeEventListener(moves, stop);
   };
   const tick = () => {
+    // Back to another heading of the page: the browser takes the reader there.
+    if (headingOf(window.location.hash) !== id) return stop();
     const now = performance.now();
     if (window.scrollY !== top) [top, movedAt] = [window.scrollY, now];
     const place = placeNamed(id);

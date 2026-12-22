@@ -97,14 +97,7 @@ function Bot({
         {streaming && <PartialCard cards={view.partials} />}
         {view.text && <RichAnswer text={view.text} streaming={streaming} />}
         {turn.planned && view.status === "done" && view.text && last && <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />}
-        {!view.text && streaming && view.steps.length === 0 && <Waiting />}
-        {!view.text && streaming && view.steps.length > 0 && (
-          <p className="dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </p>
-        )}
+        {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <Waiting />}
         {view.pending
           .filter((item) => item.kind === "owner")
           .map((item) => {

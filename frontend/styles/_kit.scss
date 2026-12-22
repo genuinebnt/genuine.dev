@@ -258,7 +258,7 @@ textarea.k-inp {
 .k-rng {
   position: relative; height: 28px; display: flex; align-items: center; width: 100%; cursor: pointer; outline: none;
   // Dragging sideways moves the thumb; a vertical swipe on the track still scrolls the panel it sits in.
-  touch-action: pan-y; user-select: none;
+  touch-action: pan-y; user-select: none; -webkit-tap-highlight-color: transparent;
   i { position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--line2); }
   u { position: absolute; left: 0; height: 4px; border-radius: 2px; background: var(--acc); width: var(--v); }
   b {

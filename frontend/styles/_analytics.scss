@@ -67,8 +67,8 @@
     transform: translate(-50%, -50%); pointer-events: none;
   }
   .tip {
-    // It shifts from one edge of the point to the other along the line, so it never leaves the chart.
-    position: absolute; inset-inline-start: var(--x); transform: translate(calc(-1 * var(--x)), -120%);
+    // It hangs from the point by the share of itself that the point is along the chart, so it never leaves the card.
+    position: absolute; inset-inline-start: var(--x); transform: translate(calc(-1 * var(--x)), -120%); transition-property: inset-inline-start, top, transform;
     inline-size: max-content; max-inline-size: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
     background: var(--panel); box-shadow: 0 10px 24px var(--shadow); font: 500 11px/1.5 var(--mono); pointer-events: none;
     b { color: var(--fg); }
