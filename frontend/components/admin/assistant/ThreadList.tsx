@@ -10,6 +10,8 @@ import { plainLine, splitHit } from "../../../lib/agent/chatText";
 import { afterPatch, beforePatch, groupThreads, listThreads, patchThread, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
 import { formatDay, formatTime } from "../../../lib/dates";
+import { useMediaQuery } from "../../../lib/phone";
+import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
 
 function when(iso: string, now: Date): string {
   const at = new Date(iso);
@@ -27,6 +29,9 @@ const NOTHING: Record<ThreadView, string> = {
   archived: "Nothing archived.",
   deleted: "Nothing deleted. A deleted conversation stays here for 30 days, then goes for good.",
 };
+
+/** What a conversation can be told to do: a mark in the strip a mouse uncovers, or a named row in a finger's menu. */
+type ThreadAction = Omit<Extract<RowAction, { run: () => void }>, "disabled"> & { glyph: string; tip?: string; on?: boolean };
 
 /** How long Undo stays on screen after an archive or a delete. */
 const UNDO_MS = 8000;
@@ -48,6 +53,9 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
     newChatNow();
     stepAside();
   };
+  // Without a mouse nothing uncovers the strip of marks, and shown all the time it would lie over the titles.
+  const noHover = useMediaQuery("(hover: none)");
+  const asMenu = inSheet || noHover;
   const [query, setQuery] = useState("");
   const [view, setView] = useState<ThreadView>("chats");
   const [rows, setRows] = useState<ThreadSummary[] | null>(null);
@@ -106,6 +114,19 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   });
   const act = (row: ThreadSummary, patch: ThreadPatch) => change.run({ row, patch, index: rows?.findIndex((candidate) => candidate.id === row.id) ?? 0 });
 
+  const actionsOf = (row: ThreadSummary): ThreadAction[] => {
+    if (view === "deleted") return [{ label: "Restore", glyph: "↺", run: () => void act(row, { deleted: false }) }];
+    const pin: ThreadAction = { label: row.pinned ? "Unpin" : "Pin", glyph: "●", on: row.pinned, run: () => void act(row, { pinned: !row.pinned }) };
+    return [
+      ...(view === "chats" ? [pin] : []),
+      { label: "Rename", glyph: "✎", tip: "Rename (F2)", run: () => setRenaming(row.id) },
+      view === "archived"
+        ? { label: "Restore", glyph: "↺", run: () => void act(row, { archived: false }) }
+        : { label: "Archive", glyph: "▭", run: () => void act(row, { archived: true }) },
+      { label: "Delete", glyph: "✕", tip: "Delete (Del)", danger: true, run: () => void act(row, { deleted: true }) },
+    ];
+  };
+
   const now = new Date();
   const groups = rows ? (view === "chats" ? groupThreads(rows, now) : [{ label: view === "archived" ? "Archived" : "Deleted", threads: rows }].filter((g) => g.threads.length)) : [];
 
@@ -139,7 +160,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   return (
     <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
       <div className="top">
-        <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" />
+        <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" listsMatches />
         <button type="button" className="new" onClick={newChat} disabled={busy}>
           New chat
         </button>
@@ -207,7 +228,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                       <button type="button" className="open" disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
                         <b>
                           {running && <i className="live" aria-label="Answering now" />}
-                          {row.title}
+                          <span>{row.title}</span>
                         </b>
                         {preview && (
                           <span className="pv">
@@ -221,26 +242,17 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                         </small>
                       </button>
                     )}
-                    <span className="acts">
-                      {view === "chats" && (
-                        <button type="button" className={row.pinned ? "on" : ""} aria-pressed={row.pinned} aria-label={row.pinned ? "Unpin" : "Pin"} data-tip={row.pinned ? "Unpin" : "Pin"} onClick={() => void act(row, { pinned: !row.pinned })}>
-                          ●
-                        </button>
-                      )}
-                      {view !== "deleted" && (
-                        <button type="button" aria-label="Rename" data-tip="Rename (F2)" onClick={() => setRenaming(row.id)}>
-                          ✎
-                        </button>
-                      )}
-                      {view !== "deleted" && (
-                        <button type="button" aria-label={view === "archived" ? "Restore" : "Archive"} data-tip={view === "archived" ? "Restore" : "Archive"} onClick={() => void act(row, { archived: view !== "archived" })}>
-                          {view === "archived" ? "↺" : "▭"}
-                        </button>
-                      )}
-                      <button type="button" className={view === "deleted" ? "" : "del"} aria-label={view === "deleted" ? "Restore" : "Delete"} data-tip={view === "deleted" ? "Restore" : "Delete (Del)"} onClick={() => void act(row, { deleted: view !== "deleted" })}>
-                        {view === "deleted" ? "↺" : "✕"}
-                      </button>
-                    </span>
+                    {asMenu ? (
+                      <PhoneRowMenu title={row.title} actions={actionsOf(row).map(({ label, danger, run }) => ({ label, danger, run }))} />
+                    ) : (
+                      <span className="acts">
+                        {actionsOf(row).map((action) => (
+                          <button key={action.label} type="button" className={action.on ? "on" : action.danger ? "del" : ""} aria-label={action.label} data-tip={action.tip ?? action.label} onClick={action.run}>
+                            {action.glyph}
+                          </button>
+                        ))}
+                      </span>
+                    )}
                   </div>
                   {change.refusalOf(row.id) && <RefusedNote onRetry={() => void change.retry(row.id)} />}
                 </Fragment>
