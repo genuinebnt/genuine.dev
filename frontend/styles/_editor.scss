@@ -651,6 +651,15 @@
     kbd { margin-inline-start: auto; }
   }
 }
+// The block menu: its groups, and a height that fits a short window (the list scrolls).
+.ed-pop.ed-blockmenu { min-width: 208px;
+  .mg { padding: 6px 10px 2px; font: 600 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+  hr { inline-size: 100%; border: 0; border-block-start: 1px solid var(--line2); margin: 3px 0; }
+  > button { min-height: 30px; }
+  > button:disabled { opacity: 0.45; cursor: default; background: none; }
+  > button.bad { color: var(--bad); }
+  @media (pointer: coarse) { > button { min-height: 44px; } }
+}
 .ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
 .ed-pop.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
