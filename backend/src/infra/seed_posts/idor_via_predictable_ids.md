@@ -146,7 +146,7 @@ Both accounts are yours, so nobody else's data is touched. The test is simply wh
 two can do anything at all with account one's objects. Step through a single probe below, then
 what changes once the fix is in place.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "Account B creates an invoice. The row records that B owns it."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
 <defs><marker id="ivp-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

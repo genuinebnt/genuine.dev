@@ -81,8 +81,26 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     max-width: min(96vw, 1200px); max-height: 100%; border-radius: var(--radius); user-select: none; -webkit-user-drag: none;
     transition: transform 0.12s var(--ease);
   }
-  // A drawing is inked for the page, so it brings the page's ground with it.
-  .drawing { margin: 0; .pic { box-sizing: border-box; padding: 12px; max-inline-size: 100%; background: var(--bg); transition: none; } }
+  // A drawing is inked for the page, so it brings the page's ground with it. It is as large as the screen holds, up to
+  // `DRAWING_MAX_SCALE` times its own size (`--draw-w` and `--draw-ratio` come from `lib/imageLightbox.ts`).
+  .drawing {
+    margin: 0; container-type: size;
+    .pic {
+      box-sizing: border-box; padding: 12px; inline-size: min(100cqi, 100cqb * var(--draw-ratio), var(--draw-w)); block-size: auto;
+      max-inline-size: none; background: var(--bg); transition: none;
+    }
+  }
+  // On a phone a player's arrows go to the two ends of the caption's line: halfway up they would cover the drawing they step.
+  @media (max-width: $phone-max) {
+    &:has(.drawing) {
+      .nav:is(.l, .r) { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: none; }
+      .cap { min-height: 44px; padding-inline: 44px; }
+    }
+  }
+  // Room for the close button above a drawing, and beside it for the arrows that step through a player.
+  @media (min-width: $phone-max + 1) {
+    &:has(.drawing) { padding-block-start: 72px; padding-inline: 76px; }
+  }
   .cap { margin: 12px 0 0; max-width: 720px; text-align: center; font-size: 13.5px; color: color-mix(in oklab, #fff 78%, transparent); }
   .n { position: absolute; top: 20px; left: 24px; font: 500 12px var(--mono); color: color-mix(in oklab, #fff 70%, transparent); }
   .nav {
@@ -104,13 +122,28 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
-.mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
+// A block, not shrink-to-fit: Mermaid asks for 100% of its parent up to its own width, which a shrinking parent reads as 300px.
+.mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: block; }
 .fig-strip {
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; text-align: center;
   &::-webkit-scrollbar { display: none; }
   svg { max-width: 100%; height: auto; }
 }
-.fig-open { display: none; }
+// Every drawing opens larger in the viewer: from its button, or a click or tap on the drawing itself.
+.fig-strip svg { cursor: zoom-in; }
+.fig-open {
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
+  svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
+  @include lit { color: var(--acc); svg { border-color: var(--acc); } }
+}
+// The button has the line under the drawing, with the caption where there is one. `:has` keeps this off the viewer's stage,
+// which borrows `.mermaid-wrap` for the drawing's colours and must not take its layout.
+:is(.diagram-wrap, .mermaid-wrap):has(> .fig-open) {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start;
+  > .fig-strip { grid-column: 1 / -1; }
+  > .fig-open { grid-area: 2 / 3; }
+  > figcaption { grid-area: 2 / 2; align-self: center; }
+}
 @media (max-width: $phone-max), (pointer: coarse) {
   // A drawing is as wide as its smallest text needs to be 11px: `--fig-w` is its own width and `--fig-text` that text's size, from
   // the renderer or `lib/mermaidBlocks.ts`. Where that is wider than the column it scrolls. Without text it only has to fit.
@@ -118,19 +151,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     --fig-read: calc(var(--fig-w, 0px) * 11 / var(--fig-text, 1000));
     display: grid; grid-template-columns: max(100%, var(--fig-read));
     > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); margin-inline: auto; }
-    .mermaid { display: block; svg { inline-size: 100%; } }
-    svg { cursor: zoom-in; }
-  }
-  .fig-open {
-    display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; background: none; color: var(--mut); cursor: pointer;
-    svg { box-sizing: border-box; inline-size: 28px; block-size: 28px; padding: 7px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); }
-  }
-  // The button has the line under the drawing, with the caption where there is one.
-  :is(.diagram-wrap, .mermaid-wrap) {
-    display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start;
-    > .fig-strip { grid-column: 1 / -1; }
-    > .fig-open { grid-area: 2 / 3; }
-    > figcaption { grid-area: 2 / 2; align-self: center; }
+    .mermaid svg { inline-size: 100%; }
   }
 }
 

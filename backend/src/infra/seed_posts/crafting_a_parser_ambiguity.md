@@ -186,7 +186,7 @@ fn parse_lt_or_generics(&mut self) -> Expr {
 Watch that function run on `size < limit;`, in a language that lets you write generic
 arguments in an expression without any extra marker.
 
-:::diagram-sequence wide
+:::diagram-sequence
 :::step "At the less-than sign, remember where you are"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="&quot;&lt;&quot; could open generic arguments or compare two values">
 <defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>

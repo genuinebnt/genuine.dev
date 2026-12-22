@@ -657,8 +657,7 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
 /// steps through, drawn as the player block: a stage, a line saying what the
 /// current step shows, Back / Next / Play / Restart, and a tick per step. No
 /// inline JS handlers; `DocInteractive` wires the controls by class, same
-/// approach as `render_tabs`. `:::diagram-sequence wide` lifts the reading-width cap
-/// for a diagram that needs more room.
+/// approach as `render_tabs`.
 pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["step"], diagnostics);
     let steps: Vec<&Block> = block.children_named("step").collect();
@@ -669,11 +668,6 @@ pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagn
         });
         return String::new();
     }
-    let wide = if block.arg.trim() == "wide" {
-        " pl-wide"
-    } else {
-        ""
-    };
     let count = steps.len();
 
     let mut stage = String::new();
@@ -702,7 +696,7 @@ pub(crate) fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagn
     }
 
     format!(
-        r#"<figure class="pl{wide}" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
+        r#"<figure class="pl" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
 <div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
 <div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
 <div class="pl-say" aria-live="polite">{captions}</div>
@@ -2736,12 +2730,6 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         );
     }
 
-    #[test]
-    fn diagram_sequence_wide_arg_adds_the_wide_class() {
-        let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains(r#"class="pl pl-wide""#));
-    }
     fn block_code(source: &RunnableSource) -> &str {
         match source {
             RunnableSource::Block(block) => &block.code,
