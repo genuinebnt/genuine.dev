@@ -35,6 +35,8 @@ import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./Pho
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
+import { blockRunOf } from "../../lib/editor/blockRange";
+import { blocksLabel, countOf } from "./BlockRunBar";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { useRevisions } from "./HistoryPanel";
@@ -83,6 +85,8 @@ function useBlockWhere(session: EditorSession): string {
       editor: session.editor,
       selector: ({ editor }) => {
         if (!editor) return "";
+        const run = blockRunOf(editor.state.selection);
+        if (run && countOf(run) > 1) return `${blocksLabel(countOf(run))} selected`;
         const block = selectedBlock(editor.state);
         if (!block) return "";
         const { name, detail } = describeBlock(editor.state.doc.child(block.index));

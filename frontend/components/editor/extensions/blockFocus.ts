@@ -1,6 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { blockRunOf, blocksIn } from "../../../lib/editor/blockRange";
 import { describeBlock } from "../../../lib/editor/blocks";
 
 /** Blocks that are edited as a whole, so the cursor inside one marks the block as selected. */
@@ -19,7 +20,8 @@ const key = new PluginKey("blockFocus");
 
 /**
  * Outlines the selected block and labels its kind (the board's `.ed-blk.selb` and `.ed-kind`):
- * any block selected as a node, and a container block while the cursor is inside it.
+ * any block selected as a node, and a container block while the cursor is inside it. Blocks selected together are
+ * outlined (`.ed-selr`) without a label each.
  */
 export const BlockFocus = Extension.create({
   name: "blockFocus",
@@ -29,6 +31,10 @@ export const BlockFocus = Extension.create({
         key,
         props: {
           decorations(state) {
+            const run = blockRunOf(state.selection);
+            if (run) {
+              return DecorationSet.create(state.doc, blocksIn(state.doc, run).map(({ from, to }) => Decoration.node(from, to, { class: "ed-selr" })));
+            }
             const block = selectedBlock(state);
             if (!block) return null;
             const node = state.doc.child(block.index);

@@ -1,6 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { blockRunOf } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { SLASH_ITEMS } from "../editor/blocks";
 import { findMatches, replaceMatches } from "../editor/find";
@@ -452,12 +453,18 @@ const insertBlockBelow: EditorAction<{ pos: number }> = {
   },
 };
 
+/**
+ * Where an action on whole blocks starts. Acting on one block puts the caret back in it; several blocks selected together
+ * have no caret, and focusing them would raise a touch screen's keyboard over them.
+ */
+const blockChain = (editor: EditorSurface["editor"]) => (blockRunOf(editor.state.selection) ? editor.chain().scrollIntoView() : editor.chain().focus());
+
 const moveBlock: EditorAction<{ direction: "up" | "down" }> = {
   id: "editor.moveBlock",
   tier: "T1",
   input: schema({ direction: { type: "string", enum: ["up", "down"] } }, ["direction"]),
   enabled: onBlock,
-  run: ({ editor }, { direction }) => (editor.chain().focus().moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
+  run: ({ editor }, { direction }) => (blockChain(editor).moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
 };
 
 const duplicateBlock: EditorAction<None> = {
@@ -465,7 +472,7 @@ const duplicateBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().duplicateBlock().run(), done()),
+  run: ({ editor }) => (blockChain(editor).duplicateBlock().run(), done()),
 };
 
 const deleteBlock: EditorAction<None> = {
@@ -473,7 +480,7 @@ const deleteBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().deleteBlock().run(), done()),
+  run: ({ editor }) => (blockChain(editor).deleteBlock().run(), done()),
 };
 
 const moveOutlineSection: EditorAction<{ from: number; slot: number }> = {

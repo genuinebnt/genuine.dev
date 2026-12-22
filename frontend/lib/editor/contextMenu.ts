@@ -4,6 +4,7 @@
  */
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
+import { blockRunOf } from "./blockRange";
 
 /** A press that asks for a context menu: the right button, or Control-click on a Mac. */
 export function opensContextMenu(event: Pick<MouseEvent, "button" | "ctrlKey">): boolean {
@@ -17,6 +18,6 @@ export function keepsBrowserMenu(event: Event & { shiftKey: boolean; pointerType
   if (event.shiftKey || event.pointerType === "touch") return true;
   if (target.closest("a[href], input, textarea, select")) return true;
   const { selection } = editor.state;
-  // A block selected whole has no words picked out in it; the menu marks the block this way itself.
-  return !(selection instanceof NodeSelection) && !selection.empty;
+  // Blocks selected whole have no words picked out in them; the menu marks its block this way itself.
+  return !(selection instanceof NodeSelection) && blockRunOf(selection) === null && !selection.empty;
 }

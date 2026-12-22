@@ -593,6 +593,18 @@ textarea.k-inp {
 }
 .k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
 
+// ── Several things picked at once: how many, and what to do with them all ────
+.k-bulk {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px 8px 16px;
+  border: 1px solid color-mix(in oklab, var(--acc) 45%, var(--line)); border-radius: 12px;
+  background: color-mix(in oklab, var(--acc) 8%, var(--panel)); animation: k-up var(--dur) var(--ease);
+  b { font: 600 12.5px var(--mono); color: var(--acc); }
+  // The last two stay together at the end, also when the bar is too narrow for one line.
+  .end { display: flex; gap: 8px; margin-inline-start: auto; }
+  .k-btn.bad { border-color: color-mix(in oklab, var(--bad) 55%, var(--line)); color: var(--bad); &:hover { background: var(--bad-bg); } }
+}
+@media (prefers-reduced-motion: reduce) { .k-bulk { animation: none; } }
+
 // ── AI, when enabled: one violet voice ──────────────────────────────────────
 .k-spark { display: inline-block; width: 14px; height: 14px; color: var(--vio); }
 .k-shim { animation: k-shim 1.8s linear infinite; }
