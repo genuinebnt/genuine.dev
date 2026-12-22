@@ -653,14 +653,22 @@ export async function adminReviewSection(req: { meta: PostBrief; outline: string
   return res.json();
 }
 
-export const adminDelete = (slug: string) =>
-  authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
+/** What a delete route answers: the Trash entry the thing became, `null` when it was gone already. */
+export async function trashEntry(answer: Response): Promise<string | null> {
+  const { trash_id: id }: { trash_id: string | null } = await answer.json();
+  return id;
+}
+
+/** Moves a document to the Trash; the Trash entry, or `null` when it was gone already. */
+export const adminDelete = async (slug: string) =>
+  trashEntry(await authed(`/api/admin/docs/${slug}`, { method: "DELETE" }));
 
 export const adminComments = async (): Promise<AdminComment[]> =>
   (await authed("/api/admin/comments")).json();
 
-export const adminDeleteComment = (id: string) =>
-  authed(`/api/admin/comments/${id}`, { method: "DELETE" });
+/** Moves a comment and its replies to the Trash; the Trash entry, or `null` when it was gone already. */
+export const adminDeleteComment = async (id: string) =>
+  trashEntry(await authed(`/api/admin/comments/${id}`, { method: "DELETE" }));
 
 /** Shows a comment that was waiting, and tells the people following its thread. */
 export const adminApproveComment = (id: string) =>
@@ -948,6 +956,46 @@ export type NewsletterStats = {
 
 export const adminNewsletterStats = async (): Promise<NewsletterStats> =>
   (await authed("/api/admin/newsletter/stats")).json();
+
+export type SubscriberStanding = "all" | "confirmed" | "waiting";
+
+export type ListedSubscriber = {
+  id: string;
+  email: string;
+  confirmed: boolean;
+  /** What they get, in words: "Every post", "Systems only". */
+  gets: string;
+  since: string;
+};
+
+export type SubscriberPage = {
+  subscribers: ListedSubscriber[];
+  /** How many match in all, of which this is one page. */
+  matching: number;
+  confirmed: number;
+  waiting: number;
+};
+
+export const adminSubscribers = async (find: string, standing: SubscriberStanding, offset = 0): Promise<SubscriberPage> =>
+  (await authed(`/api/admin/newsletter/subscribers?${new URLSearchParams({ find, standing, offset: String(offset) })}`)).json();
+
+/** Takes a reader off the list and erases their address from the send log. */
+export const adminRemoveSubscriber = (id: string) => authed(`/api/admin/newsletter/subscribers/${id}`, { method: "DELETE" });
+
+export const adminExportSubscribers = async (): Promise<Blob> => (await authed("/api/admin/newsletter/subscribers/export")).blob();
+
+/** One newsletter that went out, and how far it got. */
+export type SentNewsletter = {
+  digest: boolean;
+  title: string | null;
+  posts: number;
+  sent: number;
+  failed: number;
+  waiting: number;
+  queued_at: string;
+};
+
+export const adminSentNewsletters = async (): Promise<SentNewsletter[]> => (await authed("/api/admin/newsletter/sent")).json();
 
 /** An email that was given up on after its last try. */
 export type FailedEmail = {

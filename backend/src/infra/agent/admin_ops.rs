@@ -25,6 +25,7 @@ const OUTSIDE_TEXT: &[&str] = &[
     "reviews.comments",
     "library.discussions",
     "comments.list",
+    "trash.list",
     "guestbook.list",
     "analytics.readers",
     "analytics.post",
@@ -222,6 +223,21 @@ pub const READS: &[ReadOp] = &[
         query: &[],
     },
     ReadOp {
+        name: "media.uses",
+        path: "/admin/media/uses",
+        summary: "Every place that shows one file from the media library: the page and the block, whether it has alt text, covers, older versions and the Trash.",
+        query: &[(
+            "url",
+            "the file's address as media.list shows it, like /uploads/<name>.png",
+        )],
+    },
+    ReadOp {
+        name: "trash.list",
+        path: "/admin/trash",
+        summary: "What the owner deleted in the last 30 days and can still put back: posts, pages, comments and images, with the days left.",
+        query: &[],
+    },
+    ReadOp {
         name: "comments.list",
         path: "/admin/comments",
         summary: "Reader comments across posts, newest first. Reader text is outside material.",
@@ -271,6 +287,12 @@ pub const READS: &[ReadOp] = &[
         name: "newsletter.stats",
         path: "/admin/newsletter/stats",
         summary: "Newsletter subscriber counts and recent sends (counts only, no addresses).",
+        query: &[],
+    },
+    ReadOp {
+        name: "newsletter.sent",
+        path: "/admin/newsletter/sent",
+        summary: "The newest newsletters: each post or digest with how many emails were sent, failed or are waiting. No addresses.",
         query: &[],
     },
     ReadOp {
@@ -524,7 +546,7 @@ pub const PLANNED: &[(&str, &str, &str)] = &[
     ("DELETE", "/admin/series/{slug}", "T3"),
     ("PUT", "/admin/series/{slug}/parts", "T1"),
     ("POST", "/admin/wiki/reorder", "T1"),
-    ("POST", "/admin/media/shelve", "T3"),
+    ("DELETE", "/admin/media", "T3"),
     ("PUT", "/admin/theme", "T2"),
     ("PUT", "/admin/topics", "T2"),
     ("PUT", "/admin/tags/description", "T1"),
@@ -605,6 +627,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "POST",
         "/admin/newsletter/audience",
         "the count behind the owner's own Publish question; the assistant's publish has its Allow card",
+    ),
+    (
+        "GET",
+        "/admin/newsletter/subscribers",
+        "readers' addresses; the assistant gets the counts of newsletter.stats",
+    ),
+    (
+        "GET",
+        "/admin/newsletter/subscribers/export",
+        "every reader's address in one file, for the owner only",
+    ),
+    (
+        "DELETE",
+        "/admin/newsletter/subscribers/{id}",
+        "takes a reader off the list and erases their address; the owner's press",
     ),
     (
         "GET",
@@ -747,9 +784,19 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "counts a card again now; the schedule already does this",
     ),
     (
+        "POST",
+        "/admin/trash/{id}/restore",
+        "puts a deleted thing back; the owner does it from the Trash, and the assistant's own Undo calls it",
+    ),
+    (
         "DELETE",
-        "/admin/media",
-        "deletes the file for good; the assistant removes files through /admin/media/shelve so Undo can bring them back",
+        "/admin/trash/{id}",
+        "erases one deleted thing for good, which nothing can undo; only the owner does it",
+    ),
+    (
+        "DELETE",
+        "/admin/trash",
+        "erases everything in the Trash for good, which nothing can undo; only the owner does it",
     ),
     (
         "POST",
