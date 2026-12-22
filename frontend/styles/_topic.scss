@@ -189,8 +189,8 @@
 // On a phone the sort is as wide as the search field above it.
 @media (max-width: 760px) { .topic-index-bar > .k-scroll { flex: 1 0 100%; } }
 
-// The Topics page's index rows (board 49).
-// The shared search panel takes a line of its own, so the sort sits under it as Discover's views do.
+// The Topics page's search and index rows (board 49). The shared search panel takes a line of its own,
+// so the sort sits under it as Discover's views do.
 .topic-find { flex: 1 0 100%; }
 .tc-sec {
   display: flex; align-items: center; gap: 14px; margin: 26px 0 14px; font: 600 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg);
