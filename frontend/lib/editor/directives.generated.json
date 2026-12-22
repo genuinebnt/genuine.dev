@@ -417,6 +417,44 @@
       "whenToUse": "Benchmarks and measurements compared across a few cases. Only numbers that were measured or given, never made up."
     },
     {
+      "a11y": "Every field says its offset and size in text, and the offsets are also a table under the drawing.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "caption",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::memory\nstruct Node repr=C\n  flag: bool\n  count: u64\n  id: u16\ncompare repr=Rust\n:::",
+      "fallback": "layout",
+      "menu": {
+        "code": "ML",
+        "group": "Data",
+        "hint": "a struct's bytes, padding and size",
+        "icon": "▤",
+        "keywords": "struct padding alignment repr offsets cache line bytes size",
+        "label": "Memory layout",
+        "picker": null,
+        "title": "Memory layout",
+        "tone": null
+      },
+      "name": "memory",
+      "since": 28,
+      "summary": "A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types.",
+      "syntax": "`:::memory [\"Caption\"]`; body is a struct, either pasted Rust or `struct Name repr=C|Rust|packed|align(N)` and one `field: Type` per line. `compare repr=Rust` on its own line draws the struct above again under another representation. A type whose size its name does not give is written `field: Type (size 24, align 8)`.",
+      "whenToUse": "Explaining padding, field order, `repr`, cache lines or why a struct has the size it has. Never work the offsets out by hand or draw them as an SVG."
+    },
+    {
       "a11y": "",
       "aiActions": [
         "turn_into",

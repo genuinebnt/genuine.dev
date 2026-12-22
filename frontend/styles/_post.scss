@@ -992,16 +992,16 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
-figure.diagram-wrap, figure.chart { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+figure.diagram-wrap, figure.chart, figure.memory { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
 // `:::chart`: columns where there is room, bars across where there is not (`.chart-rows` when the numbers need it at any width).
 figure.chart { container: chart / inline-size; margin-block: 26px; }
-.chart-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
-.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-block-end: 10px; }
-.chart-title { font: 700 14px var(--sans); color: var(--fg); }
-.chart-note { color: var(--dim); }
-ul.chart-legend, ul.chart-groups { margin: 0; padding: 0; list-style: none; li { margin: 0; &::marker { content: none; } } }
-ul.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--mut); li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--c); print-color-adjust: exact; } }
-@for $n from 1 through 8 { .chart .s#{$n} { --c: var(--series-#{$n}); } }
+.chart-card, .mem-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
+.chart-head, .mem-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-block-end: 10px; }
+.chart-title, .mem-title { font: 700 14px var(--sans); color: var(--fg); }
+.chart-note, .mem-note { color: var(--dim); }
+ul.chart-legend, ul.chart-groups, ul.mem-keys { margin: 0; padding: 0; list-style: none; li { margin: 0; &::marker { content: none; } } }
+ul.chart-legend, ul.mem-keys { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--mut); li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; background: var(--c); print-color-adjust: exact; } }
+@for $n from 1 through 8 { .chart .s#{$n}, .memory .s#{$n} { --c: var(--series-#{$n}); } }
 .chart-plot { --h: 200px; --axis: 48px; position: relative; padding-block-start: 24px; }
 .chart-axis {
   position: absolute; inset-inline: 0; inset-block-start: 24px; block-size: var(--h); color: var(--dim);
@@ -1018,11 +1018,12 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
   position: relative; flex: 0 1 34px; block-size: calc(var(--v) * var(--h)); min-block-size: 1px; border-radius: 4px 4px 0 0; background: var(--c); print-color-adjust: exact;
   b { position: absolute; inset-block-end: calc(100% + 4px); inset-inline-start: 50%; translate: -50% 0; font-weight: 600; color: var(--fg); white-space: nowrap; &:dir(rtl) { translate: 50% 0; } }
 }
-.chart-said { @include spoken-only; }
+.chart-said, .mem-said { @include spoken-only; }
 .fig-data {
   margin-block-start: 14px;
   summary { width: fit-content; color: var(--dim); cursor: pointer; }
   table { display: block; margin: 10px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-collapse: collapse; }
+  caption { color: var(--mut); font-weight: 600; text-align: start; }
   th, td { padding: 5px 14px 5px 0; border-block-end: 1px solid var(--line2); text-align: start; white-space: nowrap; }
 }
 @mixin chart-across {
@@ -1040,6 +1041,30 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
 }
 figure.chart.chart-rows { @include chart-across; }
 @container chart (max-width: 520px) { @include chart-across; }
+
+// `:::memory`: eight bytes to a row. A cell's label is chosen for its width, once for the column and once for a phone.
+figure.memory { container: memory / inline-size; margin-block: 26px; }
+.mem-block + .mem-block { margin-block-start: 20px; }
+.mem-rows { display: grid; gap: 6px; }
+.mem-row { display: grid; grid-template-columns: 4ch repeat(8, minmax(0, 1fr)); column-gap: 3px; }
+.mem-off { align-self: center; color: var(--dim); }
+.mem-line { margin-block-start: 4px; padding-block-start: 6px; border-block-start: 1px dashed var(--line); color: var(--dim); }
+.mem-cell {
+  grid-column: span var(--span); display: flex; justify-content: center; align-items: center; min-width: 0; min-block-size: 36px; overflow: hidden; white-space: nowrap;
+  border: 1px solid var(--c); border-radius: 6px; background: color-mix(in oklab, var(--c) 20%, transparent); color: var(--fg); font-weight: 600; print-color-adjust: exact;
+}
+.mem-pad { --c: var(--line); background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line2) 6px 8px); color: var(--dim); font-weight: 500; }
+ul.mem-keys { margin-block-start: 10px; }
+// The type sits under its field, wrapping, so the offsets fit a phone without scrolling sideways.
+.memory .fig-data th[scope="row"] { white-space: normal; }
+.mem-type { display: block; color: var(--dim); font-weight: 400; overflow-wrap: anywhere; }
+.mem-narrow { display: none; }
+@container memory (max-width: 660px) {
+  .mem-cell { font-size: 11px; }
+  .mem-wide { display: none; }
+  span.mem-narrow { display: inline; }
+  li.mem-narrow { display: list-item; }
+}
 
 .px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }
 .hc-dg:empty { display: none; }

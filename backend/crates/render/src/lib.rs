@@ -16,6 +16,7 @@ pub mod fallback;
 mod highlight;
 mod html;
 pub mod lint;
+mod memory;
 pub mod project;
 pub mod proposal;
 pub mod svg;

@@ -65,6 +65,12 @@
       "content": true
     },
     {
+      "name": "memory",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "math",
       "aliases": [],
       "children": [],

@@ -162,6 +162,8 @@ pub enum Fallback {
     Table,
     /// The chart's title, then its numbers as a Markdown table.
     Numbers,
+    /// The offsets, field by field, as one Markdown table per layout.
+    Layout,
     /// A heading or bold name per child, then its text.
     Headings,
     /// The body, without the block around it.
@@ -549,6 +551,39 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, problems| crate::chart::render(block, problems),
+    },
+    DirectiveSpec {
+        name: "memory",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types.",
+        when_to_use: "Explaining padding, field order, `repr`, cache lines or why a struct has the size it has. Never work the offsets out by hand or draw them as an SVG.",
+        syntax: "`:::memory [\"Caption\"]`; body is a struct, either pasted Rust or `struct Name repr=C|Rust|packed|align(N)` and one `field: Type` per line. `compare repr=Rust` on its own line draws the struct above again under another representation. A type whose size its name does not give is written `field: Type (size 24, align 8)`.",
+        children: &[],
+        since: 28,
+        fallback: Fallback::Layout,
+        args: &[ArgSpec {
+            name: "caption",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "Every field says its offset and size in text, and the offsets are also a table under the drawing.",
+        animates: false,
+        example: ":::memory\nstruct Node repr=C\n  flag: bool\n  count: u64\n  id: u16\ncompare repr=Rust\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Memory layout",
+            code: "ML",
+            label: "Memory layout",
+            hint: "a struct's bytes, padding and size",
+            keywords: "struct padding alignment repr offsets cache line bytes size",
+            icon: "▤",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, problems| crate::memory::render(block, problems),
     },
     DirectiveSpec {
         name: "math",

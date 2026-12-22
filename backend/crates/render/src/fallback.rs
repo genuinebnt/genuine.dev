@@ -147,6 +147,9 @@ fn convert(block: &Block) -> String {
         Fallback::Label => format!("**{}**", block.arg.trim()),
         Fallback::Figure => figure(block),
         Fallback::Numbers => numbers(block),
+        Fallback::Layout => {
+            crate::memory::to_markdown(&block.body).unwrap_or_else(|| inner(&block.body))
+        }
         Fallback::Steps => block
             .children_named("step")
             .enumerate()
