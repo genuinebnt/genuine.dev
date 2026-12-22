@@ -1,0 +1,4 @@
+## The editor's AI tab is the assistant's thread, with its composer (AGENT-PLAN §41, §52, §53)
+- The tab's own text box is gone: it uses the assistant's composer, so attachments, `@` a post, Ask, Edit or Auto, and Steer or Queue while a run goes now work beside the draft. Copy, Regenerate, Pin and "This was wrong" sit under each answer.
+- `/` in the editor offers the editor's one-click asks and the tools that suit the block the cursor is in, each with what it makes and what it costs; `/remember` is new everywhere.
+- What a page hands the assistant is now a registry (`lib/agent/context.ts`). The editor offers the open draft (with its title, tags and summary) and the selected words as chips; a removed chip is crossed out and not sent. The floating pane shows the same chips on the editor, so it sends the draft too.

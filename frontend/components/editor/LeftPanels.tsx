@@ -14,7 +14,7 @@ import { jumpTo } from "./panelTree";
 import { ReaderNotes } from "./ReaderNotes";
 import { PINS_STORAGE_KEY, RECENT_STORAGE_KEY, togglePin, touchRecent } from "../../lib/editor/recents";
 import type { Check } from "../../lib/editor/checks";
-import { AiTab } from "./AiTab";
+import { AiSlot } from "./AiSlot";
 import { Explorer } from "./ExplorerPanel";
 import { Find } from "./FindPanel";
 import { Outline } from "./OutlinePanel";
@@ -176,7 +176,7 @@ type ResizeHandler = (side: "left" | "right", width: number | null, final?: bool
 const TITLES = { files: "Explorer", outline: "Outline", find: "Find", history: "History", checks: "Checks", ai: "✦ AI" } as const;
 
 /** The left panel: Explorer, Outline, Find or History, per the activity bar, and Checks or AI once they are moved here (M315). */
-export function LeftPanel({ session, width, onResize, onResizing, history, onCompare, onCheckAction, onPublish }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; history: RevisionsState; onCompare: (revision: RevisionDetail, label: string) => void; onCheckAction: (check: Check) => void; onPublish: () => void }) {
+export function LeftPanel({ session, width, onResize, onResizing, history, onCompare, onCheckAction, aiHost }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; history: RevisionsState; onCompare: (revision: RevisionDetail, label: string) => void; onCheckAction: (check: Check) => void; aiHost: HTMLElement }) {
   const { layout, initial } = session;
   const [pins, setPins] = useStoredList(PINS_STORAGE_KEY);
   const [recent, setRecent] = useStoredList(RECENT_STORAGE_KEY);
@@ -196,7 +196,7 @@ export function LeftPanel({ session, width, onResize, onResizing, history, onCom
           {layout.left === "find" && <Find session={session} />}
           {layout.left === "history" && <History session={session} history={history} onCompare={onCompare} />}
           {layout.left === "checks" && <ChecksTab session={session} onAction={onCheckAction} />}
-          {layout.left === "ai" && <AiTab session={session} onAction={onCheckAction} onPublish={onPublish} />}
+          {layout.left === "ai" && <AiSlot host={aiHost} />}
         </div>
       </div>
       {layout.leftOpen && <PanelGrip side="left" width={width} onResize={onResize} onResizing={onResizing} />}

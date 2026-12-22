@@ -1,0 +1,2 @@
+## "Publish changes" says what readers are about to see
+- With pending changes on a live post, **Publish changes** now opens a dialog first: "Publish changes to “…”", with the size of the change (for example "3 paragraphs · +41 words · −12 words", or "the same paragraphs in another order") and the reminder that readers see it at once and subscribers are not emailed again. **Keep editing** closes it. Saving is the same ordinary save as Update.

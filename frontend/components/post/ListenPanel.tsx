@@ -1,14 +1,18 @@
 "use client";
 
 import { SPEEDS } from "../../lib/readAloud";
-import type { ReadAloud } from "./useReadAloud";
+import type { ReadAloud } from "./useSpeech";
 
-/** The Listen panel (ReaderPlus board): play or pause, where the voice is, speed, and paragraph skips. */
-export function ListenPanel({ listen }: { listen: ReadAloud }) {
+/** What the voice reads at a time, as the panel names it. */
+const UNITS = { paragraph: { word: "paragraph", mark: "¶" }, sentence: { word: "sentence", mark: "Sentence" } };
+
+/** The Listen panel (ReaderPlus board): play or pause, where the voice is, speed, and skips. */
+export function ListenPanel({ listen, unit = "paragraph", className = "rdl-panel" }: { listen: ReadAloud; unit?: keyof typeof UNITS; className?: string }) {
+  const { word, mark } = UNITS[unit];
   const started = listen.count > 0;
   const percent = started ? Math.round((listen.index / listen.count) * 100) : 0;
   return (
-    <div className="rdl-panel rdl-listen ls" role="group" aria-label="Listen">
+    <div className={`${className} rdl-listen ls`} role="group" aria-label="Listen">
       <div className="ls-top">
         <button className="ls-play" type="button" aria-label={listen.playing ? "Pause" : "Play"} onClick={listen.toggle}>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -16,7 +20,7 @@ export function ListenPanel({ listen }: { listen: ReadAloud }) {
           </svg>
         </button>
         <span className="ls-now">
-          <b>{started ? `¶ ${listen.index + 1} of ${listen.count}` : "Read this aloud"}</b>
+          <b>{started ? `${mark} ${listen.index + 1} of ${listen.count}` : "Read this aloud"}</b>
           <span>{started ? `about ${listen.minutesLeft} min left` : "in your device's voice"}</span>
         </span>
       </div>
@@ -42,11 +46,11 @@ export function ListenPanel({ listen }: { listen: ReadAloud }) {
       <div className="ls-row">
         <span className="k-lab">Skip</span>
         <span className="k-seg" role="group" aria-label="Skip">
-          <button type="button" aria-label="Previous paragraph" disabled={!started} onClick={() => listen.skip(-1)}>
-            ‹ ¶
+          <button type="button" aria-label={`Previous ${word}`} disabled={!started} onClick={() => listen.skip(-1)}>
+            ‹{unit === "paragraph" && " ¶"}
           </button>
-          <button type="button" aria-label="Next paragraph" disabled={!started} onClick={() => listen.skip(1)}>
-            ¶ ›
+          <button type="button" aria-label={`Next ${word}`} disabled={!started} onClick={() => listen.skip(1)}>
+            {unit === "paragraph" && "¶ "}›
           </button>
         </span>
       </div>

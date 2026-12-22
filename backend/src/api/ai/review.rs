@@ -19,6 +19,7 @@ use sqlx::PgPool;
 use render::Diagnostic;
 
 use super::compose::{outline, problems};
+use super::post_brief::{PostBrief, house_style};
 use super::{
     MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, directive_reference, leading_chars, load,
     within_budget,
@@ -255,10 +256,14 @@ const READER_RULES: &str = "Report only real trouble in how it READS, never fact
 #[derive(Deserialize)]
 pub struct ReviewReq {
     #[serde(default)]
-    title: String,
+    meta: PostBrief,
     /// Reads the section as this reader, with flow findings only; none for the editor's review.
     #[serde(default)]
     reader: Option<Reader>,
+    /// `section` is the whole draft, read only for places where two parts of it disagree. Reading one section at a time
+    /// cannot find those.
+    #[serde(default)]
+    across: bool,
     /// Headings of the whole post, from the sections call.
     #[serde(default)]
     outline: String,
@@ -288,6 +293,18 @@ const SYSTEM_PROMPT: &str = "You are a meticulous technical editor reviewing ONE
     problem as its own item, never two fixes in one item, and fix only what that item names. \
     Never quote text that is not in the section. When the section has no problems, answer [].";
 
+const ACROSS_PROMPT: &str = "You are a meticulous technical editor reading a WHOLE blog post for one thing: \
+    places where two parts of it disagree. Look for a number, a version, a name, an order of steps, a \
+    definition or a conclusion that is given one way in one place and another way elsewhere, for code \
+    that does not do what another part says it does, and for a promise in the opening that the post never keeps. Each section has \
+    been checked on its own already, so do not report typos, style or a fact that is wrong by itself. \
+    Two statements that can both be true do not disagree. Answer with ONLY a JSON array (no prose, no \
+    fence). Each item: {\"kind\": \"fact\", \"severity\": \"error\" | \"warn\", \"quote\": text copied EXACTLY \
+    from the post, the SMALLEST span of the LATER of the two places, written as plain text without \
+    markdown symbols, \"replacement\": the exact text to put in the quote's place when the post itself \
+    makes clear which side is right, otherwise null, \"why\": one short sentence that says what the \
+    other place says, with its words and its heading}. When nothing disagrees, answer [].";
+
 pub async fn review(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -313,7 +330,12 @@ pub async fn review(
 
     let system = match req.reader {
         Some(reader) => format!("{}{READER_RULES}", reader.prompt()),
-        None => format!("{SYSTEM_PROMPT}{}", directive_reference()),
+        None if req.across => ACROSS_PROMPT.to_owned(),
+        None => format!(
+            "{SYSTEM_PROMPT}{}{}",
+            directive_reference(),
+            house_style(&pool).await?
+        ),
     };
     let messages = vec![
         AiMessage {
@@ -341,6 +363,8 @@ pub async fn review(
         CallKind::Feature(AiFeature::Rewrite),
         if req.reader.is_some() {
             "read section"
+        } else if req.across {
+            "review across sections"
         } else {
             "review section"
         },
@@ -358,8 +382,9 @@ pub async fn review(
 
 fn user_prompt(req: &ReviewReq) -> String {
     let mut out = String::new();
-    if !req.title.trim().is_empty() {
-        out.push_str(&format!("Post title: {}\n", req.title.trim()));
+    let about = req.meta.lines();
+    if !about.is_empty() {
+        out.push_str(&format!("The post:\n{about}"));
     }
     if !req.outline.trim().is_empty() {
         out.push_str(&format!(
@@ -368,7 +393,8 @@ fn user_prompt(req: &ReviewReq) -> String {
         ));
     }
     out.push_str(&format!(
-        "\nThe section to review:\n---\n{}\n---\n",
+        "\nThe {} to review:\n---\n{}\n---\n",
+        if req.across { "whole post" } else { "section" },
         req.section.trim_end()
     ));
     out

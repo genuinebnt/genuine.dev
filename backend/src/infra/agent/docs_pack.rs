@@ -23,8 +23,10 @@ use super::undo::Reversal;
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
-/// The longest passage or replacement one call may carry; a larger change is a rewrite for the editor's block diff.
+/// The longest passage or replacement the model may type in one call; a larger change is a rewrite for the editor's block diff.
 const MAX_TEXT_CHARS: usize = 4_000;
+/// The longest stretch one save may swap: what a staged edit holds, since a drawing compiled here is longer than anything typed.
+const MAX_EDIT_CHARS: usize = 20_000;
 
 pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {
@@ -56,7 +58,7 @@ impl std::fmt::Display for Refusal {
             Self::EmptyQuote => write!(f, "`quote` is empty; give the exact words to replace"),
             Self::TooLong => write!(
                 f,
-                "that passage is too long for one change (over {MAX_TEXT_CHARS} characters); change a smaller passage"
+                "that passage is too long for one change; change a smaller passage"
             ),
             Self::NotFound => write!(
                 f,
@@ -76,7 +78,7 @@ pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String
     if quote.trim().is_empty() {
         return Err(Refusal::EmptyQuote);
     }
-    if quote.chars().count() > MAX_TEXT_CHARS || replacement.chars().count() > MAX_TEXT_CHARS {
+    if quote.chars().count() > MAX_EDIT_CHARS || replacement.chars().count() > MAX_EDIT_CHARS {
         return Err(Refusal::TooLong);
     }
     if quote == replacement {
@@ -130,6 +132,20 @@ struct Args {
     slug: String,
     quote: String,
     replacement: String,
+}
+
+impl Args {
+    fn parse(args: Value) -> Result<Self, ToolError> {
+        let args: Self =
+            serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+        if [&args.quote, &args.replacement]
+            .iter()
+            .any(|text| text.chars().count() > MAX_TEXT_CHARS)
+        {
+            return Err(invalid(Refusal::TooLong.to_string()));
+        }
+        Ok(args)
+    }
 }
 
 /// What a change would do, worked out from the draft as it is now.
@@ -189,8 +205,12 @@ async fn plan(
         .get("body_markdown")
         .and_then(Value::as_str)
         .ok_or_else(|| failed("the draft came back without its text"))?;
-    // A retry after the change was saved finds the new words and none of the old: that is done, not an error.
-    if !body.contains(quote) && !replacement.is_empty() && body.contains(replacement) {
+    // A retry after the change was saved finds the new words, with the old ones gone or only there as part of them (text put
+    // after a block keeps the block): that is done, not an error, and never a second copy.
+    if !replacement.is_empty()
+        && body.contains(replacement)
+        && (!body.contains(quote) || replacement.contains(quote))
+    {
         return Ok(Plan::AlreadyDone);
     }
     let changed =
@@ -358,8 +378,7 @@ impl Tool for ReplaceText {
     /// The owner is shown the change only when it can be made: the draft exists, is a draft, and has the words once.
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
-            let args: Args =
-                serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
+            let args = Args::parse(args.clone())?;
             match plan_change(&*self.dispatch, &args.slug, &args.quote, &args.replacement).await? {
                 Plan::Save { .. } | Plan::Stage => Ok(()),
                 Plan::AlreadyDone => Err(invalid(
@@ -375,8 +394,7 @@ impl Tool for ReplaceText {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let args: Args =
-                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            let args = Args::parse(args)?;
             let note = json!({ "made": {
                 "tool": TOOL_NAME,
                 "target_kind": "document",
@@ -568,7 +586,7 @@ mod tests {
         assert_eq!(replace_once("one", "one", "one"), Err(Refusal::Unchanged));
         assert_eq!(replace_once("one", "  ", "x"), Err(Refusal::EmptyQuote));
         assert_eq!(
-            replace_once("x", &"y".repeat(MAX_TEXT_CHARS + 1), "z"),
+            replace_once("x", &"y".repeat(MAX_EDIT_CHARS + 1), "z"),
             Err(Refusal::TooLong)
         );
     }

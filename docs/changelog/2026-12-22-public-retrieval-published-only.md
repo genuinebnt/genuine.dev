@@ -1,0 +1,3 @@
+## Reader searches only ever read published text
+- The by-meaning search now takes a scope in its query (`Scope::PublishedOnly` for the site's search, `EveryDocument` for the owner's AI tools) instead of dropping drafts from the results afterwards, so a draft can no longer take one of the nearest places and leave a reader with fewer passages (plan §9, "scope filter in the query").
+- New integration test `public_retrieval`: a draft and a scheduled post carry a word no published post has; full-text, code, close-match, by-slug, the index, the recent list and the by-meaning search are each asked for it and must not return either.

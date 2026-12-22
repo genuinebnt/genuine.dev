@@ -19,27 +19,36 @@ import {
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
-import type { AiDocContext, LinkState } from "../../lib/admin/client";
+import type { AiDocContext, LinkState, WorkingCopyFields } from "../../lib/admin/client";
 import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
+import { postBrief } from "../../lib/editor/postBrief";
 import { useComposer } from "./useComposer";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
+import { useFieldUndo } from "./useFieldUndo";
 import { useStartPost } from "./startPost/useStartPost";
 import { useVisualPass } from "./useVisualPass";
 import { codeFindings, useCodeBlocks } from "./useCodeBlocks";
 import { useSavedElsewhere } from "./useSavedElsewhere";
+import { differsFrom, fieldsInCopy, localCopy } from "../../lib/editor/localCopy";
+import { useLeaveGuard } from "./useLeaveGuard";
+import { stagedInSave } from "./useStagedEdits";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
 import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
+import { currentAttached, useAttached } from "../../lib/agent/attached";
+import { contextText, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { termSources } from "../../lib/editor/assumedTerms";
 import type { PartText } from "../../lib/editor/seriesContinuity";
-import { glossaryEntries } from "../../lib/editor/glossaryTerms";
+import { seriesContext } from "../../lib/editor/seriesLines";
+import { forgetGlossary, glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
@@ -54,7 +63,7 @@ import {
 import { NEW_DOCUMENT_TAB, readOpenTabs, renameTab, withTab, writeOpenTabs } from "../../lib/editor/openTabs";
 import { titleFromSlug } from "../../lib/editor/publishing";
 import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
-import { INITIAL_SAVE_STATE, hasUnsavedChanges, saveReducer, type SaveState } from "../../lib/editor/saveState";
+import { INITIAL_SAVE_STATE, hasUnsavedChanges, isRetryableStatus, retryDelay, saveReducer, type SaveEvent, type SaveState } from "../../lib/editor/saveState";
 import { lifecycleRequest, type DocStatus } from "../../lib/lifecycle";
 import { publicDocPath } from "../../lib/cmsPages";
 import { fetchMediaSettings } from "../../lib/mediaSettings";
@@ -62,10 +71,14 @@ import { autosaveMs, fetchWritingDefaults, spellcheckAttributes } from "../../li
 import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
 import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
-import { isNetworkError, markConnectionDown } from "../../lib/connection";
+import { isConnectionDown, isNetworkError, markConnectionDown, subscribeConnection } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
 import { editorExtensions } from "./extensions";
+import { useWorkingCopy } from "./useWorkingCopy";
+import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
+import type { Parts } from "../../lib/editor/elsewhereResolve";
+import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
 import { activeVoiceSample } from "../../lib/editor/voice";
 import { driftInDoc } from "../../lib/editor/voiceDrift";
@@ -86,11 +99,13 @@ export type Toast = {
   text: string;
   detail?: string;
   action?: { label: string; run: () => void };
+  /** Stays until dismissed: an offer that must not be missed. */
+  sticky?: boolean;
 };
 
 /** A card a tool opens in the AI tab; each card runs its own request when it mounts, so a new `run` starts it again. */
 export type ToolCardState = { run: number } & (
-  | { kind: "define"; term: string; after: number }
+  | { kind: "define"; term: string; after: number; definition?: string }
   | { kind: "title-lab" }
   | { kind: "tldr" }
   | { kind: "repurpose" }
@@ -105,12 +120,6 @@ export type CodeContext = { source: string; language: string | null; block: { fr
 
 /** What a tool asks for: the card without the run number the session stamps on it. */
 export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends { run: number } ? Omit<Card, "run"> : never) : never;
-
-/** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
-/** The server ignores the document metadata for a plain-text task; the field is still required. */
-const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
-
-const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -132,8 +141,13 @@ export function useEditorSession(initial: EditDoc) {
   const renderer = loadedRenderer();
   const [fields, setFields] = useState<EditorFields>(() => fieldsFromDoc(initial));
   const fieldsRef = useRef(fields);
-  const [save, dispatchSave] = useReducer(saveReducer, INITIAL_SAVE_STATE);
+  const [save, setSave] = useState<SaveState>(INITIAL_SAVE_STATE);
   const saveRef = useRef<SaveState>(save);
+  /** The ref moves with the event, so a save waiting for the one before it reads where that one ended, not the last render. */
+  const dispatchSave = useCallback((event: SaveEvent) => {
+    saveRef.current = saveReducer(saveRef.current, event);
+    setSave(saveRef.current);
+  }, []);
   const [layout, dispatchLayoutState] = useReducer(layoutReducer, DEFAULT_LAYOUT);
   const [docs, setDocs] = useState<AdminItem[]>([]);
   const [partTexts, setPartTexts] = useState<PartText[]>([]);
@@ -166,7 +180,7 @@ export function useEditorSession(initial: EditDoc) {
   const notify = useCallback((toast: Omit<Toast, "id">) => {
     const id = crypto.randomUUID();
     setToasts((all) => [...all, { ...toast, id }]);
-    window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
+    if (!toast.sticky) window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
   }, []);
   const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
 
@@ -234,7 +248,6 @@ export function useEditorSession(initial: EditDoc) {
   // Callbacks run in events and timers, after this: they see the latest render's values.
   useLayoutEffect(() => {
     fieldsRef.current = fields;
-    saveRef.current = save;
     markdownRef.current = markdownText;
   });
 
@@ -243,6 +256,22 @@ export function useEditorSession(initial: EditDoc) {
     (): string => markdownRef.current ?? renderer.serialize(editor.state.doc),
     [renderer, editor],
   );
+
+  /** Where the caret or selection is, as the assistant is told it. */
+  const placeInEditor = useCallback((): EditorPlace | null => {
+    const { doc, selection } = editor.state;
+    const first = selection.$from;
+    if (first.depth === 0) return null;
+    const topLevel = first.node(1);
+    return {
+      from: selection.from,
+      to: selection.to,
+      selected: doc.textBetween(selection.from, selection.to, "\n"),
+      block: topLevel.textContent,
+      blockNumber: first.index(0) + 1,
+      blockCount: doc.childCount,
+    };
+  }, [editor]);
 
   /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
@@ -263,7 +292,10 @@ export function useEditorSession(initial: EditDoc) {
   const setField = useCallback(<K extends keyof EditorFields>(key: K, value: EditorFields[K]) => {
     setFields((current) => (current[key] === value ? current : { ...current, [key]: value }));
     dispatchSave({ type: "edited" });
-  }, []);
+  }, [dispatchSave]);
+
+  const markEdited = useCallback(() => dispatchSave({ type: "edited" }), [dispatchSave]);
+  const takeFields = useFieldUndo({ editor, fieldsRef, setFields, edited: markEdited, notify });
 
   // ── layout, persisted per browser ──
   // Nothing is written until the stored layout has been read: a write of the default first would
@@ -297,8 +329,8 @@ export function useEditorSession(initial: EditDoc) {
         if (next.view === "markdown") {
           setMarkdownText(renderer.serialize(editor.state.doc));
         } else if (markdownText !== null) {
-          // Refilling isn't an edit: the text already counted as one when it was typed.
-          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          // The text already counted as an edit when it was typed.
+          editor.view.dispatch(refill(editor.state, renderer.parse(markdownText)));
           setMarkdownText(null);
         }
       }
@@ -314,7 +346,7 @@ export function useEditorSession(initial: EditDoc) {
       dispatchSave({ type: "edited" });
       scheduleRender(() => text);
     },
-    [scheduleRender],
+    [scheduleRender, dispatchSave],
   );
 
   // ── reference data ──
@@ -359,12 +391,17 @@ export function useEditorSession(initial: EditDoc) {
   );
 
   // ── saving ──
-  const saving = useRef(false);
+  /** The save in flight. The next one waits for it: two at once would race, and refusing the second would lose a Publish. */
+  const inFlight = useRef<Promise<boolean> | null>(null);
+  /** The address the server knows this document by, which a first save or a rename changes before the page follows. */
+  const savedSlug = useRef(initial.slug);
   const guard = useSessionGuard();
   const { markRefused } = guard;
   const { held: heldVersion, elsewhere, adopt: adoptVersion, flag: flagElsewhere } = useSavedElsewhere(initial.slug, initial.version);
   /** The metadata keys the form does not manage, as the server last had them: another device's save may have changed them. */
   const metadataBase = useRef(initial.metadata ?? {});
+  /** The title, summary and body the server last had as far as this editor knows: the base a save made elsewhere is merged against. */
+  const syncedParts = useRef<Parts>({ title: initial.title, summary: initial.summary ?? "", body: initial.body_markdown });
   /**
    * How the next save should be recorded in History. A restore wins over everything until it is saved, so the version it makes
    * says so even when the draft's own autosave is the one that writes it; otherwise a save the owner did not press is an autosave.
@@ -374,28 +411,26 @@ export function useEditorSession(initial: EditDoc) {
   const noteRestore = useCallback(() => {
     restorePending.current = true;
   }, []);
-  const persist = useCallback(
+  const sendSave = useCallback(
     async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
-      if (saving.current) return false;
-      saving.current = true;
       const current = fieldsRef.current;
       const { status, scheduleAt } = lifecycle ?? { status: current.status, scheduleAt: current.scheduleAt };
       let body: string;
       try {
         body = markdown();
       } catch (error) {
-        saving.current = false;
         dispatchSave({ type: "saveStarted" });
         dispatchSave({ type: "saveFailed", message: error instanceof Error ? error.message : "Couldn't write the document" });
         return false;
       }
       dispatchSave({ type: "saveStarted" });
+      const settleStaged = stagedInSave(editor, renderer, markdownRef.current);
       const source: RevisionSource = restorePending.current ? "restore" : savingByItself.current ? "autosave" : "owner";
       savingByItself.current = false;
       try {
         const { slug, version } = await adminSave({
           slug: current.slug,
-          previous_slug: initial.slug || undefined,
+          previous_slug: savedSlug.current || undefined,
           kind: current.kind,
           title: current.title,
           summary: current.summary,
@@ -408,14 +443,20 @@ export function useEditorSession(initial: EditDoc) {
           source,
         }, heldVersion.current);
         restorePending.current = false;
+        settleStaged();
         adoptVersion(version);
+        syncedParts.current = { title: current.title, summary: current.summary, body };
         const at = Date.now();
-        setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
+        const renamedFrom = savedSlug.current;
+        savedSlug.current = slug;
+        const asSaved = (latest: EditorFields): EditorFields => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body });
+        fieldsRef.current = asSaved(fieldsRef.current);
+        setFields(asSaved);
         dispatchSave({ type: "saveSucceeded", at });
         setLastSavedAt(at);
         clearEditorAutosave(autosaveKey);
         setHistoryVersion((v) => v + 1);
-        if (slug !== initial.slug) {
+        if (slug !== renamedFrom) {
           const renamed = renameTab(readOpenTabs(), tab, slug);
           writeOpenTabs(renamed);
           setOpenTabs(renamed);
@@ -429,14 +470,31 @@ export function useEditorSession(initial: EditDoc) {
         // The sign-in ended: the sheet opens over the draft and the save is retried once it is back.
         const signedOut = error instanceof ApiRequestError && error.status === 401;
         if (signedOut) markRefused();
-        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : signedOut ? "Signed out" : failureReason(error, "Save failed") });
+        dispatchSave({ type: "saveFailed", message: other ? "Edited on another device" : signedOut ? "Signed out" : failureReason(error, "Save failed"), retry: isNetworkError(error) || (error instanceof ApiRequestError && isRetryableStatus(error.status)) });
         return false;
-      } finally {
-        saving.current = false;
       }
     },
-    [markdown, initial.slug, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused],
+    [markdown, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave],
   );
+
+  /** Saves the document, after any save already on its way. A plain save with nothing left to send is already done. */
+  const persist = useCallback(
+    async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
+      const waited = inFlight.current !== null;
+      while (inFlight.current) await inFlight.current;
+      if (waited && !lifecycle && !hasUnsavedChanges(saveRef.current)) return true;
+      const sent = sendSave(lifecycle);
+      inFlight.current = sent;
+      try {
+        return await sent;
+      } finally {
+        if (inFlight.current === sent) inFlight.current = null;
+      }
+    },
+    [sendSave],
+  );
+  /** Why the last save did not go through, read when it is asked for: a caller awaiting `persist` holds an older render. */
+  const saveProblem = useCallback(() => (saveRef.current.kind === "failed" ? saveRef.current.message : null), []);
 
   /** Puts a document the server holds into the editor: its fields, its body, and the version the next save is compared against. */
   const loadFromServer = useCallback(
@@ -445,10 +503,11 @@ export function useEditorSession(initial: EditDoc) {
       if (layout.view === "markdown") editMarkdown(doc.body_markdown);
       else editor.commands.setContent(renderer.parse(doc.body_markdown), { emitUpdate: false });
       metadataBase.current = doc.metadata ?? {};
+      syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
       if (doc.version) adoptVersion(doc.version);
       dispatchSave({ type: "reset" });
     },
-    [layout.view, editMarkdown, editor, renderer, adoptVersion],
+    [layout.view, editMarkdown, editor, renderer, adoptVersion, dispatchSave],
   );
 
   /** "Take theirs": what the other device saved replaces this editor's copy. */
@@ -466,12 +525,13 @@ export function useEditorSession(initial: EditDoc) {
     try {
       const theirs = await adminGet(initial.slug);
       metadataBase.current = theirs.metadata ?? {};
+      syncedParts.current = { title: theirs.title, summary: theirs.summary ?? "", body: theirs.body_markdown };
       if (theirs.version) adoptVersion(theirs.version);
       dispatchSave({ type: "edited" });
     } catch (error) {
       notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
     }
-  }, [initial.slug, adoptVersion, notify]);
+  }, [initial.slug, adoptVersion, notify, dispatchSave]);
 
   // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
   // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
@@ -509,6 +569,97 @@ export function useEditorSession(initial: EditDoc) {
     return () => window.clearTimeout(timer);
   }, [autosaves, save, persist, autosaveDelay, elsewhere, signedOut]);
 
+  // A save that never got an answer is sent again, further apart each time, and at once when the connection is back.
+  const retries = useRef(0);
+  useEffect(() => {
+    if (save.kind === "saved") retries.current = 0;
+    if (save.kind !== "failed" || !save.retry || elsewhere || signedOut) return;
+    const retry = () => {
+      retries.current += 1;
+      void persist();
+    };
+    const timer = window.setTimeout(retry, retryDelay(retries.current));
+    const unsubscribe = subscribeConnection(() => {
+      if (!isConnectionDown()) retry();
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [save, persist, elsewhere, signedOut]);
+
+  // A live post keeps its edits as a working copy on the server until the owner publishes them.
+  const keepsCopy = Boolean(initial.slug) && fields.status !== "draft";
+  const copyFields = useCallback((): WorkingCopyFields => {
+    const current = fieldsRef.current;
+    return {
+      title: current.title,
+      summary: current.summary,
+      body: markdown(),
+      cover_image: current.coverImage,
+      metadata: buildDocMetadata(metadataBase.current, current),
+    };
+  }, [markdown]);
+  const workingCopy = useWorkingCopy({
+    slug: initial.slug,
+    live: keepsCopy,
+    save,
+    delayMs: autosaveDelay,
+    paused: signedOut,
+    fields: copyFields,
+    reload: takeTheirs,
+    workingCopyAt: initial.working_copy_at,
+  });
+
+  // A save made elsewhere (the assistant's, or another device's) is taken in or merged where that is safe.
+  const partsNow = useCallback((): Parts => ({ title: fieldsRef.current.title, summary: fieldsRef.current.summary, body: markdown() }), [markdown]);
+  const putBack = useCallback(
+    (parts: Parts) => {
+      setFields((latest) => ({ ...latest, title: parts.title, summary: parts.summary, body: parts.body }));
+      if (layout.view === "markdown") editMarkdown(parts.body);
+      else editor.commands.setContent(renderer.parse(parts.body), { emitUpdate: false });
+      dispatchSave({ type: "edited" });
+    },
+    [layout.view, editMarkdown, editor, renderer, dispatchSave],
+  );
+  const takeFromServer = useCallback(
+    ({ kind, parts, doc, taken, by }: ElsewhereTake) => {
+      const mine = partsNow();
+      // A refresh is the server's whole document, tags and cover included; a merge keeps the owner's typing to be saved on top.
+      if (kind === "refresh") loadFromServer(doc);
+      else {
+        putBack(parts);
+        metadataBase.current = doc.metadata ?? {};
+        syncedParts.current = { title: doc.title, summary: doc.summary ?? "", body: doc.body_markdown };
+        if (doc.version) adoptVersion(doc.version);
+      }
+      const who = by === "the assistant" ? "The assistant's" : "Another device's";
+      notify({
+        icon: "✦",
+        tone: "var(--grn)",
+        text: kind === "merged" ? `${who} edit was merged with yours` : `${who} edit is in`,
+        detail: taken === 1 ? "1 paragraph changed" : `${taken} paragraphs changed`,
+        action: { label: "Undo", run: () => putBack(mine) },
+      });
+    },
+    [partsNow, putBack, loadFromServer, adoptVersion, notify],
+  );
+  const otherFieldsUnchanged = useCallback(
+    (doc: EditDoc) => JSON.stringify(doc.metadata ?? {}) === JSON.stringify(metadataBase.current) && doc.cover_image === fieldsRef.current.coverImage,
+    [],
+  );
+  useResolveElsewhere({
+    slug: initial.slug,
+    elsewhere,
+    suspended: workingCopy.pending !== null,
+    synced: syncedParts,
+    current: partsNow,
+    otherFieldsUnchanged,
+    clean: () => !hasUnsavedChanges(saveRef.current),
+    take: takeFromServer,
+    markConflict: (by) => elsewhere && flagElsewhere({ ...elsewhere, by }),
+  });
+
   // Signed in again from the sheet: the save that was refused goes through now.
   const wasSignedOut = useRef(false);
   useEffect(() => {
@@ -522,34 +673,49 @@ export function useEditorSession(initial: EditDoc) {
     }
   }, [signedOut, persist, autosaves]);
 
-  // A local copy every few seconds while changed, for the "unsaved changes" restore.
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      if (!hasUnsavedChanges(saveRef.current)) return;
-      const current = fieldsRef.current;
-      try {
-        writeEditorAutosave(autosaveKey, { title: current.title, slug: current.slug, summary: current.summary, body: markdown(), savedAt: Date.now() });
-      } catch {
-        // Storage full or blocked: the server copy is the safety net.
-      }
-    }, LOCAL_AUTOSAVE_MS);
-    return () => window.clearInterval(id);
+  // A local copy every few seconds while changed, for the "unsaved changes" restore, and again as the editor is left.
+  const keepLocalCopy = useCallback((): boolean => {
+    if (!hasUnsavedChanges(saveRef.current)) return false;
+    try {
+      writeEditorAutosave(autosaveKey, localCopy(fieldsRef.current, markdown(), Date.now()));
+    } catch {
+      // Storage full or blocked: the server copy is the safety net.
+    }
+    return true;
   }, [autosaveKey, markdown]);
+  useEffect(() => {
+    const id = window.setInterval(keepLocalCopy, LOCAL_AUTOSAVE_MS);
+    return () => window.clearInterval(id);
+  }, [keepLocalCopy]);
+
+  const keepWorkingCopy = workingCopy.keep;
+  const { leave } = useLeaveGuard({
+    unsaved: () => hasUnsavedChanges(saveRef.current),
+    keepCopy: keepLocalCopy,
+    autosaves: autosaves || keepsCopy,
+    save: () => {
+      if (keepsCopy) return keepWorkingCopy();
+      savingByItself.current = true;
+      return persist();
+    },
+  });
 
   const restoreLocal = useCallback(
     (saved: EditorAutosavePayload) => {
-      setFields((current) => ({ ...current, title: saved.title, summary: saved.summary }));
+      setFields((current) => ({ ...current, ...fieldsInCopy(saved) }));
       editor.commands.setContent(renderer.parse(saved.body));
       clearEditorAutosave(autosaveKey);
       dispatchSave({ type: "edited" });
     },
-    [renderer, autosaveKey, editor],
+    [renderer, autosaveKey, editor, dispatchSave],
   );
 
+  const offeredRestore = useRef(false);
   useEffect(() => {
     const saved = readEditorAutosave(autosaveKey);
-    if (!saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
-    if (saved.body === initial.body_markdown && saved.title === initial.title) return;
+    if (offeredRestore.current || !saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
+    if (!differsFrom(saved, fieldsFromDoc(initial), initial.body_markdown)) return;
+    offeredRestore.current = true;
     const minutes = Math.max(1, Math.round((Date.now() - saved.savedAt) / 60000));
     notify({
       icon: "↺",
@@ -557,8 +723,9 @@ export function useEditorSession(initial: EditDoc) {
       text: `Unsaved changes from ${minutes} min ago`,
       detail: "this device",
       action: { label: "Restore", run: () => restoreLocal(saved) },
+      sticky: true,
     });
-  }, [autosaveKey, initial.body_markdown, initial.title, notify, restoreLocal]);
+  }, [autosaveKey, initial, notify, restoreLocal]);
 
   useEffect(() => {
     const onLeave = (event: BeforeUnloadEvent) => {
@@ -621,9 +788,21 @@ export function useEditorSession(initial: EditDoc) {
     [refreshDocs],
   );
 
+  /** Reads the glossary again, after a term was added from the editor, so its note goes away. */
+  const reloadGlossary = useCallback(() => {
+    forgetGlossary();
+    glossaryEntries().then(setGlossary).catch(() => {});
+  }, []);
+
   // ── AI ──
+  /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
+  const toldPrivate = useRef(false);
   const ask = useCallback(
-    async (instruction: string, text: string, around?: { before: string; after: string }): Promise<string> => {
+    async (instruction: string, text: string, around?: { before: string; after: string }, signal?: AbortSignal): Promise<string> => {
+      if (!around && aiGate.selectionOnly && !toldPrivate.current) {
+        toldPrivate.current = true;
+        notify({ icon: "✦", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
+      }
       const { markdown: answer } = await adminAiCompose({
         instruction,
         selection: text,
@@ -631,12 +810,12 @@ export function useEditorSession(initial: EditDoc) {
         after: around?.after ?? "",
         // A block-level ask sees the block and its neighbours; the draft is sent only when no neighbours are given.
         document: around ? "" : markdown(),
-        meta: emptyMeta,
+        meta: postBrief(fieldsRef.current),
         text_only: true,
-      });
+      }, signal);
       return answer.trim();
     },
-    [markdown],
+    [markdown, aiGate.selectionOnly, notify],
   );
   const aiFailed = useCallback(
     (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
@@ -668,14 +847,35 @@ export function useEditorSession(initial: EditDoc) {
     editor.storage.grammar.fixSentence = (range, message) =>
       void runComposer(`Rewrite this sentence to fix a style problem: ${message}. Keep every fact and any Markdown in it. Answer with the new sentence only.`, { mode: "replace", ...range });
   }, [editor, runComposer]);
+  // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
+  const attached = useAttached();
+  useEffect(() => {
+    const off = provideContext(() => {
+      const current = fieldsRef.current;
+      return editorContext(
+        { slug: current.slug, title: current.title, status: current.status, kind: current.kind, summary: current.summary, tags: current.tags, seriesName: current.seriesName, seriesPart: current.seriesPart, markdown },
+        // Words quoted by "Ask about this" already have their own chip and sentence.
+        () => (currentAttached() ? null : placeInEditor()),
+      );
+    });
+    editor.on("selectionUpdate", refreshContext);
+    return () => {
+      editor.off("selectionUpdate", refreshContext);
+      off();
+    };
+  }, [editor, markdown, placeInEditor]);
+  useEffect(() => refreshContext(), [fields.title, attached]);
   /**
    * Asks the assistant's one thread about the open draft, which the AI tab shows with the panel and the Assistant page; `shown` is what
-   * the thread shows for a long prompt. The draft goes with the message and is never stored in the conversation.
+   * the thread shows for a long prompt. An ask about the draft puts its chip back; the draft is never stored in the conversation.
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    (message: string, shown: string = message) => sendAssistant(message, draftAsContext(docContext()), shown),
-    [docContext, sendAssistant],
+    (message: string, shown: string = message) => {
+      restoreContext(DRAFT_CHIP);
+      return sendAssistant(message, contextText(), shown);
+    },
+    [sendAssistant],
   );
 
   // ── derived ──
@@ -694,7 +894,9 @@ export function useEditorSession(initial: EditDoc) {
   const codeResults = useMemo(() => codeFindings(codeBlocks.targets, codeBlocks.results), [codeBlocks.targets, codeBlocks.results]);
   // The document changes on every keystroke; checks follow the debounced render instead.
   // The other parts of this post's series, read once per membership so continuity across the parts can be checked.
-  const seriesParts = useMemo(() => series.find((record) => record.name === fields.seriesName.trim())?.parts.filter((part) => part.slug !== initial.slug) ?? [], [series, fields.seriesName, initial.slug]);
+  const seriesRecord = series.find((record) => record.name === fields.seriesName.trim());
+  const seriesParts = useMemo(() => seriesRecord?.parts.filter((part) => part.slug !== initial.slug) ?? [], [seriesRecord, initial.slug]);
+  const thisPart = Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1);
   const partKey = seriesParts.map((part) => part.slug).join(",");
   useEffect(() => {
     let cancelled = false;
@@ -726,6 +928,7 @@ export function useEditorSession(initial: EditDoc) {
             topic: fields.topic,
             hasCoverAnimation: fields.cover !== null,
             coverImage: fields.coverImage,
+            coverAlt: fields.coverAlt,
             tagCount: toList(fields.tags).length,
             kind: fields.kind,
             slugTaken,
@@ -742,12 +945,17 @@ export function useEditorSession(initial: EditDoc) {
             claimVerdicts,
             comparisons,
             codeResults,
-            series: partTexts.length > 0 ? { part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1), parts: partTexts } : undefined,
+            series: partTexts.length > 0 ? { part: thisPart, parts: partTexts } : undefined,
             terms: termSources(glossary, docs.filter((doc) => doc.status === "published").map((doc) => ({ slug: doc.slug, title: doc.title })), initial.slug),
             style: { counts: styleCounts, drift },
           })
         : [],
-    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, fields.seriesPart],
+    [styleCounts, drift, rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.coverAlt, fields.tags, fields.kind, slugTaken, editor, linkStates, docs, initial.slug, altRequired, claimVerdicts, comparisons, codeResults, glossary, partTexts, thisPart],
+  );
+  // What the recap, next line and names are asked about; only once the other parts have been read.
+  const continuity = useMemo(
+    () => (seriesParts.length > 0 && partTexts.length === 0 ? null : seriesContext(seriesRecord, { slug: initial.slug, title: fields.title, part: thisPart }, partTexts)),
+    [seriesRecord, seriesParts.length, partTexts, initial.slug, fields.title, thisPart],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -784,11 +992,14 @@ export function useEditorSession(initial: EditDoc) {
     fields,
     setField,
     setFields,
+    takeFields,
     save,
     lastSavedAt,
     persist,
+    saveProblem,
     noteRestore,
     autosaves,
+    leave,
     layout,
     dispatchLayout,
     markdownText,
@@ -802,9 +1013,13 @@ export function useEditorSession(initial: EditDoc) {
     setComparisons,
     codeBlocks,
     series,
+    continuity,
+    reloadGlossary,
     topics,
     aiModel,
     aiReason: aiGate.reason,
+    /** The owner lets only the selected block be sent. */
+    aiSelectionOnly: aiGate.selectionOnly,
     historyVersion,
     grammarOn,
     toggleGrammar,
@@ -845,6 +1060,7 @@ export function useEditorSession(initial: EditDoc) {
     elsewhere,
     takeTheirs,
     keepMine,
+    workingCopy,
   };
 }
 

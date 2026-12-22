@@ -4,7 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { keepEverySentenceInstruction } from "../../lib/editor/convert";
 import type { EditorSession } from "./useEditorSession";
-import { mayAccept } from "./useComposer";
+import { mayAccept, targetNow } from "./useComposer";
 import { Rendered } from "./Rendered";
 
 /**
@@ -22,7 +22,8 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
   useLayoutEffect(() => {
     if (!asked || !editor || !column) return setTop(null);
     const { doc } = editor.state;
-    let pos = Math.min(Math.max(asked.target.mode === "replace" ? asked.target.to : asked.target.from, 1), Math.max(doc.content.size - 1, 1));
+    const target = targetNow(asked);
+    let pos = Math.min(Math.max(target.mode === "replace" ? target.to : target.from, 1), Math.max(doc.content.size - 1, 1));
     // A block boundary reports the box of the block after it; the card belongs under the block before it.
     if (doc.resolve(pos).depth === 0 && doc.resolve(pos).nodeBefore) pos -= 1;
     const bottom = editor.view.coordsAtPos(pos).bottom;
@@ -49,7 +50,8 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
   if (!editor || state.phase === "idle" || top === null) return null;
 
   const { target, instruction } = state.asked;
-  const index = editor.state.doc.resolve(Math.min(target.mode === "replace" ? target.to : target.from, editor.state.doc.content.size)).index(0);
+  const current = targetNow(state.asked);
+  const index = editor.state.doc.resolve(current.mode === "replace" ? current.to : current.from).index(0);
   const where = target.mode === "replace" ? "Replace selection" : index === 0 ? "Insert block · at the start" : `Insert block · after ¶ ${index}`;
 
   return (
@@ -130,7 +132,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
               {state.audit.map((finding) => (
                 <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
               ))}
-              <span>Accept is off until this is fixed. Try again, or tweak it.</span>
+              <span>You can insert it as it is: Checks will keep reminding you.</span>
             </div>
           )}
           {state.stale && (
@@ -199,6 +201,15 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                   Accept anyway
                 </button>
               </>
+            ) : state.audit.length > 0 ? (
+              <>
+                <button type="button" className="go" onClick={() => composer.retry()}>
+                  Try again
+                </button>
+                <button type="button" onClick={() => composer.accept()}>
+                  Accept anyway
+                </button>
+              </>
             ) : (
               <button type="button" className="go" onClick={() => composer.accept()}>
                 Accept <kbd>⌘↵</kbd>
@@ -209,7 +220,7 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
                 Add below instead
               </button>
             )}
-            {!state.stale && mayAccept(state) && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
+            {!state.stale && mayAccept(state) && state.audit.length === 0 && !(state.asked.keepsWords && state.meaning && state.meaning.dropped.length > 0) && (
               <button type="button" onClick={() => composer.retry()}>
                 Try again
               </button>

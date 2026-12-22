@@ -2,9 +2,7 @@
 
 import { createPlacements } from "../../lib/floating/placements";
 import FloatingFrame from "../ui/FloatingFrame";
-import { AiTab } from "./AiTab";
-import type { Check } from "../../lib/editor/checks";
-import type { EditorSession } from "./useEditorSession";
+import { AiSlot } from "./AiSlot";
 
 /** Where the editor's AI chat was left when it was popped out of the side panel. */
 export const aiPlacements = createPlacements("genuine:editor.ai.float");
@@ -14,7 +12,7 @@ export const aiPlacements = createPlacements("genuine:editor.ai.float");
  * expanded and put into a layout like the assistant. It reads and writes the editor's own session, so nothing is lost by popping
  * it out and back.
  */
-export function PoppedAi({ session, onAction, onPublish, onBringBack }: { session: EditorSession; onAction: (check: Check) => void; onPublish: () => void; onBringBack: () => void }) {
+export function PoppedAi({ host, onBringBack }: { host: HTMLElement; onBringBack: () => void }) {
   return (
     <FloatingFrame
       placements={aiPlacements}
@@ -31,7 +29,7 @@ export function PoppedAi({ session, onAction, onPublish, onBringBack }: { sessio
       onClose={onBringBack}
     >
       <div className="ed-ai-body">
-        <AiTab session={session} onAction={onAction} onPublish={onPublish} />
+        <AiSlot host={host} />
       </div>
     </FloatingFrame>
   );

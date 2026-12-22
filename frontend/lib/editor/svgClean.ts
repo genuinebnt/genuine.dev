@@ -15,6 +15,32 @@ export function withCleanedSvg(markdown: string, found: { start: number; end: nu
   return `${markdown.slice(0, found.start)}${cleaned}${markdown.slice(found.end)}`;
 }
 
+/** What the model is asked about a drawing that has no words for a screen reader. It only ever names and describes. */
+export const DESCRIBE_DRAWING =
+  'The selected text lists the words drawn in a diagram and the ids of its parts. Answer with JSON only: {"title": "what the diagram shows, under 80 characters", "desc": "one or two sentences for a reader who cannot see it"}. Say only what the words and ids show.';
+
+/** The words a drawing shows and the parts it has, which is all the model is sent: not the paths, not the post. */
+export function drawingFacts(svg: string, targets: { id: string }[]): string {
+  const words = [...svg.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)].map((match) => match[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  return `Words: ${[...new Set(words)].join(", ") || "none"}\nParts: ${targets.map((target) => target.id).join(", ") || "none"}`;
+}
+
+export type DrawingWords = { title: string; desc: string };
+
+/** The title and description in an answer, or null when it gave neither as asked. */
+export function readDescription(answer: string): DrawingWords | null {
+  const from = answer.indexOf("{");
+  const to = answer.lastIndexOf("}");
+  if (from < 0 || to < from) return null;
+  try {
+    const { title, desc } = JSON.parse(answer.slice(from, to + 1)) as Partial<Record<keyof DrawingWords, unknown>>;
+    if (typeof title !== "string" || typeof desc !== "string" || !title.trim() || !desc.trim()) return null;
+    return { title: title.trim(), desc: desc.trim() };
+  } catch {
+    return null;
+  }
+}
+
 export type CleanRow = { id: string; tone: "ok" | "warn"; title: string; detail: string };
 
 const kilobytes = (bytes: number) => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`);

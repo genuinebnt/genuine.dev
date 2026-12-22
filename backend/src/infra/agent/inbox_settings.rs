@@ -1,6 +1,6 @@
 //! What may leave suggestions in the owner's inbox, and how many may wait (docs/AGENT-PLAN.md §21, P5): one switch for the
-//! owner's saved routines, one for outside clients such as Claude Desktop, and a cap on how many wait at once. A conversation
-//! the owner is in is never held back: it asks with a card.
+//! owner's saved routines, one for outside clients such as Claude Desktop, one for the link suggestions publishing makes,
+//! and a cap on how many wait at once. A conversation the owner is in is never held back: it asks with a card.
 
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -22,6 +22,13 @@ pub struct InboxSettings {
     pub routines: bool,
     /// Whether an outside client (the MCP server) may leave suggestions.
     pub outside: bool,
+    /// Whether publishing a post may leave link suggestions. Settings saved before there was such a switch read as on.
+    #[serde(default = "on")]
+    pub publishing: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 impl Default for InboxSettings {
@@ -30,6 +37,7 @@ impl Default for InboxSettings {
             cap: MAX_PENDING,
             routines: true,
             outside: true,
+            publishing: true,
         }
     }
 }
@@ -49,6 +57,9 @@ impl InboxSettings {
             }
             Source::Mcp if !self.outside => {
                 Some("the owner has switched off suggestions from outside clients (Settings → AI)")
+            }
+            Source::Publishing if !self.publishing => {
+                Some("the owner has switched off suggestions from publishing (Settings → AI)")
             }
             _ => None,
         }
@@ -93,11 +104,13 @@ mod tests {
         let off = InboxSettings {
             routines: false,
             outside: false,
+            publishing: false,
             ..Default::default()
         };
 
         assert!(off.refusal(Source::Background).is_some());
         assert!(off.refusal(Source::Mcp).is_some());
+        assert!(off.refusal(Source::Publishing).is_some());
         assert_eq!(off.refusal(Source::Chat), None);
         assert_eq!(InboxSettings::default().refusal(Source::Mcp), None);
     }

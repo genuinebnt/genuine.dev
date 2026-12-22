@@ -8,6 +8,12 @@ export async function listStaged(slug: string): Promise<StagedEdit[]> {
   return (await res.json()) as StagedEdit[];
 }
 
+/** Stages an edit again: the owner undid the rejection that dropped it. */
+export async function stageEdit(slug: string, quote: string, replacement: string): Promise<StagedEdit> {
+  const res = await authed(`/api/admin/docs/${encodeURIComponent(slug)}/staged`, { method: "POST", body: JSON.stringify({ quote, replacement }) });
+  return (await res.json()) as StagedEdit;
+}
+
 /** Drops a staged edit once its card was applied or dismissed. A edit already gone is not an error. */
 export async function dropStaged(slug: string, id: string): Promise<void> {
   await authed(`/api/admin/docs/${encodeURIComponent(slug)}/staged/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => undefined);

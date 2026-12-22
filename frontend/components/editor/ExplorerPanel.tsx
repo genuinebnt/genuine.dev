@@ -91,7 +91,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
       <div key={doc.slug} className="ed-fr">
         <Link href={`/admin/edit/${encodeURIComponent(doc.slug)}`} data-tip={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`} draggable onDragStart={(event) => dragLink(event, doc)}>
           <span className="dot" style={{ background: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : "var(--dim)" }} aria-hidden="true" />
-          <span className="t">{doc.slug}</span>
+          <span className="t">{doc.title || doc.slug}</span>
           {unsaved ? (
             <span className="un">Unsaved</span>
           ) : (

@@ -1,6 +1,6 @@
 import { Schema } from "@tiptap/pm/model";
 import { describe, expect, it } from "vitest";
-import { termNotes, termOfTitle, termSources } from "./assumedTerms";
+import { definedTerms, termNotes, termOfTitle, termSources } from "./assumedTerms";
 
 const schema = new Schema({
   nodes: {
@@ -49,5 +49,23 @@ describe("termSources", () => {
     expect(termOfTitle("A very long title about many different things indeed")).toBeNull();
     const sources = termSources([{ term: "Epoch", definition: "d" }], [{ slug: "e", title: "Epoch: a tour" }, { slug: "h", title: "Hazard pointers, drawn" }, { slug: "me", title: "Own thing" }], "me");
     expect(sources.map((source) => source.term)).toEqual(["Epoch", "Hazard pointers"]);
+  });
+});
+
+describe("definedTerms", () => {
+  it("offers a bold term the paragraph explains, with the sentence that explains it", () => {
+    const found = definedTerms(doc(p("Readers pin. ", ["An epoch", "code"], " aside."), p("Then ", ["quiescence", "bold"], " is when no reader holds a pointer. Nothing else.")), []);
+    expect(found).toMatchObject([{ term: "quiescence", block: 2, definition: "Then quiescence is when no reader holds a pointer." }]);
+  });
+
+  it("offers one that is named (called X)", () => {
+    expect(definedTerms(doc(p("The wait is called a ", ["grace period", "bold"], ", and it is short.")), [])).toEqual([]);
+    expect(definedTerms(doc(p("The wait is called ", ["grace period", "bold"], " here.")), [])).toMatchObject([{ term: "grace period" }]);
+  });
+
+  it("leaves bold emphasis, a term the glossary has and a long bold phrase alone", () => {
+    expect(definedTerms(doc(p(["Never", "bold"], " free early.")), [])).toEqual([]);
+    expect(definedTerms(doc(p(["Epochs", "bold"], " are a counter.")), [{ term: "epoch" }])).toEqual([]);
+    expect(definedTerms(doc(p(["one two three four five", "bold"], " is a list.")), [])).toEqual([]);
   });
 });
