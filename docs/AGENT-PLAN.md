@@ -411,10 +411,10 @@ parse, sanitizer, cover schema, contrast ≥ tokens' rule, size limits, links ex
 structured findings, at most two rounds; after that the proposal is shown with the open findings flagged, not hidden.
 Visual checks (render at 390, 820, 1440; light and dark; reduced motion) need a headless browser, which is runner work (P6).
 
-- *Listed once, in §55: screenshot critique (with W20 in §34.2).*
 - [ ] P3 Deterministic verifier set, shared by the verifier role and the pre-card gate (partial 2026-12-22, not ticked: the rules for text are built and run in front of every card, `infra/agent/verify.rs`; contrast, overflow and token checks are not, and there is no `run_checks` tool for the verifier role to call)
 - [x] P4 LLM verifier role, rubric skills, two-round repair loop, findings on the card (2026-12-22, ADR `verifier-gates-proposals`: the critic is one call on the `verifier` agent's route with its own rubric; rubric skills are one built-in rubric, not skills)
 - [ ] P4 Eval: verifier catches seeded defects (bad contrast, overflow, broken directive) (partial 2026-12-22, not ticked: tests seed an unclosed fence, a broken directive, a placeholder, an empty link and empty alt text and the critic's verdict; contrast and overflow need the browser)
+- *Listed once, in §55: screenshot critique (with W20 in §34.2).*
 
 ## 17. Loop and stagnation detection
 
