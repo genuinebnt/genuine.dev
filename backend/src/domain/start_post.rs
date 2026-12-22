@@ -391,9 +391,25 @@ pub fn unsupported_literals(text: &str, sources: &[&str]) -> Vec<String> {
         .into_iter()
         .filter(|literal| {
             let needle = without_thousands_commas(literal);
-            !haystack.iter().any(|source| source.contains(&needle))
+            // A host or variable name that opens a sentence is written with a capital the material does not have.
+            let opening = text
+                .trim_start()
+                .starts_with(literal.as_str())
+                .then(|| decapitalised(&needle));
+            !haystack.iter().any(|source| {
+                source.contains(&needle)
+                    || opening.as_ref().is_some_and(|word| source.contains(word))
+            })
         })
         .collect()
+}
+
+fn decapitalised(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map(|first| first.to_lowercase().chain(chars).collect())
+        .unwrap_or_default()
 }
 
 /// Something a drafted sentence may cite: a fact's quote from the material, or one of the author's answers.
@@ -823,6 +839,17 @@ mod tests {
         );
         assert!(
             unsupported_literals("I ran `cargo test --release` first.", &[material]).is_empty()
+        );
+    }
+
+    #[test]
+    fn a_name_capitalised_to_open_a_sentence_is_the_same_name() {
+        // Seen live: "Worker-3 reached 1.4GB …" was refused because the log writes "worker-3".
+        let log = "worker-3 rss=1.4GB (limit 1.5GB)";
+        assert!(unsupported_literals("Worker-3 reached 1.4GB.", &[log]).is_empty());
+        assert_eq!(
+            unsupported_literals("Then Worker-3 reached 1.4GB.", &[log]),
+            vec!["Worker-3"]
         );
     }
 
