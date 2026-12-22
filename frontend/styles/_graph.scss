@@ -201,6 +201,7 @@
   border-radius: 10px; background: var(--panel); font: 600 12px var(--mono); color: var(--mut);
   button { min-width: 30px; height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; &:hover { background: var(--raise); color: var(--fg); } }
   .gr-zoom { min-width: 48px; font-weight: 500; }
+  @media (pointer: coarse) { gap: 0; button { min-width: 44px; } }
 }
 .gmini {
   position: absolute; inset-inline-start: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;

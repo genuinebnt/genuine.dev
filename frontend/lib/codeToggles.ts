@@ -6,7 +6,7 @@ type Toggle = { label: string; name: string; shown: (phone: boolean) => boolean;
 const TOGGLES: Toggle[] = [
   {
     label: "1 2 3",
-    name: "Line numbers",
+    name: "1 2 3, line numbers",
     shown: (phone) => codeLinesShown(readReadingPrefs().codeLines, phone),
     flip: (phone) => writeReadingPrefs({ codeLines: codeLinesShown(readReadingPrefs().codeLines, phone) ? "off" : "on" }),
   },
