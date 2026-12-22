@@ -1,0 +1,5 @@
+## MCP: resources and prompts
+- The MCP server now answers `resources/list`, `resources/templates/list` and `resources/read`: `genuine://insights` (the live cards of the home and library surfaces, each once) and `genuine://docs/{slug}` (a document's title, status and Markdown, cut at 60 KB like the `read_document` tool). Resources are read only on both token scopes; an address that is not a document, a document that does not exist and any other scheme answer "resource not found".
+- `prompts/list` and `prompts/get`: `review_draft` (read one document, suggest up to five precise improvements; a proposing token is told to leave them with `propose_replace_text`, a read token to report them in the chat) and `what_next` (read the insights, say what to do first).
+- The `read_document` tool and the document resource share one reader. Capabilities now advertise `tools`, `resources` and `prompts`.
+- AGENT-PLAN: the `insights` resource is ticked; the weekly email stays an owner decision. H4 gets a written note of what it needs first.

@@ -26,6 +26,20 @@ impl AdminDispatch for Desk {
                     json!([{ "slug": "wal", "title": "Write-ahead logs", "status": "draft" }]),
                 ));
             }
+            if uri.starts_with("/api/admin/insights?surface=") {
+                let surface = uri.rsplit('=').next().unwrap_or("");
+                // The same card on both surfaces, to show a client sees it once.
+                let mut cards = vec![
+                    json!({ "key": "backup", "headline": "No backup this week", "severity": "warn", "body": "The last good backup is 9 days old." }),
+                ];
+                if surface == "articles" {
+                    cards.push(json!({ "key": "alt", "headline": "3 images lack alt text", "severity": "note", "body": "Screen readers skip them." }));
+                }
+                return Ok((200, json!({ "insights": cards })));
+            }
+            if uri == "/api/admin/docs/nope" {
+                return Ok((404, json!({})));
+            }
             Ok((
                 200,
                 json!({ "slug": "wal", "title": "Write-ahead logs", "status": "draft", "body_markdown": "A log comes first." }),
@@ -223,4 +237,109 @@ async fn the_handshake_is_answered_and_a_notification_is_not() {
     assert_eq!(hello["result"]["protocolVersion"], "2025-03-26");
     assert!(hello["result"]["capabilities"]["tools"].is_object());
     assert!(note.is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_can_list_and_read_documents_and_the_insights_as_resources_and_nothing_else() {
+    let pool = fresh_database().await;
+
+    let listed = answer(&pool, Scope::Read, request(1, "resources/list", json!({}))).await;
+    let uris: Vec<&str> = listed["result"]["resources"]
+        .as_array()
+        .expect("resources")
+        .iter()
+        .filter_map(|resource| resource["uri"].as_str())
+        .collect();
+    let doc = answer(
+        &pool,
+        Scope::Read,
+        request(2, "resources/read", json!({ "uri": "genuine://docs/wal" })),
+    )
+    .await;
+    let insights = answer(
+        &pool,
+        Scope::Read,
+        request(3, "resources/read", json!({ "uri": "genuine://insights" })),
+    )
+    .await;
+    let missing = answer(
+        &pool,
+        Scope::Read,
+        request(4, "resources/read", json!({ "uri": "genuine://docs/nope" })),
+    )
+    .await;
+    let outside = answer(
+        &pool,
+        Scope::Read,
+        request(5, "resources/read", json!({ "uri": "file:///etc/passwd" })),
+    )
+    .await;
+    let traversal = answer(
+        &pool,
+        Scope::Read,
+        request(
+            6,
+            "resources/read",
+            json!({ "uri": "genuine://docs/../admin" }),
+        ),
+    )
+    .await;
+
+    assert_eq!(uris, ["genuine://insights", "genuine://docs/wal"]);
+    assert!(
+        doc["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("A log comes first.")
+    );
+    let text = insights["result"]["contents"][0]["text"].as_str().unwrap();
+    assert_eq!(
+        text.matches("No backup this week").count(),
+        1,
+        "once, not once per surface"
+    );
+    assert!(text.contains("3 images lack alt text"));
+    for refused in [&missing, &outside, &traversal] {
+        assert_eq!(refused["error"]["code"], -32002);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_prompt_tells_a_read_only_client_to_report_and_a_proposing_one_to_leave_suggestions() {
+    let pool = fresh_database().await;
+    let get = |scope, name: &str| {
+        let message = request(
+            1,
+            "prompts/get",
+            json!({ "name": name, "arguments": { "slug": "wal" } }),
+        );
+        let pool = pool.clone();
+        async move { answer(&pool, scope, message).await }
+    };
+
+    let read = get(Scope::Read, "review_draft").await;
+    let propose = get(Scope::Propose, "review_draft").await;
+    let unknown = get(Scope::Propose, "delete_everything").await;
+    let bad_address = answer(
+        &pool,
+        Scope::Propose,
+        request(
+            2,
+            "prompts/get",
+            json!({ "name": "review_draft", "arguments": { "slug": "../x" } }),
+        ),
+    )
+    .await;
+
+    let words = |answer: &Value| {
+        answer["result"]["messages"][0]["content"]["text"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert!(words(&read).contains("can only read"));
+    assert!(!words(&read).contains("propose_replace_text"));
+    assert!(words(&propose).contains("propose_replace_text"));
+    assert!(unknown["error"].is_object());
+    assert!(bad_address["error"].is_object());
 }
