@@ -447,6 +447,7 @@ impl Hook for Scrubber {
         let holds = |part: &Part| match part {
             Part::Text { text, .. } => self.text_holds_secret(text),
             Part::ToolResult { content, .. } => self.holds_secret(content),
+            Part::File { .. } => false,
             Part::ToolCall { call } => self.holds_secret(&call.args),
         };
         if !messages.iter().flat_map(|m| &m.parts).any(holds) {
@@ -476,6 +477,7 @@ impl Hook for Scrubber {
                                 is_error: *is_error,
                                 provenance: *provenance,
                             },
+                            Part::File { .. } => part.clone(),
                             Part::ToolCall { call } => Part::ToolCall {
                                 call: ToolCall {
                                     args: self.masked(&call.args),

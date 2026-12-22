@@ -296,9 +296,13 @@ pub async fn assemble(
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
-    let models = super::models_from_settings(settings, &extras)
-        .await?
-        .guarded(governor.breakers().clone());
+    let models = super::models_from_settings(
+        settings,
+        &extras,
+        Arc::new(super::files::PgFiles(pool.clone())),
+    )
+    .await?
+    .guarded(governor.breakers().clone());
     // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
         Audience::Admin | Audience::Researcher => super::route_choice::load(pool).await,

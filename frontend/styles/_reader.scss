@@ -188,6 +188,12 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     .flow-tall { display: grid; }
     .flow-only { --fig-floor: 9.5; }
   }
+  // What a step or a tapped word is about stands out; the rest is still there, faintly.
+  [data-part] { transition: opacity var(--dur-slow) var(--ease); > :is(rect[stroke], path[marker-end]) { transition: stroke-width var(--dur); } }
+  [data-named] { cursor: pointer; @include lit { > rect { stroke-width: 2.4; } } }
+  [data-lighting] [data-part]:not([data-lit]) { opacity: 0.24; }
+  [data-lit] > :is(rect[stroke], path[marker-end]) { stroke-width: 2.6; }
+  [data-lit] > path[marker-end] { stroke: var(--fg); }
 }
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).

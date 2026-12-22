@@ -521,7 +521,7 @@ mod fuzz {
         fn any_small_graph_compiles_inside_its_viewbox(count in 1usize..8, raw_edges in prop::collection::vec((0usize..8, 0usize..8), 0..14), down in any::<bool>()) {
             let nodes: Vec<NodeSpec> = (0..count).map(|i| NodeSpec { id: format!("n{i}"), label: format!("Node {i}"), tone: Tone::Acc }).collect();
             let edges: Vec<EdgeSpec> = raw_edges.into_iter().filter(|(a, b)| *a < count && *b < count).map(|(a, b)| EdgeSpec { from: format!("n{a}"), to: format!("n{b}"), label: (a % 2 == 0).then(|| "a fairly long edge label".to_owned()), dashed: false }).collect();
-            let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges };
+            let spec = Spec { direction: if down { Direction::Down } else { Direction::Right }, title: None, desc: None, nodes, edges, steps: vec![] };
             let compiled = compile(&spec).expect("valid by construction");
             prop_assert_eq!(compiled.edges.len(), spec.edges.len());
             for placed in &compiled.nodes {
@@ -530,4 +530,46 @@ mod fuzz {
             }
         }
     }
+}
+
+const TOLD: &str = "api: API\nqueue: Queue\nworker: Worker\napi -> queue: push\nqueue -> worker: take\nworker --> queue: retry\n@step api, api -> queue: The API pushes a job.\n@step worker, worker -> queue: A failed job goes back.";
+
+#[test]
+fn steps_are_read_written_back_and_played_on_the_one_drawing() {
+    let read = recipe::parse("How it runs", TOLD).expect("read");
+    assert_eq!(recipe::write(&read), TOLD);
+    let html = rendered(&recipe::block(&read)).html;
+    assert!(
+        html.contains(r#"data-lights="node-api edge-api-queue""#),
+        "{html}"
+    );
+    assert!(
+        html.contains(r#"data-lights="node-worker edge-worker-queue""#),
+        "a dashed arrow is named like any other: {html}"
+    );
+    assert_eq!(html.matches("data-figure").count(), 1);
+}
+
+#[test]
+fn a_step_that_lights_something_not_drawn_is_named() {
+    let mut read = recipe::parse("x", TOLD).expect("read");
+    read.steps[0].parts.push("api -> worker".to_owned());
+    let problems = compile(&read).expect_err("refused").problems;
+    assert_eq!(
+        problems,
+        ["step 1 names `api -> worker`, which is not in the drawing"]
+    );
+}
+
+#[test]
+fn taking_a_box_out_takes_it_out_of_the_steps() {
+    let read = recipe::parse("x", TOLD).expect("read");
+    let (after, _) = edit::apply(
+        &read,
+        &[edit::Edit::Remove {
+            id: "worker".to_owned(),
+        }],
+    );
+    assert_eq!(after.steps.len(), 1);
+    assert!(compile(&after).is_ok());
 }

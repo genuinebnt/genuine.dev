@@ -1,4 +1,6 @@
-//! Removing an upload from the media library (docs/AGENT-PLAN.md §60 batch 2, tier T3): `media.delete`. The tool finds the
+//! The assistant's hand in the media library. Both tools are tier T3, so they wait for the owner in every chat mode.
+//! `media.add_attached` copies a picture the owner attached to a message into the library, so it can stand in a draft: from
+//! then on anyone with its address can open it. `media.delete` (docs/AGENT-PLAN.md §60 batch 2) finds the
 //! file the library lists, refuses one a post, cover or revision still shows, and removes it only when the owner presses
 //! Allow on the card.
 //!
@@ -11,6 +13,7 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
@@ -19,6 +22,7 @@ use super::writes::send;
 use crate::infra::storage::upload_file_name;
 
 pub const DELETE: &str = "media.delete";
+pub const ADD_ATTACHED: &str = "media.add_attached";
 
 const TIMEOUT_MS: u32 = 30_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
@@ -93,11 +97,23 @@ impl Record for Upload {
     }
 }
 
-/// Undoes a removal, or removes the file again on a redo: the shared record rule.
+/// Undoes a removal or an addition, or does it again on a redo: the shared record rule. A picture something shows by now
+/// stays, because taking it away would leave a broken image.
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &super::journal::Entry,
 ) -> Result<super::undo::Reversal, ToolError> {
+    let takes_away = entry.before.get(Upload.kind()).is_none_or(Value::is_null);
+    if takes_away
+        && library(dispatch)
+            .await?
+            .iter()
+            .any(|item| item["url"] == entry.target_id.as_str() && item["unused"] != json!(true))
+    {
+        return Ok(super::undo::Reversal::Refused(
+            "a page shows this picture now. Take it out of the text first".to_owned(),
+        ));
+    }
     records::reverse(dispatch, &Upload, entry).await
 }
 
@@ -173,12 +189,122 @@ impl Tool for Delete {
     }
 }
 
-/// The pack's tool, ready to register at tier T3.
+/// The attached file an argument names.
+fn attached_id(args: &Value) -> Result<Uuid, ToolError> {
+    args.get("file")
+        .and_then(Value::as_str)
+        .and_then(|id| Uuid::parse_str(id.trim()).ok())
+        .ok_or_else(|| invalid("`file` is the file id written beside the attached picture's name"))
+}
+
+struct AddAttached {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+    pool: PgPool,
+}
+
+impl Tool for AddAttached {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move {
+            let id = attached_id(args)?;
+            let found = super::files::read(&self.pool, id)
+                .await
+                .map_err(|error| failed(error.to_string()))?;
+            let Some((name, media_type, _)) = found else {
+                return Err(invalid("there is no attached file with that id"));
+            };
+            if args.get("name").and_then(Value::as_str).map(str::trim) != Some(name.as_str()) {
+                return Err(invalid(format!(
+                    "that file is called \"{name}\"; give that as `name`, because the owner decides by it"
+                )));
+            }
+            if !media_type.starts_with("image/") {
+                return Err(invalid(format!(
+                    "{name} is not a picture; the media library holds pictures only"
+                )));
+            }
+            Ok(())
+        })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let id = attached_id(&args)?;
+            let request = Request {
+                verb: WriteVerb::Post,
+                uri: format!("/api/admin/agent/files/{id}/library"),
+                body: None,
+            };
+            let what = "adding the picture to the library";
+            let answer = send(
+                &*self.dispatch,
+                &context,
+                request,
+                what,
+                "there is no attached file with that id",
+            )
+            .await?;
+            let url = answer["url"]
+                .as_str()
+                .ok_or_else(|| failed("the library gave no address for the picture"))?;
+            let added = Upload
+                .fetch(&*self.dispatch, url)
+                .await?
+                .ok_or_else(|| failed("the picture is not in the library"))?;
+            let entry = records::journaled(
+                &self.pool,
+                &context,
+                ADD_ATTACHED,
+                &Upload,
+                url,
+                Value::Null,
+                added,
+            )
+            .await;
+            Ok(ToolOutput::content(
+                json!({ "added": true, "url": url, "journal": entry }),
+            ))
+        })
+    }
+}
+
+/// The pack's tools, ready to register at tier T3.
 pub fn tools(
     dispatch: Arc<dyn AdminDispatch>,
     pool: PgPool,
 ) -> Result<Vec<Arc<dyn Tool>>, IdError> {
-    let tool: Arc<dyn Tool> = Arc::new(Delete {
+    let add: Arc<dyn Tool> = Arc::new(AddAttached {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(ADD_ATTACHED)?,
+            description: "Proposes copying a picture the owner attached to this conversation into the media library, and answers with its address, ready for ![alt text](address) in a draft. An attached picture is private until this is done; the library's files can be opened by anyone who has the address.".to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "file": { "type": "string", "description": "The file id written beside the picture's name in the list of attached files" },
+                    "name": { "type": "string", "description": "The picture's name exactly as listed; the owner sees it on the card" }
+                },
+                "required": ["file", "name"]
+            }),
+            effect: EffectClass::Propose,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Keyed,
+            requires_owner: true,
+            owner_when_tainted: false,
+        },
+        dispatch: dispatch.clone(),
+        pool: pool.clone(),
+    });
+    let delete: Arc<dyn Tool> = Arc::new(Delete {
         descriptor: ToolDescriptor {
             name: ToolName::new(DELETE)?,
             description: "Proposes removing a file nothing uses from the media library. A file a post, cover or saved revision still shows is refused. The owner sees which file and must allow it; Undo puts it back.".to_owned(),
@@ -198,5 +324,5 @@ pub fn tools(
         dispatch,
         pool,
     });
-    Ok(vec![tool])
+    Ok(vec![add, delete])
 }

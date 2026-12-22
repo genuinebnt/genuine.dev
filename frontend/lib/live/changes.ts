@@ -68,6 +68,7 @@ export const TOOL_TOPICS: Readonly<Record<string, readonly Topic[]>> = {
   "ideas.update": ["ideas"],
   "inbox.proposal": ["proposals"],
   "library.save_view": ["views"],
+  "media.add_attached": ["media"],
   "media.delete": ["media"],
   "memory.remember": ["memory"],
   "newsletter.send_test": ["newsletter"],

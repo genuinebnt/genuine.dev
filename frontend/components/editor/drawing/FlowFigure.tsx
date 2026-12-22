@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { attachPlayers } from "../../../lib/diagramPlayer";
 import type { FlowPart } from "../../../lib/editor/askFlow";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { shownStrip, tweenDrawing } from "../../../lib/editor/tweenDrawing";
@@ -55,8 +56,13 @@ export function FlowFigure({ markdown, parts, picked, fresh, onPick }: { markdow
     const was = shownStrip(root);
     root.innerHTML = html;
     makeTappable(root, parts);
+    const detachPlayer = attachPlayers(root);
     const now = shownStrip(root);
-    return was && now ? tweenDrawing(was, now) : undefined;
+    const stopTween = was && now ? tweenDrawing(was, now) : null;
+    return () => {
+      detachPlayer();
+      stopTween?.();
+    };
     // `parts` is read from the same Markdown as `html`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);

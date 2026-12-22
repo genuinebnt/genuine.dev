@@ -6,7 +6,7 @@
   container: drawing / inline-size;
   .fa-figure .fig-strip svg { cursor: default; }
   // A tap asks about a part here, so the drawing does not open larger.
-  .fa-figure figure > button { display: none; }
+  .fa-figure :is(figure, .pl-h) > button { display: none; }
 }
 .ed-ws .fa-drawing { scroll-margin-block: 16px; }
 .ed-ws .fa-part {
@@ -64,6 +64,12 @@
     :is(.k-ai-acts button, .fa-sug, .k-check, .fa-kept .k-btn) { min-height: 44px; }
     .fa-in { .go { width: 44px; height: 44px; } input { height: 44px; } button.fa-tok { min-height: 44px; } }
   }
+}
+// The text and the drawing no longer say the same number.
+.ed-ws .fa-drift {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block-start: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--fg); font: 400 15px/1.5 var(--sans);
+  p { flex: 1 1 220px; margin: 0; font: inherit; color: inherit; }
+  @media (pointer: coarse) { .k-btn { min-height: 44px; } }
 }
 @keyframes fa-pulse { to { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .fa-box { animation: none; .fa-now i { animation: none; } } }

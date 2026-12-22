@@ -1091,7 +1091,7 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
         "POST",
         "/admin/upload",
-        "a file upload; planned as a client tool that hands over a handle",
+        "a file upload by the owner; an attached picture goes through media.add_attached",
     ),
     (
         "GET",

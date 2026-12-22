@@ -418,7 +418,10 @@ html[data-notes="hover"] .px {
   .pl-body.solo & { border-right: 0; }
   .fig-strip { display: grid; width: 100%; }
   svg { width: 100%; height: auto; max-height: 280px; overflow: visible; }
+  // One drawing for all the steps is laid out for the column, so it keeps the size it has without them.
+  > .flow { inline-size: 100%; margin: 0; svg { max-height: none; } }
 }
+.pl > figcaption { padding: 0 16px 14px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); text-align: center; &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } }
 // The steps, and their captions, lie on one another and one of them shows: the player is as tall as its tallest step from the start.
 .pl-step, .pl-line { grid-area: 1 / 1; min-width: 0; visibility: hidden; &.on { visibility: visible; } }
 .pl-step { text-align: center; }
@@ -490,6 +493,7 @@ html[data-notes="hover"] .px {
   .pl-foot { @include player-foot; .pl-ctl { flex: 1 0 100%; padding: 0; gap: inherit; flex-wrap: nowrap; } .pl-ticks { padding: 0; } .pl-tick { max-inline-size: none; } }
   .pl > .pl-say { order: 1; @include step-strip; padding: 0 12px 12px; }
   .pl-line { display: grid; gap: 4px; align-content: start; justify-items: start; }
+  .pl > figcaption { order: 2; padding-inline: 12px; }
 }
 
 // ── a recorded assistant run (:::trace) ──────────────────────────────────────
@@ -1186,6 +1190,13 @@ figure.explore { margin-block: 26px; }
   }
 }
 // Glossary terms: dotted where a defined term first appears.
+// A word that names a box of a drawing nearby, in the box's colour.
+.px .dw {
+  color: var(--fg); cursor: pointer; border-radius: 3px; text-decoration: underline 2px color-mix(in oklab, var(--c) 60%, transparent); text-underline-offset: 0.22em; transition: background var(--dur);
+  @include lit { background: color-mix(in oklab, var(--c) 18%, transparent); }
+  &[aria-pressed="true"] { background: color-mix(in oklab, var(--c) 26%, transparent); }
+}
+::highlight(drawing-quiet) { color: color-mix(in oklab, var(--fg) 38%, var(--bg)); }
 .gl-term { border-bottom: 1px dotted var(--vio); color: var(--fg); cursor: help; }
 // A held link opens its card instead of the system's link menu.
 .px a { -webkit-touch-callout: none; }

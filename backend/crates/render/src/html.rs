@@ -39,7 +39,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 34;
+pub const RENDERER_VERSION: i64 = 35;
 
 pub struct MarkdownRenderer {
     highlighter: Arc<Highlighter>,
@@ -742,13 +742,11 @@ impl MarkdownRenderer {
         let count = steps.len();
 
         let mut stage = String::new();
-        let mut captions = String::new();
-        let mut ticks = String::new();
+        let mut told = Vec::with_capacity(count);
         let mut sizes = Vec::new();
         for (i, step) in steps.iter().enumerate() {
             let args = Args::parse(&step.arg, step.line, diagnostics);
-            let caption = inline_label(args.text(0));
-            let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+            let on_class = if i == 0 { " on" } else { "" };
             let n = i + 1;
             let drawing = self
                 .published_drawing(step, diagnostics)
@@ -760,25 +758,61 @@ impl MarkdownRenderer {
                 r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
                 figure::scope_ids(&drawing, &scope),
             ));
-            captions.push_str(&format!(
-                r#"<div class="pl-line{on_class}"><b>STEP {n}</b><span>{caption}</span></div>"#
-            ));
-            ticks.push_str(&format!(
+            told.push(PlayerStep {
+                caption: inline_label(args.text(0)),
+                lights: Vec::new(),
+            });
+        }
+        player(&figure_strip(&sizes, &stage), &told, None)
+    }
+}
+
+/// One step of a player as its page shows it.
+pub(crate) struct PlayerStep {
+    pub(crate) caption: String,
+    /// The parts of the one drawing on the stage that this step lights, by `data-part`. Empty where each step has a drawing of its own.
+    pub(crate) lights: Vec<String>,
+}
+
+/// The step player: a stage, a line saying what the current step shows, Back / Next / Play / Restart, and a tick per step. With a
+/// `caption` it is a numbered figure. `DocInteractive` wires the controls by class.
+pub(crate) fn player(stage: &str, steps: &[PlayerStep], caption: Option<&str>) -> String {
+    let count = steps.len();
+    let mut captions = String::new();
+    let mut ticks = String::new();
+    for (i, step) in steps.iter().enumerate() {
+        let (on_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+        let n = i + 1;
+        let lights = if step.lights.is_empty() {
+            String::new()
+        } else {
+            format!(r#" data-lights="{}""#, step.lights.join(" "))
+        };
+        captions.push_str(&format!(
+            r#"<div class="pl-line{on_class}"{lights}><b>STEP {n}</b><span>{}</span></div>"#,
+            step.caption
+        ));
+        ticks.push_str(&format!(
             r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
         ));
-        }
-
-        format!(
-            r#"<figure class="pl" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
-<div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
-<div class="pl-body solo"><div class="pl-stage">{strip}</div></div>
-<div class="pl-say" aria-live="polite">{captions}</div>
-<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{STEP_BACK}</button><button type="button" class="pl-next"{next_disabled}>{STEP_NEXT}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">{STEP_RESTART}</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
-</figure>"#,
-            strip = figure_strip(&sizes, &stage),
-            next_disabled = if count == 1 { " disabled" } else { "" },
-        )
     }
+    let numbered = if caption.is_some() {
+        " data-figure"
+    } else {
+        ""
+    };
+    let caption = caption
+        .map(|caption| format!("\n<figcaption>{caption}</figcaption>"))
+        .unwrap_or_default();
+    format!(
+        r#"<figure class="pl" data-count="{count}"{numbered} tabindex="0" aria-label="Diagram, {count} steps">
+<div class="pl-h">{OPEN_FIGURE}<span class="lab">diagram · {count} steps</span></div>
+<div class="pl-body solo"><div class="pl-stage">{stage}</div></div>
+<div class="pl-say" aria-live="polite">{captions}</div>
+<div class="pl-foot"><div class="pl-ctl"><button type="button" class="pl-back" disabled>{STEP_BACK}</button><button type="button" class="pl-next"{next_disabled}>{STEP_NEXT}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">{STEP_RESTART}</button></div><span class="n">step 1 of {count}</span><div class="pl-ticks" role="group" aria-label="Steps">{ticks}</div><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>{caption}
+</figure>"#,
+        next_disabled = if count == 1 { " disabled" } else { "" },
+    )
 }
 
 fn frame_drawing(arg: &str, drawing: &str) -> String {
