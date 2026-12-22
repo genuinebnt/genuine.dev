@@ -82,6 +82,17 @@ export function openAssistant(next: DockRequest = {}) {
   else emit();
 }
 
+/**
+ * [`openAssistant`] from something on every admin page, the bell. On the Assistant's own screens there is no panel: the request
+ * waits for the chat, which only the first of them shows, so `goTo` is asked for that page from the others.
+ */
+export function handToAssistant(next: DockRequest, pathname: string, goTo: (href: string) => void) {
+  if (dockAvailable(pathname)) return openAssistant(next);
+  request = next;
+  emit();
+  if (pathname !== "/admin/assistant") goTo("/admin/assistant");
+}
+
 /** The panel has taken the request; it is not shown twice. */
 export function takeDockRequest(): DockRequest | null {
   const taken = request;

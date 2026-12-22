@@ -16,13 +16,16 @@ import {
   adminNotificationHistory,
   adminReembedDocument,
   adminReindex,
+  adminSnoozeNotifications,
   failureReason,
 } from "../../lib/admin/client";
 import { runBackupNow } from "../../lib/admin/contentSafety";
-import { groupNotifications, groupTitle, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
+import { recapOf, tomorrowMorning } from "../../lib/admin/notificationRecap";
+import { groupNotifications, groupTitle, needsOwner, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
 import { connectAdminEvents } from "../../lib/admin/adminSocket";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
+import { handToAssistant, type DockRequest } from "../../lib/agent/dock";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
 import { closeAllLayers } from "../../lib/layerHistory";
 import { usePhone } from "../../lib/phone";
@@ -161,14 +164,12 @@ export default function Notifications() {
     });
   }
 
-  /** Dismissing marks read: the row leaves its section and joins Earlier. */
-  function dismiss(group: NotificationGroup) {
+  /** Slides a row out while `work` takes it off the list; it slides back in when that fails. */
+  function sendAway(group: NotificationGroup, work: () => Promise<void>, failed: string) {
     setLeaving((prev) => new Set(prev).add(group.key));
     window.setTimeout(() => {
-      void adminMarkNotificationsRead(group.ids)
-        .then(refresh)
-        .then(() => undoable(`Dismissed: ${groupTitle(group)}`, group.ids))
-        .catch(() => showToast({ tone: "error", text: "Couldn't dismiss that" }))
+      void work()
+        .catch(() => showToast({ tone: "error", text: failed }))
         .finally(() =>
           setLeaving((prev) => {
             const next = new Set(prev);
@@ -177,6 +178,33 @@ export default function Notifications() {
           }),
         );
     }, DISMISS_MS);
+  }
+
+  /** Dismissing marks read: the row leaves its section and joins Earlier. */
+  function dismiss(group: NotificationGroup) {
+    const work = async () => {
+      await adminMarkNotificationsRead(group.ids);
+      await refresh();
+      undoable(`Dismissed: ${groupTitle(group)}`, group.ids);
+    };
+    sendAway(group, work, "Couldn't dismiss that");
+  }
+
+  function remindTomorrow(group: NotificationGroup) {
+    const at = tomorrowMorning(new Date());
+    const work = async () => {
+      await adminSnoozeNotifications(group.ids, at);
+      await refresh();
+      showUndoToast(
+        `Back tomorrow at ${formatTime(at, { local: true })}`,
+        async () => {
+          await adminSnoozeNotifications(group.ids);
+          await refresh();
+        },
+        groupTitle(group),
+      );
+    };
+    sendAway(group, work, "Couldn't set the reminder");
   }
 
   async function clearAll() {
@@ -251,6 +279,14 @@ export default function Notifications() {
   // On a phone, Back leaves the whole view before it closes the sheet.
   useLayer(phone && open && reading !== null, () => setReading(null));
 
+  /** The assistant opens where the panel was; on a phone its sheet waits for this one to be gone. */
+  function ask(request: DockRequest) {
+    close();
+    const hand = () => handToAssistant(request, pathname, (href) => router.push(href));
+    if (phone) void closeAllLayers().then(hand);
+    else hand();
+  }
+
   function goTo(href: string) {
     close();
     router.push(href);
@@ -283,6 +319,7 @@ export default function Notifications() {
   // History is every single notification; the short list folds repeats like the sections above it.
   const past = history ? history.items.map((item) => groupNotifications([item])[0]) : earlier.slice(0, EARLIER_SHOWN);
   const next = list?.next_scheduled;
+  const recap = recapOf(list?.items ?? [], needsOwner, now);
 
   const today = <time className="cap">{formatDay(now, { weekday: "short", local: true })}</time>;
   const gear = (
@@ -296,6 +333,11 @@ export default function Notifications() {
   );
   const listView = (
     <>
+      {recap && (
+        <p className="nt-recap">
+          <b>{recap.since}:</b> {recap.text}
+        </p>
+      )}
       {next && (
         <Link className="nt-next" href="/admin/calendar" onClick={close}>
           <i aria-hidden="true">◷</i>
@@ -341,6 +383,7 @@ export default function Notifications() {
           onAction={(verb) => void act(group, verb)}
           onFollow={() => follow(group)}
           onRead={() => read(group)}
+          onLater={() => remindTomorrow(group)}
         />
       ))}
       {updates.length > 0 && (
@@ -394,6 +437,7 @@ export default function Notifications() {
           }}
           onFollow={() => follow(reading)}
           onLink={goTo}
+          onAsk={ask}
         />
       ) : (
         listView

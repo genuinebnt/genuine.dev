@@ -8,6 +8,7 @@ import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
+import { SourceView } from "./sourceView";
 import { Bridge } from "./bridge";
 import { CodeResults } from "./codeResults";
 import { Grammar, type GrammarOptions } from "./grammar";
@@ -52,6 +53,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     TrailingNode,
     Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
     BlockFocus,
+    SourceView,
     Typewriter,
     SmartQuotes,
     BlockCommands,

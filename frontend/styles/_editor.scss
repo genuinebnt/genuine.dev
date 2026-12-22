@@ -475,10 +475,6 @@
   outline: 0; position: relative;
   > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
   > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
-  > .ed-selb[data-kind]::after {
-    content: attr(data-kind); position: absolute; right: 8px; top: -11px; z-index: 2; display: flex; align-items: center; height: 22px; padding: 0 8px;
-    border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 var(--fs-lab)/22px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;
-  }
   p.is-empty:first-child:last-child::before, p.is-empty.has-focus::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
   }
@@ -534,12 +530,31 @@
 .ed-ws .k-ai-acts button.go, .ed-dialog .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 .ed-ws .k-ai-acts kbd { background: none; border-color: currentColor; color: inherit; }
 
-// NodeViews: the selected block's toolbar, code blocks, directives.
-.ed-ws .nv-bar {
-  position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
+// The one bar above the selected block. Its lane runs from just above the block to the block's end, so the bar stays in
+// view while any of a tall block is.
+.ed-ws .ed-barlane { position: absolute; inset-inline: 0; z-index: 8; display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }
+.ed-ws .ed-bar {
+  position: relative; &.holds { position: sticky; top: 8px; }
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; max-width: 100%; padding: 5px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
-  font-size: 13px; line-height: 1;
-  .lab { padding: 0 6px; }
+  font-size: 13px; line-height: 1; pointer-events: auto; animation: nt-in var(--dur) var(--ease) both;
+  .lab { padding: 0 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  .tones { display: flex; gap: 2px; }
+  .k-btn { white-space: nowrap; }
+  .k-btn.ask { color: var(--vio); }
+  .k-btn.del { color: var(--bad); gap: 6px; svg { width: 14px; height: 14px; } }
+  i.vr { width: 1px; height: 18px; margin-inline: 6px; background: var(--line); }
+  @media (pointer: coarse) { .k-btn { min-width: 44px; min-height: 44px; } }
+  // A phone gives the name a line of its own, so the actions keep their size and share one row; Delete is its icon at the far end.
+  @media (max-width: 560px) {
+    width: 100%; justify-content: flex-start; gap: 0;
+    .lab { flex: 1; padding-block: 8px; }
+    .lab:has(+ :not(.tones)) { flex-basis: 100%; }
+    .k-btn { padding-inline: 8px; }
+    .tones + .k-btn { margin-inline-start: 0; }
+    i.vr { flex: 1; margin: 0; background: none; }
+    .k-btn.del span { display: none; }
+  }
 }
 .ed-ws .tone {
   width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid transparent;
@@ -547,7 +562,6 @@
   &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
   @media (pointer: coarse) { width: 40px; height: 44px; }
 }
-@media (pointer: coarse) { .ed-ws .nv-bar .k-btn { min-width: 44px; min-height: 44px; } }
 // Six tones do not fit the panel on one line.
 .ed-ws .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-ws .nv-callout .ctitle input {
@@ -1040,7 +1054,7 @@
     &::-webkit-scrollbar { display: none; }
   }
 }
-// The editor's selection ring and kind tag (.ed-selb) are drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
+// The editor's selection ring (.ed-selb) is drawn on a 6px box; this block's frame is rounder, so it draws the ring itself.
 .ed-ws .ProseMirror > .ed-selb:has(> .nv-codebase) { box-shadow: none; border-radius: 16px; }
 .cpe-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ed-ws .nv-codebase .cpe-pill {

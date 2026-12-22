@@ -3,13 +3,11 @@
  * and pure functions, so the choices and the table sort are tested without an editor.
  */
 import type { SelectionKind } from "./selectionActions";
-import { CALLOUT_VARIANTS } from "./schema";
 
 /** The board's button labels for each non-text kind, in the order they are drawn ("Editor · select anything"). */
-export const BLOCK_ACTION_LABELS: Record<Exclude<SelectionKind, "text" | "code">, string[]> = {
+export const BLOCK_ACTION_LABELS: Record<Exclude<SelectionKind, "text" | "code" | "directive">, string[]> = {
   image: ["Alt text", "Caption", "Describe for a screen reader"],
   table: ["Summarise", "Add a column", "Sort", "Turn into"],
-  directive: ["Change variant", "Turn into", "Fix its arguments"],
 };
 
 /** Alt text is one sentence; the screen-reader description may run to a short paragraph. */
@@ -22,11 +20,6 @@ export const CAPTION_INSTRUCTION =
 /** What "Add a column" asks: the whole table back with one more column, every existing cell kept. */
 export function addColumnInstruction(description: string): string {
   return `Add a column to this table: ${description.trim()}. Keep every existing cell exactly as it is and add one cell per row. Answer with the whole table as Markdown, nothing else.`;
-}
-
-/** The variants a directive block can switch between without asking a model; empty for blocks that have none. */
-export function variantsOf(nodeName: string): readonly string[] {
-  return nodeName === "callout" ? CALLOUT_VARIANTS : [];
 }
 
 export type SortDirection = "ascending" | "descending";

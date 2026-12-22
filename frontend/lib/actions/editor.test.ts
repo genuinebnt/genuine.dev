@@ -59,6 +59,7 @@ function open(status: EditorSurface["status"] = "draft") {
     tab: "queues",
     closeTab: vi.fn(),
     announce: vi.fn(),
+    removed: vi.fn(),
   };
   releases.push(registerSurface("editor", () => surface));
   releases.push(() => editor.destroy());

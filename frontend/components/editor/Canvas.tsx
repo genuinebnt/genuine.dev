@@ -9,6 +9,7 @@ import { objectPosition } from "../../lib/cover/focus";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
+import { BlockBar } from "./BlockBar";
 import { BlockMenu } from "./BlockMenu";
 import { useBlockMenu } from "./useBlockMenu";
 import { ComposeCard } from "./ComposeCard";
@@ -325,7 +326,14 @@ export function Canvas({ session }: { session: EditorSession }) {
             </div>
           )}
           <EditorContent editor={editor} />
-          {menu ? <BlockMenu session={session} at={menu} onClose={close} /> : <SelectionTooltip session={session} column={column} />}
+          {menu ? (
+            <BlockMenu session={session} at={menu} onClose={close} />
+          ) : (
+            <>
+              <BlockBar session={session} column={column} />
+              <SelectionTooltip session={session} column={column} />
+            </>
+          )}
           <ComposeCard session={session} column={column} />
           <StartSectionCard session={session} column={column} />
           <VisualCard session={session} column={column} />

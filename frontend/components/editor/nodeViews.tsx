@@ -1,14 +1,14 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { NodeViewContent, NodeViewWrapper, useEditorState, type NodeViewProps } from "@tiptap/react";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { parseLineRanges } from "../../lib/editor/blocks";
-import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
+import { openSourceAt } from "./extensions/sourceView";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
 
@@ -27,19 +27,6 @@ export const CODE_LANGUAGES = [
   "plaintext", "rust", "typescript", "javascript", "python", "go", "sql", "bash", "json", "yaml", "toml",
   "markdown", "html", "css", "c", "cpp", "java", "diff", "ansi",
 ];
-
-/** Whether the selection is anywhere inside this NodeView's node. */
-function useInside({ editor, getPos, node }: Pick<NodeViewProps, "editor" | "getPos" | "node">): boolean {
-  return useEditorState({
-    editor,
-    selector: ({ editor: current }) => {
-      const pos = getPos();
-      if (typeof pos !== "number") return false;
-      const { from, to } = current.state.selection;
-      return from >= pos && to <= pos + node.nodeSize;
-    },
-  });
-}
 
 function CalloutIcon({ variant }: { variant: CalloutVariant }) {
   if (variant === "tip" || variant === "success") {
@@ -65,32 +52,12 @@ function CalloutIcon({ variant }: { variant: CalloutVariant }) {
   );
 }
 
-/** `:::callout`: tone and title edited in place, the body is prose. */
+/** `:::callout`: the title is edited in place and the body is prose; the tone is chosen on the block's bar. */
 export function CalloutView(props: NodeViewProps) {
   const { node, updateAttributes } = props;
-  const inside = useInside(props);
   const variant = (node.attrs.variant as CalloutVariant | null) ?? "warn";
   return (
     <NodeViewWrapper className={`nv-callout callout callout-${variant}`}>
-      {inside && (
-        <div className="nv-bar" contentEditable={false}>
-          <span className="lab">Tone</span>
-          {CALLOUT_VARIANTS.map((tone) => (
-            <button
-              key={tone}
-              type="button"
-              className={`tone${tone === variant ? " on" : ""}`}
-              style={{ "--c": TONE_COLOURS[tone] } as React.CSSProperties}
-              aria-label={tone}
-              data-tip={tone}
-              aria-pressed={tone === variant}
-              onClick={() => updateAttributes({ variant: tone })}
-            >
-              <i />
-            </button>
-          ))}
-        </div>
-      )}
       <div className="ctitle" contentEditable={false}>
         <CalloutIcon variant={variant} />
         <input {...fieldProps("text")}
@@ -206,8 +173,8 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
 }
 
 /**
- * Any other `:::` directive: shown as the site renders it. Selected, its source opens below for
- * editing and the preview follows each keystroke (rendering is local, in WASM).
+ * Any other `:::` directive: shown as the site renders it. Its bar opens its source below, and the preview follows
+ * each keystroke (rendering is local, in WASM).
  */
 export function DirectiveView(props: NodeViewProps) {
   if (props.node.attrs.name !== "codebase") return <SourceDirectiveView {...props} />;
@@ -216,40 +183,34 @@ export function DirectiveView(props: NodeViewProps) {
 
 /** A directive edited as its source; `notice` says why, when the block has a form that cannot open it. */
 function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
-  const [editing, setEditing] = useState(false);
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
-  const open = editing && selected;
+  const open = useEditorState({ editor, selector: ({ editor: e }) => openSourceAt(e.state) !== null && openSourceAt(e.state) === getPos() });
   // Closing the source removes what had the focus, so the text takes it back.
   const done = () => {
-    setEditing(false);
+    editor.commands.closeSource();
     editor.view.focus();
   };
 
   return (
     <NodeViewWrapper className="nv-dir" data-drag-handle="">
-      {selected && (
-        <div className="nv-bar" contentEditable={false}>
-          <span className="lab">{name}</span>
-          <button type="button" className={`k-btn xs ghost${open ? " on" : ""}`} onClick={() => (open ? done() : setEditing(true))}>
-            {open ? "Done" : "Edit source"}
-          </button>
-          <button
-            type="button"
-            className="k-btn xs ghost"
-            aria-label="Delete block"
-            data-tip="Delete block"
-            onClick={() => {
-              const pos = getPos();
-              if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
-            }}
-          >
-            ⌫
-          </button>
-        </div>
-      )}
       <div contentEditable={false}>
-        {selected && notice}
+        {selected && notice && (
+          <>
+            {notice}
+            <button
+              type="button"
+              className="k-btn xs ghost"
+              onClick={() => {
+                const pos = getPos();
+                if (open) done();
+                else if (typeof pos === "number") editor.commands.openSource(pos);
+              }}
+            >
+              {open ? "✕ Close" : "Edit source"}
+            </button>
+          </>
+        )}
         <Rendered markdown={source} />
         {open && (
           <textarea {...areaProps("code")}

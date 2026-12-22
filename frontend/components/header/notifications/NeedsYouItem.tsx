@@ -15,6 +15,7 @@ export default function NeedsYouItem({
   onAction,
   onFollow,
   onRead,
+  onLater,
 }: {
   group: NotificationGroup;
   index: number;
@@ -26,6 +27,7 @@ export default function NeedsYouItem({
   onAction: (verb: "approve" | "retry") => void;
   onFollow: () => void;
   onRead: () => void;
+  onLater: () => void;
 }) {
   const item = group.latest;
   const look = notificationLook(item);
@@ -48,14 +50,17 @@ export default function NeedsYouItem({
             <time>{shortAge(item.created_at, now)}</time>
           </div>
           {item.body && <small>{rowSummary(item)}</small>}
+          {needsReading(item.body) && (
+            <button type="button" className="nt-more" onClick={onRead}>
+              Read all
+            </button>
+          )}
           {item.quote && <p className="nt-quote">{item.quote}</p>}
           <div className="nt-acts">
             <RowActions item={item} busy={busy} onAction={onAction} onFollow={onFollow} />
-            {needsReading(item.body) && (
-              <button type="button" className="k-btn xs ghost" onClick={onRead}>
-                Read all
-              </button>
-            )}
+            <button type="button" className="k-btn xs ghost" onClick={onLater}>
+              Remind me tomorrow
+            </button>
           </div>
         </div>
         <button className="nt-x" type="button" onClick={onDismiss} aria-label={`Dismiss: ${groupTitle(group)}`}>

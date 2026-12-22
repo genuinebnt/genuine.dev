@@ -45,7 +45,9 @@ use crate::infra::agent::workflows::{
 };
 use crate::infra::ai_usage;
 use crate::infra::jobs::JobOutcome;
-use crate::infra::notifications::{PgNotificationRepository, insert_notification};
+use crate::infra::notifications::{
+    PgNotificationRepository, insert_notification, insert_notification_about,
+};
 
 const WORKFLOWS: &str = "/admin/agent/workflows";
 const WORKFLOW: &str = "/admin/agent/workflows/{name}";
@@ -939,9 +941,10 @@ async fn run_atom(
         Step::Notify {
             title, body, href, ..
         } => {
-            insert_notification(
+            insert_notification_about(
                 &PgNotificationRepository::new(pool.clone()),
                 &state.notifications,
+                thread,
                 NOTICE_KIND,
                 &context.fill(title, &progress.previous, item),
                 &context.fill(body, &progress.previous, item),
