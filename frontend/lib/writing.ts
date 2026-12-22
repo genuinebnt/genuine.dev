@@ -216,6 +216,21 @@ export function paginate<T>(items: T[], page: number, perPage = PER_PAGE): Page<
   };
 }
 
+/**
+ * `posts` cut where a new page of the list they belong to begins. `first` is the place of the first one in that list;
+ * a run that opens a later page has that page's first place in `opens`.
+ */
+export function runsByPage<T>(posts: T[], first: number, perPage = PER_PAGE): { opens: number | null; posts: T[] }[] {
+  const runs: { opens: number | null; posts: T[] }[] = [];
+  posts.forEach((post, i) => {
+    const at = first + i;
+    const opens = at > 0 && at % perPage === 0;
+    if (opens || i === 0) runs.push({ opens: opens ? at : null, posts: [] });
+    runs[runs.length - 1].posts.push(post);
+  });
+  return runs;
+}
+
 /** Runs of consecutive posts from the same year, in the order given. */
 export function groupByYear(posts: PostItem[]): { year: string; posts: PostItem[] }[] {
   const groups: { year: string; posts: PostItem[] }[] = [];

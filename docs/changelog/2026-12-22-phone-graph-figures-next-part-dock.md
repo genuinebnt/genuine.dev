@@ -1,0 +1,12 @@
+## Phones: the graph, figures, the next part and the dock
+- Graph: two fingers zoom, the first frame shows the whole graph, dots shrink when zoomed out, Modes sits on the bar with Graph and List, and an opened page's sheet takes half the screen with its dot in view above it.
+- Diagrams, Mermaid drawings and step players open in the picture viewer at a size that can be read and dragged about; a tap on the picture no longer closes it.
+- The end of a series part shows the next part as one card with its cover and the series' strip, whose mark for this part fills in once; the way back and the overview are quiet links above it (`NextUp`, `PartStrip`).
+- The dock has one highlight that glides to the area as soon as it is picked, by transform only, instead of a label that widened and laid the bar out on every frame (`useDockGlide`).
+- Search counts what was found, not what exists: the tabs show matches for the words typed and nothing before that. On a phone titles take two lines and the minutes lead the line under them.
+- A post read with the phone held sideways has the reading bar and its sheets; the floating pill and the part bar covered the text.
+- Code projects show their name in narrow columns, their tooltips only appear where a pointer can hover, and the first hint speaks of taps on a touch screen.
+- The selection menu follows the phone's own selection handles, so a highlight keeps all of the text and not only its first word.
+- Service cards read inline code in their tags and text, and still show `Vec<T>` written without backticks.
+- "Show 10 more" leaves a line naming the rows it added where it stood, so a double tap cannot open a post, and the focus goes there.
+- Rows of chips no longer cut the focus ring, chips reached with Tab come clear of the fade, the RSS chip lines up with the topics on the changelog, error cards end with their words, and "Most read" covers leave room for the title at 320 px.

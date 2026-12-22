@@ -268,6 +268,27 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   return groups.filter((group) => group.items.length > 0).sort((a, b) => lead(a) - lead(b));
 }
 
+/** The palette's tabs that list results, so the ones that can carry a count. */
+type CountedScope = Exclude<Scope, "ask">;
+
+/**
+ * How many rows each scope would list for the typed text. "All" is everything found, not the few of each kind it
+ * shows, so it is never less than the tabs beside it.
+ */
+export function scopeCounts(input: GroupInput): Record<CountedScope, number> {
+  const rows = (scope: CountedScope, own: (key: string) => boolean) =>
+    buildGroups({ ...input, scope })
+      .filter((group) => own(group.key))
+      .reduce((sum, group) => sum + group.items.length, 0);
+  const isCommand = (key: string) => key.startsWith("cmd-") && key !== "cmd-ask";
+  const post = rows("post", (key) => key === "post");
+  const wiki = rows("wiki", (key) => key === "wiki");
+  const code = rows("code", (key) => key === "code");
+  const cmd = rows("cmd", isCommand);
+  const elsewhere = rows("all", (key) => !["post", "wiki", "code"].includes(key) && !key.startsWith("cmd-"));
+  return { all: post + wiki + code + cmd + elsewhere, post, wiki, code, cmd };
+}
+
 /** The commands `filter` (`/` settings, `@` series) names, in the order given. */
 export function commandsFor(commands: Command[], filter: "settings" | "series" | null): Command[] {
   if (filter === "settings") return commands.filter((command) => command.section === "settings");

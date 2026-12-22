@@ -3,9 +3,8 @@
 // A phone turned sideways (board 33, M342). The header is slimmed in `_header.scss`; this is the rest: the notch and
 // the graph. Bottom sheets, which would cover most of a 390px height, stand on the right edge instead (`_sheet.scss`).
 @media #{$landscape-phone} {
-  // Content keeps clear of the notch; the fixed header and the pill add the same insets themselves.
+  // Content keeps clear of the notch; the fixed header adds the same insets itself.
   body { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
-  .rdl { left: max(16px, env(safe-area-inset-left, 0px)); }
 
   // The canvas fills the short screen instead of the portrait height it is given at this width.
   .gr-wrap { height: calc(100dvh - var(--nav-h) - 24px); }

@@ -14,40 +14,46 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::{AuthUser, user_id_from_token};
 use crate::api::journal_note::{JournalNote, Noted};
-use crate::app::ports::{NotificationRepository, NotificationRow};
+use crate::app::ports::NotificationRepository;
 use crate::infra::notifications::{
-    NotificationEvent, NotificationHub, PgNotificationRepository, emit_refresh,
+    NotificationEvent, NotificationHub, NotificationPayload, PgNotificationRepository, emit_refresh,
 };
 
 #[derive(Serialize)]
-pub struct NotificationOut {
-    id: String,
-    kind: String,
+pub struct NextScheduledOut {
+    slug: String,
     title: String,
-    body: String,
-    href: Option<String>,
-    document_slug: Option<String>,
-    #[serde(with = "time::serde::rfc3339::option")]
-    read_at: Option<OffsetDateTime>,
     #[serde(with = "time::serde::rfc3339")]
-    created_at: OffsetDateTime,
+    scheduled_at: OffsetDateTime,
 }
 
 #[derive(Serialize)]
 pub struct NotificationListOut {
-    items: Vec<NotificationOut>,
+    items: Vec<NotificationPayload>,
     unread: i64,
-    scheduled: i64,
-    comments_this_week: i64,
-    /// Comments held for approval.
-    comments_waiting: i64,
+    next_scheduled: Option<NextScheduledOut>,
+}
+
+#[derive(Serialize)]
+pub struct NotificationHistoryOut {
+    items: Vec<NotificationPayload>,
+    /// Whether an older page exists.
+    more: bool,
 }
 
 #[derive(Deserialize)]
 pub struct ListQuery {
+    /// How many read notifications to include with the unread ones.
     #[serde(default = "default_limit")]
     limit: i64,
 }
+
+#[derive(Deserialize)]
+pub struct HistoryQuery {
+    before: Option<Uuid>,
+}
+
+const HISTORY_PAGE: i64 = 30;
 
 fn default_limit() -> i64 {
     20
@@ -63,19 +69,6 @@ pub struct WsQuery {
     token: String,
 }
 
-fn map_row(row: NotificationRow) -> NotificationOut {
-    NotificationOut {
-        id: row.id.to_string(),
-        kind: row.kind,
-        title: row.title,
-        body: row.body,
-        href: row.href,
-        document_slug: row.document_slug,
-        read_at: row.read_at,
-        created_at: row.created_at,
-    }
-}
-
 pub async fn list(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -83,14 +76,34 @@ pub async fn list(
 ) -> Result<Json<NotificationListOut>, ApiError> {
     let limit = query.limit.clamp(1, 50);
     let repo = PgNotificationRepository::new(pool);
-    let (items, unread, queue) =
-        tokio::try_join!(repo.list(limit), repo.count_unread(), repo.owner_queue())?;
+    repo.settle().await?;
+    let (items, unread, next) =
+        tokio::try_join!(repo.list(limit), repo.count_unread(), repo.next_scheduled())?;
     Ok(Json(NotificationListOut {
-        items: items.into_iter().map(map_row).collect(),
+        items: items.into_iter().map(NotificationPayload::from).collect(),
         unread,
-        scheduled: queue.scheduled,
-        comments_this_week: queue.comments_this_week,
-        comments_waiting: queue.comments_waiting,
+        next_scheduled: next.map(|post| NextScheduledOut {
+            slug: post.slug,
+            title: post.title,
+            scheduled_at: post.scheduled_at,
+        }),
+    }))
+}
+
+/// Older read notifications, a page at a time.
+pub async fn history(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<HistoryQuery>,
+) -> Result<Json<NotificationHistoryOut>, ApiError> {
+    let mut items = PgNotificationRepository::new(pool)
+        .history(query.before, HISTORY_PAGE + 1)
+        .await?;
+    let more = items.len() as i64 > HISTORY_PAGE;
+    items.truncate(HISTORY_PAGE as usize);
+    Ok(Json(NotificationHistoryOut {
+        items: items.into_iter().map(NotificationPayload::from).collect(),
+        more,
     }))
 }
 

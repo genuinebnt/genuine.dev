@@ -34,6 +34,9 @@
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 100px; border: 1px solid var(--line2);
   font: 500 11px var(--mono); color: var(--mut); background: var(--inset);
 }
+// Its text can hold code, so it is a line of words rather than a row of flex items; the tag is the chip, the code only its letters.
+.svc-tag { display: inline-block; }
+:is(.px, .prose) .svc-tag > code { padding: 0; background: none; font-size: inherit; }
 // `:is(.px, .prose)` here and below: the article's own paragraph and heading margins would otherwise win inside a card.
 .svc-details, .concept-desc, .cov-impl, .stack-role, .decision p, :is(.px, .prose) .decision p { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 0; }
 .cov-service, .decision-title { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }

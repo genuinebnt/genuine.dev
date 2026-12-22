@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type FocusEvent, type ReactNode } from "react";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { motionIsReduced } from "../../lib/motion";
+
+/** Centres `item`, so the neighbours on both sides show. The row alone moves: `scrollIntoView` would move the page too. */
+function bringIntoView(row: HTMLElement, item: HTMLElement, smooth: boolean) {
+  const from = row.getBoundingClientRect();
+  const at = item.getBoundingClientRect();
+  const by = at.left + at.width / 2 - (from.left + from.width / 2);
+  row.scrollBy({ left: by, behavior: smooth && !motionIsReduced() ? "smooth" : "instant" });
+}
 
 /**
  * A row that scrolls sideways when it does not fit (topic chips): the edge fades only while there is more past it, and the
@@ -23,16 +31,17 @@ export default function ScrollStrip({ label, selected, className, children }: {
     const row = strip.current;
     const item = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
     if (!row || !item) return;
-    const from = row.getBoundingClientRect();
-    const at = item.getBoundingClientRect();
-    // Centred, so the neighbours on both sides show. The row alone moves: `scrollIntoView` would move the page too.
-    const by = at.left + at.width / 2 - (from.left + from.width / 2);
-    row.scrollBy({ left: by, behavior: placed.current && !motionIsReduced() ? "smooth" : "instant" });
+    bringIntoView(row, item, placed.current);
     placed.current = true;
   }, [selected]);
 
+  // The browser scrolls to a focused item only once enough of it is hidden, which can leave it under the fade.
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget && event.target.matches(":focus-visible")) bringIntoView(event.currentTarget, event.target, true);
+  };
+
   return (
-    <div ref={strip} className={className ? `k-scroll ${className}` : "k-scroll"} role={label ? "group" : undefined} aria-label={label}>
+    <div ref={strip} className={className ? `k-scroll ${className}` : "k-scroll"} role={label ? "group" : undefined} aria-label={label} onFocus={onFocus}>
       {children}
     </div>
   );

@@ -12,6 +12,7 @@ import {
   parseWritingQuery,
   readingStats,
   selectPosts,
+  runsByPage,
   splitPinned,
   weekEnd,
   weeklyActivity,
@@ -73,6 +74,17 @@ describe("paginate", () => {
     const page = paginate([1, 2, 3, 4, 5], 9, 2);
     expect(page).toEqual({ items: [5], page: 3, pages: 3, from: 5, to: 5, total: 5 });
     expect(paginate([], 1, 2)).toMatchObject({ pages: 1, from: 0, to: 0 });
+  });
+});
+
+describe("runsByPage", () => {
+  it("cuts a month where a later page begins, and not at the list's own start", () => {
+    expect(runsByPage(["a", "b", "c"], 0, 2)).toEqual([{ opens: null, posts: ["a", "b"] }, { opens: 2, posts: ["c"] }]);
+    expect(runsByPage(["d", "e"], 3, 2)).toEqual([{ opens: null, posts: ["d"] }, { opens: 4, posts: ["e"] }]);
+  });
+
+  it("marks a month that starts exactly on a page", () => {
+    expect(runsByPage(["c"], 2, 2)).toEqual([{ opens: 2, posts: ["c"] }]);
   });
 });
 

@@ -298,6 +298,12 @@ pub const READS: &[ReadOp] = &[
         query: &[("limit", "how many (default 50)")],
     },
     ReadOp {
+        name: "notifications.history",
+        path: "/admin/notifications/history",
+        summary: "Older notifications already dealt with or read, newest first, a page at a time.",
+        query: &[("before", "the id of the oldest one already seen")],
+    },
+    ReadOp {
         name: "health.report",
         path: "/admin/health",
         summary: "Site health: broken links, missing alt text, stale posts and other problems found.",

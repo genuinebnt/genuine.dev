@@ -392,6 +392,7 @@ html[data-notes="hover"] .px {
   border-right: 1px solid var(--line2);
   .pl-body.solo & { border-right: 0; }
   svg { width: 100%; height: auto; max-height: 280px; overflow: visible; }
+  @media (max-width: $phone-max) { min-height: 0; padding: 12px; }
 }
 .pl-step { display: none; width: 100%; text-align: center; &.on { display: block; } }
 .pl-say {
@@ -510,6 +511,29 @@ html[data-finish="playing"] {
 }
 html[data-motion="reduce"] {
   &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
+}
+// After a part of a series. A larger screen has two cards side by side, the overview and the next part; a phone has the next part
+// as one card, last on the page so it is under the thumb, with the way back and the overview as quiet links above it.
+.k-pnav.upn :is(.upn-pv, .cv, .k-parts) { display: none; }
+@media (max-width: $phone-max) {
+  .k-pnav.upn {
+    grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px;
+    :is(.upn-pv, .upn-ov) {
+      display: flex; align-items: center; min-block-size: 44px; padding: 0; border: 0; background: none; text-align: start; font: 500 13px var(--sans); color: var(--dim);
+      @include lit { color: var(--fg); transform: none; }
+      small { display: none; }
+      b { font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    }
+    .upn-ov { justify-self: end; max-inline-size: 100%; b::before { content: "↑ "; } &:first-child { grid-column: 1 / -1; } }
+    .upn-nx {
+      grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 92px; gap: 10px 14px; align-items: start; padding: 16px; border-radius: 16px; text-align: start;
+      border-color: color-mix(in oklab, var(--vio) 45%, var(--line2)); background: radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--vio) 14%, transparent), transparent 65%), var(--panel);
+      small { grid-column: 1 / -1; letter-spacing: 0.04em; color: var(--vio); }
+      b { font: 800 19px/1.25 var(--sans); letter-spacing: -0.02em; align-self: start; }
+      .cv { position: relative; display: block; block-size: 72px; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset); }
+      .k-parts { display: flex; grid-column: 1 / -1; margin-block-start: 6px; i { flex: 1; } }
+    }
+  }
 }
 // The end-of-post subscribe prompt (board 40): a panel in the flow, never a popup. It is added once the post is finished and rises in
 // like the next step does, after the Finished moment when that plays.
@@ -1014,13 +1038,12 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 4px; padding: 0 8px; border-radius: 8px; text-decoration: none;
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--sans); color: var(--fg); }
   .rdl-series-at { margin-left: auto; flex: none; font: 600 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--vio); white-space: nowrap; }
-  .rdl-step { flex: none; display: flex; gap: 3px; i { width: 10px; height: 4px; border-radius: 2px; background: var(--line2); &.d { background: var(--grn); } &.c { background: var(--vio); } } }
   &:hover { background: var(--raise); }
 }
 .rdl-sheet-seg { flex: none; width: 100%; margin-top: 10px; }
 // The tools as one row of icons over their names, so the sheet's height goes to the sections; a row too long for the screen scrolls.
 .rdl-tools {
-  flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  flex: none; display: none; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain;
   button {
     display: grid; justify-items: center; align-content: center; gap: 6px; min-block-size: 56px; padding: 0 4px; border: 0; border-radius: 10px; background: none; cursor: pointer;
     font: 500 11px var(--sans); color: var(--mut); white-space: nowrap;
@@ -1029,9 +1052,8 @@ html[data-motion="reduce"] .sel-float { animation: none; }
     @media (hover: hover) { &:hover { background: var(--raise); color: var(--fg); } }
   }
 }
-@media (min-width: calc(#{$phone-max} + 1px)) {
-  .rdl-tools { display: none; }
-}
+// Elsewhere the pill has them.
+@media (max-width: $phone-max), #{$landscape-phone} { .rdl-tools { display: grid; } }
 
 // A panel of the pill inside a phone's sheet: the popover's rows without its box, as tall as a thumb and clear of each other.
 .rdl-tool {
@@ -1107,8 +1129,10 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .rdl { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 // Nothing floats over the text on a phone (Refresh board 5): the pill's tools are in the contents sheet, and so are its panels.
+@media (max-width: $phone-max), #{$landscape-phone} { .rdl { display: none; } }
+// Held sideways, the screen is too short for the part bar as well; the end of the post and the edge swipe lead to the other parts.
+@media #{$landscape-phone} { .pbar { display: none; } }
 @media (max-width: $phone-max) {
-  .rdl { display: none; }
   .pbar { left: 16px; }
   .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }

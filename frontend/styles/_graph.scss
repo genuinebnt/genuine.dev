@@ -10,8 +10,8 @@
   align-items: end; gap: 24px; margin-bottom: 0; flex-wrap: nowrap;
   .ly-h1 { font-size: 34px; font-weight: 800; }
   .ly-crumb { font-size: 11.5px; letter-spacing: 0.12em; }
+  .gfind { margin-inline-start: auto; }
   .ly-sub { margin-bottom: 6px; font-size: 15px; max-width: none; min-width: 0; }
-  .gr-sp { flex: 1; }
 }
 .gfind {
   width: 420px; max-width: 100%; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid var(--line2);
@@ -237,7 +237,7 @@
 .gr-hop { display: inline-flex; margin: 0 0 6px; padding: 2px 9px; border: 1px solid var(--line2); border-radius: 9px; font: 600 10.5px var(--mono); color: var(--mut); }
 .gr-wrap:fullscreen { height: 100dvh; border-radius: 0; border: 0; }
 
-.ly-pbar, .ly-scrim { display: none; }
+.gr-modes-open, .ly-scrim { display: none; }
 
 @media (max-width: 900px) {
   .gr-wrap { height: clamp(380px, 112vw, 520px); min-height: 0; }
@@ -253,26 +253,33 @@
   }
   .gr-lay.open > .ly-lp { transform: none; }
   .gr-lay.open > .ly-scrim { display: block; position: fixed; inset: 0; z-index: 99; background: color-mix(in oklab, #000 45%, transparent); }
-  .ly-pbar {
-    display: flex; align-items: center; gap: 10px; position: sticky; top: var(--stick-top, var(--nav-h)); z-index: 20; margin: 0 -16px 12px; padding: 8px 16px;
-    background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2);
-    button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font: 600 13px var(--sans); color: var(--fg); cursor: pointer; svg { width: 15px; height: 15px; } }
-    span { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; }
+  // One row over the page: the drawer's button, the switch and the list's tools. It stays in reach while the page scrolls.
+  .gr-vbar {
+    position: sticky; inset-block-start: var(--stick-top, var(--nav-h)); z-index: 20; margin-inline: -16px; padding: 8px 16px;
+    background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-block-end: 1px solid var(--line2);
+  }
+  .gr-modes-open {
+    display: inline-flex; align-items: center; gap: 8px; block-size: 34px; padding-inline: 12px; border: 1px solid var(--line2); border-radius: 10px;
+    background: var(--panel); font: 600 13px var(--sans); color: var(--fg); cursor: pointer;
+    svg { inline-size: 15px; block-size: 15px; }
   }
 
   // The selected page is the shared sheet here (`.gr-sheet`), so the column is not drawn, nor flashed before the script knows the width.
   .gr-lay > .ly-rp { display: none; }
 }
-// Lower than other sheets: the page it describes has to stay in view above it.
+// Lower than other sheets: the page it describes stays in view above it, so what floats over that strip steps aside.
 .gr-sheet {
-  --sheet-max: 0.62;
+  --sheet-max: 0.5;
   .k-sheet-b { gap: 12px; }
   .ly-pnh { display: none; }
   // The sheet brings its content in.
   .gr-insp { animation: none; }
 }
+.gr-legend-wrap { transition: opacity var(--dur-fast) var(--ease); }
+body:has(.gr-sheet[data-open]) .gr-legend-wrap { opacity: 0; pointer-events: none; }
 @media (max-width: 900px) {
-  .gr-head { flex-wrap: wrap; align-items: stretch; margin-bottom: 14px; .ly-sub { margin-bottom: 0; } }
+  .gr-lay { margin-top: 12px; }
+  .gr-head { flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 0; .ly-sub { margin-bottom: 0; } }
   .gfind { width: 100%; }
 }
 @media (max-width: 600px) {
@@ -292,8 +299,10 @@
 
 // The side columns scroll inside the viewport, so a long list never pushes the canvas away.
 .gr-lay > .ly-lp, .gr-lay > .ly-rp {
-  max-height: calc(100dvh - var(--nav-h) - 28px); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 2px;
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
+  // Not the phone's drawer, which is as tall as the screen and clears its bottom edge itself.
+  @media (min-width: 901px) { max-height: calc(100dvh - var(--nav-h) - 28px); padding-bottom: 2px; }
 }
 .gr-kind {
   display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; font: 600 10.5px var(--mono); color: var(--dim);

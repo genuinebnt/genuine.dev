@@ -9,6 +9,7 @@ import { minutesLeft, sectionStates } from "../../lib/postOutline";
 import { measureSectionWords, sectionMinutes } from "../../lib/sectionTimes";
 import { FONT_SCALES, writeReadingPrefs, type ReadingPrefs } from "../../lib/siteExtras";
 import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
+import { PartStrip } from "../series/PartStrip";
 
 /** A post's place in its series, as the sheet and the stepper show it. */
 export type SeriesPlace = { name: string; href: string; position: number; total: number };
@@ -93,11 +94,7 @@ export function ContentsOutline({
           <span className="rdl-series-at">
             Part {series.position} of {series.total}
           </span>
-          <span className="rdl-step" aria-hidden="true">
-            {Array.from({ length: series.total }, (_, i) => (
-              <i key={i} className={i + 1 < series.position ? "d" : i + 1 === series.position ? "c" : undefined} />
-            ))}
-          </span>
+          <PartStrip current={series.position} total={series.total} />
         </Link>
       )}
       {headings.length > 0 && (

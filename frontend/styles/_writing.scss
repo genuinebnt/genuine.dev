@@ -145,6 +145,12 @@
   .m { display: flex; gap: 9px; align-items: center; font: 600 11.5px/15px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } }
   .pb { @extend %bar-grows; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) calc(var(--w) * var(--grow)), var(--line2) 0); }
 }
+// Where another ten joined the list, as tall as the button it stands in for (`ShowMore`).
+.wri-seam {
+  display: flex; align-items: center; gap: 12px; block-size: 48px; margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); outline: 0;
+  &:focus-visible { color: var(--fg); }
+  &::before, &::after { content: ""; flex: 1; border-block-start: 1px solid var(--line2); }
+}
 .wri-showing { margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); }
 // The same width as the list it adds to.
 .wri-more { inline-size: 100%; block-size: 48px; border-radius: 14px; border-color: var(--line2); background: var(--panel); font-weight: 600; span { font: 500 11.5px var(--mono); color: var(--dim); } }

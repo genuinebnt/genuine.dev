@@ -124,22 +124,31 @@ impl Reindexer {
         }
         // One summary notification, not one per document; per-document failures stay
         // in the log so a bad run doesn't flood the notification panel.
-        let (title, body) = if paused {
+        // A run that left pages out is a failure to act on; only a clean one may clear earlier failures.
+        let (kind, title, body) = if paused {
             (
+                "reindex_complete",
                 "Reindex paused",
                 format!("{} of {total} pages", outcome.done),
             )
+        } else if outcome.failed > 0 {
+            (
+                "reindex_failed",
+                "Reindex left pages out",
+                format!("{} of {total} pages failed", outcome.failed),
+            )
         } else {
             (
+                "reindex_complete",
                 "Reindex finished",
-                format!("{total} pages, {} failed", outcome.failed),
+                format!("{total} pages"),
             )
         };
         let repo = PgNotificationRepository::new(pool.clone());
         if let Err(err) = insert_notification(
             &repo,
             hub,
-            "reindex_complete",
+            kind,
             title,
             &body,
             Some("/admin/settings/ai"),

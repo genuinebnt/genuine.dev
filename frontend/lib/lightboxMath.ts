@@ -19,3 +19,20 @@ export function pinchZoom(startZoom: number, startGap: number, gap: number): num
 export function pictureCaption(figcaption: string | null | undefined, alt: string | null | undefined): string {
   return (figcaption?.trim() || alt?.trim() || "");
 }
+
+export type Size = { width: number; height: number };
+
+/** The share of its drawn size at which a diagram's small lettering is still comfortable. */
+const READABLE_SCALE = 0.85;
+
+/** The zoom a drawing opens at: enough to read its lettering, when fitting it to the screen made that too small. */
+export function readableZoom(natural: Size, fitted: Size): number {
+  return fitted.width > 0 ? clampZoom((natural.width * READABLE_SCALE) / fitted.width) : MIN_ZOOM;
+}
+
+/** Keeps a zoomed picture over the screen: it moves only as far as the part of it that is out of view. */
+export function clampPan(pan: { x: number; y: number }, zoom: number, fitted: Size, stage: Size): { x: number; y: number } {
+  const reach = (picture: number, room: number) => Math.max(0, (picture * zoom - room) / 2);
+  const within = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
+  return { x: within(pan.x, reach(fitted.width, stage.width)), y: within(pan.y, reach(fitted.height, stage.height)) };
+}

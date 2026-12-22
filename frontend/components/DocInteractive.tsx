@@ -4,7 +4,7 @@ import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
-import { openImageLightbox } from "../lib/imageLightbox";
+import { openDrawing, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
@@ -258,6 +258,36 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
+/** A figure's drawing, whole or a player's current step. On a phone it is too small to read in place, so it opens in the viewer. */
+const DRAWN_FIGURES = ".diagram-wrap, .mermaid-wrap, .pl-stage";
+
+const EXPAND_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg>';
+
+/** Puts the button that opens the drawing on each figure; the stylesheet shows it where it is needed. */
+function attachDrawingButtons(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>(DRAWN_FIGURES).forEach((figure) => {
+    if (figure.querySelector(":scope > .fig-open")) return;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "fig-open";
+    open.setAttribute("aria-label", "Open the diagram larger");
+    open.innerHTML = EXPAND_SVG;
+    figure.append(open);
+  });
+}
+
+/** Opens the drawing when `target` is its button, or the drawing itself where that button shows. */
+function openFigureAt(target: HTMLElement): boolean {
+  const figure = target.closest<HTMLElement>(DRAWN_FIGURES);
+  const button = figure?.querySelector<HTMLElement>(":scope > .fig-open");
+  if (!figure || !button || button.offsetParent === null || target.closest("a")) return false;
+  const drawing = figure.querySelector<SVGSVGElement>(".pl-step.on svg, :scope > svg, .mermaid svg");
+  if (!drawing || !(button.contains(target) || drawing.contains(target))) return false;
+  const step = drawing.closest<HTMLElement>(".pl-step");
+  openDrawing(drawing, (step?.dataset.say ?? figure.querySelector("figcaption")?.textContent ?? "").trim());
+  return true;
+}
+
 /** How long the player holds each step while playing. */
 const PLAYER_STEP_MS = 1600;
 
@@ -388,7 +418,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
     const target = e.target as HTMLElement | null;
-    if (!target) return;
+    if (!target || openFigureAt(target)) return;
     const header = target.closest(".phase-header");
     if (header) {
       header.closest(".phase")?.classList.toggle("open");
@@ -446,6 +476,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
   attachImageLightbox(root);
+  attachDrawingButtons(root);
   void renderMermaidBlocks(root);
   void renderMathBlocks(root);
 

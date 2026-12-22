@@ -27,6 +27,9 @@ import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./h
 /** Matches the quote route's limit; the card truncates the quote itself. */
 const QUOTE_QUERY_MAX = 2000;
 
+/** How long a touch selection must hold still before its menu appears, so the menu doesn't chase the handles. */
+const SELECTION_REST_MS = 200;
+
 export type HighlightPage = { slug: string; title: string; href: string };
 
 const SWATCH: Record<HighlightColour, { label: string; colour: string }> = {
@@ -260,19 +263,31 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
       setNoting(null);
       setSelected((s) => (s ? selectionInArticle(root) : s));
     };
+    // Dragging the phone's own selection handles sends the page no touch or mouse event at all, only this one. A
+    // selection that went away is left to the press that closes the menu: some phones drop it when a button is tapped.
+    let resting = 0;
+    const onHandlesMoved = () => {
+      window.clearTimeout(resting);
+      resting = window.setTimeout(() => {
+        if (!window.getSelection()?.isCollapsed) setSelected(selectionInArticle(root));
+      }, SELECTION_REST_MS);
+    };
+    if (touch) document.addEventListener("selectionchange", onHandlesMoved);
     root.addEventListener("mouseup", onSelect);
     root.addEventListener("touchend", onSelect);
     root.addEventListener("click", onMarkClick);
     window.addEventListener("keydown", onKeySelect);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.clearTimeout(resting);
+      document.removeEventListener("selectionchange", onHandlesMoved);
       root.removeEventListener("mouseup", onSelect);
       root.removeEventListener("touchend", onSelect);
       root.removeEventListener("click", onMarkClick);
       window.removeEventListener("keydown", onKeySelect);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [page, rootRef]);
+  }, [page, rootRef, touch]);
 
   // A click elsewhere (not on the bubble, which keeps the selection) closes it.
   useEffect(() => {
