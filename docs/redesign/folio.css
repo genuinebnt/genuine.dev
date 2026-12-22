@@ -725,24 +725,31 @@ textarea.inp{height:auto;min-height:92px;padding:10px 12px;line-height:1.55;resi
 .pc .save:hover{background:var(--raise);color:var(--fg)}
 .pc .save svg{width:15px;height:15px}
 .pc .save.on{color:var(--acc)}.pc .save.on svg{fill:currentColor}
-.cr-panel{display:grid;gap:14px;padding:14px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
-.cr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
-.cr-card{display:grid;grid-template-columns:auto minmax(0,1fr) 150px;column-gap:20px;padding-inline-start:20px;border:1px solid var(--line2);border-radius:14px;background:var(--bg);overflow:hidden}
+.tbar{display:flex;align-items:center;gap:16px;padding:14px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+.hm-cont{padding-top:20px}
+.hm-cont .tbar{display:grid;gap:14px;align-items:stretch}
+.hm-cont .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hm-cont .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.cr{display:grid;min-width:0}
+.cr-card{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 150px;column-gap:20px;padding-inline-start:20px;overflow:hidden;border:1px solid var(--line2);border-radius:14px;background:var(--bg);transition:border-color .12s,box-shadow .18s}
+.cr-card:hover{border-color:var(--line);box-shadow:0 14px 24px -20px var(--shadow)}
+.cr-sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cr-no{align-self:center;display:grid;justify-items:center;gap:4px;min-width:76px;color:var(--c)}
-.cr-no b{font:800 56px/1 var(--sans);letter-spacing:-.07em}
-.cr-no small{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.cr-no b{display:flex;align-items:baseline;font:800 56px/1 var(--sans);letter-spacing:-.07em}
+.cr-no small{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .cr-body{display:grid;gap:8px;align-content:center;min-width:0;padding-block:16px}
 .cr-body .kind{font:600 10.5px/14px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr-body h5{margin:0;font:700 17px/1.3 var(--sans);letter-spacing:-.01em;min-height:2lh}
-.cr-body .foot{display:flex;justify-content:space-between;gap:10px;font:500 11.5px/16px var(--mono);color:var(--dim)}
-.cr-body .foot b{color:var(--c)}
+.cr-body h5{margin:0;font:700 17px/1.3 var(--sans);letter-spacing:-.01em;color:var(--fg);min-height:2lh;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cr-body .foot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:500 11.5px/16px var(--mono);color:var(--dim)}
+.cr-body .foot b{flex:none;font-weight:700;color:var(--c)}
+.cr-title{color:inherit;text-decoration:none}
 .cr-track{display:flex;gap:4px;list-style:none;margin:0;padding:0}
-.cr-track li{flex:1}
-.cr-stop{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--f),var(--line2) 0)}
-.cr-stop[data-next]{box-shadow:0 0 0 1.5px var(--c)}
-.cr-stop.planned{background:none;border:1px dashed var(--line)}
+.cr-track li{flex:1;min-width:0}
+.cr-stop{position:relative;z-index:1;display:block;padding-block:8px;margin-block:-4px}
+.cr-stop::before{content:"";display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--f),var(--line2) 0)}
+.cr-stop[data-next]::before{box-shadow:0 0 0 1.5px var(--c)}
+.cr-stop.planned::before{background:none;border:1px dashed var(--line)}
 .cr-cv{position:relative;overflow:hidden;border-inline-start:1px solid var(--line2);background:radial-gradient(90% 120% at 100% 0%,color-mix(in oklab,var(--c) 18%,transparent),transparent 65%),var(--inset)}
-.tbar{display:flex;align-items:center;gap:16px;padding:14px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
 .dens{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:3px}
 .dens i{aspect-ratio:1;border-radius:2px;background:color-mix(in oklab,var(--grn) calc(var(--o,0)*1%),var(--line2))}
 .tp-card{display:grid;gap:12px;padding:18px;border:1px solid var(--line2);border-radius:16px;background:var(--panel);box-shadow:inset 0 3px 0 var(--c)}
