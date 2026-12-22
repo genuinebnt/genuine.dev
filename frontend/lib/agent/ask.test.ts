@@ -20,8 +20,8 @@ describe("askAssistant", () => {
   });
 
   it("says why a run that failed did not answer", async () => {
-    frames.splice(0, frames.length, started, { t: "failed", message: "The model's service asked us to slow down." });
-    await expect(askAssistant("hi", { thread: null })).rejects.toThrow(/slow down/);
+    frames.splice(0, frames.length, started, { t: "finished", run: { id: "r1", state: { state: "failed", kind: "model", class: "rate_limited" } } });
+    await expect(askAssistant("hi", { thread: null })).rejects.toThrow(/service reached its limit\. Your message is kept/);
   });
 
   it("says so when the stream ends before the run does", async () => {

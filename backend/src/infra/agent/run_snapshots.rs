@@ -91,6 +91,7 @@ pub fn snapshot_of(
                 now_ms,
                 usage,
                 calls,
+                ..
             } => {
                 for call in &calls {
                     names.insert(call.id.clone(), call.tool.to_string());
@@ -275,6 +276,7 @@ mod tests {
                 call("b", "site.search"),
                 call("c", "memory.search_conversations"),
             ],
+            attempts: 0,
         };
         vec![
             StepRecord::with_messages(0, &Event::Start { now_ms: 0 }, &asked).expect("record"),

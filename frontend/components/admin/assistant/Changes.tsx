@@ -1,13 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { AgentRefused } from "../../../lib/agent/client";
 import { changesOf, listJournal, undoChange, undoMany, undoSummary, type Change } from "../../../lib/agent/journal";
+import { undoRefusedProblem, type Problem } from "../../../lib/agent/messages";
+import { notify } from "../../../lib/agent/notify";
 import { onPresence, tellPresence } from "../../../lib/agent/presence/bus";
 import { formatTime } from "../../../lib/dates";
+import { dismissToast } from "../../../lib/toast";
+import Notice from "./Notice";
 
 function clock(iso: string): string {
   return formatTime(iso, { local: true });
 }
+
+/** A change keeps this name through every undo and redo, while its head moves. */
+const nameOf = (change: Change) => `${change.slug} ${change.at}`;
 
 /**
  * What a run changed in the owner's drafts, with Undo and Redo (docs/AGENT-PLAN.md §56, board section 34). The list lives in
@@ -16,7 +24,9 @@ function clock(iso: string): string {
 export default function Changes({ run }: { run: string }) {
   const [changes, setChanges] = useState<Change[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<{ head: string; text: string } | null>(null);
+  const [refused, setRefused] = useState<{ change: Change; problem: Problem } | null>(null);
+  // The toast a change last raised, taken down when that change is pressed again so it cannot say the opposite of the list.
+  const told = useRef(new Map<string, number>());
   const [summary, setSummary] = useState<{ text: string; warn: boolean } | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -39,14 +49,20 @@ export default function Changes({ run }: { run: string }) {
   if (changes.length === 0) return null;
 
   const press = async (change: Change) => {
+    const name = nameOf(change);
+    const earlier = told.current.get(name);
+    if (earlier !== undefined) dismissToast(earlier);
     setBusy(change.head);
-    setProblem(null);
+    setRefused(null);
     setSummary(null);
     try {
-      await undoChange(change.head);
+      const written = await undoChange(change.head);
       tellPresence({ t: "journal", run, from: "card" });
+      const said = change.inEffect ? "change_undone" : "change_redone";
+      const redo = () => void press({ ...change, head: written.id, inEffect: false });
+      told.current.set(name, notify({ id: said, vars: { label: change.label } }, change.inEffect ? { redo } : {}));
     } catch (error) {
-      setProblem({ head: change.head, text: error instanceof Error ? error.message : "That couldn't be undone." });
+      setRefused({ change, problem: error instanceof AgentRefused ? undoRefusedProblem(error.message) : { id: "undo_failed" } });
     }
     await load();
     setBusy(null);
@@ -57,18 +73,19 @@ export default function Changes({ run }: { run: string }) {
   const inEffect = changes.filter((change) => change.inEffect && change.canUndo);
   const pressMany = async (group: Change[]) => {
     setBusy("group");
-    setProblem(null);
+    setRefused(null);
     const { done, skipped } = await undoMany(group);
     if (done.length > 0) tellPresence({ t: "journal", run, from: "card" });
     setSummary({ text: undoSummary(done, skipped), warn: skipped.length > 0 });
     await load();
     setBusy(null);
   };
-  const buttonFor = (change: Change) => {
+  // `group` is what one press takes back together; without it the press is for this change alone.
+  const buttonFor = (change: Change): { text: string; group?: Change[] } | null => {
     if (!change.canUndo) return null;
-    if (!change.inEffect) return { text: "Redo", act: () => press(change) };
-    if (change === inEffect[inEffect.length - 1]) return { text: "Undo", act: () => press(change) };
-    return { text: "Undo to here", act: () => pressMany(inEffect.slice(inEffect.indexOf(change))) };
+    if (!change.inEffect) return { text: "Redo" };
+    if (change === inEffect[inEffect.length - 1]) return { text: "Undo" };
+    return { text: "Undo to here", group: inEffect.slice(inEffect.indexOf(change)) };
   };
 
   return (
@@ -95,23 +112,26 @@ export default function Changes({ run }: { run: string }) {
       )}
       {changes.map((change) => {
         const button = buttonFor(change);
+        const problem = refused && nameOf(refused.change) === nameOf(change) ? refused.problem : null;
         return (
-          <div key={change.head} className={`e${change.inEffect ? "" : " undone"}${problem?.head === change.head ? " cf" : ""}`}>
-            <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
-            <span>
-              <b>{change.label}</b>
-              <small>
-                {change.slug} · {clock(change.at)}
-                {change.inEffect ? "" : " · undone"}
-              </small>
-              {problem?.head === change.head && <small role="alert">{problem.text}</small>}
-            </span>
-            {button && (
-              <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void button.act()}>
-                {button.text}
-              </button>
-            )}
-          </div>
+          <Fragment key={nameOf(change)}>
+            <div className={`e${change.inEffect ? "" : " undone"}${problem ? " cf" : ""}`}>
+              <span className={`ag-sv${change.inEffect ? "" : " i"}`} />
+              <span>
+                <b>{change.label}</b>
+                <small>
+                  {change.slug} · {clock(change.at)}
+                  {change.inEffect ? "" : " · undone"}
+                </small>
+              </span>
+              {button && (
+                <button className="k-btn xs" type="button" disabled={busy !== null} onClick={() => void (button.group ? pressMany(button.group) : press(change))}>
+                  {button.text}
+                </button>
+              )}
+            </div>
+            {problem && <Notice problem={problem} steps={{ retry: () => void press(change) }} />}
+          </Fragment>
         );
       })}
     </div>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { say } from "./messages";
 import { emptyView, isGoing, reduce, type Action, type RunView } from "./reducer";
 import type { Run, ToolCall } from "./wire";
 
@@ -59,16 +60,18 @@ describe("reduce", () => {
     const end = (state: Run["state"]) => fold([{ t: "started", run: "r1", contract: "0.3.0" }, { t: "finished", run: run(state) }]);
     const timedOut = end({ state: "failed", kind: "model", class: "timeout" });
     expect(timedOut.status).toBe("failed");
-    expect(timedOut.error).toContain("stopped answering");
+    expect(timedOut.problem?.id).toBe("model_stalled");
     const outOfTime = end({ state: "failed", kind: "stopped", reason: { rule: "wall_time" } });
     expect(outOfTime.status).toBe("failed");
-    expect(outOfTime.error).toContain("ran out of time");
+    expect(outOfTime.problem?.id).toBe("wall_time");
     const ownStop = end({ state: "failed", kind: "stopped", reason: { rule: "cancelled" } });
     expect(ownStop.status).toBe("stopped");
-    expect(ownStop.error).toBeUndefined();
+    expect(ownStop.problem).toBeUndefined();
     const gaveUp = end({ state: "failed", kind: "stopped", reason: { rule: "gave_up", reason: "No tool can read that file." } });
     expect(gaveUp.status).toBe("failed");
-    expect(gaveUp.error).toBe("It could not finish this: No tool can read that file.");
+    expect(gaveUp.problem).toMatchObject({ id: "gave_up", vars: { reason: "No tool can read that file." } });
+    const sameFailure = end({ state: "failed", kind: "stopped", reason: { rule: "repeated_failure", tool: "links.check" } });
+    expect(say(sameFailure.problem!).means).toContain("“links check” could not finish.");
   });
 
   it("goes on by itself when there is budget again", () => {
@@ -113,7 +116,17 @@ describe("reduce", () => {
   it("reports a server fault in a sentence", () => {
     const view = fold([{ t: "started", run: "r1", contract: "0.3.0" }, { t: "failed", message: "It stopped." }]);
     expect(view.status).toBe("failed");
-    expect(view.error).toBe("It stopped.");
+    expect(view.problem).toEqual({ id: "run_fault", detail: "It stopped." });
+  });
+
+  it("shows a wait until the run does something again", () => {
+    const waiting = fold([
+      { t: "started", run: "r1", contract: "0.3.0" },
+      { t: "waiting", why: "circuit_open", ms: 30_000 },
+    ]);
+    expect(waiting.waiting).toEqual({ why: "circuit_open", ms: 30_000 });
+    expect(waiting.status).toBe("streaming");
+    expect(reduce(waiting, { t: "text", text: "Back." }).waiting).toBeUndefined();
   });
 
   it("marks a dropped connection only while the run was still streaming", () => {

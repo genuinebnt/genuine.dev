@@ -271,6 +271,7 @@ mod tests {
             now_ms: 0,
             usage: Usage::default(),
             calls,
+            attempts: 0,
         }
     }
 
@@ -289,6 +290,7 @@ mod tests {
             } else {
                 ToolOutcome::Err {
                     class: ToolErrorClass::Failed,
+                    failure: 0,
                 }
             },
         }

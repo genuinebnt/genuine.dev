@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use agent_core::event::Event;
-use agent_core::{CallId, Part, ToolDescriptor, ToolErrorClass, ToolOutcome};
+use agent_core::{CallId, Idempotency, Part, ToolDescriptor, ToolErrorClass, ToolOutcome};
 use agent_ports::{
     BoxFuture, ModelError, ModelResponse, StepRecord, Tool, ToolContext, ToolError, ToolOutput,
 };
@@ -73,6 +73,11 @@ impl Cassette {
     /// A tool that answers each call with what that call got in the recorded run. A call the run never made fails as
     /// `Unavailable`, which shows a replay that has drifted from the log.
     pub fn tool(&self, descriptor: ToolDescriptor) -> Arc<dyn Tool> {
+        // A recorded result already holds every try the run made, so it is given once and never tried again.
+        let descriptor = ToolDescriptor {
+            idempotency: Idempotency::Keyed,
+            ..descriptor
+        };
         Arc::new(Replayed {
             descriptor,
             results: self.results.clone(),
@@ -100,7 +105,7 @@ fn result_of(outcome: ToolOutcome, content: Value) -> Result<ToolOutput, ToolErr
             outside_text,
             spent,
         }),
-        ToolOutcome::Err { class } => Err(ToolError {
+        ToolOutcome::Err { class, .. } => Err(ToolError {
             class,
             message: content
                 .get("message")

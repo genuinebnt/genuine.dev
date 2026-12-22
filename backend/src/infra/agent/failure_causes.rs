@@ -51,7 +51,9 @@ impl FailureCause {
                 StopReason::WallTime => Some(Self::Budget(Limit::WallTime)),
                 StopReason::Tokens => Some(Self::Budget(Limit::Tokens)),
                 StopReason::Cost => Some(Self::Budget(Limit::Cost)),
-                StopReason::ConsecutiveToolErrors => Some(Self::ToolErrors),
+                StopReason::ConsecutiveToolErrors | StopReason::RepeatedFailure { .. } => {
+                    Some(Self::ToolErrors)
+                }
                 StopReason::Stagnation { pattern } => Some(Self::Stall(match pattern {
                     Pattern::RepeatedCall { .. } => Circling::RepeatedCall,
                     Pattern::Alternation { .. } => Circling::Alternation,
