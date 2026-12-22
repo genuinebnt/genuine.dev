@@ -20,6 +20,7 @@ pub mod lint;
 mod memory;
 pub mod project;
 pub mod proposal;
+pub mod prose_only;
 pub mod svg;
 mod types;
 pub mod uploads;

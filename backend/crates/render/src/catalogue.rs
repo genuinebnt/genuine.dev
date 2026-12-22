@@ -35,6 +35,24 @@ pub enum Scope {
     Page,
 }
 
+impl DirectiveSpec {
+    /// Whether the body is something other than sentences (a drawing, a table, numbers, source text), so a check on
+    /// wording has nothing to read in it. A code project holds files.
+    pub fn body_is_data(&self) -> bool {
+        self.name == "codebase"
+            || matches!(
+                self.fallback,
+                Fallback::Figure
+                    | Fallback::Steps
+                    | Fallback::Fence(_)
+                    | Fallback::Table
+                    | Fallback::Numbers
+                    | Fallback::Layout
+                    | Fallback::Values
+            )
+    }
+}
+
 /// One directive as a writer sees it.
 #[derive(Debug, Clone, Copy)]
 pub struct DirectiveSpec {

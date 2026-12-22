@@ -75,6 +75,10 @@ fn built_in_files() -> InMemoryFiles {
             include_str!("domains/skills/editor-review.md").to_owned(),
         ),
         (
+            "line-edit.md".to_owned(),
+            include_str!("domains/skills/line-edit.md").to_owned(),
+        ),
+        (
             "article-blocks.md".to_owned(),
             include_str!("domains/skills/article-blocks.md").to_owned(),
         ),
@@ -1852,6 +1856,7 @@ stop = ["budget", "owner_cancel"]
             admin.contains("skills.load")
                 && admin.contains("- voice:")
                 && admin.contains("- editor-review:")
+                && admin.contains("- line-edit:")
         );
         assert!(!guest.contains("skills.load"));
     }
