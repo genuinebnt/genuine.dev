@@ -66,6 +66,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
+import { draftAsContext, type EditorPlace } from "../../lib/editor/draftContext";
 import { editorExtensions } from "./extensions";
 import { refill } from "./refill";
 import type { CodeHandler } from "../../lib/editor/tools";
@@ -111,8 +112,6 @@ export type ToolCardRequest = ToolCardState extends infer Card ? (Card extends {
 /** What the assistant is told is open: the title, then the draft. Sent with every message, never stored in the conversation. */
 /** The server ignores the document metadata for a plain-text task; the field is still required. */
 const emptyMeta = { title: "", summary: "", tags: [] as string[], kind: "", series: "" };
-
-const draftAsContext = (doc: { title: string; body: string }) => `Title: ${doc.title}\n\n${doc.body}`;
 
 /** Until the owner's Writing defaults arrive, or when they cannot be read. */
 const AUTOSAVE_DELAY_MS = 2500;
@@ -245,6 +244,20 @@ export function useEditorSession(initial: EditDoc) {
     (): string => markdownRef.current ?? renderer.serialize(editor.state.doc),
     [renderer, editor],
   );
+
+  /** Where the caret or selection is, as the assistant is told it. */
+  const placeInEditor = useCallback((): EditorPlace | null => {
+    const { doc, selection } = editor.state;
+    const first = selection.$from;
+    if (first.depth === 0) return null;
+    const topLevel = first.node(1);
+    return {
+      selected: doc.textBetween(selection.from, selection.to, "\n"),
+      block: topLevel.textContent,
+      blockNumber: first.index(0) + 1,
+      blockCount: doc.childCount,
+    };
+  }, [editor]);
 
   /** The document as the AI's context: sent with every message, never stored. */
   const docContext = useCallback(() => {
@@ -678,8 +691,12 @@ export function useEditorSession(initial: EditDoc) {
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    (message: string, shown: string = message) => sendAssistant(message, draftAsContext(docContext()), shown),
-    [docContext, sendAssistant],
+    (message: string, shown: string = message) => {
+      const open = docContext();
+      const text = draftAsContext({ ...open, slug: fieldsRef.current.slug, place: placeInEditor() });
+      return sendAssistant(message, text, shown);
+    },
+    [docContext, placeInEditor, sendAssistant],
   );
 
   // ── derived ──

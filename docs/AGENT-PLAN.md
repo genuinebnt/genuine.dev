@@ -351,7 +351,7 @@ range or query)` fetches pieces. Token counts come from provider usage when pres
 - **Rule.** Anything the model produced is data until a validator (§25) accepts it.
 
 - [ ] P1 Handle types and per-run scoping; artifacts table use — partial, not ticked (2026-12-21: artifact handles are scoped to their run in the store and tested; typed `ProposalId` and `DraftSnapshotId` handles and the draft snapshot at run start are not built)
-- [ ] P1 Draft snapshot at run start
+- [ ] P1 Draft snapshot at run start — partial, not ticked (2026-12-22: the text sent with each message now carries the slug, status, kind, the selection and the block the caret is in (`lib/editor/draftContext.ts`); a run still reads the draft through its tools, with no snapshot id pinned to the run, so the proposal base is the exact-once quote match, not a version)
 - [ ] P3 Asset tools return handles; propose tools take handles
 - [ ] P6 Sandboxed iframe widget host; runner job type for headless checks; ADR for each
 
