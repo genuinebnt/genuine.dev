@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { diffLines } from "diff";
 import { failureReason, uploadImage } from "../../lib/admin/client";
+import { showTrashedToast } from "../../lib/admin/trash";
 import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, insertMatches, type InsertItem } from "../../lib/editor/blocks";
@@ -181,8 +182,6 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   const [progress, setProgress] = useState<{ name: string; size: number; fraction: number } | null>(null);
   const [alt, setAlt] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmClean, setConfirmClean] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const cancelUpload = useRef<AbortController | null>(null);
 
@@ -224,6 +223,19 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
     }
   };
 
+  /** Moves images to the Trash, where they wait 30 days. */
+  const discard = async (urls: string[]) => {
+    const entries: (string | null)[] = [];
+    try {
+      for (const url of urls) entries.push(await deleteMedia(url));
+    } catch (failure) {
+      setError(failureReason(failure, "Couldn't delete it"));
+    }
+    setPicked(null);
+    if (entries.length > 0) showTrashedToast(entries.length === 1 ? "the image" : `${entries.length} images`, entries, () => void refresh());
+    await refresh();
+  };
+
   const fileNames = useMemo(() => (assets ?? []).map((asset) => ({ value: asset.original_name })), [assets]);
   const unused = (assets ?? []).filter((asset) => asset.unused);
   const shown = (assets ?? []).filter((asset) => asset.original_name.toLowerCase().includes(filter.toLowerCase()));
@@ -245,40 +257,13 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
       footer={
         <>
           {mode === "library" && picked && (
-            <button
-              className="k-btn sm bad"
-              type="button"
-              style={{ marginRight: "auto" }}
-              onClick={() => {
-                if (!confirmDelete) return setConfirmDelete(true);
-                void deleteMedia(picked)
-                  .then(() => {
-                    setPicked(null);
-                    setConfirmDelete(false);
-                    return refresh();
-                  })
-                  .catch(() => setError("Couldn't delete it"));
-              }}
-            >
-              {confirmDelete ? "Delete for good?" : "Delete"}
+            <button className="k-btn sm bad" type="button" style={{ marginRight: "auto" }} onClick={() => void discard([picked])}>
+              Delete
             </button>
           )}
           {mode === "library" && !picked && unused.length > 0 && (
-            <button
-              className="k-btn sm bad"
-              type="button"
-              style={{ marginRight: "auto" }}
-              onClick={() => {
-                if (!confirmClean) return setConfirmClean(true);
-                void Promise.all(unused.map((asset) => deleteMedia(asset.url)))
-                  .catch(() => setError("Couldn't delete them all"))
-                  .finally(() => {
-                    setConfirmClean(false);
-                    void refresh();
-                  });
-              }}
-            >
-              {confirmClean ? `Delete ${unused.length} for good?` : `Delete ${unused.length} unused`}
+            <button className="k-btn sm bad" type="button" style={{ marginRight: "auto" }} onClick={() => void discard(unused.map((asset) => asset.url))}>
+              Move {unused.length} unused to the Trash
             </button>
           )}
           <button className="k-btn sm" type="button" onClick={onClose}>
@@ -371,10 +356,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                   className={picked === asset.url ? "on" : ""}
                   aria-pressed={picked === asset.url}
                   data-tip={`${asset.original_name} · ${formatBytes(asset.byte_size)}`}
-                  onClick={() => {
-                    setPicked(asset.url);
-                    setConfirmDelete(false);
-                  }}
+                  onClick={() => setPicked(asset.url)}
                   onDoubleClick={() => insert(asset.url)}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

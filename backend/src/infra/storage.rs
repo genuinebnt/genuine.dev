@@ -36,15 +36,6 @@ impl StorageBackend for LocalDiskStorage {
         tokio::fs::write(self.root.join(name), bytes).await?;
         Ok(url)
     }
-
-    async fn delete(&self, url: &str) -> Result<(), AppError> {
-        let name = upload_file_name(url)
-            .ok_or_else(|| AppError::Validation("not an upload path".to_owned()))?;
-        for file in files_of(name) {
-            self.remove_if_present(&file).await?;
-        }
-        Ok(())
-    }
 }
 
 /// The folder inside the upload root where shelved uploads wait. It starts with a dot, so `upload_file_name` can never name
@@ -67,7 +58,7 @@ fn files_of(name: &str) -> Vec<String> {
 
 impl LocalDiskStorage {
     /// Takes an upload off the web without deleting it: its file and copies move to a shelf named after it, so
-    /// [`Self::unshelve`] can put them back byte for byte. A file that is not on disk is skipped, as `delete` does.
+    /// [`Self::unshelve`] can put them back byte for byte. A file that is not on disk is skipped.
     pub async fn shelve(&self, url: &str) -> Result<(), AppError> {
         let name = upload_file_name(url)
             .ok_or_else(|| AppError::Validation("not an upload path".to_owned()))?;
@@ -94,8 +85,18 @@ impl LocalDiskStorage {
         Ok(true)
     }
 
-    /// Deletes shelves older than `keep`: the journal refuses an Undo that old, so nothing could bring them back.
-    /// Returns how many were deleted.
+    /// Deletes a shelved upload for good. Nothing on the shelf under that name is fine.
+    pub async fn clear_shelf(&self, url: &str) -> Result<(), AppError> {
+        let name = upload_file_name(url)
+            .ok_or_else(|| AppError::Validation("not an upload path".to_owned()))?;
+        match tokio::fs::remove_dir_all(self.root.join(SHELF_DIR).join(name)).await {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+            _ => Ok(()),
+        }
+    }
+
+    /// Deletes shelves older than `keep`, the ones no Trash entry accounts for included (a file shelved before there was
+    /// a Trash). Returns how many were deleted.
     pub async fn purge_shelves(&self, keep: std::time::Duration) -> Result<u64, AppError> {
         let mut shelves = match tokio::fs::read_dir(self.root.join(SHELF_DIR)).await {
             Ok(shelves) => shelves,
@@ -124,18 +125,6 @@ async fn move_if_present(from: &std::path::Path, to: &std::path::Path) -> Result
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error.into()),
-    }
-}
-
-impl LocalDiskStorage {
-    async fn remove_if_present(&self, name: &str) -> Result<(), AppError> {
-        match tokio::fs::remove_file(self.root.join(name)).await {
-            Ok(()) => Ok(()),
-            // The database row is the source of truth; a file that's already gone
-            // must not block removing its record.
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(err) => Err(err.into()),
-        }
     }
 }
 
@@ -180,28 +169,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn deleting_an_upload_removes_its_resized_copies() {
-        let root = std::env::temp_dir().join(format!("storage-test-{}", uuid::Uuid::now_v7()));
-        let storage = LocalDiskStorage::new(&root);
-        let original = storage.put_as("a-1000x500.png", b"o").await.unwrap();
-        for copy in [
-            "a-1000x500-480w.avif",
-            "a-1000x500-480w.webp",
-            "a-1000x500-960w.avif",
-            "a-1000x500-960w.webp",
-            "a-1000x500-lqip.webp",
-        ] {
-            storage.put_as(copy, b"c").await.unwrap();
-        }
-
-        storage.delete(&original).await.unwrap();
-
-        let mut left = tokio::fs::read_dir(&root).await.unwrap();
-        assert!(left.next_entry().await.unwrap().is_none());
-        tokio::fs::remove_dir_all(&root).await.unwrap();
-    }
-
-    #[tokio::test]
     async fn a_shelved_upload_leaves_the_web_root_and_comes_back_whole() {
         let root = std::env::temp_dir().join(format!("storage-test-{}", uuid::Uuid::now_v7()));
         let storage = LocalDiskStorage::new(&root);
@@ -243,6 +210,19 @@ mod tests {
                 .unwrap(),
             1
         );
+        assert!(!storage.unshelve(&url).await.unwrap());
+        tokio::fs::remove_dir_all(&root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_cleared_shelf_cannot_be_put_back_and_clearing_it_twice_is_fine() {
+        let root = std::env::temp_dir().join(format!("storage-test-{}", uuid::Uuid::now_v7()));
+        let storage = LocalDiskStorage::new(&root);
+        let url = storage.put_as("c.png", b"o").await.unwrap();
+        storage.shelve(&url).await.unwrap();
+
+        storage.clear_shelf(&url).await.unwrap();
+        storage.clear_shelf(&url).await.unwrap();
         assert!(!storage.unshelve(&url).await.unwrap());
         tokio::fs::remove_dir_all(&root).await.unwrap();
     }

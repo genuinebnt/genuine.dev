@@ -2,8 +2,8 @@
 //! file the library lists, refuses one a post, cover or revision still shows, and removes it only when the owner presses
 //! Allow on the card.
 //!
-//! The file is shelved, not deleted: it leaves the library and the web but waits on a shelf (`storage::SHELF_DIR`) so Undo
-//! can put it back byte for byte. The daily housekeeping deletes shelves once the journal can no longer undo them.
+//! The file goes to the Trash like one the owner deletes: it leaves the library and the web but waits on a shelf
+//! (`storage::SHELF_DIR`) for 30 days, so Undo can put it back byte for byte.
 
 use std::sync::Arc;
 
@@ -82,9 +82,9 @@ impl Record for Upload {
 
     fn delete(&self, key: &str) -> Request {
         Request {
-            verb: WriteVerb::Post,
-            uri: "/api/admin/media/shelve".to_owned(),
-            body: Some(json!({ "url": key })),
+            verb: WriteVerb::Delete,
+            uri: format!("/api/admin/media?url={key}"),
+            body: None,
         }
     }
 

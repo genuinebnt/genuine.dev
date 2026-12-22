@@ -15,6 +15,7 @@ use crate::api::journal_note::{JournalNote, NoteOnly};
 use crate::api::revision_origin::Origin;
 use crate::api::series::SeriesPlacementOut;
 use crate::api::site_blob;
+use crate::api::trash::TrashedOut;
 use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
 use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
@@ -31,12 +32,14 @@ use crate::error::AppError;
 use crate::infra::agent::drafts_pack;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
+use crate::infra::image_uses;
 use crate::infra::images;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification, settle_and_refresh};
 use crate::infra::redirects::PgRedirectRepository;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
-use crate::infra::storage::LocalDiskStorage;
+use crate::infra::storage::{LocalDiskStorage, upload_file_name};
+use crate::infra::trash::{self, PutBack, Restored};
 use render::uploads::UploadImage;
 use render::{Diagnostic, MarkdownRenderer, Renderer};
 
@@ -535,23 +538,22 @@ pub async fn name_revision(
     }
 }
 
+/// Moves a document to the Trash with its versions, comments and review links (JWT-guarded, idempotent).
 pub async fn delete(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
     body: Option<Json<NoteOnly>>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<Json<TrashedOut>, ApiError> {
     let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     // Deletion is already idempotent for a missing row; an unparsable slug
     // can't match one either, so it's just another no-op delete.
-    if let Ok(slug) = crate::domain::Slug::parse(&slug) {
-        match note {
-            Some(note) => content_repo.delete_noted(&slug, &note).await?,
-            None => content_repo.delete(&slug).await?,
-        }
-    }
-    Ok(StatusCode::NO_CONTENT)
+    let trash_id = match crate::domain::Slug::parse(&slug) {
+        Ok(slug) => content_repo.move_to_trash(&slug, note.as_ref()).await?,
+        Err(_) => None,
+    };
+    Ok(Json(TrashedOut { trash_id }))
 }
 
 /// Clone a document as a new draft with a unique `-copy` slug.
@@ -800,6 +802,7 @@ pub struct MediaOut {
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
     unused: bool,
+    places: i64,
     /// Made by an image generator; the library shows a "generated" label.
     generated: bool,
 }
@@ -819,59 +822,61 @@ pub async fn media_list(
                 byte_size: a.byte_size,
                 created_at: a.created_at,
                 unused: a.unused,
+                places: a.places,
                 generated: a.generated,
             })
             .collect(),
     ))
 }
 
+/// Names one upload by its public address.
 #[derive(Deserialize)]
-pub struct MediaDeleteQuery {
+pub struct MediaQuery {
     url: String,
 }
 
-/// Deletes the row and then the file. Row first: if unlinking fails we'd rather
-/// leak a file on disk than keep a library entry pointing at nothing.
+#[derive(Serialize)]
+pub struct ImageUseOut {
+    title: String,
+    at: String,
+    slug: Option<String>,
+}
+
+/// `GET /api/admin/media/uses?url=…`: every place that shows an upload.
+pub async fn media_uses(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<MediaQuery>,
+) -> Result<Json<Vec<ImageUseOut>>, ApiError> {
+    if upload_file_name(&query.url).is_none() {
+        return Err(ApiError::BadRequest("not an upload address".to_owned()));
+    }
+    let uses = image_uses::uses_of(&pool, &query.url).await?;
+    Ok(Json(
+        uses.into_iter()
+            .map(|found| ImageUseOut {
+                title: found.title,
+                at: found.at,
+                slug: found.slug,
+            })
+            .collect(),
+    ))
+}
+
+/// `DELETE /api/admin/media?url=…`: moves an upload to the Trash, out of the library and off the web.
 pub async fn media_delete(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Query(query): Query<MediaDeleteQuery>,
-) -> Result<StatusCode, ApiError> {
-    if !PgMediaRepository::new(pool).delete(&query.url).await? {
-        return Err(ApiError::NotFound);
-    }
-    LocalDiskStorage::new(crate::config::upload_dir())
-        .delete(&query.url)
-        .await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-#[derive(Deserialize)]
-pub struct MediaShelveBody {
-    url: String,
-}
-
-/// `POST /api/admin/media/shelve`: takes an upload out of the library and off the web like the delete route, but keeps
-/// the file on a shelf so [`media_unshelve`] can bring it back. The assistant's Undo relies on this; a shelf is purged once
-/// the journal can no longer undo it.
-pub async fn media_shelve(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    Json(body): Json<MediaShelveBody>,
-) -> Result<StatusCode, ApiError> {
+    Query(query): Query<MediaQuery>,
+) -> Result<Json<TrashedOut>, ApiError> {
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    let media = PgMediaRepository::new(pool);
-    let Some(asset) = media.list().await?.into_iter().find(|a| a.url == body.url) else {
-        return Err(ApiError::NotFound);
-    };
-    storage.shelve(&body.url).await?;
-    if let Err(error) = media.delete(&body.url).await {
-        // A row that stays must not point at a file that is gone.
-        storage.unshelve(&body.url).await?;
-        return Err(error.into());
-    }
-    tracing::info!(url = %asset.url, "an upload was shelved");
-    Ok(StatusCode::NO_CONTENT)
+    let trash_id = trash::discard_image(&pool, &storage, &query.url)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    tracing::info!(url = %query.url, "an upload was moved to the Trash");
+    Ok(Json(TrashedOut {
+        trash_id: Some(trash_id),
+    }))
 }
 
 #[derive(Deserialize)]
@@ -884,13 +889,17 @@ pub struct MediaUnshelveBody {
     created_at: OffsetDateTime,
 }
 
-/// `POST /api/admin/media/unshelve`: puts a shelved upload and its library row back as they were.
+/// `POST /api/admin/media/unshelve`: puts a shelved upload and its library row back as they were, from the Trash when it
+/// is there. Uploads the assistant removed before there was a Trash have a shelf and no entry.
 pub async fn media_unshelve(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(body): Json<MediaUnshelveBody>,
 ) -> Result<StatusCode, ApiError> {
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    if put_back(&pool, trash::image_at(&pool, &body.url).await?).await? {
+        return Ok(StatusCode::NO_CONTENT);
+    }
     if !storage.unshelve(&body.url).await? {
         return Err(ApiError::NotFound);
     }
@@ -910,6 +919,19 @@ pub async fn media_unshelve(
         ));
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Restores a deleted comment or image from the Trash. `false` when the Trash has no such thing.
+async fn put_back(pool: &PgPool, entry: Option<Uuid>) -> Result<bool, ApiError> {
+    let Some(entry) = entry else {
+        return Ok(false);
+    };
+    let storage = LocalDiskStorage::new(crate::config::upload_dir());
+    match trash::restore(pool, &storage, entry, PutBack::AsItWas).await? {
+        Restored::Done(_) => Ok(true),
+        Restored::NotThere => Ok(false),
+        Restored::Refused(reason) => Err(ApiError::Conflict(reason.to_owned())),
+    }
 }
 
 /// Identify a supported image from its leading bytes; `None` rejects the upload.
@@ -1048,16 +1070,16 @@ pub async fn reply_to_comment(
     }))
 }
 
-/// Remove a comment (JWT-guarded, idempotent).
+/// Moves a comment and its replies to the Trash (JWT-guarded, idempotent).
 pub async fn delete_comment(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
-    PgCommentRepository::new(pool.clone()).delete(id).await?;
+) -> Result<Json<TrashedOut>, ApiError> {
+    let trash_id = trash::discard_comment(&pool, id).await?;
     settle_and_refresh(pool, &hub).await;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(Json(TrashedOut { trash_id }))
 }
 
 #[derive(Deserialize)]
@@ -1070,12 +1092,16 @@ pub struct RestoreCommentIn {
     created_at: OffsetDateTime,
 }
 
-/// Puts a deleted comment back under its post as it was. The Undo of deleting one; the page has no button for it.
+/// Puts a deleted comment back under its post as it was: the assistant's Undo of deleting one. It comes from the Trash with
+/// its replies; once the Trash was emptied, the comment alone comes back from what the journal kept.
 pub async fn restore_comment(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(comment): Json<RestoreCommentIn>,
 ) -> Result<StatusCode, ApiError> {
+    if put_back(&pool, Some(comment.id)).await? {
+        return Ok(StatusCode::NO_CONTENT);
+    }
     match PgCommentRepository::new(pool)
         .restore(
             comment.id,

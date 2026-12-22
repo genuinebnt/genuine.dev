@@ -974,9 +974,12 @@ async fn a_copy_and_an_idea_draft_are_saved_with_rows_that_say_what_was_made_or_
         target: None,
     };
     let slug = Slug::parse("wal-copy").expect("slug");
-    content.delete_noted(&slug, &back).await.expect("removed");
+    content
+        .move_to_trash(&slug, Some(&back))
+        .await
+        .expect("removed");
     assert!(content.get_by_slug(&slug).await.expect("read").is_none());
-    assert!(content.delete_noted(&slug, &back).await.is_err());
+    assert!(content.move_to_trash(&slug, Some(&back)).await.is_err());
 
     make_journal_unwritable(&pool).await;
     let (_, unwritable) = made_for(Uuid::now_v7(), "docs.duplicate", "drafts", "");

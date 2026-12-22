@@ -3,8 +3,8 @@
 //! checks the request, and the Allow card in the chat is the press that performs the one named call. A T3 tool always asks.
 //!
 //! Both are journaled. Putting a status back works unless the document's status changed since, and never re-publishes
-//! (making something public is the owner's own press); a deleted document comes back as a draft from the copy the journal holds,
-//! its revision history excepted.
+//! (making something public is the owner's own press); a deleted document comes back from the Trash as a draft with everything
+//! it had, or, once the Trash no longer has it, from the copy the journal holds without its revision history.
 
 use std::sync::Arc;
 
@@ -30,6 +30,8 @@ pub const DELETE: &str = "docs.delete";
 
 pub(super) const STATUS_SIDE: &str = "lifecycle";
 const DOCUMENT_SIDE: &str = "document";
+/// The Trash entry a deleted document became, kept with the journal's copy of it.
+const TRASH_ID: &str = "trash_id";
 const TIMEOUT_MS: u32 = 30_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 
@@ -278,6 +280,29 @@ fn same_words(left: &Value, right: &Value) -> bool {
         && text(left, "body_markdown") == text(right, "body_markdown")
 }
 
+/// Restores a deleted document from the Trash. `false` when the Trash has nothing under that id.
+async fn from_trash(dispatch: &dyn AdminDispatch, id: &str, run: &str) -> Result<bool, ToolError> {
+    if id.is_empty() {
+        return Ok(false);
+    }
+    let (status, answer) = dispatch
+        .post(
+            format!("/api/admin/trash/{id}/restore"),
+            json!({}),
+            run.to_owned(),
+        )
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => Ok(true),
+        404 => Ok(false),
+        _ => Err(failed(format!(
+            "putting it back from the Trash failed with status {status}: {}",
+            super::admin_pack::fit(answer, 200)
+        ))),
+    }
+}
+
 /// Makes a deleted document again as a draft, or removes the restored copy again when it has not been edited since.
 pub async fn reverse_delete(
     dispatch: &dyn AdminDispatch,
@@ -302,6 +327,9 @@ pub async fn reverse_delete(
                     "a document with that address exists now, so nothing was put back. Nothing was changed"
                         .to_owned(),
                 ));
+            }
+            if from_trash(dispatch, text(then, TRASH_ID), &run).await? {
+                return Ok(Reversal::Reversed { target: None });
             }
             Request {
                 verb: WriteVerb::Post,
@@ -367,8 +395,8 @@ impl Tool for Delete {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let (slug, doc) = plan_delete(&*self.dispatch, &args).await?;
-            send(
+            let (slug, mut doc) = plan_delete(&*self.dispatch, &args).await?;
+            let answer = send(
                 &*self.dispatch,
                 &context,
                 Request {
@@ -380,6 +408,7 @@ impl Tool for Delete {
                 "there is no such document",
             )
             .await?;
+            doc[TRASH_ID] = answer[TRASH_ID].clone();
             let entry = journal_change(
                 &self.pool,
                 &context,

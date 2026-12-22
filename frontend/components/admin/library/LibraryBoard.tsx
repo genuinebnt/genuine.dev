@@ -1,7 +1,6 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +27,8 @@ import LoadError from "../LoadError";
 import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { showUndoToast } from "../../../lib/toast";
+import { showTrashedToast } from "../../../lib/admin/trash";
+import { useShelves } from "../../../hooks/useShelves";
 import { selectionDetail, setLookingDetail } from "../../../lib/agent/looking";
 import { importLocalSavedViews, SAVED_VIEWS_KEY, validSavedViews, withSavedView, type SavedView } from "../../../lib/savedViews";
 import type { DocStatus } from "../../../lib/lifecycle";
@@ -91,7 +92,6 @@ const LIFECYCLE_VERB: Record<DocStatus, string> = { draft: "Moved to draft:", sc
  * has its own route so the header tabs and the rail link to it.
  */
 export default function LibraryBoard({ collection }: { collection: Collection }) {
-  const confirm = useConfirm();
   const askPublish = useAskPublish();
   const router = useRouter();
   const phone = useMediaQuery(STACKED_QUERY);
@@ -102,6 +102,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
   const [discussions, setDiscussions] = useState<DiscussionsPanelData | "unreachable" | null>(null);
   const [health, setHealth] = useState<HealthBoard | null>(null);
+  const shelves = useShelves();
+  const loadShelves = shelves.load;
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [since, setSince] = useState("");
@@ -133,8 +135,9 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         adminNewsletterStats().then(setNewsletter, () => setNewsletter(null)),
         adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable")),
         fetchHealthBoard().then(setHealth, () => setHealth(null)),
+        loadShelves(),
       ]),
-    [failed, loaded],
+    [failed, loaded, loadShelves],
   );
 
   useEffect(() => {
@@ -193,11 +196,17 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     });
   };
 
+  /** Moves documents to the Trash, where they wait 30 days; Undo puts them back as they were. */
   async function remove(slugs: string[]) {
-    const what = slugs.length === 1 ? `"${slugs[0]}"` : `${slugs.length} documents`;
-    if (!(await confirm({ title: `Delete ${what}?`, body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
+    const one = items?.find((item) => item.slug === slugs[0]);
+    const what = slugs.length === 1 ? `“${one?.title ?? slugs[0]}”` : `${slugs.length} documents`;
+    const entries: (string | null)[] = [];
     await act(async () => {
-      for (const slug of slugs) await adminDelete(slug);
+      try {
+        for (const slug of slugs) entries.push(await adminDelete(slug));
+      } finally {
+        if (entries.length > 0) showTrashedToast(entries.length === slugs.length ? what : `${entries.length} of ${slugs.length} documents`, entries, load);
+      }
     });
     setSelected(new Set());
   }
@@ -276,7 +285,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       <PullToRefresh onRefresh={load}>
       <div className="ly-page lb-phone">
         {shows("insights") && <InsightStrip />}
-        <LibraryChips items={items} collection={collection} status={status} onStatus={setStatus} />
+        <LibraryChips items={items} collection={collection} status={status} shelves={shelves} onStatus={setStatus} />
         <LibrarySearch query={query} onQuery={setQuery} suggestions={suggestions} />
         <DateTimeField compact dateOnly clearable className="lb-since" label="Changed since" ariaLabel="Changed since" example="10 dec" looking="back" value={since} onChange={setSince} />
         {shows("week") && <WeekCard rows={rows} now={now} />}
@@ -367,7 +376,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
       {shows("insights") && <InsightStrip />}
       <div className="ly-lay">
-        <LibraryRail rows={rows} series={series} collection={collection} />
+        <LibraryRail rows={rows} series={series} shelves={shelves} collection={collection} />
 
         <div className="ly-cp">
           {shows("suggestion") && <LibrarySuggestion />}

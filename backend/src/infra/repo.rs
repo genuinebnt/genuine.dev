@@ -313,15 +313,18 @@ impl ContentRepository for PgContentRepository {
         Ok(())
     }
 
-    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError> {
+    async fn move_to_trash(
+        &self,
+        slug: &Slug,
+        note: Option<&ChangeNote>,
+    ) -> Result<Option<Uuid>, AppError> {
         let mut tx = self.pool.begin().await?;
-        sqlx::query("delete from documents where slug = $1")
-            .bind(slug.as_str())
-            .execute(&mut *tx)
-            .await?;
-        crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        let entry = crate::infra::trash::discard_document(&mut tx, slug.as_str()).await?;
+        if let Some(note) = note {
+            crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        }
         tx.commit().await?;
-        Ok(())
+        Ok(entry)
     }
 
     async fn list_all(&self) -> Result<Vec<Document>, AppError> {
@@ -1274,14 +1277,6 @@ impl CommentRepository for PgCommentRepository {
         )
     }
 
-    async fn delete(&self, id: Uuid) -> Result<(), AppError> {
-        sqlx::query("delete from comments where id = $1")
-            .bind(id)
-            .execute(&self.pool)
-            .await?;
-        Ok(())
-    }
-
     async fn confirm_reply_alert(&self, token: Uuid) -> Result<bool, AppError> {
         let done = sqlx::query(
             "update comments set notify_confirmed_at = coalesce(notify_confirmed_at, now()) \
@@ -1302,6 +1297,7 @@ impl CommentRepository for PgCommentRepository {
         .bind(token)
         .execute(&mut *tx)
         .await?;
+        let in_trash = crate::infra::trash::forget_reply_alert(&mut tx, token).await?;
         crate::infra::outbox::forget(
             &mut tx,
             crate::infra::outbox::Recipient::Token(&token.to_string()),
@@ -1309,7 +1305,7 @@ impl CommentRepository for PgCommentRepository {
         )
         .await?;
         tx.commit().await?;
-        Ok(done.rows_affected() > 0)
+        Ok(done.rows_affected() > 0 || in_trash)
     }
 }
 
@@ -1610,28 +1606,30 @@ impl MediaRepository for PgMediaRepository {
 
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError> {
         let rows = sqlx::query_as::<_, MediaAsset>(
-            "select m.url, m.original_name, m.mime, m.byte_size, m.created_at, \
-                    m.generated_prompt is not null as generated, \
-                    not (exists (select 1 from documents d \
-                                 where d.cover_image = m.url \
-                                    or position(m.url in d.body_markdown) > 0 \
-                                    or position(m.url in d.metadata::text) > 0) \
-                         or exists (select 1 from document_revisions r \
-                                    where r.cover_image = m.url \
-                                       or position(m.url in r.body_markdown) > 0)) as unused \
-             from media m order by m.created_at desc",
+            // Every address each text mentions, once, instead of looking for every upload in every text.
+            "with mentions as (
+                 select true as now, 'page' as by, id::text as holder,
+                        concat_ws(' ', cover_image, body_markdown, metadata::text) as words from documents
+                 union all select true, 'copy', document_id::text, concat_ws(' ', cover_image, body_markdown, metadata::text)
+                     from document_working_copies where closed_at is null
+                 union all select true, 'cutting', id::text, body_markdown from document_cuttings
+                 union all select true, 'settings', key, value::text from site_settings
+                 union all select false, 'version', document_id::text, concat_ws(' ', cover_image, body_markdown) from document_revisions
+                 union all select false, 'trash', id::text, snapshot::text from trash where kind = 'document'
+             ),
+             shown as (
+                 select found[1] as url, count(distinct (by, holder)) filter (where now) as places
+                 from mentions, regexp_matches(words, '/uploads/[A-Za-z0-9_-]+\\.[a-z]+', 'g') as found
+                 where position('/uploads/' in words) > 0
+                 group by 1
+             )
+             select m.url, m.original_name, m.mime, m.byte_size, m.created_at, m.generated_prompt is not null as generated,
+                    shown.url is null as unused, coalesce(shown.places, 0) as places
+             from media m left join shown using (url) order by m.created_at desc",
         )
         .fetch_all(&self.pool)
         .await?;
         Ok(rows)
-    }
-
-    async fn delete(&self, url: &str) -> Result<bool, AppError> {
-        let result = sqlx::query("delete from media where url = $1")
-            .bind(url)
-            .execute(&self.pool)
-            .await?;
-        Ok(result.rows_affected() > 0)
     }
 
     async fn restore(
