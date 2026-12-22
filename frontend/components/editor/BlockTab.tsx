@@ -125,7 +125,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <>
           <div className="k-fld">
             <span className="k-fld-l">Tone</span>
-            <div className="k-seg mono" style={{ width: "100%" }}>
+            <div className="k-seg mono tones">
               {CALLOUT_VARIANTS.map((tone) => (
                 <button
                   key={tone}
@@ -295,19 +295,26 @@ export function BlockTab({ session }: { session: EditorSession }) {
         <div>
           <span>Duplicate</span>
           <b>
-            <kbd>⌘D</kbd>
+            <button type="button" className="k-btn xs ghost" aria-label="Duplicate block" onClick={() => editor.chain().focus().duplicateBlock().run()}>
+              <kbd>⌘D</kbd>
+            </button>
           </b>
         </div>
         <div>
           <span>Move</span>
           <b>
-            <kbd>⌥↑</kbd> <kbd>⌥↓</kbd>
+            <button type="button" className="k-btn xs ghost" aria-label="Move block up" disabled={selected.index === 0} onClick={() => editor.chain().focus().moveBlock(-1).run()}>
+              <kbd>⌥↑</kbd>
+            </button>{" "}
+            <button type="button" className="k-btn xs ghost" aria-label="Move block down" disabled={selected.index === selected.count - 1} onClick={() => editor.chain().focus().moveBlock(1).run()}>
+              <kbd>⌥↓</kbd>
+            </button>
           </b>
         </div>
         <div>
           <span>Delete</span>
           <b>
-            <button type="button" className="k-btn xs ghost" onClick={() => editor.chain().focus().deleteBlock().run()}>
+            <button type="button" className="k-btn xs ghost" aria-label="Delete block" onClick={() => editor.chain().focus().deleteBlock().run()}>
               <kbd>⌫</kbd>
             </button>
           </b>

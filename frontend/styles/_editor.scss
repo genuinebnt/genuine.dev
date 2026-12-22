@@ -536,7 +536,7 @@
 
 // NodeViews: the selected block's toolbar, code blocks, directives.
 .ed-ws .nv-bar {
-  position: absolute; right: 0; top: -54px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
+  position: absolute; inset-inline-end: 0; inset-block-end: calc(100% + 8px); z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
   font-size: 13px; line-height: 1;
   .lab { padding: 0 6px; }
@@ -545,7 +545,11 @@
   width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid transparent;
   i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
   &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
+  @media (pointer: coarse) { width: 40px; height: 44px; }
 }
+@media (pointer: coarse) { .ed-ws .nv-bar .k-btn { min-width: 44px; min-height: 44px; } }
+// Six tones do not fit the panel on one line.
+.ed-ws .k-seg.tones { display: grid; width: 100%; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ed-ws .nv-callout .ctitle input {
   flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0;
   &::placeholder { color: color-mix(in oklab, var(--c) 55%, transparent); }
@@ -557,17 +561,20 @@
 .ed-ws .cb {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset); line-height: 1;
   .cb-h {
-    display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2); background: var(--panel);
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 4px; height: auto; min-height: 38px; padding-block: 4px; padding-inline: 16px 8px; border-bottom: 1px solid var(--line2); background: var(--panel);
     font: 500 12px var(--mono); color: var(--dim);
   }
   .fn { color: var(--fg); border: 0; background: none; outline: 0; font: inherit; min-width: 40px; width: 14ch; padding: 0; &::placeholder { color: var(--dim); } }
-  .k-selbtn { height: 26px; min-width: 0; padding: 0 8px; font: 500 11px var(--mono); }
+  .cb-lang { height: 26px; width: auto; min-width: 0; padding: 0 8px; gap: 6px; font: 500 11px var(--mono); }
   .k-inp { height: 26px; width: 64px; padding: 0 8px; font: 500 11px var(--mono); }
   .cb-cp {
     height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 4px;
     font: 500 11px var(--mono); color: var(--vio); transition: color 0.15s, border-color 0.15s;
     &:hover { border-color: var(--line); }
+    @media (pointer: coarse) { height: 44px; }
   }
+  // On a phone the file name takes the first line and the settings wrap under it.
+  @media (max-width: 560px) { .cb-h { .sp { display: none; } .fn { flex: 1 1 100%; } } }
   .cb-body { display: flex; }
   .cb-gutter { flex: none; padding: 14px 0; font: 400 var(--code-size)/var(--code-lh) var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
@@ -588,7 +595,9 @@
   }
 }
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
-.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; }
+.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }
+// The table with the cursor in it makes room for its row of buttons, which would otherwise lie over the next block.
+.ed-ws .ProseMirror > .tableWrapper.ed-selb { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {
