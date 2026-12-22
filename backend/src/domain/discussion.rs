@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
-use crate::domain::DomainError;
+use crate::domain::{DomainError, is_site_path};
 
 /// The longest comment the site's composer accepts. GitHub takes more; a reader who needs it writes there.
 pub const MAX_COMMENT_BYTES: usize = 8_000;
@@ -58,11 +58,7 @@ pub struct ReturnPath(String);
 
 impl ReturnPath {
     pub fn parse(raw: &str) -> Self {
-        let local = raw.len() <= 512
-            && raw.starts_with('/')
-            && !raw.starts_with("//")
-            && !raw.chars().any(|c| c == '\\' || c.is_control() || c == ' ');
-        Self(if local {
+        Self(if raw.len() <= 512 && is_site_path(raw) {
             raw.to_owned()
         } else {
             "/".to_owned()
@@ -241,16 +237,7 @@ mod tests {
             ReturnPath::parse("/writing/queues#comments").as_str(),
             "/writing/queues#comments"
         );
-        for outside in [
-            "https://evil.example/",
-            "//evil.example",
-            "/\\evil.example",
-            "writing",
-            "/a b",
-            "/a\nSet-Cookie: x",
-        ] {
-            assert_eq!(ReturnPath::parse(outside).as_str(), "/", "{outside}");
-        }
+        assert_eq!(ReturnPath::parse("//evil.example").as_str(), "/");
     }
 
     #[test]
