@@ -5,6 +5,7 @@ import type { CodeTarget } from "../../lib/editor/codeBlocks";
 import { MAX_FIX_ROUNDS, canFix, describeOutcome, diffLines, type CodeOutcome, type LineChange } from "../../lib/editor/codeResults";
 import type { CodeBlocks, CodeEntry, CodeFix } from "./useCodeBlocks";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 /** Lines of unchanged code kept around a change in a fix's diff. */
 const DIFF_CONTEXT = 1;
@@ -148,9 +149,7 @@ function FixCard({ fix, codeBlocks, target }: { fix: CodeFix; codeBlocks: CodeBl
       </div>
       {fix.phase === "working" && (
         <>
-          <p className="sub" role="status">
-            {fix.last?.failure ? `Round ${fix.round - 1} still failed. ` : ""}Asking for a corrected block and running it in the sandbox…
-          </p>
+          <Working label={`${fix.last?.failure ? `Round ${fix.round - 1} still failed. ` : ""}Asking for a corrected block and running it in the sandbox`} />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

@@ -24,8 +24,11 @@ async function refusal(res: Response): Promise<AgentRefused> {
   return new AgentRefused(res.status, body?.error ?? body?.message ?? fallback);
 }
 
-/** Hands each whole frame in `res` to `take`, until the stream ends or breaks. */
-async function pump(res: Response, take: (frame: Frame) => void): Promise<void> {
+/**
+ * Hands each whole frame in `res` to `take`, until the stream ends or breaks. `quiet` hears of bytes that carried no frame:
+ * the blank lines a server sends so that a long wait for the model is not taken for a dead connection.
+ */
+async function pump(res: Response, take: (frame: Frame) => void, quiet?: () => void): Promise<void> {
   if (!res.body) return;
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -34,6 +37,7 @@ async function pump(res: Response, take: (frame: Frame) => void): Promise<void> 
     if (done) return;
     const { frames, rest } = takeFrames(buffer + value);
     buffer = rest;
+    if (frames.length === 0) quiet?.();
     frames.forEach(take);
   }
 }
@@ -49,12 +53,14 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * start carries a request key, so one network error is retried: the server hands the retry the run the first send began
  * (or refuses it), never a second run. The run lives on the server, so when the
  * stream breaks (a phone switching apps, a network blip) this picks it up again from the frame it had reached, a few
- * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
+ * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`. `onQuiet` hears that the server is
+ * still there while it has nothing to say.
  */
 export async function startRun(
   request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
+  onQuiet?: () => void,
 ): Promise<void> {
   const requestKey = crypto.randomUUID();
   const sendStart = () =>
@@ -73,7 +79,7 @@ export async function startRun(
   const thread = res.headers.get("x-thread-id");
   if (thread) request.onThread(thread);
 
-  await listen(res, null, onFrame, signal);
+  await listen(res, null, onFrame, signal, onQuiet);
 }
 
 /** The stream of `run` from frame `after` on. */
@@ -85,7 +91,7 @@ const eventsOf = (run: string, after: number, signal: AbortSignal) =>
  * device. False when the server no longer has the run; its answer is then in the conversation. `past` says whether a frame
  * was sent before this browser began to listen, so what it asked for then is not done a second time.
  */
-export async function followRun(run: string, onFrame: (frame: Frame, past: boolean) => void, signal: AbortSignal): Promise<boolean> {
+export async function followRun(run: string, onFrame: (frame: Frame, past: boolean) => void, signal: AbortSignal, onQuiet?: () => void): Promise<boolean> {
   const res = await eventsOf(run, 0, signal);
   if (res.status === 404) return false;
   if (!res.ok || !res.body) throw await refusal(res);
@@ -98,12 +104,13 @@ export async function followRun(run: string, onFrame: (frame: Frame, past: boole
       behind -= 1;
     },
     signal,
+    onQuiet,
   );
   return true;
 }
 
 /** Hands on every frame of a run's stream, picking it up again where it broke, until the run's last frame. */
-async function listen(res: Response, known: string | null, onFrame: (frame: Frame) => void, signal: AbortSignal): Promise<void> {
+async function listen(res: Response, known: string | null, onFrame: (frame: Frame) => void, signal: AbortSignal, onQuiet?: () => void): Promise<void> {
   let seen = 0;
   let run = known;
   let ended = false;
@@ -114,7 +121,7 @@ async function listen(res: Response, known: string | null, onFrame: (frame: Fram
     onFrame(frame);
   };
   try {
-    await pump(res, take);
+    await pump(res, take, onQuiet);
   } catch (error) {
     if (signal.aborted || (!run && !ended)) throw error;
   }
@@ -127,7 +134,7 @@ async function listen(res: Response, known: string | null, onFrame: (frame: Fram
       if (again.status === 404) return;
       if (!again.ok) continue;
       const before = seen;
-      await pump(again, take);
+      await pump(again, take, onQuiet);
       // A stream that brought something new earns a fresh set of attempts.
       if (seen > before) attempt = -1;
     } catch (error) {

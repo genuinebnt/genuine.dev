@@ -10,6 +10,7 @@ function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   if (timer === undefined) {
     // One clock for every live timer on the page, never one interval per element.
+    latest = Date.now();
     timer = window.setInterval(() => {
       latest = Date.now();
       listeners.forEach((notify) => notify());

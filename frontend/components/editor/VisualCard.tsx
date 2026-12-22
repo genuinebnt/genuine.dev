@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState, type KeyboardEvent } from "react"
 import { changedPart, reportLine } from "../../lib/editor/visual";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 /** Words of a sentence the card quotes before it cuts them with an ellipsis. */
 const QUOTE_WORDS = 14;
@@ -71,9 +72,7 @@ export function VisualCard({ session, column }: { session: EditorSession; column
     return (
       <div className="ed-aicard ed-vis ag-cardx" style={{ top, left: 0 }} role="group" aria-label="Make it visual">
         {header()}
-        <p className="sub" role="status">
-          Drawing layouts for {title}…
-        </p>
+        <Working label={`Drawing layouts for ${title}`} />
         <div className="bar" aria-hidden="true">
           <u />
         </div>

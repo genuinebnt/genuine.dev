@@ -76,7 +76,7 @@ export function useAssistant() {
 
   /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
   const follow = useCallback(
-    async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal) => Promise<unknown>) => {
+    async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>) => {
       const mine: { turn: number; run?: string } = { turn };
       active.current = mine;
       const controller = new AbortController();
@@ -103,7 +103,7 @@ export function useAssistant() {
         }
       };
       try {
-        await listen(onFrame, controller.signal);
+        await listen(onFrame, controller.signal, () => apply(turn, { t: "alive" }));
         apply(turn, { t: "connection_lost" });
       } catch (error) {
         if (controller.signal.aborted) {
@@ -145,7 +145,7 @@ export function useAssistant() {
         { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), attached: attached?.length ? attached : undefined },
         { id: bot, role: "bot", prompt: text, view: { ...emptyView, status: "streaming" }, at: Date.now(), planned: planned || undefined },
       ]);
-      await follow(bot, (onFrame, signal) =>
+      await follow(bot, (onFrame, signal, onQuiet) =>
         startRun(
           {
             prompt: text,
@@ -163,6 +163,7 @@ export function useAssistant() {
           },
           onFrame,
           signal,
+          onQuiet,
         ),
       );
     },
@@ -253,8 +254,8 @@ export function useAssistant() {
     const run = stored.run_id;
     const show = (view: RunView) => setTurns((all) => all.map((item) => (item.id === shown.id && item.role === "bot" ? { ...item, view } : item)));
     show({ ...emptyView, status: "streaming", runId: run });
-    void follow(shown.id, async (onFrame, signal) => {
-      if (await followRun(run, onFrame, signal)) return;
+    void follow(shown.id, async (onFrame, signal, onQuiet) => {
+      if (await followRun(run, onFrame, signal, onQuiet)) return;
       const settled = (await getThread(id)).turns_list.find((turn) => turn.run_id === run);
       show(viewFromStored(settled ?? stored));
     });

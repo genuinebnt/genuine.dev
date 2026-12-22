@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { altIsMissing } from "../../lib/editor/blockActions";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 /**
  * The proposal for an image's alt text or screen-reader description (board "Editor · select anything, states and places",
@@ -56,6 +57,7 @@ export function ImageAssistCard({ session, column }: { session: EditorSession; c
 
       {state.phase === "working" && (
         <>
+          <Working label={state.kind === "alt" ? "Writing alt text" : "Writing a description"} />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

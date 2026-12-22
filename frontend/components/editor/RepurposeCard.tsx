@@ -16,6 +16,7 @@ import {
 import { toList } from "../../lib/editor/formState";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type Result = { pieces: Piece[]; notes: string[]; whole: string };
 type State = { name: "idle" } | { name: "loading" } | { name: "failed" } | { name: "ready"; result: Result };
@@ -114,9 +115,7 @@ export function RepurposeCard({ session }: { session: EditorSession }) {
           <div className="bar" aria-hidden="true">
             <u />
           </div>
-          <p className="sub" role="status">
-            Writing the {label} version from the post
-          </p>
+          <Working label={`Writing the ${label} version from the post`} />
         </>
       )}
       {state.name === "failed" && <div className="issue">The AI did not answer. Nothing was changed.</div>}
