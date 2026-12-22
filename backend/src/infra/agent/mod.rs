@@ -109,7 +109,7 @@ use sqlx::PgPool;
 
 use crate::domain::{AiSettings, ExtraModel, ModelTier};
 use crate::error::AppError;
-use crate::infra::ai::{completion_model, resolve_api_key};
+use crate::infra::ai::{completion_model, output_cap, resolve_api_key};
 
 /// The most one assistant step may write. A run's total is bounded by its own budget; this only stops a single runaway
 /// reply.
@@ -178,7 +178,7 @@ pub async fn models_from_settings(
 
 async fn rig_model(settings: &AiSettings, api_key: String) -> Result<RigModel, AppError> {
     let model = completion_model(settings, api_key).await?;
-    Ok(RigModel::new(model).with_max_tokens(MAX_STEP_TOKENS))
+    Ok(RigModel::new(model).with_max_tokens(output_cap(settings.provider, MAX_STEP_TOKENS)))
 }
 
 /// Where runs are recorded: the app's own database, in the tables migration 0080 created.

@@ -417,6 +417,64 @@ pub struct DraftBlock {
     pub todo: Option<String>,
 }
 
+impl DraftBlock {
+    /// A gap the model wrote as a sentence (`TODO: you …`) is the note it meant, not a claim to be traced.
+    fn tidied(mut self) -> Self {
+        let gap = self
+            .sentence
+            .as_deref()
+            .and_then(|sentence| sentence.trim().strip_prefix("TODO"));
+        if let Some(rest) = gap {
+            let said = rest.trim_start_matches([':', ' ']);
+            let said = said.strip_prefix("you").unwrap_or(said).trim();
+            if self.todo.is_none() && !said.is_empty() {
+                self.todo = Some(said.to_owned());
+            }
+            self.sentence = None;
+        }
+        self
+    }
+}
+
+/// `sentence` without the `[a2]` or `(f1, f3)` a model writes beside the words although the ids belong in `sources`:
+/// left in, the digit reads as a figure nobody said and the whole sentence is refused. Only a bracket holding nothing but
+/// known ids goes, and never one inside a code span.
+fn without_citation_marks(sentence: &str, known: &BTreeMap<&str, &str>) -> String {
+    let is_mark = |inside: &str| {
+        inside
+            .split([',', ' '])
+            .filter(|id| !id.is_empty())
+            .all(|id| known.contains_key(id))
+            && !inside.trim().is_empty()
+    };
+    let mut parts: Vec<String> = sentence.split('`').map(str::to_owned).collect();
+    for prose in parts.iter_mut().step_by(2) {
+        for (open, close) in [('[', ']'), ('(', ')')] {
+            let mut from = 0;
+            while let Some(start) = prose[from..].find(open).map(|at| from + at) {
+                let Some(end) = prose[start..].find(close).map(|at| start + at) else {
+                    break;
+                };
+                if is_mark(&prose[start + 1..end]) {
+                    let kept = prose[..start].trim_end().len();
+                    prose.replace_range(kept..=end, "");
+                    from = kept;
+                } else {
+                    from = start + 1;
+                }
+            }
+        }
+    }
+    parts.join("`").trim().to_owned()
+}
+
+/// Whether `quote` is prose that the sentences `written` already hold, so a code block of it would only say it twice. A
+/// command or a log line does not end like a sentence and is still shown, even where a sentence mentions it.
+fn says(written: &str, quote: &str) -> bool {
+    let quote = collapse(quote);
+    quote.ends_with(['.', '!', '?']) && written.contains(&quote)
+}
+
 /// A section as it may reach a draft: only what traced to a source, and a `TODO: you` line for each gap.
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct DraftedSection {
@@ -573,9 +631,16 @@ pub fn assemble_section(
             paragraph.clear();
         }
     };
+    let blocks: Vec<DraftBlock> = blocks.into_iter().map(DraftBlock::tidied).collect();
+    let written = blocks
+        .iter()
+        .filter_map(|block| block.sentence.as_deref())
+        .map(collapse)
+        .collect::<Vec<_>>()
+        .join(" ");
     for block in blocks {
         if let Some(sentence) = block.sentence {
-            let text = collapse(&sentence);
+            let text = without_citation_marks(&collapse(&sentence), &by_id);
             if text.is_empty() {
                 continue;
             }
@@ -605,7 +670,10 @@ pub fn assemble_section(
                 }
             }
         } else if let Some(id) = block.code {
-            if let Some(quote) = by_id.get(id.as_str()) {
+            if let Some(quote) = by_id
+                .get(id.as_str())
+                .filter(|quote| !says(&written, quote))
+            {
                 flush(&mut paragraph, &mut parts);
                 parts.push(format!("```text\n{}\n```", quote.trim_end()));
                 note_source(&id, &mut sources);
@@ -802,6 +870,88 @@ mod tests {
             sources: sources.iter().map(|id| (*id).to_owned()).collect(),
             ..DraftBlock::default()
         }
+    }
+
+    #[test]
+    fn source_numbers_written_beside_the_words_do_not_refuse_a_good_sentence() {
+        // Seen from a live Gemini model, which put the ids in the text as well as in `sources`.
+        let section = assemble_section(
+            "Cause",
+            vec![
+                sentence("The retire list grew without bound [a1].", &["a1"]),
+                sentence("I blamed the allocator for a day (a2, a1).", &["a2"]),
+                sentence("One thread held an old epoch `map[a1]` [a2]", &["a2"]),
+            ],
+            &answers(),
+        );
+        assert!(
+            section
+                .markdown
+                .contains("The retire list grew without bound. I blamed the allocator for a day."),
+            "{}",
+            section.markdown
+        );
+        // Code is copied as written, so its figure is still checked.
+        assert_eq!(section.refused.len(), 1, "{:?}", section.refused);
+        assert!(section.refused[0].text.ends_with("`map[a1]`"));
+    }
+
+    #[test]
+    fn a_gap_written_as_a_sentence_is_kept_as_the_note_it_is() {
+        // Seen live: {"sentence": "TODO: you", "todo": "Add some background."} lost the note and was counted as refused.
+        let blocks = vec![
+            DraftBlock {
+                sentence: Some("TODO: you".to_owned()),
+                todo: Some("say how a heap profile is read".to_owned()),
+                ..DraftBlock::default()
+            },
+            sentence("TODO: you say what you would tell a reader", &[]),
+        ];
+        let section = assemble_section("Cause", blocks, &answers());
+        assert!(section.refused.is_empty(), "{:?}", section.refused);
+        assert_eq!(
+            section.todos,
+            vec![
+                "say how a heap profile is read",
+                "say what you would tell a reader"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_code_block_that_only_repeats_the_prose_is_left_out_and_a_command_is_kept() {
+        // Seen live: an answer in words came back as a sentence and again as a ```text block under it.
+        let facts = [
+            SourceFact {
+                id: "f1",
+                quote: "I replaced the map with a bounded cache.",
+            },
+            SourceFact {
+                id: "f2",
+                quote: "jeprof --top ./resize heap.0.out",
+            },
+        ];
+        let code = |id: &str| DraftBlock {
+            code: Some(id.to_owned()),
+            ..DraftBlock::default()
+        };
+        let section = assemble_section(
+            "The fix",
+            vec![
+                sentence("I replaced the map with a bounded cache.", &["f1"]),
+                code("f1"),
+                sentence("I ran jeprof --top ./resize heap.0.out first.", &["f2"]),
+                code("f2"),
+            ],
+            &facts,
+        );
+        assert_eq!(
+            section.markdown.matches("```text").count(),
+            1,
+            "{}",
+            section.markdown
+        );
+        assert!(section.markdown.contains("```text\njeprof"));
     }
 
     /// The interview eval (plan §68 N1): a drafted sentence with no source in the answers is a failure. Each case is a
