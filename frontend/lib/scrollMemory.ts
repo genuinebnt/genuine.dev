@@ -41,7 +41,6 @@ export type RestoreStep = { scrollTo: number | null; done: boolean };
  * goes when waiting longer has stopped being worth it. `reachable` is the furthest offset now.
  */
 export function restoreStep(target: number, reachable: number, elapsedMs: number): RestoreStep {
-  if (target <= 0) return { scrollTo: null, done: true };
   if (reachable >= target) return { scrollTo: target, done: true };
   return elapsedMs >= RESTORE_GIVE_UP_MS ? { scrollTo: reachable, done: true } : { scrollTo: null, done: false };
 }

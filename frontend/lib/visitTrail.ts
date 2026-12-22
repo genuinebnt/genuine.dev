@@ -19,10 +19,25 @@ export function visited(trail: VisitTrail, path: string, traversed: boolean): Vi
 }
 
 let current = EMPTY_TRAIL;
+/** The address Back or Forward is on its way to; a link followed meanwhile clears it. */
+let traversingTo: string | null = null;
 
-/** Records the page now showing; `ScrollMemory` calls it on every route change. */
-export function recordVisit(path: string, traversed: boolean): void {
-  current = visited(current, path, traversed);
+const samePage = (a: string, b: string): boolean => {
+  const [from, to] = [new URL(a, "http://site"), new URL(b, "http://site")];
+  return from.pathname === to.pathname && from.search === to.search;
+};
+
+/** The one place that knows a Back or Forward from a new visit: the router says which as a route change starts (`instrumentation-client.ts`). */
+export function noteTransition(url: string, kind: "push" | "replace" | "traverse"): void {
+  traversingTo = kind === "traverse" ? url : null;
+}
+
+/** Records the page now showing, and returns whether Back or Forward brought it. `ScrollMemory` calls it on every route change. */
+export function recordVisit(url: string): boolean {
+  const traversed = traversingTo !== null && samePage(traversingTo, url);
+  traversingTo = null;
+  current = visited(current, new URL(url, "http://site").pathname, traversed);
+  return traversed;
 }
 
 /** Whether Back leads to another page of this site. */

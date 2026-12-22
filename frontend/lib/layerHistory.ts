@@ -6,8 +6,8 @@
  * to `popstate` to close something.
  *
  * Entries a layer leaves behind (the page navigated while it was open, or layers closed out of order)
- * are "ghosts": same URL, a layer marker in `history.state`. Back lands on one, finds no layer for it
- * and steps back once more, so the reader never sees a Back press that does nothing.
+ * are "ghosts": same URL, a layer marker in `history.state`. Whoever lands on one, the reader or a layer
+ * popping its own entry, steps back once more, so no Back press does nothing.
  */
 
 /** Where a layer's id lives in `history.state`; the rest of the state belongs to Next's router. */
@@ -56,8 +56,12 @@ export function createLayerStack(host: LayerHost) {
     let installed = false;
     let settled: Array<() => void> = [];
 
+    /** The page scrolls as usual again once no layer holds an entry over it, popped or left behind by a navigation. */
+    function releaseScroll() {
+        if (stack.length === 0 && ownTraversals === 0) host.holdScroll(false);
+    }
+
     function runSettled() {
-        if (ownTraversals > 0) return;
         const waiting = settled;
         settled = [];
         for (const resume of waiting) resume();
@@ -75,22 +79,20 @@ export function createLayerStack(host: LayerHost) {
     }
 
     function onPop(landedState: unknown) {
-        if (ownTraversals > 0) {
-            ownTraversals -= 1;
-            if (stack.length === 0) host.holdScroll(false);
-            runSettled();
-            return;
-        }
         const landedOn = layerIdOf(landedState);
+        const own = ownTraversals > 0;
+        if (own) ownTraversals -= 1;
         // Back left every layer above the entry it landed on; close them top-down.
-        while (stack.length > 0 && stack[stack.length - 1].id !== landedOn) {
+        while (!own && stack.length > 0 && stack[stack.length - 1].id !== landedOn) {
             const top = stack[stack.length - 1];
             retire(top);
             top.close();
         }
         const landedOnGhost = landedOn !== null && !stack.some((layer) => layer.id === landedOn);
-        if (landedOnGhost) ownTraversal(-1);
-        else if (stack.length === 0) host.holdScroll(false);
+        // A traversal still on its way leaves the ghost by itself.
+        if (landedOnGhost && ownTraversals === 0) ownTraversal(-1);
+        releaseScroll();
+        if (ownTraversals === 0) runSettled();
     }
 
     function install() {
@@ -109,6 +111,7 @@ export function createLayerStack(host: LayerHost) {
         const onItsEntry = layerIdOf(host.state()) === layer.id;
         retire(layer);
         if (onItsEntry) ownTraversal(-1);
+        releaseScroll();
     }
 
     function openLayer(close: () => void): LayerHandle {
@@ -139,7 +142,10 @@ export function createLayerStack(host: LayerHost) {
         const onItsEntry = layerIdOf(host.state()) === top.id;
         retire(top);
         top.close();
-        if (!onItsEntry) return Promise.resolve();
+        if (!onItsEntry) {
+            releaseScroll();
+            return Promise.resolve();
+        }
         return new Promise((resolve) => {
             settled.push(resolve);
             ownTraversal(-1);
@@ -158,7 +164,10 @@ export function createLayerStack(host: LayerHost) {
             retire(layer);
             layer.close();
         }
-        if (entriesToPop === 0) return Promise.resolve();
+        if (entriesToPop === 0) {
+            releaseScroll();
+            return Promise.resolve();
+        }
         return new Promise((resolve) => {
             settled.push(resolve);
             ownTraversal(-entriesToPop);

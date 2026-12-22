@@ -1038,8 +1038,7 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   // The sheet's header has the panel's name, and the tool rows of the rails are for rails a phone does not draw.
   > :is(.k-lab, .k-sech):first-child { display: none; }
   :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
-  .rdl-row { grid-template-columns: 96px minmax(0, 1fr); }
-  .rdl-row .k-seg button { height: 40px; }
+  :is(.rdl-row, .ls-row) { grid-template-columns: 96px minmax(0, 1fr); .k-seg button { height: 40px; } }
   .rdl-presets { align-items: center; }
   :is(.rdl-chip, .rdl-chip-in) { height: 36px; padding-inline: 12px; font-size: 12.5px; }
   .rdl-chip button.x { min-inline-size: 28px; justify-content: center; margin-inline-end: -8px; }

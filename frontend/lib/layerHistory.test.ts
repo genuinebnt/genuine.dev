@@ -163,6 +163,42 @@ describe("layer history", () => {
         expect(browser.scrollHeld()).toBe(false);
     });
 
+    it("gives the scroll back on the page a link inside a layer opened, though that layer's entry stays behind", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        const handle = stack.openLayer(() => {});
+        browser.navigate("/b");
+        handle.release();
+        await Promise.resolve();
+        expect(browser.scrollHeld()).toBe(false);
+    });
+
+    it("steps over the ghost of a layer closed out of order when the one above it closes itself", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        const panel = stack.openLayer(() => {});
+        const sheet = stack.openLayer(() => {});
+        panel.release();
+        await Promise.resolve();
+        sheet.release();
+        await Promise.resolve();
+        browser.flush();
+        expect(browser.depth()).toBe(0);
+        expect(browser.scrollHeld()).toBe(false);
+    });
+
+    it("pops two layers closed together without going past the page", async () => {
+        const browser = fakeBrowser();
+        const stack = createLayerStack(browser.host);
+        const lower = stack.openLayer(() => {});
+        const upper = stack.openLayer(() => {});
+        lower.release();
+        upper.release();
+        await Promise.resolve();
+        browser.flush();
+        expect(browser.depth()).toBe(0);
+    });
+
     it("resolves at once when nothing is open", async () => {
         const browser = fakeBrowser();
         await createLayerStack(browser.host).closeTopLayer();

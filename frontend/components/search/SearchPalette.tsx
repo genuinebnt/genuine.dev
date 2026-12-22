@@ -332,8 +332,15 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     setQuestion(null);
     setHeadings(readableSlug(pathname) ? readPageHeadings() : []);
     getSearchIndex().then(setIndex, () => undefined);
-    inputRef.current?.focus();
   }, [state.open, pathname]);
+
+  const phone = usePhone();
+  // On a phone the sheet is the layer.
+  useLayer(state.open && !phone, close);
+  // Turning the phone swaps the sheet for the panel or back, which draws the field again.
+  useEffect(() => {
+    if (state.open) inputRef.current?.focus();
+  }, [state.open, phone]);
 
   const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
@@ -525,9 +532,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     close();
     openAssistant({ thread: panelThread });
   }
-  const phone = usePhone();
-  // On a phone the sheet is the layer.
-  useLayer(state.open && !phone, close);
 
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "tool") {
