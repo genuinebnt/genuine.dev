@@ -340,6 +340,40 @@ export const SCREENS = [
       await p.locator(".ed-cw").waitFor();
     },
   }),
+  // A chart's settings: the Block tab, or on a phone the sheet. The chart is inserted, as no seeded post has one, and not saved.
+  admin("editor-block-settings", EDITOR, {
+    explore: true,
+    open: async (p) => {
+      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await p.locator(".ProseMirror > p").last().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/chart");
+      await p.keyboard.press("Enter");
+      const chart = p.locator(".nv-dir:has(.chart)").last();
+      await chart.scrollIntoViewIfNeeded();
+      await chart.click({ position: { x: 24, y: 24 } });
+      await p.locator(".ed-bar button[aria-haspopup=menu]").last().click();
+      await p.getByRole("menuitem", { name: "Block settings" }).click();
+      await p.locator('[data-cell="1:1"]').click();
+    },
+  }),
+  // Typing on a card, with its buttons and the place to add one. The grid is inserted, as above, and not saved.
+  admin("editor-card-words", EDITOR, {
+    explore: true,
+    open: async (p) => {
+      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await p.locator(".ProseMirror > p").last().click();
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      await p.keyboard.type("/coverage");
+      await p.keyboard.press("Enter");
+      const grid = p.locator(".nv-dir:has(.coverage-grid)").last();
+      await grid.scrollIntoViewIfNeeded();
+      await grid.locator("[data-word]").first().click();
+      await grid.locator(".cw-tools").waitFor();
+    },
+  }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
@@ -375,6 +409,8 @@ export const SCREENS = [
       },
     },
     open: async (p) => {
+      await p.locator(".comm-matrix-wrap td").filter({ hasText: "never touched" }).click();
+      await p.locator(".cw-ask").click();
       await p.locator(".fa-lines td.fa-tap").filter({ hasText: "never touched" }).click();
       await p.locator(".fa-in input").fill("Say it in fewer words");
       await p.locator(".fa-in button.go").click();
