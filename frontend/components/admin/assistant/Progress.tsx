@@ -73,7 +73,7 @@ export default function Progress({
             {usually && <span className="usually" aria-hidden="true">{usually}</span>}
           </span>
         )}
-        {!live && status.costMicros !== undefined && <span>{cents(status.costMicros)}</span>}
+        {!live && status.costMicros !== undefined && <span className="cost">{cents(status.costMicros)}</span>}
         {status.steps.length > 0 && <Chevron />}
       </button>
       {bar === "sliding" && <span className="bar" aria-hidden="true" />}

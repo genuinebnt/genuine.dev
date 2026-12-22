@@ -88,7 +88,7 @@ pub fn own_slug(address: &str, site_url: &str) -> Option<String> {
     }
 }
 
-fn describe_status(status: u16) -> String {
+pub(crate) fn describe_status(status: u16) -> String {
     match status {
         401 | 403 => "the page needs a login or refuses automated readers".to_owned(),
         404 | 410 => "the page is gone (404)".to_owned(),
@@ -97,7 +97,7 @@ fn describe_status(status: u16) -> String {
     }
 }
 
-fn describe_outcome(outcome: &LinkOutcome) -> String {
+pub(crate) fn describe_outcome(outcome: &LinkOutcome) -> String {
     match outcome {
         LinkOutcome::Reached(status) => describe_status(*status),
         LinkOutcome::TimedOut => "the page did not answer in 10 s".to_owned(),

@@ -375,14 +375,14 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         )?,
         operation(
             INSERT_DIAGRAM,
-            "Draws a diagram from nodes and edges and adds it after the block that holds `after`. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
+            "Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after`. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
             generated::diagram_properties(&slug, &after),
-            &["slug", "after", "nodes"],
+            &["slug", "after", "caption", "nodes"],
             Operation::InsertDiagram,
         )?,
         operation(
             ANIMATE,
-            "Turns the `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before). The figure's caption is not carried over, so give each step one.",
+            "Turns the `:::flow` or `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before). The figure's caption is not carried over, so give each step one.",
             generated::animation_properties(&slug, &quote),
             &["slug", "quote", "steps"],
             Operation::Animate,
@@ -483,9 +483,12 @@ mod tests {
             "edges": [{ "from": "api", "to": "log" }] });
         let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw).expect("drawn");
         let body = applied(DRAFT, &drawn);
-        assert!(body.contains(":::diagram \"Write path\"\n<svg"), "{body}");
+        assert!(
+            body.contains(":::flow \"Write path\"\napi: API\nlog: Log\napi -> log\n:::"),
+            "{body}"
+        );
 
-        let animate = json!({ "quote": ":::diagram \"Write path\"",
+        let animate = json!({ "quote": ":::flow \"Write path\"",
             "steps": [{ "do": "show", "targets": ["node-log"], "caption": "The log appears" }] });
         let (stepped, _) = proposed(Operation::Animate, &body, &animate).expect("stepped");
         let after = applied(&body, &stepped);

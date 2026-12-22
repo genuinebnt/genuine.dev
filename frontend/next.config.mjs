@@ -14,7 +14,7 @@ const nextConfig = {
   // across environments). Proxy them to the backend so they resolve in dev;
   // in prod Caddy fronts `/uploads` directly.
   //
-  // The CSP header's `report-uri` is a same-origin relative path the *browser*
+  // The Content-Security-Policy's `report-uri` is a same-origin relative path the *browser*
   // posts to directly (not something `lib/api.ts`'s absolute-URL fetches cover),
   // so it needs its own rewrite too — in prod Caddy already fronts `/api`.
   // Renamed admin routes keep working from bookmarks.
@@ -52,33 +52,14 @@ const nextConfig = {
       { source: "/changelog.xml", destination: `${api}/changelog.xml` },
     ];
   },
+  // The Content-Security-Policy is not here: it carries a new nonce for every page, so `proxy.ts` sets it.
   async headers() {
-    const dev = process.env.NODE_ENV !== "production";
-    // Report-Only for now: the inline theme-boot script needs 'unsafe-inline' until
-    // it's migrated to a nonce, so we observe violations before enforcing.
-    const policy = (frameAncestors) => [
-      "default-src 'self'",
-      // 'wasm-unsafe-eval' lets the editor compile its renderer (WebAssembly), nothing else.
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-      // Google Fonts serves the stylesheet and the font files the layout loads.
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "img-src 'self' data: https:",
-      "font-src 'self' data: https://fonts.gstatic.com",
-      `connect-src 'self' ws: wss:${dev ? " http://localhost:3001 ws://localhost:3001" : ""}`,
-      `frame-ancestors ${frameAncestors}`,
-      "base-uri 'self'",
-      "form-action 'self'",
-      "object-src 'none'",
-      "report-uri /api/csp-report",
-    ].join("; ");
-    const csp = policy("'none'");
     return [
       // A review link is a bearer secret: no cache may keep the page.
       { source: "/r/:token", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy-Report-Only", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
@@ -90,7 +71,6 @@ const nextConfig = {
         source: "/draft-preview",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy-Report-Only", value: policy("'self'") },
           { key: "Cache-Control", value: "no-store" },
         ],
       },

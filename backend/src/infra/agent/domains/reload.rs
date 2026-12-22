@@ -14,6 +14,7 @@ use super::{
     AgentDomains, Audience, Live, Shared, Whose, build, clash, declared_tools, host_bindings,
     read_folder,
 };
+use crate::infra::agent::helpers::Rosters;
 use agent_runtime::shelf::SkillShelf;
 
 /// What a reload did to one extra contract.
@@ -149,26 +150,28 @@ impl AgentDomains {
                 }),
         );
 
-        let guest = [Audience::Admin, Audience::Guest]
-            .into_iter()
-            .map(|audience| {
-                build(
-                    &contracts,
-                    pool,
-                    self.guest_port.clone(),
-                    &self.shared,
-                    Whose::new(audience),
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|why| format!("nothing was changed: {why}"))?
-            .pop()
-            .ok_or("nothing was changed: no roster was built")?;
+        let built = |audience| {
+            build(
+                &contracts,
+                pool,
+                self.guest_port.clone(),
+                &self.shared,
+                Whose::new(audience),
+            )
+            .map_err(|why| format!("nothing was changed: {why}"))
+        };
+        // The owner's roster is built per run; this only tries that it can be.
+        built(Audience::Admin)?;
+        let guest = built(Audience::Guest)?;
+        let web = built(Audience::Researcher)?;
         for (name, why) in &refused {
             tracing::error!(domain = %name, %why, "an agent contract was not accepted and is left out");
         }
-        if let Some(researcher) = self.shared.researcher.get() {
-            researcher.replace_helper(guest.clone());
+        if let Some(helpers) = self.shared.helpers.get() {
+            helpers.replace(Rosters {
+                site: guest.clone(),
+                web,
+            });
         }
         let next = Live {
             contracts,
@@ -200,8 +203,8 @@ impl AgentDomains {
         }
         let mut with = contracts.to_vec();
         with.push(loaded.clone());
-        // Both audiences are tried: a contract that only fails for one would otherwise break that audience's runs.
-        for audience in [Audience::Guest, Audience::Admin] {
+        // Every audience is tried: a contract that only fails for one would otherwise break that audience's runs.
+        for audience in Audience::ALL {
             build(
                 &with,
                 pool,

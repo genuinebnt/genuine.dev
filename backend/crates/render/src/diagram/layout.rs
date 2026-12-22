@@ -319,23 +319,15 @@ fn layout_with(spec: &Spec, reversed: &[bool]) -> (Layout, Vec<usize>) {
         route.shift(shift_x, shift_y);
     }
 
-    let mut used: HashMap<String, usize> = HashMap::new();
     let placed_edges = spec
         .edges
         .iter()
+        .zip(super::edge_ids(spec))
         .zip(routes)
         .zip(labels)
         .enumerate()
-        .map(|(e, ((edge, route), label))| {
+        .map(|(e, (((edge, id), route), label))| {
             let (from, to) = edges[e];
-            let base = format!("edge-{}-{}", edge.from, edge.to);
-            let seen = used.entry(base.clone()).or_insert(0);
-            *seen += 1;
-            let id = if *seen == 1 {
-                base
-            } else {
-                format!("{base}-{}", *seen)
-            };
             PlacedEdge {
                 id,
                 from,

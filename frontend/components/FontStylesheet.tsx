@@ -12,14 +12,14 @@ import { useRef } from "react";
  * created by script never blocks rendering), with a plain link inside `<noscript>` for readers without script.
  * Written into the HTML stream like the theme boot script, for the same reason and once per page (see `ThemeBootScript`).
  */
-export default function FontStylesheet({ href }: { href: string }) {
+export default function FontStylesheet({ href, nonce }: { href: string; nonce?: string }) {
   const inserted = useRef(false);
   useServerInsertedHTML(() => {
     if (inserted.current) return null;
     inserted.current = true;
     return (
       <>
-        <script id="font-stylesheet" dangerouslySetInnerHTML={{ __html: `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(href)};document.head.appendChild(l)})()` }} />
+        <script id="font-stylesheet" nonce={nonce} dangerouslySetInnerHTML={{ __html: `(function(){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(href)};document.head.appendChild(l)})()` }} />
         <noscript>
           <link rel="stylesheet" href={href} />
         </noscript>

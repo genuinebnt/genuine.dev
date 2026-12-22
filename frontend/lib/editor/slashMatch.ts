@@ -23,7 +23,7 @@ export function matchSlashText(before: string, cursor: number, inCode = false): 
 
 function lastAiCommand(before: string): number | null {
   for (let at = before.lastIndexOf("/"); at >= 0; at = before.lastIndexOf("/", at - 1)) {
-    if (AI_COMMAND.test(before.slice(at + 1))) return at;
+    if (startsWord(before, at) && AI_COMMAND.test(before.slice(at + 1))) return at;
     if (at === 0) break;
   }
   return null;
@@ -38,8 +38,13 @@ function codeAiCommand(before: string): number | null {
 
 function lastPlainSlash(before: string): number | null {
   const at = before.lastIndexOf("/");
-  if (at < 0 || /\s/.test(before.slice(at + 1))) return null;
+  if (at < 0 || !startsWord(before, at) || /\s/.test(before.slice(at + 1))) return null;
   return at;
+}
+
+/** A slash inside a word is prose ("client/server", a path): there Enter ends the line, it does not pick from a menu. */
+function startsWord(before: string, at: number): boolean {
+  return at === 0 || !/[\p{L}\p{N}/.~_-]/u.test(before[at - 1]);
 }
 
 /** Adapts {@link matchSlashText} to the suggestion plugin's matcher signature. */
