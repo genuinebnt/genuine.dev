@@ -1988,7 +1988,7 @@ Today the content backup covers posts and the restore drill proves it. Agent dat
 - **Size.** Retention keeps the database small on the one VM; a size alert becomes an insight (§38).
 
 - [ ] P1 Retention settings and the compaction job for runs and handles; artifacts expire with their runs (partial 2026-12-21: step logs go after 30 days, a run's summary row after 12 months, the Undo journal shrinks after its own setting; the Data and privacy screen and handles are still to do)
-- [ ] P2 Extend the content backup and the restore drill to memories, workflows, custom blocks and custom skills; drill reports counts (partial 2026-12-21: workflows done: `content/workflows.json` holds definitions and every version, restored switched off with no token, the drill checks each routine and its versions and reports a routines count; memories, custom blocks and custom skills not done)
+- [ ] P2 Extend the content backup and the restore drill to memories, workflows, custom blocks and custom skills; drill reports counts (partial 2026-12-21: workflows done: `content/workflows.json` holds definitions and every version, restored switched off with no token, the drill checks each routine and its versions and reports a routines count; memories, the style sheet, imported skills and agent specs done 2026-12-22 (`content/assistant-*.json`, restore-drill check and tests); only custom blocks are left, which do not exist yet, §43)
 - [ ] P2 "Export everything" archive; per-thread export; delete-all flows with an export offer first
 - [ ] P3 Nightly compact dump of runs; insight for table size
 
