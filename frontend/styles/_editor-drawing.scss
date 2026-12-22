@@ -11,8 +11,8 @@
 .ed-ws .fa-drawing { scroll-margin-block: 16px; }
 .ed-ws .fa-part {
   cursor: pointer; outline: none;
-  .fa-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: stroke 0.15s, fill 0.15s; }
-  .fa-reach { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; transition: stroke 0.15s; }
+  .fa-halo { fill: transparent; stroke: transparent; stroke-width: 2; transition: stroke var(--dur-fast), fill var(--dur-fast); }
+  .fa-reach { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; transition: stroke var(--dur-fast); }
   @include lit { .fa-halo { stroke: var(--line); } .fa-reach { stroke: color-mix(in oklab, var(--fg) 9%, transparent); } }
   &:focus-visible { .fa-halo { stroke: var(--acc); } .fa-reach { stroke: color-mix(in oklab, var(--acc) 40%, transparent); } }
   &.on { .fa-halo { stroke: var(--vio); fill: color-mix(in oklab, var(--vio) 12%, transparent); } .fa-reach { stroke: color-mix(in oklab, var(--vio) 32%, transparent); } }
@@ -29,7 +29,7 @@
   p { margin: 0; font: inherit; color: inherit; }
   .fa-now {
     display: flex; align-items: center; gap: 10px; min-height: 24px; color: var(--mut);
-    i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--vio); animation: fa-pulse calc(1s * var(--motion-scale)) infinite alternate; }
+    i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--vio); animation: fa-pulse calc(1s * var(--motion-scale)) infinite alternate; } /* motion: shows the run is alive */
   }
   .fa-asked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .fa-tok {
@@ -54,7 +54,7 @@
   }
   .fa-sugs { display: flex; flex-wrap: wrap; gap: 8px; }
   .fa-sug {
-    min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--vio-bg); color: var(--fg); font: 500 14px/1.3 var(--sans); text-align: start; transition: background 0.15s;
+    min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--vio-bg); color: var(--fg); font: 500 14px/1.3 var(--sans); text-align: start; transition: background var(--dur-fast);
     small { display: block; font-size: 13px; font-weight: 400; color: var(--mut); }
     @include lit { background: color-mix(in oklab, var(--vio) 24%, transparent); }
   }
