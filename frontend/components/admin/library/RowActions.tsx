@@ -22,23 +22,29 @@ export default function RowActions({ row, onLifecycle, onDelete, onDuplicate, on
   onOpen?: (href: string) => void;
   children?: ReactNode;
 }) {
-  const live = publicDocPath(row);
+  const live = row.status === "published" ? publicDocPath(row) : null;
   const editor = `/admin/edit/${row.slug}`;
-  const open = (event: MouseEvent) => {
+  const preview = `${editor}?preview`;
+  const open = (href: string) => (event: MouseEvent) => {
     // A new tab or window is the browser's to open.
     if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    onOpen(editor);
+    onOpen(href);
   };
   return (
     <>
-      <Link role="menuitem" href={editor} onClick={open}>
+      <Link role="menuitem" href={editor} onClick={open(editor)}>
         Open in editor
       </Link>
       {live && (
         <a role="menuitem" href={live} target="_blank" rel="noreferrer">
-          {row.status === "published" ? "View live" : "Preview"}
+          View live
         </a>
+      )}
+      {row.status !== "published" && (
+        <Link role="menuitem" href={preview} onClick={open(preview)}>
+          Preview
+        </Link>
       )}
       {row.status !== "published" && (
         <button role="menuitem" type="button" onClick={pick(() => onLifecycle("published"))}>

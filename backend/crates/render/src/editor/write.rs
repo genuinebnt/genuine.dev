@@ -11,6 +11,7 @@
 
 use super::text::children;
 use super::*;
+use crate::formula;
 
 /// Write the editor's document back as Markdown, ending in one newline.
 pub fn to_markdown(doc: &EditorNode) -> String {
@@ -332,8 +333,8 @@ fn cell_lines(blocks: &[EditorNode], lines: &mut Vec<String>) {
 fn source_lines(source: &str, lines: &mut Vec<String>) {
     lines.extend(source.lines().map(|line| {
         let mut written = String::new();
-        escape_text(line, &mut written);
-        written
+        escape_text(line, None, &mut written);
+        settle_dollars(written)
     }));
 }
 
@@ -369,7 +370,7 @@ enum Context {
 fn inline_text(nodes: &[EditorNode], context: Context) -> String {
     let mut out = String::new();
     write_inlines(nodes, &[], context, Edges::default(), &mut out);
-    out
+    settle_dollars(out)
 }
 
 /// The characters just outside a run of inlines, which decide whether an emphasis delimiter
@@ -570,7 +571,17 @@ fn write_runs(
                     if is_code {
                         code_span(&text, out);
                     } else {
-                        escape_text(&text, out);
+                        let next_index = index + stretch.len();
+                        let after = side_after(nodes, next_index, open, edges, corrections);
+                        escape_text(&text, after.touching, out);
+                        // What follows decides whether a dollar closes a formula.
+                        if text.contains('$') && next_index < nodes.len() {
+                            predictions.push(Prediction {
+                                next_index,
+                                at: out.len(),
+                                after,
+                            });
+                        }
                     }
                     index += stretch.len();
                 }
@@ -585,13 +596,7 @@ fn write_runs(
         let run_edges = Edges {
             before: Side::facing(&out[start..], true)
                 .map_or(edges.before, |side| side.or_beyond(edges.before)),
-            after: match corrections.iter().find(|(next, _)| *next == run_end) {
-                Some((_, actual)) => *actual,
-                None => match nodes.get(run_end) {
-                    Some(_) => leading_side(&nodes[run_end..], open),
-                    None => edges.after,
-                },
-            },
+            after: side_after(nodes, run_end, open, edges, corrections),
         };
         let mut inner_open = open.to_vec();
         inner_open.push(mark.clone());
@@ -612,6 +617,21 @@ fn write_runs(
         index = run_end;
     }
     predictions
+}
+
+/// What is written from `next_index` on begins with: as an earlier pass found it, or as the next node predicts.
+fn side_after(
+    nodes: &[EditorNode],
+    next_index: usize,
+    open: &[Mark],
+    edges: Edges,
+    corrections: &[(usize, Side)],
+) -> Side {
+    match corrections.iter().find(|(next, _)| *next == next_index) {
+        Some((_, actual)) => *actual,
+        None if next_index < nodes.len() => leading_side(&nodes[next_index..], open),
+        None => edges.after,
+    }
 }
 
 /// A run of inlines that all carry one mark, with the marks already open around it.
@@ -839,7 +859,7 @@ fn write_leaf(node: &EditorNode, context: Context, out: &mut String) {
         },
         EditorNode::Image { attrs, .. } => {
             out.push_str("![");
-            escape_text(attrs.alt.as_deref().unwrap_or_default(), out);
+            escape_text(attrs.alt.as_deref().unwrap_or_default(), Some(']'), out);
             out.push_str("](");
             write_destination(&attrs.src, out);
             if let Some(title) = attrs.title.as_deref().filter(|t| !t.is_empty()) {
@@ -878,12 +898,12 @@ fn code_span(text: &str, out: &mut String) {
     out.push_str(&ticks);
 }
 
-/// Escape what would otherwise be read as inline syntax.
-fn escape_text(text: &str, out: &mut String) {
+/// Escape what would otherwise be read as inline syntax. `after` is the character that follows the text.
+fn escape_text(text: &str, after: Option<char>, out: &mut String) {
     let special = |b: u8| {
         matches!(
             b,
-            b'\\' | b'*' | b'`' | b'[' | b']' | b'~' | b'_' | b'<' | b'&' | b'\n'
+            b'\\' | b'*' | b'`' | b'[' | b']' | b'~' | b'_' | b'<' | b'&' | b'$' | b'\n'
         )
     };
     if !text.bytes().any(special) {
@@ -893,6 +913,12 @@ fn escape_text(text: &str, out: &mut String) {
     let mut previous = out.chars().last();
     let mut chars = text.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {
+        if ch == '$' {
+            let length = write_dollars(previous, &text[index..], after, out);
+            previous = text[..index + length].chars().next_back();
+            while chars.next_if(|&(at, _)| at < index + length).is_some() {}
+            continue;
+        }
         let next = chars.peek().map(|&(_, c)| c);
         let rest = &text[index + ch.len_utf8()..];
         let escape = match ch {
@@ -917,6 +943,49 @@ fn escape_text(text: &str, out: &mut String) {
         out.push(if ch == '\n' { ' ' } else { ch });
         previous = Some(ch);
     }
+}
+
+/// Writes the dollars `text` begins with and gives how much of `text` that covers: a whole formula exactly as it stands, or
+/// the dollars alone, each as an [`OPEN_DOLLAR`].
+fn write_dollars(
+    previous: Option<char>,
+    text: &str,
+    after: Option<char>,
+    out: &mut String,
+) -> usize {
+    let Some(length) = formula::length_at_start(previous, text, after) else {
+        let count = text.bytes().take_while(|&byte| byte == b'$').count();
+        out.extend(std::iter::repeat_n(OPEN_DOLLAR, count));
+        return count;
+    };
+    out.push_str(&text[..length].replace('\n', " "));
+    length
+}
+
+/// Stands for a dollar that is not part of a formula until its line is whole: only then is it known whether another one, past
+/// the end of some bold say, would make a formula with it. No text holds this character: a parser replaces it.
+const OPEN_DOLLAR: char = '\0';
+
+/// Turns every [`OPEN_DOLLAR`] into a dollar, escaped where the parser would begin a formula with it. The ones before that
+/// are escaped too: they would look past it for a partner.
+fn settle_dollars(line: String) -> String {
+    if !line.contains(OPEN_DOLLAR) {
+        return line;
+    }
+    let read = line.replace(OPEN_DOLLAR, "$");
+    let mut unescaped_from = 0;
+    let mut at = 0;
+    while let Some(next) = line[at..].find(OPEN_DOLLAR) {
+        at += next;
+        let before = read[..at].chars().next_back();
+        if formula::length_at_start(before, &read[at..], None).is_some() {
+            at += 1;
+            unescaped_from = at;
+        } else {
+            at += line[at..].chars().take_while(|&c| c == OPEN_DOLLAR).count();
+        }
+    }
+    line[..unescaped_from].replace(OPEN_DOLLAR, "\\$") + &read[unescaped_from..]
 }
 
 /// Whether an `&` before `rest` is, or could become, a character reference such as `&amp;` or
@@ -1063,7 +1132,7 @@ mod tests {
     }
 
     /// The characters Markdown gives meaning to, plus enough plain ones to form words.
-    const SYNTAX: &str = r"[a-z1 *_`~\[\]()<>!#&;|\\:=+.\-é]{1,8}";
+    const SYNTAX: &str = r"[a-z1 *_`~\[\]()<>!#&;|\\:=+.\-é$]{1,8}";
     /// Space-separated words: emphasis can't always close against a word character (`~~*a*~~b`
     /// has no Markdown), so these runs are bounded by spaces; inside words is tested by name.
     const WORDS: &str = r" [a-zé1]{1,6} ";

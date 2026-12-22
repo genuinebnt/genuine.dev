@@ -9,8 +9,10 @@ import {
   type PostPerformance,
   type ReaderRange,
 } from "../../../lib/admin/analytics";
+import { usePhone } from "../../../lib/phone";
 import { topicColor } from "../../../lib/topic";
-import { VisitorsChart } from "./charts";
+import { useLayer } from "../../../hooks/useLayer";
+import { CountBars, VisitorsChart } from "./charts";
 import EmptyState from "../../ui/EmptyState";
 import { formatDay, formatTime } from "../../../lib/dates";
 
@@ -54,6 +56,7 @@ export default function PostPerformancePanel({
 }) {
   const [includeDemo, setIncludeDemo] = useState(false);
   const { data, failed } = usePostPerformance(slug, range, includeDemo);
+  useLayer(usePhone(), onClose);
   const color = data?.topic ? topicColor(data.topic) : "var(--acc)";
 
   return (
@@ -140,42 +143,15 @@ function PostFigures({ data }: { data: PostPerformance }) {
       <div className="ax-grid ax-post-grid">
         <div>
           <h6 className="ax-post-sub">How far they read</h6>
-          <div className="k-kv ax-kv">
-            {data.depth.map((step) => (
-              <div key={step.percent}>
-                <span className="ax-bar" style={{ flex: 1, minWidth: 0 }}>
-                  <i style={{ width: `${Math.round((step.views / deepest) * 100)}%`, background: "var(--c)" }} />
-                  <small style={{ color: "var(--fg)" }}>{DEPTH_LABELS[step.percent]}</small>
-                </span>
-                <b>{step.views.toLocaleString()}</b>
-              </div>
-            ))}
-          </div>
+          <CountBars rows={data.depth.map((step) => ({ label: DEPTH_LABELS[step.percent], views: step.views }))} top={deepest} color="var(--c)" />
         </div>
         <div>
           <h6 className="ax-post-sub">Where they came from</h6>
-          <ReferrerBars rows={data.referrer_classes} top={topClass} />
-          <ReferrerBars rows={data.referrer_hosts} top={topHost} />
+          <CountBars rows={data.referrer_classes} top={topClass} />
+          <CountBars rows={data.referrer_hosts} top={topHost} />
           <p className="ax-note ax-post-floor">Sources under {data.min_referrer_visits} visits are hidden.</p>
         </div>
       </div>
     </>
-  );
-}
-
-function ReferrerBars({ rows, top }: { rows: { label: string; views: number }[]; top: number }) {
-  if (rows.length === 0) return null;
-  return (
-    <div className="k-kv ax-kv">
-      {rows.map((row) => (
-        <div key={row.label}>
-          <span className="ax-bar" style={{ flex: 1, minWidth: 0 }}>
-            <i style={{ width: `${Math.round((row.views / top) * 100)}%`, background: "color-mix(in oklab, var(--acc) 55%, transparent)" }} />
-            <small style={{ color: "var(--fg)" }}>{row.label}</small>
-          </span>
-          <b>{row.views.toLocaleString()}</b>
-        </div>
-      ))}
-    </div>
   );
 }

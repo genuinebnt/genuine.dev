@@ -270,6 +270,18 @@ fn the_same_posts_always_make_the_same_file() {
 }
 
 #[test]
+fn a_formula_in_a_sentence_is_set_and_a_price_is_not() {
+    let body = html("Cost $x^2$ and $$y$$, for $5 or $10.\n");
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    assert_eq!(page.matches("<math").count(), 2, "{page}");
+    assert!(
+        page.contains("alttext=\"x^2\"") && page.contains("$5 or $10."),
+        "{page}"
+    );
+}
+
+#[test]
 fn an_article_opens_on_its_own_title_and_lists_its_sections() {
     let body = html("## First\n\nText.\n\n## Second\n\nMore.\n");
     let book = Book {

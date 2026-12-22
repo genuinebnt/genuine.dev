@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { chartsDrawn, drawMermaid } from "../../lib/mermaidBlocks";
-import { renderMathBlocks } from "../DocInteractive";
+import { renderMath } from "../DocInteractive";
 
 export type PrintChapter = { part: number; title: string; html: string; url: string };
 
@@ -32,7 +32,7 @@ export function SeriesPrint({
     let left = false;
     const stopCharts = drawMermaid(root);
     const late = new Promise((resolve) => window.setTimeout(resolve, DRAWING_MS));
-    void Promise.race([Promise.allSettled([chartsDrawn(), renderMathBlocks(root), document.fonts.ready]), late]).then(() => {
+    void Promise.race([Promise.allSettled([chartsDrawn(), renderMath(root), document.fonts.ready]), late]).then(() => {
       if (!left) window.print();
     });
     return () => {

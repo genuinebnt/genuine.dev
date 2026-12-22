@@ -90,6 +90,11 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
       max-inline-size: none; background: var(--bg); transition: none;
     }
   }
+  // The ground comes first and hides the page, or the caption fades in over the article's own words.
+  &:has(.drawing) {
+    background: #000; animation: k-fade-in var(--dur-fast) var(--ease) both;
+    > :is(.lb-stage, .cap, .n, .nav) { animation: k-fade-in var(--dur) var(--ease) var(--dur-fast) both; }
+  }
   // On a phone a player's arrows go to the two ends of the caption's line: halfway up they would cover the drawing they step.
   @media (max-width: $phone-max) {
     &:has(.drawing) {
@@ -114,11 +119,12 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lbx { animation: none; .pic { transition: none; } }
+  .lbx, .lbx > :is(.lb-stage, .cap, .n, .nav) { animation: none !important; }
+  .lbx .pic { transition: none; }
 }
 
 .prose .service-grid, .prose .stack-grid, .prose .meta-row { margin: 16px 0 20px; }
-.prose .svc-details { font-size: 12.5px; color: var(--mut); line-height: 1.6; }
+.prose .svc-details { font-size: calc(var(--fs-card) - 0.5px); color: var(--mut); line-height: 1.6; }
 
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
@@ -158,6 +164,11 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   display: grid; grid-template-columns: max(100%, var(--fig-read));
   > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-read), var(--fig-most)); margin-inline: auto; }
   .mermaid svg { inline-size: 100%; }
+}
+// A line that joins two things carries the meaning of a drawing, and `--line` is a tone for frames: at 1.3 to 1 the boxes float
+// without their links. A hairline is a grid, and a dashed line without a head is a link that is not there yet; both stay quiet.
+.fig-strip :is(path, line, polyline)[stroke="var(--line)"]:is([marker-end], :not([stroke-dasharray], [stroke-width^="0."])) {
+  stroke: color-mix(in oklab, var(--dim) 65%, var(--line));
 }
 @media (max-width: $phone-max), (pointer: coarse) {
   // Held in the hand the text has to be 11px, and a drawing is never enlarged past its own size.
@@ -209,6 +220,8 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--fg) !important; }
 .mermaid-wrap .actor-line { stroke: var(--line) !important; stroke-width: 1px; }
 .mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--mut) !important; }
+// A message to oneself has the lifeline behind its words; the page's ground round each letter keeps the line out of them.
+.mermaid-wrap .messageText { paint-order: stroke; stroke: var(--bg) !important; stroke-width: 4px !important; }
 .mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--mut) !important; }
 .mermaid-wrap .note { fill: var(--raise) !important; stroke: var(--line) !important; }
 .math-block { margin: 16px 0; overflow-x: auto; overscroll-behavior-x: contain; }

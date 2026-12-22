@@ -37,7 +37,7 @@ import { SITE_URL } from "../../../lib/site";
 import { getPosts } from "../../../lib/api";
 import { postPath } from "../../../lib/cmsPages";
 import AnalyticsHead from "./AnalyticsHead";
-import { Kpi, RowSpark, VisitorsChart } from "./charts";
+import { CountBars, Kpi, RowSpark, VisitorsChart } from "./charts";
 import { InsightLines } from "../InsightLines";
 import { markedSteps } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
@@ -386,22 +386,7 @@ function Referrers({ data }: { data: Readers }) {
       {data.referrers.length === 0 ? (
         <EmptyState title="No views" text="Nothing was read in this range." />
       ) : (
-        <div className="k-kv ax-kv">
-          {data.referrers.map((r) => (
-            <div key={r.label}>
-              <span className="ax-bar" style={{ flex: 1, minWidth: 0 }}>
-                <i
-                  style={{
-                    width: `${Math.round((r.views / top) * 100)}%`,
-                    background: "color-mix(in oklab, var(--acc) 55%, transparent)",
-                  }}
-                />
-                <small style={{ color: "var(--fg)" }}>{r.label}</small>
-              </span>
-              <b>{r.views.toLocaleString()}</b>
-            </div>
-          ))}
-        </div>
+        <CountBars rows={data.referrers} top={top} />
       )}
     </section>
   );
