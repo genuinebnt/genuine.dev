@@ -45,3 +45,12 @@ export function figureToPin(
   }
   return null;
 }
+
+/**
+ * The drawing a figure shows now: the current step of a player, or whichever layout of a `:::flow` its column has room for (the
+ * other one is in the page, hidden).
+ */
+export function shownDrawing(figure: Element): SVGSVGElement | null {
+  const drawings = [...figure.querySelectorAll<SVGSVGElement>(".fig-strip > svg, .pl-step.on svg, .mermaid svg")];
+  return drawings.find((svg) => svg.getClientRects().length > 0) ?? drawings[0] ?? null;
+}

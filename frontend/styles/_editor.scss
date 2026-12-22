@@ -493,12 +493,10 @@
   td, th { position: relative; vertical-align: top; p { margin: 0; } }
   .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
   .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
-  // The table is fixed-layout and as wide as the column, so nothing here scrolls sideways; the wrapper must not clip, or the
-  // selected block's kind tag (`.ed-selb::after`, above the top edge) is cut off. Corners are rounded on the cells instead.
-  .tableWrapper { overflow: visible; }
+  .tableWrapper { scrollbar-width: none; }
   .tableWrapper table { border-collapse: separate; border-spacing: 0; }
-  .tableWrapper th:first-child { border-start-start-radius: 7px; }
-  .tableWrapper th:last-child { border-start-end-radius: 7px; }
+  // An empty table shows its cells while the cursor is in it; a shadow, so that nothing moves when it goes.
+  .ed-tbl-on :is(th, td):not(:last-child) { box-shadow: inset -1px 0 var(--line2); }
   .tableWrapper td code { white-space: normal; }
 }
 .ed-ws .ProseMirror-dropcursor {
@@ -635,7 +633,7 @@
 .ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
 .ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; @media (pointer: coarse) { .ed-add { min-height: 44px; } } }
 // The table with the cursor in it makes room for its row of buttons, which would otherwise lie over the next block.
-.ed-ws .ProseMirror > .tableWrapper.ed-selb { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
+.ed-ws .ProseMirror .tableWrapper.ed-tbl-on { margin-block-end: 44px; @media (pointer: coarse) { margin-block-end: 64px; } }
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {

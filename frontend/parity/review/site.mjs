@@ -1,4 +1,5 @@
 /** What the layout check and the click-through check share: signing in, opening a screen, waiting for it, judging it. */
+import { enterAs, signIn } from "../owner.mjs";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 
 const args = process.argv.slice(2);
@@ -18,21 +19,20 @@ const GATED = new Set(["horizontal-overflow", "outside-viewport", "clipped-text"
 const blocks = (finding) => GATED.has(finding.detector) && (finding.severity === "error" || finding.detector === "clipped-text");
 
 export async function login() {
-  const passphrase = process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD;
-  const response = passphrase && (await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) }));
-  if (!response?.ok) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
-  return (await response.json()).token;
+  const owner = await signIn(api, process.env.PARITY_PASSPHRASE ?? process.env.ADMIN_PASSWORD);
+  if (!owner) throw new Error("could not sign in: set PARITY_PASSPHRASE to the admin passphrase (the sandbox's env does)");
+  return owner;
 }
 
-/** A page of its own for one screen at one width, signed in when `token` is given. */
-export async function openPage(browser, screen, width, token) {
+/** A page of its own for one screen at one width, signed in when `owner` is given. */
+export async function openPage(browser, screen, width, owner) {
   const phone = width <= TOUCH_MAX_WIDTH;
   const context = await browser.newContext({ viewport: { width, height: phone ? 844 : 800 }, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
-  await context.addInitScript(({ jwt, storage }) => {
+  if (owner) await enterAs(context, owner, base);
+  await context.addInitScript((storage) => {
     localStorage.setItem("folio-mode", "light");
-    if (jwt) localStorage.setItem("folio_token", jwt);
     for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
-  }, { jwt: token, storage: screen.storage ?? {} });
+  }, screen.storage ?? {});
   for (const [path, body] of Object.entries(screen.mock ?? {})) await context.route(`**${path}`, (route) => route.fulfill({ json: body }));
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);

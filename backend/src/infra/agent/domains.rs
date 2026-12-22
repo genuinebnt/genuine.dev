@@ -35,13 +35,14 @@ use super::assistant::Audience;
 use super::code_pack;
 use super::dir_files::DirFiles;
 use super::governor::Governor;
+use super::helpers::{Helpers, LateHelpers, Rosters};
 use super::imported_skills::ImportedSkills;
 use super::journal_pack;
 use super::kill_switches::KillSwitches;
 use super::lookup_pack::{self, Lookups};
 use super::panel_pack::{self, DEFAULT_SWARM_SIZE};
 use super::passages_pack;
-use super::research_pack::{self, LIVE_HELPERS, LateResearcher, Researcher};
+use super::research_pack;
 use super::router_port::{LateRouter, RouterPort};
 use super::skill_log::PgSkillLog;
 use super::spec_agents::SpecAgents;
@@ -50,11 +51,12 @@ use super::{
     ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
     notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack, reply_pack,
     resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
-    views_pack,
+    views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
+use crate::infra::web::LiveWeb;
 
 mod reload;
 pub use reload::{PackOutcome, PackStatus, ReloadReport};
@@ -73,6 +75,10 @@ fn built_in_files() -> InMemoryFiles {
         (
             "editor-review.md".to_owned(),
             include_str!("domains/skills/editor-review.md").to_owned(),
+        ),
+        (
+            "line-edit.md".to_owned(),
+            include_str!("domains/skills/line-edit.md").to_owned(),
         ),
         (
             "article-blocks.md".to_owned(),
@@ -98,7 +104,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 35] = [
+const BUILT_IN: [&str; 36] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -124,6 +130,7 @@ const BUILT_IN: [&str; 35] = [
     include_str!("domains/admin/domain.json"),
     include_str!("domains/editor/domain.json"),
     include_str!("domains/research/domain.json"),
+    include_str!("domains/web/domain.json"),
     include_str!("domains/lookup/domain.json"),
     include_str!("domains/journal/domain.json"),
     include_str!("domains/code/domain.json"),
@@ -179,8 +186,10 @@ struct Shared {
     outside: Arc<Connectors>,
     origins: Vec<String>,
     secret_names: BTreeSet<String>,
-    /// Starts the helper runs of `research.ask`; attached once the visitors' roster exists.
-    researcher: Arc<LateResearcher>,
+    /// Starts the helper runs of `research.ask` and `web.research`; attached once their rosters exist.
+    helpers: Arc<LateHelpers>,
+    /// Research on the web, with the sessions going on.
+    web: Arc<web_pack::Research>,
     /// The registry lookups, with their answers remembered between runs.
     lookups: Arc<Lookups<RegistryClient>>,
     /// The assembly views, with the hourly count that keeps them polite to the public service.
@@ -301,6 +310,9 @@ impl AgentDomains {
             .map_err(|error| config_error("contracts", error))?;
         let router = LateRouter::default();
         let secrets = Secrets::new(settings.secrets.clone());
+        let helpers = Arc::new(LateHelpers::default());
+        let web = LiveWeb::new(pool.clone(), &crate::config::site_url())
+            .map_err(|error| config_error("web research", error))?;
         let shared = Shared {
             outside: Arc::new(
                 Connectors::new(
@@ -313,7 +325,8 @@ impl AgentDomains {
             ),
             origins: settings.allowed_origins.clone(),
             secret_names: secrets.names().map(str::to_owned).collect(),
-            researcher: Arc::new(LateResearcher::default()),
+            web: Arc::new(web_pack::Research::new(helpers.clone(), Arc::new(web))),
+            helpers,
             lookups: Arc::new(Lookups::new(
                 RegistryClient::new(&crate::config::site_url())
                     .map_err(|error| config_error("lookups", error))?,
@@ -346,20 +359,17 @@ impl AgentDomains {
                 let mut with = contracts.clone();
                 let domain = loaded.contract.domain.clone();
                 with.push(loaded);
-                // Both audiences are tried: a contract that only fails for one would otherwise break that audience's runs.
-                let tried =
-                    [Audience::Guest, Audience::Admin]
-                        .into_iter()
-                        .try_for_each(|audience| {
-                            build(
-                                &with,
-                                pool,
-                                guest_port.clone(),
-                                &shared,
-                                Whose::new(audience),
-                            )
-                            .map(|_| ())
-                        });
+                // Every audience is tried: a contract that only fails for one would otherwise break that audience's runs.
+                let tried = Audience::ALL.into_iter().try_for_each(|audience| {
+                    build(
+                        &with,
+                        pool,
+                        guest_port.clone(),
+                        &shared,
+                        Whose::new(audience),
+                    )
+                    .map(|_| ())
+                });
                 match tried {
                     Ok(()) => {
                         folders.insert(domain, name);
@@ -380,13 +390,23 @@ impl AgentDomains {
             Whose::new(Audience::Guest),
         )
         .map_err(|error| config_error("contracts", error))?;
+        let researcher = build(
+            &contracts,
+            pool,
+            guest_port.clone(),
+            &shared,
+            Whose::new(Audience::Researcher),
+        )
+        .map_err(|error| config_error("contracts", error))?;
         let governor = Arc::new(Governor::new());
         shared
-            .researcher
-            .attach(Researcher::new(
+            .helpers
+            .attach(Helpers::new(
                 pool.clone(),
-                Hub::with_limit(LIVE_HELPERS),
-                guest.clone(),
+                Rosters {
+                    site: guest.clone(),
+                    web: researcher,
+                },
                 governor.clone(),
             ))
             .map_err(|why| AppError::Config(why.to_owned()))?;
@@ -432,12 +452,12 @@ impl AgentDomains {
         &self.governor
     }
 
-    /// The hub the helper runs of `research.ask` live in, for the shutdown to drain with the others.
+    /// The hub the helper runs live in, for the shutdown to drain with the others.
     pub fn helper_hub(&self) -> Option<Hub> {
         self.shared
-            .researcher
+            .helpers
             .get()
-            .map(|researcher| researcher.hub().clone())
+            .map(|helpers| helpers.hub().clone())
     }
 
     /// The port of one owner's run: the router with that owner's token.
@@ -1095,8 +1115,11 @@ fn host_bindings(
     });
     host.provided = site_pack::provided_capabilities();
     host.routes = [
-        ("balanced".to_owned(), audiences(&["admin"])),
-        ("fast".to_owned(), audiences(&["admin", "guest"])),
+        ("balanced".to_owned(), audiences(&["admin", "researcher"])),
+        (
+            "fast".to_owned(),
+            audiences(&["admin", "guest", "researcher"]),
+        ),
     ]
     .into();
     host.memory_scopes = [(
@@ -1180,8 +1203,12 @@ fn host_bindings(
             .map_err(|error| config_error("tools", error))?,
     );
     let editor = editor_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
-    let research = research_pack::tools(shared.researcher.clone())
+    let research = research_pack::tools(shared.helpers.clone())
         .map_err(|error| config_error("tools", error))?;
+    let web =
+        web_pack::owner_tools(shared.web.clone()).map_err(|error| config_error("tools", error))?;
+    let web_helper =
+        web_pack::helper_tools(shared.web.clone()).map_err(|error| config_error("tools", error))?;
     let lookup = lookup_pack::tools(shared.lookups.clone(), port.clone())
         .map_err(|error| config_error("tools", error))?;
     let journal = journal_pack::tools(pool).map_err(|error| config_error("tools", error))?;
@@ -1212,6 +1239,8 @@ fn host_bindings(
         coded(admin, Tier::T0, &["admin"]),
         coded(editor, Tier::T1, &["admin"]),
         coded(research, Tier::T0, &["admin"]),
+        coded(web, Tier::T0, &["admin"]),
+        coded(web_helper, Tier::T0, &["researcher"]),
         coded(lookup, Tier::T0, &["admin"]),
         coded(journal, Tier::T0, &["admin"]),
         coded(code, Tier::T0, &["admin"]),
@@ -1245,9 +1274,9 @@ fn audiences(names: &[&str]) -> BTreeSet<String> {
 }
 
 impl Audience {
-    /// What each audience may be given, whatever a contract asks for. Guests can read and nothing more.
+    /// What each audience may be given, whatever a contract asks for. Only the owner's own runs may do more than read.
     pub fn all_caps() -> BTreeMap<String, AudienceCaps> {
-        [Audience::Admin, Audience::Guest]
+        Audience::ALL
             .into_iter()
             .map(|audience| (audience.name().to_owned(), audience.caps()))
             .collect()
@@ -1282,6 +1311,21 @@ impl Audience {
                     tool_calls_per_minute: Some(120),
                 },
             },
+            // Many pages pass through its context, and each is read again at every later step; the asking run's own money and
+            // time cut this down further (`web_pack::share`).
+            Audience::Researcher => AudienceCaps {
+                max_tier: Tier::T0,
+                max_effect: EffectClass::Read,
+                limits: Limits {
+                    max_steps: 24,
+                    max_wall_ms: 240_000,
+                    max_tokens: 400_000,
+                    max_cost_micros: 300_000,
+                    max_consecutive_tool_errors: 5,
+                    ..Limits::default()
+                },
+                quota: Quota::default(),
+            },
         }
     }
 }
@@ -1303,6 +1347,14 @@ mod tests {
             .expect("the contracts read");
         let port = domains.owner_port("token".to_owned());
         match audience {
+            Audience::Researcher => build(
+                &domains.live().contracts,
+                &lazy_pool(),
+                domains.guest_port.clone(),
+                &domains.shared,
+                Whose::new(audience),
+            )
+            .expect("the contracts are accepted"),
             Audience::Guest => domains.guest_roster(),
             Audience::Admin => domains
                 .owner_roster(&lazy_pool(), port, None, false)
@@ -1593,7 +1645,8 @@ stop = ["budget", "owner_cancel"]
                 "ui.set_preview",
                 "ui.set_typewriter",
                 "ui.set_view",
-                "ui.snapshot"
+                "ui.snapshot",
+                "web.research"
             ]
         );
         let mut guest_tools = allowed(&guest);
@@ -1617,7 +1670,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 106);
+        assert_eq!(registered(&admin).len(), 107);
         assert_eq!(
             registered(&guest),
             [
@@ -1626,6 +1679,38 @@ stop = ["budget", "owner_cancel"]
                 "site.passages",
                 "site.search"
             ]
+        );
+    }
+
+    /// A page can say anything to the run that reads it, so that run must have nothing to lose: no tool that writes, sends or
+    /// reads what is the owner's, and nothing about them in its prompt.
+    #[tokio::test]
+    async fn the_run_that_reads_web_pages_can_search_open_and_keep_and_nothing_else() {
+        let researcher = roster(Audience::Researcher);
+        let mut registered: Vec<&str> = researcher
+            .tools
+            .iter()
+            .map(|tool| tool.descriptor().name.as_str())
+            .collect();
+        registered.sort_unstable();
+        assert_eq!(registered, ["web.keep", "web.open", "web.search"]);
+        assert!(
+            researcher
+                .tools
+                .iter()
+                .all(|tool| tool.descriptor().effect == EffectClass::Read)
+        );
+        assert!(!researcher.system_prompt.contains("memory."));
+        assert!(!researcher.system_prompt.contains("admin."));
+
+        let admin = roster(Audience::Admin);
+        let admin_tools = allowed(&admin);
+        assert!(admin_tools.contains(&web_pack::RESEARCH));
+        assert!(
+            !admin_tools
+                .iter()
+                .any(|tool| ["web.search", "web.open", "web.keep"].contains(tool)),
+            "the owner's run never reads a page itself"
         );
     }
 
@@ -1799,7 +1884,7 @@ stop = ["budget", "owner_cancel"]
 
     #[tokio::test]
     async fn the_packs_match_the_registered_tools_and_no_tool_starts_with_a_reserved_verb() {
-        for audience in [Audience::Admin, Audience::Guest] {
+        for audience in Audience::ALL {
             let roster = roster(audience);
             let registry = Registry::build(
                 roster.tools.iter().map(|tool| tool.descriptor().clone()),
@@ -1852,6 +1937,7 @@ stop = ["budget", "owner_cancel"]
             admin.contains("skills.load")
                 && admin.contains("- voice:")
                 && admin.contains("- editor-review:")
+                && admin.contains("- line-edit:")
         );
         assert!(!guest.contains("skills.load"));
     }
@@ -1886,13 +1972,18 @@ stop = ["budget", "owner_cancel"]
 
     /// What the app allows, with no outside servers and no secrets.
     fn test_host() -> HostBindings {
+        let helpers = Arc::new(LateHelpers::default());
         let shared = Shared {
             outside: Arc::new(
                 Connectors::new(Secrets::default(), Options::default()).expect("clients"),
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
-            researcher: Arc::new(LateResearcher::default()),
+            helpers: helpers.clone(),
+            web: Arc::new(web_pack::Research::new(
+                helpers,
+                Arc::new(LiveWeb::new(lazy_pool(), "https://example.org").expect("client")),
+            )),
             lookups: Arc::new(Lookups::new(
                 RegistryClient::new("https://example.org").expect("client"),
             )),

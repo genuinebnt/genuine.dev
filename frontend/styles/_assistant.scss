@@ -709,7 +709,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-run .rh .clock { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; min-inline-size: 0; }
 .ag-run.unfinished .rh .clock { flex: 1 1 0; }
 .ag-run .rh .count { color: var(--dim); }
-.ag-run .rh .usually, .ag-run .rh .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ag-run .rh .usually, .ag-run .rh .time, .ag-run .rh .cost { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ag-run .bar.of::after { content: none; }
 .ag-run .bar u { display: block; block-size: 100%; background: var(--vio); transition: inline-size var(--dur) var(--ease); }
 .ag-run .hint { margin: 0; padding: 0 12px 9px; font-size: 12px; line-height: 1.5; color: var(--dim); }

@@ -1,13 +1,23 @@
 //! The diagram compiler (docs/AGENT-PLAN.md W14): a small spec of nodes and edges becomes a laid-out SVG in the site's tokens,
 //! with the problems a reader would see (an edge through a node, a label wider than its box, an outline too faint in some theme)
 //! reported rather than hoped away. A model writes the spec; it never draws coordinates, so a diagram cannot come out
-//! hand-misaligned, and the same spec always compiles to the same picture.
+//! hand-misaligned, and the same spec always compiles to the same picture. A post keeps the spec as the few lines of a `:::flow`
+//! ([`recipe`]), and [`edit`] changes them one part at a time.
 
+pub mod edit;
 mod emit;
 mod layout;
+pub mod recipe;
 mod verify;
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
+
+use crate::directive::{Args, Block};
+use crate::html;
+use crate::svg::figure;
+use crate::types::Diagnostic;
 
 pub use verify::{Problem, Severity};
 
@@ -16,6 +26,8 @@ const MAX_EDGES: usize = 48;
 const MAX_LABEL_CHARS: usize = 32;
 /// The post's column: a drawing wider than this is shrunk until its 11px text no longer reads.
 const COLUMN_WIDTH: u32 = 720;
+/// The room a phone leaves for a drawing. One that is wider gets a second layout for narrow columns.
+const PHONE_WIDTH: u32 = 340;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -53,9 +65,23 @@ impl Tone {
             Self::Dim => "dim",
         }
     }
+
+    fn named(word: &str) -> Option<Self> {
+        [
+            Self::Acc,
+            Self::Fnc,
+            Self::Vio,
+            Self::Grn,
+            Self::Warn,
+            Self::Bad,
+            Self::Dim,
+        ]
+        .into_iter()
+        .find(|tone| tone.token() == word)
+    }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct NodeSpec {
     pub id: String,
     pub label: String,
@@ -63,7 +89,7 @@ pub struct NodeSpec {
     pub tone: Tone,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct EdgeSpec {
     pub from: String,
     pub to: String,
@@ -73,7 +99,7 @@ pub struct EdgeSpec {
     pub dashed: bool,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Spec {
     #[serde(default)]
     pub direction: Direction,
@@ -225,15 +251,137 @@ pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
     })
 }
 
-/// A `:::diagram` block holding the compiled drawing, with the caption that numbers it as a figure.
-pub fn block(compiled: &Compiled, caption: &str) -> String {
-    let caption = caption.trim().replace('"', "'");
-    let header = if caption.is_empty() {
-        ":::diagram".to_owned()
+/// The id each edge of `spec` is drawn with, in order: `edge-api-db`, then `edge-api-db-2` for another between the same two.
+fn edge_ids(spec: &Spec) -> Vec<String> {
+    let mut used: HashMap<(&str, &str), usize> = HashMap::new();
+    spec.edges
+        .iter()
+        .map(|edge| {
+            let seen = used.entry((&edge.from, &edge.to)).or_insert(0);
+            *seen += 1;
+            let base = format!("edge-{}-{}", edge.from, edge.to);
+            if *seen == 1 {
+                base
+            } else {
+                format!("{base}-{seen}")
+            }
+        })
+        .collect()
+}
+
+/// One drawing for a wide column and, when that one is too wide for a phone, one for a narrow column.
+#[derive(Debug, Clone, Serialize)]
+pub struct Drawn {
+    pub wide: Compiled,
+    pub narrow: Option<Compiled>,
+}
+
+/// [`compile`]s `spec` for the reading column and for a phone.
+pub fn draw(spec: &Spec) -> Result<Drawn, SpecError> {
+    let wide = compile(spec)?;
+    let narrow = if wide.width > PHONE_WIDTH && spec.direction == Direction::Right {
+        let down = compile(&Spec {
+            direction: Direction::Down,
+            ..spec.clone()
+        })?;
+        Some(down).filter(|down| down.width < wide.width)
     } else {
-        format!(":::diagram \"{caption}\"")
+        None
     };
-    format!("{header}\n{}\n:::", compiled.svg)
+    Ok(Drawn { wide, narrow })
+}
+
+/// `:::flow "Caption"`: the drawing its lines describe, as a figure with a layout for each column width.
+pub(crate) fn render(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let caption = args.quoted(0).unwrap_or_default();
+    let mut report = |message: String| {
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: format!("`:::flow`: {message}"),
+        });
+    };
+    if caption.trim().is_empty() {
+        report("give it a caption in quotes that says what it shows".to_owned());
+    }
+    let drawn =
+        recipe::from_block(block).and_then(|spec| draw(&spec).map_err(|error| error.problems));
+    match drawn {
+        Ok(drawn) => figure(&drawn, caption),
+        Err(problems) => {
+            problems.into_iter().for_each(&mut report);
+            String::new()
+        }
+    }
+}
+
+fn figure(drawn: &Drawn, caption: &str) -> String {
+    // Two layouts, and two drawings on a page, name their parts alike; an id has to be one element's.
+    let key = figure::fingerprint(&drawn.wide.svg);
+    let strip = |compiled: &Compiled, class: &str| {
+        let svg = figure::scope_ids(&name_parts(&compiled.svg), &format!("{class}{key:x}-"));
+        let sizes: Vec<_> = figure::measure(&svg).into_iter().collect();
+        format!(
+            r#"<div class="fig-strip {class}"{}>{}</div>"#,
+            figure::size_style(&sizes),
+            html::without_blank_lines(&svg)
+        )
+    };
+    let strips = match &drawn.narrow {
+        Some(narrow) => strip(&drawn.wide, "flow-wide") + &strip(narrow, "flow-tall"),
+        None => strip(&drawn.wide, "flow-only"),
+    };
+    format!(
+        r#"<figure class="diagram-wrap flow" data-figure>{strips}{}<figcaption>{}</figcaption></figure>"#,
+        html::OPEN_FIGURE,
+        html::inline_label(caption)
+    )
+}
+
+/// `svg` with each box and arrow's id repeated as `data-part`, which stays the same in every layout and on every page.
+fn name_parts(svg: &str) -> String {
+    const GROUP: &str = "<g id=\"";
+    let mut pieces = svg.split(GROUP);
+    let mut out = pieces.next().unwrap_or_default().to_owned();
+    for piece in pieces {
+        let id = piece.split('"').next().unwrap_or_default();
+        out.push_str(&format!("<g data-part=\"{id}\" id=\"{piece}"));
+    }
+    out
+}
+
+/// The drawing in words, for a reader without it: what it shows, then each arrow.
+pub(crate) fn to_markdown(block: &Block) -> Option<String> {
+    let spec = recipe::from_block(block).ok()?;
+    let name = |id: &str| {
+        spec.nodes
+            .iter()
+            .find(|node| node.id == id)
+            .map_or_else(|| id.to_owned(), |node| node.label.clone())
+    };
+    let heading = [
+        spec.title.as_ref().map(|title| format!("**{title}**")),
+        spec.desc.clone(),
+    ];
+    let mut out = heading
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    out.push_str("\n\n");
+    for edge in &spec.edges {
+        let label = edge
+            .label
+            .as_ref()
+            .map(|label| format!(" ({label})"))
+            .unwrap_or_default();
+        out.push_str(&format!(
+            "- {} → {}{label}\n",
+            name(&edge.from),
+            name(&edge.to)
+        ));
+    }
+    Some(out.trim().to_owned())
 }
 
 #[cfg(test)]

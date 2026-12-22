@@ -1,6 +1,6 @@
 ---
 name: article-blocks
-description: How to choose, write and check the `:::` blocks in a post. Load before proposing or changing any directive block; the registry, not memory, supplies the arguments.
+description: How to choose, write and check the `:::` blocks in a post: pictures, charts, diagrams, animations, callouts. Load when a post needs a visual and before proposing or changing any block; the registry, not memory, supplies the arguments.
 tools: [editor.describe_directive, editor.audit_access]
 ---
 # Article blocks
@@ -14,18 +14,37 @@ A post is Markdown plus `:::name` blocks (callout, aside, quote, details, diagra
 - Not for the shape of a drawing inside `:::svg` (that is `svg-for-articles`), and not for the cover (that is `cover-animations`).
 
 ## Process
-1. Decide what the reader needs first, then the block. Plain paragraphs are the default; a block earns its place when the content has a shape that prose hides (a warning, a sequence, a comparison, a branch the reader may skip).
+1. Decide what the reader needs first, then the block. Plain paragraphs are the default; a block earns its place when the content has a shape that prose hides (a warning, a sequence, a comparison, a branch the reader may skip). For a figure, use "Choosing a figure" below.
 2. Call `editor.describe_directive` with the directive's name before writing it, every time you are not looking at a copy of its entry from this run. Never invent a directive or an argument; an unknown name comes back with the nearest real one.
 3. Pick by `when_to_use`. If two blocks fit, take the one whose `fallback` reads best as plain Markdown: feeds, print and cross-posts get only that.
 4. Write the opening line with the arguments in the order the entry lists them, then the body the `syntax` describes. Put child blocks inside their parent, never on their own.
 5. Satisfy the entry's `a11y` line in the same proposal: a caption, a title and description, a text equivalent. A block without it is not finished.
 6. Propose the change with `docs.replace_text` so the owner sees the same diff the editor would show, then call `editor.audit_access` on the draft before saying it is ready: it lists images and figures with no text alternative, motion with no reduced-motion path, anything that can flash, colour literals and labels too faint to read.
 
+## Choosing a figure
+Write one line for each passage that might want a figure: **the claim** (one sentence the reader should take from it), **what the figure shows that the paragraph beside it cannot say**, and **the block**. Build a figure only from a line where all three are filled in. The claim becomes the caption ("The lock-free queue pulls ahead only past eight threads", not "Queue latency"). For `mermaid`, which has no caption, it is the sentence before the block.
+
+| The passage has | Use |
+|---|---|
+| Something that changes over three or more steps | A stepped figure: `docs.insert_diagram`, then `docs.animate_diagram`. In Markdown it is `:::diagram-sequence` |
+| Parts and what connects them, all true at once | `:::mermaid` or `docs.insert_diagram`, with a verb on every arrow |
+| Four or more measured values in one unit | One `:::chart` |
+| Fewer values, or values in different units | The sentence as it stands, or one `:::matrix` when there are two or more rows to compare |
+| Bytes, fields, padding | `:::memory` |
+| A result that depends on numbers the reader could vary | `:::explore` |
+| Real options against the same criteria | `:::matrix` |
+| None of these | No figure, and say so in one line |
+
+Most posts under a thousand words carry one or two figures. When more lines are filled in, keep the ones whose claims the post is about and name the others as left out.
+
+A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use steps, or draw only the participants the claim is about. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
+
 ## Red flags
+- A chart of numbers the sentence above it already gives.
 - A block used for decoration because it looks good. Three callouts in a row is a paragraph with a costume.
 - An argument you did not read from the entry.
 - A moving block (`animates` in its entry) with no way to stop it, or a post where several move at once.
 - A block that only works with the visual: read its `fallback` and ask whether the post still makes sense.
 
 ## Verification
-Every directive in your proposal was described by `editor.describe_directive` in this run, its arguments follow the entry's order, its `a11y` line is met, and `editor.audit_access` reports nothing new for the draft.
+Every directive in your proposal was described by `editor.describe_directive` in this run, its arguments follow the entry's order, its `a11y` line is met, and `editor.audit_access` reports nothing new for the draft. Every figure has a claim as its caption or lead-in, and no two figures make the same point.

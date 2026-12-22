@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use axum::Json;
 use axum::extract::{Path, Query, State};
-use axum::http::header::{COOKIE, LOCATION, SET_COOKIE};
+use axum::http::header::{LOCATION, SET_COOKIE};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use render::MarkdownRenderer;
@@ -22,6 +22,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::cookies::{self, NewCookie, SameSite};
 use crate::app::discussions::{PostThreads, ThreadSubject};
 use crate::app::ports::{ContentRepository, DiscussionError, DiscussionHost};
 use crate::domain::{
@@ -164,27 +165,15 @@ struct Reader {
     renewed: Option<HeaderValue>,
 }
 
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
-    headers
-        .get_all(COOKIE)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|line| line.split(';'))
-        .filter_map(|pair| pair.trim().split_once('='))
-        .find(|(key, _)| *key == name)
-        .map(|(_, value)| value)
-}
-
 fn set_cookie(name: &str, value: &str, max_age: i64) -> Result<HeaderValue, ApiError> {
-    let secure = if crate::config::site_url().starts_with("https://") {
-        "; Secure"
-    } else {
-        ""
-    };
-    HeaderValue::from_str(&format!(
-        "{name}={value}; Path={COOKIE_PATH}; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}"
-    ))
-    .map_err(|_| ApiError::Internal)
+    NewCookie {
+        name,
+        value,
+        path: COOKIE_PATH,
+        max_age,
+        same_site: SameSite::Lax,
+    }
+    .header()
 }
 
 fn sealed_cookie(
@@ -197,7 +186,7 @@ fn sealed_cookie(
 }
 
 fn open_cookie<T: for<'de> Deserialize<'de>>(headers: &HeaderMap, name: &str) -> Option<T> {
-    let json = secret_box::open(cookie(headers, name)?).ok()?;
+    let json = secret_box::open(cookies::read(headers, name)?).ok()?;
     serde_json::from_str(&json).ok()
 }
 
@@ -807,21 +796,4 @@ pub async fn check(
     Ok(Json(CheckOut {
         category: host.check(&repo).await?,
     }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_one_cookie_out_of_several() {
-        let mut headers = HeaderMap::new();
-        headers.insert(
-            COOKIE,
-            HeaderValue::from_static("a=1; gh_reader=sealed:v1:x+y/z=; b=2"),
-        );
-
-        assert_eq!(cookie(&headers, "gh_reader"), Some("sealed:v1:x+y/z="));
-        assert_eq!(cookie(&headers, "missing"), None);
-    }
 }

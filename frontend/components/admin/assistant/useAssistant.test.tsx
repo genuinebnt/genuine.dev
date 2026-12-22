@@ -33,7 +33,7 @@ async function reload() {
 }
 
 beforeEach(() => {
-  window.localStorage.setItem("folio_token", "t");
+  window.localStorage.setItem("owner-session-ends", String(Date.now() + 86_400_000));
   root = createRoot(document.createElement("div"));
   act(() => root.render(<Probe />));
 });

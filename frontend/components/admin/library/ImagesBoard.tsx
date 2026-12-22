@@ -24,7 +24,7 @@ import {
   type MediaAsset,
 } from "../../../lib/admin/media";
 import { showTrashedToast } from "../../../lib/admin/trash";
-import { getToken } from "../../../lib/auth";
+import { hasSession } from "../../../lib/auth";
 import { formatDay } from "../../../lib/dates";
 import { placeHref } from "../../../lib/editor/showPlace";
 import { useMediaQuery } from "../../../lib/phone";
@@ -67,7 +67,7 @@ export default function ImagesBoard() {
   );
   useSiteChanges(["media", "documents"], load);
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push("/admin/login");
       return;
     }

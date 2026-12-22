@@ -58,3 +58,24 @@ async fn the_default_limit_is_twenty_a_day() {
         .expect("first");
     assert_eq!(budget, SearchBudget { used: 1, limit: 20 });
 }
+
+#[tokio::test]
+async fn searches_of_the_web_have_a_limit_of_their_own() {
+    let pool = fresh_database().await;
+    PgSiteSettingsRepository::new(pool.clone())
+        .put(
+            ai_usage::SETTINGS_KEY,
+            &json!({ "reference_searches_per_day": 1, "web_searches_per_day": 1 }),
+        )
+        .await
+        .expect("limits saved");
+    ai_usage::take_reference_search(&pool, "references")
+        .await
+        .expect("the reference search");
+
+    ai_usage::take_web_search(&pool, "one")
+        .await
+        .expect("the references do not count against the web");
+    let second = ai_usage::take_web_search(&pool, "two").await;
+    assert!(matches!(second, Err(AppError::AiPaused(message)) if message.contains("web search")));
+}

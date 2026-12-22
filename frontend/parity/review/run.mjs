@@ -18,6 +18,7 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SCREENS, THEMES } from "../screens.mjs";
+import { enterAs, signIn } from "../owner.mjs";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { buildReport, makeFinding } from "./findings.mjs";
 import { cropWithBox } from "./crop.mjs";
@@ -57,13 +58,6 @@ function targets() {
     .map((screen) => ({ name: screen.board, url: base + screen.route, auth: screen.auth, route: screen.route }));
 }
 
-async function login() {
-  const passphrase = process.env.PARITY_PASSPHRASE;
-  if (!passphrase) return null;
-  const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
-  return response.ok ? (await response.json()).token : null;
-}
-
 async function contrastFindings(page) {
   const result = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
   const found = [];
@@ -82,7 +76,7 @@ async function contrastFindings(page) {
   return found;
 }
 
-const token = target === "app" ? await login() : null;
+const owner = target === "app" ? await signIn(api, process.env.PARITY_PASSPHRASE) : null;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const findings = [];
 const skipped = [];
@@ -90,17 +84,17 @@ const cells = [];
 let pages = 0;
 
 for (const entry of targets()) {
-  if (entry.auth && !token) { skipped.push(`${entry.name}: needs PARITY_PASSPHRASE`); continue; }
+  if (entry.auth && !owner) { skipped.push(`${entry.name}: needs PARITY_PASSPHRASE`); continue; }
   for (const theme of themes) {
     for (const width of widths) {
       const label = `${entry.name}-${theme}-${width}`;
       const context = await browser.newContext({ viewport: { width, height: width >= 1000 ? 900 : 844 }, reducedMotion: "reduce" });
-      await context.addInitScript(([mode, jwt]) => {
+      if (entry.auth) await enterAs(context, owner, base);
+      await context.addInitScript((mode) => {
         if (mode !== "board") localStorage.setItem("folio-mode", mode);
-        if (jwt) localStorage.setItem("folio_token", jwt);
         window.__shift = 0;
         new PerformanceObserver((entries) => { for (const item of entries.getEntries()) if (!item.hadRecentInput) window.__shift += item.value; }).observe({ type: "layout-shift", buffered: true });
-      }, [theme, entry.auth ? token : null]);
+      }, theme);
       const page = await context.newPage();
       const runtime = [];
       page.on("console", (message) => { if (message.type() === "error") runtime.push({ detector: "console-error", severity: "error", message: message.text().slice(0, 300), cause: message.text().replace(/\d+/g, "N").slice(0, 80) }); });
@@ -153,13 +147,13 @@ console.log(`\n${pages} page(s), ${report.summary.error} error, ${report.summary
 for (const group of report.groups.slice(0, 15)) console.log(`${group.severity.padEnd(5)} ×${String(group.count).padEnd(3)} ${group.detector}: ${group.message}`);
 for (const note of skipped) console.log(`skipped ${note}`);
 if (args.includes("--upload")) {
-  if (!token) {
+  if (!owner) {
     console.error("--upload needs --target app and PARITY_PASSPHRASE");
     process.exit(2);
   }
   // The page keeps the groups and the cells that were looked at; the full findings stay in findings.json.
   const body = { run: report.run, groups: report.groups };
-  const response = await fetch(`${api}/api/admin/screens/report`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const response = await fetch(`${api}/api/admin/screens/report`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${owner.token}` }, body: JSON.stringify(body) });
   console.log(response.ok ? `uploaded: ${JSON.stringify(await response.json())}` : `upload failed: ${response.status} ${await response.text()}`);
   if (!response.ok) process.exit(2);
 }

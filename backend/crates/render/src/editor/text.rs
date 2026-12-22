@@ -83,7 +83,7 @@ fn walk(node: &EditorNode, linkable: bool, found: &mut Prose) {
     found.textblocks.push(text);
 }
 
-fn children(node: &EditorNode) -> &[EditorNode] {
+pub(super) fn children(node: &EditorNode) -> &[EditorNode] {
     match node {
         EditorNode::Doc { content }
         | EditorNode::Paragraph { content }

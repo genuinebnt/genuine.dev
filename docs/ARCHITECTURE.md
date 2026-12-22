@@ -69,7 +69,7 @@ flowchart LR
     subgraph outbound [outbound adapters]
         repo[ContentRepository → sqlx]
         render[Renderer → crates/render: directive parser + comrak + syntect]
-        auth[auth → argon2 + JWT]
+        auth[auth → argon2 + JWT cookie]
         mailer[Mailer → email provider]
         storage[StorageBackend → local disk]
         discussions[DiscussionHost → GitHub GraphQL]
@@ -116,7 +116,7 @@ stream (`lib/editor/wire.ts` ↔ `render::editor::from_wire`), not JSON.
 sequenceDiagram
     actor Owner
     Owner->>SPA: write + Save (React admin)
-    SPA->>API: POST /api/admin/docs (Bearer JWT)
+    SPA->>API: POST /api/admin/docs (sign-in cookie)
     API->>Renderer: render(markdown)
     Renderer-->>API: body_html + reading_min + diagnostics
     API->>ContentRepository: upsert(document)
@@ -685,8 +685,8 @@ Discussions (ADR 2026-12-22-comments-in-github-discussions). The `comments` tabl
 that, cascade-deleted with its document; nothing shows it (ADR 2026-12-22-remove-native-comments). `document_revisions` snapshot the document on every
 admin save (deduped, newest-50 retained) for the editor's version history
 (Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
-JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session
-store. `notifications` are admin-only alerts (migration `0005`); one that no longer needs anything is marked resolved when the list is read (ADR 2026-12-22-notifications-settle-on-read). `reactions` are
+JWT** (`jsonwebtoken`, HS256, 1-day expiry), kept by the browser in an `HttpOnly` cookie that counts only for requests
+from this site's own pages (`api/owner_cookie.rs`, ADR 2026-12-22-owner-signin-cookie). `notifications` are admin-only alerts (migration `0005`); one that no longer needs anything is marked resolved when the list is read (ADR 2026-12-22-notifications-settle-on-read). `reactions` are
 anonymous per-post reactions (`like`, plus one pick of `useful` / `clear` / `thought`), deduped per client-generated reactor id
 (migration `0008`). `guestbook_notes` are reader notes that stay hidden until the owner approves them (migration `0074`) and may carry the owner's public reply (migration `0096`). `passkeys` hold the owner's public keys for passkey sign-in (migration `0099`) and `sessions` one row for each sign-in so devices can be listed and ended (migration `0100`). `media` records metadata for every upload — the stored
 filename on disk is a random UUID that leaks nothing, so this table is the only

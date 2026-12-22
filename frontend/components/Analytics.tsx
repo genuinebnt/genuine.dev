@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { getToken } from "../lib/auth/session";
+import { hasSession } from "../lib/auth/session";
 import { closePageView, openPageView } from "../lib/analytics";
 import { pageProgress, READING_TARGET_ID } from "../lib/scrollProgress";
 import { mapArticle, RereadTracker } from "../lib/rereads";
@@ -19,7 +19,7 @@ export default function Analytics({ skipOwnerVisits = false }: { skipOwnerVisits
   useEffect(() => {
     if (pathname.startsWith("/admin")) return;
     // Settings → Analytics: the owner's own reading is not a reader.
-    if (skipOwnerVisits && getToken()) return;
+    if (skipOwnerVisits && hasSession()) return;
 
     const startedAt = Date.now();
     const viewId = openPageView(pathname);

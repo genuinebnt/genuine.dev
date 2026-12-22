@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AUTH_REFUSED_EVENT, getToken, renewToken, type RenewResult } from "../../../lib/auth/session";
-import { tokenExpiry } from "../../../lib/auth/tokenExpiry";
+import { AUTH_REFUSED_EVENT, renewSession, sessionEnds, type RenewResult } from "../../../lib/auth/session";
 import { sessionPhase, type SessionPhase } from "../../../lib/editor/sessionClock";
 
 const CHECK_EVERY_MS = 15_000;
@@ -17,22 +16,22 @@ export function useSessionGuard() {
   const [phase, setPhase] = useState<SessionPhase>({ kind: "open" });
   const [refused, setRefused] = useState(false);
 
-  const knownToken = useRef(getToken());
+  const knownEnd = useRef(sessionEnds());
 
   const check = useCallback(() => {
-    const token = getToken();
-    // A different token (renewed here, signed in again, or swapped in by another tab) is a session the server may accept again.
-    if (token !== knownToken.current) {
-      knownToken.current = token;
+    const ends = sessionEnds();
+    // A different end (renewed here, signed in again, or in another tab) is a session the server may accept again.
+    if (ends !== knownEnd.current) {
+      knownEnd.current = ends;
       setRefused(false);
     }
-    setPhase(sessionPhase(tokenExpiry(token), Date.now()));
+    setPhase(sessionPhase(ends, Date.now()));
   }, []);
 
   useEffect(() => {
     check();
     const timer = window.setInterval(check, CHECK_EVERY_MS);
-    // A new token from this tab's renew, a sign-in, or another tab, moves the end.
+    // A new sign-in from this tab's renew, a sign-in, or another tab, moves the end.
     window.addEventListener("auth-change", check);
     window.addEventListener("storage", check);
     document.addEventListener("visibilitychange", check);
@@ -49,7 +48,7 @@ export function useSessionGuard() {
 
   /** "Stay signed in". */
   const stay = useCallback(async (): Promise<RenewResult> => {
-    const result = await renewToken();
+    const result = await renewSession();
     if (result === "refused") setRefused(true);
     return result;
   }, []);

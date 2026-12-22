@@ -1,4 +1,4 @@
-import { getToken } from "../auth";
+import { hasSession } from "../auth";
 import { authed } from "./client";
 
 export type Outcome = "accepted" | "rejected";
@@ -8,7 +8,7 @@ export type Outcome = "accepted" | "rejected";
  * must never wait on, or fail because of, the bookkeeping.
  */
 export function recordOutcome(kind: string, outcome: Outcome): void {
-  if (!getToken()) return;
+  if (!hasSession()) return;
   authed("/api/admin/ai/outcomes", { method: "POST", body: JSON.stringify({ kind, outcome }) }).catch(() => undefined);
 }
 

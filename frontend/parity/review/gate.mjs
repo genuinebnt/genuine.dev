@@ -26,7 +26,7 @@ const outDir = join(here, "..", "layout-out");
 const screens = SCREENS.filter((screen) => only.length === 0 || only.includes(screen.name));
 if (screens.length === 0) throw new Error(`no screen called ${only.join(", ")}`);
 const cells = screens.flatMap((screen) => (screen.widths ?? WIDTHS).map((width) => ({ screen, width })));
-const token = screens.some((screen) => screen.auth) ? await login() : null;
+const owner = screens.some((screen) => screen.auth) ? await login() : null;
 const known = new Set(existsSync(knownPath) ? readFileSync(knownPath, "utf8").split("\n").filter((line) => line && !line.startsWith("#")) : []);
 const found = new Set();
 const fresh = [];
@@ -37,7 +37,7 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 async function check({ screen, width }) {
-  const { context, page } = await openPage(browser, screen, width, screen.auth ? token : null);
+  const { context, page } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
   try {
     await visit(page, screen.route);

@@ -12,7 +12,7 @@ use tokio::sync::broadcast;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::api::auth::{AuthUser, user_id_from_token};
+use crate::api::auth::AuthUser;
 use crate::api::journal_note::{JournalNote, Noted};
 use crate::app::ports::NotificationRepository;
 use crate::infra::notifications::{
@@ -74,11 +74,6 @@ pub struct SnoozeReq {
 
 /// The longest a notification may be put off, so none is hidden for good by a wrong date.
 const LONGEST_SNOOZE: Duration = Duration::days(30);
-
-#[derive(Deserialize)]
-pub struct WsQuery {
-    token: String,
-}
 
 pub async fn list(
     _user: AuthUser,
@@ -194,15 +189,12 @@ pub async fn mark_all_read_handler(
 }
 
 pub async fn ws(
+    _user: AuthUser,
     ws: WebSocketUpgrade,
-    Query(query): Query<WsQuery>,
     State(hub): State<NotificationHub>,
-) -> Result<impl IntoResponse, ApiError> {
-    if user_id_from_token(&query.token).is_none() {
-        return Err(ApiError::Unauthorized);
-    }
+) -> impl IntoResponse {
     let rx = hub.subscribe();
-    Ok(ws.on_upgrade(move |socket| handle_ws(socket, rx)))
+    ws.on_upgrade(move |socket| handle_ws(socket, rx))
 }
 
 async fn handle_ws(mut socket: WebSocket, mut rx: broadcast::Receiver<NotificationEvent>) {

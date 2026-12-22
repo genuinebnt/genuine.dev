@@ -177,13 +177,12 @@ async function uploadCover(page) {
   await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.42);
 }
 
-/** Gives the open editor a token that ends `inMs` from now (the page only reads its `exp`), so the session strip or sheet shows. */
+/** Tells the open editor its sign-in ends `inMs` from now, so the session strip or sheet shows. */
 function endSessionIn(inMs) {
   return async (page) => {
     await editorReady(page);
     await page.evaluate((ms) => {
-      const encode = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "");
-      localStorage.setItem("folio_token", `${encode({ alg: "HS256" })}.${encode({ sub: "parity", exp: Math.floor((Date.now() + ms) / 1000) })}.x`);
+      localStorage.setItem("owner-session-ends", String(Date.now() + ms));
       window.dispatchEvent(new Event("auth-change"));
     }, inMs);
   };

@@ -80,7 +80,7 @@ const makeCell = (screen, width) => ({ screen, width, met: new Map(), presses: 0
 async function explore(cell) {
   const { screen, width, met, waiting } = cell;
   const label = `${screen.name} at ${width}px`;
-  const { context, page } = await openPage(browser, { ...screen, mock }, width, screen.auth ? token : null);
+  const { context, page } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null);
   await context.route("**/*", (route) => {
     const request = route.request();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method())) return route.fallback();
@@ -247,9 +247,9 @@ async function work() {
  */
 const starts = [...new Map(SCREENS.filter((screen) => !screen.open || screen.explore).map((screen) => [screen.explore ? screen.name : screen.route, screen])).values()].filter((screen) => only.length === 0 || only.includes(screen.name));
 if (starts.length === 0) throw new Error(`no page called ${only.join(", ")}`);
-const token = await login();
+const owner = await login();
 // A seeded site has every AI feature switched off and no key, which would hide their buttons and cards.
-const { features } = await (await fetch(`${api}/api/admin/ai/features`, { headers: { authorization: `Bearer ${token}` } })).json();
+const { features } = await (await fetch(`${api}/api/admin/ai/features`, { headers: { authorization: `Bearer ${owner.token}` } })).json();
 const mock = {
   "/api/admin/ai/features": { features: features.map((feature) => ({ ...feature, on: true })) },
   "/api/admin/ai/availability": { model: "example-model", monthly_cap_cents: 1000, spent_cents: 120, selection_only: false, features: features.map(({ feature }) => ({ feature, state: "ready" })) },

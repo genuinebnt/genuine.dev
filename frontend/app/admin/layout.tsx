@@ -8,7 +8,7 @@ import { StatusFrame } from "../../components/status/StatusFrame";
 import { CaptureDialog } from "../../components/admin/CaptureDialog";
 import ConnectionBar from "../../components/ui/ConnectionBar";
 import PageTransition from "../../components/motion/PageTransition";
-import { getToken } from "../../lib/auth";
+import { hasSession } from "../../lib/auth";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login"];
 /** The editor keeps its own session guard, which also knows the draft it is protecting. */
@@ -17,7 +17,7 @@ const EDITOR_PATHS = ["/admin/new", "/admin/edit"];
 type Gate = "checking" | "open" | "signed-out";
 
 /**
- * Gates every /admin route behind a token check before rendering children,
+ * Gates every /admin route behind a sign-in check before rendering children,
  * so an unauthenticated visitor never sees a flash of admin content.
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (isPublic) return;
-    setGate(getToken() ? "open" : "signed-out");
+    setGate(hasSession() ? "open" : "signed-out");
   }, [isPublic, pathname]);
 
   if (isPublic || gate === "open") {

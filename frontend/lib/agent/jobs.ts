@@ -1,5 +1,4 @@
-import { API } from "../api";
-import { getToken } from "../auth/session";
+import { ownerFetch } from "../auth/session";
 import { AgentRefused } from "./client";
 import type { Waiting } from "./inbox";
 
@@ -48,7 +47,7 @@ export const noJobs: Jobs = { running: [], needs_you: [], recent: [] };
 
 /** The assistant's work right now: running, waiting on the owner, and finished lately. */
 export async function getJobs(signal?: AbortSignal): Promise<Jobs> {
-  const res = await fetch(`${API}/api/admin/agent/jobs`, { headers: { authorization: `Bearer ${getToken() ?? ""}` }, cache: "no-store", signal });
+  const res = await ownerFetch("/api/admin/agent/jobs", { cache: "no-store", signal });
   if (!res.ok) throw new AgentRefused(res.status, "The assistant's jobs couldn't be loaded.");
   return (await res.json()) as Jobs;
 }

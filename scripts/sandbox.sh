@@ -208,8 +208,9 @@ cmd_reset_db() {
 # The sandbox owner is the only "superuser" the app has (single-owner site); the login exists only because `env` sets
 # ADMIN_PASSWORD for this sandbox, and a release build refuses to start without a real one from the host.
 cmd_token() {
-    curl -fsS -X POST "http://localhost:$API_PORT/api/auth/login" -H 'content-type: application/json' \
-        -d "{\"passphrase\":\"$ADMIN_PASSWORD\"}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])'
+    # The token comes back only as the sign-in cookie (`owner=<token>; Path=/; ...`).
+    curl -fsS -o /dev/null -D - -X POST "http://localhost:$API_PORT/api/auth/login" -H 'content-type: application/json' \
+        -d "{\"passphrase\":\"$ADMIN_PASSWORD\"}" | sed -n 's/^set-cookie: [^=]*=\([^;]*\);.*/\1/Ip'
 }
 
 cmd_test() {
