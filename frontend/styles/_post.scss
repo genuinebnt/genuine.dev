@@ -483,15 +483,13 @@ html[data-notes="hover"] .px {
   small { font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   &:hover { color: var(--fg); border-color: var(--line); }
 }
-// "You finished it" (M72; board 14 `.m72`): the finished medal (ui/FinishedMedal) rises in, "Finished · n min" and READ fade up,
-// and 300 ms after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
+// "You finished it" (M72; board 14): the finished card's medal (ui/FinishedCard) rises in, its words fade up, and 300 ms
+// after that the next step slides up. Hidden until the post is read; the space stays reserved so nothing jumps when it appears.
 .fm {
-  display: flex; align-items: center; gap: 10px; min-height: 34px;
-  .fm-t { display: inline-flex; align-items: center; gap: 8px; font: 600 15px var(--sans); color: var(--fg); }
   &[data-phase="hidden"] { visibility: hidden; }
   &[data-phase="playing"] {
     .fmed { animation: fm-medal calc(560ms * var(--motion-scale)) var(--ease) both; } // motion: the moment's timeline (MOMENT_MS in FinishMoment.tsx)
-    .fm-t { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
+    .done > :where(:not(.fmed)) { animation: fm-text calc(280ms * var(--motion-scale)) var(--ease) calc(600ms * var(--motion-scale)) both; }
   }
 }
 @keyframes fm-medal { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
@@ -504,10 +502,10 @@ html[data-finish="playing"] {
   .hd-prog { opacity: 0; transition-delay: calc(200ms * var(--motion-scale)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .fm-t) { animation-delay: 0s; }
+  html[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
 }
 html[data-motion="reduce"] {
-  &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .fm-t) { animation-delay: 0s; }
+  &[data-finish="playing"] :is(.post-pnav, .nlp), .fm[data-phase="playing"] :is(.fmed, .done > *) { animation-delay: 0s; }
 }
 // The end-of-post subscribe prompt (board 40): a panel in the flow, never a popup. It is added once the post is finished and rises in
 // like the next step does, after the Finished moment when that plays.
