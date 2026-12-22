@@ -1,6 +1,6 @@
 import { customAccent } from "./accentCustom";
 import { COMFORT_PREFS_KEY } from "./comfort";
-import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs } from "./motion";
+import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs, revealChange } from "./motion";
 import { BROWSER_COLOR_META_ID, FALLBACK_BROWSER_COLOR } from "./browserColor";
 import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
@@ -262,7 +262,7 @@ export function setSessionFamily(familyKey: string) {
 export function setSessionMode(mode: ThemeMode) {
   if (mode === "system") sessionStorage.removeItem(STORAGE.sessionMode);
   else sessionStorage.setItem(STORAGE.sessionMode, mode);
-  applyTheme();
+  revealChange(applyTheme);
 }
 
 /** The site's accent-words default, for the reader's own Motion switch. */

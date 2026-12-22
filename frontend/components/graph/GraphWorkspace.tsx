@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLayer } from "../../hooks/useLayer";
+import Sheet from "../ui/Sheet";
 import { useMediaQuery } from "../../lib/phone";
 import { graphListGroups, LIST_SORTS, linksPerPage, type ListSort } from "../../lib/graphList";
 import { useSearchParams } from "next/navigation";
@@ -133,10 +134,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [zoom, setZoom] = useState(1);
   const [panelOpen, setPanelOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
-  // Below this width the modes column is a drawer and the selected page a bottom sheet (`_graph.scss`); both are layers, so Back closes them.
+  // Below this width the modes column is a drawer and the selected page a bottom sheet (`_graph.scss`); both close with Back.
   const overlays = useMediaQuery(GRAPH_OVERLAY_QUERY);
   useLayer(overlays && panelOpen, () => setPanelOpen(false));
-  useLayer(overlays && sheet, () => setSheet(false));
   const [view, setView] = useState<GraphView>(() => (searchParams.get("view") === "list" ? "list" : "graph"));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listSort, setListSort] = useState<ListSort>("links");
@@ -374,6 +374,103 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     const status = postStatus(read.has(n.slug) ? 100 : null, recent);
     return status ? <StatusLabel kind={status.kind} percent={status.percent} /> : null;
   };
+  // Beside the canvas on a desktop; on a smaller screen a sheet that leaves the graph in use, so the next page can be tapped.
+  const inspector = (
+    <>
+      <section className="ly-pn">
+        <h5 className="ly-pnh">
+          <span>Selected</span>
+          {node && <button type="button" onClick={() => select(null)}>clear</button>}
+        </h5>
+        {!node || !counts ? (
+          <p>Click a page in the graph to see its links, the topics around it and what to do next.</p>
+        ) : (
+          <div className="gr-insp" key={node.slug}>
+            <div className="gr-badges">
+              <span className="ly-pat" style={{ "--c": colourOfTopic(node.topic || "untagged") } as CSSProperties}>{node.topic || "untagged"}</span>
+              <span className="gr-kind">{node.kind}</span>
+              <span className={`gr-kind${read.has(node.slug) ? " is-read" : ""}`}>{read.has(node.slug) ? "read" : "not read yet"}</span>
+            </div>
+            <h3 className="gr-h gr-title">{node.title}</h3>
+            {node.summary && <p className="gr-sum">{node.summary}</p>}
+            <div className="gr-ird">
+              <div><span>Links in</span><b>{counts.into}</b></div>
+              <div><span>Links out</span><b>{counts.out}</b></div>
+              <div><span>Read</span><b>{node.reading_min}m</b></div>
+            </div>
+            {node.tags.length > 0 && (
+              <div className="gr-tags">
+                {node.tags.slice(0, 6).map((t) => (
+                  <button key={t} type="button" onClick={() => setQuery(t)}>#{t}</button>
+                ))}
+              </div>
+            )}
+            {mix.length > 0 && (
+              <>
+                <span className="ly-lab">Topics around it · {neighbours.length}</span>
+                <div className="gr-mix">
+                  {mix.map((m) => (
+                    <i key={m.topic} data-tip={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
+                  ))}
+                </div>
+              </>
+            )}
+            {neighbours.length > 0 && <span className="ly-lab">Neighbours</span>}
+            <ul className="gr-nb">
+              {neighbours.slice(0, NEIGHBOURS_SHOWN).map(([slug, kind]) => {
+                const other = bySlug.get(slug) as GraphNode | undefined;
+                if (!other) return null;
+                return (
+                  <li key={slug}>
+                    <button type="button" onClick={() => select(slug)}>
+                      <i style={{ background: colourOfTopic(other.topic || "untagged") }} />
+                      <span>{other.title}</span>
+                      <em>{EDGE_LABELS[kind]}</em>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {neighbours.length > NEIGHBOURS_SHOWN && <span className="gr-more">+ {neighbours.length - NEIGHBOURS_SHOWN} more on the graph</span>}
+            <div className="gr-acts">
+              <Link className="k-btn go xs" href={node.href}>Open</Link>
+              <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "mode", mode: "like" })}>Looks like</button>
+              <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "route-from", slug: node.slug })}>Path from here</button>
+            </div>
+          </div>
+        )}
+      </section>
+      {odd.length > 0 && (
+        <section className="ly-pn">
+          <h5 className="ly-pnh"><span>What looks off</span></h5>
+          <ul className="gr-nb">
+            {odd.map((o) => (
+              <li key={o.slug}>
+                {o.href ? (
+                  <Link href={o.href}>
+                    <i style={{ background: o.tone === "warn" ? "var(--warn)" : "var(--dim)" }} />
+                    <span>{o.label}</span>
+                    <em>{o.why}</em>
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => o.linkedFrom && select(o.linkedFrom)} disabled={!o.linkedFrom}>
+                    <i style={{ background: "var(--warn)" }} />
+                    <span>{o.label}</span>
+                    <em>{o.why}</em>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <HowFound
+        title="What the graph holds"
+        text="Every published page and how they connect: wikilinks, series order, book chapters and shared tags. Nothing is stored for the graph: it is drawn from the corpus and what you have read."
+        rows={[["Pages", graph.nodes.length], ["Links", graph.edges.length], ["Read", readCount], ["Topics", topics.length]]}
+      />
+    </>
+  );
   return (
     <div className="ly-page" style={{ "--c": "var(--fnc)" } as CSSProperties}>
       <div className="ly-head gr-head">
@@ -406,7 +503,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           Modes
         </button>
       </div>
-      <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}${sheet ? " sheet" : ""}`}>
+      <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}`}>
         <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
@@ -670,103 +767,23 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           )}
         </div>
 
-        <aside className="ly-rp gr-insp-card" aria-label="Selected page">
-        {/* On a phone this column is a bottom sheet; its grab bar closes it. */}
-        <button type="button" className="gr-grab" aria-label="Close" onClick={() => setSheet(false)} />
-        <section className="ly-pn">
-          <h5 className="ly-pnh">
-            <span>Selected</span>
-            {node && <button type="button" onClick={() => select(null)}>clear</button>}
-          </h5>
-          {!node || !counts ? (
-            <p>Click a page in the graph to see its links, the topics around it and what to do next.</p>
-          ) : (
-            <div className="gr-insp" key={node.slug}>
-              <div className="gr-badges">
-                <span className="ly-pat" style={{ "--c": colourOfTopic(node.topic || "untagged") } as CSSProperties}>{node.topic || "untagged"}</span>
-                <span className="gr-kind">{node.kind}</span>
-                <span className={`gr-kind${read.has(node.slug) ? " is-read" : ""}`}>{read.has(node.slug) ? "read" : "not read yet"}</span>
-              </div>
-              <h3 className="gr-h gr-title">{node.title}</h3>
-              {node.summary && <p className="gr-sum">{node.summary}</p>}
-              <div className="gr-ird">
-                <div><span>Links in</span><b>{counts.into}</b></div>
-                <div><span>Links out</span><b>{counts.out}</b></div>
-                <div><span>Read</span><b>{node.reading_min}m</b></div>
-              </div>
-              {node.tags.length > 0 && (
-                <div className="gr-tags">
-                  {node.tags.slice(0, 6).map((t) => (
-                    <button key={t} type="button" onClick={() => setQuery(t)}>#{t}</button>
-                  ))}
-                </div>
-              )}
-              {mix.length > 0 && (
-                <>
-                  <span className="ly-lab">Topics around it · {neighbours.length}</span>
-                  <div className="gr-mix">
-                    {mix.map((m) => (
-                      <i key={m.topic} data-tip={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
-                    ))}
-                  </div>
-                </>
-              )}
-              {neighbours.length > 0 && <span className="ly-lab">Neighbours</span>}
-              <ul className="gr-nb">
-                {neighbours.slice(0, NEIGHBOURS_SHOWN).map(([slug, kind]) => {
-                  const other = bySlug.get(slug) as GraphNode | undefined;
-                  if (!other) return null;
-                  return (
-                    <li key={slug}>
-                      <button type="button" onClick={() => select(slug)}>
-                        <i style={{ background: colourOfTopic(other.topic || "untagged") }} />
-                        <span>{other.title}</span>
-                        <em>{EDGE_LABELS[kind]}</em>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {neighbours.length > NEIGHBOURS_SHOWN && <span className="gr-more">+ {neighbours.length - NEIGHBOURS_SHOWN} more on the graph</span>}
-              <div className="gr-acts">
-                <Link className="k-btn go xs" href={node.href}>Open</Link>
-                <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "mode", mode: "like" })}>Looks like</button>
-                <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "route-from", slug: node.slug })}>Path from here</button>
-              </div>
-            </div>
-          )}
-        </section>
-        {odd.length > 0 && (
-          <section className="ly-pn">
-            <h5 className="ly-pnh"><span>What looks off</span></h5>
-            <ul className="gr-nb">
-              {odd.map((o) => (
-                <li key={o.slug}>
-                  {o.href ? (
-                    <Link href={o.href}>
-                      <i style={{ background: o.tone === "warn" ? "var(--warn)" : "var(--dim)" }} />
-                      <span>{o.label}</span>
-                      <em>{o.why}</em>
-                    </Link>
-                  ) : (
-                    <button type="button" onClick={() => o.linkedFrom && select(o.linkedFrom)} disabled={!o.linkedFrom}>
-                      <i style={{ background: "var(--warn)" }} />
-                      <span>{o.label}</span>
-                      <em>{o.why}</em>
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
+        {!overlays && (
+          <aside className="ly-rp gr-insp-card" aria-label="Selected page">
+            {inspector}
+          </aside>
         )}
-        <HowFound
-          title="What the graph holds"
-          text="Every published page and how they connect: wikilinks, series order, book chapters and shared tags. Nothing is stored for the graph: it is drawn from the corpus and what you have read."
-          rows={[["Pages", graph.nodes.length], ["Links", graph.edges.length], ["Read", readCount], ["Topics", topics.length]]}
-        />
-        </aside>
       </div>
+      <Sheet
+        open={overlays && sheet}
+        onClose={() => setSheet(false)}
+        title="Selected page"
+        aside={node && <button type="button" className="cmp-link" onClick={() => select(null)}>clear</button>}
+        modal={false}
+        view={selected ?? undefined}
+        className="gr-sheet"
+      >
+        {inspector}
+      </Sheet>
     </div>
   );
 }

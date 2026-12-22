@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties } from "react";
-import { useLayer } from "../../hooks/useLayer";
+import type { CSSProperties } from "react";
 import { isNewPost } from "../../lib/home";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
@@ -21,11 +20,11 @@ import {
   type WritingQuery,
 } from "../../lib/writing";
 import EmptyState from "../ui/EmptyState";
+import Sheet from "../ui/Sheet";
 import StatusLabel from "../ui/StatusLabel";
 import TopicChip from "../ui/TopicChip";
 import TopicPill from "../ui/TopicPill";
 import { Typeahead } from "../ui/Typeahead";
-import { useFocusTrap } from "../ui/useFocusTrap";
 import { FILTER_GROUPS, activeFilterCount } from "./filters";
 import { monthName } from "../../lib/dates";
 
@@ -174,9 +173,7 @@ export function ArticlesPhone({
       )}
 
       <YourReading history={reader.history} now={now} />
-      {sheetOpen && (
-        <FilterSheet query={query} shown={selected.length} onFilter={onFilter} onClose={() => onSheet(false)} />
-      )}
+      <FilterSheet open={sheetOpen} query={query} shown={selected.length} onFilter={onFilter} onClose={() => onSheet(false)} />
     </div>
   );
 }
@@ -198,7 +195,7 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
           const status = postStatus(percent, now !== null && isNewPost(post.date, now));
           return (
             <Link key={post.slug} className="wri-r" href={postPath(post.slug)}>
-              <b>{post.title}</b>
+              <b data-vt-title>{post.title}</b>
               <span className="m">
                 {topic && (
                   <TopicPill label={topic.label} color={topic.color} />
@@ -238,57 +235,35 @@ function YourReading({ history, now }: { history: ReaderState["history"]; now: D
 }
 
 /** Minutes, read state, kind and sort in one sheet: the controls the desktop bar spreads over two rows. */
-export function FilterSheet({ query, shown, onFilter, onClose }: { query: WritingQuery; shown: number; onFilter: (patch: Partial<WritingQuery>) => void; onClose: () => void }) {
-  const root = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-  useFocusTrap(root);
-  useLayer(true, onClose);
-  // Focus moves into the sheet when it opens and back to the button that opened it when it closes.
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    root.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      previous?.focus();
-    };
-  }, []);
+function FilterSheet({ open, query, shown, onFilter, onClose }: { open: boolean; query: WritingQuery; shown: number; onFilter: (patch: Partial<WritingQuery>) => void; onClose: () => void }) {
   return (
-    <>
-      <div className="wri-scrim" onClick={onClose} aria-hidden="true" />
-      <div className="wri-sheet" role="dialog" aria-modal="true" aria-label="Filters" tabIndex={-1} ref={root}>
-        <span className="grab" aria-hidden="true" />
-        {FILTER_GROUPS.map((group) => (
-          <fieldset key={group.name} className="grp">
-            <legend>{group.name}</legend>
-            <div className="opts">
-              {group.options.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={query[group.key] === value ? "on" : undefined}
-                  aria-pressed={query[group.key] === value}
-                  onClick={() => onFilter({ [group.key]: value } as Partial<WritingQuery>)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-        <div className="acts">
-          <button className="k-btn" type="button" onClick={() => onFilter({ state: "all", length: "any", kind: "all", sort: "newest" })}>
-            Reset
-          </button>
-          <button className="k-btn go" type="button" onClick={onClose}>
-            Show {shown} {shown === 1 ? "post" : "posts"}
-          </button>
-        </div>
+    <Sheet open={open} onClose={onClose} title="Filters" className="wri-filters">
+      {FILTER_GROUPS.map((group) => (
+        <fieldset key={group.name} className="grp">
+          <legend>{group.name}</legend>
+          <div className="opts">
+            {group.options.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={query[group.key] === value ? "on" : undefined}
+                aria-pressed={query[group.key] === value}
+                onClick={() => onFilter({ [group.key]: value } as Partial<WritingQuery>)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div className="acts">
+        <button className="k-btn" type="button" onClick={() => onFilter({ state: "all", length: "any", kind: "all", sort: "newest" })}>
+          Reset
+        </button>
+        <button className="k-btn go" type="button" onClick={onClose}>
+          Show {shown} {shown === 1 ? "post" : "posts"}
+        </button>
       </div>
-    </>
+    </Sheet>
   );
 }

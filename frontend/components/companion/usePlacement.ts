@@ -38,6 +38,9 @@ function put(el: HTMLElement, point: Point) {
   el.style.bottom = "auto";
 }
 
+/** Whether the pill has been moved from its corner, and the way back. */
+export type PillPosition = { moved: boolean; reset: () => void };
+
 const ORIGINS = { left: "left center", right: "right center", top: "center top", bottom: "center bottom" } as const;
 
 /**
@@ -160,7 +163,8 @@ export function usePlacement(wrap: RefObject<HTMLElement | null>, openKey: strin
     return performance.now() - dragEndedAt.current < DRAG_CLICK_WINDOW_MS;
   }
 
-  return { moved: place !== null, dragging, reset, handlers, consumeDragClick };
+  const position: PillPosition = { moved: place !== null, reset };
+  return { position, dragging, handlers, consumeDragClick };
 }
 
 /** Writes where the bar and the open panel go, as custom properties on the wrapper. */

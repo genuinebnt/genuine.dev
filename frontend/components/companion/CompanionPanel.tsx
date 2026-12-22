@@ -16,6 +16,7 @@ import { minutesLeft, sectionStates } from "../../lib/postOutline";
 import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
 import { articleBlocks } from "../post/highlightDom";
 import type { PickedPassage } from "./useArticleSelection";
+import type { PillPosition } from "./usePlacement";
 import AnswerSlot from "../ai/AnswerSlot";
 import { useCompanion } from "./useCompanion";
 
@@ -59,8 +60,9 @@ export function CompanionPanel({
   seriesNext,
   picked,
   onForgetPicked,
-  moved,
-  onResetPosition,
+  position,
+  onJump,
+  className = "rdl-panel",
 }: {
   slug: string;
   title: string;
@@ -69,8 +71,11 @@ export function CompanionPanel({
   seriesNext?: PostNavItem | null;
   picked: PickedPassage | null;
   onForgetPicked: () => void;
-  moved: boolean;
-  onResetPosition: () => void;
+  /** Where the pill has been put; left out in a phone's sheet, which has no pill to put back. */
+  position?: PillPosition;
+  /** Goes to a section when the panel covers the page; left out, the link does it. */
+  onJump?: (id: string) => void;
+  className?: string;
 }) {
   const progress = useScrollProgress(slug);
   const current = useCurrentSection(headings);
@@ -149,19 +154,21 @@ export function CompanionPanel({
   const askDisabled = !aiReady || answer.phase === "waiting" || answer.phase === "streaming";
 
   return (
-    <div className="rdl-panel cmp" role="group" aria-label="Reading companion">
+    <div className={`${className} cmp`} role="group" aria-label="Reading companion">
       <header className="cmp-head">
         <div className="cmp-prog">
           <b>{progress}%</b>
           <span className="k-cap">{progress >= 100 ? "finished" : left !== null ? `${left} min left` : "read"}</span>
         </div>
-        <div className="cmp-move">
-          <button type="button" disabled={!moved} aria-label="Put the pill back in its corner" data-tip="Put the pill back in its corner" onClick={onResetPosition}>
-            <Icon>
-              <path d="M3.5 8a4.5 4.5 0 1 0 1.5-3.4M3 2.5v3h3" />
-            </Icon>
-          </button>
-        </div>
+        {position && (
+          <div className="cmp-move">
+            <button type="button" disabled={!position.moved} aria-label="Put the pill back in its corner" data-tip="Put the pill back in its corner" onClick={position.reset}>
+              <Icon>
+                <path d="M3.5 8a4.5 4.5 0 1 0 1.5-3.4M3 2.5v3h3" />
+              </Icon>
+            </button>
+          </div>
+        )}
       </header>
       <div className="cmp-bar" aria-hidden>
         <u style={{ width: `${progress}%` }} />
@@ -184,7 +191,12 @@ export function CompanionPanel({
                   href={`#${h.id}`}
                   className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
                   aria-current={states[i] === "on" ? "location" : undefined}
-                  onClick={() => setListing(false)}
+                  onClick={(event) => {
+                    setListing(false);
+                    if (!onJump) return;
+                    event.preventDefault();
+                    onJump(h.id);
+                  }}
                 >
                   {h.text}
                 </a>

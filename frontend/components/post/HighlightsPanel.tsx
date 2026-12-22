@@ -29,15 +29,22 @@ function useMissing(): Set<string> {
   return missing;
 }
 
-function scrollToMark(id: string) {
-  document.querySelector(`mark[data-hl="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+/** Every highlight as a Markdown file. */
+export function ExportHighlights({ className }: { className: string }) {
+  const all = useHighlights();
+  if (all.length === 0) return null;
+  return (
+    <button className={className} type="button" onClick={() => downloadMarkdown(all)}>
+      export as markdown
+    </button>
+  );
 }
 
 /**
  * "My highlights" (ReaderPlus board): every highlight this reader has made, this page's
- * first in reading order, then the rest newest first; exportable as Markdown.
+ * first in reading order, then the rest newest first; exportable as Markdown. `onPick` goes to one on this page.
  */
-export function HighlightsPanel({ slug, onPick }: { slug: string; onPick: () => void }) {
+export function HighlightsPanel({ slug, onPick, className = "rdl-panel" }: { slug: string; onPick: (id: string) => void; className?: string }) {
   const all = useHighlights();
   const missing = useMissing();
   const here = all.filter((h) => h.slug === slug).sort((a, b) => a.block - b.block || a.offset - b.offset);
@@ -45,18 +52,14 @@ export function HighlightsPanel({ slug, onPick }: { slug: string; onPick: () => 
   const now = new Date();
 
   return (
-    <div className="rdl-panel hl-panel" role="group" aria-label="My highlights">
+    <div className={`${className} hl-panel`} role="group" aria-label="My highlights">
       <div className="k-sech">
         <span className="t">My highlights · {all.length}</span>
         <span className="rule" />
-        {all.length > 0 && (
-          <button className="c" type="button" onClick={() => downloadMarkdown(all)}>
-            export as markdown
-          </button>
-        )}
+        <ExportHighlights className="c" />
       </div>
       {all.length === 0 ? (
-        <EmptyState title="No highlights yet" text="Select text in a post to highlight it, or press H. Highlights stay on this device." />
+        <EmptyState title="No highlights yet" text={<>Select text in a post to highlight it<span className="k-hint">, or press H</span>. Highlights stay on this device.</>} />
       ) : (
         <div className="hlist">
           {[...here, ...elsewhere].map((h) => {
@@ -78,10 +81,7 @@ export function HighlightsPanel({ slug, onPick }: { slug: string; onPick: () => 
                 type="button"
                 className="hitem"
                 style={style}
-                onClick={() => {
-                  scrollToMark(h.id);
-                  onPick();
-                }}
+                onClick={() => onPick(h.id)}
               >
                 {body}
               </button>

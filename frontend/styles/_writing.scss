@@ -156,13 +156,9 @@
     i.l3 { background: var(--c); }
   }
 }
-// The Filters sheet: slides up over a scrim, the grab bar is the board's handle.
-.wri-scrim { position: fixed; inset: 0; z-index: 59; background: color-mix(in oklab, #000 55%, transparent); animation: wri-fade var(--dur) var(--ease) both; }
-.wri-sheet {
-  position: fixed; inset-inline: 0; bottom: 0; z-index: 60; display: grid; gap: 14px; max-height: 80dvh; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--panel);
-  box-shadow: 0 -24px 50px -20px var(--shadow); animation: wri-up var(--dur-slow) var(--ease) both; outline: none;
-  .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--line); justify-self: center; margin: 2px 0 6px; }
+// What the Filters sheet holds (`_sheet.scss` draws the sheet).
+.wri-filters {
+  .k-sheet-b { gap: 14px; padding-block-end: 0; }
   .grp { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
   legend { padding: 0; float: inline-start; width: 100%; margin-bottom: 8px; font: 600 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; clear: both; }
@@ -170,11 +166,9 @@
     position: relative; height: 38px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 19px; background: none; font: 500 12.5px var(--mono); color: var(--mut); cursor: pointer;
     &.on { border-color: var(--fg); color: var(--fg); font-weight: 800; }
   }
-  .acts { display: grid; grid-template-columns: auto 1fr; gap: 10px; .k-btn { min-height: 44px; justify-content: center; } }
+  // On a short screen the groups scroll and the way out stays under the thumb.
+  .acts { position: sticky; inset-block-end: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-block-start: -4px; padding-block: 10px max(20px, env(safe-area-inset-bottom, 0px)); background: var(--panel); .k-btn { min-height: 44px; justify-content: center; } }
 }
-@keyframes wri-fade { from { opacity: 0; } }
-@keyframes wri-up { from { translate: 0 100%; } }
-@media (prefers-reduced-motion: reduce) { .wri-scrim, .wri-sheet { animation: none; } }
 
 // ── The Articles page on a desktop: the original layout, back at the owner's request (2026-12-21) ────────────────────
 // Head tiles, rail, bar and cards come from the reading kit; the Insights panel takes the slot the heat map had, and the

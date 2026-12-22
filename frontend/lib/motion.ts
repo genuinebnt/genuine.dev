@@ -73,3 +73,23 @@ export function motionIsReduced(): boolean {
   if (typeof window === "undefined") return false;
   return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+/**
+ * Repaints the whole page as a circle opening from the control that asked for it (M80), where the browser
+ * can; otherwise, and under reduced motion, the change simply happens.
+ */
+export function revealChange(change: () => void) {
+  if (typeof document === "undefined" || !document.startViewTransition || motionIsReduced()) return change();
+  const root = document.documentElement;
+  const control = document.activeElement;
+  // Safari does not focus a clicked button, and a keyboard shortcut has none: open from the header's corner.
+  const box = control && control !== document.body ? control.getBoundingClientRect() : null;
+  root.style.setProperty("--reveal-x", `${box ? box.left + box.width / 2 : window.innerWidth - 40}px`);
+  root.style.setProperty("--reveal-y", `${box ? box.top + box.height / 2 : 26}px`);
+  root.dataset.reveal = "";
+  document.startViewTransition(change).finished.finally(() => {
+    delete root.dataset.reveal;
+    root.style.removeProperty("--reveal-x");
+    root.style.removeProperty("--reveal-y");
+  });
+}

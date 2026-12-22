@@ -5,8 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { SuggestTopic } from "./SuggestTopic";
-import { shouldClose } from "../../lib/agent/sheetDrag";
 import { useLayer } from "../../hooks/useLayer";
+import { closeTopLayer } from "../../lib/layerHistory";
+import { usePhone } from "../../lib/phone";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { insertIntoEditor } from "../../lib/editor/commands";
@@ -57,9 +58,9 @@ import { dockAvailable, openAssistant } from "../../lib/agent/dock";
 import { sourcesOf } from "../../lib/agent/sources";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { KeyHint } from "../KeyHint";
-import { useVisualViewport } from "../../lib/useVisualViewport";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
+import Sheet from "../ui/Sheet";
 import TopicChip from "../ui/TopicChip";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
@@ -274,9 +275,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
-  // A phone's sheet follows the finger while its grip is pulled down.
-  const pull = useRef<{ y: number; at: number } | null>(null);
-  const [pulling, setPulling] = useState(false);
 
   const intent = useMemo(() => parseIntent(state.query, new Date(), signedIn), [state.query, signedIn]);
   const query = intent.text;
@@ -334,11 +332,16 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     setQuestion(null);
     setHeadings(readableSlug(pathname) ? readPageHeadings() : []);
     getSearchIndex().then(setIndex, () => undefined);
-    inputRef.current?.focus();
   }, [state.open, pathname]);
 
-  // The palette is sized by the visible height, so its results scroll above a phone's keyboard instead of hiding under it.
-  useVisualViewport(state.open);
+  const phone = usePhone();
+  // On a phone the sheet is the layer.
+  useLayer(state.open && !phone, close);
+  // Turning the phone swaps the sheet for the panel or back, which draws the field again.
+  useEffect(() => {
+    if (state.open) inputRef.current?.focus();
+  }, [state.open, phone]);
+
   const { palette: paletteRef, chip: sizeChipRef, style: paletteStyle, startDrag, reset: resetSize, onKey: onResizeKey } = usePaletteResize();
 
   // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
@@ -491,25 +494,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     setAhead({ query: q, hits, ms: performance.now() - started });
   }
 
-  function startPull(event: React.PointerEvent<HTMLElement>) {
-    if (event.button !== 0) return;
-    pull.current = { y: event.clientY, at: event.timeStamp };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setPulling(true);
-  }
-  function movePull(event: React.PointerEvent<HTMLElement>) {
-    const start = pull.current;
-    if (start && paletteRef.current) paletteRef.current.style.transform = `translateY(${Math.max(0, event.clientY - start.y)}px)`;
-  }
-  function endPull(event: React.PointerEvent<HTMLElement>) {
-    const start = pull.current;
-    pull.current = null;
-    setPulling(false);
-    if (!start || !paletteRef.current) return;
-    paletteRef.current.style.transform = "";
-    if (shouldClose(event.clientY - start.y, event.timeStamp - start.at)) close();
-  }
-
   function close() {
     inlineRun.current?.abort();
     setInline(null);
@@ -548,7 +532,6 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     close();
     openAssistant({ thread: panelThread });
   }
-  const { dismiss } = useLayer(state.open, close);
 
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "tool") {
@@ -566,8 +549,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
       return;
     }
     if (item.type === "command" && item.command.id === "ask-off") {
-      close();
-      void dismiss().then(() => router.push("/admin/settings/ai"));
+      void closeTopLayer().then(() => router.push("/admin/settings/ai"));
       return;
     }
     if (item.type === "command" && item.command.section === "ask") {
@@ -577,18 +559,18 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     }
     if (item.type === "command") {
       recordUse(`cmd:${item.command.id}`);
-      close();
       // Commands navigate; the palette's history entry is gone first so the page it opens is not the one popped.
-      void dismiss().then(() => item.command.run());
+      void closeTopLayer().then(() => item.command.run());
       return;
     }
     rememberSearch(state.query);
     if (item.type === "doc") recordUse(`doc:${item.doc.slug}`);
     const href =
       item.type === "doc" ? withSearchMarks(item.doc.href, state.query) : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
-    close();
-    if (newTab) window.open(href, "_blank", "noopener");
-    else void dismiss().then(() => router.push(href));
+    if (newTab) {
+      close();
+      window.open(href, "_blank", "noopener");
+    } else void closeTopLayer().then(() => router.push(href));
   }
 
   /** Pins or unpins the place a row opens. */
@@ -645,7 +627,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     }
   }
 
-  if (!state.open) return null;
+  if (!state.open && !phone) return null;
 
   const counts: Record<Scope, number | null> = {
     all: documents.length + (index?.code_blocks ?? 0) + commands.filter((c) => !c.typedOnly).length,
@@ -660,258 +642,260 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
   const countText = asking ? `answering from ${documents.length} pages` : `${items.length} results`;
   let position = -1;
 
-  return (
-    <div className="sp-veil" onMouseDown={close}>
-      <div
-        ref={paletteRef}
-        className={`sp-pal${pulling ? " dragging" : ""}`}
-        style={paletteStyle}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Search"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="sp-gh" onPointerDown={startPull} onPointerMove={movePull} onPointerUp={endPull} onPointerCancel={endPull}>
-          <div className="sp-grab" />
-        </div>
-        <div className="sp-in">
-          <SearchIcon />
-          <input {...fieldProps("search")}
-            ref={inputRef}
-            value={state.query}
-            onChange={(e) => typeQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder={asking ? "Ask a question…" : "Search, calculate, convert, dates, colours…"}
-            aria-label={asking ? "Ask a question" : "Search"}
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="sp-results"
-            aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
-          />
-          <span className="sp-ct">{countText}</span>
-          <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
-            <KeyHint>esc</KeyHint>
-            <CloseIcon />
+  const field = (
+    <div className="sp-in">
+      <SearchIcon />
+      <input {...fieldProps("search")}
+        ref={inputRef}
+        value={state.query}
+        onChange={(e) => typeQuery(e.target.value)}
+        onKeyDown={onKeyDown}
+        placeholder={asking ? "Ask a question…" : "Search, calculate, convert, dates, colours…"}
+        aria-label={asking ? "Ask a question" : "Search"}
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="sp-results"
+        aria-activedescendant={!asking && selected ? `sp-opt-${selectedIndex}` : undefined}
+      />
+      <span className="sp-ct">{countText}</span>
+      <button type="button" className="sp-x" aria-label="Close search" onClick={close}>
+        <KeyHint>esc</KeyHint>
+        <CloseIcon />
+      </button>
+    </div>
+  );
+  const results = (
+    <>
+      <div className="sp-scope" role="tablist" aria-label="Search in">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={scope === tab}
+            data-tip={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
+            className={`k-chip sm${scope === tab ? " on" : ""}${tab === "ask" && !askGate.ready ? " off" : ""}`}
+            style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
+            onClick={() => {
+              dispatch({ type: "scope", scope: tab });
+              inputRef.current?.focus();
+            }}
+          >
+            {scopeLabel[tab]}
+            {counts[tab] !== null && <em>{counts[tab]}</em>}
           </button>
-        </div>
-        <div className="sp-scope" role="tablist" aria-label="Search in">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              role="tab"
-              aria-selected={scope === tab}
-              data-tip={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
-              className={`k-chip sm${scope === tab ? " on" : ""}${tab === "ask" && !askGate.ready ? " off" : ""}`}
-              style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
-              onClick={() => {
-                dispatch({ type: "scope", scope: tab });
-                inputRef.current?.focus();
-              }}
-            >
-              {scopeLabel[tab]}
-              {counts[tab] !== null && <em>{counts[tab]}</em>}
-            </button>
+        ))}
+      </div>
+      {!asking && (scope === "all" || scope === "post" || scope === "wiki") && topicHitList.length > 0 && (
+        <div className="sp-topics" role="group" aria-label="Topic">
+          <span className="sp-tl">Topic</span>
+          <TopicChip label="All" color="var(--fg)" selected={activeTopic === null} onClick={() => setTopicChoice(null)} />
+          {topicHitList.map(({ topic, count }) => (
+            <TopicChip
+              key={topic}
+              label={topic.charAt(0).toUpperCase() + topic.slice(1)}
+              color={topicColor(topic)}
+              count={count}
+              selected={activeTopic === topic}
+              onClick={() => setTopicChoice(activeTopic === topic ? null : topic)}
+            />
           ))}
         </div>
-        {!asking && (scope === "all" || scope === "post" || scope === "wiki") && topicHitList.length > 0 && (
-          <div className="sp-topics" role="group" aria-label="Topic">
-            <span className="sp-tl">Topic</span>
-            <TopicChip label="All" color="var(--fg)" selected={activeTopic === null} onClick={() => setTopicChoice(null)} />
-            {topicHitList.map(({ topic, count }) => (
-              <TopicChip
-                key={topic}
-                label={topic.charAt(0).toUpperCase() + topic.slice(1)}
-                color={topicColor(topic)}
-                count={count}
-                selected={activeTopic === topic}
-                onClick={() => setTopicChoice(activeTopic === topic ? null : topic)}
-              />
-            ))}
-          </div>
-        )}
-        {intent.reading.length > 0 && !(intent.tag && toolAnswer) && (
-          <p className="sp-reading">
-            Read as <b>{intent.reading.join(" · ")}</b>
-            {query && <> about “{query}”</>}
-          </p>
-        )}
+      )}
+      {intent.reading.length > 0 && !(intent.tag && toolAnswer) && (
+        <p className="sp-reading">
+          Read as <b>{intent.reading.join(" · ")}</b>
+          {query && <> about “{query}”</>}
+        </p>
+      )}
 
-        {asking && !askGate.ready ? (
-          <EmptyState
-            className="sp-none"
-            title={askGate.state === "checking" ? "Checking the assistant…" : "The assistant can't answer yet"}
-            text={askGate.reason ?? "One moment."}
-            action={
-              askGate.state === "checking" ? undefined : (
-                <Link
-                  className="k-btn"
-                  href="/admin/settings/ai"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    close();
-                    void dismiss().then(() => router.push("/admin/settings/ai"));
-                  }}
-                >
-                  Open Settings → AI
-                </Link>
-              )
-            }
-          />
-        ) : asking ? (
-          <AskPanel question={question} onClose={close} />
-        ) : (
-          <div className="sp-main">
-            <ul id="sp-results" role="listbox" aria-label="Results">
-              {!query && recent.length > 0 && (
-                <>
-                  <li role="presentation">
-                    <span className="sp-grp">Recent</span>
-                  </li>
-                  <li role="presentation">
-                    <div className="sp-recent">
-                      {recent.map((r) => (
-                        <button key={r} type="button" className="k-chip sm" onClick={() => typeQuery(r)}>
-                          {r}
+      {asking && !askGate.ready ? (
+        <EmptyState
+          className="sp-none"
+          title={askGate.state === "checking" ? "Checking the assistant…" : "The assistant can't answer yet"}
+          text={askGate.reason ?? "One moment."}
+          action={
+            askGate.state === "checking" ? undefined : (
+              <Link
+                className="k-btn"
+                href="/admin/settings/ai"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void closeTopLayer().then(() => router.push("/admin/settings/ai"));
+                }}
+              >
+                Open Settings → AI
+              </Link>
+            )
+          }
+        />
+      ) : asking ? (
+        <AskPanel question={question} onClose={close} />
+      ) : (
+        <div className="sp-main">
+          <ul id="sp-results" role="listbox" aria-label="Results">
+            {!query && recent.length > 0 && (
+              <>
+                <li role="presentation">
+                  <span className="sp-grp">Recent</span>
+                </li>
+                <li role="presentation">
+                  <div className="sp-recent">
+                    {recent.map((r) => (
+                      <button key={r} type="button" className="k-chip sm" onClick={() => typeQuery(r)}>
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              </>
+            )}
+            {groups.map((group) => (
+              <li key={group.key} role="presentation">
+                <span className="sp-grp">
+                  {group.label} · {group.items.length}
+                </span>
+                <ul role="group" aria-label={group.label}>
+                  {group.items.map((item) => {
+                    position += 1;
+                    const at = position;
+                    const row = rowOf(item);
+                    const [before, match, after] = marked(row.title, query);
+                    const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
+                    const how = item.type === "doc" ? item.match : null;
+                    const pinId = pinIdOf(item);
+                    const isPinned = pinId !== null && pins.includes(pinId);
+                    return (
+                      <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex} className={pinId ? "sp-pinnable" : undefined}>
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className={`sp-opt${at === selectedIndex ? " sp-sel" : ""}`}
+                          style={{ "--c": row.color } as CSSProperties}
+                          onMouseMove={() => at !== selectedIndex && dispatch({ type: "select", index: at })}
+                          onClick={(e) => activate(item, e.metaKey || e.ctrlKey)}
+                        >
+                          {item.type === "tool" && item.tool.swatch ? <span className="ic tl-swatch" style={{ "--sw": item.tool.swatch } as CSSProperties} /> : <span className="ic">{row.icon}</span>}
+                          <span className="tx">
+                            <span className={item.type === "code" ? "sp-code" : undefined}>
+                              {commandMarks ? (
+                                <MarkedRuns text={row.title} at={commandMarks} />
+                              ) : (
+                                <>
+                                  {before}
+                                  {match && <mark>{match}</mark>}
+                                  {after}
+                                </>
+                              )}
+                            </span>
+                            {row.sub && <small>{row.sub}</small>}
+                          </span>
+                          {how && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
+                          {row.meta && <small>{row.meta}</small>}
                         </button>
-                      ))}
-                    </div>
-                  </li>
-                </>
-              )}
-              {groups.map((group) => (
-                <li key={group.key} role="presentation">
-                  <span className="sp-grp">
-                    {group.label} · {group.items.length}
-                  </span>
-                  <ul role="group" aria-label={group.label}>
-                    {group.items.map((item) => {
-                      position += 1;
-                      const at = position;
-                      const row = rowOf(item);
-                      const [before, match, after] = marked(row.title, query);
-                      const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
-                      const how = item.type === "doc" ? item.match : null;
-                      const pinId = pinIdOf(item);
-                      const isPinned = pinId !== null && pins.includes(pinId);
-                      return (
-                        <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex} className={pinId ? "sp-pinnable" : undefined}>
+                        {pinId && (
                           <button
                             type="button"
                             tabIndex={-1}
-                            className={`sp-opt${at === selectedIndex ? " sp-sel" : ""}`}
-                            style={{ "--c": row.color } as CSSProperties}
-                            onMouseMove={() => at !== selectedIndex && dispatch({ type: "select", index: at })}
-                            onClick={(e) => activate(item, e.metaKey || e.ctrlKey)}
+                            className={`sp-pin${isPinned ? " on" : ""}`}
+                            aria-pressed={isPinned}
+                            aria-label={isPinned ? `Unpin ${row.title}` : `Pin ${row.title}`}
+                            data-tip={isPinned ? "Unpin" : "Pin to the top"}
+                            onClick={() => togglePin(pinId)}
                           >
-                            {item.type === "tool" && item.tool.swatch ? <span className="ic tl-swatch" style={{ "--sw": item.tool.swatch } as CSSProperties} /> : <span className="ic">{row.icon}</span>}
-                            <span className="tx">
-                              <span className={item.type === "code" ? "sp-code" : undefined}>
-                                {commandMarks ? (
-                                  <MarkedRuns text={row.title} at={commandMarks} />
-                                ) : (
-                                  <>
-                                    {before}
-                                    {match && <mark>{match}</mark>}
-                                    {after}
-                                  </>
-                                )}
-                              </span>
-                              {row.sub && <small>{row.sub}</small>}
-                            </span>
-                            {how && <span className={`k-pill${how === "meaning" ? " c" : ""}`} style={how === "meaning" ? ({ "--c": "var(--fnc)" } as CSSProperties) : undefined}>{how}</span>}
-                            {row.meta && <small>{row.meta}</small>}
-                          </button>
-                          {pinId && (
-                            <button
-                              type="button"
-                              tabIndex={-1}
-                              className={`sp-pin${isPinned ? " on" : ""}`}
-                              aria-pressed={isPinned}
-                              aria-label={isPinned ? `Unpin ${row.title}` : `Pin ${row.title}`}
-                              data-tip={isPinned ? "Unpin" : "Pin to the top"}
-                              onClick={() => togglePin(pinId)}
-                            >
-                              <svg viewBox="0 0 16 16" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-                                <path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4l-4 2.3.9-4.4L1.6 6.2l4.5-.5z" />
-                              </svg>
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {group.key === "cmd-ask" && inlineShown && (
-                    <InlineAnswer
-                      ask={inlineShown}
-                      onOpenPanel={panelThread ? openInPanel : null}
-                      onOpen={(href) => {
-                        close();
-                        void dismiss().then(() => router.push(href));
-                      }}
-                    />
-                  )}
-                </li>
-              ))}
-              {server?.query === query && server.response.close_matches && items.length > 0 && (
-                <li role="presentation">
-                  <small className="sp-close">No exact match for “{query}”. Showing close ones.</small>
-                </li>
-              )}
-              {query && items.length === 0 && (
-                <li role="presentation">
-                  <EmptyState
-                    className="sp-none"
-                    title="Nothing on that yet"
-                    text={askGate.ready ? "Try a broader word, or ask: the assistant searches your posts to answer." : "Try a broader word."}
-                    action={
-                      <div style={{ display: "flex", gap: 8 }}>
-                        {askGate.ready && (
-                          <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
-                            ✦ Ask instead
+                            <svg viewBox="0 0 16 16" fill={isPinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+                              <path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.4l-4 2.3.9-4.4L1.6 6.2l4.5-.5z" />
+                            </svg>
                           </button>
                         )}
-                        <SuggestTopic query={query} />
-                      </div>
-                    }
+                      </li>
+                    );
+                  })}
+                </ul>
+                {group.key === "cmd-ask" && inlineShown && (
+                  <InlineAnswer
+                    ask={inlineShown}
+                    onOpenPanel={panelThread ? openInPanel : null}
+                    onOpen={(href) => {
+                      void closeTopLayer().then(() => router.push(href));
+                    }}
                   />
-                </li>
-              )}
-            </ul>
-            <Preview item={selected} insertable={insertable} />
-          </div>
-        )}
-        <div className="sp-hint">
-          {!asking && (
-            <KeyHint as="span">
-              <KeyHint>↑</KeyHint> <KeyHint>↓</KeyHint> move
-            </KeyHint>
-          )}
-          <KeyHint as="span">
-            <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
-          </KeyHint>
-          {!asking && (
-            <KeyHint as="span">
-              <KeyHint>⌘D</KeyHint> pin
-            </KeyHint>
-          )}
-          <KeyHint as="span">
-            <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
-          </KeyHint>
-          {!asking && (
-            <KeyHint as="span">
-              <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>@</KeyHint> series{signedIn && <> · <KeyHint>/</KeyHint> settings</>} · <KeyHint>=</KeyHint> tools
-            </KeyHint>
-          )}
-          {signedIn && !asking && (
-            <KeyHint as="span">
-              <KeyHint>?</KeyHint> <KeyHint>!</KeyHint> ask
-            </KeyHint>
-          )}
-          <span className="sp-ms">
-            {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}
-          </span>
+                )}
+              </li>
+            ))}
+            {server?.query === query && server.response.close_matches && items.length > 0 && (
+              <li role="presentation">
+                <small className="sp-close">No exact match for “{query}”. Showing close ones.</small>
+              </li>
+            )}
+            {query && items.length === 0 && (
+              <li role="presentation">
+                <EmptyState
+                  className="sp-none"
+                  title="Nothing on that yet"
+                  text={askGate.ready ? "Try a broader word, or ask: the assistant searches your posts to answer." : "Try a broader word."}
+                  action={
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {askGate.ready && (
+                        <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
+                          ✦ Ask instead
+                        </button>
+                      )}
+                      <SuggestTopic query={query} />
+                    </div>
+                  }
+                />
+              </li>
+            )}
+          </ul>
+          <Preview item={selected} insertable={insertable} />
         </div>
+      )}
+      <div className="sp-hint">
+        {!asking && (
+          <KeyHint as="span">
+            <KeyHint>↑</KeyHint> <KeyHint>↓</KeyHint> move
+          </KeyHint>
+        )}
+        <KeyHint as="span">
+          <KeyHint>↵</KeyHint> {asking ? "ask" : "open"}
+        </KeyHint>
+        {!asking && (
+          <KeyHint as="span">
+            <KeyHint>⌘D</KeyHint> pin
+          </KeyHint>
+        )}
+        <KeyHint as="span">
+          <KeyHint>⇥</KeyHint> {panelThread && !asking ? "open in panel" : "scope"}
+        </KeyHint>
+        {!asking && (
+          <KeyHint as="span">
+            <KeyHint>&gt;</KeyHint> commands · <KeyHint>#</KeyHint> tag · <KeyHint>@</KeyHint> series{signedIn && <> · <KeyHint>/</KeyHint> settings</>} · <KeyHint>=</KeyHint> tools
+          </KeyHint>
+        )}
+        {signedIn && !asking && (
+          <KeyHint as="span">
+            <KeyHint>?</KeyHint> <KeyHint>!</KeyHint> ask
+          </KeyHint>
+        )}
+        <span className="sp-ms">
+          {query && !asking ? (ahead.ms < 1 ? "typed ahead in under 1 ms" : `typed ahead in ${Math.round(ahead.ms)} ms`) : ""}
+        </span>
+      </div>
+    </>
+  );
+  if (phone) {
+    return (
+      <Sheet open={state.open} onClose={close} title="Search" head={field} className="sp-sheet">
+        {results}
+      </Sheet>
+    );
+  }
+  return (
+    <div className="sp-veil" onMouseDown={close}>
+      <div ref={paletteRef} className="sp-pal" style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+        {field}
+        {results}
         {(["w", "e", "s", "sw", "se"] as const).map((edge) => (
           <span key={edge} className={`sp-rz ${edge}`} data-edge={edge} aria-hidden="true" onPointerDown={startDrag} onDoubleClick={resetSize} />
         ))}

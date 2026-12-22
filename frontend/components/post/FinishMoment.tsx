@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { postPath } from "../../lib/cmsPages";
 import { claimMoment, releaseMoment } from "../../lib/oneMoment";
 import { finishSeen, markFinishSeen, nextFinishPhase, type FinishPhase } from "../../lib/finishMoment";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
@@ -25,14 +24,12 @@ export function FinishMoment({
   slug,
   title,
   minutes,
-  tags,
   series,
   seriesList,
 }: {
   slug: string;
   title: string;
   minutes: number;
-  tags: string[];
   series: SeriesRecord | null;
   seriesList: SeriesRecord[];
 }) {
@@ -79,7 +76,7 @@ export function FinishMoment({
       {endsSeries ? (
         <SeriesDone series={series} list={seriesList} />
       ) : (
-        <FinishedCard count={1} name={title} line={`${minutes} ${minutes === 1 ? "minute" : "minutes"}.`} tags={tags} path={postPath(slug)} />
+        <FinishedCard count={1} name={title} line={`${minutes} ${minutes === 1 ? "minute" : "minutes"}.`} />
       )}
     </div>
   );

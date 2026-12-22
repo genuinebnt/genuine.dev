@@ -1,0 +1,61 @@
+@use "tokens" as *;
+
+// Motion between states of the whole page: route changes, the title that glides into a post, the theme
+// switch, the header's edge and accordions. Durations follow the site's motion setting through the tokens,
+// and `_motion.scss` stops all of it under reduced motion.
+
+// The page under a running transition stays clickable.
+::view-transition { pointer-events: none; }
+
+// ── Route change (M126, M68) ─────────────────────────────────────────────────
+::view-transition-old(.page-out) { animation: vt-fade-out var(--dur-fast) ease-in both; }
+::view-transition-new(.page-in) { animation: vt-fade-in var(--dur-slow) var(--ease) calc(var(--dur-fast) / 2) both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; transform: translateY(6px); } }
+
+// The header never moves: it is the fixed point the pages change under.
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+// The one headline of a page; the clicked title takes the same name, so it grows into it.
+.vt-headline { view-transition-name: vt-title; }
+::view-transition-group(vt-title) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); z-index: 99; }
+// The two titles differ in size: each is fitted to the moving box from its top left, so the text scales and never stretches.
+::view-transition-old(vt-title), ::view-transition-new(vt-title) { height: 100%; width: 100%; object-fit: contain; object-position: left top; }
+
+// ── A page that is slow to arrive (M163) ─────────────────────────────────────
+.nav-line {
+  position: fixed; inset-block-start: 0; inset-inline: 0; height: 2px; z-index: 200; pointer-events: none;
+  background: var(--acc); transform-origin: left;
+  &.loading { animation: nav-creep 12s cubic-bezier(0.1, 0.7, 0.2, 1) both; } // motion: creeps as long as a slow page plausibly takes, never arrives on its own
+  &.done { animation: nav-done var(--dur-slow) var(--ease) both; }
+}
+@keyframes nav-creep { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+@keyframes nav-done { from { transform: scaleX(0.9); } 60% { transform: none; opacity: 1; } to { transform: none; opacity: 0; } }
+
+// ── Light and dark open from the control (M80) ───────────────────────────────
+// One picture of the whole page, so nothing else may be captured on its own while it plays.
+html[data-reveal] body * { view-transition-name: none !important; }
+html[data-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+html[data-reveal]::view-transition-new(root) { mix-blend-mode: normal; animation: vt-reveal calc(var(--dur-slow) * 1.8) var(--ease) both; }
+@keyframes vt-reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y)); }
+}
+
+// ── The header draws its edge once something is under it (M167) ──────────────
+@supports (animation-timeline: scroll()) {
+  html:has(.ly-main) .hdr:not(.reading) { animation: hdr-edge linear both; animation-timeline: scroll(root); animation-range: 0 24px; }
+  @keyframes hdr-edge { from { border-bottom-color: transparent; } }
+}
+
+// ── Accordions open and close instead of jumping (M139) ──────────────────────
+@supports selector(::details-content) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0; overflow: clip; opacity: 0;
+    transition: block-size var(--dur) var(--ease), opacity var(--dur) var(--ease), content-visibility var(--dur) allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
