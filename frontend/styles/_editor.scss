@@ -242,7 +242,8 @@
   }
   // A hovered row trades its time for the star, in the same slot, so the name never moves.
   &:hover, &:focus-within { .pin { opacity: 1; } .it:not(.pr) { padding-inline-end: 34px; .b, .un { visibility: hidden; } } }
-  @media (hover: none) { .pin { opacity: 1; } }
+  // With no hover the star is always there, so the row keeps its room instead of running under it.
+  @media (hover: none) { .pin { opacity: 1; } .it:not(.pr) { padding-inline-end: 40px; } }
 }
 .ed-ws .ed-fcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 10px; }
 .ed-ws .ed-fh, .ed-ws .ed-fk {
@@ -713,6 +714,25 @@
 .ed-ws .ed-fldlab { display: flex; justify-content: space-between; align-items: center;
   button { color: var(--vio); font: 600 10.5px var(--mono); letter-spacing: 0; text-transform: none; }
 }
+// Six tones in one row are cut off at the Block tab's own width, so they wrap three to a row.
+.ed-ws .ed-ins .k-seg.tones { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+// Duplicate, Move and Delete: a keycap for a keyboard, a glyph for a finger (keycaps are hidden on touch).
+.ed-ws .ed-blockacts {
+  > div { align-items: center; }
+  b { display: flex; gap: 4px; }
+  .k-btn { min-width: 36px; justify-content: center; }
+  .tap { display: none; }
+}
+@media (hover: none) { .ed-ws .ed-blockacts .tap { display: inline; } }
+// The small controls of the inspector and the left panel, at a finger's size.
+@media (pointer: coarse) {
+  .ed-ws .ed-blockacts .k-btn { min-width: 44px; height: 36px; }
+  .ed-ws .ed-fold-h { height: 44px; }
+  .ed-ws :is(.ed-fldlab button, .ed-rdy .jumps button) { position: relative; &::before { content: ""; position: absolute; inset: -10px -6px; } }
+  .ed-ws .tree :is(.it, .dir) { min-block-size: 36px; }
+  .ed-ws .ed-fr .pin { inline-size: 36px; block-size: 36px; inset-inline-end: 0; }
+  .ed-ws .ed-grip { width: 17px; &.left { inset-inline-end: -8px; } &.right { inset-inline-start: -8px; } &::after { inset-inline-start: 8px; } }
+}
 .ed-ws .ed-diag { --c: var(--fnc);
   &.e { --c: var(--bad); } &.w { --c: var(--warn); } &.i { --c: var(--fnc); }
   em.ai { color: var(--vio); }
@@ -745,6 +765,8 @@
   height: 28px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
   b { color: var(--mut); font-weight: 500; }
+  // The cursor's place gives up width first, so the two buttons at the end stay on the bar.
+  .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .ok { color: var(--grn); }
   .warn { color: var(--warn); }
   .bad { color: var(--bad); }

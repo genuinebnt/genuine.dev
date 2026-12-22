@@ -7,6 +7,7 @@ import { EditorInsights } from "./EditorInsights";
 import type { Check } from "../../lib/editor/checks";
 import { readinessOf } from "../../lib/editor/readiness";
 import { isMovable, rightViews, type RightTab } from "../../lib/editor/layout";
+import { onTabListKey } from "../../lib/tabKeys";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
@@ -319,7 +320,7 @@ export function RightPanel({
             </>
           }
         >
-          <div className="ed-pts" role="tablist">
+          <div className="ed-pts" role="tablist" aria-label="Inspector" onKeyDown={onTabListKey}>
             {rightViews(layout, session.startOpen).map((id, index) => {
               const on = layout.right === id;
               const tab = TABS[id];
@@ -329,6 +330,7 @@ export function RightPanel({
                   type="button"
                   role="tab"
                   aria-selected={on}
+                  tabIndex={on ? 0 : -1}
                   aria-label={tab.name}
                   className={`ed-pt ${id}${on ? " on" : ""}`}
                   data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}${isMovable(id) ? " · drag to the left panel" : ""}`}

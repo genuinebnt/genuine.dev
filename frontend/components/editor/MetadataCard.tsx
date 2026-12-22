@@ -6,6 +6,7 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { SITE_URL } from "../../lib/site";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
 import { SharePreview } from "./SharePreview";
+import { KeyHint } from "../KeyHint";
 import type { EditorSession } from "./useEditorSession";
 
 type State = "open" | "accepted" | "skipped" | "failed";
@@ -243,7 +244,11 @@ function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSe
           </button>
         </div>
       )}
-      {done && <span className="why">⌘Z takes it back</span>}
+      {done && (
+        <span className="why">
+          <KeyHint as="span">⌘Z takes it back</KeyHint>
+        </span>
+      )}
     </div>
   );
 }
