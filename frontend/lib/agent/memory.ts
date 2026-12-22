@@ -138,10 +138,12 @@ function describeAddition(call: ToolCall): CallDescription {
 
 export function describeCall(call: ToolCall): CallDescription {
   if (call.tool === "memory.remember") {
-    const args = (call.args ?? {}) as { text?: unknown; always?: unknown };
+    const args = (call.args ?? {}) as { text?: unknown; always?: unknown; post?: unknown; series?: unknown };
+    const slug = (value: unknown) => (typeof value === "string" ? value.trim() : "");
     const text = typeof args.text === "string" ? args.text.trim() : "";
+    const about = slug(args.post) ? ` about the post “${slug(args.post)}”` : slug(args.series) ? ` about the series “${slug(args.series)}”` : "";
     return {
-      title: args.always === true ? "Remember this for every request" : "Remember this",
+      title: about ? `Remember this${about}` : args.always === true ? "Remember this for every request" : "Remember this",
       detail: text || undefined,
       allow: "Remember",
       refuse: "Not now",

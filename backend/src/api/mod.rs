@@ -14,6 +14,7 @@ pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
+mod agent_data;
 mod agent_files;
 mod agent_guest;
 mod agent_specs;
@@ -322,6 +323,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
         .route("/admin/ai/test", post(ai::test_connection))
+        .route("/admin/ai/models/{route}/test", post(ai::test_extra_model))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/discussions/posts/{slug}", get(discussions::view))
         .route(
@@ -704,4 +706,5 @@ fn api_routes() -> Router<AppState> {
         .merge(screens::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
+        .merge(agent_data::routes())
 }

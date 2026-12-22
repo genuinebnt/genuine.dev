@@ -73,8 +73,20 @@ export type Contradiction = { older: MemoryItem; newer: MemoryItem; older_quote:
 /** An unpinned note that a pinned one already says. */
 export type Superseded = { memory: MemoryItem; by: MemoryItem; quote: string };
 
+/** A note the style sheet already says, with the sheet's words that say it. */
+export type InStyleSheet = { memory: MemoryItem; quote: string };
+
 /** What the assistant's check of the notes found (plan §54). It changes nothing. */
-export type Conflicts = { contradictions: Contradiction[]; superseded: Superseded[]; weighed: number; judged: boolean };
+export type Conflicts = {
+  contradictions: Contradiction[];
+  superseded: Superseded[];
+  in_style_sheet: InStyleSheet[];
+  /** Pairs of alike notes compared. */
+  weighed: number;
+  /** Notes held against the style sheet; 0 when it is empty. */
+  against_sheet: number;
+  judged: boolean;
+};
 
 export type ConflictsAnswer = { available: false } | { available: true; found: Conflicts };
 
@@ -108,7 +120,7 @@ export function seedMemories(): Promise<SuggestAnswer> {
 
 /** How many notes the check points at, each counted once. */
 export function conflictCount(found: Conflicts): number {
-  const ids = new Set([...found.contradictions.flatMap((c) => [c.older.id, c.newer.id]), ...found.superseded.map((s) => s.memory.id)]);
+  const ids = new Set([...found.contradictions.flatMap((c) => [c.older.id, c.newer.id]), ...found.superseded.map((s) => s.memory.id), ...found.in_style_sheet.map((s) => s.memory.id)]);
   return ids.size;
 }
 
@@ -127,9 +139,12 @@ export function suggestSentence(answer: SuggestAnswer, from: "messages" | "posts
 export function conflictSentence(answer: ConflictsAnswer): string {
   if (!answer.available) return "The assistant is off or has no model to ask. Switch it on in Settings → AI.";
   const { found } = answer;
-  if (found.weighed === 0) return "No two notes are alike enough to compare yet.";
+  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const looked = [found.weighed > 0 && `Compared ${count(found.weighed, "pair")}`, found.against_sheet > 0 && `held ${count(found.against_sheet, "note")} against your style sheet`].filter(Boolean).join(" and ");
+  if (!looked) return "No two notes are alike enough to compare yet.";
   const n = conflictCount(found);
-  return n === 0 ? `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: all consistent.` : `Compared ${found.weighed} ${found.weighed === 1 ? "pair" : "pairs"}: ${n} ${n === 1 ? "note" : "notes"} to look at.`;
+  const said = looked.charAt(0).toUpperCase() + looked.slice(1);
+  return n === 0 ? `${said}: all consistent.` : `${said}: ${count(n, "note")} to look at.`;
 }
 
 /** Hands the browser every note as a file (`GET /api/admin/agent/memories/export`); the route needs the sign-in header, so a plain link cannot fetch it. */

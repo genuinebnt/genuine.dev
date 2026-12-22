@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { pageContext, provideContext, restoreContext, setContextRemoved, type ContextItem } from "./context";
+import { contextOpen, pageContext, provideContext, restoreContext, setContextRemoved, type ContextItem } from "./context";
 
 let leave: (() => void)[] = [];
 const offer = (...items: ContextItem[]) => leave.push(provideContext(() => items));
@@ -37,6 +37,13 @@ describe("pageContext", () => {
     expect(pageContext()?.outside).toBe(true);
     setContextRemoved("draft:gist", true);
     expect(pageContext()?.outside).toBe(false);
+  });
+
+  it("names the open post until its chip is removed", () => {
+    offer(item("selection:1-2", "The words."), { ...item("draft:wal", "The draft."), open: { document: "wal" } });
+    expect(contextOpen()).toEqual({ document: "wal" });
+    setContextRemoved("draft:wal", true);
+    expect(contextOpen()).toBeUndefined();
   });
 
   it("forgets the removals when the page is left", () => {

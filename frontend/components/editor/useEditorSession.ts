@@ -46,7 +46,7 @@ import { useSuggest } from "./useSuggest";
 import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { currentAttached, useAttached } from "../../lib/agent/attached";
-import { pageContext, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
+import { contextOpen, pageContext, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
 import { DRAFT_CHIP, editorContext, type EditorPlace } from "../../lib/agent/editorContext";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { purposesOf, storedPurposes, withPurposes, withStoredPurposes, type PurposeLine } from "../../lib/editor/purposes";
@@ -1000,7 +1000,7 @@ export function useEditorSession(initial: EditDoc) {
   const sendChat = useCallback(
     (message: string, shown: string = message) => {
       restoreContext(DRAFT_CHIP);
-      return sendAssistant(message, pageContext(), shown);
+      return sendAssistant(message, pageContext(), shown, { open: contextOpen() });
     },
     [sendAssistant],
   );

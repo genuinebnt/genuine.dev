@@ -137,6 +137,8 @@ pub struct MeteredModel<M> {
     inner: M,
     pool: PgPool,
     feature: AiFeature,
+    /// Whose call it is, for the spend by agent.
+    agent: String,
 }
 
 impl<M: ModelPort> ModelPort for MeteredModel<M> {
@@ -156,11 +158,12 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
                 cache_read_tokens: response.usage.cache_read_tokens,
                 cache_write_tokens: response.usage.cache_write_tokens,
             };
-            ai_usage::record(
+            ai_usage::record_for(
                 &self.pool,
                 CallKind::Feature(self.feature),
                 &format!("assistant step {step}"),
                 &usage,
+                Some(&self.agent),
             )
             .await;
             Ok(response)
@@ -310,6 +313,7 @@ fn critic_model(
         inner: chain,
         pool: pool.clone(),
         feature: AiFeature::Agent,
+        agent: super::verify::AGENT.to_owned(),
     }))
 }
 
@@ -457,6 +461,7 @@ pub async fn assemble(
             inner: Limited::new(model, governor.model_limit().clone(), class),
             pool: pool.clone(),
             feature: audience.feature(),
+            agent: compiled.name.clone(),
         },
         store: Arc::new(super::run_store(pool.clone())),
         admission: HostAdmission {

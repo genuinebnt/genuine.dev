@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
+import type { Background, OpenPage } from "../../../lib/agent/context";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
 import { rememberedThread, rememberThread } from "../../../lib/agent/currentThread";
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
-import type { Background } from "../../../lib/agent/context";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
@@ -24,7 +24,7 @@ import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean };
 
 /** What goes with a message: posts, by slug, and files the server keeps. */
-export type Carried = { posts?: string[]; files?: SentFile[] };
+export type Carried = { posts?: string[]; files?: SentFile[]; /** The post or series on screen. */ open?: OpenPage };
 
 /** Asking the same thing again (Regenerate, Retry) sends the files that went with it. */
 export const filesOfSame = (turns: Turn[], text: string): SentFile[] | undefined => {
@@ -187,6 +187,7 @@ export function useAssistant() {
             prompt: text,
             thread: threadId.current,
             context,
+            open: carried.open,
             mode: modeNow.current,
             planFirst: planned,
             smallModel,

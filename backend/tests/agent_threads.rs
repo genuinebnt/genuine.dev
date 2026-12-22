@@ -6,11 +6,18 @@ mod support;
 
 use std::sync::Mutex;
 
-use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
+use genuine_dev::app::ports::{
+    AiRequest, AiUsage, Embedded, EmbeddingProvider, ModelAnswer, TextModel,
+};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::findings::{Finding, TookIn};
+use genuine_dev::infra::agent::memory;
+use genuine_dev::infra::agent::memory_scope::Scope;
+use genuine_dev::infra::agent::thread_clear::{self, Holds, Parts};
 use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch};
+use genuine_dev::infra::agent::turn_search;
+use genuine_dev::infra::retrieval::{Meaning, QueryEmbedder};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -268,6 +275,113 @@ async fn updating_a_thread_that_does_not_exist_says_so() {
     assert!(!found);
 }
 
+/// A search with no embedding model set up.
+async fn by_words(pool: &PgPool, query: &str) -> Vec<turn_search::Found> {
+    turn_search::search(pool, query, 5, None::<&QueryEmbedder<Topics>>)
+        .await
+        .expect("search")
+        .turns
+}
+
+/// A stand-in embedder: a text lands on the axis of the first topic whose word it holds.
+struct Topics;
+
+const AXES: [&[&str]; 2] = [&["newsletter", "digest", "email"], &["cover", "palette"]];
+
+fn vector_of(text: &str) -> Vec<f32> {
+    let lower = text.to_lowercase();
+    let axis = AXES
+        .iter()
+        .position(|words| words.iter().any(|word| lower.contains(word)))
+        .unwrap_or(1023);
+    let mut vector = vec![0.0_f32; 1024];
+    vector[axis] = 1.0;
+    vector
+}
+
+impl EmbeddingProvider for Topics {
+    async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError> {
+        Ok(Embedded {
+            vectors: texts.iter().map(|text| vector_of(text)).collect(),
+            usage: AiUsage::default(),
+        })
+    }
+}
+
+fn embedder(model: &str) -> QueryEmbedder<Topics> {
+    QueryEmbedder {
+        provider: Topics,
+        model: model.to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn a_past_turn_is_found_by_meaning_and_leaves_with_its_conversation() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Cadence").await.expect("create");
+    let run = turn(
+        &pool,
+        thread,
+        "When does the digest go out?",
+        "Mondays.",
+        Ending::Finished,
+    )
+    .await;
+    turn(&pool, thread, "The digest again", "half", Ending::Stopped).await;
+    let embedded = turn_search::embed_pending(&pool, &embedder("m"))
+        .await
+        .expect("embed");
+    let again = turn_search::embed_pending(&pool, &embedder("m"))
+        .await
+        .expect("embed");
+    let ask = "How often do I email subscribers?";
+
+    let words_only = by_words(&pool, ask).await;
+    let near = embedder("m");
+    let meant = turn_search::search(&pool, ask, 5, Some(&near))
+        .await
+        .expect("search");
+    let off_topic = turn_search::search(&pool, "compilers", 5, Some(&near))
+        .await
+        .expect("search");
+    let quoted = turn_search::search(&pool, "\"email subscribers\"", 5, Some(&near))
+        .await
+        .expect("search");
+    let other = embedder("another-model");
+    let other_model = turn_search::search(&pool, ask, 5, Some(&other))
+        .await
+        .expect("search");
+
+    assert_eq!((embedded, again), (1, 0), "a stopped turn is not embedded");
+    assert!(words_only.is_empty());
+    assert_eq!(meant.turns.iter().map(|t| t.run).collect::<Vec<_>>(), [run]);
+    assert_eq!(meant.meaning, Meaning::Used);
+    assert!(off_topic.turns.is_empty() && quoted.turns.is_empty());
+    assert!(
+        other_model.turns.is_empty(),
+        "vectors of two models are never compared"
+    );
+
+    let patch = Patch {
+        deleted: Some(true),
+        ..Patch::default()
+    };
+    threads::update(&pool, thread, patch).await.expect("delete");
+    let deleted = turn_search::search(&pool, ask, 5, Some(&near))
+        .await
+        .expect("search");
+    assert!(deleted.turns.is_empty());
+    sqlx::query("update agent_threads set deleted_at = now() - interval '31 days'")
+        .execute(&pool)
+        .await
+        .expect("backdate");
+    threads::purge_deleted(&pool, 30).await.expect("purge");
+    assert_eq!(
+        count(&pool, "select count(*) from agent_turn_vectors").await,
+        0
+    );
+}
+
 #[tokio::test]
 async fn a_past_conversation_is_found_by_what_was_said_and_a_stopped_turn_is_not() {
     let pool = fresh_database().await;
@@ -298,18 +412,16 @@ async fn a_past_conversation_is_found_by_what_was_said_and_a_stopped_turn_is_not
     )
     .await;
 
-    let found = threads::search(&pool, "newsletter digest monday", 5)
-        .await
-        .expect("search");
-    let none = threads::search(&pool, "   ", 5).await.expect("search");
-    let left_out = threads::search(&pool, "digest -monday", 5)
-        .await
-        .expect("search");
+    let found = by_words(&pool, "newsletter digest monday").await;
+    let as_asked = by_words(&pool, "what did we say about the newsletter").await;
+    let none = by_words(&pool, "   ").await;
+    let left_out = by_words(&pool, "digest -monday").await;
 
     assert_eq!(found.len(), 1);
     assert_eq!((found[0].run, found[0].thread), (kept, newsletter));
     assert_eq!(found[0].title, "Newsletter");
     assert!(found[0].answer.contains("[Monday]"), "{}", found[0].answer);
+    assert_eq!(as_asked.len(), 1, "a question need not match word for word");
     assert!(none.is_empty());
     assert!(
         left_out.is_empty(),
@@ -569,4 +681,181 @@ async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_t
         !asked[1].contains("question 3"),
         "a turn is summarised once"
     );
+}
+
+// ---- clearing a conversation ----
+
+/// A conversation of one finished turn that has a summary, a step log and a note learned in it.
+async fn full_thread(pool: &PgPool, title: &str) -> (Uuid, Uuid) {
+    let thread = threads::create(pool, title).await.expect("create");
+    let run = turn(pool, thread, "Short intros?", "Yes.", Ending::Finished).await;
+    memory::keep(
+        pool,
+        &format!("Prefers short intros {title}"),
+        false,
+        Some(run),
+    )
+    .await
+    .expect("db")
+    .expect("kept");
+    sqlx::query(
+        "update agent_threads set summary = 'What was said', summary_through = now() where id = $1",
+    )
+    .bind(thread)
+    .execute(pool)
+    .await
+    .expect("summary");
+    sqlx::query("insert into agent_runs (id, audience, state, ended_at) values ($1, 'admin', 'finished', now())")
+        .bind(run)
+        .execute(pool)
+        .await
+        .expect("run");
+    sqlx::query("insert into agent_run_steps (run_id, seq, at_ms, kind, payload) values ($1, 0, 0, 'x', '{}')")
+        .bind(run)
+        .execute(pool)
+        .await
+        .expect("step");
+    (thread, run)
+}
+
+async fn count(pool: &PgPool, sql: &'static str) -> i64 {
+    sqlx::query_scalar(sql)
+        .fetch_one(pool)
+        .await
+        .expect("count")
+}
+
+const ALL: Parts = Parts {
+    messages: true,
+    working: true,
+    traces: true,
+    memories: true,
+};
+
+async fn restore(pool: &PgPool, thread: Uuid) {
+    let patch = Patch {
+        deleted: Some(false),
+        ..Patch::default()
+    };
+    assert!(threads::update(pool, thread, patch).await.expect("restore"));
+}
+
+#[tokio::test]
+async fn a_cleared_conversation_is_gone_at_once_and_comes_back_whole_when_restored() {
+    let pool = fresh_database().await;
+    let (thread, _) = full_thread(&pool, "a").await;
+    let before = thread_clear::holds(&pool, thread).await.expect("holds");
+
+    assert!(
+        thread_clear::clear(&pool, thread, ALL)
+            .await
+            .expect("clear")
+    );
+    let gone = (
+        threads::exists(&pool, thread).await.expect("exists"),
+        memory::list(&pool, None, false).await.expect("list").len(),
+        count(
+            &pool,
+            "select count(*) from agent_threads where summary is not null",
+        )
+        .await,
+    );
+    assert!(
+        !thread_clear::clear(&pool, thread, ALL)
+            .await
+            .expect("again"),
+        "a deleted conversation is not cleared twice"
+    );
+    restore(&pool, thread).await;
+
+    assert_eq!(
+        before,
+        Some(Holds {
+            messages: 2,
+            runs: 1,
+            working: true,
+            memories: 1,
+            proposed: 0
+        })
+    );
+    assert_eq!(gone, (false, 0, 0));
+    assert_eq!(
+        thread_clear::holds(&pool, thread).await.expect("holds"),
+        before
+    );
+}
+
+#[tokio::test]
+async fn only_what_was_ticked_is_cleared() {
+    let pool = fresh_database().await;
+    let (thread, _) = full_thread(&pool, "a").await;
+    let parts = Parts {
+        working: true,
+        ..Parts::default()
+    };
+
+    thread_clear::clear(&pool, thread, parts)
+        .await
+        .expect("clear");
+
+    let left = thread_clear::holds(&pool, thread)
+        .await
+        .expect("holds")
+        .expect("the conversation stays");
+    assert_eq!((left.messages, left.working, left.memories), (2, false, 1));
+}
+
+#[tokio::test]
+async fn what_was_cleared_a_month_ago_is_deleted_and_a_run_with_a_test_case_keeps_its_row() {
+    let pool = fresh_database().await;
+    let (cleared, _) = full_thread(&pool, "a").await;
+    let (with_case, tested) = full_thread(&pool, "b").await;
+    let (recent, _) = full_thread(&pool, "c").await;
+    sqlx::query("insert into agent_eval_cases (cause, source_run, prompt, expectation) values ('x', $1, 'p', 'e')")
+        .bind(tested)
+        .execute(&pool)
+        .await
+        .expect("case");
+    for thread in [cleared, with_case, recent] {
+        thread_clear::clear(&pool, thread, ALL)
+            .await
+            .expect("clear");
+    }
+    sqlx::query("update agent_thread_clears set cleared_at = now() - interval '31 days' where thread_id <> $1")
+        .bind(recent)
+        .execute(&pool)
+        .await
+        .expect("backdate");
+
+    let carried_out = thread_clear::purge(&pool).await.expect("purge");
+
+    assert_eq!(carried_out, 2);
+    assert_eq!(
+        count(&pool, "select count(*) from agent_run_steps").await,
+        1
+    );
+    let rows: Vec<Uuid> = sqlx::query_scalar("select id from agent_runs")
+        .fetch_all(&pool)
+        .await
+        .expect("runs");
+    assert_eq!(rows.len(), 2, "the tested run and the recently cleared one");
+    assert!(rows.contains(&tested));
+}
+
+#[tokio::test]
+async fn a_conversation_keeps_what_it_was_started_over() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    assert_eq!(threads::about(&pool, thread).await.expect("about"), None);
+
+    for slug in ["wal", "another"] {
+        threads::set_about(&pool, thread, &Scope::Post(slug.into()))
+            .await
+            .expect("set");
+    }
+
+    let listed = threads::list(&pool, None, Listing::Chats)
+        .await
+        .expect("list");
+    assert_eq!(listed[0].about(), Some(Scope::Post("wal".into())));
 }

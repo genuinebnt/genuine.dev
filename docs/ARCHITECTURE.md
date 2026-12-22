@@ -190,9 +190,12 @@ erDiagram
     review_links ||--o{ review_comments : "collects"
     documents ||--o{ discover_question_asks : "nearest page of a reader's question (ADR-061)"
     agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080; migration 0084 adds the run index: audience, owner, state, ended_at, resumes; migration 20261222075945 adds `mode`, the chat mode a restart carries the run on in)"
-    agent_threads ||--o{ agent_thread_turns : "one row per question and answer, a turn is a run (migration 0082; outside_text when the run held words the owner did not write, ADR 2026-12-22-outside-text-marks-the-run; flagged_at and flag_note when the owner marks the answer wrong; threads have deleted_at, ADR 2026-12-21-chat-modes-flag-and-delete, and summary and summary_through: the older turns folded into a few lines by the fast model)"
+    agent_threads ||--o{ agent_thread_turns : "one row per question and answer, a turn is a run (migration 0082; outside_text when the run held words the owner did not write, ADR 2026-12-22-outside-text-marks-the-run; flagged_at and flag_note when the owner marks the answer wrong; threads have deleted_at, ADR 2026-12-21-chat-modes-flag-and-delete, and summary and summary_through: the older turns folded into a few lines by the fast model; about_scope and about_ref: the post or series it was started over, by slug, ADR 2026-12-22-memory-scopes-and-clearing-a-conversation)"
     agent_thread_turns ||--o{ agent_turn_files : "the files a message carried, in order (migration 20261222165112)"
     agent_files ||--o{ agent_turn_files : "one private file, with any message it went with; one with none is deleted after a day"
+    agent_threads ||--o{ agent_thread_clears : "one clearing: the working memory, notes and runs it set aside; put back by Undo, deleted for good after 30 days"
+    agent_thread_turns ||--o| agent_turn_vectors : "embedding of a finished turn and the model that made it, for search by meaning (ADR 2026-12-22-past-chats-by-meaning)"
+    agent_memories ||--o{ agent_memory_verdicts : "what the clean-up judged about a note, against another note or the style sheet, keyed by a digest of the words compared"
     agent_runs ||--o{ agent_ledger : "one row per call with an effect, keyed by run, step and call: written before the call runs, finished after, so a retry gets the recorded answer and a crash leaves it in doubt (plan §22, migration 0081; no foreign key)"
     agent_runs ||--o{ agent_memories : "a note the owner allowed may name the run that proposed it in source_run; the embedding and its model were added by migration 0106 (plan §5, migration 0083; no foreign key)"
     agent_runs ||--o{ domain_events : "the run index appends agent.run_started, run_needs_owner, run_finished and run_failed (ADR-153, migration 0092)"
@@ -471,7 +474,14 @@ erDiagram
         double cost_usd "null when the provider reports no price"
         bigint cache_read_tokens "part of input read from the prompt cache"
         bigint cache_write_tokens "part of input written to it"
+        text agent "the assistant's agent the call was made for; null for other calls"
         timestamptz created_at
+    }
+    agent_guest_answers {
+        text key PK "hash of all the answer depends on; the question is not stored (ADR 2026-12-22-readers-share-and-kept-answers)"
+        text answer
+        int hits "readers served from this row"
+        timestamptz made_at "given again for 7 days"
     }
     link_checks {
         text url PK "an external link in a published page (ADR-060)"

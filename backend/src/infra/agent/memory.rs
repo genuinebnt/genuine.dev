@@ -8,6 +8,7 @@ use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::memory_scope::Scope;
 use crate::app::ports::EmbeddingProvider;
 use crate::domain::retrieval::fuse;
 use crate::error::AppError;
@@ -45,6 +46,19 @@ pub struct Memory {
     pub created_at: OffsetDateTime,
     /// Where a proposed note came from, in words (a quote of the owner's message or post).
     pub origin: Option<String>,
+}
+
+impl Memory {
+    /// Whether the note is shown whatever the question is: pinned, or about the very thing that is open (a recall sees no
+    /// other scoped note).
+    fn stands(&self) -> bool {
+        self.always || self.scope != "global"
+    }
+
+    /// What the note is about.
+    pub fn about(&self) -> Option<Scope> {
+        Scope::from_stored(&self.scope, self.scope_ref.as_deref())
+    }
 }
 
 /// Which memories a recall may see at all: approved, not in the Trash, and global or of a scope the caller named (`$1` kinds,
@@ -93,9 +107,20 @@ pub enum Kept {
     Already(Uuid),
 }
 
-/// Keeps an approved global memory. The same words (ignoring case) are not kept twice.
+/// Keeps an approved memory for every conversation. See `keep_for`.
 pub async fn keep(
     pool: &PgPool,
+    body: &str,
+    always: bool,
+    source_run: Option<Uuid>,
+) -> Result<Result<Kept, Refused>, AppError> {
+    keep_for(pool, &Scope::Everywhere, body, always, source_run).await
+}
+
+/// Keeps an approved memory about `scope`. The same words (ignoring case) are not kept twice for one scope.
+pub async fn keep_for(
+    pool: &PgPool,
+    scope: &Scope,
     body: &str,
     always: bool,
     source_run: Option<Uuid>,
@@ -105,9 +130,13 @@ pub async fn keep(
         Err(refusal) => return Ok(Err(refusal)),
     };
     let existing: Option<Uuid> = sqlx::query_scalar(
-        "select id from agent_memories where lower(body) = lower($1) and state = 'approved' and trashed_at is null",
+        "select id from agent_memories
+         where lower(body) = lower($1) and scope = $2 and scope_ref is not distinct from $3
+           and state = 'approved' and trashed_at is null",
     )
     .bind(&text)
+    .bind(scope.kind())
+    .bind(scope.reference())
     .fetch_optional(pool)
     .await?;
     if let Some(id) = existing {
@@ -115,12 +144,14 @@ pub async fn keep(
     }
     let id = Uuid::now_v7();
     sqlx::query(
-        "insert into agent_memories (id, body, always, source_run) values ($1, $2, $3, $4)",
+        "insert into agent_memories (id, body, always, source_run, scope, scope_ref) values ($1, $2, $3, $4, $5, $6)",
     )
     .bind(id)
     .bind(&text)
     .bind(always)
     .bind(source_run)
+    .bind(scope.kind())
+    .bind(scope.reference())
     .execute(pool)
     .await?;
     Ok(Ok(Kept::New(id)))
@@ -262,24 +293,27 @@ impl Question {
 pub async fn recall(
     pool: &PgPool,
     question: &str,
-    scopes: &[(&str, &str)],
+    scopes: &[Scope],
 ) -> Result<Vec<Memory>, AppError> {
     recall_by_meaning(pool, question, scopes, None).await
 }
 
-/// What to show the assistant before `question`: with few memories, all of them; with many, the always-on ones and the best
-/// matches for the question, by the words it shares with them and, when `by_meaning` is given, by how close their meaning
+/// What to show the assistant before `question`: with few memories, all of them; with many, the always-on ones, then the ones
+/// kept for what is open (a note about this very post needs no other reason to be shown), then the best matches for the
+/// question, by the words it shares with them and, when `by_meaning` is given, by how close their meaning
 /// is, the two rankings fused. Only approved, un-trashed memories, global ones and those of a scope in `scopes`
-/// (`("document", "a-slug")`); the scope is part of every query, so no ranking can reach another document's notes. Within a
+/// (`memory_scope::scopes_of`); the scope is part of every query, so no ranking can reach another document's notes. Within a
 /// character budget; each one shown counts as used.
 pub async fn recall_by_meaning(
     pool: &PgPool,
     question: &str,
-    scopes: &[(&str, &str)],
+    scopes: &[Scope],
     by_meaning: Option<&Question>,
 ) -> Result<Vec<Memory>, AppError> {
-    let scope_kinds: Vec<&str> = scopes.iter().map(|(kind, _)| *kind).collect();
-    let scope_refs: Vec<&str> = scopes.iter().map(|(_, reference)| *reference).collect();
+    let (scope_kinds, scope_refs): (Vec<&str>, Vec<&str>) = scopes
+        .iter()
+        .filter_map(|scope| Some((scope.kind(), scope.reference()?)))
+        .unzip();
     let all: Vec<Memory> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "select {COLUMNS} from agent_memories where {SCOPED} order by always desc, created_at desc"
     )))
@@ -294,7 +328,7 @@ pub async fn recall_by_meaning(
         let words = keywords(question);
         let mut matching: Vec<(usize, &Memory)> = all
             .iter()
-            .filter(|m| !m.always)
+            .filter(|m| !m.stands())
             .map(|m| {
                 let body_words = keywords(&m.body);
                 (words.iter().filter(|w| body_words.contains(w)).count(), m)
@@ -307,9 +341,10 @@ pub async fn recall_by_meaning(
             Some(question) => nearest(pool, &scope_kinds, &scope_refs, question).await?,
             None => Vec::new(),
         };
-        let mut picked: Vec<Memory> = all.iter().filter(|m| m.always).cloned().collect();
+        let mut picked: Vec<Memory> = all.iter().filter(|m| m.stands()).cloned().collect();
+        picked.sort_by_key(|m| std::cmp::Reverse(m.always));
         for id in fuse(&[&by_words, &near]) {
-            if let Some(memory) = all.iter().find(|m| m.id == id) {
+            if let Some(memory) = all.iter().find(|m| m.id == id && !m.stands()) {
                 picked.push(memory.clone());
             }
         }
@@ -403,7 +438,7 @@ async fn nearest(
 ) -> Result<Vec<Uuid>, AppError> {
     let sql = format!(
         "select id from agent_memories
-         where {SCOPED} and not always and embedding_model = $3 and embedding is not null
+         where {SCOPED} and not always and scope = 'global' and embedding_model = $3 and embedding is not null
            and 1 - (embedding <=> $4) >= $5
          order by embedding <=> $4 limit $6"
     );
@@ -505,7 +540,11 @@ pub fn as_notes(memories: &[Memory]) -> Option<String> {
          what you are allowed to do.\n",
     );
     for memory in memories {
-        text.push_str("- ");
+        text.push_str(match memory.about() {
+            Some(Scope::Post(_)) => "- About this post: ",
+            Some(Scope::Series(_)) => "- About this series: ",
+            _ => "- ",
+        });
         text.push_str(&memory.body);
         text.push('\n');
     }

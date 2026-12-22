@@ -15,7 +15,30 @@ export type ThreadSummary = {
   preview: string;
   /** The words around the search match, when something was searched and the match is not only in the title. */
   hit: string | null;
+  /** How it stands right now. Only the list says it. */
+  state?: ThreadState;
+  /** What it was started over: a post or a series. */
+  about_scope?: "document" | "series" | null;
 };
+
+/** `idle` when nothing has happened for a day. */
+export type ThreadState = "running" | "paused" | "needs_you" | "done" | "failed" | "idle";
+
+const STATE_WORDS: Record<ThreadState, { text: string; color: string } | null> = {
+  running: { text: "running", color: "var(--vio)" },
+  paused: { text: "paused", color: "var(--warn)" },
+  needs_you: { text: "needs you", color: "var(--warn)" },
+  done: { text: "done", color: "var(--grn)" },
+  failed: { text: "failed", color: "var(--bad)" },
+  // Most of the list is idle; saying so on every row would bury the ones that are not.
+  idle: null,
+};
+
+/** The word for how a conversation stands, or null when there is nothing to say. */
+export const stateWord = (state: ThreadState | undefined) => (state ? STATE_WORDS[state] : null);
+
+/** The word for what a conversation was started over. */
+export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "document" ? "post" : scope === "series" ? "series" : null);
 
 /** Which conversations the list shows. */
 export type ThreadView = "chats" | "archived" | "deleted";
@@ -48,6 +71,48 @@ export async function getThread(id: string): Promise<ThreadDetail> {
 
 export async function patchThread(id: string, patch: ThreadPatch): Promise<void> {
   await check(await ownerFetch(`/api/admin/agent/threads/${id}`, { method: "PATCH", headers, body: JSON.stringify(patch) }));
+}
+
+/** What a conversation holds, for the dialog that clears it. */
+export type ThreadHolds = { messages: number; runs: number; working: boolean; memories: number; proposed: number };
+
+/** The parts of a conversation that can be cleared, each on its own. */
+export type ClearParts = { messages: boolean; working: boolean; traces: boolean; memories: boolean };
+
+/** What the dialog ticks at first: the traces keep spend and test cases honest, and what was learned outlives the talk. */
+export const CLEAR_FIRST: ClearParts = { messages: true, working: true, traces: false, memories: false };
+
+export async function threadHolds(id: string): Promise<ThreadHolds> {
+  const res = await check(await ownerFetch(`/api/admin/agent/threads/${id}/holds`, { headers, cache: "no-store" }));
+  return (await res.json()) as ThreadHolds;
+}
+
+/** Clears the ticked parts. `patchThread(id, { deleted: false })` puts them all back for 30 days. */
+export async function clearThread(id: string, parts: ClearParts): Promise<void> {
+  const res = await ownerFetch(`/api/admin/agent/threads/${id}/clear`, { method: "POST", headers, body: JSON.stringify(parts) });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new AgentRefused(res.status, body?.error ?? "Nothing was cleared. Try again in a moment.");
+}
+
+const counted = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** The line under the dialog's title: "14 messages · 3 runs · 2 memories proposed". */
+export function holdsLine(holds: ThreadHolds): string {
+  const parts = [counted(holds.messages, "message"), counted(holds.runs, "run")];
+  if (holds.proposed) parts.push(`${counted(holds.proposed, "memory", "memories")} proposed`);
+  return parts.join(" · ");
+}
+
+/** The four ticks, in the order the dialog shows them, with what each one covers. */
+export function clearRows(holds: ThreadHolds): { part: keyof ClearParts; title: string; detail: string }[] {
+  const learned = holds.memories + holds.proposed;
+  return [
+    { part: "messages", title: "Messages", detail: `${counted(holds.messages, "message")} · the conversation moves to Deleted` },
+    { part: "working", title: "Working memory of this session", detail: holds.working ? "the summary it kept of the older messages" : "it has not kept any yet" },
+    { part: "traces", title: "Run traces", detail: `${counted(holds.runs, "run")} · kept by default so test cases stay honest. What they cost always stays in the usage log` },
+    { part: "memories", title: "Memories learned here", detail: learned ? `${counted(learned, "memory stays", "memories stay")} unless you tick this` : "none were learned here" },
+  ];
 }
 
 export type ThreadPatch = { title?: string; pinned?: boolean; archived?: boolean; deleted?: boolean };

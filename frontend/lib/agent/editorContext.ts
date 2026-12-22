@@ -81,6 +81,7 @@ export function editorContext(draft: OpenDraft, place: () => EditorPlace | null)
       tip: `The whole draft and its title, tags and summary go with each message. Past ${CONTEXT_BUDGET_CHARS / 1000}k characters its start, headings and end go.`,
       text: () => draftText(draft, place()),
       outside: draft.outside,
+      open: draft.slug ? { document: draft.slug } : undefined,
     },
   ];
   const now = place();

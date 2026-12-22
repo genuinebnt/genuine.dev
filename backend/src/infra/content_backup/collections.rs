@@ -24,8 +24,10 @@ pub const EXPORTED_SETTINGS: [&str; 8] = [
     "post_recipes",
 ];
 
+pub const CONVERSATIONS_FILE: &str = "content/assistant-conversations.json";
 pub const MEMORIES_FILE: &str = "content/assistant-memories.json";
 pub const SKILLS_FILE: &str = "content/assistant-skills.json";
+pub const WORKFLOWS_FILE: &str = "content/workflows.json";
 pub const SPECS_FILE: &str = "content/assistant-specs.json";
 
 pub struct Collection {
@@ -37,7 +39,7 @@ pub struct Collection {
     import_sql: &'static str,
 }
 
-pub const COLLECTIONS: [Collection; 12] = [
+pub static COLLECTIONS: [Collection; 13] = [
     Collection {
         file: "content/series.json",
         export_sql: "select coalesce(jsonb_agg(to_jsonb(s) order by s.slug), '[]'::jsonb) from \
@@ -119,7 +121,7 @@ pub const COLLECTIONS: [Collection; 12] = [
             returning 1) select count(*) from added",
     },
     Collection {
-        file: "content/workflows.json",
+        file: WORKFLOWS_FILE,
         // The definitions and every saved version, nothing that ran: slots, timers, runs and inbound tokens are runtime state
         // (a token is a secret, and a restored routine must be switched on again on purpose).
         export_sql: "select coalesce(jsonb_agg(to_jsonb(w) order by w.name), '[]'::jsonb) from \
@@ -142,6 +144,34 @@ pub const COLLECTIONS: [Collection; 12] = [
                 from added join incoming on incoming.name = added.name, \
                     jsonb_array_elements(incoming.versions) v \
                 returning 1) \
+            select count(*) from added",
+    },
+    Collection {
+        file: CONVERSATIONS_FILE,
+        // Deleted conversations stay behind, and so do turns still being answered and vectors, which the server makes again.
+        // Ids are kept, unlike elsewhere: they are what stops a second import from repeating a conversation.
+        export_sql: "select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at, t.id), '[]'::jsonb) from \
+            (select t.id, t.title, t.pinned, t.archived_at, t.about_scope, t.about_ref, t.created_at, t.updated_at, \
+                coalesce((select jsonb_agg(jsonb_build_object('run_id', u.run_id, 'prompt', u.prompt, 'answer', u.answer, \
+                    'status', u.status, 'findings', u.findings, 'outside_text', u.outside_text, 'flagged_at', u.flagged_at, 'flag_note', u.flag_note, \
+                    'created_at', u.created_at) order by u.created_at, u.run_id) \
+                    from agent_thread_turns u where u.thread_id = t.id and u.status <> 'running'), '[]'::jsonb) as turns \
+             from agent_threads t where t.deleted_at is null) t",
+        // A conversation the database has, deleted or not, is left as it is.
+        import_sql: "with incoming as (\
+                select x.* from jsonb_to_recordset($1::jsonb) as x(id uuid, title text, pinned boolean, archived_at timestamptz, \
+                    about_scope text, about_ref text, created_at timestamptz, updated_at timestamptz, turns jsonb)), \
+            added as (\
+                insert into agent_threads (id, title, pinned, archived_at, about_scope, about_ref, created_at, updated_at) \
+                select id, title, pinned, archived_at, about_scope, about_ref, created_at, updated_at from incoming \
+                on conflict (id) do nothing returning id), \
+            said as (\
+                insert into agent_thread_turns (run_id, thread_id, prompt, answer, status, findings, outside_text, flagged_at, flag_note, created_at) \
+                select u.run_id, i.id, u.prompt, u.answer, u.status, u.findings, coalesce(u.outside_text, true), u.flagged_at, u.flag_note, u.created_at \
+                from incoming i join added on added.id = i.id \
+                cross join lateral jsonb_to_recordset(i.turns) as u(run_id uuid, prompt text, answer text, status text, \
+                    findings jsonb, outside_text boolean, flagged_at timestamptz, flag_note text, created_at timestamptz) \
+                on conflict (run_id) do nothing returning 1) \
             select count(*) from added",
     },
     Collection {
@@ -193,6 +223,22 @@ pub const COLLECTIONS: [Collection; 12] = [
             returning 1) select count(*) from added",
     },
 ];
+
+/// The files of a backup that hold the assistant's data: what an export of the assistant alone is made of.
+const ASSISTANT_FILES: [&str; 5] = [
+    CONVERSATIONS_FILE,
+    MEMORIES_FILE,
+    SKILLS_FILE,
+    SPECS_FILE,
+    WORKFLOWS_FILE,
+];
+
+/// The collections that hold the assistant's data.
+pub fn assistant_collections() -> impl Iterator<Item = &'static Collection> {
+    COLLECTIONS
+        .iter()
+        .filter(|collection| ASSISTANT_FILES.contains(&collection.file))
+}
 
 impl Collection {
     /// The collection's current rows as JSON.

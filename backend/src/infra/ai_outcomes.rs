@@ -67,6 +67,52 @@ pub async fn summary(pool: &PgPool, days: i32) -> Result<Vec<KindOutcomes>, AppE
     .await?)
 }
 
+/// What one of the assistant's agents proposed and cost over the window, with the window before it to compare against.
+#[derive(Debug, PartialEq, Serialize, FromRow)]
+pub struct AgentOutcomes {
+    pub agent: String,
+    pub accepted: i64,
+    pub rejected: i64,
+    /// What the agent's model calls cost. None when no call of the window names it, which is not the same as free.
+    pub cost_usd: Option<f64>,
+    pub accepted_before: i64,
+    pub cost_before_usd: Option<f64>,
+}
+
+/// Each agent whose proposals the owner decided in the last `days` days. A run that named no agent is `usual`, the agent the
+/// owner's chat uses. What the checker costs is not counted: it serves every agent.
+pub async fn by_agent(
+    pool: &PgPool,
+    days: i32,
+    usual: &str,
+) -> Result<Vec<AgentOutcomes>, AppError> {
+    Ok(sqlx::query_as(
+        "with decided as ( \
+             select coalesce(r.agent, $2) as agent, p.state, \
+                    p.decided_at >= now() - make_interval(days => $1) as recent \
+             from agent_proposals p join agent_runs r on r.id = p.run_id \
+             where p.state in ('accepted', 'rejected') and p.decided_at >= now() - make_interval(days => 2 * $1)), \
+         spent as ( \
+             select agent, \
+                    sum(cost_usd) filter (where created_at >= now() - make_interval(days => $1)) as now_usd, \
+                    sum(cost_usd) filter (where created_at < now() - make_interval(days => $1)) as before_usd \
+             from ai_calls where agent is not null and created_at >= now() - make_interval(days => 2 * $1) group by agent) \
+         select d.agent, \
+                count(*) filter (where recent and state = 'accepted') as accepted, \
+                count(*) filter (where recent and state = 'rejected') as rejected, \
+                max(s.now_usd) as cost_usd, \
+                count(*) filter (where not recent and state = 'accepted') as accepted_before, \
+                max(s.before_usd) as cost_before_usd \
+         from decided d left join spent s on s.agent = d.agent \
+         group by d.agent having count(*) filter (where recent) > 0 \
+         order by count(*) filter (where recent) desc, d.agent",
+    )
+    .bind(days)
+    .bind(usual)
+    .fetch_all(pool)
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

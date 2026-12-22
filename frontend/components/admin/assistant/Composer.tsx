@@ -20,7 +20,7 @@ import {
   type PostChoice,
   type Trigger,
 } from "../../../lib/agent/composer";
-import type { Background } from "../../../lib/agent/context";
+import type { Background, OpenPage } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { ACCEPT, unreadWarning, type SentFile } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
@@ -45,7 +45,7 @@ export type ComposerHandle = {
   focus: () => void;
 };
 
-type Waiting = { text: string; context?: Background; posts: PostAttachment[]; files: SentFile[] };
+type Waiting = { text: string; context?: Background; posts: PostAttachment[]; files: SentFile[]; open?: OpenPage };
 
 /** What is asked when files are sent with no words. */
 const WORDLESS = "Take a look at this.";
@@ -58,6 +58,8 @@ type Props = {
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
   background?: () => Background | undefined;
+  /** The post or series that is open there, read at the same moment. */
+  open?: () => OpenPage | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
   /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
@@ -72,7 +74,7 @@ type Props = {
  * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
-const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
+const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
   const { turns, busy, restoring, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -140,7 +142,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   const dispatch = useCallback(
     (message: Waiting) => {
-      void send(message.text, message.context, undefined, { posts: message.posts.map((post) => post.slug), files: message.files.length ? message.files : undefined });
+      void send(message.text, message.context, undefined, { posts: message.posts.map((post) => post.slug), files: message.files.length ? message.files : undefined, open: message.open });
       onSent?.();
     },
     [onSent, send],
@@ -159,7 +161,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         setNotice("A post you mentioned could not be read. Send again, or remove the mention.");
         return;
       }
-      const message: Waiting = { text, context: contextFor(carried, background?.()), posts: carried, files: releaseFiles() };
+      const message: Waiting = { text, context: contextFor(carried, background?.()), posts: carried, files: releaseFiles(), open: open?.() };
       setDraft("");
       setAttachedPosts([]);
       if (!busy && !restoring) {
@@ -170,7 +172,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       if (!restoring && how === "steer" && carried.length === 0 && message.files.length === 0 && (await steer(message.text))) return;
       setWaiting(message);
     },
-    [attachedPosts, files.length, uploading, releaseFiles, withPost, background, busy, restoring, dispatch, posts, steer],
+    [attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, steer],
   );
 
   // What was queued goes once the run before it ends.

@@ -9,6 +9,7 @@ use crate::app::ports::ChangeNote;
 use crate::domain::{Kind, RedirectKind, RedirectRule, find_loop, public_path};
 use crate::error::AppError;
 use crate::infra::agent::journal;
+use crate::infra::agent::memory_scope::{Scope, follow_rename};
 
 #[derive(sqlx::FromRow)]
 struct RuleRow {
@@ -144,6 +145,7 @@ impl PgRedirectRepository {
         .bind(new_slug)
         .execute(&mut *tx)
         .await?;
+        follow_rename(&mut tx, &Scope::Post(old_slug.to_owned()), new_slug).await?;
 
         if let (Some(from), Some(to)) = (
             public_path(kind, old_slug, &metadata),

@@ -25,7 +25,9 @@ mod start_post;
 mod visual;
 
 pub use analytics::ask as ask_analytics;
-pub use budget::{availability, get_features, put_features, test_connection, usage};
+pub use budget::{
+    availability, get_features, put_features, test_connection, test_extra_model, usage,
+};
 pub(in crate::api) use compose::BODY_LIMIT as COMPOSE_BODY_LIMIT;
 pub use compose::compose;
 pub use directive_evals::{CaseResult, run_directive_evals};
