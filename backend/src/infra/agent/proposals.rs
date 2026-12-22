@@ -29,6 +29,8 @@ pub enum Source {
     Background,
     /// An outside client, with no run of its own.
     Mcp,
+    /// Publishing a post: the link suggestions it leaves, found without a model (`publish_links`).
+    Publishing,
 }
 
 impl Source {
@@ -37,6 +39,7 @@ impl Source {
             Source::Chat => "chat",
             Source::Background => "background",
             Source::Mcp => "mcp",
+            Source::Publishing => "publishing",
         }
     }
 }
@@ -363,7 +366,7 @@ pub async fn accept(
         &replacement,
         attributed_to.to_string(),
         Some(note),
-        true,
+        docs_pack::Writer::Assistant,
     )
     .await;
     match outcome {

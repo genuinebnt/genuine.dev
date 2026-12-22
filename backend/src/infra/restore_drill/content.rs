@@ -15,6 +15,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::error::AppError;
+use crate::infra::content_backup::collections::{
+    COLLECTIONS, MEMORIES_FILE, SKILLS_FILE, SPECS_FILE,
+};
 use crate::infra::content_backup::format::CONTENT_DIR;
 use crate::infra::content_backup::{self, import};
 use crate::infra::storage::upload_file_name;
@@ -25,6 +28,12 @@ use super::{DiffLine, DrillCheck, DrillResult};
 const DRILL_TIMEOUT: Duration = Duration::from_secs(600);
 /// Names listed in a check's detail; the rest are counted.
 const NAMES_SHOWN: usize = 5;
+/// The backup files holding what the owner taught the assistant, with the word each is counted as.
+const ASSISTANT_FILES: [(&str, &str); 3] = [
+    (MEMORIES_FILE, "memories"),
+    (SKILLS_FILE, "skills"),
+    (SPECS_FILE, "specs"),
+];
 
 pub(super) async fn run(pool: &PgPool, upload_dir: &Path) -> Result<DrillResult, AppError> {
     tokio::time::timeout(DRILL_TIMEOUT, restore_and_check(pool, upload_dir))
@@ -111,12 +120,16 @@ async fn check(
     checks.push(referenced_uploads_exist(restored, upload_dir).await?);
     checks.push(routines_restored(files, restored).await?);
 
+    let assistant = assistant_data(live, restored, files).await?;
+    checks.push(assistant.check);
+
     let mut diff = document_diff(&live_documents, &restored_documents);
     diff.push(DiffLine {
         label: "routines".to_owned(),
         live: routine_count(live).await?,
         restored: routine_count(restored).await?,
     });
+    diff.extend(assistant.diff);
 
     Ok(DrillResult {
         backup_ref: None,
@@ -125,6 +138,71 @@ async fn check(
         diff,
         error: None,
     })
+}
+
+struct AssistantData {
+    check: DrillCheck,
+    diff: Vec<DiffLine>,
+}
+
+/// Every memory, skill and spec in the backup is read back from the restored database exactly as it was written.
+async fn assistant_data(
+    live: &PgPool,
+    restored: &PgPool,
+    files: &BTreeMap<String, Vec<u8>>,
+) -> Result<AssistantData, AppError> {
+    let mut wrong: Vec<String> = Vec::new();
+    let mut counted: Vec<String> = Vec::new();
+    let mut diff = Vec::new();
+    for (file, word) in ASSISTANT_FILES {
+        let now = collection_rows(live, file).await?;
+        let came_back = collection_rows(restored, file).await?;
+        diff.push(DiffLine {
+            label: word.to_owned(),
+            live: now.len() as i64,
+            restored: came_back.len() as i64,
+        });
+        let Some(bytes) = files.get(file) else {
+            continue;
+        };
+        let Ok(Value::Array(saved)) = serde_json::from_slice::<Value>(bytes) else {
+            wrong.push(format!("{file} is not a list"));
+            continue;
+        };
+        let missing = saved.iter().filter(|row| !came_back.contains(row)).count();
+        if missing > 0 {
+            wrong.push(format!("{missing} {word}"));
+        }
+        counted.push(format!("{} {word}", saved.len()));
+    }
+    let ok = wrong.is_empty();
+    let detail = match (ok, counted.is_empty()) {
+        (false, _) => named(&wrong, "came back different or missing"),
+        (true, true) => "this backup holds no assistant data".to_owned(),
+        (true, false) => format!("{} restored", counted.join(", ")),
+    };
+    Ok(AssistantData {
+        check: DrillCheck {
+            name: "The assistant's memories, skills and specs were restored".to_owned(),
+            ok,
+            detail,
+        },
+        diff,
+    })
+}
+
+async fn collection_rows(pool: &PgPool, file: &str) -> Result<Vec<Value>, AppError> {
+    let Some(collection) = COLLECTIONS
+        .iter()
+        .find(|collection| collection.file == file)
+    else {
+        return Ok(Vec::new());
+    };
+    let mut conn = pool.acquire().await?;
+    match collection.export(&mut conn).await? {
+        Value::Array(rows) => Ok(rows),
+        _ => Ok(Vec::new()),
+    }
 }
 
 async fn routine_count(pool: &PgPool) -> Result<i64, AppError> {

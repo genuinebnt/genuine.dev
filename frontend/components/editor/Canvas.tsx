@@ -1,7 +1,7 @@
 "use client";
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { EditorContent, useEditorState } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -14,6 +14,7 @@ import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
 import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
+import { WaitingLines } from "./WaitingLines";
 import { SelectionTooltip } from "./SelectionTooltip";
 import { SuggestCard } from "./SuggestCard";
 import { ImageAssistCard } from "./ImageAssistCard";
@@ -215,6 +216,16 @@ export function Canvas({ session }: { session: EditorSession }) {
 
   useLayoutEffect(() => fit(dek.current), [fields.summary]);
 
+  // The gutter holds a place in the document; an edit can move that block or take it away.
+  useEffect(() => {
+    if (!editor) return;
+    const forget = () => setHovered(null);
+    editor.on("update", forget);
+    return () => {
+      editor.off("update", forget);
+    };
+  }, [editor]);
+
   const onMove = (event: React.MouseEvent) => {
     if (!column || (event.target as Element).closest?.(".ed-gut")) return;
     const block = blockAt(session, event.target, column);
@@ -224,8 +235,12 @@ export function Canvas({ session }: { session: EditorSession }) {
   const addBelow = () => {
     if (!editor || !hovered) return;
     const node = editor.state.doc.child(hovered.index);
-    const at = hovered.pos + node.nodeSize;
-    editor.chain().insertContentAt(at, { type: "paragraph" }).setTextSelection(at + 1).insertContent("/").focus().run();
+    // An empty line is already the place for the new block.
+    const empty = node.type.name === "paragraph" && node.content.size === 0;
+    const at = empty ? hovered.pos : hovered.pos + node.nodeSize;
+    const chain = editor.chain();
+    if (!empty) chain.insertContentAt(at, { type: "paragraph" });
+    chain.setTextSelection(at + 1).insertContent("/").focus().run();
   };
 
   const selectBlock = () => {
@@ -302,12 +317,12 @@ export function Canvas({ session }: { session: EditorSession }) {
         <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onMouseMove={onMove} onMouseLeave={() => setHovered(null)}>
           {hovered && (
             <div className="ed-gut" style={{ top: hovered.top, left: -60 }}>
-              <button type="button" aria-label="Add a block below" onClick={addBelow}>
+              <button type="button" aria-label="Add a block below" data-tip="Add a block below" onClick={addBelow}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                   <path d="M8 3v10M3 8h10" />
                 </svg>
               </button>
-              <button type="button" aria-label="Drag, or click for the block's settings" draggable onDragStart={startDrag} onClick={selectBlock}>
+              <button type="button" aria-label="Drag, or click for the block's settings" data-tip="Drag to move · click for settings" draggable onDragStart={startDrag} onClick={selectBlock}>
                 <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                   <circle cx="6" cy="4" r="1.2" />
                   <circle cx="10" cy="4" r="1.2" />
@@ -327,6 +342,7 @@ export function Canvas({ session }: { session: EditorSession }) {
           <SuggestCard session={session} column={column} />
           <ImageAssistCard session={session} column={column} />
           <RewriteCards session={session} />
+          <WaitingLines session={session} />
           <GhostActions session={session} />
           <TableActions session={session} column={column} />
         </div>

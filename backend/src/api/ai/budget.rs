@@ -162,8 +162,6 @@ pub async fn test_connection(
                 role: Role::User,
                 content: "Reply with the single word: ok".to_owned(),
             }],
-            // Gemini 3 models count their thinking against the cap, so 4 tokens
-            // ended in finish_reason=Length before the word "ok" was written.
             max_tokens: 64,
         },
     )
@@ -192,6 +190,8 @@ pub struct AiAvailabilityView {
     model: String,
     monthly_cap_cents: u32,
     spent_cents: u32,
+    /// The owner's privacy setting, so a control can say it writes without the draft.
+    selection_only: bool,
     features: Vec<FeatureAvailability>,
 }
 
@@ -207,6 +207,7 @@ pub async fn availability(
         model: settings.model,
         monthly_cap_cents: features.monthly_cap_cents,
         spent_cents: (spent_usd * 100.0).round() as u32,
+        selection_only: features.selection_only,
         features: AiFeature::ALL
             .into_iter()
             .map(|feature| FeatureAvailability {

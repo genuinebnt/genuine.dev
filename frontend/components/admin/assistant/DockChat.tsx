@@ -3,17 +3,20 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { decideCall } from "../../../lib/agent/client";
-import { actionsFor, type AgentAction } from "../../../lib/agent/actions";
-import { attachedSentence, detachSelection, useAttached } from "../../../lib/agent/attached";
+import { actionsFor, starterActions, type AgentAction } from "../../../lib/agent/actions";
+import { useAttached } from "../../../lib/agent/attached";
+import { pageBackground } from "../../../lib/agent/background";
 import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
 import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
+import ContextChips from "./ContextChips";
 import Transcript from "./Transcript";
 import ProposalCard from "./ProposalCard";
 import ThreadList from "./ThreadList";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
+import Welcome from "./Welcome";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -40,12 +43,13 @@ export default function DockChat({ phone }: { phone: boolean }) {
 
   const looking = useMemo(() => lookingAt(pathname, place?.here, detail), [pathname, place?.here, detail]);
   const actions = useMemo(() => actionsFor(pathname), [pathname]);
+  const starters = useMemo(() => starterActions(pathname), [pathname]);
 
   // A new page is a new subject: the chip comes back.
   useEffect(() => setContextOff(false), [pathname]);
 
-  /** What the pane adds to every message: where the owner is, and the selection they attached. */
-  const background = useCallback(() => [contextOff ? "" : looking.sentence, attached ? attachedSentence(attached) : ""].filter(Boolean).join(" ") || undefined, [attached, contextOff, looking.sentence]);
+  /** What the pane adds to every message: where the owner is, what the page offers, and the selection they attached. */
+  const background = useCallback(() => pageBackground(contextOff ? "" : looking.sentence), [contextOff, looking.sentence]);
   const submit = useCallback((text: string) => composer.current?.submit(text), []);
 
   // What opened the panel: a conversation to show (the tray's Review) or a prompt to send (a palette action).
@@ -88,6 +92,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
     refreshJobs();
   };
 
+  const empty = turns.length === 0 && elsewhere.length === 0 && !attached;
+
   return (
     <div className="ag-dk-main">
       {historyOpen && <ThreadList />}
@@ -103,34 +109,19 @@ export default function DockChat({ phone }: { phone: boolean }) {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
         }}
       >
-        <div className="ctx">
-          Looking at
-          <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
-            <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <span aria-hidden="true">×</span>}
-          </button>
-          {attached && (
-            <button type="button" className="k-chip sm" data-tip="Stop telling it about the selection" onClick={detachSelection}>
-              {attached.label} <span aria-hidden="true">×</span>
-            </button>
-          )}
-          {!phone && (
-            <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
-              Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
-            </button>
-          )}
-        </div>
         {attached && <div className="ag-quote">“{attached.quote.length > 240 ? `${attached.quote.slice(0, 239)}…` : attached.quote}”</div>}
         {notice && (
           <div className="err" role="alert">
             {notice}
           </div>
         )}
-        {turns.length === 0 && elsewhere.length === 0 && <p className="none">Ask about your posts, or say what to change. It proposes changes; nothing is applied until you press the button.</p>}
+        {empty && <Welcome pathname={pathname} starters={starters} choose={choose} />}
         <Transcript
           answerActions
           turns={turns}
           onStop={stop}
           onRetry={submit}
+          onRunPlan={() => submit("Go on with the plan.")}
           onDecide={decide}
           onTryAgain={(turn, call) => {
             decide(turn, call, false);
@@ -143,7 +134,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
         ))}
       </div>
       <div className="ag-cp">
-        {!phone && (
+        {!phone && !empty && (
           <div className="chips">
             {actions.slice(0, 3).map((action) => (
               <button key={action.id} type="button" className="k-chip sm" disabled={busy} onClick={() => choose(action)}>
@@ -152,7 +143,19 @@ export default function DockChat({ phone }: { phone: boolean }) {
             ))}
           </div>
         )}
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} placeholder="Ask, or say what to change" background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
+        <div className="ctx">
+          Looking at
+          <button type="button" className={`k-chip sm${contextOff ? " off" : ""}`} aria-pressed={!contextOff} data-tip={contextOff ? "Look at this page again" : "Stop telling it where you are"} onClick={() => setContextOff(!contextOff)}>
+            <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <span aria-hidden="true">×</span>}
+          </button>
+          <ContextChips />
+          {!phone && (
+            <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
+              Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
+            </button>
+          )}
+        </div>
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
       </div>
     </div>
   );

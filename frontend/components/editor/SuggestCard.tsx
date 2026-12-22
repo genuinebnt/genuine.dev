@@ -1,8 +1,9 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lengthChange, mixText, sentencesOf } from "../../lib/editor/suggest";
+import { InlineMarkdown } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 
 const LETTERS = ["A", "B", "C"];
@@ -17,6 +18,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
   const { state } = suggest;
   const [top, setTop] = useState<number | null>(null);
   const [tweak, setTweak] = useState("");
+  const card = useRef<HTMLDivElement>(null);
   const range = state.phase === "idle" ? null : state.range;
 
   useLayoutEffect(() => {
@@ -29,6 +31,11 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
   }, [range, editor, column]);
 
   useEffect(() => setTweak(""), [state.phase]);
+
+  // The card grows when the versions arrive; what does not fit under the selection is scrolled to.
+  useEffect(() => {
+    if (top !== null) card.current?.scrollIntoView({ block: "nearest" });
+  }, [state.phase, top]);
 
   // ⌘↵ uses the chosen version, Esc closes the card, wherever the focus is while it is open.
   useEffect(() => {
@@ -50,7 +57,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
   const mixing = state.phase === "ready" ? state.mix : null;
 
   return (
-    <div className="ed-aicard ed-suggest ag-cardx" style={{ top, left: 0 }} role="group" aria-label="Three versions of the selection">
+    <div ref={card} className="ed-aicard ed-suggest ag-cardx" style={{ top, left: 0 }} role="group" aria-label="Three versions of the selection">
       <div className="ph">
         <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
           <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -104,7 +111,9 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
             {state.versions.map((version, index) => (
               <button key={index} type="button" role="radio" aria-checked={state.chosen === index} className={`ed-v${state.chosen === index ? " on" : ""}`} onClick={() => suggest.choose(index)}>
                 <span className="n">{LETTERS[index]}</span>
-                <span className="tx">{version}</span>
+                <span className="tx">
+                  <InlineMarkdown markdown={version} />
+                </span>
                 <span className="m">{lengthChange(state.original, version)}</span>
               </button>
             ))}
@@ -144,13 +153,13 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
                 const order = mixing.findIndex((entry) => entry.version === versionIndex && entry.sentence === sentenceIndex);
                 return (
                   <button key={sentenceIndex} type="button" className={`k-chip sm${order >= 0 ? " on" : ""}`} aria-pressed={order >= 0} onClick={() => suggest.pick({ version: versionIndex, sentence: sentenceIndex })}>
-                    {order >= 0 && <b>{order + 1}</b>} {sentence}
+                    {order >= 0 && <b>{order + 1}</b>} <InlineMarkdown markdown={sentence} />
                   </button>
                 );
               })}
             </div>
           ))}
-          <div className="ed-q">{mixText(state.versions, mixing) || "Tap a sentence to start the mix."}</div>
+          <div className="ed-q">{mixing.length > 0 ? <InlineMarkdown markdown={mixText(state.versions, mixing)} /> : "Tap a sentence to start the mix."}</div>
           <div className="k-ai-acts">
             <button type="button" className="go" disabled={mixing.length === 0 || state.stale} onClick={suggest.use}>
               Use the mix <kbd>⌘↵</kbd>

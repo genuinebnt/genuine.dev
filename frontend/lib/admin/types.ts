@@ -3,6 +3,10 @@ import type { SeriesPlacement } from "../api";
 
 export type DocMetadata = Record<string, unknown>;
 
+/** Something cut from a document: its Markdown, the heading it stood under, the opening of the block it followed, and what cut it when that was not the author. */
+export type CuttingBody = { markdown: string; section: string; after: string; origin: string | null };
+export type CuttingItem = CuttingBody & { id: string; cut_at: string };
+
 /** Lightweight revision row for the History list. `created_at` is Unix seconds. */
 export type RevisionItem = {
   id: string;
@@ -77,6 +81,8 @@ export type EditDoc = {
   version?: string;
   /** When the document was last saved. Absent on a new document. */
   updated_at?: string;
+  /** When the owner's pending changes on this live post were last autosaved; present only while the text above is that working copy. */
+  working_copy_at?: string;
 };
 
 /** How a version came to be: the owner pressed Save, the editor saved a draft by itself, the owner restored an earlier version, or the assistant made it. */

@@ -35,6 +35,17 @@
       "content": true,
       "example": ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
       "fallback": "callout",
+      "menu": {
+        "code": "CO",
+        "group": "Text",
+        "hint": "warning, info, tip, success, danger, note",
+        "icon": "!",
+        "keywords": "warn note tip alert",
+        "label": "Callout",
+        "picker": null,
+        "title": "Callout",
+        "tone": "var(--warn)"
+      },
       "name": "callout",
       "since": 1,
       "summary": "A highlighted box with a title, tinted by a tone.",
@@ -67,6 +78,17 @@
       "content": true,
       "example": ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
       "fallback": "aside",
+      "menu": {
+        "code": "AS",
+        "group": "Text",
+        "hint": "avatar, name, a line in your voice",
+        "icon": "gb",
+        "keywords": "voice character",
+        "label": "Character aside",
+        "picker": null,
+        "title": "Aside",
+        "tone": "var(--vio)"
+      },
       "name": "aside",
       "since": 1,
       "summary": "A short note in a character's voice, with an emoji avatar.",
@@ -94,6 +116,17 @@
       "content": true,
       "example": ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
       "fallback": "quote",
+      "menu": {
+        "code": "QT",
+        "group": "Text",
+        "hint": "a quote with its source",
+        "icon": "\"",
+        "keywords": "citation",
+        "label": "Pull quote",
+        "picker": null,
+        "title": "Pull quote",
+        "tone": null
+      },
       "name": "quote",
       "since": 1,
       "summary": "A pull quote with an attribution.",
@@ -121,6 +154,17 @@
       "content": true,
       "example": ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
       "fallback": "details",
+      "menu": {
+        "code": "TG",
+        "group": "Text",
+        "hint": "collapsed until the reader opens it",
+        "icon": "▸",
+        "keywords": "toggle spoiler collapse",
+        "label": "Details / spoiler",
+        "picker": null,
+        "title": "Details",
+        "tone": null
+      },
       "name": "details",
       "since": 1,
       "summary": "A section collapsed until the reader opens it.",
@@ -130,7 +174,6 @@
     {
       "a11y": "",
       "aiActions": [
-        "improve_inside",
         "turn_into",
         "fix_args",
         "explain"
@@ -142,6 +185,17 @@
       "content": true,
       "example": ":::section system architecture\n:::",
       "fallback": "label",
+      "menu": {
+        "code": "§",
+        "group": "Text",
+        "hint": "a small label over a section",
+        "icon": "§",
+        "keywords": "eyebrow",
+        "label": "Section label",
+        "picker": null,
+        "title": "Section label",
+        "tone": null
+      },
       "name": "section",
       "since": 1,
       "summary": "A small label above a group of blocks.",
@@ -169,13 +223,62 @@
       ],
       "children": [],
       "content": true,
-      "example": ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+      "example": ":::diagram \"Source to output\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
       "fallback": "figure",
+      "menu": {
+        "code": "DG",
+        "group": "Diagrams",
+        "hint": "an SVG drawn in the post's colours",
+        "icon": "◇",
+        "keywords": "svg figure",
+        "label": "Diagram (inline SVG)",
+        "picker": null,
+        "title": "Diagram",
+        "tone": "var(--fnc)"
+      },
       "name": "diagram",
       "since": 1,
       "summary": "A hand-drawn inline SVG in the site's colours.",
       "syntax": "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
       "whenToUse": "A small static figure: boxes and arrows, a data layout. For anything graph-shaped prefer mermaid."
+    },
+    {
+      "a11y": "The SVG needs a <title> that says what it shows and a <desc> for the longer text.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "caption",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::safe-svg \"One queue\"\n<svg viewBox=\"0 0 320 80\" xmlns=\"http://www.w3.org/2000/svg\">\n  <title>One queue</title>\n  <desc>Producers write to a single queue.</desc>\n  <rect x=\"100\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"160\" y=\"45\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">queue</text>\n</svg>\n:::",
+      "fallback": "figure",
+      "menu": {
+        "code": "SV",
+        "group": "Diagrams",
+        "hint": "an SVG from elsewhere, with scripts and links taken out",
+        "icon": "◇",
+        "keywords": "svg figure paste sanitize",
+        "label": "Safe SVG (cleaned on render)",
+        "picker": null,
+        "title": "Safe SVG",
+        "tone": "var(--fnc)"
+      },
+      "name": "safe-svg",
+      "since": 1,
+      "summary": "An inline SVG with scripts, links and embedded content taken out.",
+      "syntax": "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
+      "whenToUse": "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` publishes its SVG as written."
     },
     {
       "a11y": "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
@@ -204,6 +307,17 @@
       "content": true,
       "example": ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
       "fallback": "steps",
+      "menu": {
+        "code": "SEQ",
+        "group": "Diagrams",
+        "hint": "steps the reader plays through",
+        "icon": "▶",
+        "keywords": "animation steps player",
+        "label": "Diagram sequence",
+        "picker": null,
+        "title": "Diagram sequence",
+        "tone": "var(--vio)"
+      },
       "name": "diagram-sequence",
       "since": 1,
       "summary": "A diagram the reader steps through (Back, Next, Play).",
@@ -225,6 +339,17 @@
       "example": ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
       "fallback": {
         "fence": "mermaid"
+      },
+      "menu": {
+        "code": "MMD",
+        "group": "Diagrams",
+        "hint": "graphs and flows from text",
+        "icon": "⟶",
+        "keywords": "graph flowchart",
+        "label": "Mermaid diagram",
+        "picker": null,
+        "title": "Mermaid diagram",
+        "tone": "var(--grn)"
       },
       "name": "mermaid",
       "since": 1,
@@ -248,11 +373,106 @@
       "fallback": {
         "fence": "latex"
       },
+      "menu": {
+        "code": "∑",
+        "group": "Media",
+        "hint": "display maths",
+        "icon": "∑",
+        "keywords": "math latex katex",
+        "label": "Equation",
+        "picker": null,
+        "title": "Equation",
+        "tone": null
+      },
       "name": "math",
       "since": 1,
       "summary": "A display equation in LaTeX.",
       "syntax": "`:::math`, body is LaTeX without `$` delimiters.",
       "whenToUse": "A formula that deserves its own line."
+    },
+    {
+      "a11y": "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
+      "aiActions": [
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "word",
+          "name": "hash",
+          "required": true
+        },
+        {
+          "kind": "quoted",
+          "name": "caption",
+          "required": false
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::trace 0000000000000000000000000000000000000000000000000000000000000000 \"What the assistant did\"\n:::",
+      "fallback": "figure",
+      "menu": {
+        "code": "RUN",
+        "group": "Media",
+        "hint": "an assistant run readers can step through",
+        "icon": "▶",
+        "keywords": "trace assistant run replay export steps ai",
+        "label": "Recorded run",
+        "picker": "trace",
+        "title": "Recorded run",
+        "tone": "var(--vio)"
+      },
+      "name": "trace",
+      "since": 21,
+      "summary": "A recorded run of the assistant that readers step through.",
+      "syntax": "`:::trace <hash> \"Caption\"` then a closing `:::` on the next line. The hash is the 64-character name the run export gives. No body.",
+      "whenToUse": "To show how the assistant worked on something: what it was asked, each step, the tools it called, what it cost. Replay only; the run is exported from the assistant's history."
+    },
+    {
+      "a11y": "Every file needs a filename; a step's text says what its lines do.",
+      "aiActions": [
+        "improve_inside",
+        "add_part:step",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": false
+        }
+      ],
+      "children": [
+        "step"
+      ],
+      "content": true,
+      "example": ":::codebase \"A queue\"\n```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n```rust filename=\"src/queue.rs\"\npub struct Queue;\n```\n:::step src/main.rs 1\nThe queue lives in its own file.\n:::\n:::",
+      "fallback": "body",
+      "menu": {
+        "code": "CP",
+        "group": "Media",
+        "hint": "several files with a walkthrough",
+        "icon": "{ }",
+        "keywords": "codebase files folder repo project multi file walkthrough",
+        "label": "Code project",
+        "picker": "codebase",
+        "title": "Code project",
+        "tone": "var(--vio)"
+      },
+      "name": "codebase",
+      "since": 1,
+      "summary": "A small program as files in tabs, with an optional walkthrough.",
+      "syntax": "`:::codebase \"Title\" [repo=owner/name] [path=folder]` containing one code fence per file, each with `filename=\"path\"` (and `run=\"true\"` on the entry), then optional `:::step <file> <lines>` children whose text narrates those lines.",
+      "whenToUse": "Code that only makes sense across several files. One file is a plain code fence."
     },
     {
       "a11y": "",
@@ -269,6 +489,17 @@
       "content": true,
       "example": ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
       "fallback": "list",
+      "menu": {
+        "code": "TL",
+        "group": "Structure",
+        "hint": "dated entries",
+        "icon": "◷",
+        "keywords": "calendar dates history years",
+        "label": "Timeline",
+        "picker": null,
+        "title": "Timeline",
+        "tone": "var(--acc)"
+      },
       "name": "timeline",
       "since": 1,
       "summary": "Dated entries down a vertical line, newest first.",
@@ -294,8 +525,19 @@
         "concept"
       ],
       "content": true,
-      "example": ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
+      "example": ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::tab \"Another tab\"\n:::concept rust \"Its concept\"\nThe other side of it.\n:::\n:::\n:::",
       "fallback": "headings",
+      "menu": {
+        "code": "TAB",
+        "group": "Structure",
+        "hint": "one concept per tab",
+        "icon": "⊟",
+        "keywords": "tabs",
+        "label": "Concept tabs",
+        "picker": null,
+        "title": "Concept tabs",
+        "tone": null
+      },
       "name": "tabs",
       "since": 1,
       "summary": "Tabs, each holding concept cards.",
@@ -358,6 +600,17 @@
       "content": true,
       "example": ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
       "fallback": "headings",
+      "menu": {
+        "code": "ACC",
+        "group": "Structure",
+        "hint": "phases with their decisions",
+        "icon": "≡",
+        "keywords": "phases decisions",
+        "label": "Build accordion",
+        "picker": null,
+        "title": "Build accordion",
+        "tone": null
+      },
       "name": "accordion",
       "since": 1,
       "summary": "A numbered phase that opens to its decisions.",
@@ -383,103 +636,22 @@
       "content": true,
       "example": ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
       "fallback": "headings",
+      "menu": {
+        "code": "SIG",
+        "group": "Structure",
+        "hint": "decisions and why",
+        "icon": "◈",
+        "keywords": "decisions",
+        "label": "Design signals",
+        "picker": null,
+        "title": "Design signals",
+        "tone": null
+      },
       "name": "signals",
       "since": 1,
       "summary": "A grid of design decisions with the reason for each.",
       "syntax": "`:::signals` containing `:::signal Title` children (title is bare text, no quotes). Signal body is plain text.",
       "whenToUse": "Several decisions that each deserve a title and one or two sentences of why."
-    },
-    {
-      "a11y": "",
-      "aiActions": [
-        "improve_inside",
-        "add_part:gitem",
-        "reorder_parts",
-        "turn_into",
-        "fix_args",
-        "explain"
-      ],
-      "aliases": [],
-      "animates": false,
-      "args": [],
-      "children": [
-        "gitem"
-      ],
-      "content": true,
-      "example": ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
-      "fallback": "headings",
-      "name": "grid",
-      "since": 1,
-      "summary": "A coverage grid of short item and description pairs.",
-      "syntax": "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
-      "whenToUse": "Components or services and what each does, in a line or two each."
-    },
-    {
-      "a11y": "",
-      "aiActions": [
-        "improve_inside",
-        "add_part:card",
-        "reorder_parts",
-        "turn_into",
-        "fix_args",
-        "explain"
-      ],
-      "aliases": [],
-      "animates": false,
-      "args": [],
-      "children": [
-        "card"
-      ],
-      "content": true,
-      "example": ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
-      "fallback": "headings",
-      "name": "cards",
-      "since": 1,
-      "summary": "A grid of cards, one per service or bounded context.",
-      "syntax": "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
-      "whenToUse": "Parts of a system with an owner, a responsibility and a few tags."
-    },
-    {
-      "a11y": "",
-      "aiActions": [
-        "improve_inside",
-        "turn_into",
-        "fix_args",
-        "explain"
-      ],
-      "aliases": [],
-      "animates": false,
-      "args": [],
-      "children": [],
-      "content": true,
-      "example": ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
-      "fallback": "table",
-      "name": "matrix",
-      "since": 1,
-      "summary": "A comparison or communication table.",
-      "syntax": "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
-      "whenToUse": "Options against criteria, or who talks to whom, as a table with a framed look."
-    },
-    {
-      "a11y": "",
-      "aiActions": [
-        "improve_inside",
-        "turn_into",
-        "fix_args",
-        "explain"
-      ],
-      "aliases": [],
-      "animates": false,
-      "args": [],
-      "children": [],
-      "content": true,
-      "example": ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
-      "fallback": "list",
-      "name": "stack",
-      "since": 1,
-      "summary": "A grid of tools and the job each does.",
-      "syntax": "`:::stack`, one `name | role` per line.",
-      "whenToUse": "The crates, libraries or services a project uses."
     },
     {
       "a11y": "",
@@ -496,6 +668,17 @@
       "content": true,
       "example": ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
       "fallback": "list",
+      "menu": {
+        "code": "MP",
+        "group": "Structure",
+        "hint": "label and value pills",
+        "icon": "◦",
+        "keywords": "facts",
+        "label": "Meta pills",
+        "picker": null,
+        "title": "Meta pills",
+        "tone": null
+      },
       "name": "meta-pills",
       "since": 1,
       "summary": "Small label and value pills.",
@@ -525,11 +708,158 @@
       "content": true,
       "example": ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
       "fallback": "list",
+      "menu": {
+        "code": "ICO",
+        "group": "Structure",
+        "hint": "A stack of cards, each with an icon, a title and a description.",
+        "icon": "▤",
+        "keywords": "icons cards",
+        "label": "Icon cards",
+        "picker": null,
+        "title": "Icon cards",
+        "tone": null
+      },
       "name": "icon-cards",
       "since": 1,
       "summary": "A stack of cards, each with an icon, a title and a description.",
       "syntax": "`:::icon-cards [accent]`, one `icon | Title | Description` per line. Icon is one of home, work, layers, book, shield, terminal, flag, star, chip, network, clock. `accent` tints the icons.",
       "whenToUse": "A short list of equal-weight items that each deserve an icon (principles, areas, links)."
+    },
+    {
+      "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
+      "fallback": "table",
+      "menu": {
+        "code": "MX",
+        "group": "Data",
+        "hint": "who talks to whom",
+        "icon": "▦",
+        "keywords": "table protocol",
+        "label": "Communication matrix",
+        "picker": null,
+        "title": "Communication matrix",
+        "tone": null
+      },
+      "name": "matrix",
+      "since": 1,
+      "summary": "A comparison or communication table.",
+      "syntax": "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
+      "whenToUse": "Options against criteria, or who talks to whom, as a table with a framed look."
+    },
+    {
+      "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:gitem",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "gitem"
+      ],
+      "content": true,
+      "example": ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
+      "fallback": "headings",
+      "menu": {
+        "code": "GR",
+        "group": "Data",
+        "hint": "components and what they do",
+        "icon": "▣",
+        "keywords": "grid",
+        "label": "Coverage grid",
+        "picker": null,
+        "title": "Coverage grid",
+        "tone": null
+      },
+      "name": "grid",
+      "since": 1,
+      "summary": "A coverage grid of short item and description pairs.",
+      "syntax": "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
+      "whenToUse": "Components or services and what each does, in a line or two each."
+    },
+    {
+      "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [],
+      "content": true,
+      "example": ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
+      "fallback": "list",
+      "menu": {
+        "code": "STK",
+        "group": "Data",
+        "hint": "tools and their jobs",
+        "icon": "⚙",
+        "keywords": "stack tools",
+        "label": "Tech stack grid",
+        "picker": null,
+        "title": "Tech stack",
+        "tone": null
+      },
+      "name": "stack",
+      "since": 1,
+      "summary": "A grid of tools and the job each does.",
+      "syntax": "`:::stack`, one `name | role` per line.",
+      "whenToUse": "The crates, libraries or services a project uses."
+    },
+    {
+      "a11y": "",
+      "aiActions": [
+        "improve_inside",
+        "add_part:card",
+        "reorder_parts",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [],
+      "children": [
+        "card"
+      ],
+      "content": true,
+      "example": ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
+      "fallback": "headings",
+      "menu": {
+        "code": "CRD",
+        "group": "Data",
+        "hint": "one card per service",
+        "icon": "▤",
+        "keywords": "services",
+        "label": "Service cards",
+        "picker": null,
+        "title": "Service cards",
+        "tone": null
+      },
+      "name": "cards",
+      "since": 1,
+      "summary": "A grid of cards, one per service or bounded context.",
+      "syntax": "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
+      "whenToUse": "Parts of a system with an owner, a responsibility and a few tags."
     },
     {
       "a11y": "",
@@ -541,6 +871,7 @@
       "content": false,
       "example": ":::eyebrow currently\n:::",
       "fallback": "drop",
+      "menu": null,
       "name": "eyebrow",
       "since": 1,
       "summary": "A small uppercase line above a heading.",
@@ -557,6 +888,7 @@
       "content": false,
       "example": ":::uses-section Languages\nRust | Systems and services | daily\n:::",
       "fallback": "headings",
+      "menu": null,
       "name": "uses-section",
       "since": 1,
       "summary": "A gear list group for the /uses page.",
@@ -573,6 +905,7 @@
       "content": false,
       "example": ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
       "fallback": "body",
+      "menu": null,
       "name": "now-status",
       "since": 1,
       "summary": "Two-up status cards for /now.",
@@ -589,6 +922,7 @@
       "content": false,
       "example": ":::now-progress\nAssistant | 40 | acc\n:::",
       "fallback": "body",
+      "menu": null,
       "name": "now-progress",
       "since": 1,
       "summary": "Roadmap progress bars for /now.",
@@ -605,6 +939,7 @@
       "content": false,
       "example": ":::now-chips\n*Rust\nWASM\n:::",
       "fallback": "list",
+      "menu": null,
       "name": "now-chips",
       "since": 1,
       "summary": "A row of pills for /now.",
@@ -621,6 +956,7 @@
       "content": false,
       "example": ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
       "fallback": "list",
+      "menu": null,
       "name": "now-reading",
       "since": 1,
       "summary": "Book rows for /now.",

@@ -6,7 +6,7 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::time::Duration;
 
-use agent_core::{CallId, Frame, Provenance, RunId, ToolErrorClass};
+use agent_core::{CallId, Frame, Provenance, RunId, RunState, ToolErrorClass};
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
@@ -28,8 +28,11 @@ use super::{ApiError, AppState};
 use crate::domain::AiFeature;
 use crate::infra::agent::assistant::{self, Audience};
 use crate::infra::agent::chat_mode::ChatMode;
+use crate::infra::agent::context;
+use crate::infra::agent::domains::AgentDomains;
 use crate::infra::agent::findings;
 use crate::infra::agent::inbox::{self, Waiting};
+use crate::infra::agent::interview_pack;
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::kill_switches::Kind;
@@ -60,6 +63,7 @@ const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
 const TOOL_RESULT: &str = "/admin/agent/runs/{id}/tool_result";
 const FRAMES: &str = "/admin/agent/runs/{id}/frames";
+const ESTIMATE: &str = "/admin/agent/estimate";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
@@ -112,6 +116,7 @@ pub fn routes() -> Router<AppState> {
         .route(TOOL_RESULT, post(tool_result))
         .route(EVENTS, get(events))
         .route(FRAMES, get(run_frames))
+        .route(ESTIMATE, get(estimate))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
@@ -167,7 +172,15 @@ pub struct StartReq {
     /// How much this turn may do: Ask, Edit (the default) or Auto. See [`ChatMode`].
     #[serde(default)]
     mode: ChatMode,
+    /// Ask for a numbered plan first and use no tool until the owner says to go on (docs/AGENT-PLAN.md §53 C2).
+    #[serde(default)]
+    plan_first: bool,
 }
+
+/// What the model is told when the owner asked to see a plan before anything runs.
+const PLAN_FIRST_NOTE: &str = "The owner asked to see a plan first. Do not call any tool in this turn. Reply with a short \
+numbered plan: one line per step, naming the tool you would use and what for, then one line saying what you expect to change, \
+if anything. Stop there and wait for the owner to say go on or to change the plan.";
 
 /// Names the conversation a run belongs to, so the client can continue it.
 const THREAD_HEADER: &str = "x-thread-id";
@@ -186,7 +199,7 @@ impl TurnRecorder {
     fn hear(&mut self, frame: &Frame) {
         match frame {
             Frame::Text { text } => self.said.push_str(text),
-            Frame::Finished { .. } => self.end(Ending::Finished),
+            Frame::Finished { run } => self.end(turn_ending(&run.state)),
             Frame::Failed { .. } => self.end(Ending::Failed),
             _ => {}
         }
@@ -201,9 +214,40 @@ impl TurnRecorder {
             let findings = findings_of(&pool, run).await;
             if let Err(error) = threads::end_turn(&pool, run, &said, ending, &findings).await {
                 tracing::error!(%error, "a conversation turn could not be closed");
+            } else if let Err(error) = summarise_older_turns(&pool, run).await {
+                tracing::warn!(?error, "a conversation's summary could not be written");
             }
         });
     }
+}
+
+/// How a turn ended. A run that says `finished` may still have been stopped by a rule or a failing model with nothing
+/// said; kept as a finished turn it would reopen as an empty answer with no reason and no Retry.
+fn turn_ending(state: &RunState) -> Ending {
+    match run_index::ending_of(state) {
+        "finished" => Ending::Finished,
+        "failed" => Ending::Failed,
+        _ => Ending::Stopped,
+    }
+}
+
+/// Folds what the next question will no longer be shown whole into the conversation's summary, with the fast model. Does
+/// nothing when the assistant cannot be asked (no key, switched off, over its cap).
+async fn summarise_older_turns(pool: &PgPool, run: Uuid) -> Result<(), ApiError> {
+    let Some(thread) = threads::thread_of(pool, run).await? else {
+        return Ok(());
+    };
+    let mut settings = load(pool).await?;
+    if let Some(fast) = settings.fast_model_name() {
+        settings.model = fast.to_owned();
+    }
+    let label = "conversation summary";
+    if let Some(model) =
+        MeteredModel::admitted(pool, Arc::new(settings), AiFeature::Agent, label).await
+    {
+        context::compact(pool, &model, thread).await?;
+    }
+    Ok(())
 }
 
 /// What the run's tools found, read from its log. A log that cannot be read costs the turn its findings, not its answer.
@@ -284,6 +328,23 @@ async fn reattach(hub: &Hub, pool: &PgPool, run: RunId) -> Result<Response, ApiE
     Ok(response)
 }
 
+/// What an interview turn is told: the skill, and everything the owner has said in the conversation, this message last.
+async fn interview_note(
+    pool: &PgPool,
+    domains: &AgentDomains,
+    thread: Uuid,
+    prompt: &str,
+) -> Result<String, ApiError> {
+    let skill = domains
+        .owner_skills()
+        .into_iter()
+        .find(|skill| skill.name == interview_pack::SKILL)
+        .ok_or(ApiError::Internal)?;
+    let mut said = threads::said(pool, thread).await?;
+    said.push(prompt.to_owned());
+    Ok(interview_pack::mode_note(&skill.body, &said))
+}
+
 /// Starts the run `run` for `owner`.
 async fn begin(
     owner: Uuid,
@@ -329,7 +390,7 @@ async fn begin(
             if !threads::exists(&pool, thread).await? {
                 return Err(ApiError::NotFound);
             }
-            (thread, threads::context(&pool, thread).await?)
+            (thread, context::assemble(&pool, thread).await?)
         }
         None => (
             threads::create(&pool, &threads::title_from(prompt)).await?,
@@ -342,10 +403,21 @@ async fn begin(
     memory::record_recall(&pool, run.0, &recalled).await?;
     let notes =
         style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
-    let notes = match (notes, req.mode.note()) {
+    let mode_note = match req.mode {
+        ChatMode::Interview => Some(interview_note(&pool, domains, thread, prompt).await?),
+        mode => mode.note().map(str::to_owned),
+    };
+    let notes = match (notes, mode_note) {
         (Some(notes), Some(mode)) => Some(format!("{notes}\n\n{mode}")),
-        (None, Some(mode)) => Some(mode.to_owned()),
-        (notes, None) => notes,
+        (notes, mode) => notes.or(mode),
+    };
+    let notes = if req.plan_first {
+        match notes {
+            Some(notes) => Some(format!("{notes}\n\n{PLAN_FIRST_NOTE}")),
+            None => Some(PLAN_FIRST_NOTE.to_owned()),
+        }
+    } else {
+        notes
     };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
@@ -503,7 +575,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             }
             Err(error) => {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
-                run_index::finish(pool, id, "interrupted").await?;
+                run_index::finish(pool, id, "interrupted", None).await?;
                 threads::end_turn(pool, id, "", Ending::Stopped, &[]).await?;
             }
         }
@@ -1323,6 +1395,27 @@ pub async fn setup(
     ))
 }
 
+#[derive(Deserialize)]
+pub struct EstimateQuery {
+    /// The agent, by name; the owner's default assistant when left out.
+    agent: Option<String>,
+}
+
+/// How long the agent's longer runs usually take and cost, or nothing while there is too little history to say.
+pub async fn estimate(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<EstimateQuery>,
+) -> Result<Json<Option<crate::infra::agent::run_stats::Estimate>>, ApiError> {
+    let agent = query
+        .agent
+        .as_deref()
+        .unwrap_or(Audience::Admin.agent_name());
+    Ok(Json(
+        crate::infra::agent::run_stats::of_agent(&pool, agent).await?,
+    ))
+}
+
 /// Which tools the assistant asked for in the last 30 days, and how often.
 pub async fn tool_usage(
     _user: AuthUser,
@@ -1803,13 +1896,18 @@ pub struct RoutesView {
     shares: std::collections::BTreeMap<String, u8>,
 }
 
-async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+/// The model routes that can be named: the built-in ones and each extra model.
+pub(super) async fn route_names(state: &AppState) -> Result<Vec<String>, ApiError> {
     let extras = crate::infra::ai::load_extra_models(&state.pool).await?;
-    let routes = crate::domain::RESERVED_ROUTES
+    Ok(crate::domain::RESERVED_ROUTES
         .iter()
         .map(|route| (*route).to_owned())
         .chain(extras.into_iter().map(|extra| extra.route))
-        .collect();
+        .collect())
+}
+
+async fn routes_view(state: &AppState) -> Result<RoutesView, ApiError> {
+    let routes = route_names(state).await?;
     let saved = crate::infra::agent::route_choice::load(&state.pool).await;
     Ok(RoutesView {
         choices: saved.models,
@@ -1910,7 +2008,20 @@ pub async fn put_run_limits(
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_PROMPT_CHARS, checked, checked_prompt};
+    use super::{MAX_PROMPT_CHARS, checked, checked_prompt, turn_ending};
+    use crate::infra::agent::threads::Ending;
+    use agent_core::{Failure, RunState, StopReason};
+
+    #[test]
+    fn a_run_a_rule_stopped_is_not_kept_as_a_finished_turn() {
+        // What a live model did: rate limits held the run past its time limit, and it ended with nothing said.
+        let out_of_time = RunState::Failed(Failure::Stopped {
+            reason: StopReason::WallTime,
+        });
+        assert!(matches!(turn_ending(&out_of_time), Ending::Failed));
+        assert!(matches!(turn_ending(&RunState::Cancelled), Ending::Stopped));
+        assert!(matches!(turn_ending(&RunState::Done), Ending::Finished));
+    }
 
     #[test]
     fn an_uploaded_skill_is_checked_for_its_tools_and_for_the_folder_it_sits_in() {
@@ -1972,6 +2083,7 @@ mod tests {
         let others = [
             (Method::GET, EVENTS),
             (Method::GET, FRAMES),
+            (Method::GET, ESTIMATE),
             (Method::GET, SKILLS),
             (Method::POST, PACKS_RELOAD),
             (Method::POST, MODELS_AVAILABLE),

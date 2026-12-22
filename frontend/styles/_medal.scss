@@ -1,9 +1,8 @@
 // The finished medal (components/ui/FinishedMedal.tsx; board `.done .medal`). Only the ring turns, so what is inside stays upright.
 // One cycle: the count holds, shrinks away as the tick draws, the tick holds, un-draws, and the count returns.
 .fmed {
-  --medal: 72px; --medal-gap: 6px; --medal-font: 22px;
+  --medal: 40px; --medal-gap: 3px; --medal-font: 12px;
   position: relative; flex: none; width: var(--medal); height: var(--medal); display: grid; place-items: center; border-radius: 50%;
-  &[data-size="sm"] { --medal: 34px; --medal-gap: 3px; --medal-font: 10.5px; }
   &::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
     background: conic-gradient(var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc));

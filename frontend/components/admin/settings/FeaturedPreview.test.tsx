@@ -23,10 +23,4 @@ describe("FeaturedPreview lead card", () => {
     const html = renderToStaticMarkup(createElement(FeaturedPreview, { posts: [own], order: ["lead"], looks: {} }));
     expect(leadFrame(html)).toContain("cva");
   });
-
-  it("falls back to the topic animation when the post has no cover, so the card is never blank", () => {
-    const plain = post("lead");
-    const html = renderToStaticMarkup(createElement(FeaturedPreview, { posts: [plain], order: ["lead"], looks: {} }));
-    expect(leadFrame(html)).toContain("cov cov-");
-  });
 });

@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 import { schemaExtensions } from "../../../lib/editor/schema";
 import { AsideView, CalloutView, CodeBlockView, DirectiveView, RawBlockView } from "../nodeViews";
 import { AiSuggestion } from "./aiSuggestion";
+import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
 import { Bridge } from "./bridge";
@@ -54,6 +55,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     SmartQuotes,
     BlockCommands,
     AiSuggestion,
+    TextMarks,
     Bridge,
     CodeResults,
     Grammar.configure(options.grammar),

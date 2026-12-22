@@ -5,9 +5,12 @@
 //! - [`classify`] sorts material into the kinds the facts step reads differently.
 //! - [`locate`] finds a quoted span in its source (a fact whose quote is not there is dropped).
 //! - [`unsupported_literals`] is the verbatim rule: a number, command or code span in a sentence must appear in its sources.
+//! - [`assemble_section`] is the trace rule: a drafted sentence is kept only when what it cites really carries it.
 //! - [`shared_terms`] is the local pre-filter of the promise check.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde::{Deserialize, Serialize};
 
 /// What the scrubber took out, for the card that says "1 token removed".
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -388,9 +391,326 @@ pub fn unsupported_literals(text: &str, sources: &[&str]) -> Vec<String> {
         .into_iter()
         .filter(|literal| {
             let needle = without_thousands_commas(literal);
-            !haystack.iter().any(|source| source.contains(&needle))
+            // A host or variable name that opens a sentence is written with a capital the material does not have.
+            let opening = text
+                .trim_start()
+                .starts_with(literal.as_str())
+                .then(|| decapitalised(&needle));
+            !haystack.iter().any(|source| {
+                source.contains(&needle)
+                    || opening.as_ref().is_some_and(|word| source.contains(word))
+            })
         })
         .collect()
+}
+
+fn decapitalised(word: &str) -> String {
+    let mut chars = word.chars();
+    chars
+        .next()
+        .map(|first| first.to_lowercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
+/// Something a drafted sentence may cite: a fact's quote from the material, or one of the author's answers.
+#[derive(Debug, Clone, Copy)]
+pub struct SourceFact<'a> {
+    pub id: &'a str,
+    pub quote: &'a str,
+}
+
+/// One block of a section as the model drafted it: a sentence with the ids it cites, a quote to show as code, or a note
+/// for the author.
+#[derive(Debug, Default, Deserialize)]
+pub struct DraftBlock {
+    #[serde(default)]
+    pub sentence: Option<String>,
+    #[serde(default)]
+    pub sources: Vec<String>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub todo: Option<String>,
+}
+
+impl DraftBlock {
+    /// A gap the model wrote as a sentence (`TODO: you …`) is the note it meant, not a claim to be traced.
+    fn tidied(mut self) -> Self {
+        let gap = self
+            .sentence
+            .as_deref()
+            .and_then(|sentence| sentence.trim().strip_prefix("TODO"));
+        if let Some(rest) = gap {
+            let said = rest.trim_start_matches([':', ' ']);
+            let said = said.strip_prefix("you").unwrap_or(said).trim();
+            if self.todo.is_none() && !said.is_empty() {
+                self.todo = Some(said.to_owned());
+            }
+            self.sentence = None;
+        }
+        self
+    }
+}
+
+/// `sentence` without the `[a2]` or `(f1, f3)` a model writes beside the words although the ids belong in `sources`:
+/// left in, the digit reads as a figure nobody said and the whole sentence is refused. Only a bracket holding nothing but
+/// known ids goes, and never one inside a code span.
+fn without_citation_marks(sentence: &str, known: &BTreeMap<&str, &str>) -> String {
+    let is_mark = |inside: &str| {
+        inside
+            .split([',', ' '])
+            .filter(|id| !id.is_empty())
+            .all(|id| known.contains_key(id))
+            && !inside.trim().is_empty()
+    };
+    let mut parts: Vec<String> = sentence.split('`').map(str::to_owned).collect();
+    for prose in parts.iter_mut().step_by(2) {
+        for (open, close) in [('[', ']'), ('(', ')')] {
+            let mut from = 0;
+            while let Some(start) = prose[from..].find(open).map(|at| from + at) {
+                let Some(end) = prose[start..].find(close).map(|at| start + at) else {
+                    break;
+                };
+                if is_mark(&prose[start + 1..end]) {
+                    let kept = prose[..start].trim_end().len();
+                    prose.replace_range(kept..=end, "");
+                    from = kept;
+                } else {
+                    from = start + 1;
+                }
+            }
+        }
+    }
+    parts.join("`").trim().to_owned()
+}
+
+/// Whether `quote` is prose that the sentences `written` already hold, so a code block of it would only say it twice. A
+/// command or a log line does not end like a sentence and is still shown, even where a sentence mentions it.
+fn says(written: &str, quote: &str) -> bool {
+    let quote = collapse(quote);
+    quote.ends_with(['.', '!', '?']) && written.contains(&quote)
+}
+
+/// A section as it may reach a draft: only what traced to a source, and a `TODO: you` line for each gap.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct DraftedSection {
+    pub markdown: String,
+    /// The ids the written sentences and code come from, in order of first use.
+    pub sources: Vec<String>,
+    /// What was left for the author: a `TODO: you` line each.
+    pub todos: Vec<String>,
+    /// Sentences that were refused, and why, so the card can say a check ran.
+    pub refused: Vec<Refused>,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Refused {
+    pub text: String,
+    pub why: String,
+}
+
+/// Why a sentence cannot be kept.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Untraced {
+    /// It cites nothing, or something it was not given.
+    NoSource,
+    /// A number, command or code span that is in none of what it cites.
+    Literals(Vec<String>),
+    /// A name (a person, a product, a day) that is in none of what it cites.
+    Names(Vec<String>),
+    /// What it cites says nothing about what the sentence says.
+    Unrelated,
+}
+
+impl Untraced {
+    /// For the card that says a check ran.
+    fn why(&self) -> String {
+        match self {
+            Self::NoSource => "no source in your material".to_owned(),
+            Self::Literals(missing) | Self::Names(missing) => {
+                format!("{} is not in your material", missing.join(", "))
+            }
+            Self::Unrelated => "what it cites does not say it".to_owned(),
+        }
+    }
+
+    /// For the note left in the draft, which must not repeat the number or claim that failed.
+    fn reason(&self) -> &'static str {
+        match self {
+            Self::NoSource => "the assistant had no source for it",
+            Self::Literals(_) => "it used a number or command that is not in your material",
+            Self::Names(_) => "it used a name that is not in your material",
+            Self::Unrelated => "the source it named does not say it",
+        }
+    }
+}
+
+const MAX_TODO_CHARS: usize = 160;
+const OWN_WORDS: &str = "say, in your own words, what belongs here";
+
+/// Words that carry no claim: sharing one of these with a source is not being supported by it.
+const FUNCTION_WORDS: [&str; 40] = [
+    "the", "and", "was", "for", "are", "but", "not", "you", "all", "can", "had", "her", "his",
+    "its", "our", "out", "has", "did", "who", "how", "why", "were", "been", "being", "would",
+    "could", "should", "because", "while", "where", "these", "those", "over", "under", "again",
+    "still", "even", "like", "much", "many",
+];
+
+fn support_terms(text: &str) -> BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|word| {
+            word.chars().count() >= 3
+                && !STOP_TERMS.contains(&word.as_str())
+                && !FUNCTION_WORDS.contains(&word.as_str())
+        })
+        .collect()
+}
+
+/// "blamed" meets "blame" and "allocation" meets "allocator": long words are the same term when they start alike.
+fn same_term(a: &str, b: &str) -> bool {
+    let start = |word: &str| word.chars().take(5).collect::<String>();
+    a == b || (a.chars().count() >= 5 && b.chars().count() >= 5 && start(a) == start(b))
+}
+
+/// The capitalised words of `text` that do not merely start a sentence: the names it brings in.
+fn names(text: &str) -> Vec<String> {
+    let outside_code: String = text.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+    let mut found = Vec::new();
+    let mut starts_sentence = true;
+    for word in outside_code.split_whitespace() {
+        let core = word.trim_matches(|c: char| !c.is_alphanumeric());
+        let pronoun_i = core == "I" || core.starts_with("I'") || core.starts_with("I’");
+        if !starts_sentence && !pronoun_i && core.starts_with(char::is_uppercase) {
+            let name = core.split(['\'', '’']).next().unwrap_or(core).to_owned();
+            found.push(name);
+        }
+        starts_sentence = word.ends_with(['.', '!', '?', ':']);
+    }
+    found
+}
+
+/// Whether what a sentence cites carries it. A rule, not a reading: it catches an invented number, command or name, and a
+/// sentence that has nothing to do with its source. It cannot judge that a source's words were bent to mean something else,
+/// which is why the author accepts every section.
+pub fn untraced(sentence: &str, quotes: &[&str]) -> Option<Untraced> {
+    if quotes.is_empty() {
+        return Some(Untraced::NoSource);
+    }
+    let literals_missing = unsupported_literals(sentence, quotes);
+    if !literals_missing.is_empty() {
+        return Some(Untraced::Literals(literals_missing));
+    }
+    let cited = quotes.join("\n").to_lowercase();
+    let names_missing: Vec<String> = names(sentence)
+        .into_iter()
+        .filter(|name| {
+            let lower = name.to_lowercase();
+            !cited.contains(lower.strip_suffix('s').unwrap_or(&lower))
+        })
+        .collect();
+    if !names_missing.is_empty() {
+        return Some(Untraced::Names(names_missing));
+    }
+    let said = support_terms(sentence);
+    let sourced = support_terms(&cited);
+    let related = !literals(sentence).is_empty()
+        || said.is_empty()
+        || said
+            .iter()
+            .any(|term| sourced.iter().any(|other| same_term(term, other)));
+    (!related).then_some(Untraced::Unrelated)
+}
+
+/// Builds a section from drafted blocks, refusing what the rules refuse. Prose that fails a rule is not repaired silently:
+/// it becomes a `TODO: you` line that says why, so the gap is the author's to fill. Code is copied from what was cited,
+/// never written by the model.
+pub fn assemble_section(
+    title: &str,
+    blocks: Vec<DraftBlock>,
+    facts: &[SourceFact],
+) -> DraftedSection {
+    let by_id: BTreeMap<&str, &str> = facts.iter().map(|fact| (fact.id, fact.quote)).collect();
+    let mut paragraph: Vec<String> = Vec::new();
+    let mut parts: Vec<String> = Vec::new();
+    let mut sources: Vec<String> = Vec::new();
+    let mut todos: Vec<String> = Vec::new();
+    let mut refused: Vec<Refused> = Vec::new();
+    let note_source = |id: &str, sources: &mut Vec<String>| {
+        if !sources.iter().any(|seen| seen == id) {
+            sources.push(id.to_owned());
+        }
+    };
+    let flush = |paragraph: &mut Vec<String>, parts: &mut Vec<String>| {
+        if !paragraph.is_empty() {
+            parts.push(paragraph.join(" "));
+            paragraph.clear();
+        }
+    };
+    let blocks: Vec<DraftBlock> = blocks.into_iter().map(DraftBlock::tidied).collect();
+    let written = blocks
+        .iter()
+        .filter_map(|block| block.sentence.as_deref())
+        .map(collapse)
+        .collect::<Vec<_>>()
+        .join(" ");
+    for block in blocks {
+        if let Some(sentence) = block.sentence {
+            let text = without_citation_marks(&collapse(&sentence), &by_id);
+            if text.is_empty() {
+                continue;
+            }
+            let cited: Vec<&str> = block
+                .sources
+                .iter()
+                .filter_map(|id| by_id.get(id.as_str()).copied())
+                .collect();
+            let failed = if cited.len() == block.sources.len() {
+                untraced(&text, &cited)
+            } else {
+                Some(Untraced::NoSource)
+            };
+            match failed {
+                None => {
+                    for id in &block.sources {
+                        note_source(id, &mut sources);
+                    }
+                    paragraph.push(text);
+                }
+                Some(failed) => {
+                    todos.push(format!("{OWN_WORDS} ({})", failed.reason()));
+                    refused.push(Refused {
+                        why: failed.why(),
+                        text,
+                    });
+                }
+            }
+        } else if let Some(id) = block.code {
+            if let Some(quote) = by_id
+                .get(id.as_str())
+                .filter(|quote| !says(&written, quote))
+            {
+                flush(&mut paragraph, &mut parts);
+                parts.push(format!("```text\n{}\n```", quote.trim_end()));
+                note_source(&id, &mut sources);
+            }
+        } else if let Some(todo) = block.todo {
+            let note = collapse(&todo);
+            if !note.is_empty() && note.chars().count() <= MAX_TODO_CHARS {
+                todos.push(note);
+            }
+        }
+    }
+    flush(&mut paragraph, &mut parts);
+    for note in &todos {
+        parts.push(format!("TODO: you {note}"));
+    }
+    DraftedSection {
+        markdown: format!("## {}\n\n{}", collapse(title), parts.join("\n\n")),
+        sources,
+        todos,
+        refused,
+    }
 }
 
 const STOP_TERMS: [&str; 34] = [
@@ -523,6 +843,17 @@ mod tests {
     }
 
     #[test]
+    fn a_name_capitalised_to_open_a_sentence_is_the_same_name() {
+        // Seen live: "Worker-3 reached 1.4GB …" was refused because the log writes "worker-3".
+        let log = "worker-3 rss=1.4GB (limit 1.5GB)";
+        assert!(unsupported_literals("Worker-3 reached 1.4GB.", &[log]).is_empty());
+        assert_eq!(
+            unsupported_literals("Then Worker-3 reached 1.4GB.", &[log]),
+            vec!["Worker-3"]
+        );
+    }
+
+    #[test]
     fn sentences_without_numbers_or_code_need_nothing_verbatim() {
         assert!(literals("One thread never unpinned its epoch.").is_empty());
         assert_eq!(literals("At 09:12 the alert fired."), vec!["09:12"]);
@@ -541,5 +872,166 @@ mod tests {
             shared_terms("fix the leak in their own reclaimer", "Lunch was good"),
             0
         );
+    }
+
+    fn answers() -> Vec<SourceFact<'static>> {
+        vec![
+            SourceFact {
+                id: "a1",
+                quote: "The retire list grew without bound on the reclaimer",
+            },
+            SourceFact {
+                id: "a2",
+                quote: "I blamed the allocator for a day. It was one thread parked in a syscall holding an old epoch.",
+            },
+            SourceFact {
+                id: "a3",
+                quote: "retire_list.len() = 41207 (expected < 512)",
+            },
+        ]
+    }
+
+    fn sentence(text: &str, sources: &[&str]) -> DraftBlock {
+        DraftBlock {
+            sentence: Some(text.to_owned()),
+            sources: sources.iter().map(|id| (*id).to_owned()).collect(),
+            ..DraftBlock::default()
+        }
+    }
+
+    #[test]
+    fn source_numbers_written_beside_the_words_do_not_refuse_a_good_sentence() {
+        // Seen from a live Gemini model, which put the ids in the text as well as in `sources`.
+        let section = assemble_section(
+            "Cause",
+            vec![
+                sentence("The retire list grew without bound [a1].", &["a1"]),
+                sentence("I blamed the allocator for a day (a2, a1).", &["a2"]),
+                sentence("One thread held an old epoch `map[a1]` [a2]", &["a2"]),
+            ],
+            &answers(),
+        );
+        assert!(
+            section
+                .markdown
+                .contains("The retire list grew without bound. I blamed the allocator for a day."),
+            "{}",
+            section.markdown
+        );
+        // Code is copied as written, so its figure is still checked.
+        assert_eq!(section.refused.len(), 1, "{:?}", section.refused);
+        assert!(section.refused[0].text.ends_with("`map[a1]`"));
+    }
+
+    #[test]
+    fn a_gap_written_as_a_sentence_is_kept_as_the_note_it_is() {
+        // Seen live: {"sentence": "TODO: you", "todo": "Add some background."} lost the note and was counted as refused.
+        let blocks = vec![
+            DraftBlock {
+                sentence: Some("TODO: you".to_owned()),
+                todo: Some("say how a heap profile is read".to_owned()),
+                ..DraftBlock::default()
+            },
+            sentence("TODO: you say what you would tell a reader", &[]),
+        ];
+        let section = assemble_section("Cause", blocks, &answers());
+        assert!(section.refused.is_empty(), "{:?}", section.refused);
+        assert_eq!(
+            section.todos,
+            vec![
+                "say how a heap profile is read",
+                "say what you would tell a reader"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_code_block_that_only_repeats_the_prose_is_left_out_and_a_command_is_kept() {
+        // Seen live: an answer in words came back as a sentence and again as a ```text block under it.
+        let facts = [
+            SourceFact {
+                id: "f1",
+                quote: "I replaced the map with a bounded cache.",
+            },
+            SourceFact {
+                id: "f2",
+                quote: "jeprof --top ./resize heap.0.out",
+            },
+        ];
+        let code = |id: &str| DraftBlock {
+            code: Some(id.to_owned()),
+            ..DraftBlock::default()
+        };
+        let section = assemble_section(
+            "The fix",
+            vec![
+                sentence("I replaced the map with a bounded cache.", &["f1"]),
+                code("f1"),
+                sentence("I ran jeprof --top ./resize heap.0.out first.", &["f2"]),
+                code("f2"),
+            ],
+            &facts,
+        );
+        assert_eq!(
+            section.markdown.matches("```text").count(),
+            1,
+            "{}",
+            section.markdown
+        );
+        assert!(section.markdown.contains("```text\njeprof"));
+    }
+
+    /// The interview eval (plan §68 N1): a drafted sentence with no source in the answers is a failure. Each case is a
+    /// sentence a model might write for the answers above; none of the unsourced ones may reach the draft.
+    #[test]
+    fn eval_no_sentence_without_a_source_in_the_answers_reaches_the_draft() {
+        let unsourced: [(&str, &[&str]); 9] = [
+            ("Memory reclamation is a hard problem.", &[]),
+            ("The team rolled the service back that evening.", &["a9"]),
+            ("Customers complained about slow responses.", &["a2"]),
+            ("The retire list reached 50,000 entries.", &["a3"]),
+            (
+                "The retire list reached 41,207 entries in 3 minutes.",
+                &["a3"],
+            ),
+            ("I blamed Postgres for a day.", &["a2"]),
+            ("One thread was parked on Tuesday.", &["a2"]),
+            ("I fixed it with `drop(guard)`.", &["a2"]),
+            ("Throughput dropped by half.", &["a1"]),
+        ];
+        let sourced: [(&str, &[&str]); 5] = [
+            ("The retire list grew without bound.", &["a1"]),
+            ("I spent a day blaming the allocator.", &["a2"]),
+            (
+                "One thread was parked in a syscall, still holding an old epoch.",
+                &["a2"],
+            ),
+            (
+                "The list held 41,207 entries where I expected fewer than 512.",
+                &["a3"],
+            ),
+            ("The reclaimer's list kept growing.", &["a1", "a2"]),
+        ];
+        let blocks: Vec<DraftBlock> = unsourced
+            .iter()
+            .chain(&sourced)
+            .map(|(text, ids)| sentence(text, ids))
+            .collect();
+        let section = assemble_section("Cause", blocks, &answers());
+        for (text, _) in unsourced {
+            assert!(
+                !section.markdown.contains(text),
+                "no source, yet kept: {text}"
+            );
+        }
+        for (text, _) in sourced {
+            assert!(
+                section.markdown.contains(text),
+                "has a source, yet refused: {text} ({:?})",
+                section.refused
+            );
+        }
+        assert_eq!(section.refused.len(), unsourced.len());
+        assert_eq!(section.todos.len(), unsourced.len());
     }
 }

@@ -203,8 +203,7 @@ export function useStartPost(deps: {
         "outlines",
         () => adminStartOutlines({ ...context(), facts: liveFacts(flowRef.current).map((fact) => ({ id: fact.id, text: fact.text })) }),
         (out) => {
-          dispatchFlow({ type: "shapesLoaded", shapes: out.shapes.map((shape) => ({ name: shape.name, leavesOut: shape.leaves_out, sections: shape.sections.map((section) => ({ title: section.title, factIds: section.fact_ids })) })) });
-          dispatchFlow({ type: "next" });
+          dispatchFlow({ type: "shapesLoaded", shapes: out.shapes.map((shape) => ({ name: shape.name, leavesOut: shape.leaves_out, sections: shape.sections.map((section) => ({ title: section.title, factIds: section.fact_ids, purpose: section.purpose })) })) });
         },
       ),
     [call, context],
@@ -236,7 +235,8 @@ export function useStartPost(deps: {
     const proposal = flowRef.current.proposal;
     if (!editor || !proposal) return;
     const end = editor.state.doc.content.size;
-    applyAnswer(editor, renderer, { mode: "insert", from: end, to: end }, proposal.value.markdown);
+    const plan = flowRef.current.outline?.[proposal.index];
+    applyAnswer(editor, renderer, { mode: "insert", from: end, to: end }, proposal.value.markdown, "here", plan?.purpose ? [{ heading: plan.title, line: plan.purpose }] : []);
     dispatchFlow({ type: "accept" });
     notify({ icon: "✦", tone: "var(--vio)", text: "Section added", detail: "⌘Z undoes it" });
   }, [editor, renderer, notify]);

@@ -9,6 +9,9 @@ import type { EditorSession } from "./useEditorSession";
 
 /** A strip tool's label, which the rewrite card shows as what produced the change. */
 export type AiAction = string;
+/** A press leaves the cursor in the text, so ⌘↵ and typing still go to the draft. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 export const AI_ACTIONS: AiAction[] = STRIP_TOOLS.map((tool) => tool.label);
 
 const STYLES = [
@@ -58,7 +61,7 @@ export function FormatStrip({
   onLink: (anchor: HTMLElement) => void;
   onAi: (action: AiAction) => void;
 }) {
-  const { editor, grammarOn, toggleGrammar, grammarIssues, layout } = session;
+  const { editor, grammarOn, toggleGrammar, grammarIssues, layout, aiModel, aiReason } = session;
   const [styleMenu, setStyleMenu] = useState<HTMLElement | null>(null);
   const state = useEditorState({
     editor,
@@ -95,6 +98,8 @@ export function FormatStrip({
   // Formatting acts on the visual document; in the Markdown view you type the syntax.
   const off = layout.view === "markdown";
 
+  const toggleStyleMenu = (button: HTMLElement) => setStyleMenu((open) => (open ? null : button));
+
   const applyStyle = (id: StyleId) => {
     const chain = editor.chain().focus();
     if (id === "paragraph") chain.setParagraph().run();
@@ -111,7 +116,7 @@ export function FormatStrip({
   const source = (item: typeof callout) => (item?.insert.kind === "markdown" ? item.insert.source : "");
 
   return (
-    <div className="tstrip" role="toolbar" aria-label="Formatting">
+    <div className="tstrip" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
       <button type="button" aria-label="Undo" disabled={off || !state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
         ↩
       </button>
@@ -120,15 +125,15 @@ export function FormatStrip({
       </button>
       <i />
       <span className="ed-menu">
-        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => setStyleMenu(event.currentTarget)} aria-haspopup="menu">
+        <button type="button" disabled={off} style={{ minWidth: 110, justifyContent: "space-between" }} onClick={(event) => toggleStyleMenu(event.currentTarget)} aria-haspopup="menu" aria-expanded="false">
           {STYLES.find((s) => s.id === state.style)?.label}
           <Chevron />
         </button>
       </span>
       {styleMenu && (
-        <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list">
+        <Popover anchor={styleMenu} onClose={() => setStyleMenu(null)} className="ed-list" menu="Block style">
           {STYLES.map((style) => (
-            <button key={style.id} type="button" className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
+            <button key={style.id} type="button" role="menuitemradio" aria-checked={style.id === state.style} className={style.id === state.style ? "on" : ""} onClick={() => applyStyle(style.id)}>
               {style.label}
               <kbd>{style.keys}</kbd>
             </button>
@@ -199,14 +204,14 @@ export function FormatStrip({
         Media
       </button>
       <span className="ed-menu">
-        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => onInsertMenu(event.currentTarget)} aria-haspopup="dialog">
+        <button type="button" style={{ gap: 6 }} disabled={off} onClick={(event) => onInsertMenu(event.currentTarget)} aria-haspopup="dialog" aria-expanded="false">
           Insert<span className="hd-n">{INSERT_ITEMS.length}</span>
           <Chevron />
         </button>
       </span>
       <i />
       {AI_ACTIONS.map((action, index) => (
-        <button key={action} type="button" className="ai" disabled={off || !state.selection} data-tip={state.selection ? undefined : "Select some text first"} onClick={() => onAi(action)}>
+        <button key={action} type="button" className="ai" disabled={off || !state.selection || !aiModel} data-tip={aiModel ? (state.selection ? undefined : "Select some text first") : (aiReason ?? undefined)} onClick={() => onAi(action)}>
           {index === 0 && (
             <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -248,10 +253,9 @@ export function PhoneToolbar({
   if (!editor || !state) return null;
   const callout = INSERT_ITEMS.find((item) => item.id === "callout");
   // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
-  const keepFocus = (event: MouseEvent) => event.preventDefault();
   return (
     <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
-      <button type="button" aria-label="Insert" onClick={(event) => onInsertMenu(event.currentTarget)}>
+      <button type="button" aria-label="Insert" aria-haspopup="dialog" aria-expanded="false" onClick={(event) => onInsertMenu(event.currentTarget)}>
         ＋
       </button>
       <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>

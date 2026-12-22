@@ -74,6 +74,10 @@ pub struct AiUsage {
     pub output_tokens: u64,
     /// `None` when neither the provider nor the model catalog priced the call.
     pub cost_usd: Option<f64>,
+    /// The part of `input_tokens` read from the provider's prompt cache.
+    pub cache_read_tokens: u64,
+    /// The part of `input_tokens` written to it.
+    pub cache_write_tokens: u64,
 }
 
 /// What a finished model call returned: its text and what producing it used.

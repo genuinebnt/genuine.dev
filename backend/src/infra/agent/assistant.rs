@@ -131,6 +131,8 @@ impl<M: ModelPort> ModelPort for MeteredModel<M> {
                 output_tokens: response.usage.output_tokens,
                 // Millionths of a dollar fit a float exactly far beyond any real cost.
                 cost_usd: Some(response.usage.cost_micros as f64 / 1_000_000.0),
+                cache_read_tokens: response.usage.cache_read_tokens,
+                cache_write_tokens: response.usage.cache_write_tokens,
             };
             ai_usage::record(
                 &self.pool,
@@ -211,8 +213,37 @@ fn config_error(what: &str, error: impl std::fmt::Display) -> AppError {
     AppError::Config(format!("the assistant's {what} is invalid: {error}"))
 }
 
-/// How many tool failures in a row make an agent that may move up a size ask the next one for its next step.
-const ESCALATE_AFTER_FAILURES: usize = 2;
+/// How many proposals in a row the verifier turns back before an agent that may move up a size asks the next one for its next step.
+const ESCALATE_AFTER_REJECTIONS: usize = 2;
+
+/// The model that judges proposals, on the route the owner gave the `verifier` agent (its contract's own otherwise), and
+/// metered like every other call. None when the critic is switched off, no route is left, or the model cannot be built: the
+/// rules still run, and the proposal is never held up by a fault in the critic.
+fn critic_model(
+    pool: &PgPool,
+    models: &agent_runtime::router::Models,
+    roster: &Roster,
+    chosen: &super::route_choice::Choices,
+    offered: &[&str],
+    routes_off: &std::collections::BTreeSet<String>,
+) -> Option<Arc<dyn ModelPort>> {
+    let (own_primary, own_fallback) = roster.critic_route.as_ref()?;
+    let (primary, fallback) = super::route_choice::effective(
+        super::verify::AGENT,
+        own_primary,
+        own_fallback,
+        chosen,
+        offered,
+    );
+    let (primary, fallback) =
+        super::route_choice::without_switched_off(primary, fallback, routes_off)?;
+    let chain = models.chain(&primary, &fallback).ok()?;
+    Some(Arc::new(MeteredModel {
+        inner: chain,
+        pool: pool.clone(),
+        feature: AiFeature::Agent,
+    }))
+}
 
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
 /// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing.
@@ -269,8 +300,19 @@ pub async fn assemble(
     } else {
         None
     };
-    let model = Escalating::new(usual, stronger, ESCALATE_AFTER_FAILURES);
-    let tools = Tools::new(roster.tools, RESERVED_VERBS)
+    let model = Escalating::new(usual, stronger, ESCALATE_AFTER_REJECTIONS);
+    let checker = match audience {
+        Audience::Admin => Some(Arc::new(super::verify::Checker::new(critic_model(
+            pool,
+            &models,
+            &roster,
+            &chosen,
+            &offered,
+            &routes_off,
+        ))) as Arc<dyn agent_ports::Verifier>),
+        Audience::Guest => None,
+    };
+    let mut tools = Tools::new(roster.tools, RESERVED_VERBS)
         .map_err(|error| config_error("tools", error))?
         .with_ledger(Arc::new(super::ledger(pool.clone())))
         // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
@@ -288,6 +330,9 @@ pub async fn assemble(
                 // Last, so it records what was delivered: names and sizes only, under the log target `audit`.
                 .with(Arc::new(Audit::new(Arc::new(TracingAudit)))),
         );
+    if let Some(checker) = checker {
+        tools = tools.with_verifier(checker);
+    }
     roster
         .packs
         .check_against(tools.registry())

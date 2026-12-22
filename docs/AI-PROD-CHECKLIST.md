@@ -11,7 +11,7 @@ Run after a deploy, signed in as the owner. About ten minutes; costs a few cents
 
 **2. Reading companion** (public, off until switched on) — switch **Reading companion** on, open a post signed out: ask a question, press TL;DR, select a passage and Explain. Answers stream and cite sections. Switch it off: the AI parts disappear, the rest of the pill stays.
 
-**3. Editor assists** — open a draft: select text and rewrite it (diff to accept); AI tab → Suggest 3 titles, Write the summary, Suggest an outline, Tighten section, Continue writing; add an image and write alt text; suggest tags.
+**3. Editor assists** — open a draft: select text and rewrite it (diff to accept); AI tab → Title and hook lab, Suggest an outline, Continue writing (Draft), Tighten this section (Revise); add an image and write alt text; suggest tags.
 
 **4. Cover generation** — Document tab → cover: "Generate from the article" proposes a motif with a reason; Regenerate gives another; Use this applies it.
 

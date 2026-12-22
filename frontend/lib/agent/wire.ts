@@ -3,11 +3,14 @@
  * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
  */
 
-export const CONTRACT_VERSION = "0.8.0";
+export const CONTRACT_VERSION = "0.10.0";
 
 export type Site = "server" | "client";
 
 export type ToolCall = { id: string; tool: string; args: unknown };
+
+/** One thing the checker found wrong with a proposal. */
+export type Finding = { rule: string; detail: string };
 
 export type Effect =
   | { effect: "call_model"; step: number; nudge?: unknown }
@@ -29,7 +32,7 @@ export type RunState =
   | { state: "queued" | "running" | "awaiting_client_tool" | "awaiting_owner" | "budget_stopped" | "paused" | "done" | "cancelled" }
   | ({ state: "failed" } & Failure);
 
-export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number };
+export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number; cache_read_tokens?: number };
 
 export type Run = { id: string; state: RunState; steps: number; usage: Usage; [more: string]: unknown };
 
@@ -41,11 +44,13 @@ export type Frame =
   | { t: "partial"; call: string; content: unknown }
   | { t: "heartbeat"; call: string; note?: string; done?: number; total?: number }
   | { t: "tool_done"; call: string; ok: boolean; ms: number }
+  | { t: "checking"; call: string }
+  | { t: "checked"; call: string; findings: Finding[] }
   | { t: "finished"; run: Run }
   | { t: "failed"; message: string };
 
 /** Every value the contract allows for a frame's `t`, an effect's `effect` and a run state's `state`. */
-export const FRAME_KINDS = ["started", "text", "effect", "progress", "partial", "heartbeat", "tool_done", "finished", "failed"] as const;
+export const FRAME_KINDS = ["started", "text", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "checked", "finished", "failed"] as const;
 export const EFFECT_KINDS = [
   "call_model",
   "run_tool",

@@ -400,6 +400,8 @@ pub struct RecordingSink {
     pub text: String,
     /// Every effect, in order.
     pub effects: Vec<Effect>,
+    /// The calls whose cards were shown with findings still open, and what they were.
+    pub checked: Vec<(agent_core::CallId, Vec<agent_core::Finding>)>,
 }
 
 impl ChunkSink for RecordingSink {
@@ -409,6 +411,10 @@ impl ChunkSink for RecordingSink {
 
     fn effect(&mut self, effect: &Effect) {
         self.effects.push(effect.clone());
+    }
+
+    fn checked(&mut self, call: &agent_core::CallId, findings: &[agent_core::Finding]) {
+        self.checked.push((call.clone(), findings.to_vec()));
     }
 }
 

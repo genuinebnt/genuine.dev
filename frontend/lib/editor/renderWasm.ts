@@ -153,6 +153,8 @@ export type Renderer = {
   mendDirectives(markdown: string, line?: number): MendedDirectives;
   /** The accessibility and motion problems in `markdown`; with `before`, only the ones it adds to that text. */
   accessIssues(markdown: string, before?: string): AccessIssue[];
+  /** What a model's `markdown` would add in place of `before` that a proposal may not: script, a load from another site, an unknown block. */
+  proposalProblems(markdown: string, before: string): string[];
   /** A pasted SVG cleaned (sanitized, colours on theme tokens, semantic ids) with a report of what changed; `title` and `desc` are written into it. Throws with words for the owner when the text is not an SVG. */
   cleanSvg(svg: string, words?: { title?: string; desc?: string }): SvgCleaned;
   /** A diagram spec (nodes, edges, direction) laid out and drawn on theme tokens. Returns every problem with the spec as a list when it can't be drawn, so the model can fix them in one round. */
@@ -185,6 +187,7 @@ type Exports = {
   codebase_write(ptr: number, len: number, capacity: number): void;
   mend_directives(ptr: number, len: number, capacity: number): void;
   access_issues(ptr: number, len: number, capacity: number): void;
+  proposal_problems(ptr: number, len: number, capacity: number): void;
   plain_markdown(ptr: number, len: number, capacity: number): void;
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
@@ -192,7 +195,7 @@ type Exports = {
   block_markdown(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography" | "block_markdown";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_choreography" | "block_markdown";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -231,6 +234,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("access_issues", JSON.stringify({ markdown, before }));
       if (reply === "") throw new Error("The renderer couldn't read the text to audit it.");
       return JSON.parse(reply) as AccessIssue[];
+    },
+    proposalProblems: (markdown, before) => {
+      const reply = call("proposal_problems", JSON.stringify({ markdown, before }));
+      if (reply === "") throw new Error("The renderer couldn't check the answer.");
+      return JSON.parse(reply) as string[];
     },
     cleanSvg: (svg, words) => {
       const reply = call("clean_svg", JSON.stringify({ svg, ...words }));
@@ -280,7 +288,12 @@ export function loadRenderer(): Promise<Renderer> {
   return loading;
 }
 
-/** The renderer if it has loaded already, for screens that show plain text until it has. */
+/** Start the download before there is anything to draw, so the first draw doesn't wait for it. Whoever draws handles a failure. */
+export function warmRenderer(): void {
+  void loadRenderer().catch(() => undefined);
+}
+
+/** The renderer if it has loaded already, for screens that draw something else until it has. */
 export function rendererIfLoaded(): Renderer | null {
   return loaded;
 }

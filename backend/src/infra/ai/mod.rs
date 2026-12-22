@@ -135,41 +135,107 @@ fn split_request(req: AiRequest) -> (String, Vec<Message>, Message) {
     (preamble, turns, prompt)
 }
 
-/// Maps a failed prompt into the right `AppError` variant. A 429 is
-/// expected/transient — not a bug — so it gets its own variant
-/// (`AiRateLimited`), which the web edge maps to "wait and retry" (429)
-/// instead of the generic `Ai` error's "something is broken" (502).
-/// How long the provider asked to wait before asking again, when the failure was a rate limit.
-fn rate_limit_wait(err: &PromptError) -> Option<std::time::Duration> {
-    let report = match err {
-        PromptError::Provider(provider_error) => ErrorReport::from(provider_error),
-        PromptError::Report(report) => report.clone(),
-        _ => return None,
-    };
-    if report.http_status != Some(429) {
-        return None;
+/// How long to wait before asking again after the `tried`-th failure, when waiting can help: the provider limits a free key per
+/// minute, or says it is overloaded. `None` when asking again would only fail the same way.
+fn worth_waiting(err: &PromptError, tried: usize) -> Option<std::time::Duration> {
+    let report = report_of(err)?;
+    match report.http_status {
+        Some(429) if tried == 0 => {
+            let asked = report
+                .retry_after(std::time::SystemTime::now())
+                .unwrap_or(RATE_LIMIT_DEFAULT_WAIT);
+            (asked <= PER_MINUTE_LIMIT).then_some(asked.min(RATE_LIMIT_MAX_WAIT))
+        }
+        Some(status) if OVERLOADED.contains(&status) => OVERLOADED_WAITS.get(tried).copied(),
+        _ => None,
     }
-    let asked = report
-        .retry_after(std::time::SystemTime::now())
-        .unwrap_or(RATE_LIMIT_DEFAULT_WAIT);
-    Some(asked.min(RATE_LIMIT_MAX_WAIT))
+}
+
+fn report_of(err: &PromptError) -> Option<ErrorReport> {
+    match err {
+        PromptError::Provider(provider_error) => Some(ErrorReport::from(provider_error)),
+        PromptError::Report(report) => Some(report.clone()),
+        _ => None,
+    }
+}
+
+/// A provider that asks for a longer wait than this is past a per-minute limit (a day's quota is spent): waiting a few
+/// seconds cannot help, and the owner is told when it resets.
+const PER_MINUTE_LIMIT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// What the owner reads after a 429. A spent day's quota comes with a page of JSON; only when it resets matters.
+fn rate_limit_sentence(
+    provider: &str,
+    resets_in: Option<std::time::Duration>,
+    raw: &str,
+) -> String {
+    match resets_in.filter(|wait| *wait > PER_MINUTE_LIMIT) {
+        Some(wait) => {
+            let minutes = wait.as_secs().div_ceil(60);
+            let resets = if minutes < 90 {
+                format!("{minutes} minutes")
+            } else {
+                format!("{} hours", (minutes + 30) / 60)
+            };
+            format!(
+                "{provider}'s quota for this model is used up. It resets in about {resets}; choose another model in Settings → AI to go on now."
+            )
+        }
+        None => format!(
+            "{provider} rate-limited this request: {}",
+            provider_sentence(raw)
+        ),
+    }
 }
 
 /// A free provider key is limited per minute; one short wait often clears it, a long one is better told to the owner.
 const RATE_LIMIT_DEFAULT_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 const RATE_LIMIT_MAX_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+/// What providers answer while they have more requests than they can serve (529 is Anthropic's).
+const OVERLOADED: [u16; 2] = [503, 529];
+const OVERLOADED_WAITS: [std::time::Duration; 2] = [
+    std::time::Duration::from_secs(1),
+    std::time::Duration::from_secs(4),
+];
 
+/// Maps a failed prompt into the right `AppError` variant. A 429 is expected and passes, so it has its own variant
+/// (`AiRateLimited`), which the web edge maps to "wait and retry" (429) instead of the generic `Ai` error's "something is
+/// broken" (502).
 fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
     let status = match &err {
         PromptError::Provider(provider_error) => provider_error.provider_response_status(),
         PromptError::Report(report) => report.provider_response_status(),
         _ => None,
     };
-    if status == Some(reqwest::StatusCode::TOO_MANY_REQUESTS) {
-        AppError::AiRateLimited(format!("{provider} rate-limited this request: {err}"))
-    } else {
-        AppError::Ai(format!("{provider} returned an error: {err}"))
+    match status.map(|status| status.as_u16()) {
+        Some(429) => AppError::AiRateLimited(rate_limit_sentence(
+            provider,
+            report_of(&err).and_then(|report| report.retry_after(std::time::SystemTime::now())),
+            &err.to_string(),
+        )),
+        Some(status) if OVERLOADED.contains(&status) => AppError::Ai(format!(
+            "{provider} has more requests than it can serve right now. Try again in a minute, or choose another model in Settings → AI."
+        )),
+        _ => AppError::Ai(format!(
+            "{provider} returned an error: {}",
+            provider_sentence(&err.to_string())
+        )),
     }
+}
+
+/// The sentence inside a provider's JSON error body (`{"error": {"message": …}}`); the whole text when there is none.
+fn provider_sentence(text: &str) -> String {
+    let body = text
+        .find('{')
+        .zip(text.rfind('}'))
+        .filter(|(start, end)| start < end)
+        .and_then(|(start, end)| {
+            serde_json::from_str::<serde_json::Value>(&text[start..=end]).ok()
+        });
+    body.as_ref()
+        .and_then(|body| body.pointer("/error/message"))
+        .and_then(serde_json::Value::as_str)
+        .map_or_else(|| text.to_owned(), str::to_owned)
 }
 
 /// Re-validates the *resolved* address of `base_url` on every request, since
@@ -222,9 +288,24 @@ pub(crate) async fn completion_model(
 
 fn provider_name(settings: &AiSettings) -> &'static str {
     match settings.provider {
-        AiProviderKind::Anthropic => "anthropic",
-        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "openai",
-        AiProviderKind::Gemini => "gemini",
+        AiProviderKind::Anthropic => "Anthropic",
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "The OpenAI provider",
+        AiProviderKind::Gemini => "Gemini",
+    }
+}
+
+/// Room for a model's thinking on top of the answer a caller asked for. Gemini counts thought tokens against the output
+/// cap, so a cap sized for the answer (a few hundred tokens for a verdict or a summary) is spent before the first word and
+/// the reply comes back empty with `finish_reason=Length`. It is a ceiling: only what is used is paid for.
+const GEMINI_THINKING_ROOM: u64 = 8_192;
+
+/// The output cap to send `provider` for an answer of at most `answer_tokens`.
+pub(crate) fn output_cap(provider: AiProviderKind, answer_tokens: u64) -> u64 {
+    match provider {
+        AiProviderKind::Gemini => answer_tokens + GEMINI_THINKING_ROOM,
+        AiProviderKind::Anthropic | AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
+            answer_tokens
+        }
     }
 }
 
@@ -247,18 +328,20 @@ pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
         input_tokens: usage.input_tokens.unwrap_or(0),
         output_tokens: usage.output_tokens.unwrap_or(0),
         cost_usd: usage.cost.as_ref().map(|cost| cost.total),
+        cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
+        cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
     }
 }
 
-/// Runs one request end to end: one call, waiting out a single provider rate limit.
+/// Runs one request end to end: one call, asked again after a short wait when the provider is rate limiting or overloaded.
 async fn run(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = u64::from(req.max_tokens);
+    let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
-    let mut waited = false;
+    let mut tried = 0;
     loop {
         let result = agent.prompt(prompt.clone()).history(history.clone()).await;
         match result {
@@ -268,16 +351,16 @@ async fn run(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppErro
                     text: response.output(),
                 });
             }
-            Err(err) => match rate_limit_wait(&err) {
-                Some(wait) if !waited => {
-                    waited = true;
+            Err(err) => match worth_waiting(&err, tried) {
+                Some(wait) => {
+                    tried += 1;
                     tracing::warn!(
                         wait_ms = wait.as_millis() as u64,
-                        "the AI provider rate-limited the request; trying once more"
+                        "the AI provider is rate limiting or overloaded; asking again"
                     );
                     tokio::time::sleep(wait).await;
                 }
-                _ => return Err(map_prompt_error(provider_name(settings), err)),
+                None => return Err(map_prompt_error(provider_name(settings), err)),
             },
         }
     }
@@ -306,7 +389,7 @@ pub async fn stream(
 ) -> Result<BoxStream<'static, Result<Streamed, AppError>>, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = u64::from(req.max_tokens);
+    let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
     let (preamble, history, prompt) = split_request(req);
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
@@ -382,6 +465,36 @@ mod tests {
         assert_eq!(resolve_api_key(&with_stored).as_deref(), Some("env-key"));
 
         unsafe { std::env::remove_var("ANTHROPIC_API_KEY") };
+    }
+
+    #[test]
+    fn a_gemini_cap_leaves_room_to_think_before_a_short_answer() {
+        // A live Gemini flash model spent 69 tokens thinking about "Say ok." and 64 ended in finish_reason=Length.
+        assert!(output_cap(AiProviderKind::Gemini, 64) > 4_000);
+        assert_eq!(output_cap(AiProviderKind::Anthropic, 64), 64);
+    }
+
+    #[test]
+    fn a_spent_daily_quota_is_told_with_when_it_resets_and_not_as_json() {
+        // The shape a free Gemini key answered with: hours in `retryDelay`, a long body.
+        let raw = r#"status 429: { "error": { "message": "You exceeded your current quota.", "details": [] } }"#;
+        let hours = std::time::Duration::from_secs(10_629);
+        let told = rate_limit_sentence("Gemini", Some(hours), raw);
+        assert!(told.contains("about 3 hours"), "{told}");
+        assert!(!told.contains('{'), "{told}");
+        let brief = rate_limit_sentence("Gemini", Some(std::time::Duration::from_secs(30)), raw);
+        assert_eq!(
+            brief,
+            "Gemini rate-limited this request: You exceeded your current quota."
+        );
+    }
+
+    #[test]
+    fn a_provider_error_is_told_in_its_own_sentence_and_not_as_json() {
+        let raw = r#"ProviderResponseError: status 400 Bad Request: { "error": { "code": 400, "message": "The model does not exist.", "status": "INVALID" } }"#;
+        assert_eq!(provider_sentence(raw), "The model does not exist.");
+        assert_eq!(provider_sentence("connection reset"), "connection reset");
+        assert_eq!(provider_sentence("odd } text {"), "odd } text {");
     }
 
     #[test]

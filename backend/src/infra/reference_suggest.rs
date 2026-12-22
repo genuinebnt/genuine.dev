@@ -370,6 +370,7 @@ mod tests {
                         input_tokens: 10,
                         output_tokens: 5,
                         cost_usd: Some(0.001),
+                        ..AiUsage::default()
                     },
                 }),
                 Err(()) => Err(AppError::Config("no key".to_owned())),

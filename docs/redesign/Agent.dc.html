@@ -403,6 +403,17 @@
 .ag-mem .meta{display:flex;align-items:center;gap:10px;font:500 11px var(--mono);color:var(--dim)}
 .ag-mem .meta button{border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
 .ag-mem .meta button:hover{color:var(--fg)}
+.ag-part{display:grid;gap:4px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-part b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.ag-part ul{margin:0;padding:0;list-style:none;display:grid;gap:2px;overscroll-behavior:contain;overflow:auto;max-height:132px}
+.ag-part small{color:var(--dim)}
+.ag-plan{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-plan .m{flex:1;min-inline-size:0}
+.ag-run .rh .usually{color:var(--dim)}
+.ag-comp .ft .btn.on{color:var(--vio);border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
+.ag-find{margin:0;padding:8px 10px;list-style:none;display:grid;gap:4px;border:1px solid color-mix(in oklab,var(--warn) 40%,var(--line2));border-radius:8px;background:color-mix(in oklab,var(--warn) 8%,var(--bg));font-size:12.5px;line-height:1.5;color:var(--mut)}
+.ag-find b{font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--warn)}
+.ag-find .r{font-weight:600;color:var(--fg)}
 .ag-prop .quote{margin:0;padding:8px 10px;border-left:2px solid var(--vio);background:var(--raise);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.55;color:var(--fg);overflow-wrap:anywhere}
 .ag-cb.ph{height:780px;border-radius:30px;width:300px}
 .ag-cb.ph .hd{height:48px;padding:0 14px}
@@ -656,6 +667,47 @@
         </div>
       </aside>
     </div>
+  </section>
+
+  <!-- 1b. editor assistant tab as a thread -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Editor · assistant tab as a thread</div>
+    <h3>The same composer as everywhere, and it says what it is given</h3>
+    <p class="why"><b>The tab is a view of the thread, not a second chat box.</b> Above it, <b>What it is given</b> lists the open draft and the selected words as chips; take one off and it is not sent. The composer is the assistant's own: attach, <b>@</b> a post, <b>/</b> a command, Ask, Edit or Auto, Steer or Queue while a run goes. In the editor the <b>/</b> menu starts with the editor's own tools, each saying what it makes and what it costs.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-ins" style="border:1px solid var(--line2);border-radius:14px">
+        <div class="ag-body">
+          <div class="chips" style="gap:6px;align-items:center"><span class="ag-cnt">What it is given</span><button class="chip sm" type="button" style="--c: var(--vio)">Draft · Writing a lock-free queue ×</button><button class="chip sm" type="button" style="--c: var(--vio)">¶ 14 · 2 sentences ×</button></div>
+          <div class="chips" style="gap:6px"><button class="chip sm" type="button">Review the whole draft</button><button class="chip sm" type="button">Check claims</button><button class="chip sm" type="button">Suggest links</button></div>
+          <div class="chat">
+            <div class="msg me">Tighten “Tagged pointers”.</div>
+            <div class="ag-run"><div class="rh"><b>2 steps</b><span class="sp"></span><span>1.4 s</span></div></div>
+            <div class="ag-prop"><div class="ph"><span>Edit · ¶ 14</span></div><p>Shorter, and says why the spare bits matter.</p><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Discard</button></div></div>
+            <div class="ag-tw"><button class="btn xs ghost" type="button">Copy</button><button class="btn xs ghost" type="button">Regenerate</button><button class="btn xs ghost" type="button">Pin</button><button class="btn xs ghost" type="button">This was wrong</button></div>
+          </div>
+        </div>
+        <div class="ag-comp">
+          <textarea placeholder="Ask about this draft. @ for a post, / for a command" aria-label="Message the assistant"></textarea>
+          <div class="ft"><button class="btn xs ghost" type="button">＋ Attach</button><button class="btn xs ghost" type="button">@</button><button class="btn xs ghost" type="button">/</button><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><span class="sp"></span><button class="btn go xs" type="button">Send <span class="kb">↵</span></button></div>
+        </div>
+      </div>
+      <div class="ag-det"><b style="color:var(--fg)">/ in the editor</b>
+        <div class="ag-rcp" style="gap:0">
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/review</b><span>Every section, fixes you accept one by one · model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/claims</b><span>Claims with no figure or source · no model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/tldr</b><span>A short summary callout for the top · opens a card · one small call</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/tighten</b><span>The section the cursor is in · a diff · model</span></div>
+          <div class="ag-tr" style="grid-template-columns:150px minmax(0,1fr)"><b>/ask, /edit, /auto</b><span>The same commands as everywhere follow the editor's</span></div>
+        </div>
+        <span class="ag-cnt">A command runs exactly what its button runs, so the chat has no power the page does not.</span>
+      </div>
+    </div>
+    <ul class="nt">
+      <li><b>Removed means not sent.</b> A removed chip stays, crossed out, so it can be put back. A new selection is a new chip.</li>
+      <li><b>One-click asks are about the draft,</b> so choosing one puts the draft chip back.</li>
+      <li><b>Escape</b> stops a run only from inside the tab; elsewhere in the editor it keeps its own meanings.</li>
+      <li>The composer stays at the foot of the panel while the conversation scrolls. The same tab floats (popped out) and opens in the phone sheet.</li>
+    </ul>
   </section>
 
   <!-- 2. presence states -->
@@ -1225,10 +1277,10 @@ Cite sections as [§ Heading].</textarea>
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Settings · AI · More models</div>
     <h3>Which model each kind of work uses, and pick one from the provider&rsquo;s own list</h3>
-    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when that agent&rsquo;s tools fail twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a tool works. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
+    <p class="why"><b>One row per agent, so you can see the whole routing at a glance.</b> Default keeps what the agent&rsquo;s own definition names. &ldquo;Move up a size&rdquo; is off until you turn it on: when the checker turns that agent&rsquo;s proposals back twice in a row, its next step asks the next size up (fast, then balanced, then deep) and goes back down as soon as a proposal is not turned back. Adding a model: after the key is entered, Load models asks the provider what it has and the name box suggests as you type.</p>
     <div class="ag-pk">
       <div class="ag-tbl" role="table" aria-label="Routing">
-        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 tool failures</span></div>
+        <div class="ag-tr th" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span>Agent</span><span>Model</span><span>If it fails</span><span>Move up a size after 2 rejected proposals</span></div>
         <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>assistant</b><br><span class="m">Your own assistant</span></span><span class="m">Default</span><span class="m">Default</span><span class="acts"><span class="sw on"><span class="tr0"></span>On</span></span></div>
         <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>recent_helper</b><br><span class="m">From your extra packs</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="sw"><span class="tr0"></span>Off</span></span></div>
       </div>
@@ -1242,6 +1294,46 @@ Cite sections as [§ Heading].</textarea>
           <span class="m"><code>deep</code><span class="sw on"><span class="tr0"></span>On</span><button class="btn xs" type="button">All runs ▾</button></span>
           <span class="ag-cnt">Beside the switch of a tool or a model. 10, 25, 50 or all runs: which runs is decided once per run, so a run never gains or loses a tool halfway. Off still means off for everyone. Raise it as you trust it.</span></div>
       </div>
+    </div>
+  </section>
+
+  <!-- 22g. the checker -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · before you are asked</div>
+    <h3>A proposal is checked by something that did not write it</h3>
+    <p class="why"><b>You only see a change once it has passed.</b> Rules run first (a code fence that never closes, a directive that is broken, a placeholder left in, a link with no address); then a second model, kept apart from the one that wrote the change, asks whether it is what you asked for. A change turned back goes back to the assistant with the findings, at most twice. If it still has problems after that you are shown it anyway, with what is left written on the card, so nothing is hidden.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Run line while it is checked</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b>Working</b><span class="what">Checking the proposal</span></div></div>
+        <span class="ag-cnt">A turned-back proposal is not shown as a card; the line goes on with the next try.</span></div>
+      <div class="ag-det"><b style="color:var(--fg)">Card with findings still open</b>
+        <div class="ag-prop"><div class="ph"><span class="tp" style="--c: var(--vio)">Change a passage</span><span class="sp"></span><span>docs.replace_text</span></div>
+          <p class="quote">Run it with <span class="ai-del">cargo run</span><span class="ai-ins">cargo run --release</span></p>
+          <ul class="ag-find" aria-label="Still open after the check"><li><b>Still open after the check</b></li><li><span class="r">not what was asked</span>: it also rewrites the next sentence, which you did not mention.</li></ul>
+          <div class="ag-tw"><button class="btn xs go" type="button">Accept</button><button class="btn xs" type="button">Reject</button></div></div>
+        <span class="ag-cnt">Accept and Reject work as always. The list is the checker&rsquo;s last word.</span></div>
+    </div>
+    <div class="ag-pk">
+      <div class="ag-tbl" role="table" aria-label="Routing">
+        <div class="ag-tr" style="grid-template-columns: minmax(0,1fr) 150px 150px 190px"><span><b>verifier</b><br><span class="m">Checks proposals; use another model than the writer</span></span><span class="m">fast</span><span class="m">balanced</span><span class="acts"><span class="m">Not used</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 22h. long work: plan first, usual time, found so far -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Assistant · long work</div>
+    <h3>See the plan before anything runs, know how long it usually takes, read what it has found so far</h3>
+    <p class="why"><b>Plan first is for the next message only.</b> Turn it on in the composer and the assistant answers with a numbered plan and uses no tool; nothing has run when you read it. Run the plan sends the go-ahead; to change it, say so in the box. After ten seconds a run line shows how long this agent&rsquo;s longer runs usually take, as a range from its own last thirty runs and never as a percentage; with fewer than five such runs it says nothing. While a long search goes, what it has already looked at is listed so you can read along.</p>
+    <div class="ag-fl2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="ag-det"><b style="color:var(--fg)">Plan first, then Run the plan</b>
+        <div class="ag-comp"><textarea aria-label="Message" placeholder="Message the assistant">Tighten the intro of WAL explained</textarea><div class="ft"><div class="seg mono"><button type="button">Ask</button><button type="button" class="on">Edit</button><button type="button">Auto</button></div><button class="btn xs ghost on" type="button" aria-pressed="true">Plan first</button><span class="sp"></span><span>⌘↵ send · esc stops</span></div></div>
+        <div class="ag-prop"><p>1. Read the draft &ldquo;WAL explained&rdquo; (docs.get)<br>2. Look for related posts (docs.related)<br>3. Propose a rewrite of the intro (docs.replace_text). Expect one change to the intro.</p></div>
+        <div class="ag-plan"><span class="m">Runs usually take 40 s to 2 min and cost about 3.0 ¢. Say what to change in the box, or run it as it is.</span><button class="btn xs go" type="button">Run the plan</button></div></div>
+      <div class="ag-det"><b style="color:var(--fg)">While a long search goes</b>
+        <div class="ag-run" style="margin:0"><div class="rh"><b>Working</b><span class="what">Helper: docs.get</span><span class="sp"></span><span class="usually">usually 40 s to 2 min</span><span>14 s</span></div></div>
+        <div class="ag-part"><b>Read so far</b><ul><li>wal-explained</li><li>memory-ordering</li><li>fsync-and-you</li></ul></div>
+        <span class="ag-cnt">The range appears after 10 s. Both go when the run ends and the answer takes their place.</span></div>
     </div>
   </section>
 

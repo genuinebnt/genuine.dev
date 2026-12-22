@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { ChainedCommands, Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
 import { requestEdit, requestRewrite } from "./aiTasks";
@@ -23,6 +24,37 @@ import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
 const GAP = 10;
+
+type Run = (change: (chain: ChainedCommands) => ChainedCommands) => () => void;
+const runOn = (editor: Editor): Run => (change) => () => void change(editor.chain().focus()).run();
+
+const emphasis = (editor: Editor): SelectionMenuAction[] => [
+  { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: runOn(editor)((chain) => chain.toggleBold()) },
+  { id: "italic", label: "Italic", glyph: "I", on: editor.isActive("italic"), onSelect: runOn(editor)((chain) => chain.toggleItalic()) },
+];
+
+/** The bar with the assistant off (W5): what formatting a selection needs, in the same menu. */
+function FormatMenu({ editor }: { editor: Editor }) {
+  const run = runOn(editor);
+  return (
+    <SelectionMenu
+      ariaLabel="Format the selection"
+      side="above"
+      actions={[
+        ...emphasis(editor),
+        { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+      ]}
+      extras={[
+        { id: "paragraph", label: "Text", glyph: "¶", onSelect: run((chain) => chain.setParagraph()) },
+        { id: "h2", label: "Heading 2", glyph: "H2", onSelect: run((chain) => chain.setHeading({ level: 2 })) },
+        { id: "h3", label: "Heading 3", glyph: "H3", onSelect: run((chain) => chain.setHeading({ level: 3 })) },
+        { id: "quote", label: "Quote", glyph: "“", onSelect: run((chain) => chain.toggleBlockquote()) },
+        { id: "bullets", label: "List", glyph: "•", onSelect: run((chain) => chain.toggleBulletList()) },
+        { id: "numbers", label: "Numbered list", glyph: "1.", onSelect: run((chain) => chain.toggleOrderedList()) },
+      ]}
+    />
+  );
+}
 
 type Mode = "bar" | "ask" | "about" | "error" | "make" | "tools" | "convert" | BlockMode;
 /** The modes whose bar is one input row. */
@@ -50,7 +82,7 @@ const Spark = () => (
  * "select anything"). What it offers follows what is selected: words get Ask, the strip's four rewrites, Suggest, Ask about
  * this, Make block and Tools; code gets Explain, Add comments, Add a test, Tighten, Convert and Fix this error. It only
  * appears once the mouse is up, while the editor has the focus, and never while the assistant already has a card open.
- * ⌘I opens it from the keyboard.
+ * ⌘J opens it from the keyboard. With the assistant off it keeps what needs none: bold, italic, link and turn into.
  */
 export function SelectionTooltip({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
   const { editor, aiModel, composer, suggest } = session;
@@ -58,7 +90,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const [mode, setMode] = useState<Mode>("bar");
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
-  // ⌘I opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
+  // ⌘J opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
   const [pinned, setPinned] = useState(false);
   // Esc closes the bar for this selection; a new selection brings it back.
   const [hidden, setHidden] = useState(false);
@@ -94,7 +126,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     };
   }, [editor]);
 
-  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && suggest.state.phase === "idle" && session.imageAssist.state.phase === "idle" && Boolean(aiModel) && !hidden && (selection?.focused || mode !== "bar" || pinned);
+  const open = Boolean(selection) && !dragging && composer.state.phase === "idle" && suggest.state.phase === "idle" && session.imageAssist.state.phase === "idle" && (Boolean(aiModel) || (!phone && selection?.kind === "text")) && !hidden && (selection?.focused || mode !== "bar" || pinned);
 
   // A new selection starts from the bar again.
   const from = selection?.from;
@@ -106,13 +138,12 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     setHidden(false);
   }, [from, to]);
 
-  // ⌘I over a selection takes the focus into the bar. Capturing at the window beats the editor's own ⌘I (italic), which
-  // stays on the strip's button and on `*text*`; with no selection, or no assistant, the key is left alone.
+  // ⌘J over a selection takes the focus into the bar; with no selection the workspace has the key.
   const hasSelection = Boolean(selection);
   useEffect(() => {
-    if (!editor || !hasSelection || !aiModel || phone) return;
+    if (!editor || !hasSelection || phone) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "i" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "j" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
       if (!editor.isFocused && !barRef.current?.contains(document.activeElement)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -121,7 +152,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [editor, hasSelection, aiModel, phone]);
+  }, [editor, hasSelection, phone]);
 
   // The first action takes the focus when the bar was opened from the keyboard.
   useEffect(() => {
@@ -159,6 +190,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const kind: SelectionKind = selection.kind;
   const range = { from: selection.from, to: selection.to };
   const target = { mode: "replace" as const, ...range };
+  const zenText = session.layout.zen !== null && kind === "text";
   const edit = (spec: { kind: string; instruction: string }) => void requestEdit(session, spec, range.from, range.to).catch(session.aiFailed);
   const ask = () => {
     if (!question.trim()) return;
@@ -221,6 +253,8 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const actions: SelectionMenuAction[] = [
     { id: "ask", label: "Ask", glyph: "✦", on: mode === "ask", onSelect: () => setMode("ask") },
     { id: "link", label: "Link", glyph: "#", onSelect: () => window.dispatchEvent(new CustomEvent("editor-link")) },
+    // Zen has no formatting strip, so the bar carries it.
+    ...(zenText ? emphasis(editor) : []),
   ];
   const extras: SelectionMenuExtra[] =
     kind === "code"
@@ -234,6 +268,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ...commonExtras,
         ]
       : [
+          ...(zenText ? [{ id: "code", label: "Inline code", onSelect: runOn(editor)((chain) => chain.toggleCode()) }] : []),
           ...AI_ACTIONS.map((action) => ({ id: action, label: action, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
           ...commonExtras,
           submenuExtra("make", "Make block"),
@@ -300,6 +335,14 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       )}
     </>
   );
+
+  if (!aiModel) {
+    return (
+      <div ref={barRef} className="ag-sel" style={{ position: "absolute", zIndex: 7, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }} onMouseDown={keepSelection} onKeyDown={onBarKey}>
+        <FormatMenu editor={editor} />
+      </div>
+    );
+  }
 
   // The chip waits while the bar is in use: a menu open, the focus inside it, or the author already past it.
   const chip = <ProactiveChip session={session} column={column} selection={{ kind, from: range.from, to: range.to, text: selection.text }} ready={mode === "bar" && !pinned} />;

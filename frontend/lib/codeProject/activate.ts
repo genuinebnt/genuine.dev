@@ -1,5 +1,6 @@
 import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
+import { openLayer, type LayerHandle } from "../layerHistory";
 import { showToast } from "../toast";
 import { attachIntel } from "./intel";
 import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
@@ -721,11 +722,27 @@ function activateOne(figure: HTMLElement): () => void {
     }
   }
 
+  /** The popup covers the page and the Files sheet covers the code, so the phone's Back closes them, as it does every other overlay. */
+  let layer: LayerHandle | null = null;
+  function syncLayer() {
+    const covering = state.expanded || state.sheet;
+    if (covering && !layer) {
+      layer = openLayer(() => {
+        layer = null;
+        send(state.expanded ? { type: "setExpanded", on: false } : { type: "closeSheet" });
+      });
+    } else if (!covering) {
+      layer?.release();
+      layer = null;
+    }
+  }
+
   function send(action: ReaderAction, options: { announce?: boolean } = {}) {
     const before = state;
     state = reduce(state, action);
     if (state === before) return;
     apply(state);
+    syncLayer();
     // The Files sheet is a dialog: focus goes in when it opens and back to its button when it closes.
     if (state.sheet !== before.sheet) {
       const target = state.sheet ? '.cp-sheet .it[tabindex="0"]' : ".cp-fb";
@@ -1344,6 +1361,7 @@ function activateOne(figure: HTMLElement): () => void {
     main.removeEventListener("touchstart", onTouchStart);
     main.removeEventListener("touchend", onTouchEnd);
     intel.dispose();
+    layer?.release();
     ticksBar?.removeEventListener("pointerdown", onScrubDown);
     ticksBar?.removeEventListener("pointermove", onScrubMove);
     ticksBar?.removeEventListener("pointerup", onScrubEnd);

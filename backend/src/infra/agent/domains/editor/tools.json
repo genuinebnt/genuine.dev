@@ -35,14 +35,14 @@
     "cost": "cheap",
     "id": "shorten",
     "label": "Shorten",
-    "hint": "",
+    "hint": "fewer words, every fact kept",
     "group": "Write",
     "places": [
       "paragraph",
       "heading",
       "list"
     ],
-    "needsSelection": true,
+    "needsSelection": false,
     "instruction": "Shorten this text, keeping every fact and any Markdown in it. Answer with the new text only.",
     "scope": "selection",
     "strip": true
@@ -169,7 +169,7 @@
     "cost": "local",
     "id": "clarity-pass",
     "label": "Clarity pass",
-    "hint": "jargon, undefined acronyms, long and passive sentences",
+    "hint": "jargon, long and passive sentences",
     "group": "Clarity",
     "places": "document",
     "instruction": "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.",
@@ -189,7 +189,7 @@
     "cost": "local",
     "id": "style-pass",
     "label": "Style pass",
-    "hint": "every flagged sentence at once, only those go to the model",
+    "hint": "finds them free, fixes ask the model",
     "group": "Clarity",
     "places": "document",
     "instruction": "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.",
@@ -209,32 +209,12 @@
     "cost": "local",
     "id": "consistency",
     "label": "Consistency",
-    "hint": "the same thing written two ways, in this post",
+    "hint": "the same thing written two ways",
     "group": "Clarity",
     "places": "document",
     "instruction": "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.",
     "scope": "selection",
     "handler": "consistency"
-  },
-  {
-    "output": "diff",
-    "skill": {
-      "name": "tighten",
-      "version": 1
-    },
-    "checks": [
-      "renderer"
-    ],
-    "cost": "cheap",
-    "id": "tighten",
-    "label": "Tighten",
-    "hint": "same meaning, fewer words",
-    "group": "Clarity",
-    "places": [
-      "paragraph"
-    ],
-    "instruction": "Tighten this paragraph. Keep every fact, its voice and its Markdown.",
-    "scope": "block"
   },
   {
     "output": "diff",
@@ -404,6 +384,28 @@
     "handler": "transition"
   },
   {
+    "output": "panel",
+    "skill": {
+      "name": "run-block",
+      "version": 1
+    },
+    "checks": [
+      "runner"
+    ],
+    "cost": "local",
+    "id": "run-block",
+    "label": "Run it and show the result",
+    "hint": "twice in the sandbox",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Run the code block under the caret in the sandbox, twice, and report whether it passes, fails or differs between runs. Change nothing.",
+    "scope": "after",
+    "handler": "run-block",
+    "modelFree": true
+  },
+  {
     "output": "insert",
     "skill": {
       "name": "explain-code",
@@ -442,6 +444,26 @@
       "code"
     ],
     "instruction": "Write a test for this code block, in the same language, in a fenced code block.",
+    "scope": "after"
+  },
+  {
+    "output": "insert",
+    "skill": {
+      "name": "add-benchmark",
+      "version": 1
+    },
+    "checks": [
+      "renderer"
+    ],
+    "cost": "cheap",
+    "id": "add-benchmark",
+    "label": "Write a benchmark",
+    "hint": "timings are indicative",
+    "group": "Code",
+    "places": [
+      "code"
+    ],
+    "instruction": "Write a benchmark for this code block, in the same language, in a fenced code block, using only the standard library and only names the block declares, and say in one sentence after it that its timings are only indicative.",
     "scope": "after"
   },
   {
@@ -799,13 +821,12 @@
     "cost": "cheap",
     "id": "title-lab",
     "label": "Title and hook lab",
-    "hint": "five titles and openings, lengths measured",
+    "hint": "five titles and openings",
     "group": "Structure",
     "places": "document",
     "instruction": "You name posts on a technical blog written by one engineer for other engineers. Suggest 5 titles and 5 opening sentences for the post below.\n\nTitles: at most 60 characters, in sentence case, each from a different angle, in this order:\n1. The plain subject and what the reader leaves with, e.g. \"Reading Postgres EXPLAIN ANALYZE\".\n2. The tension or surprise in the post, e.g. \"An LRU cache is easy; Rust won't let you write it\".\n3. The question the reader arrives with, e.g. \"Why does SKIP LOCKED skip?\".\n4. The concrete claim or number the post proves, taken from the post, e.g. \"Cutting p99 from 80 ms to 9 ms with a ring buffer\".\n5. The shortest honest version, at most five words.\nName the real thing from the post (the technology, the bug, the number, the trade-off), never a vague noun. Do not use: guide, journey, deep dive, ultimate, secrets, mastering, understanding, introduction to, demystifying, unlocking, everything you need. No emoji, no \"?!\" and no colon followed by filler. Start with \"How to\" only when the post is a recipe. Do not repeat the current title, and do not copy the author's other titles; they show the voice.\n\nOpenings: one or two sentences, at most 155 characters, that start with the problem or the surprise a reader has met, in the voice of the draft, and do not repeat any title.\n\nAnswer with exactly 5 lines that start \"TITLE: \" and then 5 lines that start \"OPENING: \", nothing else.",
     "scope": "start",
-    "handler": "title-lab",
-    "chip": true
+    "handler": "title-lab"
   },
   {
     "output": "insert",
@@ -820,13 +841,12 @@
     "cost": "cheap",
     "id": "tldr",
     "label": "TL;DR",
-    "hint": "a short summary callout for the top",
+    "hint": "a short callout for the top",
     "group": "Structure",
     "places": "document",
     "instruction": "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.",
     "scope": "start",
-    "handler": "tldr",
-    "chip": true
+    "handler": "tldr"
   },
   {
     "output": "panel",
@@ -866,7 +886,7 @@
     "cost": "model",
     "id": "make-post-visual",
     "label": "Make the whole post visual",
-    "hint": "layouts for the post as a whole",
+    "hint": "layouts drawn live",
     "group": "Visual",
     "places": "document",
     "instruction": "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
@@ -885,7 +905,7 @@
     "cost": "local",
     "id": "test-blocks",
     "label": "Test all blocks",
-    "hint": "runs each runnable code block twice in the sandbox",
+    "hint": "each runs twice in the sandbox",
     "group": "Code",
     "places": "document",
     "instruction": "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
@@ -906,7 +926,7 @@
     "cost": "model",
     "id": "repurpose",
     "label": "One post, four channels",
-    "hint": "an X thread, LinkedIn, a newsletter blurb and a Dev.to copy to paste",
+    "hint": "X, LinkedIn, newsletter, Dev.to",
     "group": "Structure",
     "places": "document",
     "instruction": "Write an X thread (four to eight tweets of at most 260 characters), a LinkedIn post (at most 1500 characters) and a newsletter blurb (at most 500 characters) for this post, using only what the post says and adding no link. Label each part. Change nothing in the post.",
@@ -935,7 +955,8 @@
     "instruction": "Clean the SVG in this block: remove editor metadata, scripts and styles, use the theme variables (var(--acc), var(--fnc), var(--dim)) instead of raw colours, give the parts ids like node-api and edge-api-db, and add a <title> and <desc>. Keep the drawing's shapes and text. Answer with the block only.",
     "scope": "block",
     "handler": "clean-svg",
-    "modelFree": true
+    "modelFree": true,
+    "needsDrawing": true
   },
   {
     "output": "panel",
@@ -957,7 +978,8 @@
     ],
     "instruction": "Order what happens, one step at a time, to the parts of this diagram to explain the paragraph above it. Name the parts by their ids (node-…, edge-…); each step shows, hides, dims or moves them. Answer with the steps as JSON only.",
     "scope": "block",
-    "handler": "animate-diagram"
+    "handler": "animate-diagram",
+    "needsDrawing": true
   },
   {
     "output": "panel",
@@ -971,7 +993,7 @@
     "cost": "model",
     "id": "visual-pass",
     "label": "Visual pass",
-    "hint": "up to three places a richer block would help",
+    "hint": "up to three places for a block",
     "group": "Visual",
     "places": "document",
     "instruction": "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
@@ -990,7 +1012,7 @@
     "cost": "model",
     "id": "split-series",
     "label": "Split into a series",
-    "hint": "parts cut at headings, made as drafts",
+    "hint": "parts cut at headings",
     "group": "Structure",
     "places": "document",
     "instruction": "Propose how to split this long post into a series: the parts, cut at its headings, a title for each, and the recap that opens each part. Make nothing.",

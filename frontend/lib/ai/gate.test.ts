@@ -5,6 +5,7 @@ const availability: AiAvailability = {
   model: "claude-sonnet",
   monthly_cap_cents: 1000,
   spent_cents: 120,
+  selection_only: false,
   features: [
     { feature: "rewrite", state: "ready" },
     { feature: "continue", state: "switched-off" },

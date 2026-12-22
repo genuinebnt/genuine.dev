@@ -1,4 +1,5 @@
-import type { Frame, Run, ToolCall } from "./wire";
+import type { Estimate } from "./estimate";
+import type { Finding, Frame, Run, ToolCall } from "./wire";
 
 /** What a person needs to do next, if anything. */
 export type Pending =
@@ -39,7 +40,30 @@ export type RunView = {
   flag?: string;
   /** What the owner added while the run was going; the run takes each at its next step. */
   steered?: string[];
+  /** What this agent's longer runs usually take and cost, once known; the run line shows it after ten seconds. */
+  estimate?: Estimate | null;
+  /** What running tools found early, by call: a title and lines, shown as a card while the run goes (board 22h). */
+  partials?: Record<string, PartialCard>;
+  /** What the checker is doing while a proposal is looked over, before its card appears. */
+  checking?: string;
+  /** What the checker could not get fixed, by the id of the call whose card carries it. */
+  checks?: Record<string, Finding[]>;
 };
+
+/** A result found early: what it is and the lines found so far. */
+export type PartialCard = { title: string; items: { label: string; detail?: string }[] };
+
+/** Reads a partial frame's content as a card; anything that is not a title with lines is not one. */
+export function asPartialCard(content: unknown): PartialCard | null {
+  if (typeof content !== "object" || content === null) return null;
+  const { title, items } = content as { title?: unknown; items?: unknown };
+  if (typeof title !== "string" || !Array.isArray(items)) return null;
+  const lines = items.flatMap((item): PartialCard["items"] => {
+    const { label, detail } = (item ?? {}) as { label?: unknown; detail?: unknown };
+    return typeof label === "string" ? [{ label, detail: typeof detail === "string" ? detail : undefined }] : [];
+  });
+  return lines.length > 0 ? { title, items: lines } : null;
+}
 
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
@@ -49,13 +73,14 @@ export type Action =
   | { t: "connection_lost" }
   | { t: "flagged"; note: string | null }
   | { t: "steered"; text: string }
+  | { t: "estimated"; estimate: Estimate | null }
   /** The owner chose to wait longer: a new view, so the silence is counted from now. */
   | { t: "keep_waiting" };
 
 const MODEL_FAILURES: Record<string, string> = {
   timeout: "The model stopped answering partway through. Retry, or try again in a minute.",
   transient: "The model's service had a problem. Retry in a moment.",
-  rate_limited: "The model's service asked us to slow down. Retry in a minute.",
+  rate_limited: "The model's service has reached a limit. Retry in a minute; if it fails again, today's quota for this model may be used up, so choose another in Settings → AI.",
   auth: "The model's key was refused. Check it in Settings → AI.",
   context_too_long: "This conversation is too long for the model. Start a new chat.",
   refused: "The model declined to answer this. Try rewording it.",
@@ -99,14 +124,17 @@ export function reduce(view: RunView, action: Action): RunView {
     case "started":
       return {
         ...emptyView,
+        // The estimate is asked for when the message is sent, which may be before the stream says it started.
+        estimate: view.estimate,
         status: "streaming",
         runId: action.run,
         contractMismatch: action.contract.split(".")[0] !== "0" ? true : undefined,
       };
     case "text":
-      return { ...view, text: view.text + action.text };
+      return { ...view, text: view.text + action.text, checking: undefined };
     case "effect": {
       const effect = action.effect;
+      if (effect.effect === "request_owner" || effect.effect === "run_tool") view = { ...view, checking: undefined };
       if (effect.effect === "request_owner") {
         return { ...view, pending: [...view.pending, { kind: "owner", call: effect.call }] };
       }
@@ -137,14 +165,21 @@ export function reduce(view: RunView, action: Action): RunView {
         ),
       };
     }
-    case "partial":
-      // A result found early belongs to the card for that tool, which is not built; the frame is read and set aside.
-      return view;
+    case "partial": {
+      const card = asPartialCard(action.content);
+      return card ? { ...view, partials: { ...view.partials, [action.call]: card } } : view;
+    }
+    case "estimated":
+      return { ...view, estimate: action.estimate };
     case "tool_done":
       return {
         ...view,
         steps: view.steps.map((step) => (step.call.id === action.call ? { ...step, state: action.ok ? "ok" : "failed", ms: action.ms } : step)),
       };
+    case "checking":
+      return { ...view, checking: "Checking the proposal" };
+    case "checked":
+      return { ...view, checks: { ...view.checks, [action.call]: action.findings } };
     case "flagged":
       return { ...view, flag: action.note ?? undefined };
     case "steered":

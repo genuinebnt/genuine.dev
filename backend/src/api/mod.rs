@@ -2,6 +2,7 @@
 
 mod admin;
 mod agent;
+mod agent_eval_cases;
 mod agent_proposals;
 mod agent_snapshots;
 mod agent_workflows;
@@ -26,6 +27,7 @@ mod claims;
 mod code;
 mod content;
 mod content_backup;
+mod cuttings;
 mod deploy;
 mod error;
 pub(crate) mod errors;
@@ -73,8 +75,10 @@ mod status;
 mod suggestions;
 mod theme;
 mod topics;
+mod working_copies;
 mod writing;
 
+pub use ai::{CaseResult, run_directive_evals};
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
 
@@ -567,6 +571,17 @@ fn api_routes() -> Router<AppState> {
             get(staged::list).post(staged::add),
         )
         .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
+        .route("/admin/docs/{slug}/cuttings", get(cuttings::list))
+        .route(
+            "/admin/docs/{slug}/cuttings/{id}",
+            put(cuttings::keep).delete(cuttings::remove),
+        )
+        .route(
+            "/admin/docs/{slug}/working-copy",
+            get(working_copies::get)
+                .put(working_copies::put)
+                .delete(working_copies::discard),
+        )
         .merge(
             Router::new()
                 .route("/review/{token}", get(reviews::open_review))
@@ -622,6 +637,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent::routes())
         .merge(agent_proposals::routes())
         .merge(mcp::routes())
+        .merge(agent_eval_cases::routes())
         .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
         .merge(agent_briefs::routes())

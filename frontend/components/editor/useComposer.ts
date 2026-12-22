@@ -9,10 +9,24 @@ import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compo
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { recordOutcome } from "../../lib/admin/outcomes";
+import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
+import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
+
+/** The target and the whole blocks it touches (the model is shown those, and an answer may replace them), followed through the author's edits. */
+type Held = { range: TrackedRange; blocks: TrackedRange };
+
+/** Where the answer goes now, and whether what it was written against has changed since it was asked for. */
+export function targetNow({ target, held }: { target: ComposeTarget; held: Held }): ComposeTarget & { changed: boolean } {
+  const { from, to, changed } = held.range.now();
+  const point = target.from === target.to;
+  // Words deleted meanwhile leave a point: an answer is inserted there, never written over whatever surrounds it.
+  return { mode: from < to ? target.mode : "insert", from, to, changed: point ? changed : held.blocks.now().changed };
+}
 
 /** Looks at an answer before it is shown and returns what is wrong with it, in words; none means nothing to say. */
 export type Verify = (answer: string) => string[];
@@ -23,7 +37,7 @@ export type Verify = (answer: string) => string[];
  */
 export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string };
 
-type Asked = { target: ComposeTarget; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
+type Asked = { target: ComposeTarget; held: Held; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -40,7 +54,7 @@ export type Checked = {
 export type ComposeState =
   | { phase: "idle" }
   | { phase: "working"; asked: Asked }
-  | ({ phase: "ready"; asked: Asked; result: AiComposeOut; summary: string; stale: boolean; basis: string } & Checked)
+  | ({ phase: "ready"; asked: Asked; result: AiComposeOut; summary: string; stale: boolean } & Checked)
   | { phase: "failed"; asked: Asked; message: string };
 
 /** The three checks on `markdown` as an answer to `asked`. */
@@ -54,10 +68,13 @@ function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string,
   };
 }
 
-/** Whether an answer may be accepted: the renderer found nothing and it added no accessibility or motion problem. */
+/** Whether an answer may be accepted: a block the renderer cannot show never is; an accessibility problem is the author's call and stays in Checks. */
 export function mayAccept(state: Extract<ComposeState, { phase: "ready" }>): boolean {
-  return state.verdict.kind === "verified" && state.audit.length === 0;
+  return state.verdict.kind === "verified";
 }
+
+/** What the composer's answers are counted as among the accepted and rejected ones. */
+const COMPOSED = "Write a block";
 
 /** How many top-level blocks on each side of the caret the model is shown. */
 const NEIGHBOURS = 2;
@@ -113,10 +130,14 @@ export function useComposer(deps: {
       const doc = editor.state.doc;
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, ...blockSpan(doc, target)) || doc.textBetween(target.from, target.to, "\n") : "";
-      const asked: Asked = { target, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
+      const span = blockSpan(doc, target);
+      const held: Held = {
+        range: trackRange(editor, target, "composer"),
+        blocks: trackRange(editor, { from: span[0], to: span[1] }, "composer-blocks"),
+      };
+      const asked: Asked = { target, held, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
-      const current = fields();
       try {
         const request = {
           instruction: asked.instruction,
@@ -124,13 +145,7 @@ export function useComposer(deps: {
           before,
           after,
           document: markdown(),
-          meta: {
-            title: current.title,
-            summary: current.summary,
-            tags: current.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
-            kind: current.kind,
-            series: current.seriesName,
-          },
+          meta: postBrief(fields()),
         };
         // Arguments as data first; when the renderer never accepts them, the free-form route (with its own linter loop) still answers.
         const structured = options.block
@@ -140,6 +155,9 @@ export function useComposer(deps: {
           ? { markdown: structured.markdown, diagnostics: [], attempts: structured.tries, directives: [options.block ?? ""] }
           : await adminAiCompose(request);
         if (ticket !== latest.current) return;
+        // Before anything previews it: an answer that would run or call out is not shown at all.
+        const refused = renderer.proposalProblems(result.markdown, asked.selection);
+        if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
         setState({
           phase: "ready",
           asked,
@@ -147,7 +165,6 @@ export function useComposer(deps: {
           ...checkAnswer(renderer, asked, result.markdown, result.diagnostics),
           summary: describeAttempt(result.directives, result.attempts),
           stale: false,
-          basis: basisOf(editor.state.doc, target),
         });
       } catch (error) {
         if (ticket !== latest.current) return;
@@ -160,15 +177,17 @@ export function useComposer(deps: {
 
   const discard = useCallback(() => {
     latest.current += 1;
+    if (state.phase === "ready") recordOutcome(COMPOSED, "rejected");
     setState({ phase: "idle" });
-  }, []);
+  }, [state.phase]);
 
   /** Asks again, with `extra` ("shorter") added to the first instruction when the author tweaks. */
   const retry = useCallback(
     (extra?: string) => {
       if (state.phase === "idle") return;
       const { asked } = state;
-      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, asked.target, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block });
+      const { mode, from, to } = targetNow(asked);
+      void run(extra?.trim() ? `${asked.instruction}. Also: ${extra.trim()}` : asked.instruction, { mode, from, to }, { keepsWords: asked.keepsWords, verify: asked.verify, block: asked.block });
     },
     [state, run],
   );
@@ -186,26 +205,19 @@ export function useComposer(deps: {
 
   const accept = useCallback((where: "here" | "below" = "here") => {
     if (!editor || state.phase !== "ready" || !mayAccept(state)) return;
-    // The answer was written against the draft as it was. If the text before the target or the
-    // selected text itself has changed, the position no longer means what it did.
-    if (basisOf(editor.state.doc, state.asked.target) !== state.basis) {
+    // The answer was written against the words as they were: edits elsewhere only move it, edits to them make it stale.
+    const { changed, ...target } = targetNow(state.asked);
+    if (changed) {
       setState({ ...state, stale: true });
       return;
     }
-    const { target } = state.asked;
     applyAnswer(editor, renderer, target, state.result.markdown, where);
+    recordOutcome(COMPOSED, "accepted");
     setState({ phase: "idle" });
     notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
   return { state, run, retry, keep, accept, discard };
-}
-
-/** What must still be true for the target to mean the same thing: the text up to it, and what it covers. */
-function basisOf(doc: Node, target: ComposeTarget): string {
-  const upTo = doc.textBetween(0, Math.min(target.from, doc.content.size), "\n");
-  const covered = target.to > target.from ? doc.textBetween(target.from, Math.min(target.to, doc.content.size), "\n") : "";
-  return `${upTo.length}:${upTo.slice(-200)}|${covered}`;
 }
 
 export type Composer = ReturnType<typeof useComposer>;

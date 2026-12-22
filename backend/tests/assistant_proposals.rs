@@ -232,6 +232,7 @@ async fn the_owners_switches_and_cap_decide_who_may_leave_a_suggestion_and_how_m
             cap: 1,
             routines: false,
             outside: true,
+            publishing: true,
         },
     )
     .await

@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import { adminGetPublishSettings, adminNewsletterStats, adminPublishHistory, adminPublishingSlots, type PublishRun } from "../../lib/admin/client";
 import { publicDocPath } from "../../lib/cmsPages";
 import { groupChecks, passedChecks, type Check } from "../../lib/editor/checks";
+import { readinessOf } from "../../lib/editor/readiness";
 import { toList } from "../../lib/editor/formState";
 import { nextSlot, shortWhen, toLocalInput } from "../../lib/editor/publishing";
 import { shareVariants, xLength, X_POST_LIMIT } from "../../lib/editor/shareText";
 import { SITE_URL } from "../../lib/site";
 import { socialImagePath } from "../../lib/socialCard";
 import { Dialog, Switch } from "./Dialogs";
-import { useNow } from "./WorkspaceChrome";
+import { useNowEvery } from "../../hooks/useNowEvery";
 import type { EditorSession } from "./useEditorSession";
 
 /** Written when a publish lands, so the share step survives the editor reloading under a new slug. */
@@ -138,10 +139,10 @@ export function PublishDialog({
     [checks, fields.title, fields.summary, fields.tags, fields.seriesName, fields.seriesPart, stats],
   );
   const missing = [...new Set((rendered?.links ?? []).filter((link) => !link.resolved).map((link) => link.target))];
-  const now = useNow(30_000);
+  const now = useNowEvery(30_000);
   const past = mode === "schedule" && new Date(at).getTime() <= now;
-  const blocked = groups.blockers.length > 0;
-  const advice = groups.warnings.length;
+  const ready = useMemo(() => readinessOf(checks), [checks]);
+  const blocked = ready.blockers > 0;
   const publicPath = publicDocPath({ slug: fields.slug, kind: fields.kind });
   const url = publicPath ? `${SITE_URL}${publicPath}` : "";
 
@@ -180,7 +181,7 @@ export function PublishDialog({
     const ok = await persist(mode === "now" ? { status: "published", scheduleAt: "" } : { status: "scheduled", scheduleAt: at });
     setBusy(false);
     if (!ok) {
-      setError(session.save.kind === "failed" ? session.save.message : "Couldn't save; nothing was published");
+      setError(session.saveProblem() ?? "Couldn't save; nothing was published");
       return;
     }
     const when = Date.now();
@@ -197,11 +198,6 @@ export function PublishDialog({
     return <SharedStep session={session} done={done} scheduleAt={at} url={url} onClose={onClose} />;
   }
 
-  const pill = blocked
-    ? { text: `${groups.blockers.length} must be fixed`, tone: "var(--bad)" }
-    : advice
-      ? { text: `${advice} to look at`, tone: "var(--warn)" }
-      : { text: "ready", tone: "var(--grn)" };
   const aiReady = Boolean(aiModel);
   const row = { aiReady, aiReason, onFix: jumpTo };
 
@@ -209,8 +205,8 @@ export function PublishDialog({
     <Dialog
       title={`Publish “${fields.title || "Untitled"}”`}
       aside={
-        <span className="k-pill c" style={{ marginLeft: "auto", "--c": pill.tone } as CSSProperties}>
-          {pill.text}
+        <span className="k-pill c" style={{ marginLeft: "auto", "--c": ready.tone } as CSSProperties}>
+          {ready.label}
         </span>
       }
       onClose={onClose}
@@ -220,7 +216,7 @@ export function PublishDialog({
             Cancel
           </button>
           <button className="k-btn go sm" type="button" disabled={busy || past || blocked} onClick={() => void confirm()}>
-            {busy ? "Publishing…" : mode === "now" ? (advice ? `Publish with ${advice} to look at` : "Publish now") : `Schedule for ${shortWhen(at)}`}
+            {busy ? "Publishing…" : mode === "now" ? (ready.advice ? `Publish with ${ready.advice} to look at` : "Publish now") : `Schedule for ${shortWhen(at)}`}
           </button>
         </>
       }
@@ -247,10 +243,10 @@ export function PublishDialog({
         <div className="k-fld">
           <span className="k-fld-l">When</span>
           <div className="k-seg" style={{ width: "100%" }}>
-            <button type="button" className={mode === "now" ? "on" : ""} onClick={() => setMode("now")}>
+            <button type="button" className={mode === "now" ? "on" : ""} aria-pressed={mode === "now"} onClick={() => setMode("now")}>
               Now
             </button>
-            <button type="button" className={mode === "schedule" ? "on" : ""} onClick={() => setMode("schedule")}>
+            <button type="button" className={mode === "schedule" ? "on" : ""} aria-pressed={mode === "schedule"} onClick={() => setMode("schedule")}>
               Schedule
             </button>
           </div>
@@ -269,7 +265,11 @@ export function PublishDialog({
           <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
         </div>
       </div>
-      {error && <p className="err">{error}</p>}
+      {error && (
+        <p className="err" role="alert">
+          {error}
+        </p>
+      )}
     </Dialog>
   );
 }
@@ -404,7 +404,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
               <span className="k-fld-l">Share text</span>
               <div className="k-seg" style={{ width: "100%" }}>
                 {variants.map((candidate) => (
-                  <button key={candidate.id} type="button" className={candidate.id === variantId ? "on" : ""} onClick={() => setVariantId(candidate.id)}>
+                  <button key={candidate.id} type="button" className={candidate.id === variantId ? "on" : ""} aria-pressed={candidate.id === variantId} onClick={() => setVariantId(candidate.id)}>
                     {candidate.label}
                   </button>
                 ))}

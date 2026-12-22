@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanRows, extractSvg, withCleanedSvg } from "./svgClean";
+import { cleanRows, extractSvg, withCleanedSvg, drawingFacts, readDescription } from "./svgClean";
 import type { SvgCleaned } from "./renderWasm";
 
 const MARKDOWN = ':::svg "Flow"\n<svg viewBox="0 0 10 10"><g/></svg>\n:::';
@@ -30,5 +30,18 @@ describe("cleanRows", () => {
 
   it("has no title row once the drawing carries one", () => {
     expect(cleanRows({ ...base, title: "A flow" }).some((row) => row.id === "title")).toBe(false);
+  });
+});
+
+describe("describing a drawing", () => {
+  it("sends only the words drawn and the parts, each word once", () => {
+    const svg = '<svg><g id="node-api"><path d="M0 0"/><text x="1"><tspan>API</tspan></text></g><text>API</text><text>Log</text></svg>';
+    expect(drawingFacts(svg, [{ id: "node-api" }])).toBe("Words: API, Log\nParts: node-api");
+  });
+
+  it("reads the words from an answer that talks around its JSON, and refuses half an answer", () => {
+    expect(readDescription('Sure: {"title": " Write path ", "desc": "The API appends to the log."} ')).toEqual({ title: "Write path", desc: "The API appends to the log." });
+    expect(readDescription('{"title": "Write path"}')).toBeNull();
+    expect(readDescription("no json here")).toBeNull();
   });
 });

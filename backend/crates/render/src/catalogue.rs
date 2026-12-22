@@ -1,16 +1,19 @@
-//! What each `:::` directive is for and how it is written, as data.
+//! The directive registry (docs/AGENT-PLAN.md §34.0): every `:::` block, as data.
 //!
-//! The renderer's `match` in `html.rs` decides what a directive does; this catalogue says what a
-//! *writer* (a person at the slash menu, or the AI composer) needs to know about it: a summary, when
-//! to reach for it, the exact syntax and a real example. Tests keep it honest in both directions:
-//! every example renders with no diagnostics, and every name the renderer accepts has an entry, so
-//! the AI's directive reference can no longer drift from what the renderer understands. It is the
-//! first step of the plan's directive registry (docs/AGENT-PLAN.md §34.0); the renderer does not
-//! yet dispatch from it.
+//! An entry is the only place a directive exists. It names the function that draws it, how the editor holds it and what a
+//! *writer* (a person at the slash menu, or the AI composer) needs to know: a summary, when to reach for it, the exact
+//! syntax and a real example. The renderer and the editor codec look the name up here, so a block with no entry is not
+//! rendered, and the prompt reference, the feed fallbacks, the audits and the proposal schema all follow from the entry.
+//! Tests keep it honest: every example renders with no diagnostics.
+
+use crate::directive::Block;
+use crate::html::{self, DocumentFence, MarkdownRenderer};
+use crate::types::Diagnostic;
 
 mod ai_actions;
 mod arguments;
 mod conversions;
+mod evals;
 mod manifest;
 
 pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_arguments};
@@ -20,6 +23,7 @@ pub use conversions::{
     ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
     page_only_directives, shape_named,
 };
+pub use evals::{DirectiveCase, eval_cases, judge};
 pub use manifest::{block_markdown, block_schema, describe, manifest};
 
 /// Where a directive makes sense.
@@ -56,6 +60,80 @@ pub struct DirectiveSpec {
     pub a11y: &'static str,
     /// True when the block moves, so the motion audit looks at it.
     pub animates: bool,
+    /// How the editor holds the block.
+    pub editor: EditorForm,
+    /// The hand-written picture the block carries, which the audits check beyond its words.
+    pub drawing: Drawing,
+    /// How the editor's menus offer the block and what they call it. `None` for a block built for one page.
+    pub menu: Option<Menu>,
+    /// Draws the block. The renderer has no other way to reach a directive.
+    pub(crate) render: RenderFn,
+}
+
+/// A directive in the editor's Insert and slash menus, and in the outline.
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct Menu {
+    /// What the editor calls a block of this kind.
+    pub title: &'static str,
+    /// The two or three characters the outline and find results lead with.
+    pub code: &'static str,
+    /// The menu item's name.
+    pub label: &'static str,
+    /// One line under the name in the slash menu.
+    pub hint: &'static str,
+    /// Extra words the slash menu matches on.
+    pub keywords: &'static str,
+    pub icon: &'static str,
+    /// A CSS colour for the icon.
+    pub tone: Option<&'static str>,
+    pub group: MenuGroup,
+    /// The choice to make before the block can be written; without one the menu writes the example.
+    pub picker: Option<Picker>,
+}
+
+/// The columns of the Insert menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub enum MenuGroup {
+    Text,
+    Diagrams,
+    Structure,
+    Data,
+    Media,
+}
+
+/// A dialog that picks what the block holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Picker {
+    /// The list of exported assistant runs.
+    Trace,
+    /// The code project templates.
+    Codebase,
+}
+
+/// The one shape every directive's render function takes.
+pub(crate) type RenderFn =
+    for<'a> fn(&MarkdownRenderer, &Block, &[DocumentFence<'a>], &mut Vec<Diagnostic>) -> String;
+
+/// How the editor holds a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditorForm {
+    /// A callout node with its own editable prose.
+    Callout,
+    /// An aside node with its own editable prose.
+    Aside,
+    /// An atom kept as its source, which the editor's forms rewrite.
+    Source,
+}
+
+/// The hand-written picture a block carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drawing {
+    None,
+    /// One SVG figure.
+    Figure,
+    /// Figures the reader steps through, with their own Play and Pause.
+    Stepped,
 }
 
 /// How a directive reads once the visual is gone (docs/AGENT-PLAN.md §34 W19). `fallback::plain_markdown` does the work.
@@ -141,6 +219,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "The title says what the box is for.",
         animates: false,
         example: ":::callout warn \"Heads up\"\nSomething worth flagging.\n:::",
+        editor: EditorForm::Callout,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Callout",
+            code: "CO",
+            label: "Callout",
+            hint: "warning, info, tip, success, danger, note",
+            keywords: "warn note tip alert",
+            icon: "!",
+            tone: Some("var(--warn)"),
+            group: MenuGroup::Text,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_callout,
     },
     DirectiveSpec {
         name: "aside",
@@ -167,6 +259,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::aside 🦀 \"Ferris\"\nA personal note, in a character's voice.\n:::",
+        editor: EditorForm::Aside,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Aside",
+            code: "AS",
+            label: "Character aside",
+            hint: "avatar, name, a line in your voice",
+            keywords: "voice character",
+            icon: "gb",
+            tone: Some("var(--vio)"),
+            group: MenuGroup::Text,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_aside,
     },
     DirectiveSpec {
         name: "quote",
@@ -186,6 +292,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::quote \"Ada Lovelace — Notes, 1843\"\nThe Analytical Engine weaves algebraic patterns.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Pull quote",
+            code: "QT",
+            label: "Pull quote",
+            hint: "a quote with its source",
+            keywords: "citation",
+            icon: "\"",
+            tone: None,
+            group: MenuGroup::Text,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_quote,
     },
     DirectiveSpec {
         name: "details",
@@ -205,6 +325,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "The summary line is the control's name.",
         animates: false,
         example: ":::details \"Show the solution\"\nThe hidden content goes here.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Details",
+            code: "TG",
+            label: "Details / spoiler",
+            hint: "collapsed until the reader opens it",
+            keywords: "toggle spoiler collapse",
+            icon: "▸",
+            tone: None,
+            group: MenuGroup::Text,
+            picker: None,
+        }),
+        render: MarkdownRenderer::render_details,
     },
     DirectiveSpec {
         name: "section",
@@ -220,6 +354,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::section system architecture\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Section label",
+            code: "§",
+            label: "Section label",
+            hint: "a small label over a section",
+            keywords: "eyebrow",
+            icon: "§",
+            tone: None,
+            group: MenuGroup::Text,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_section(&block.arg),
     },
     DirectiveSpec {
         name: "diagram",
@@ -238,7 +386,54 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         }],
         a11y: "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
         animates: false,
-        example: ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+        example: ":::diagram \"Source to output\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::Figure,
+        menu: Some(Menu {
+            title: "Diagram",
+            code: "DG",
+            label: "Diagram (inline SVG)",
+            hint: "an SVG drawn in the post's colours",
+            keywords: "svg figure",
+            icon: "◇",
+            tone: Some("var(--fnc)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_diagram(&block.arg, &block.body),
+    },
+    DirectiveSpec {
+        name: "safe-svg",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "An inline SVG with scripts, links and embedded content taken out.",
+        when_to_use: "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` publishes its SVG as written.",
+        syntax: "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
+        children: &[],
+        since: 1,
+        fallback: Fallback::Figure,
+        args: &[ArgSpec {
+            name: "caption",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "The SVG needs a <title> that says what it shows and a <desc> for the longer text.",
+        animates: false,
+        example: ":::safe-svg \"One queue\"\n<svg viewBox=\"0 0 320 80\" xmlns=\"http://www.w3.org/2000/svg\">\n  <title>One queue</title>\n  <desc>Producers write to a single queue.</desc>\n  <rect x=\"100\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"160\" y=\"45\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">queue</text>\n</svg>\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::Figure,
+        menu: Some(Menu {
+            title: "Safe SVG",
+            code: "SV",
+            label: "Safe SVG (cleaned on render)",
+            hint: "an SVG from elsewhere, with scripts and links taken out",
+            keywords: "svg figure paste sanitize",
+            icon: "◇",
+            tone: Some("var(--fnc)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_safe_svg(block, problems),
     },
     DirectiveSpec {
         name: "diagram-sequence",
@@ -258,6 +453,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
         animates: true,
         example: ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::Stepped,
+        menu: Some(Menu {
+            title: "Diagram sequence",
+            code: "SEQ",
+            label: "Diagram sequence",
+            hint: "steps the reader plays through",
+            keywords: "animation steps player",
+            icon: "▶",
+            tone: Some("var(--vio)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_diagram_sequence(block, problems),
     },
     DirectiveSpec {
         name: "mermaid",
@@ -273,6 +482,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "Add a sentence before it that says what the diagram shows.",
         animates: false,
         example: ":::mermaid\ngraph TD\n  A[Client] --> B[Gateway]\n  B --> C[Service]\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Mermaid diagram",
+            code: "MMD",
+            label: "Mermaid diagram",
+            hint: "graphs and flows from text",
+            keywords: "graph flowchart",
+            icon: "⟶",
+            tone: Some("var(--grn)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_mermaid(&block.body),
     },
     DirectiveSpec {
         name: "math",
@@ -288,6 +511,93 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::math\ne^{i\\pi} + 1 = 0\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Equation",
+            code: "∑",
+            label: "Equation",
+            hint: "display maths",
+            keywords: "math latex katex",
+            icon: "∑",
+            tone: None,
+            group: MenuGroup::Media,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_math(&block.body),
+    },
+    DirectiveSpec {
+        name: "trace",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A recorded run of the assistant that readers step through.",
+        when_to_use: "To show how the assistant worked on something: what it was asked, each step, the tools it called, what it cost. Replay only; the run is exported from the assistant's history.",
+        syntax: "`:::trace <hash> \"Caption\"` then a closing `:::` on the next line. The hash is the 64-character name the run export gives. No body.",
+        children: &[],
+        since: 21,
+        fallback: Fallback::Figure,
+        args: &[
+            ArgSpec {
+                name: "hash",
+                kind: ArgKind::Word,
+                required: true,
+            },
+            ArgSpec {
+                name: "caption",
+                kind: ArgKind::Quoted,
+                required: false,
+            },
+        ],
+        a11y: "A caption that says what the run was asked; the player is operable by keyboard and shows the same steps as text.",
+        animates: false,
+        example: ":::trace 0000000000000000000000000000000000000000000000000000000000000000 \"What the assistant did\"\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Recorded run",
+            code: "RUN",
+            label: "Recorded run",
+            hint: "an assistant run readers can step through",
+            keywords: "trace assistant run replay export steps ai",
+            icon: "▶",
+            tone: Some("var(--vio)"),
+            group: MenuGroup::Media,
+            picker: Some(Picker::Trace),
+        }),
+        render: |_, block, _, problems| html::render_trace(block, problems),
+    },
+    DirectiveSpec {
+        name: "codebase",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A small program as files in tabs, with an optional walkthrough.",
+        when_to_use: "Code that only makes sense across several files. One file is a plain code fence.",
+        syntax: "`:::codebase \"Title\" [repo=owner/name] [path=folder]` containing one code fence per file, each with `filename=\"path\"` (and `run=\"true\"` on the entry), then optional `:::step <file> <lines>` children whose text narrates those lines.",
+        children: &["step"],
+        since: 1,
+        fallback: Fallback::Body,
+        args: &[ArgSpec {
+            name: "title",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "Every file needs a filename; a step's text says what its lines do.",
+        animates: false,
+        example: ":::codebase \"A queue\"\n```rust filename=\"src/main.rs\" run=\"true\"\nmod queue;\nfn main() {}\n```\n```rust filename=\"src/queue.rs\"\npub struct Queue;\n```\n:::step src/main.rs 1\nThe queue lives in its own file.\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Code project",
+            code: "CP",
+            label: "Code project",
+            hint: "several files with a walkthrough",
+            keywords: "codebase files folder repo project multi file walkthrough",
+            icon: "{ }",
+            tone: Some("var(--vio)"),
+            group: MenuGroup::Media,
+            picker: Some(Picker::Codebase),
+        }),
+        render: MarkdownRenderer::render_codebase,
     },
     DirectiveSpec {
         name: "timeline",
@@ -303,6 +613,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::timeline\n2026 Milestone — what happened.\n2025 Earlier — the year before.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Timeline",
+            code: "TL",
+            label: "Timeline",
+            hint: "dated entries",
+            keywords: "calendar dates history years",
+            icon: "◷",
+            tone: Some("var(--acc)"),
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_timeline(&block.body, block.line, problems),
     },
     DirectiveSpec {
         name: "tabs",
@@ -317,7 +641,21 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         args: &[],
         a11y: "Every tab needs a label.",
         animates: false,
-        example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
+        example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::tab \"Another tab\"\n:::concept rust \"Its concept\"\nThe other side of it.\n:::\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Concept tabs",
+            code: "TAB",
+            label: "Concept tabs",
+            hint: "one concept per tab",
+            keywords: "tabs",
+            icon: "⊟",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_tabs(block, problems),
     },
     DirectiveSpec {
         name: "accordion",
@@ -359,6 +697,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::accordion 1 \"Phase title\" \"subtitle\"\n:::decision Decision\nThe reasoning.\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Build accordion",
+            code: "ACC",
+            label: "Build accordion",
+            hint: "phases with their decisions",
+            keywords: "phases decisions",
+            icon: "≡",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_accordion(block, problems),
     },
     DirectiveSpec {
         name: "signals",
@@ -374,66 +726,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::signals\n:::signal Decision\nWhy it was made.\n:::\n:::",
-    },
-    DirectiveSpec {
-        name: "grid",
-        aliases: &[],
-        scope: Scope::Content,
-        summary: "A coverage grid of short item and description pairs.",
-        when_to_use: "Components or services and what each does, in a line or two each.",
-        syntax: "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
-        children: &["gitem"],
-        since: 1,
-        fallback: Fallback::Headings,
-        args: &[],
-        a11y: "",
-        animates: false,
-        example: ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
-    },
-    DirectiveSpec {
-        name: "cards",
-        aliases: &[],
-        scope: Scope::Content,
-        summary: "A grid of cards, one per service or bounded context.",
-        when_to_use: "Parts of a system with an owner, a responsibility and a few tags.",
-        syntax: "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
-        children: &["card"],
-        since: 1,
-        fallback: Fallback::Headings,
-        args: &[],
-        a11y: "",
-        animates: false,
-        example: ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
-    },
-    DirectiveSpec {
-        name: "matrix",
-        aliases: &[],
-        scope: Scope::Content,
-        summary: "A comparison or communication table.",
-        when_to_use: "Options against criteria, or who talks to whom, as a table with a framed look.",
-        syntax: "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
-        children: &[],
-        since: 1,
-        fallback: Fallback::Table,
-        args: &[],
-        a11y: "",
-        animates: false,
-        example: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
-    },
-    DirectiveSpec {
-        name: "stack",
-        aliases: &[],
-        scope: Scope::Content,
-        summary: "A grid of tools and the job each does.",
-        when_to_use: "The crates, libraries or services a project uses.",
-        syntax: "`:::stack`, one `name | role` per line.",
-        children: &[],
-        since: 1,
-        fallback: Fallback::List,
-        args: &[],
-        a11y: "",
-        animates: false,
-        example: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Design signals",
+            code: "SIG",
+            label: "Design signals",
+            hint: "decisions and why",
+            keywords: "decisions",
+            icon: "◈",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_signals(block, problems),
     },
     DirectiveSpec {
         name: "meta-pills",
@@ -449,6 +755,20 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::meta-pills\nLanguage | Rust\nStatus | shipping\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Meta pills",
+            code: "MP",
+            label: "Meta pills",
+            hint: "label and value pills",
+            keywords: "facts",
+            icon: "◦",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_meta_pills(&block.body),
     },
     DirectiveSpec {
         name: "icon-cards",
@@ -468,6 +788,136 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::icon-cards\nshield | Safe by default | Nothing publishes without the owner.\nchip | Fast | Rendering is native.\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Icon cards",
+            code: "ICO",
+            label: "Icon cards",
+            hint: "A stack of cards, each with an icon, a title and a description.",
+            keywords: "icons cards",
+            icon: "▤",
+            tone: None,
+            group: MenuGroup::Structure,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_icon_cards(block, problems),
+    },
+    DirectiveSpec {
+        name: "matrix",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A comparison or communication table.",
+        when_to_use: "Options against criteria, or who talks to whom, as a table with a framed look.",
+        syntax: "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
+        children: &[],
+        since: 1,
+        fallback: Fallback::Table,
+        args: &[],
+        a11y: "",
+        animates: false,
+        example: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Communication matrix",
+            code: "MX",
+            label: "Communication matrix",
+            hint: "who talks to whom",
+            keywords: "table protocol",
+            icon: "▦",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_matrix(&block.body),
+    },
+    DirectiveSpec {
+        name: "grid",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A coverage grid of short item and description pairs.",
+        when_to_use: "Components or services and what each does, in a line or two each.",
+        syntax: "`:::grid` containing `:::gitem Name` children (name is bare text, no quotes). Item body is plain text.",
+        children: &["gitem"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
+        example: ":::grid\n:::gitem Component\nWhat it does.\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Coverage grid",
+            code: "GR",
+            label: "Coverage grid",
+            hint: "components and what they do",
+            keywords: "grid",
+            icon: "▣",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_grid(block, problems),
+    },
+    DirectiveSpec {
+        name: "stack",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A grid of tools and the job each does.",
+        when_to_use: "The crates, libraries or services a project uses.",
+        syntax: "`:::stack`, one `name | role` per line.",
+        children: &[],
+        since: 1,
+        fallback: Fallback::List,
+        args: &[],
+        a11y: "",
+        animates: false,
+        example: ":::stack\naxum | HTTP API\ntokio | async runtime\nsqlx | Postgres\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Tech stack",
+            code: "STK",
+            label: "Tech stack grid",
+            hint: "tools and their jobs",
+            keywords: "stack tools",
+            icon: "⚙",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, _| html::render_stack(&block.body),
+    },
+    DirectiveSpec {
+        name: "cards",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "A grid of cards, one per service or bounded context.",
+        when_to_use: "Parts of a system with an owner, a responsibility and a few tags.",
+        syntax: "`:::cards` containing `:::card <color> \"Name\" \"owns: responsibility\"` children. Color is blue, teal, green, purple, amber or pink. In the body, lines starting with `-` become tags; other lines become the description.",
+        children: &["card"],
+        since: 1,
+        fallback: Fallback::Headings,
+        args: &[],
+        a11y: "",
+        animates: false,
+        example: ":::cards\n:::card blue \"service-name\" \"owns: responsibility\"\n- pattern\nA sentence describing the service.\n:::\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Service cards",
+            code: "CRD",
+            label: "Service cards",
+            hint: "one card per service",
+            keywords: "services",
+            icon: "▤",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_cards(block, problems),
     },
     DirectiveSpec {
         name: "eyebrow",
@@ -483,6 +933,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::eyebrow currently\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, _| html::render_eyebrow(&block.arg),
     },
     DirectiveSpec {
         name: "uses-section",
@@ -498,6 +952,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::uses-section Languages\nRust | Systems and services | daily\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, problems| html::render_uses_section(block, problems),
     },
     DirectiveSpec {
         name: "now-status",
@@ -513,6 +971,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::now-status\nBuilding | genuine.dev | the assistant | acc\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, _| html::render_now_status(&block.body),
     },
     DirectiveSpec {
         name: "now-progress",
@@ -528,6 +990,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::now-progress\nAssistant | 40 | acc\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, _| html::render_now_progress(&block.body),
     },
     DirectiveSpec {
         name: "now-chips",
@@ -543,6 +1009,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::now-chips\n*Rust\nWASM\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, _| html::render_now_chips(&block.body),
     },
     DirectiveSpec {
         name: "now-reading",
@@ -558,6 +1028,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         a11y: "",
         animates: false,
         example: ":::now-reading\nacc | Designing Data-Intensive Applications | Martin Kleppmann | 60\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: None,
+        render: |_, block, _, _| html::render_now_reading(&block.body),
     },
 ];
 
@@ -566,6 +1040,17 @@ pub fn find(name: &str) -> Option<&'static DirectiveSpec> {
     DIRECTIVES
         .iter()
         .find(|spec| spec.name == name || spec.aliases.contains(&name))
+}
+
+/// One line per directive of `scope`, in registry order so a provider's prompt cache stays valid: what an agent's system
+/// prompt carries. `describe` gives the whole entry when the agent is about to write one.
+pub fn index(scope: Scope) -> String {
+    DIRECTIVES
+        .iter()
+        .filter(|spec| spec.scope == scope)
+        .map(|spec| format!("- `:::{}`: {}", spec.name, spec.summary))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The directive section of an AI prompt: one block per directive in a fixed order, so a prompt
@@ -627,54 +1112,6 @@ mod tests {
         }
     }
 
-    /// The names in `render_directive`'s `match`, read from the source, so adding a directive to the
-    /// renderer without a catalogue entry fails here instead of leaving the AI unaware of it.
-    fn renderer_names() -> Vec<String> {
-        let source = include_str!("html.rs");
-        let start = source
-            .find("match name {")
-            .expect("render_directive's match");
-        let arms = &source[start..];
-        let end = arms.find("_ => {").expect("its fallback arm");
-        let mut names = Vec::new();
-        for line in arms[..end].lines().skip(1) {
-            let Some((patterns, _)) = line.split_once("=>") else {
-                continue;
-            };
-            for pattern in patterns.split('|') {
-                let name = pattern.trim().trim_matches('"');
-                if !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c == '-') {
-                    names.push(name.to_owned());
-                }
-            }
-        }
-        names
-    }
-
-    #[test]
-    fn every_directive_the_renderer_accepts_has_an_entry() {
-        let names = renderer_names();
-        assert!(names.len() > 15, "read only {names:?}");
-        for name in &names {
-            assert!(
-                find(name).is_some(),
-                ":::{name} is rendered but missing from the catalogue"
-            );
-        }
-    }
-
-    #[test]
-    fn every_entry_is_something_the_renderer_accepts() {
-        let names = renderer_names();
-        for spec in DIRECTIVES {
-            assert!(
-                names.iter().any(|name| name == spec.name),
-                ":::{} is catalogued but not rendered",
-                spec.name
-            );
-        }
-    }
-
     #[test]
     fn the_icon_list_names_every_icon_the_renderer_draws() {
         let icon_cards = find("icon-cards").expect("icon-cards entry");
@@ -696,6 +1133,33 @@ mod tests {
                     spec.name
                 );
             }
+        }
+    }
+
+    #[test]
+    fn every_block_a_post_can_hold_is_in_the_menus_and_no_page_block_is() {
+        for spec in DIRECTIVES {
+            assert_eq!(
+                spec.menu.is_some(),
+                spec.scope == Scope::Content,
+                ":::{}",
+                spec.name
+            );
+        }
+    }
+
+    #[test]
+    fn the_index_is_one_line_per_content_directive_in_registry_order() {
+        let index = index(Scope::Content);
+        let names: Vec<&str> = DIRECTIVES
+            .iter()
+            .filter(|spec| spec.scope == Scope::Content)
+            .map(|spec| spec.name)
+            .collect();
+        let lines: Vec<&str> = index.lines().collect();
+        assert_eq!(lines.len(), names.len());
+        for (line, name) in lines.iter().zip(names) {
+            assert!(line.starts_with(&format!("- `:::{name}`: ")), "{line}");
         }
     }
 
@@ -781,30 +1245,6 @@ pub fn corrected_line(line: &str, message: &str) -> Option<String> {
     Some(format!("{indent}:::{fixed}{rest}"))
 }
 
-/// The markdown with every misspelt directive name the renderer complained about corrected, or `None` when nothing could be.
-/// Only the name on the opening line changes; nothing else in the text is touched.
-pub fn repair_unknown_directives(
-    markdown: &str,
-    diagnostics: &[crate::Diagnostic],
-) -> Option<String> {
-    let mut lines: Vec<String> = markdown.split('\n').map(str::to_owned).collect();
-    let mut changed = false;
-    for diagnostic in diagnostics {
-        let Some(line) = diagnostic
-            .line
-            .checked_sub(1)
-            .and_then(|i| lines.get_mut(i))
-        else {
-            continue;
-        };
-        if let Some(fixed) = corrected_line(line, &diagnostic.message) {
-            *line = fixed;
-            changed = true;
-        }
-    }
-    changed.then(|| lines.join("\n"))
-}
-
 #[cfg(test)]
 mod repair_tests {
     use super::*;
@@ -841,21 +1281,6 @@ mod repair_tests {
         // A name that is only the start of a longer one is not the same name.
         assert_eq!(
             corrected_line(":::calloutx", &unknown(1, "callou").message),
-            None
-        );
-    }
-
-    #[test]
-    fn the_markdown_is_repaired_line_by_line_and_unfixable_lines_are_kept() {
-        let markdown = ":::callou warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::";
-        let diagnostics = vec![unknown(1, "callou"), unknown(5, "home-divider")];
-        let fixed = repair_unknown_directives(markdown, &diagnostics).expect("one fix");
-        assert_eq!(
-            fixed,
-            ":::callout warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::"
-        );
-        assert_eq!(
-            repair_unknown_directives(markdown, &[unknown(5, "home-divider")]),
             None
         );
     }

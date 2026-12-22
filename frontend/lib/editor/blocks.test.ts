@@ -1,24 +1,53 @@
 import { describe, expect, it } from "vitest";
 import registry from "./directives.generated.json";
-import { INSERT_ITEMS } from "./blocks";
+import { INSERT_ITEMS, insertMatches } from "./blocks";
 
 describe("INSERT_ITEMS", () => {
   it("offers every content directive in the registry, written with the registry's own example", () => {
     const written = new Set(INSERT_ITEMS.flatMap((item) => (item.insert.kind === "markdown" ? [item.insert.source] : [])));
+    // A block that needs a choice first is offered by its own picker, under the directive's name: a recorded run by the
+    // list of runs, a code project by its templates.
+    const picked = new Set(INSERT_ITEMS.filter((item) => item.insert.kind === "trace" || item.insert.kind === "codebase").map((item) => item.id));
     for (const entry of registry.directives.filter((directive) => directive.content)) {
-      expect(written.has(entry.example), `${entry.name} is missing from the menu`).toBe(true);
+      expect(written.has(entry.example) || picked.has(entry.name), `${entry.name} is missing from the menu`).toBe(true);
     }
   });
 
-  it("lists a directive the menu never drew (icon cards) from its summary, once", () => {
-    const item = INSERT_ITEMS.filter((one) => one.id === "icon-cards");
+  it("offers a code project once, through its templates", () => {
+    expect(INSERT_ITEMS.filter((item) => item.id === "codebase").map((item) => item.insert.kind)).toEqual(["codebase"]);
+  });
+
+  it("offers the recorded run once, through its picker and not as an example with a hash of zeros", () => {
+    const item = INSERT_ITEMS.filter((one) => one.id === "trace");
     expect(item).toHaveLength(1);
-    expect(item[0].label).toBe("Icon cards");
-    expect(item[0].hint).toBe(registry.directives.find((entry) => entry.name === "icon-cards")?.summary);
+    expect(item[0].insert.kind).toBe("trace");
+  });
+
+  it("keeps the board's Media order: image, equation, code block, then the pickers", () => {
+    expect(INSERT_ITEMS.filter((item) => item.group === "Media").map((item) => item.label)).toEqual(["Image", "Equation", "Code block", "Recorded run", "Code project"]);
   });
 
   it("never offers a page-only directive", () => {
     const pageOnly = registry.directives.filter((entry) => !entry.content).map((entry) => entry.example);
     expect(INSERT_ITEMS.some((item) => item.insert.kind === "markdown" && pageOnly.includes(item.insert.source))).toBe(false);
+  });
+});
+
+describe("insertMatches", () => {
+  const labels = (query: string) => insertMatches(query).map((match) => match.item.label);
+
+  it("finds a block by a keyword its name does not hold", () => {
+    expect(labels("spoiler")).toContain("Details / spoiler");
+    expect(labels("dates")).toEqual(["Timeline"]);
+  });
+
+  it("lists every block in the order the columns are read when nothing is typed", () => {
+    expect(labels("")).toHaveLength(INSERT_ITEMS.length);
+    expect(labels("")[0]).toBe("Callout");
+    expect(labels("").at(-1)).toBe("Code project");
+  });
+
+  it("is empty for a query no block answers", () => {
+    expect(labels("zzz")).toEqual([]);
   });
 });

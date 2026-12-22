@@ -54,7 +54,7 @@ import TileBars from "../ui/TileBars";
 import TopicPill from "../ui/TopicPill";
 import { pipState, type PipState } from "../../lib/readPips";
 import StatusLabel from "../ui/StatusLabel";
-import { ArticlesPhone, FilterSheet } from "./WritingPhone";
+import { ArticlesPhone } from "./WritingPhone";
 import { articleInsights, type ArticleInsight } from "../../lib/articleInsights";
 import { AgentCaption, AgentInsightCards } from "./AgentInsights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
@@ -104,13 +104,13 @@ function day(iso: string | null, format = shortDate): string {
 }
 
 /** A post's topic as the page shows it: the record's label and colour, else the key itself. */
-type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: Topic["cover"]; start_here: string[] };
+type TopicLookup = (key: string) => { key: string; label: string; color: string; start_here: string[] };
 
 function topicLookup(topics: Topic[]): TopicLookup {
   const byKey = new Map(topics.map((t) => [t.key, t]));
   return (key) => {
     const topic = byKey.get(key);
-    return { key, label: topic?.label ?? key, color: topicColor(key), cover: topic?.cover ?? "sys", start_here: topic?.start_here ?? [] };
+    return { key, label: topic?.label ?? key, color: topicColor(key), start_here: topic?.start_here ?? [] };
   };
 }
 
@@ -274,7 +274,6 @@ export default function WritingPage({
       </OneRailLayout>
 
       <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
-      {sheet && <FilterSheet query={query} shown={selected.length} onFilter={go} onClose={() => setSheet(false)} />}
     </div>
   );
 }
@@ -583,7 +582,7 @@ function PostTable({
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
         <Link className="pt" href={postPath(post.slug)}>
-          {post.title}
+          <span data-vt-title>{post.title}</span>
           {post.summary && <small>{post.summary}</small>}
         </Link>
         <span>{topic && <TopicPill label={topic.label} color={topic.color} />}</span>
@@ -646,7 +645,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
                   {topic.label}
                 </span>
               )}
-              <PostCover metadata={post.metadata} topicCover={topic.cover} caption={glyph} />
+              <PostCover metadata={post.metadata} caption={glyph} />
             </Link>
             <h3>
               {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
@@ -735,7 +734,7 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
           <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
             <span>
               <SeenGlyph state="updated" />
-              <span className="wri-tl-t">{post.title}</span>
+              <span className="wri-tl-t" data-vt-title>{post.title}</span>
             </span>
             <span>{post.reading_min} min</span>
           </Link>

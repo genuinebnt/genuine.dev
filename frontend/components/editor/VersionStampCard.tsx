@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { adminLookupReferences } from "../../lib/admin/client";
 import type { LookupAnswer } from "../../lib/referenceLookup";
 import { importedPackages, lookupFor, stampRows, stampSentence } from "../../lib/editor/versionStamp";
-import { insertMarkdownAt } from "./insertAfter";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 
 /**
@@ -16,6 +17,7 @@ export function VersionStampCard({ session, code, onClose }: { session: EditorSe
   const packages = useMemo(() => importedPackages(code.source, code.language), [code]);
   const [answers, setAnswers] = useState<(LookupAnswer | "asking" | undefined)[]>(() => packages.map(() => "asking"));
   const [failed, setFailed] = useState(false);
+  const insertAfter = useInsertAt(session, code.after);
 
   useEffect(() => {
     if (packages.length === 0) return;
@@ -36,20 +38,18 @@ export function VersionStampCard({ session, code, onClose }: { session: EditorSe
   const left = rows.filter((row) => row.status === "no-version");
 
   const insert = () => {
-    if (insertMarkdownAt(session, sentence, code.after)) onClose();
+    if (insertAfter(sentence)) onClose();
   };
 
   return (
     <div className="ag-cardx" role="group" aria-label="Version stamp">
-      <div className="ph">
-        <span>✦ Version stamp</span>
-        <span className="sp" />
+      <ResultHead title="✦ Version stamp" line={sentence ? "ready to insert" : packages.length > 0 && !failed && asking ? "looking up" : "nothing to stamp"} finished={packages.length === 0 || failed}>
         {sentence && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             from the imports
           </span>
         )}
-      </div>
+      </ResultHead>
       {packages.length === 0 && <p className="sub">No packages found: this reads the imports of Rust (crates.io) and TypeScript or JavaScript (npm) code.</p>}
       {failed && <div className="issue">The package index did not answer. Nothing was changed.</div>}
       {packages.length > 0 && !failed && asking && (
@@ -79,9 +79,6 @@ export function VersionStampCard({ session, code, onClose }: { session: EditorSe
             Insert after the block
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

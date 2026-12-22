@@ -11,12 +11,12 @@ import { ContinueStrip } from "./ContinueStrip";
 import { Featured } from "./Featured";
 import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
+import { HomeTopics } from "./HomeTopics";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
 import { MostReadMonth } from "./MostReadMonth";
 import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
-import { TopicCards } from "./TopicCards";
 import { lookOf, topicLooks, type TopicLooks } from "./topics";
 import { YearGlance } from "./YearGlance";
 
@@ -30,7 +30,7 @@ function seriesCovers(series: SeriesRecord[], posts: PostItem[], looks: TopicLoo
       const first = s.parts[0] && bySlug.get(s.parts[0].slug);
       if (!first) return [];
       const look = lookOf(first, looks);
-      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(first.metadata))} />]];
+      return [[s.slug, <PostCover key={s.slug} metadata={first.metadata} caption={glyphCaption(postGlyph(first.metadata))} />]];
     }),
   );
 }
@@ -78,7 +78,10 @@ export function HomePage({
   const counts = topicCounts(posts);
   const tagCount = new Set(posts.flatMap((p) => postTags(p.metadata))).size;
   const sorted = newestFirst(posts);
-  const continuePosts = posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }));
+  const continuePosts = posts.map((p) => {
+    const look = lookOf(p, looks);
+    return { slug: p.slug, title: p.title, readingMin: p.reading_min, color: look.color, metadata: p.metadata };
+  });
 
   const sections = {
     hero: (
@@ -109,7 +112,7 @@ export function HomePage({
           <SeriesCards series={series.slice(0, SERIES_SHOWN)} covers={seriesCovers(series.slice(0, SERIES_SHOWN), posts, looks)} />
         </section>
       ) : null,
-    topics: counts.length > 0 ? <TopicCards posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
+    topics: counts.length > 0 ? <HomeTopics posts={posts} topics={topics} series={series} tagCount={tagCount} /> : null,
     month: <YearGlance posts={posts} year={now.getUTCFullYear()} />,
   };
 

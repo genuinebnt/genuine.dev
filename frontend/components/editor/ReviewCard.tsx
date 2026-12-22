@@ -1,9 +1,12 @@
 "use client";
 
+import type { Transaction } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import { adminReviewSection, adminReviewSections, type ReviewFinding, type ReviewKind, type ReviewReader, type ReviewSection } from "../../lib/admin/client";
 import { applyFinding, locate, ordered, runReview, sectionStart, type ReviewItem, type ReviewRun } from "../../lib/editor/review";
-import { createRewrite } from "./extensions/aiSuggestion";
+import { postBrief } from "../../lib/editor/postBrief";
+import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
+import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording", flow: "Where this reader gets lost" };
@@ -11,10 +14,12 @@ const KIND_ORDER: ReviewKind[] = ["directive", "code", "fact", "wording", "flow"
 
 /** The three readers of "Read as a reader" (§63 H6): what each one is, for the card's title and its clean result. */
 export const READERS: Record<ReviewReader, { chip: string; label: string; clean: string }> = {
-  skimmer: { chip: "Skimmer reads", label: "a skimming senior engineer", clean: "Nothing stops a skimmer: the headings, the code and the first lines carry the point." },
-  beginner: { chip: "Newcomer reads", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
-  scraper: { chip: "AI reader reads", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
+  skimmer: { chip: "A skimmer", label: "a skimming senior engineer", clean: "Nothing stops a skimmer: the headings, the code and the first lines carry the point." },
+  beginner: { chip: "A newcomer", label: "a newcomer", clean: "Nothing stops a newcomer: every term is explained before it is used." },
+  scraper: { chip: "An AI reader", label: "an AI reader of the Markdown", clean: "Nothing trips a model reading the Markdown: claims stand on their own." },
 };
+/** The step that reads every section together. It is no heading of the draft, so its findings are looked for from the start. */
+const WHOLE_POST = "The whole post, for places that disagree";
 const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string }> = {
   error: { label: "error", tone: "var(--bad)" },
   warn: { label: "not sure", tone: "var(--warn)" },
@@ -22,11 +27,11 @@ const SEVERITY: Record<ReviewFinding["severity"], { label: string; tone: string 
 };
 
 /**
- * Reviews the whole draft section by section and lists what it finds, each as the exact words and
- * what to put there instead (board section 37). Nothing is written into the draft until Accept.
+ * Reviews the draft section by section, then as a whole for places that disagree, and lists what it finds, each as the exact words and
+ * what to put there instead (board section 37). Nothing is written into the draft until Accept. With `reader` it reads as that reader
+ * and reports only where they get lost.
  */
-/** Reviews the draft section by section; with `reader` it reads as that reader and reports only where they get lost. */
-export function ReviewCard({ session, onClose, reader }: { session: EditorSession; onClose: () => void; reader?: ReviewReader }) {
+export function ReviewCard({ session, reader }: { session: EditorSession; reader?: ReviewReader }) {
   const { editor } = session;
   const [run, setRun] = useState<ReviewRun | null>(null);
   const [data, setData] = useState<{ sections: ReviewSection[]; outline: string } | null>(null);
@@ -35,6 +40,8 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const abort = useRef<AbortController | null>(null);
   const reported = useRef(false);
+  /** The card shown in the text for each finding, taken away once the finding is applied from the list. */
+  const cards = useRef(new Map<number, string>());
 
   // Rows say "text changed" as soon as the words they name are edited away.
   useEffect(() => {
@@ -44,9 +51,23 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     };
   }, [editor]);
 
+  // Taking a finding's card in the text is taking the finding.
+  useEffect(() => {
+    if (!editor) return;
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
+      const taken = acceptedBy(transaction);
+      const id = taken === undefined ? undefined : [...cards.current].find(([, card]) => card === taken)?.[0];
+      if (id !== undefined) setRun((current) => (current ? { ...current, items: current.items.map((item) => (item.id === id ? { ...item, state: "accepted" } : item)) } : current));
+    };
+    editor.on("transaction", onTransaction);
+    return () => {
+      editor.off("transaction", onTransaction);
+    };
+  }, [editor]);
+
   const ask = (outline: string) => async (section: ReviewSection) => {
     try {
-      return (await adminReviewSection({ title: session.fields.title, outline, section: section.markdown, reader })).findings;
+      return (await adminReviewSection({ meta: postBrief(session.fields), outline, section: section.markdown, reader, across: section.across ?? false }, abort.current?.signal)).findings;
     } catch (error) {
       if (!reported.current) {
         reported.current = true;
@@ -70,9 +91,12 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     let cancelled = false;
     (async () => {
       try {
-        const split = await adminReviewSections(session.markdown());
+        const draft = session.markdown();
+        const split = await adminReviewSections(draft);
         // A reader reports how it reads; the renderer's own complaints belong to the editor's review.
-        const loaded = reader ? { ...split, sections: split.sections.map((section) => ({ ...section, checks: [] })) } : split;
+        const sections = reader ? split.sections.map((section) => ({ ...section, checks: [] })) : split.sections;
+        // One section at a time cannot show that two of them disagree, so the editor's review reads the whole once more for that.
+        const loaded = { ...split, sections: !reader && sections.length > 1 ? [...sections, { heading: WHOLE_POST, markdown: draft, checks: [], across: true }] : sections };
         if (cancelled) return;
         setData(loaded);
         await read(loaded);
@@ -98,7 +122,7 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   const accept = (item: ReviewItem) => {
     if (!editor) return;
-    editor.commands.dismissSuggestion();
+    editor.commands.removeRewrites([cards.current.get(item.id) ?? ""]);
     const tr = editor.state.tr;
     if (!applyFinding(tr, item, sectionStart(editor.state.doc, item.heading))) return;
     editor.view.dispatch(tr);
@@ -112,14 +136,14 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
     const replacement = item.finding.replacement;
     if (!match.source && replacement !== null) {
       editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
-      editor.commands.showRewrites([
-        createRewrite(editor.state.doc, {
-          from: match.from,
-          to: match.to,
-          content: replacement ? [{ type: "text", text: replacement }] : [],
-          kind: "Review",
-        }),
-      ]);
+      const card = createRewrite(editor.state.doc, {
+        from: match.from,
+        to: match.to,
+        content: replacement ? [{ type: "text", text: replacement }] : [],
+        kind: "Review",
+      });
+      cards.current.set(item.id, card.id);
+      editor.commands.putRewrites([card]);
     } else if (match.source) {
       editor.chain().focus().setNodeSelection(match.from).scrollIntoView().run();
     } else {
@@ -139,7 +163,7 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   const acceptAllFixes = () => {
     if (!editor) return;
-    editor.commands.dismissSuggestion();
+    editor.commands.removeRewrites(fixable.flatMap((item) => cards.current.get(item.id) ?? []));
     const tr = editor.state.tr;
     const applied: number[] = [];
     for (const item of fixable) {
@@ -155,18 +179,18 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
 
   return (
     <div className="ag-cardx" role="group" aria-label={reader ? `Read as ${READERS[reader].label}` : "Review of the draft"}>
-      <div className="ph">
-        <span>
-          ✦ {reader ? `Read as ${READERS[reader].label}` : "Review"} · {running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}
-        </span>
-        <span className="sp" />
+      <ResultHead
+        title={`✦ ${reader ? `Read as ${READERS[reader].label}` : "Review"} · ${running ? `${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} section${sections.length === 1 ? "" : "s"}` : "done"}`}
+        line={failure ?? (running ? `reading ${Math.min(read_ + 1, sections.length || 1)} of ${sections.length || "…"} · ${open.length} so far` : leftOf(open.length, items.length, "fixes"))}
+        finished={!running && open.length === 0}
+      >
         {!running && run && (
           <span className="tp" style={{ "--c": open.length ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
             {open.length ? `${open.length} finding${open.length === 1 ? "" : "s"}` : "clean"}
           </span>
         )}
         {running && session.aiModel && <span className="cap">{session.aiModel}</span>}
-      </div>
+      </ResultHead>
 
       {failure && <p className="sub">{failure}</p>}
       {running && (
@@ -220,12 +244,9 @@ export function ReviewCard({ session, onClose, reader }: { session: EditorSessio
             )}
             {failed.length > 0 && (
               <button type="button" onClick={readAgain}>
-                Read {failed.length === 1 ? `§ ${failed[0] + 1}` : `${failed.length} sections`} again
+                Read {failed.length > 1 ? `${failed.length} parts` : sections[failed[0]].heading === WHOLE_POST ? "the whole post" : `§ ${failed[0] + 1}`} again
               </button>
             )}
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </>
         )}
       </div>
@@ -245,7 +266,7 @@ function Row({ item, placed, onAccept, onShow, onDismiss }: { item: ReviewItem; 
         </span>
         <span>{finding.kind}</span>
         <span className="sp" />
-        <span>{item.source === "renderer" ? "renderer" : `§ ${item.section}`}</span>
+        <span>{item.source === "renderer" ? "renderer" : item.heading === WHOLE_POST ? "whole post" : `§ ${item.section}`}</span>
       </div>
       <div className="ch">
         <del>{finding.quote}</del>

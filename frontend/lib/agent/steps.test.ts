@@ -26,4 +26,9 @@ describe("took and tokensText", () => {
     expect(tokensText(800, 100)).toBe("900 tokens");
     expect(tokensText(900, 300)).toBe("1.2k tokens");
   });
+
+  it("says what share of the input came from the provider's cache", () => {
+    expect(tokensText(800, 100, 736)).toBe("900 tokens · cache 92%");
+    expect(tokensText(800, 100, 0)).toBe("900 tokens");
+  });
 });

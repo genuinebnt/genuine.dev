@@ -36,7 +36,10 @@ export type TopicPost = {
 
 export type TagCount = { tag: string; count: number };
 
-export type TopicSeries = { slug: string; name: string; slugs: string[] };
+/** A part of a series as the topic page's track draws it. */
+export type TopicSeriesPart = { slug: string; number: number; name: string; readingMin: number; tags: string[] };
+
+export type TopicSeries = { slug: string; name: string; slugs: string[]; parts: TopicSeriesPart[] };
 
 export const START_HERE_LENGTH = 3;
 
@@ -130,12 +133,15 @@ export function tagQuery(selected: string[]): string {
   return query ? `?${query}` : "";
 }
 
+/** All that ordering and numbering need of a series: its posts in part order. */
+type SeriesOrder = Pick<TopicSeries, "slugs">;
+
 /**
  * Posts oldest first, except that the parts of one series keep their part order: a series
  * written newest-part-first would otherwise send a reader to its last part. The parts take
  * the slots their dates give them, so the rest of the order is untouched.
  */
-function inReadingOrder<Post extends { slug: string; date: string | null }>(posts: Post[], series: TopicSeries[]): Post[] {
+function inReadingOrder<Post extends { slug: string; date: string | null }>(posts: Post[], series: SeriesOrder[]): Post[] {
   const ordered = [...posts].sort((a, b) => byNewest(b, a));
   for (const { slugs } of series) {
     const partOf = new Map(slugs.map((slug, index) => [slug, index]));
@@ -154,7 +160,7 @@ function inReadingOrder<Post extends { slug: string; date: string | null }>(post
 export function startHere<Post extends { slug: string; date: string | null }>(
   posts: Post[],
   picked: string[],
-  series: TopicSeries[] = [],
+  series: SeriesOrder[] = [],
 ): Post[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
@@ -167,18 +173,28 @@ export function startHere<Post extends { slug: string; date: string | null }>(
  * "Crafting a parser, part 1: from source to tokens", so a cut line still tells the parts apart. Titles that
  * don't follow that pattern, and posts outside a series, stay as written.
  */
-export function listedTitle(title: string, slug: string, series: TopicSeries[]): string {
+export function listedTitle(title: string, slug: string, series: SeriesOrder[]): string {
   const part = series.map((entry) => entry.slugs.indexOf(slug)).find((index) => index >= 0);
+  const name = partName(title);
+  return part === undefined || name === title ? title : `Part ${part + 1} \u00b7 ${name}`;
+}
+
+/** A part's own name: "From source to tokens" of "Crafting a parser, part 1: from source to tokens". Other titles stay as written. */
+export function partName(title: string): string {
   const named = title.match(/^.*?,?\s*part\s+\d+\s*[:\u2013\u2014-]\s*(.+)$/i);
-  if (part === undefined || !named) return title;
-  return `Part ${part + 1} \u00b7 ${named[1][0].toUpperCase()}${named[1].slice(1)}`;
+  return named ? `${named[1][0].toUpperCase()}${named[1].slice(1)}` : title;
 }
 
 /** Series with at least one part in this topic. */
 export function seriesInTopic(series: SeriesRecord[], key: string): TopicSeries[] {
   return series
     .filter((s) => s.parts.some((part) => part.topic === key))
-    .map((s) => ({ slug: s.slug, name: s.name, slugs: s.parts.map((part) => part.slug) }));
+    .map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      slugs: s.parts.map((part) => part.slug),
+      parts: s.parts.map((part) => ({ slug: part.slug, number: part.part, name: partName(part.title), readingMin: part.reading_min, tags: part.tags })),
+    }));
 }
 
 /**
@@ -268,7 +284,7 @@ export type StripContext = { inSeries: number; seriesStarted: number; averageMin
  * `readSlugs` and `startedSlugs` are the visitor's: a series is "in progress" once one of its parts is read or
  * started and not every part is read.
  */
-export function stripContext(posts: TopicPost[], series: TopicSeries[], readSlugs: Set<string>, startedSlugs: Set<string>): StripContext {
+export function stripContext(posts: TopicPost[], series: SeriesOrder[], readSlugs: Set<string>, startedSlugs: Set<string>): StripContext {
   const seriesSlugs = new Set(series.flatMap((entry) => entry.slugs));
   const seriesStarted = series.filter((entry) => {
     const touched = entry.slugs.some((slug) => readSlugs.has(slug) || startedSlugs.has(slug));
@@ -299,7 +315,7 @@ export function parseTopicSort(value: string | string[] | undefined): TopicSort 
   return TOPIC_SORTS.find((sort) => sort === raw) ?? "posts";
 }
 
-/** What one topic card says about a topic, on Home and on the Topics index (board 47). */
+/** What a topic's row on Home and on the Topics page says about it (board 51). */
 export type TopicCard = {
   key: string;
   label: string;
@@ -317,7 +333,7 @@ export type TopicCard = {
   slugs: string[];
 };
 
-/** How many of a topic's newest posts a card carries: the lead post, then the rows a regular card (two) or a lead card (three) lists. */
+/** How many of a topic's newest posts a card carries: the newest, then the three an open row lists beside it. */
 export const CARD_POSTS = 4;
 
 export type TopicCardPost = Pick<TopicPost, "slug" | "title" | "summary" | "date" | "readingMin">;
@@ -345,40 +361,60 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
   return cards;
 }
 
-/** The most topics a row of cards holds; rows are balanced under it so the last one is never a lone card (board 48). */
-const MAX_PER_ROW = 4;
+/** Weeks of posting history a topic's band is textured with, the current week last (board 51). */
+export const PULSE_WEEKS = 52;
 
-/** Cards per row for up to eight cards (the most the Topics page draws): as few rows as fit, each as even as possible, e.g. 5 -> 3 + 2, 7 -> 4 + 3. */
-export function topicRowSize(count: number): number {
-  if (count <= 0) return 1;
-  const rows = Math.ceil(count / MAX_PER_ROW);
-  return Math.ceil(count / rows);
+const WEEK_MS = 7 * 86_400_000;
+
+/** Posts per week for the `weeks` weeks ending today, oldest week first; anything older or in the future is left out. */
+export function weeklyPosts(dates: (string | null)[], today: Date, weeks = PULSE_WEEKS): number[] {
+  const counts = new Array<number>(weeks).fill(0);
+  const endOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1);
+  for (const date of dates) {
+    if (!date) continue;
+    const age = Math.floor((endOfToday - 1 - Date.parse(`${date.slice(0, 10)}T00:00:00Z`)) / WEEK_MS);
+    if (age >= 0 && age < weeks) counts[weeks - 1 - age] += 1;
+  }
+  return counts;
 }
 
-/** With more topics than this the Topics page draws only the biggest as cards and lists the rest as rows (board 49). */
-export const MAX_CARD_TOPICS = 8;
-/** How many stay cards once the rest become rows: the lead and three more. */
-export const BIG_TOPICS = 4;
+/** A topic as the stack draws it: its card, its place in the chosen sort (from 1) and its posting history. */
+export type RankedTopic = TopicCard & { rank: number; weeks: number[] };
 
-/** The cards and the index rows of the Topics page, in the order they were given. */
-export function splitForIndex(cards: TopicCard[]): { cards: TopicCard[]; rows: TopicCard[] } {
-  if (cards.length <= MAX_CARD_TOPICS) return { cards, rows: [] };
-  return { cards: cards.slice(0, BIG_TOPICS), rows: cards.slice(BIG_TOPICS) };
+/** Numbers `cards` in the order given; a search later narrows the list without renumbering it. */
+export function rankTopics(cards: TopicCard[], posts: PostItem[], today: Date): RankedTopic[] {
+  const dateOf = new Map(posts.map((post) => [post.slug, post.date]));
+  return cards.map((card, index) => ({ ...card, rank: index + 1, weeks: weeklyPosts(card.slugs.map((slug) => dateOf.get(slug) ?? null), today) }));
+}
+
+/** With more topics than this the Topics page keeps only the first few as bands of the stack and lists the rest as rows (board 51). */
+export const MAX_BANDS = 8;
+/** How many stay bands once the rest become rows. */
+export const LEADING_BANDS = 5;
+
+/** The stack's bands and the index rows of the Topics page, in the order they were given. */
+export function splitForIndex<Card>(cards: Card[]): { bands: Card[]; rows: Card[] } {
+  if (cards.length <= MAX_BANDS) return { bands: cards, rows: [] };
+  return { bands: cards.slice(0, LEADING_BANDS), rows: cards.slice(LEADING_BANDS) };
 }
 
 export type TopicSearchHit = { tag: string; topicKey: string; topicLabel: string; color: string; count: number };
 
 const normalized = (text: string) => text.trim().toLowerCase();
 
+/** Every tag once, most-used first: a tag used under several topics is listed under the one with the most of its posts. */
+export function allTags(cards: TopicCard[]): TopicSearchHit[] {
+  const hits = cards
+    .flatMap((card) => card.tagCounts.map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+  const seen = new Set<string>();
+  return hits.filter((hit) => !seen.has(hit.tag) && seen.add(hit.tag));
+}
+
 /** What a search on the Topics page finds: topics whose name or description holds the text, and tags that do. */
-export function searchTopics(cards: TopicCard[], query: string): { topics: TopicCard[]; tags: TopicSearchHit[] } {
+export function searchTopics<Card extends TopicCard>(cards: Card[], query: string): { topics: Card[]; tags: TopicSearchHit[] } {
   const needle = normalized(query).replace(/^#/, "");
   if (needle === "") return { topics: cards, tags: [] };
   const topics = cards.filter((card) => normalized(card.label).includes(needle) || normalized(card.description).includes(needle));
-  const tags = cards
-    .flatMap((card) => card.tagCounts.filter(({ tag }) => normalized(tag).includes(needle)).map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-  // A tag used under several topics is listed once, under the topic with the most of its posts.
-  const seen = new Set<string>();
-  return { topics, tags: tags.filter((hit) => (seen.has(hit.tag) ? false : (seen.add(hit.tag), true))) };
+  return { topics, tags: allTags(cards).filter((hit) => normalized(hit.tag).includes(needle)) };
 }

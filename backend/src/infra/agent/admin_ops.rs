@@ -73,8 +73,11 @@ pub const READS: &[ReadOp] = &[
     ReadOp {
         name: "docs.list",
         path: "/admin/docs",
-        summary: "Every document (posts, wiki pages, pages, TIL) with title, slug, kind, lifecycle (draft, scheduled, published, retired), dates and tags, drafts included.",
-        query: &[],
+        summary: "Every document (posts, wiki pages, pages, TIL) with title, slug, kind, lifecycle (draft, scheduled, published, retired), dates and tags, drafts included. The whole list is long and may be cut: ask for one status or kind when that is what you want.",
+        query: &[
+            ("status", "draft, scheduled or published"),
+            ("kind", "post, page, wiki or til"),
+        ],
     },
     ReadOp {
         name: "docs.get",
@@ -607,6 +610,36 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "DELETE",
         "/admin/docs/{slug}/staged/{id}",
         "the editor drops a staged edit when the owner applies or dismisses its card; the owner's press, not the assistant's",
+    ),
+    (
+        "GET",
+        "/admin/docs/{slug}/working-copy",
+        "the owner's pending changes on a live post, read by the editor when it opens that post; the assistant stages its own edits for a live post",
+    ),
+    (
+        "PUT",
+        "/admin/docs/{slug}/working-copy",
+        "the editor's autosave of a live post; the assistant never writes a live post's pending text, it stages an edit for the owner to apply",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/working-copy",
+        "the owner's Discard changes press",
+    ),
+    (
+        "GET",
+        "/admin/docs/{slug}/cuttings",
+        "what the owner cut from a draft, read by the editor's History panel; the words are not in the document any more",
+    ),
+    (
+        "PUT",
+        "/admin/docs/{slug}/cuttings/{id}",
+        "the editor keeps a paragraph the moment the owner deletes it; the assistant deletes nothing by itself",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/cuttings/{id}",
+        "the owner's Delete press, or the words are back on the page",
     ),
     (
         "GET",

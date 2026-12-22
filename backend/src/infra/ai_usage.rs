@@ -159,14 +159,16 @@ impl CallKind {
 /// result is already paid for and must still reach them.
 pub async fn record(pool: &PgPool, kind: CallKind, label: &str, usage: &AiUsage) {
     let result = sqlx::query(
-        "insert into ai_calls (feature, label, input_tokens, output_tokens, cost_usd) \
-         values ($1, $2, $3, $4, $5)",
+        "insert into ai_calls (feature, label, input_tokens, output_tokens, cost_usd, \
+         cache_read_tokens, cache_write_tokens) values ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(kind.key())
     .bind(truncate_label(label))
     .bind(i64::try_from(usage.input_tokens).unwrap_or(i64::MAX))
     .bind(i64::try_from(usage.output_tokens).unwrap_or(i64::MAX))
     .bind(usage.cost_usd)
+    .bind(i64::try_from(usage.cache_read_tokens).unwrap_or(i64::MAX))
+    .bind(i64::try_from(usage.cache_write_tokens).unwrap_or(i64::MAX))
     .execute(pool)
     .await;
     if let Err(err) = result {

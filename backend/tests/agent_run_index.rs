@@ -48,7 +48,7 @@ async fn a_restart_carries_on_only_the_owners_runs_that_have_begun_and_were_not_
     for run in [mine, guest, done, tired] {
         step(&pool, run).await;
     }
-    run_index::finish(&pool, done, "finished")
+    run_index::finish(&pool, done, "finished", None)
         .await
         .expect("finish");
     sqlx::query("update agent_runs set resumes = $2 where id = $1")
@@ -84,10 +84,10 @@ async fn only_one_process_can_claim_a_run_and_a_first_ending_is_kept() {
         "the second process must lose"
     );
 
-    run_index::finish(&pool, run, "stopped")
+    run_index::finish(&pool, run, "stopped", None)
         .await
         .expect("finish");
-    run_index::finish(&pool, run, "finished")
+    run_index::finish(&pool, run, "finished", None)
         .await
         .expect("finish");
     assert_eq!(state(&pool, run).await, "stopped");
@@ -118,7 +118,7 @@ async fn trimming_deletes_the_steps_of_old_finished_runs_and_nothing_a_restart_c
         step(&pool, run).await;
     }
     for run in [old_done, new_done] {
-        run_index::finish(&pool, run, "finished")
+        run_index::finish(&pool, run, "finished", None)
             .await
             .expect("finish");
     }
@@ -193,7 +193,7 @@ async fn a_runs_summary_goes_a_year_after_it_ended_and_never_while_it_has_steps_
         .expect("register child");
     step(&pool, with_steps).await;
     for run in [old, recent, with_steps, parent, child] {
-        run_index::finish(&pool, run, "finished")
+        run_index::finish(&pool, run, "finished", None)
             .await
             .expect("finish");
     }

@@ -43,7 +43,7 @@ async fn old_artifacts_go_but_a_running_runs_stay() {
             .expect("register");
         store.put(run, "text", "x".into()).await.expect("put");
     }
-    run_index::finish(&pool, over.0, "finished")
+    run_index::finish(&pool, over.0, "finished", None)
         .await
         .expect("finish");
     sqlx::query("update agent_artifacts set created_at = now() - interval '40 days'")

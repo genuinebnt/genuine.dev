@@ -101,6 +101,7 @@ export const DETECTOR_LABELS: Record<string, string> = {
   ai_cost_focus: "AI cost",
   memories_waiting: "Memories waiting",
   run_failures: "Assistant failures",
+  failure_clusters: "Runs that fail the same way",
   calendar_gap: "Calendar gap",
   email_clash: "Email clash",
   contradicting_claims: "Different figures",

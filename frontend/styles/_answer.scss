@@ -54,16 +54,14 @@
 .ans-in button { block-size: 34px; padding-inline: 14px; border: 0; border-radius: 9px; background: var(--tone, var(--acc)); color: var(--on-acc); font: 700 13px var(--sans); cursor: pointer; flex: none; }
 .ans-in button:disabled { opacity: 0.45; cursor: default; }
 
-.ans-scrim { position: fixed; inset: 0; z-index: 59; background: color-mix(in oklab, #000 52%, transparent); animation: ag-fade var(--dur) var(--ease) both; }
-.ans-sheet { position: fixed; z-index: 60; inset-inline: 0; bottom: 0; block-size: 80dvh; display: flex; flex-direction: column; min-block-size: 0; border-block-start: 1px solid var(--line); border-radius: 18px 18px 0 0; background: var(--panel); animation: ag-rise var(--dur-slow) var(--ease) both; will-change: transform; }
-.ans-sheet.dragging { transition: none; animation: none; }
-.ans-gh { touch-action: none; display: grid; flex: none; }
-.ans-grab { inline-size: 38px; block-size: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line); }
-.ans-sheet .ans-ph { block-size: 46px; border-block-end: 0; }
-.ans-sheet .ans-bd { padding-block-start: 0; }
-.ans-sheet .ans-ft { padding-block-end: calc(18px + env(safe-area-inset-bottom, 0px)); }
-// 16px on touch: the browser zooms into a smaller field.
-.ans-sheet .ans-in input { font-size: 16px; }
+// On a phone, the shared sheet (`_sheet.scss`): the answer scrolls between its header and the follow-up field.
+.ans-sheet {
+  --sheet-size: 0.8; --sheet-max: 0.8;
+  .ans-about { flex: 0 1 auto; }
+  .k-sheet-b { padding: 0; overflow: hidden; }
+  .ans-bd { padding-block-start: 0; }
+  .ans-ft { padding-block-end: max(14px, env(safe-area-inset-bottom, 0px)); }
+}
 
-// The plain-text fallback while the renderer loads keeps the model's line breaks.
+// The plain-text fallback for a renderer that cannot load keeps the model's line breaks.
 .ag-plain { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }

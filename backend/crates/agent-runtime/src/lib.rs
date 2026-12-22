@@ -33,12 +33,13 @@ use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
     CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Provenance, Role, Run, RunId,
-    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, step,
+    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
-    Inbox, Ledger, ModelError, ModelPort, ModelRequest, ModelResponse, Progress, Recorded,
-    Reported, RunStore, Signal, StepRecord, StoreError, Tool, ToolContext, ToolError, ToolOutput,
+    Inbox, Ledger, ModelError, ModelPort, ModelRequest, ModelResponse, Progress, Proposed,
+    Recorded, Reported, RunStore, Signal, StepRecord, StoreError, Tool, ToolContext, ToolError,
+    ToolOutput, Verifier,
 };
 use std::panic::AssertUnwindSafe;
 
@@ -53,6 +54,7 @@ pub struct Tools {
     registry: Registry,
     ledger: Option<Arc<dyn Ledger>>,
     hooks: hooks::Hooks,
+    verifier: Option<Arc<dyn Verifier>>,
 }
 
 impl Tools {
@@ -71,6 +73,7 @@ impl Tools {
             registry,
             ledger: None,
             hooks: hooks::Hooks::new(),
+            verifier: None,
         })
     }
 
@@ -87,6 +90,15 @@ impl Tools {
     #[must_use]
     pub fn with_ledger(mut self, ledger: Arc<dyn Ledger>) -> Self {
         self.ledger = Some(ledger);
+        self
+    }
+
+    /// Has `verifier` judge every proposal before the owner is asked about it (plan §16): one it turns back goes to the model
+    /// as the call's error, at most [`MAX_REPAIRS`] times for a tool in a run, and after that the card is shown with what
+    /// is still wrong.
+    #[must_use]
+    pub fn with_verifier(mut self, verifier: Arc<dyn Verifier>) -> Self {
+        self.verifier = Some(verifier);
         self
     }
 
@@ -147,7 +159,14 @@ struct State {
     /// Calls made to the model port in this run so far, retries included. A resumed run counts from zero again: the log
     /// holds committed answers, not attempts.
     wire_attempts: u32,
+    /// How many times the check turned a proposal back, per tool. Counted from zero again after a resume: a run may then get
+    /// one more round, never fewer.
+    turned_back: BTreeMap<ToolName, u32>,
 }
+
+/// How many times a proposal from one tool may be sent back to the model to fix before the owner is shown it anyway, with
+/// what is still wrong marked on the card.
+pub const MAX_REPAIRS: u32 = 2;
 
 type ToolDone<'a> = BoxFuture<'a, (ToolCall, Result<ToolOutput, ToolError>)>;
 
@@ -189,6 +208,7 @@ where
             backlog: VecDeque::new(),
             said: Vec::new(),
             wire_attempts: 0,
+            turned_back: BTreeMap::new(),
         };
         let start = Event::Start {
             now_ms: self.clock.now_ms(),
@@ -245,6 +265,7 @@ where
             backlog: VecDeque::new(),
             said: Vec::new(),
             wire_attempts: 0,
+            turned_back: BTreeMap::new(),
         };
         // A tool with an effect may already have run before the crash, and nothing records whether it did, so it is
         // reported to the model as interrupted instead of being run a second time.
@@ -334,6 +355,13 @@ where
                 // A call that cannot work is answered to the model now; the owner is only asked about one that can.
                 if let Effect::RequestOwner { call } = &effect
                     && let Some(error) = self.refused_before_asking(call).await
+                {
+                    let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
+                    self.apply_own(config, &mut state, event, messages).await?;
+                    continue;
+                }
+                if let Effect::RequestOwner { call } = &effect
+                    && let Some(error) = self.check_before_asking(&mut state, call, sink).await
                 {
                     let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
                     self.apply_own(config, &mut state, event, messages).await?;
@@ -504,6 +532,9 @@ where
                 nudge_text(nudge),
             ));
         }
+        if let Some(fitted) = agent_core::fit_to_budget(&messages, CONTEXT_BUDGET_BYTES) {
+            messages = fitted;
+        }
         // Hooks see exactly what would be sent; a revision changes the request only, not the run's own record.
         match self.tools.hooks.before_model(&messages) {
             Ok(Some(revised)) => messages = revised,
@@ -551,7 +582,7 @@ where
             };
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
-                && attempt < retries_for(error.class)
+                && attempt < retries_for(error.class, error.retry_after_ms)
                 && state.wire_attempts < MAX_WIRE_ATTEMPTS_PER_RUN
             {
                 attempt += 1;
@@ -564,7 +595,7 @@ where
             }
             if let Answer::Done(Err(error)) = &answer
                 && !spoke.load(Ordering::Relaxed)
-                && attempt < retries_for(error.class)
+                && attempt < retries_for(error.class, error.retry_after_ms)
             {
                 tracing::warn!(run = %state.run.id, class = ?error.class, wire_attempts = state.wire_attempts, "the run's model-call ceiling is reached; not trying again");
             }
@@ -673,6 +704,38 @@ where
             Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
             _ => None,
         }
+    }
+
+    /// Has the verifier judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
+    /// as an error with the findings, up to [`MAX_REPAIRS`] times; after that the findings still open are sent to the client
+    /// ahead of the card and the owner decides.
+    async fn check_before_asking(
+        &self,
+        state: &mut State,
+        call: &ToolCall,
+        sink: &mut dyn ChunkSink,
+    ) -> Option<ToolError> {
+        let verifier = self.tools.verifier.as_ref()?;
+        sink.checking(&call.id);
+        let request = last_request(&state.messages);
+        let proposed = Proposed {
+            run: state.run.id,
+            call,
+            request: &request,
+        };
+        let Verdict::Fail(findings) = verifier.verify(proposed).await else {
+            return None;
+        };
+        let turned_back = state.turned_back.entry(call.tool.clone()).or_default();
+        if *turned_back >= MAX_REPAIRS {
+            sink.checked(&call.id, &findings);
+            return None;
+        }
+        *turned_back += 1;
+        Some(ToolError {
+            class: ToolErrorClass::InvalidInput,
+            message: agent_core::rejection_message(&findings),
+        })
     }
 
     /// Asks the hooks whether a proposal the tool made may stand; a refused one is a failed call, so the log holds no
@@ -1052,10 +1115,28 @@ impl ChunkSink for Watched<'_> {
     }
 }
 
+/// What the owner last said to the run, as the model was given it: the text of the newest user message.
+fn last_request(messages: &[Message]) -> String {
+    messages
+        .iter()
+        .rev()
+        .filter(|message| message.role == Role::User)
+        .find_map(|message| {
+            message.parts.iter().find_map(|part| match part {
+                Part::Text { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+        })
+        .unwrap_or_default()
+}
+
 /// How many times a call that failed before it said anything is tried again: a provider hiccup twice, a rate limit
 /// four times, because a per-minute limit (a free key) clears within a minute and the run is worth waiting for.
-fn retries_for(class: ErrorClass) -> u32 {
+fn retries_for(class: ErrorClass, asked_ms: Option<u64>) -> u32 {
     match class {
+        // A limit that resets further off than this is not the per-minute one (a free key's day is spent, say), and the
+        // run would only reach its time limit waiting for it.
+        ErrorClass::RateLimited if asked_ms.is_some_and(|ms| ms > MAX_RATE_LIMIT_HINT_MS) => 0,
         ErrorClass::RateLimited => RATE_LIMIT_RETRIES,
         ErrorClass::Transient => MODEL_RETRIES,
         _ => 0,
@@ -1065,6 +1146,9 @@ fn retries_for(class: ErrorClass) -> u32 {
 /// The most calls to the model port one run may make, retries included. Each call can itself try several models on a
 /// route, so without a ceiling a run of many steps that each need a retry would multiply into a bill nobody planned
 /// (plan §59 D2). It is far above a healthy run, which makes one call per step.
+/// The most conversation one model call is sent, about 50 thousand tokens: older tool results are left out past it.
+const CONTEXT_BUDGET_BYTES: usize = 200_000;
+
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 const MODEL_RETRIES: u32 = 2;
 const RATE_LIMIT_RETRIES: u32 = 4;
@@ -1072,6 +1156,8 @@ const RATE_LIMIT_RETRIES: u32 = 4;
 const MAX_RETRY_WAIT_MS: u64 = 20_000;
 /// The longest a rate-limit retry waits: just over the provider's one-minute window.
 const MAX_RATE_LIMIT_WAIT_MS: u64 = 65_000;
+/// The longest a provider may ask a rate-limited call to wait and still be worth trying again.
+const MAX_RATE_LIMIT_HINT_MS: u64 = 120_000;
 
 /// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, 4 s...; a rate limit
 /// without a hint waits 5 s, 10 s, 20 s, 40 s so that four tries span a minute.

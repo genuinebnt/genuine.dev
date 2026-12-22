@@ -36,6 +36,9 @@ export function detachSelection() {
   emit();
 }
 
+/** The selection attached now, for code that reads it at send time rather than while rendering. */
+export const currentAttached = (): Attached | null => current;
+
 export function useAttached(): Attached | null {
   return useSyncExternalStore(
     (listener) => {

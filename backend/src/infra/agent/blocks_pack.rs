@@ -1,8 +1,9 @@
 //! Typed block operations and the outline (docs/AGENT-PLAN.md §63 H5, §2): `docs.wrap_in_directive`,
 //! `docs.set_directive_args`, `docs.move_block` and `docs.split_section` change a draft by its structure, each block addressed
-//! by a quote from inside it; `docs.outline` reads the headings.
+//! by a quote from inside it; `docs.insert_block`, `docs.insert_diagram` and `docs.animate_diagram` add what the server writes
+//! from data ([`generated`]); `docs.outline` reads the headings.
 //!
-//! The four operations are proposals like `docs.replace_text`: each works out one exact change of a few blocks
+//! The operations are proposals like `docs.replace_text`: each works out one exact change of a few blocks
 //! (`domain::block_ops`), checks the result adds no directive problem, and asks the owner with the same Allow card, the same
 //! journal row and the same Undo. They never write on their own.
 
@@ -13,6 +14,8 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+mod generated;
+
 use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied, Plan, failed, invalid};
@@ -22,6 +25,9 @@ pub const WRAP: &str = "docs.wrap_in_directive";
 pub const SET_ARGS: &str = "docs.set_directive_args";
 pub const MOVE: &str = "docs.move_block";
 pub const SPLIT: &str = "docs.split_section";
+pub const INSERT_BLOCK: &str = "docs.insert_block";
+pub const INSERT_DIAGRAM: &str = "docs.insert_diagram";
+pub const ANIMATE: &str = "docs.animate_diagram";
 pub const OUTLINE: &str = "docs.outline";
 
 const TIMEOUT_MS: u32 = 20_000;
@@ -33,11 +39,18 @@ enum Operation {
     SetArgs,
     Move,
     Split,
+    InsertBlock,
+    InsertDiagram,
+    Animate,
+}
+
+#[derive(Deserialize)]
+struct Target {
+    slug: String,
 }
 
 #[derive(Deserialize)]
 struct Args {
-    slug: String,
     quote: String,
     #[serde(default)]
     directive: String,
@@ -57,9 +70,9 @@ fn refusal(error: BlockError) -> ToolError {
     invalid(error.to_string())
 }
 
-/// The change an operation makes, refused when it would leave the document with more directive problems than it had.
+/// The change one of the four structural operations makes.
 fn edit_for(operation: Operation, body: &str, args: &Args) -> Result<Edit, ToolError> {
-    let edit = match operation {
+    match operation {
         Operation::Wrap => {
             block_ops::wrap_in_directive(body, &args.quote, &args.directive, &args.args)
         }
@@ -75,8 +88,28 @@ fn edit_for(operation: Operation, body: &str, args: &Args) -> Result<Edit, ToolE
         Operation::Split => {
             block_ops::split_section(body, &args.quote, &args.title, args.level.unwrap_or(2))
         }
+        Operation::InsertBlock | Operation::InsertDiagram | Operation::Animate => {
+            return Err(failed("this operation reads its own arguments"));
+        }
     }
-    .map_err(refusal)?;
+    .map_err(refusal)
+}
+
+/// What a call would change, refused when it would leave the document with more directive problems than it had.
+fn proposed(
+    operation: Operation,
+    body: &str,
+    args: &Value,
+) -> Result<generated::Proposed, ToolError> {
+    let (edit, warnings) = match operation {
+        Operation::InsertBlock => generated::block(body, args)?,
+        Operation::InsertDiagram => generated::drawing(body, args)?,
+        Operation::Animate => generated::animation(body, args)?,
+        _ => {
+            let args: Args = Args::deserialize(args).map_err(|error| invalid(error.to_string()))?;
+            (edit_for(operation, body, &args)?, Vec::new())
+        }
+    };
     let after = body.replacen(&edit.quote, &edit.replacement, 1);
     let before_issues = render::lint::lint_directives(body).len();
     let after_issues = render::lint::lint_directives(&after);
@@ -90,7 +123,13 @@ fn edit_for(operation: Operation, body: &str, args: &Args) -> Result<Edit, ToolE
             titles.join("; ")
         )));
     }
-    Ok(edit)
+    Ok((edit, warnings))
+}
+
+fn slug_of(args: &Value) -> Result<String, ToolError> {
+    Target::deserialize(args)
+        .map(|target| target.slug)
+        .map_err(|error| invalid(error.to_string()))
 }
 
 async fn read_body(dispatch: &dyn AdminDispatch, slug: &str) -> Result<String, ToolError> {
@@ -128,17 +167,11 @@ impl Tool for BlockTool {
     /// The owner is shown the change only when it can be made.
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
-            let args: Args =
-                serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-            let body = read_body(&*self.dispatch, &args.slug).await?;
-            let edit = edit_for(self.operation, &body, &args)?;
-            match docs_pack::plan_change(
-                &*self.dispatch,
-                &args.slug,
-                &edit.quote,
-                &edit.replacement,
-            )
-            .await?
+            let slug = slug_of(args)?;
+            let body = read_body(&*self.dispatch, &slug).await?;
+            let (edit, _) = proposed(self.operation, &body, args)?;
+            match docs_pack::plan_change(&*self.dispatch, &slug, &edit.quote, &edit.replacement)
+                .await?
             {
                 Plan::Save { .. } | Plan::Stage => Ok(()),
                 Plan::AlreadyDone => Err(invalid("the document already reads that way")),
@@ -152,40 +185,43 @@ impl Tool for BlockTool {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let args: Args =
-                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
-            let body = read_body(&*self.dispatch, &args.slug).await?;
-            let edit = edit_for(self.operation, &body, &args)?;
+            let slug = slug_of(&args)?;
+            let body = read_body(&*self.dispatch, &slug).await?;
+            let (edit, warnings) = proposed(self.operation, &body, &args)?;
             // Journaled as a passage replaced, which is what it is, so Undo is the replace tool's own.
             let note = json!({ "made": {
                 "tool": docs_pack::TOOL_NAME,
                 "target_kind": "document",
-                "target_id": args.slug,
+                "target_id": slug,
                 "before": { "text": edit.quote },
                 "after": { "text": edit.replacement },
             } });
             let applied = docs_pack::change_draft(
                 &*self.dispatch,
-                &args.slug,
+                &slug,
                 &edit.quote,
                 &edit.replacement,
                 context.run.0.to_string(),
                 Some(note),
-                true,
+                docs_pack::Writer::Assistant,
             )
             .await?;
-            Ok(ToolOutput::content(match applied {
+            let mut answer = match applied {
                 Applied::Changed(journal) => {
-                    json!({ "changed": true, "slug": args.slug, "journal": journal })
+                    json!({ "changed": true, "slug": slug, "journal": journal })
                 }
                 Applied::Staged => json!({
-                    "changed": false, "staged": true, "slug": args.slug,
+                    "changed": false, "staged": true, "slug": slug,
                     "note": "the post is live, so nothing was saved; the edit waits in the editor for the owner to apply and save"
                 }),
                 Applied::AlreadyDone => {
                     json!({ "changed": false, "note": "the document already reads that way" })
                 }
-            }))
+            };
+            if let (false, Some(fields)) = (warnings.is_empty(), answer.as_object_mut()) {
+                fields.insert("warnings".to_owned(), json!(warnings));
+            }
+            Ok(ToolOutput::content(answer))
         })
     }
 }
@@ -255,6 +291,7 @@ fn descriptor(
 pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let slug = json!({ "type": "string", "description": "The draft's slug" });
     let quote = json!({ "type": "string", "description": "A few exact words from inside the block, copied character for character; it must appear once in the draft" });
+    let after = json!({ "type": "string", "description": "A few exact words from inside the block it goes after, copied character for character" });
     let shared = "The owner sees the change and must allow it; it works only on drafts. Read the draft first (admin.read docs.get, or docs.outline for its headings).";
     let operation = |name: &str, text: &str, properties: Value, required: &[&str], operation| {
         Ok::<Arc<dyn Tool>, IdError>(Arc::new(BlockTool {
@@ -313,6 +350,27 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             &["slug", "quote", "title"],
             Operation::Split,
         )?,
+        operation(
+            INSERT_BLOCK,
+            "Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, after the block that holds `after`. Give its arguments as data; the opening line is written for you. Ask editor.describe_directive what it takes first.",
+            generated::block_properties(&slug, &after),
+            &["slug", "after", "directive", "body"],
+            Operation::InsertBlock,
+        )?,
+        operation(
+            INSERT_DIAGRAM,
+            "Draws a diagram from nodes and edges and adds it after the block that holds `after`. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
+            generated::diagram_properties(&slug, &after),
+            &["slug", "after", "nodes"],
+            Operation::InsertDiagram,
+        )?,
+        operation(
+            ANIMATE,
+            "Turns the `:::diagram` that holds `quote` into a `:::diagram-sequence` the reader steps through, one frame per step (steps marked `with_previous` share the frame before). The figure's caption is not carried over, so give each step one.",
+            generated::animation_properties(&slug, &quote),
+            &["slug", "quote", "steps"],
+            Operation::Animate,
+        )?,
         Arc::new(Outline {
             descriptor: descriptor(
                 OUTLINE,
@@ -332,7 +390,6 @@ mod tests {
 
     fn args(quote: &str, directive: &str) -> Args {
         Args {
-            slug: "wal".to_owned(),
             quote: quote.to_owned(),
             directive: directive.to_owned(),
             args: "tip".to_owned(),
@@ -347,8 +404,16 @@ mod tests {
     fn a_wrap_that_leaves_the_document_with_a_new_directive_problem_is_not_proposed() {
         let body = "One paragraph.\n\nAnother.\n";
 
-        let refused = edit_for(Operation::Wrap, body, &args("Another", "callouttt"));
-        let allowed = edit_for(Operation::Wrap, body, &args("Another", "callout"));
+        let wrap = |directive: &str| {
+            proposed(
+                Operation::Wrap,
+                body,
+                &json!({ "quote": "Another", "directive": directive, "args": "tip" }),
+            )
+        };
+
+        let refused = wrap("callouttt");
+        let allowed = wrap("callout");
 
         assert!(
             refused.is_err(),
@@ -368,6 +433,62 @@ mod tests {
         assert!(diagnostics.is_empty());
         assert!(nodes.iter().any(|node| matches!(node, render::directive::Node::Directive(block) if block.name == "callout" && block.body.trim() == "Another.")));
     }
+    const DRAFT: &str = "Intro paragraph.\n\nLast paragraph.\n";
+
+    fn applied(body: &str, edit: &Edit) -> String {
+        body.replacen(&edit.quote, &edit.replacement, 1)
+    }
+
+    #[test]
+    fn a_block_is_written_from_its_arguments_and_goes_after_the_named_block() {
+        let call = json!({ "after": "Intro", "directive": "callout", "args": { "tone": "warn", "title": "Heads up" }, "body": "Mind the gap." });
+
+        let (edit, _) = proposed(Operation::InsertBlock, DRAFT, &call).expect("edit");
+
+        assert_eq!(
+            applied(DRAFT, &edit),
+            "Intro paragraph.\n\n:::callout warn \"Heads up\"\nMind the gap.\n:::\n\nLast paragraph.\n"
+        );
+    }
+
+    #[test]
+    fn an_argument_the_directive_does_not_take_is_refused() {
+        let call = json!({ "after": "Intro", "directive": "callout", "args": { "colour": "red" }, "body": "x" });
+
+        let refused = proposed(Operation::InsertBlock, DRAFT, &call);
+
+        assert!(refused.is_err_and(|error| error.message.contains("colour")));
+    }
+
+    #[test]
+    fn a_diagram_is_drawn_from_its_nodes_and_then_stepped_through() {
+        let draw = json!({ "after": "Intro", "caption": "Write path",
+            "nodes": [{ "id": "api", "label": "API" }, { "id": "log", "label": "Log" }],
+            "edges": [{ "from": "api", "to": "log" }] });
+        let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw).expect("drawn");
+        let body = applied(DRAFT, &drawn);
+        assert!(body.contains(":::diagram \"Write path\"\n<svg"), "{body}");
+
+        let animate = json!({ "quote": ":::diagram \"Write path\"",
+            "steps": [{ "do": "show", "targets": ["node-log"], "caption": "The log appears" }] });
+        let (stepped, _) = proposed(Operation::Animate, &body, &animate).expect("stepped");
+        let after = applied(&body, &stepped);
+
+        assert!(
+            after.contains(":::diagram-sequence\n:::step \"Start\""),
+            "{after}"
+        );
+        assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");
+    }
+
+    #[test]
+    fn only_a_diagram_can_be_animated() {
+        let animate =
+            json!({ "quote": "Intro", "steps": [{ "do": "show", "targets": ["node-log"] }] });
+
+        assert!(proposed(Operation::Animate, DRAFT, &animate).is_err());
+    }
+
     #[test]
     fn every_operation_leaves_markdown_the_editor_writes_back_unchanged() {
         let body = "Intro paragraph.\n\n:::callout tip\nKeep it short.\n:::\n\nMiddle paragraph.\n\nLast paragraph.\n";

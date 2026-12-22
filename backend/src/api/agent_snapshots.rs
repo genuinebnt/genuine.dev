@@ -20,6 +20,7 @@ use crate::infra::agent::run_snapshots;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/agent/runs/{id}/export", post(export))
+        .route("/admin/agent/snapshots", get(recent))
         .route("/agent/snapshots/{hash}", get(read))
 }
 
@@ -27,6 +28,14 @@ pub fn routes() -> Router<AppState> {
 struct Exported {
     hash: String,
     steps: usize,
+}
+
+/// The newest copies, for the editor's "Recorded run" picker.
+async fn recent(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<run_snapshots::Exported>>, ApiError> {
+    Ok(Json(run_snapshots::recent(&pool, 30).await?))
 }
 
 /// Makes the scrubbed, content-addressed copy of a run and returns its hash. Exporting the same run again gives the same hash.

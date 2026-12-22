@@ -1,5 +1,5 @@
-import { ArticleSkeleton } from "@/components/ui/Skeleton";
+import { PostSkeleton } from "@/components/ui/Skeleton";
 
 export default function Loading() {
-  return <ArticleSkeleton />;
+  return <PostSkeleton />;
 }

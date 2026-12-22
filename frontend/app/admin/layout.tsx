@@ -7,6 +7,7 @@ import { AdminSessionGuard } from "../../components/admin/session/AdminSessionGu
 import { StatusFrame } from "../../components/status/StatusFrame";
 import { CaptureDialog } from "../../components/admin/CaptureDialog";
 import ConnectionBar from "../../components/ui/ConnectionBar";
+import PageTransition from "../../components/motion/PageTransition";
 import { getToken } from "../../lib/auth";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login"];
@@ -36,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <ConnectionBar />
         {!isPublic && !hasOwnSessionGuard && <AdminSessionGuard />}
         {!isPublic && <CaptureDialog />}
-        {children}
+        {hasOwnSessionGuard ? children : <PageTransition id={pathname}>{children}</PageTransition>}
       </>
     );
   }

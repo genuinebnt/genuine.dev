@@ -5,6 +5,11 @@ import { emptyView } from "../../../lib/agent/reducer";
 import Transcript from "./Transcript";
 import type { Turn } from "./useAssistant";
 
+vi.mock("../../../lib/editor/renderWasm", () => ({
+  loadRenderer: () => new Promise(() => {}),
+  rendererIfLoaded: () => ({ render: (text: string) => ({ html: `<p>${text}</p>` }) }),
+}));
+
 const handlers = { onStop: vi.fn(), onRetry: vi.fn(), onDecide: vi.fn(), onTryAgain: vi.fn() };
 
 describe("Transcript", () => {

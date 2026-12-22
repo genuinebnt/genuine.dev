@@ -353,7 +353,7 @@ Decisions:
 - **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
 
-- **Home, lead art:** drawn from the post's own data in the board's diagram form: the topic's animated motif
+- **Home, lead art:** drawn from the post's own data in the board's diagram form: the post's cover animation
   on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.
 - **Home, series cards:** the boxes are part numbers coloured by this reader's progress (the board's first card)
   on every card; the caption is the parts' labels (`series_label`), with "part N" for a part without one.
@@ -530,8 +530,8 @@ Decisions:
   goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
   best slot moved to its next date, and is hidden until there are enough reads to suggest one.
 
-- **Editor, built differently (ADR-064).** ⌘B toggles the left panel as the board draws it, not bold
-  (bold stays on the format strip and ⌘B inside text marks). Preview (⌘P) is the in-editor WASM render,
+- **Editor, built differently (ADR-064).** ⌘B is bold and ⌘I italic, the panels are ⌘\ and
+  ⌥⌘\, and ⌘J is the assistant (2026-12-22; before that ⌘B toggled the left panel). Preview (⌘P) is the in-editor WASM render,
   not the public route. The Document tab also carries tags, cover, glyph, wiki book and parent, CTF and
   SEO fields, which the board leaves out but documents need. The Markdown view edits the body only; the
   fields stay in the panels. The table has row and column buttons instead of edge handles, and no

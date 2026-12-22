@@ -25,7 +25,9 @@ import {
   type Trigger,
 } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { KeyHint } from "../../KeyHint";
+import { Icon } from "./icons";
 import { useAssistantThread } from "./AssistantProvider";
 
 const DRAFT_KEY = "genuine:assistant.draft";
@@ -43,20 +45,27 @@ type Waiting = { text: string; context?: string; attached: string[] };
 type Props = {
   /** `page` sends on ⌘↵, `dock` and `phone` on Enter; the phone drops what a thumb does not need. */
   variant: "page" | "dock" | "phone";
+  /** The Assistant page's words for its empty box; the pane and the phone have their own short line. */
   placeholder?: string;
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
   background?: () => string | undefined;
   /** Called after a message is sent, so the screen can scroll to it. */
   onSent?: () => void;
+  /** The page's own `/` commands, read when the menu opens so they suit where the owner is at that moment. */
+  commands?: () => readonly Command[];
+  /** False where Escape and `/` belong to the page around the chat: they then work only from inside the box. */
+  globalKeys?: boolean;
+  /** Set when no model answers; the box cannot be typed in. */
+  disabled?: boolean;
 };
 
 /**
- * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch, files and
+ * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
  * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
  */
-const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent }, handle) {
-  const { turns, busy, send, stop, steer, mode, setMode, thread, newChat, togglePin } = useAssistantThread();
+const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, onSent, commands, globalKeys = true, disabled = false }, handle) {
+  const { turns, busy, send, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin } = useAssistantThread();
   const box = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
@@ -70,6 +79,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [notice, setNotice] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
+
+  // A chat on screen will have replies to draw, so the renderer is fetched before the first one arrives.
+  useEffect(() => warmRenderer(), []);
 
   // The unsent message survives a reload or leaving the page.
   useEffect(() => setDraft(window.sessionStorage.getItem(DRAFT_KEY) ?? ""), []);
@@ -102,7 +114,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     ? null
     : trigger.kind === "mention"
       ? { kind: "mention", items: filterPosts(posts ?? [], trigger.query) }
-      : { kind: "command", items: filterCommands(trigger.query) }, [trigger, posts]);
+      : { kind: "command", items: filterCommands(trigger.query, commands?.()) }, [trigger, posts, commands]);
   const menuSize = menu?.items.length ?? 0;
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
 
@@ -203,17 +215,23 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, [stop, waiting]);
 
   useEffect(() => {
+    if (!globalKeys) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && busy && !menu) halt();
+      // This Escape is spent on the run: the sheet around the composer stays open for the next one.
+      if (event.key === "Escape" && busy && !menu) {
+        event.preventDefault();
+        halt();
+      }
       const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
       if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         box.current?.focus();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, halt, menu]);
+    // In the capture phase, so the run is stopped before the sheet decides whether the key closes it.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [busy, halt, menu, globalKeys]);
 
   const finishChoice = (replacement: string, nextTrigger: Trigger) => {
     const next = applyChoice(draft, nextTrigger, replacement);
@@ -233,8 +251,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const chooseCommand = (command: Command) => {
     if (!trigger) return;
     if (command.does === "insert") return finishChoice(command.text, trigger);
-    finishChoice("", trigger);
-    if (command.does === "mode") setMode(command.mode);
+    finishChoice(command.does === "mode" ? (command.text ?? "") : "", trigger);
+    if (command.does === "call") command.run();
+    else if (command.does === "mode") setMode(command.mode);
     else if (command.action === "attach") files.current?.click();
     else if (command.action === "pin") togglePin();
     else if (command.action === "new") newChat();
@@ -263,9 +282,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     }
     // The pane's own Escape (minimise) must not also fire while this one stops a run.
     if (event.key === "Escape" && busy) {
+      if (!event.defaultPrevented) halt();
       event.preventDefault();
       event.stopPropagation();
-      halt();
       return;
     }
     const sends = variant === "page" ? event.key === "Enter" && (event.metaKey || event.ctrlKey) : event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing;
@@ -359,7 +378,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         ref={box}
         aria-label="Message"
         autoFocus={autoFocus}
-        placeholder={variant === "phone" ? "Ask, or say what to change" : `${placeholder}. @ for a post, / for a command`}
+        disabled={disabled}
+        placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -381,7 +401,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       )}
       <div className="tb">
         <button type="button" className="k-btn xs ghost" aria-label="Attach a file or an image" data-tip="Attach an image or a text file" onClick={() => files.current?.click()}>
-          ＋<span className="lb"> Attach</span>
+          {variant === "page" ? (
+            <>
+              ＋<span className="lb"> Attach</span>
+            </>
+          ) : (
+            <Icon name="clip" />
+          )}
         </button>
         <button type="button" className="k-btn xs ghost" aria-label="Mention a post" data-tip="Mention a post" onClick={() => {
           setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
@@ -398,19 +424,22 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           /
         </button>
         <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
-          {MODES.map((item) => (
+          {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
             <button key={item.id} type="button" role="radio" aria-checked={mode === item.id} className={mode === item.id ? "on" : ""} onClick={() => setMode(item.id)}>
               {item.label}
             </button>
           ))}
         </div>
+        <button type="button" className={`k-btn xs ghost${planFirst ? " on" : ""}`} aria-pressed={planFirst} data-tip="For the next message: it shows its plan and a time and cost range first, and does nothing until you say go on" onClick={togglePlanFirst}>
+          Plan first
+        </button>
         {chars > 0 && (
           <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
             {meterText(chars)}
           </span>
         )}
         <span className="sp" />
-        {variant !== "phone" && <KeyHint as="span">{hint}</KeyHint>}
+        {(variant === "page" || (variant === "dock" && busy)) && <KeyHint as="span">{hint}</KeyHint>}
         {busy && draft.trim() && (
           <>
             <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>
@@ -428,7 +457,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             </svg>
           </button>
         ) : (
-          <button className="send" type="button" aria-label="Send" disabled={!draft.trim()} onClick={() => void submit(draft)}>
+          <button className="send" type="button" aria-label="Send" disabled={disabled || !draft.trim()} onClick={() => void submit(draft)}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
             </svg>

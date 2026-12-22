@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { measure } from "../../lib/editor/metadata";
 import { parseTldr, TLDR_INSTRUCTION, tldrCallout, type Tldr } from "../../lib/editor/titleLab";
 import { tldrPromiseNote } from "../../lib/editor/startPost/promise";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Phase = { name: "loading" } | { name: "ready"; tldr: Tldr } | { name: "failed" };
@@ -52,21 +53,18 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
     onClose();
   };
   const setSummary = (tldr: Tldr) => {
-    session.setField("summary", tldr.oneLine);
-    session.notify({ icon: "✦", tone: "var(--vio)", text: "Summary written", detail: measure(tldr.oneLine).label });
+    session.takeFields({ summary: tldr.oneLine }, { text: "Summary written", detail: measure(tldr.oneLine).label });
   };
 
   return (
     <div className="ag-cardx" role="group" aria-label="TL;DR">
-      <div className="ph">
-        <span>✦ TL;DR</span>
-        <span className="sp" />
+      <ResultHead title="✦ TL;DR" line={phase.name === "loading" ? "reading" : phase.name === "ready" ? "ready to insert" : "no answer"} finished={phase.name === "failed"}>
         {phase.name === "ready" && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             from the post only
           </span>
         )}
-      </div>
+      </ResultHead>
       {phase.name === "loading" && (
         <>
           <div className="bar" aria-hidden="true">
@@ -112,9 +110,6 @@ export function TldrCard({ session, onClose }: { session: EditorSession; onClose
             Try again
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

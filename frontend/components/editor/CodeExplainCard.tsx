@@ -14,7 +14,8 @@ import {
   runExamples,
   settleExamples,
 } from "../../lib/editor/codeExplain";
-import { insertMarkdownAt } from "./insertAfter";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 
 export type ExplainMode = "command" | "regex" | "complexity";
@@ -32,8 +33,8 @@ const asked = (session: EditorSession, instruction: string, source: string) => s
 /** One part of a command or expression with what it means, in the board's two-column list. */
 const partsView = (parts: { text: string; meaning: string }[]) => (
   <div className="ea-md">
-    {parts.map((part) => (
-      <PartRow key={part.text + part.meaning} part={part} />
+    {parts.map((part, index) => (
+      <PartRow key={index} part={part} />
     ))}
   </div>
 );
@@ -110,6 +111,7 @@ const RUN = { command: explainCommand, regex: explainRegex, complexity: explainC
 export function CodeExplainCard({ session, mode, code, onClose }: { session: EditorSession; mode: ExplainMode; code: CodeContext; onClose: () => void }) {
   const [outcome, setOutcome] = useState<Outcome | "loading" | "failed">("loading");
   const [round, setRound] = useState(0);
+  const insert = useInsertAt(session, code.after);
   const reported = useRef(false);
 
   useEffect(() => {
@@ -137,15 +139,13 @@ export function CodeExplainCard({ session, mode, code, onClose }: { session: Edi
 
   return (
     <div className="ag-cardx" role="group" aria-label={TITLE[mode]}>
-      <div className="ph">
-        <span>✦ {TITLE[mode]}</span>
-        <span className="sp" />
+      <ResultHead title={`✦ ${TITLE[mode]}`} line={outcome === "loading" ? "reading" : ready ? "ready to insert" : "no answer"} finished={outcome === "failed"}>
         {ready && (
           <span className="tp" style={{ "--c": ready.tone } as CSSProperties}>
             {ready.tag}
           </span>
         )}
-      </div>
+      </ResultHead>
       {outcome === "loading" && (
         <>
           <div className="bar" aria-hidden="true">
@@ -170,7 +170,7 @@ export function CodeExplainCard({ session, mode, code, onClose }: { session: Edi
             className="go"
             type="button"
             onClick={() => {
-              if (insertMarkdownAt(session, ready.markdown, code.after)) onClose();
+              if (insert(ready.markdown)) onClose();
             }}
           >
             Insert after the block
@@ -181,9 +181,6 @@ export function CodeExplainCard({ session, mode, code, onClose }: { session: Edi
             Try again
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

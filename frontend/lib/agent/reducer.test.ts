@@ -165,3 +165,57 @@ describe("the steps of a run", () => {
     expect(waited).toEqual(steered);
   });
 });
+
+describe("the checker", () => {
+  const going = reduce(emptyView, { t: "started", run: "r1", contract: "0.9.0" });
+
+  it("says it is checking while a proposal has no card yet, and stops saying so when the card or the answer comes", () => {
+    const checking = reduce(going, { t: "checking", call: "c1" });
+    expect(checking.checking).toBe("Checking the proposal");
+
+    const asked = reduce(checking, { t: "effect", effect: { effect: "request_owner", call: { id: "c1", tool: "docs.replace_text", args: {} } } });
+    expect(asked.checking).toBeUndefined();
+    expect(reduce(checking, { t: "text", text: "Fixed." }).checking).toBeUndefined();
+  });
+
+  it("keeps what is still open for the card of the call it was found for", () => {
+    const findings = [{ rule: "unclosed code fence", detail: "the replacement opens one it never closes" }];
+
+    const view = reduce(going, { t: "checked", call: "c3", findings });
+
+    expect(view.checks).toEqual({ c3: findings });
+  });
+});
+
+describe("long work", () => {
+  const estimate = { runs: 12, p50_ms: 41_000, p90_ms: 56_000, cost_p50_micros: 30_000 };
+
+  it("keeps the estimate asked for at send when the stream starts afterwards", () => {
+    const view = fold([{ t: "estimated", estimate }, { t: "started", run: "r1", contract: "0.9.0" }]);
+
+    expect(view.estimate).toEqual(estimate);
+  });
+
+  it("shows what a tool found early as a card, replaced as it finds more", () => {
+    const first = { title: "Read so far", items: [{ label: "wal-explained" }] };
+    const more = { title: "Read so far", items: [{ label: "wal-explained" }, { label: "memory-ordering", detail: "twice" }] };
+
+    const view = fold([
+      { t: "started", run: "r1", contract: "0.9.0" },
+      { t: "partial", call: "c1", content: first },
+      { t: "partial", call: "c1", content: more },
+    ]);
+
+    expect(view.partials).toEqual({ c1: more });
+  });
+
+  it("sets aside a partial result that is not a title with lines", () => {
+    const view = fold([
+      { t: "started", run: "r1", contract: "0.9.0" },
+      { t: "partial", call: "c1", content: { found: "wal" } },
+      { t: "partial", call: "c2", content: { title: "Nothing yet", items: [] } },
+    ]);
+
+    expect(view.partials).toBeUndefined();
+  });
+});

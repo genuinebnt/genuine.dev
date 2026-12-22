@@ -14,7 +14,7 @@ import { CARD_TITLE_MAX } from "../../lib/socialCard";
 import { CoverFocusPicker } from "./CoverFocusPicker";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold, FoldFilter, foldMatches, openFold, type FoldEntry } from "./Fold";
-import { FOLD_OF_FIELD, missingBeforePublish, type Missing } from "../../lib/editor/readiness";
+import { FOLD_OF_FIELD, missingBeforePublish, readinessOf, type Missing } from "../../lib/editor/readiness";
 import { Typeahead } from "../ui/Typeahead";
 import { MoreLikeThis } from "./MoreLikeThis";
 import { ReferencesFold } from "./ReferencesFold";
@@ -70,6 +70,8 @@ const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange:
 export function DocumentTab({ session }: { session: EditorSession }) {
   const { fields, setField, setFields, docs, topics, series, slugTaken } = session;
   const [menu, setMenu] = useState<{ kind: "topic" | "series"; anchor: HTMLElement } | null>(null);
+  // A second press of the button closes what the first one opened.
+  const toggleMenu = (kind: "topic" | "series", anchor: HTMLElement) => setMenu((open) => (open?.kind === kind ? null : { kind, anchor }));
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [coverBusy, setCoverBusy] = useState(false);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -117,11 +119,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       : { cls: " ok", text: "✓ available" };
 
   const missing = missingBeforePublish({ kind: fields.kind, summary: fields.summary, topic: fields.topic, tagCount: tagList.length, coverImage: fields.coverImage, coverAlt: fields.coverAlt });
+  const ready = readinessOf(session.checks);
   const found = sections.filter((section) => foldMatches(section, query)).length;
   const jumpTo = (item: Missing) => {
     setQuery("");
     openFold(FOLD_OF_FIELD[item.field]);
-    window.setTimeout(() => document.getElementById(item.field === "coverAlt" ? "ed-f-cover-alt" : fieldId(item.field))?.focus(), 0);
+    window.setTimeout(() => document.getElementById(fieldId(item.field))?.focus(), 0);
   };
 
   const documentValues: FormValues = {
@@ -133,18 +136,22 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     ...(fields.coverImage ? { cover_alt: fields.coverAlt } : {}),
   };
   const applyAi = (changes: FormValues) => {
-    if (changes.title !== undefined) setField("title", changes.title);
-    if (changes.summary !== undefined) setField("summary", changes.summary);
-    if (changes.tags !== undefined) setField("tags", changes.tags);
-    if (changes.meta_description !== undefined) setField("metaDescription", changes.meta_description);
-    if (changes.share_title !== undefined) setField("ogTitle", changes.share_title);
-    if (changes.cover_alt !== undefined) setField("coverAlt", changes.cover_alt);
+    const taken = {
+      ...(changes.title !== undefined && { title: changes.title }),
+      ...(changes.summary !== undefined && { summary: changes.summary }),
+      ...(changes.tags !== undefined && { tags: changes.tags }),
+      ...(changes.meta_description !== undefined && { metaDescription: changes.meta_description }),
+      ...(changes.share_title !== undefined && { ogTitle: changes.share_title }),
+      ...(changes.cover_alt !== undefined && { coverAlt: changes.cover_alt }),
+    };
+    const count = Object.keys(taken).length;
+    if (count > 0) session.takeFields(taken, { text: `${count} field${count === 1 ? "" : "s"} updated` });
   };
 
   const writeSummary = () => {
     setSummaryBusy(true);
     draftSummary(session)
-      .then((summary) => summary && setField("summary", summary))
+      .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
       .catch(session.aiFailed)
       .finally(() => setSummaryBusy(false));
   };
@@ -165,8 +172,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
   return (
     <div className="ed-ins ed-folds">
-      <div className={`ed-rdy${missing.length ? "" : " ok"}`} data-tile="editor-ready">
-        <b>{missing.length ? `Ready to publish · ${missing.length} missing` : "Ready to publish"}</b>
+      <div className={`ed-rdy${ready.blockers || ready.advice ? "" : " ok"}`} data-tile="editor-ready">
+        <b>{["Ready to publish", session.rendered === null ? "checking…" : ready.detail].filter(Boolean).join(" · ")}</b>
         {missing.length > 0 && (
           <div className="jumps">
             {missing.map((item) => (
@@ -210,9 +217,9 @@ export function DocumentTab({ session }: { session: EditorSession }) {
 
       <div className="k-fld">
         <span className="k-fld-l">Kind</span>
-        <div className="k-seg mono" style={{ width: "100%" }}>
+        <div className="k-seg mono" style={{ width: "100%" }} role="group" aria-label="Kind">
           {KINDS.map((kind) => (
-            <button key={kind.id} type="button" className={fields.kind === kind.id ? "on" : ""} onClick={() => setField("kind", kind.id)}>
+            <button key={kind.id} type="button" aria-pressed={fields.kind === kind.id} className={fields.kind === kind.id ? "on" : ""} onClick={() => setField("kind", kind.id)}>
               {kind.label}
             </button>
           ))}
@@ -224,7 +231,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       <Fold id="describe" title="Describe" keywords="topic series summary description" hint={topic?.label ?? (fields.topic || undefined)}>
       <div className="k-fld">
         <span className="k-fld-l">Topic</span>
-        <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "topic", anchor: event.currentTarget })}>
+        <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} aria-haspopup="true" aria-expanded={menu?.kind === "topic"} onClick={(event) => toggleMenu("topic", event.currentTarget)}>
           {fields.topic ? (
             <span className="tp" style={{ "--c": topicColor(fields.topic) } as CSSProperties}>
               {topic?.label ?? fields.topic}
@@ -236,12 +243,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </button>
       </div>
       {menu?.kind === "topic" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
-          <button type="button" className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Topic">
+          <button type="button" role="menuitemradio" aria-checked={!fields.topic} className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
             No topic
           </button>
           {topics.map((t) => (
-            <button key={t.key} type="button" className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
+            <button key={t.key} type="button" role="menuitemradio" aria-checked={t.key === fields.topic} className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
               <span className="dot" style={{ "--c": t.color } as CSSProperties} />
               {t.label}
             </button>
@@ -252,7 +259,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       {fields.kind === "post" && (
         <div className="k-fld">
           <span className="k-fld-l">Series</span>
-          <button className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "series", anchor: event.currentTarget })}>
+          <button className="k-selbtn" type="button" style={{ width: "100%" }} aria-haspopup="true" aria-expanded={menu?.kind === "series"} onClick={(event) => toggleMenu("series", event.currentTarget)}>
             {fields.seriesName ? `${fields.seriesName} · part ${fields.seriesPart || nextPart}` : <span className="cap">Not in a series</span>}
             <Chevron />
           </button>
@@ -265,8 +272,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       )}
       {menu?.kind === "series" && (
-        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
-          <button type="button" className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list" menu="Series">
+          <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
             Not in a series
           </button>
           {series.map((s) => {
@@ -275,6 +282,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               <button
                 key={s.slug}
                 type="button"
+                role="menuitemradio"
+                aria-checked={s.name === fields.seriesName}
                 className={s.name === fields.seriesName ? "on" : ""}
                 onClick={() => {
                   setFields((f) => ({ ...f, seriesName: s.name, seriesPart: part }));
@@ -359,7 +368,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           }}
         />
         <span className="k-help">{IMAGE_LIMITS_HINT}</span>
-        {fields.coverImage && <input {...fieldProps("text")} id="ed-f-cover-alt" className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+        {fields.coverImage && <input {...fieldProps("text")} id={fieldId("coverAlt")} className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 
       <div className="k-fld">

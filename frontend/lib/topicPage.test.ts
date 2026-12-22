@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
+import type { SeriesPart, SeriesRecord } from "./series";
 import type { Topic } from "./topic";
 import {
   agoLabel,
@@ -7,6 +8,7 @@ import {
   buildTopicRail,
   filterRail,
   listedTitle,
+  seriesInTopic,
   postsInTopic,
   popularIn,
   postsWithEveryTag,
@@ -18,9 +20,10 @@ import {
   topicCards,
   parseTopicSort,
   topicForTag,
-  topicRowSize,
-  type TopicCard,
+  allTags,
   splitForIndex,
+  rankTopics,
+  weeklyPosts,
   searchTopics,
 } from "./topicPage";
 
@@ -161,6 +164,23 @@ describe("listedTitle", () => {
   });
 });
 
+describe("seriesInTopic", () => {
+  const part = (number: number, topic: string, title: string): SeriesPart => ({
+    slug: `p${number}`, title, summary: null, part: number, label: null, reading_min: 3, status: "published", date: null, topic, tags: ["parsing"],
+  });
+  const record = (parts: SeriesPart[]): SeriesRecord => ({ slug: "parser", name: "Parser", description: "", status: "in_progress", planned_parts: [], outcomes: [], completion: "", parts });
+
+  it("keeps every part of a series that touches the topic, each under its own name", () => {
+    const [series] = seriesInTopic([record([part(1, "rust", "Crafting a parser, part 1: from source to tokens"), part(2, "distributed", "Sharding the parse")])], "rust");
+    expect(series.slugs).toEqual(["p1", "p2"]);
+    expect(series.parts.map(({ number, name }) => `${number} ${name}`)).toEqual(["1 From source to tokens", "2 Sharding the parse"]);
+  });
+
+  it("leaves out a series with no part in the topic", () => {
+    expect(seriesInTopic([record([part(1, "distributed", "Raft")])], "rust")).toEqual([]);
+  });
+});
+
 describe("stripContext", () => {
   const post = (slug: string, readingMin: number) => ({ slug, title: slug, summary: null, date: null, readingMin, tags: [] });
   const posts = [post("a", 10), post("b", 20), post("c", 15)];
@@ -211,24 +231,33 @@ describe("topicCards", () => {
   });
 });
 
-describe("topicRowSize", () => {
-  it("balances rows so the last one is never a lone card", () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(topicRowSize)).toEqual([1, 2, 3, 4, 3, 3, 4, 4, 3]);
-    for (let count = 2; count <= 8; count++) {
-      const size = topicRowSize(count);
-      expect(count % size === 1 && count > size, `${count} topics leave a lone card at ${size} per row`).toBe(false);
-    }
+describe("splitForIndex", () => {
+  const ranks = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
+
+  it("keeps every topic a band up to eight, then only the first five", () => {
+    expect(splitForIndex(ranks(8))).toEqual({ bands: ranks(8), rows: [] });
+    expect(splitForIndex(ranks(9))).toEqual({ bands: [1, 2, 3, 4, 5], rows: [6, 7, 8, 9] });
   });
 });
 
-describe("splitForIndex", () => {
-  const cardsOf = (count: number) => Array.from({ length: count }, (_, i) => ({ key: `t${i}` }) as TopicCard);
+describe("weeklyPosts", () => {
+  const today = new Date("2026-12-22T02:00:00Z");
 
-  it("keeps every topic a card up to eight, then only the four biggest", () => {
-    expect(splitForIndex(cardsOf(8))).toMatchObject({ rows: [] });
-    const split = splitForIndex(cardsOf(12));
-    expect(split.cards.map((c) => c.key)).toEqual(["t0", "t1", "t2", "t3"]);
-    expect(split.rows).toHaveLength(8);
+  it("puts today and the six days before it in the last week", () => {
+    expect(weeklyPosts(["2026-12-22", "2026-12-16", "2026-12-15"], today, 3)).toEqual([0, 1, 2]);
+  });
+
+  it("leaves out posts older than the window, dated ahead or without a date", () => {
+    expect(weeklyPosts(["2026-11-01", "2026-12-23", null], today, 3)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("rankTopics", () => {
+  it("numbers topics in the order given, and a search keeps each number", () => {
+    const cards = topicCards(posts, [], buildTopicRail(posts, topics), "az");
+    const ranked = rankTopics(cards, posts, new Date("2026-12-22T00:00:00Z"));
+    expect(ranked.map((topic) => topic.rank)).toEqual([1, 2, 3]);
+    expect(searchTopics(ranked, "rust").topics.map((topic) => topic.rank)).toEqual([3]);
   });
 });
 
@@ -239,6 +268,11 @@ describe("searchTopics", () => {
     expect(searchTopics(cards, "consensus").topics.map((c) => c.key)).toEqual(["distributed"]);
     const found = searchTopics(cards, "#sync");
     expect(found.tags).toEqual([{ tag: "async", topicKey: "rust", topicLabel: "Rust", color: expect.any(String), count: 2 }]);
+  });
+
+  it("lists a tag used under several topics once, under the one that uses it most", () => {
+    const card = (key: string, count: number) => ({ ...cards[0], key, label: key, tagCounts: [{ tag: "shared", count }] });
+    expect(allTags([card("a", 1), card("b", 3)])).toMatchObject([{ tag: "shared", topicKey: "b", count: 3 }]);
   });
 
   it("returns every topic and no tags for an empty search", () => {

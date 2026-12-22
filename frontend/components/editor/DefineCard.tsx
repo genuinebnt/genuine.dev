@@ -6,20 +6,25 @@ import Link from "next/link";
 import { adminAddTerm } from "../../lib/admin/client";
 import { termForSelection, type GlossaryTerm } from "../../lib/glossary";
 import { glossaryEntries } from "../../lib/editor/glossaryTerms";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = { phase: "looking" } | { phase: "existing"; entry: GlossaryTerm } | { phase: "written"; definition: string } | { phase: "added" } | { phase: "failed" };
+
+const LINE: Record<State["phase"], string> = { looking: "looking in your glossary", existing: "in your glossary", written: "ready to add", added: "added to the glossary", failed: "no answer" };
 
 const unquote = (text: string) => text.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
 /**
  * Define this term (board "tool results"): the glossary is looked at first and an existing entry is shown, not rewritten.
- * Only a term the glossary lacks goes to the model, and its definition becomes a glossary entry or an aside after the
- * paragraph, on the author's press.
+ * Only a term the glossary lacks gets a definition, the draft's own sentence when it has one (`definition`) and else the
+ * model's, and it becomes a glossary entry or an aside after the paragraph, on the author's press.
  */
-export function DefineCard({ session, term, after, onClose }: { session: EditorSession; term: string; after: number; onClose: () => void }) {
+export function DefineCard({ session, term, after, definition: fromDraft, onClose }: { session: EditorSession; term: string; after: number; definition?: string; onClose: () => void }) {
   const [state, setState] = useState<State>({ phase: "looking" });
   const reported = useRef(false);
+  const insert = useInsertAt(session, after);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +32,7 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
       .then(async (entries) => {
         const entry = termForSelection(entries, term);
         if (entry) return { phase: "existing", entry } as State;
+        if (fromDraft) return { phase: "written", definition: fromDraft } as State;
         const answer = await session.ask(
           `Write a one or two sentence definition of “${term}” as this post uses it, in plain prose with no Markdown and no quotes. Define only what the draft and the site already say it means.`,
           term,
@@ -50,16 +56,15 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
   }, []);
 
   const insertAside = (definition: string) => {
-    const { editor, renderer } = session;
-    if (!editor) return;
-    const markdown = `:::aside\n**${term}.** ${definition}\n:::`;
-    editor.chain().focus().insertContentAt(Math.min(after, editor.state.doc.content.size), renderer.parse(markdown).content ?? []).run();
-    onClose();
+    if (insert(`:::aside\n**${term}.** ${definition}\n:::`)) onClose();
   };
   const addToGlossary = (definition: string) => {
     setState({ phase: "looking" });
     adminAddTerm(term, definition).then(
-      () => setState({ phase: "added" }),
+      () => {
+        session.reloadGlossary();
+        setState({ phase: "added" });
+      },
       (error) => {
         session.aiFailed(error);
         setState({ phase: "written", definition });
@@ -70,9 +75,7 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
 
   return (
     <div className="ag-cardx" role="group" aria-label={`Define ${term}`}>
-      <div className="ph">
-        <span>✦ Define “{term}”</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Define “${term}”`} line={LINE[state.phase]} finished={state.phase === "added" || state.phase === "failed"}>
         {state.phase === "existing" && (
           <span className="tp" style={{ "--c": tone } as CSSProperties}>
             your glossary
@@ -83,7 +86,7 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
             not in your glossary
           </span>
         )}
-      </div>
+      </ResultHead>
       {state.phase === "looking" && (
         <>
           <p className="sub" role="status">
@@ -105,16 +108,15 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
             <button type="button" onClick={() => insertAside(state.entry.definition)}>
               Insert it as an aside
             </button>
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </div>
         </>
       )}
       {state.phase === "written" && (
         <>
           <div className="pv">{state.definition}</div>
-          <p className="sub">Written from the draft and the site; read it before you keep it.</p>
+            <p className="sub">
+              {fromDraft ? "Your sentence from the draft" : session.aiSelectionOnly ? "Written without reading the draft" : "Written from the draft and the site"}; read it before you keep it.
+            </p>
           <div className="k-ai-acts">
             <button className="go" type="button" onClick={() => addToGlossary(state.definition)}>
               Add to the glossary
@@ -122,28 +124,13 @@ export function DefineCard({ session, term, after, onClose }: { session: EditorS
             <button type="button" onClick={() => insertAside(state.definition)}>
               Insert as an aside
             </button>
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </div>
         </>
       )}
       {state.phase === "added" && (
         <>
           <p className="sub">Added “{term}” to the glossary.</p>
-          <div className="k-ai-acts">
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
-          </div>
         </>
-      )}
-      {state.phase === "failed" && (
-        <div className="k-ai-acts">
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        </div>
       )}
     </div>
   );

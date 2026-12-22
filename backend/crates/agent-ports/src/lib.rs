@@ -10,8 +10,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use agent_core::{
-    CallId, Effect, ErrorClass, Event, Message, RunId, ToolCall, ToolDescriptor, ToolErrorClass,
-    Usage,
+    CallId, Effect, ErrorClass, Event, Finding, Message, RunId, ToolCall, ToolDescriptor,
+    ToolErrorClass, Usage, Verdict,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -35,6 +35,13 @@ pub trait ChunkSink: Send {
 
     /// An effect the driver is about to carry out. The default ignores it.
     fn effect(&mut self, _effect: &Effect) {}
+
+    /// The check is looking over the proposal of `call`, whose card is not shown yet. The default ignores it.
+    fn checking(&mut self, _call: &CallId) {}
+
+    /// The check could not get a proposal fixed, and the card for `call` is about to be shown with these findings still open.
+    /// The default ignores it.
+    fn checked(&mut self, _call: &CallId, _findings: &[Finding]) {}
 
     /// A running tool says what it is doing. The default ignores it.
     fn progress(&mut self, _call: &CallId, _note: &str, _done: Option<u32>, _total: Option<u32>) {}
@@ -344,6 +351,24 @@ pub trait ArtifactStore: Send + Sync {
         run: RunId,
         handle: &'a str,
     ) -> BoxFuture<'a, Result<Option<String>, String>>;
+}
+
+/// A proposal about to be shown to the owner, for the check to judge.
+#[derive(Debug, Clone, Copy)]
+pub struct Proposed<'a> {
+    /// The run that made it.
+    pub run: RunId,
+    /// The call, with the tool's name and its arguments.
+    pub call: &'a ToolCall,
+    /// What the owner last asked for, so the check can tell whether the proposal answers it.
+    pub request: &'a str,
+}
+
+/// Judges a proposal in a context of its own, never the one that made it (docs/AGENT-PLAN.md §16): rules first, then a model
+/// that is ideally another one. A check that cannot decide says `Pass`; it never stops a proposal on its own fault.
+pub trait Verifier: Send + Sync {
+    /// What the check made of `proposed`.
+    fn verify<'a>(&'a self, proposed: Proposed<'a>) -> BoxFuture<'a, Verdict>;
 }
 
 /// One tool. The host implements it; the descriptor says what it may be.

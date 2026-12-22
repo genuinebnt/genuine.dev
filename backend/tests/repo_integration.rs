@@ -14,7 +14,7 @@ use genuine_dev::app::ports::{
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use genuine_dev::infra::discover;
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
-use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
+use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow, Scope};
 use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::redirects::PgRedirectRepository;
 use genuine_dev::infra::repo::{
@@ -957,9 +957,10 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     .await
     .unwrap();
 
-    let chunks = embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10)
-        .await
-        .unwrap();
+    let chunks =
+        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10, Scope::EveryDocument)
+            .await
+            .unwrap();
 
     let slugs: Vec<&str> = chunks.iter().map(|c| c.document_slug.as_str()).collect();
     assert_eq!(slugs, ["near", "far"]);
@@ -1937,6 +1938,88 @@ async fn reseeding_keeps_owner_edits_and_deletions() {
     .await
     .unwrap();
     assert_eq!(restored_series, 0);
+}
+
+/// The parts of the sample parser series, as (slug, part, label), in reading order.
+async fn parser_parts(pool: &sqlx::PgPool) -> Vec<(String, i32, Option<String>)> {
+    sqlx::query_as(
+        "select d.slug, d.series_part, d.series_label from documents d \
+         join series s on s.id = d.series_id \
+         where s.slug = 'crafting-a-parser-in-rust' order by d.series_part",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+async fn a_sample_post_with_a_newer_body_keeps_its_place_in_its_series() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+    let placed = parser_parts(&pool).await;
+    assert_eq!(placed.len(), 8);
+
+    // As a site holds it after an older build: the earlier sample body, recorded as the seed's.
+    sqlx::query(
+        "update documents set body_markdown = 'an older sample body' \
+         where slug = 'crafting-a-parser-ast'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "update seeded_items set content_sha = \
+         encode(sha256(convert_to('an older sample body', 'UTF8')), 'hex') \
+         where key = 'document:crafting-a-parser-ast'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    seed::seed_missing(&pool).await.expect("second seed");
+
+    let body: String = sqlx::query_scalar(
+        "select body_markdown from documents where slug = 'crafting-a-parser-ast'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_ne!(body, "an older sample body");
+    assert_eq!(parser_parts(&pool).await, placed);
+}
+
+#[tokio::test]
+async fn an_emptied_sample_series_is_filled_again_only_once() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+    let placed = parser_parts(&pool).await;
+    let empty_the_series = || async {
+        sqlx::query(
+            "update documents set series_id = null, series_part = null, series_label = null \
+             where series_id = (select id from series where slug = 'crafting-a-parser-in-rust')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    };
+
+    // As a site holds it after the build that emptied its sample series: no repair on record.
+    empty_the_series().await;
+    sqlx::query("delete from seeded_items where key = 'repair:sample-series-parts'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed::seed_missing(&pool).await.expect("repair");
+    assert_eq!(parser_parts(&pool).await, placed);
+
+    // Emptied again, by the owner this time: it stays empty.
+    empty_the_series().await;
+    seed::seed_missing(&pool).await.expect("reseed");
+    assert!(parser_parts(&pool).await.is_empty());
 }
 
 #[tokio::test]

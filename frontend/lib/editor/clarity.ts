@@ -75,11 +75,12 @@ export function clarityIssues(text: string, options: ClarityOptions = {}): Clari
   ].sort((a, b) => a.from - b.from);
 }
 
-/** What a rewrite must not lose: numbers, code spans and the addresses of links. Names are not checked here; a model that renames a person is caught by the diff the owner reads. */
+/** What a rewrite must not lose: numbers, code spans and what its links and wikilinks point at. Names are not checked here; a model that renames a person is caught by the diff the owner reads. */
 export function factsIn(markdown: string): string[] {
   const facts = new Set<string>();
   for (const match of markdown.matchAll(/`[^`\n]+`/g)) facts.add(match[0]);
   for (const match of markdown.matchAll(/\]\(([^)\s]+)/g)) facts.add(match[1]);
+  for (const match of markdown.matchAll(/\[\[([^\]|\n]+)/g)) facts.add(match[1]);
   const withoutCode = markdown.replace(/`[^`\n]+`/g, " ").replace(/\]\([^)]*\)/g, "] ");
   for (const match of withoutCode.matchAll(/(?<![\p{L}\p{N}.])\d[\d,.]*\d%?|(?<![\p{L}\p{N}.])\d%?/gu)) facts.add(match[0].replace(/[.,]$/, ""));
   return [...facts];
@@ -89,6 +90,9 @@ export type FactsCheck = { kept: true } | { kept: false; lost: string[] };
 
 /** Whether `proposed` still holds every fact `original` has. */
 export function factsKept(original: string, proposed: string): FactsCheck {
-  const lost = factsIn(original).filter((fact) => !proposed.includes(fact));
+  // "40000" written as "40,000" is the same number; a live model adds the comma unasked.
+  const plain = (text: string) => text.replace(/(?<=\d),(?=\d{3}(?!\d))/g, "");
+  const held = plain(proposed);
+  const lost = factsIn(original).filter((fact) => !held.includes(plain(fact)));
   return lost.length === 0 ? { kept: true } : { kept: false, lost };
 }

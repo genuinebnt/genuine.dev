@@ -6,7 +6,7 @@
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Scope, ai_actions, find};
+use super::{ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Menu, Scope, ai_actions, find};
 use crate::directive;
 
 #[derive(Serialize)]
@@ -25,6 +25,7 @@ struct Entry<'a> {
     args: &'a [ArgSpec],
     a11y: &'a str,
     animates: bool,
+    menu: Option<Menu>,
     /// What the block's own AI menu offers, derived from the entry (`ai_actions`).
     ai_actions: Vec<String>,
 }
@@ -47,6 +48,7 @@ pub fn manifest() -> Value {
             args: spec.args,
             a11y: spec.a11y,
             animates: spec.animates,
+            menu: spec.menu,
             ai_actions: ai_actions(spec)
                 .iter()
                 .map(|action| action.name())
@@ -319,7 +321,7 @@ mod tests {
     #[test]
     fn every_directive_with_a_figure_or_motion_says_what_it_needs() {
         for spec in DIRECTIVES {
-            if matches!(spec.name, "diagram" | "diagram-sequence") {
+            if matches!(spec.name, "diagram" | "diagram-sequence" | "safe-svg") {
                 assert!(!spec.a11y.is_empty(), "{} needs an a11y note", spec.name);
             }
             assert!(spec.since >= 1);

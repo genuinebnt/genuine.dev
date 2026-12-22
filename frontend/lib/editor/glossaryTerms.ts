@@ -9,6 +9,11 @@ export async function glossaryEntries(): Promise<GlossaryTerm[]> {
   return cached.terms;
 }
 
+/** Reads the list again next time, after the author changed it. */
+export function forgetGlossary(): void {
+  cached = null;
+}
+
 /** The terms read so far, for callers that cannot wait (the style underlines run synchronously); empty until `glossaryTerms` has answered once. */
 export function knownGlossaryTerms(): string[] {
   return cached ? cached.terms.map((entry) => entry.term) : [];

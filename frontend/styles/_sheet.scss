@@ -1,0 +1,68 @@
+@use "tokens" as *;
+
+// The one bottom sheet (`components/ui/Sheet.tsx`). A consumer sets these on the layer and styles only its own content:
+//   --sheet-max   the share of the visible height the sheet may take
+//   --sheet-size  a fixed height, for content whose length changes while it is read (search results, a conversation)
+//   --sheet-z     where the layer stands; later layers of one height stack in the order they open
+.k-sheet-layer { position: relative; z-index: var(--sheet-z, 60); }
+
+// The page behind is held still: nothing under the scrim answers a finger, and nothing the sheet does not scroll chains to the page.
+html:has(.k-sheet-layer[data-open][data-modal]) { overflow: hidden; }
+.k-sheet-scrim {
+  position: fixed; inset: 0; background: color-mix(in oklab, #000 60%, transparent); touch-action: none; overscroll-behavior: contain;
+  opacity: 0; transition: opacity var(--dur-slow) var(--ease);
+  .k-sheet-layer[data-open] > & { opacity: 1; @starting-style { opacity: 0; } }
+  &:has(+ .k-sheet[data-pulling]) { transition: none; }
+}
+
+// Transitions, not keyframes: a sheet closed while it opens, or caught by a finger, carries on from where it is.
+.k-sheet {
+  --sheet-away: translateY(100%);
+  --sheet-h: var(--vv-height, 100dvh);
+  position: fixed; inset-inline: 0;
+  // On the keyboard when one is up, on the screen's edge otherwise.
+  bottom: max(0px, calc(100dvh - var(--vv-top, 0px) - var(--sheet-h)));
+  display: flex; flex-direction: column; box-sizing: border-box;
+  block-size: calc(var(--sheet-h) * var(--sheet-size)); max-block-size: calc(var(--sheet-h) * var(--sheet-max, 0.78));
+  border-block-start: 1px solid var(--line); border-start-start-radius: 20px; border-start-end-radius: 20px;
+  background: var(--panel); color: var(--fg); font-family: var(--sans); box-shadow: 0 -24px 50px -20px var(--shadow); outline: none;
+  transform: var(--sheet-away); transition: transform var(--dur-slow) var(--ease);
+  .k-sheet-layer[data-open] > & { transform: none; @starting-style { transform: var(--sheet-away); } }
+  &[data-pulling] { transition: none; }
+  // More of the sheet below the screen's edge, for the moment it glides up to a smaller size.
+  &::after { content: ""; position: absolute; inset-inline: 0; top: 100%; block-size: 50dvh; background: inherit; pointer-events: none; }
+}
+
+// The whole top of the sheet pulls, not only the bar.
+.k-sheet-pull { flex: none; padding-inline: 16px; touch-action: none; cursor: grab; }
+.k-sheet-grip {
+  display: grid; place-items: center; block-size: 28px;
+  &::before { content: ""; inline-size: 36px; block-size: 4px; border-radius: 2px; background: var(--line); }
+}
+.k-sheet-h {
+  display: flex; align-items: center; gap: 10px; min-block-size: 36px; margin-block-end: 10px;
+  h2 { flex: 1; min-inline-size: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.3 var(--sans); letter-spacing: -0.01em; color: var(--fg); }
+  > .cap { flex: none; font: 500 12px var(--mono); color: var(--dim); }
+}
+.k-sheet-b {
+  flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 16px max(20px, env(safe-area-inset-bottom, 0px));
+  animation: k-sheet-in var(--dur-slow) var(--ease);
+}
+@keyframes k-sheet-in { from { opacity: 0; } }
+
+// A phone held sideways is too short for a bottom sheet, which stands on its right edge instead (board 33, M342).
+@media #{$landscape-phone} {
+  .k-sheet {
+    --sheet-away: translateX(100%);
+    inset-block: 0; inset-inline: auto 0; inline-size: min(380px, 46vw); block-size: auto; max-block-size: none;
+    border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; border-start-start-radius: 18px; border-end-start-radius: 18px;
+    box-shadow: -24px 0 50px -20px var(--shadow);
+    &:dir(rtl) { --sheet-away: translateX(-100%); }
+    &::after { display: none; }
+  }
+  .k-sheet-pull { padding-block-start: 12px; padding-inline-end: max(16px, env(safe-area-inset-right, 0px)); touch-action: auto; cursor: auto; }
+  .k-sheet-grip { display: none; }
+  .k-sheet-b { padding-inline-end: max(16px, env(safe-area-inset-right, 0px)); }
+}
+@media print { .k-sheet-layer { display: none; } }

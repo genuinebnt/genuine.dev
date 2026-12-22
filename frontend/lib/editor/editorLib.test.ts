@@ -87,6 +87,7 @@ describe("runChecks", () => {
     topic: "rust",
     hasCoverAnimation: true,
     coverImage: "/uploads/cover.png",
+    coverAlt: "A log and a disk",
     tagCount: 1,
     kind: "post",
     slugTaken: false,
@@ -100,6 +101,27 @@ describe("runChecks", () => {
     expect(severityOf({ ...base, doc, altRequired: true })).toBe("error");
   });
 
+  it("gives two findings on one line their own ids, so each keeps its row", () => {
+    const issue = { line: 11, rule: "contrast" as const, severity: "note" as const, title: "Text is hard to read", detail: "a label", nested: false };
+    const found = runChecks({ ...base, rendered: { ...base.rendered!, access: [issue, issue] } }).filter((check) => check.id.startsWith("access-"));
+    expect(found).toHaveLength(2);
+    expect(new Set(found.map((check) => check.id)).size).toBe(2);
+  });
+
+  it("asks for the cover's alt text only once there is a cover", () => {
+    const ids = (input: CheckInput) => runChecks(input).map((check) => check.id);
+    expect(ids({ ...base, coverAlt: " " })).toEqual(["cover-alt"]);
+    expect(ids({ ...base, coverAlt: "", coverImage: null })).toEqual(["cover"]);
+  });
+
+  it("warns once about notes to self left in the text, and points at the first", () => {
+    const doc = testDoc([p(text("Fine.")), p(text("TODO: measure this on real disks")), p(text("Todos are a common example.")), p(text("todo add a source"))]);
+    const [left, ...rest] = runChecks({ ...base, doc });
+    expect(rest).toEqual([]);
+    expect(left).toMatchObject({ severity: "warning", title: "2 notes to self are still in the text", detail: "Block 2 · measure this on real disks" });
+    expect(doc.nodeAt(left.pos ?? -1)?.textContent).toContain("measure this");
+  });
+
   it("notes a word typed twice, and a post that reads at a very high grade, but stays quiet on a short note", () => {
     const repeated = runChecks({ ...base, doc: testDoc([p(text("It flushes the the log before commit."))]) });
     expect(repeated.map((check) => check.id.split("-")[0])).toContain("repeat");
@@ -107,6 +129,13 @@ describe("runChecks", () => {
     const hard = runChecks({ ...base, doc: testDoc([p(text(dense))]) });
     expect(hard.find((check) => check.id === "readability")?.title).toMatch(/^Reads at grade \d+$/);
     expect(runChecks(base).some((check) => check.id === "readability")).toBe(false);
+  });
+
+  it("reads the paragraphs inside lists and quotes, and points at the paragraph itself", () => {
+    const item = (value: string) => ({ type: "listItem", content: [p(text(value))] });
+    const doc = testDoc([p(text("Fine.")), { type: "bulletList", content: [item("Fine too."), item("Drives lie and and lose writes.")] }, { type: "blockquote", content: [p(text("It said said so."))] }]);
+    const repeats = runChecks({ ...base, doc }).filter((check) => check.id.startsWith("repeat-"));
+    expect(repeats.map((check) => doc.nodeAt(check.pos ?? -1)?.textContent)).toEqual(["Drives lie and and lose writes.", "It said said so."]);
   });
 
   it("says the grade in the passed list when the prose is plain", () => {
@@ -124,7 +153,7 @@ describe("runChecks", () => {
     expect(passedChecks(checks, facts).map((row) => row.id)).toContain("basics");
   });
 
-  it("notes, without blocking, that a post falls back to its topic's cover animation", () => {
+  it("notes, without blocking, that a post has only an automatic cover", () => {
     const checks = runChecks({ ...base, hasCoverAnimation: false });
     expect(checks.map((check) => [check.id, check.severity])).toEqual([["cover-animation", "note"]]);
   });
@@ -136,10 +165,10 @@ describe("runChecks", () => {
     expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague", "readability"]);
   });
 
-  it("offers a one-press fix for colour literals and a caption for a bare figure, and only the line for the rest", () => {
-    const issue = (rule: "colour" | "figure-text" | "motion", nested = false) => ({ line: 5, rule, severity: "warn" as const, title: rule, detail: "", nested });
+  it("offers a one-press fix for colour literals, a bare figure and motion, and only the line for the rest", () => {
+    const issue = (rule: "colour" | "figure-text" | "motion" | "flashing", nested = false) => ({ line: 5, rule, severity: "warn" as const, title: rule, detail: "", nested });
     const actions = (access: ReturnType<typeof issue>[]) => runChecks({ ...base, rendered: { ...base.rendered!, access } }).filter((check) => check.id.startsWith("access-")).map((check) => check.action?.run.kind);
-    expect(actions([issue("colour"), issue("figure-text", true), issue("motion")])).toEqual(["themeColours", "captionFigure", "showLine"]);
+    expect(actions([issue("colour"), issue("figure-text", true), issue("motion"), issue("flashing")])).toEqual(["themeColours", "captionFigure", "reduceMotion", "showLine"]);
   });
 
   it("notes a claim that cites nothing, with the claim's own wording, and stays quiet when it links a source", () => {
@@ -315,7 +344,7 @@ describe("runChecks", () => {
       rendered: { html: "", reading_min: 1, diagnostics: [], claims: [], runnable: [], directives: [], links: [], access: [issue(4, "motion", true), issue(9, "image-alt", false), issue(12, "image-alt", true)] },
     });
     expect(checks.map((c) => [c.id, c.area, c.action?.run.kind])).toEqual([
-      ["access-4-motion", "media", "showLine"],
+      ["access-4-motion", "media", "reduceMotion"],
       ["access-12-image-alt", "media", "showLine"],
     ]);
   });
@@ -324,6 +353,27 @@ describe("runChecks", () => {
     const post = runChecks({ ...base, coverImage: null, tagCount: 0 });
     expect(post.map((c) => c.id)).toEqual(["cover", "tags"]);
     expect(runChecks({ ...base, kind: "wiki", coverImage: null, tagCount: 0, hasCoverAnimation: false })).toEqual([]);
+  });
+});
+
+describe("assumed-knowledge and glossary notes", () => {
+  const base: CheckInput = { doc: testDoc([]), title: "T", slug: "t", summary: "s", topic: "rust", hasCoverAnimation: true, coverImage: "/c.png", tagCount: 1, kind: "post", slugTaken: false, rendered: null };
+  const terms = [{ term: "Hazard pointers", page: { slug: "hp", title: "Hazard pointers, drawn" } }];
+  const doc = testDoc([p(text("Readers keep hazard pointers.")), p(text("Hazard pointers cost a store."))]);
+
+  it("offers a glossary entry for a term known only from a post, and lists the phrase once", () => {
+    const checks = runChecks({ ...base, doc, terms, linkable: [{ slug: "hp", title: "Hazard pointers, drawn" }] });
+    expect(checks.filter((check) => check.id.startsWith("mention-"))).toEqual([]);
+    const note = checks.find((check) => check.id.startsWith("term-"))!;
+    expect(note.action?.label).toBe("link my post");
+    expect(note.more?.map((button) => button.label)).toContain("✦ glossary entry");
+    expect(note.more?.find((button) => button.label === "✦ glossary entry")?.run).toMatchObject({ kind: "defineTerm", term: "Hazard pointers" });
+  });
+
+  it("offers the draft's own sentence for a term it explains that the glossary lacks", () => {
+    const defining = testDoc([p(text("An "), text("epoch", [{ type: "bold" }]), text(" is a numbered period."))]);
+    const note = runChecks({ ...base, doc: defining, terms: [] }).find((check) => check.id.includes("-glossary-"))!;
+    expect(note.action).toMatchObject({ label: "add to glossary", run: { kind: "defineTerm", term: "epoch", definition: "An epoch is a numbered period." } });
   });
 });
 

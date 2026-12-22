@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import DrawnCover from "../../components/cover/DrawnCover";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { MEASURED_BOXES } from "../../components/cover/motifs/fit.generated";
@@ -32,6 +32,13 @@ describe("cover catalogue", () => {
         expect(renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: id, seed } }))).toContain("<svg");
       }
     }
+  });
+
+  it("keeps every list item keyed when a drawing is spread across the wide canvas", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const { id } of COVER_LIBRARY) renderToStaticMarkup(createElement(DrawnCover, { spec: { motif: id, seed: 7 } }));
+    expect(errors.mock.calls.map((call) => String(call[0])).filter((message) => message.includes("key"))).toEqual([]);
+    errors.mockRestore();
   });
 
   it("draws the same markup for the same seed and a different one for another", () => {

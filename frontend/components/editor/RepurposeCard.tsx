@@ -14,6 +14,7 @@ import {
   type Piece,
 } from "../../lib/editor/repurpose";
 import { toList } from "../../lib/editor/formState";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Result = { pieces: Piece[]; notes: string[]; whole: string };
@@ -43,7 +44,7 @@ function download(name: string, text: string) {
  * model from the post alone, and a Dev.to article made by rule. Each piece shows its count against the channel's limit and what is wrong
  * with it. The link back is added here, and nothing is posted: the owner copies the text.
  */
-export function RepurposeCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function RepurposeCard({ session }: { session: EditorSession }) {
   const { fields, renderer } = session;
   const [channel, setChannel] = useState<Channel>("x");
   const [states, setStates] = useState<Partial<Record<Channel, State>>>({});
@@ -98,11 +99,9 @@ export function RepurposeCard({ session, onClose }: { session: EditorSession; on
   const label = CHANNELS.find((item) => item.id === channel)?.label ?? "";
   return (
     <div className="ag-cardx" role="group" aria-label="Repurpose this post">
-      <div className="ph">
-        <span>✦ One post, four channels</span>
-        <span className="sp" />
+      <ResultHead title="✦ One post, four channels" line={state.name === "loading" ? `writing for ${label}` : state.name === "ready" ? `${label} is ready` : state.name === "failed" ? "no answer" : `${label} not written yet`} finished={state.name === "failed"}>
         <span className="tp">posts nowhere</span>
-      </div>
+      </ResultHead>
       <div className="k-seg mono wide" role="tablist" aria-label="Channel">
         {CHANNELS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={channel === item.id} className={channel === item.id ? "on" : ""} onClick={() => setChannel(item.id)}>
@@ -165,11 +164,6 @@ export function RepurposeCard({ session, onClose }: { session: EditorSession; on
         </>
       )}
       <p className="cap">No credentials for outside sites are stored and nothing here posts. You paste it where you want it.</p>
-      <div className="k-ai-acts">
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </div>
     </div>
   );
 }

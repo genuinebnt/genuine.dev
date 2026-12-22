@@ -3,6 +3,8 @@
 import RichAnswer from "../../ai/RichAnswer";
 import Changes from "./Changes";
 import AnswerActions from "./AnswerActions";
+import PartialCard from "./PartialCard";
+import PlanCard from "./PlanCard";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import { nowDoing } from "./RunLine";
@@ -39,17 +41,19 @@ function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
   );
 }
 
-function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgain, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
       <RunCard view={view} number={number} onStop={onStop} />
+      {view.status === "streaming" && <PartialCard cards={view.partials} />}
       {view.text && (
         <div className="msg ai">
           <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
       {!view.text && view.status === "streaming" && <Waiting view={view} askedAt={turn.at} />}
+      {turn.planned && onRunPlan && last && view.status === "done" && view.text && <PlanCard estimate={view.estimate} busy={false} onRun={onRunPlan} />}
       {aboutSelection && view.status === "done" && view.text && (
         <div className="k-ai-acts">
           <button type="button" onClick={aboutSelection.fix}>
@@ -64,7 +68,7 @@ function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgai
       {view.pending
         .filter((item) => item.kind === "owner")
         .map((item) => (
-          <ProposalCard key={item.call.id} call={item.call} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
+          <ProposalCard key={item.call.id} call={item.call} findings={view.checks?.[item.call.id]} onAllow={() => onDecide(item.call.id, true)} onRefuse={() => onDecide(item.call.id, false)} onTryAgain={() => onTryAgain(item.call.id)} />
         ))}
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
       {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
@@ -97,6 +101,7 @@ export default function Transcript({
   onRetry,
   onDecide,
   onTryAgain,
+  onRunPlan,
   aboutSelection,
   answerActions = false,
 }: {
@@ -105,6 +110,8 @@ export default function Transcript({
   onRetry: (prompt: string) => void;
   onDecide: (turn: number, call: string, approve: boolean) => void;
   onTryAgain: (turn: number, call: string) => void;
+  /** Sends the go-ahead after a plan the owner asked to see first; without it a plan shows no button. */
+  onRunPlan?: () => void;
   aboutSelection?: AboutSelection;
   /** Copy, Regenerate, Pin and "This was wrong" under each finished answer. Only valid for the shared assistant thread, which they act on. */
   answerActions?: boolean;
@@ -134,6 +141,7 @@ export default function Transcript({
             onRetry={() => onRetry(turn.prompt)}
             onDecide={(call, approve) => onDecide(turn.id, call, approve)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}
+            onRunPlan={onRunPlan}
           />
         );
       })}

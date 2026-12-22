@@ -12,7 +12,7 @@ import { pathPrefix } from "./DocumentTab";
 import { useFold } from "./Fold";
 import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
-import { useNow } from "./WorkspaceChrome";
+import { useNowEvery } from "../../hooks/useNowEvery";
 import { formatDay, formatWeekday } from "../../lib/dates";
 
 function since(iso: string | null, now: number): string {
@@ -66,7 +66,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
   const { docs, tab, save } = session;
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
-  const now = useNow(60_000);
+  const now = useNowEvery(60_000);
   const suggestions = useMemo(() => docs.map((doc) => ({ value: doc.title, detail: doc.kind, keywords: [doc.slug] })), [docs]);
   const query = filter.trim().toLowerCase();
   const shown = docs.filter((doc) => !query || doc.slug.includes(query) || doc.title.toLowerCase().includes(query));
@@ -91,7 +91,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
       <div key={doc.slug} className="ed-fr">
         <Link href={`/admin/edit/${encodeURIComponent(doc.slug)}`} data-tip={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`} draggable onDragStart={(event) => dragLink(event, doc)}>
           <span className="dot" style={{ background: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : "var(--dim)" }} aria-hidden="true" />
-          <span className="t">{doc.slug}</span>
+          <span className="t">{doc.title || doc.slug}</span>
           {unsaved ? (
             <span className="un">Unsaved</span>
           ) : (
@@ -181,6 +181,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
               <button
                 type="button"
                 className={`it${book.slug === tab ? " on" : ""}`}
+                aria-expanded={open}
                 onClick={() =>
                   setOpenBooks((current) => {
                     const next = new Set(current);
@@ -190,7 +191,7 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
                   })
                 }
               >
-                <span className="k">{open ? "▾" : "▸"}</span>
+                <span className="k" aria-hidden="true">{open ? "▾" : "▸"}</span>
                 <span className="t">{book.title}</span>
                 <span className="b">{chapters.length}</span>
               </button>

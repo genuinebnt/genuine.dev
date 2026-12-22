@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { cssTranslation, writeChoreography, type Choreographed } from "../../lib/editor/choreography";
 import { Slider } from "../ui/Slider";
+import { useHeldRange } from "./useHeldRange";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = { name: "writing" } | { name: "failed" } | { name: "done"; written: Choreographed };
@@ -23,7 +25,7 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
   const [playing, setPlaying] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const animations = useRef<Animation[]>([]);
-  const doc = useRef(editor?.state.doc);
+  const held = useHeldRange(editor, block.from, block.to);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,13 +105,14 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
 
   const place = (where: "replace" | "after") => {
     if (!editor || !compiled) return;
-    if (editor.state.doc !== doc.current && where === "replace") {
+    const { from, to, changed } = held();
+    if (changed) {
       session.notify({ icon: "!", tone: "var(--warn)", text: "The diagram changed since", detail: "run Animate this diagram again" });
       onClose();
       return;
     }
     const content = renderer.parse(compiled.block).content ?? [];
-    const at = where === "replace" ? block : Math.min(block.to, editor.state.doc.content.size);
+    const at = where === "replace" ? { from, to } : to;
     editor.chain().focus().insertContentAt(at, content).run();
     onClose();
   };
@@ -128,11 +131,9 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
   const frames = compiled?.frames ?? [];
   return (
     <div className="ag-cardx" role="group" aria-label="Animate this diagram">
-      <div className="ph">
-        <span>✦ Animate</span>
-        <span className="sp" />
+      <ResultHead title="✦ Animate" line={state.name === "writing" ? "writing" : written?.ok ? "ready to insert" : "could not be made"} finished={state.name === "failed"}>
         <span className="tp">steps a reader controls</span>
-      </div>
+      </ResultHead>
       {state.name === "writing" && (
         <>
           <div className="bar" aria-hidden="true">
@@ -205,9 +206,6 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
         <div className="k-ai-acts">
           <button type="button" onClick={() => setRound((n) => n + 1)}>
             Try again
-          </button>
-          <button type="button" onClick={onClose}>
-            Close
           </button>
         </div>
       )}

@@ -883,7 +883,7 @@ fn escape_text(text: &str, context: Context, out: &mut String) {
             // back to itself.
             '<' | '&' if rest.trim_start().is_empty() => true,
             '<' => next.is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')),
-            '&' => starts_entity(rest),
+            '&' => may_form_entity(rest),
             '|' => context == Context::Cell,
             _ => false,
         };
@@ -895,13 +895,17 @@ fn escape_text(text: &str, context: Context, out: &mut String) {
     }
 }
 
-/// `&amp;`, `&#38;`: text the parser would decode as a character reference.
-fn starts_entity(rest: &str) -> bool {
-    let name = rest
+/// Whether an `&` before `rest` is, or could become, a character reference such as `&amp;` or
+/// `&#38;`. A name that runs to the end of the text counts: the next run is written straight
+/// after it (`&#1` then a `;` whose bold has no Markdown would read back as one character).
+fn may_form_entity(rest: &str) -> bool {
+    match rest
         .bytes()
-        .take_while(|b| b.is_ascii_alphanumeric() || *b == b'#')
-        .count();
-    name > 0 && rest.as_bytes().get(name) == Some(&b';')
+        .position(|b| !(b.is_ascii_alphanumeric() || b == b'#'))
+    {
+        Some(name) => name > 0 && rest.as_bytes()[name] == b';',
+        None => true,
+    }
 }
 
 /// Escape a paragraph line that would otherwise start a block: a heading, quote, list item,
@@ -1058,6 +1062,24 @@ mod tests {
 
     fn letters(chars: &[MarkedChar]) -> String {
         chars.iter().map(|c| c.0).collect()
+    }
+
+    #[test]
+    fn an_entity_split_across_marks_reads_back_as_text() {
+        let text = |text: &str, marks: Vec<Mark>| EditorNode::Text {
+            text: text.to_owned(),
+            marks,
+        };
+        for (first, second) in [("&#1", ";"), ("&am", "p;"), ("&", "lt;")] {
+            let content = vec![text(first, vec![]), text(second, vec![Mark::Bold])];
+            let markdown = to_markdown(&paragraph(content.clone()));
+            let read_back = paragraph_of(&parse_markdown(&markdown));
+            assert_eq!(
+                letters(&marked_chars(&read_back)),
+                letters(&marked_chars(&content)),
+                "markdown: {markdown:?}"
+            );
+        }
     }
 
     proptest! {

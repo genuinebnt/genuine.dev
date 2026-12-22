@@ -4,25 +4,24 @@
  * No React and no editor here, so the choices are testable.
  */
 import { INSERT_ITEMS, type InsertItem } from "./blocks";
-import { toolsFor, type CaretKind } from "./tools";
+import { toolsFor, type CaretKind, type Tool } from "./tools";
 
 export type { CaretKind } from "./tools";
 
-export type ComposeAction = {
-  id: string;
-  label: string;
-  hint: string;
-  /** Sent as the instruction. For an action on the block itself it is applied to the selected block. */
-  instruction: string;
-  /** True when the action changes the block under the caret instead of adding one beside it. */
-  onBlock: boolean;
-};
+/**
+ * The registry's tools `/ai` offers for the block the caret is in: every one that applies to that kind of place,
+ * needs no selected text and is about the block rather than the whole document. `drawing` says whether the block
+ * holds an SVG, which the drawing tools need.
+ */
+export function composeActionsFor(kind: CaretKind, drawing = false): Tool[] {
+  return toolsFor(kind, false).filter((tool) => tool.places !== "document" && (drawing || !tool.needsDrawing));
+}
 
-/** `/ai` actions for the block the caret is in: the registry's tools for that place, minus those that need selected text and those whose answer is a card of its own (the composer cannot draw it). */
-export function composeActionsFor(kind: CaretKind): ComposeAction[] {
-  return toolsFor(kind, false)
-    .filter((tool) => tool.places !== "document" && tool.output !== "panel")
-    .map((tool) => ({ id: tool.id, label: tool.label, hint: tool.hint, instruction: tool.instruction, onBlock: tool.scope === "block" }));
+/** What running a `/ai` action does to the draft, in the words shown under it. */
+export function composeActionEffect(tool: Tool): string {
+  if (tool.handler === "run-block") return "runs it, changes nothing";
+  if (tool.output === "panel") return "opens a card";
+  return tool.scope === "block" || tool.scope === "selection" ? "changes this block" : "adds a block";
 }
 
 /** A directive the selection can become, read from the Insert menu's own templates so the two never disagree. */

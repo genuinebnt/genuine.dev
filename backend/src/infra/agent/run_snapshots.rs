@@ -199,6 +199,31 @@ pub async fn get(pool: &PgPool, hash: &str) -> Result<Option<Snapshot>, AppError
     Ok(stored.and_then(|value| serde_json::from_value(value).ok()))
 }
 
+/// An exported copy as the editor's picker lists it.
+#[derive(Debug, serde::Serialize, sqlx::FromRow)]
+pub struct Exported {
+    pub hash: String,
+    /// What the run was asked, when its first step says.
+    pub asked: Option<String>,
+    pub steps: i32,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: time::OffsetDateTime,
+}
+
+/// The newest `limit` copies, newest first.
+pub async fn recent(pool: &PgPool, limit: i64) -> Result<Vec<Exported>, AppError> {
+    Ok(sqlx::query_as(
+        "select hash,
+                case when snapshot #>> '{steps,0,kind}' = 'asked' then left(snapshot #>> '{steps,0,text}', 200) end as asked,
+                jsonb_array_length(snapshot -> 'steps')::int4 as steps,
+                created_at
+         from agent_run_snapshots order by created_at desc limit $1",
+    )
+    .bind(limit)
+    .fetch_all(pool)
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use agent_core::{CallId, ToolCall, ToolName, Usage};
@@ -243,6 +268,7 @@ mod tests {
                 input_tokens: 100,
                 output_tokens: 20,
                 cost_micros: 900,
+                ..Usage::default()
             },
             calls: vec![
                 call("a", "run.notes.set"),

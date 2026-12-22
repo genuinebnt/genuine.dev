@@ -39,6 +39,12 @@
       "content": true
     },
     {
+      "name": "safe-svg",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
       "name": "diagram-sequence",
       "aliases": [],
       "children": [
@@ -56,6 +62,20 @@
       "name": "math",
       "aliases": [],
       "children": [],
+      "content": true
+    },
+    {
+      "name": "trace",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "codebase",
+      "aliases": [],
+      "children": [
+        "step"
+      ],
       "content": true
     },
     {
@@ -90,34 +110,6 @@
       "content": true
     },
     {
-      "name": "grid",
-      "aliases": [],
-      "children": [
-        "gitem"
-      ],
-      "content": true
-    },
-    {
-      "name": "cards",
-      "aliases": [],
-      "children": [
-        "card"
-      ],
-      "content": true
-    },
-    {
-      "name": "matrix",
-      "aliases": [],
-      "children": [],
-      "content": true
-    },
-    {
-      "name": "stack",
-      "aliases": [],
-      "children": [],
-      "content": true
-    },
-    {
       "name": "meta-pills",
       "aliases": [],
       "children": [],
@@ -127,6 +119,34 @@
       "name": "icon-cards",
       "aliases": [],
       "children": [],
+      "content": true
+    },
+    {
+      "name": "matrix",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "grid",
+      "aliases": [],
+      "children": [
+        "gitem"
+      ],
+      "content": true
+    },
+    {
+      "name": "stack",
+      "aliases": [],
+      "children": [],
+      "content": true
+    },
+    {
+      "name": "cards",
+      "aliases": [],
+      "children": [
+        "card"
+      ],
       "content": true
     },
     {

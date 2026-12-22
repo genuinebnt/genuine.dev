@@ -49,7 +49,7 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * times, before giving up. Aborting `signal` only stops listening: Stop is `cancelRun`.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode },
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode; planFirst?: boolean },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -58,7 +58,7 @@ export async function startRun(
     fetch(`${API}/api/admin/agent/runs`, {
       method: "POST",
       headers: { ...headers(), "idempotency-key": requestKey },
-      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode }),
+      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode, plan_first: request.planFirst || undefined }),
       signal,
       cache: "no-store",
     });
@@ -142,4 +142,27 @@ export async function flagAnswer(run: string, note: string | null): Promise<void
     body: note === null ? undefined : JSON.stringify({ note }),
   });
   if (!res.ok) throw await refusal(res);
+}
+
+/** Makes the scrubbed, content-addressed copy of a finished run and returns its hash; exporting again gives the same hash. */
+export async function exportRun(run: string): Promise<{ hash: string; steps: number }> {
+  const res = await fetch(`${API}/api/admin/agent/runs/${run}/export`, { method: "POST", headers: headers(), cache: "no-store" });
+  if (!res.ok) throw await refusal(res);
+  return (await res.json()) as { hash: string; steps: number };
+}
+
+/** The two lines that put the copy `hash` in a post; the caption is the question that started the run, on one line and without quotes. */
+export function traceDirective(hash: string, question: string): string {
+  const caption = question.replace(/\s+/g, " ").replace(/"/g, "'").trim().slice(0, 80);
+  return caption ? `:::trace ${hash} "${caption}"\n:::` : `:::trace ${hash}\n:::`;
+}
+
+/** One exported copy, as the editor's "Recorded run" picker lists it. */
+export type ExportedRun = { hash: string; asked: string | null; steps: number; created_at: string };
+
+/** The newest exported copies, newest first. */
+export async function listExportedRuns(): Promise<ExportedRun[]> {
+  const res = await fetch(`${API}/api/admin/agent/snapshots`, { headers: headers(), cache: "no-store" });
+  if (!res.ok) throw await refusal(res);
+  return (await res.json()) as ExportedRun[];
 }

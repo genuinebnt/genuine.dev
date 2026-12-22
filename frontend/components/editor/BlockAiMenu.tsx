@@ -2,10 +2,11 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import type { Node as ProseNode } from "@tiptap/pm/model";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { blockAiActions, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
+import { moveInMenu } from "./menuKeys";
 import type { EditorSession } from "./useEditorSession";
 
 /**
@@ -18,6 +19,8 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
   const actions = blockAiActions(name);
   const [asking, setAsking] = useState<BlockAiAction | null>(null);
   const [line, setLine] = useState("");
+  // The row that opened the question, which has the focus again when the question is dropped.
+  const askedFrom = useRef<HTMLElement | null>(null);
   if (actions.length === 0) return null;
   const range = { from: pos, to: pos + node.nodeSize };
 
@@ -49,13 +52,20 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
     }
   };
 
+  /** Turn into and Fix arguments are done by rule; the rest are the assistant's. */
+  const needsModel = (action: BlockAiAction) => !session.aiModel && action.id !== "turn_into" && action.id !== "fix_args";
+  const cannotAsk = asking?.id === "add_part" && !line.trim();
+
   return (
     <div className="k-fld" data-tile="block-ai-menu">
       <span className="k-fld-l">✦ AI on this block</span>
-      <div className="ab-list" role="menu" aria-label={`Assistant actions for the ${name} block`}>
+      <div className="ab-list" role="menu" aria-label={`Assistant actions for the ${name} block`} onKeyDown={moveInMenu}>
         {actions.map((action) => (
           <div key={action.label}>
-            <button type="button" role="menuitem" className="ab-btn sm ghost" style={{ width: "100%", justifyContent: "flex-start" }} disabled={!session.aiModel && action.id !== "turn_into" && action.id !== "fix_args"} onClick={() => choose(action)}>
+            <button type="button" role="menuitem" className="ab-btn sm ghost" style={{ width: "100%", justifyContent: "flex-start" }} disabled={needsModel(action)} data-tip={needsModel(action) ? (session.aiReason ?? undefined) : undefined} onClick={(event) => {
+              askedFrom.current = event.currentTarget;
+              choose(action);
+            }}>
               ✦ {action.label}
             </button>
           </div>
@@ -63,8 +73,24 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
       </div>
       {asking && (
         <div className="ab-row" style={{ marginTop: 6 }}>
-          <input className="k-inp" style={{ flex: 1 }} aria-label={asking.label} placeholder={asking.asks ?? ""} value={line} onChange={(event) => setLine(event.target.value)} {...fieldProps("text")} />
-          <button type="button" className="ab-btn pri sm" disabled={asking.id === "add_part" && !line.trim()} onClick={() => rewrite(asking, line)}>
+          <input
+            className="k-inp"
+            style={{ flex: 1, minWidth: 0 }}
+            autoFocus
+            aria-label={asking.label}
+            placeholder={asking.asks ?? ""}
+            value={line}
+            onChange={(event) => setLine(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && !cannotAsk) rewrite(asking, line);
+              else if (event.key === "Escape") {
+                setAsking(null);
+                askedFrom.current?.focus();
+              }
+            }}
+            {...fieldProps("text")}
+          />
+          <button type="button" className="ab-btn pri sm" disabled={cannotAsk} onClick={() => rewrite(asking, line)}>
             Ask
           </button>
         </div>

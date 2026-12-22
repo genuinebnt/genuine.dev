@@ -160,6 +160,37 @@ async fn routines_and_their_versions_come_back_switched_off() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn what_the_owner_taught_the_assistant_comes_back_without_trashed_or_refused_notes() {
+    let _alone = ONE_DRILL_AT_A_TIME.lock().await;
+    let live = live_with_two_posts().await;
+    for statement in [
+        "insert into agent_memories (id, body, always) values (gen_random_uuid(), 'Writes British English', true)",
+        "insert into agent_memories (id, body, state, origin) values \
+         (gen_random_uuid(), 'Prefers short intros', 'proposed', 'from a chat')",
+        "insert into agent_memories (id, body, trashed_at) values (gen_random_uuid(), 'Thrown away', now())",
+        "insert into agent_memories (id, body, state) values (gen_random_uuid(), 'Refused', 'rejected')",
+        "insert into agent_imported_skills (name, text, version, on_for_owner) values ('tidy', 'Tidy up.', 'v1', true)",
+        "insert into agent_specs (name, version, toml, content_hash) values ('helper', 1, 'name = 1', 'h')",
+    ] {
+        sqlx::query(statement).execute(&live).await.unwrap();
+    }
+    let backup = export::snapshot(&live).await.unwrap();
+
+    let result = content::drill_files(
+        &live,
+        &backup,
+        OffsetDateTime::now_utc(),
+        &uploads_with(&["diagram.png"]),
+    )
+    .await
+    .unwrap();
+
+    let assistant = check(&result, "assistant");
+    assert!(assistant.ok, "{}", assistant.detail);
+    assert_eq!(assistant.detail, "2 memories, 1 skills, 1 specs restored");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
     let _alone = ONE_DRILL_AT_A_TIME.lock().await;
     let live = live_with_two_posts().await;

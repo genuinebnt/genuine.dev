@@ -22,26 +22,10 @@ export type BlockDescription = {
   detail: string;
 };
 
-/** The names and codes of directives the renderer knows; anything else shows its own name. */
-const DIRECTIVES: Record<string, { code: string; name: string }> = {
-  quote: { code: "QT", name: "Pull quote" },
-  details: { code: "TG", name: "Details" },
-  section: { code: "§", name: "Section label" },
-  diagram: { code: "DG", name: "Diagram" },
-  "diagram-sequence": { code: "SEQ", name: "Diagram sequence" },
-  mermaid: { code: "MMD", name: "Mermaid diagram" },
-  timeline: { code: "TL", name: "Timeline" },
-  tabs: { code: "TAB", name: "Concept tabs" },
-  accordion: { code: "ACC", name: "Build accordion" },
-  signals: { code: "SIG", name: "Design signals" },
-  "meta-pills": { code: "MP", name: "Meta pills" },
-  matrix: { code: "MX", name: "Communication matrix" },
-  grid: { code: "GR", name: "Coverage grid" },
-  stack: { code: "STK", name: "Tech stack" },
-  cards: { code: "CRD", name: "Service cards" },
-  math: { code: "∑", name: "Equation" },
-  codebase: { code: "CP", name: "Code project" },
-};
+/** How the registry offers and names a directive; a block built for one page has none and shows its own name. */
+function directiveMenu(name: string) {
+  return registry.directives.find((entry) => entry.name === name)?.menu ?? undefined;
+}
 
 const clip = (text: string, length = 48): string =>
   text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
@@ -105,8 +89,8 @@ export function describeBlock(node: Node): BlockDescription {
       };
     case "directive": {
       const name = String(attrs.name ?? "");
-      const known = DIRECTIVES[name];
-      return { code: known?.code ?? name.slice(0, 3).toUpperCase(), name: known?.name ?? name, label: known?.name ?? name, detail: "" };
+      const menu = directiveMenu(name);
+      return { code: menu?.code ?? name.slice(0, 3).toUpperCase(), name: menu?.title ?? name, label: menu?.title ?? name, detail: "" };
     }
     case "rawBlock":
       return { code: "RAW", name: "Raw block", label: clip(String(attrs.source ?? "").trim()), detail: "" };
@@ -129,13 +113,6 @@ export function parseLineRanges(spec: string): Set<number> {
   return lines;
 }
 
-/** The registry's example for a directive: the text the Insert and slash menus write, so no menu keeps a copy of its own. */
-export function directiveExample(name: string): string {
-  const entry = registry.directives.find((directive) => directive.name === name);
-  if (!entry) throw new Error(`directive "${name}" is not in the registry`);
-  return entry.example;
-}
-
 export type InsertGroup = "Text" | "Blocks" | "Diagrams" | "Structure" | "Data" | "Media";
 
 export type InsertItem = {
@@ -154,152 +131,47 @@ export type InsertItem = {
     /** Opens the image picker instead of inserting text. */
     | { kind: "image" }
     /** Opens the code project templates; the project is written by the codec, not from a fixed text. */
-    | { kind: "codebase" };
+    | { kind: "codebase" }
+    /** Opens the list of exported assistant runs; the block names the one picked by its hash. */
+    | { kind: "trace" };
 };
 
-/** The board's Insert menu: every genuine.dev template, grouped. */
-const MENU_ITEMS: InsertItem[] = [
-  // Text
-  {
-    id: "callout", label: "Callout", hint: "warning, info, tip, success, danger, note", keywords: "warn note tip alert",
-    icon: "!", tone: "var(--warn)", group: "Text",
-    insert: { kind: "markdown", source: directiveExample("callout") },
-  },
-  {
-    id: "aside", label: "Character aside", hint: "avatar, name, a line in your voice", keywords: "voice character",
-    icon: "gb", tone: "var(--vio)", group: "Text",
-    insert: { kind: "markdown", source: directiveExample("aside") },
-  },
-  {
-    id: "quote", label: "Pull quote", hint: "a quote with its source", keywords: "citation",
-    icon: '"', group: "Text",
-    insert: { kind: "markdown", source: directiveExample("quote") },
-  },
-  {
-    id: "details", label: "Details / spoiler", hint: "collapsed until the reader opens it", keywords: "toggle spoiler collapse",
-    icon: "▸", group: "Text",
-    insert: { kind: "markdown", source: directiveExample("details") },
-  },
-  {
-    id: "section", label: "Section label", hint: "a small label over a section", keywords: "eyebrow",
-    icon: "§", group: "Text",
-    insert: { kind: "markdown", source: directiveExample("section") },
-  },
-  // Diagrams
-  {
-    id: "diagram", label: "Diagram (inline SVG)", hint: "an SVG drawn in the post's colours", keywords: "svg figure",
-    icon: "◇", tone: "var(--fnc)", group: "Diagrams",
-    insert: {
-      kind: "markdown",
-      source: directiveExample("diagram"),
+/** The `:::` blocks as menu items, from the registry: a directive added there is offered with nothing written here. */
+const DIRECTIVE_ITEMS: InsertItem[] = registry.directives.flatMap((entry): InsertItem[] => {
+  const { menu } = entry;
+  if (!menu) return [];
+  return [
+    {
+      id: entry.name,
+      label: menu.label,
+      hint: menu.hint,
+      keywords: menu.keywords,
+      icon: menu.icon,
+      tone: menu.tone ?? undefined,
+      group: menu.group as InsertGroup,
+      insert: menu.picker ? { kind: menu.picker as "trace" | "codebase" } : { kind: "markdown", source: entry.example },
     },
-  },
-  {
-    id: "diagram-sequence", label: "Diagram sequence", hint: "steps the reader plays through", keywords: "animation steps player",
-    icon: "▶", tone: "var(--vio)", group: "Diagrams",
-    insert: {
-      kind: "markdown",
-      source: directiveExample("diagram-sequence"),
-    },
-  },
-  {
-    id: "mermaid", label: "Mermaid diagram", hint: "graphs and flows from text", keywords: "graph flowchart",
-    icon: "⟶", tone: "var(--grn)", group: "Diagrams",
-    insert: { kind: "markdown", source: directiveExample("mermaid") },
-  },
-  // Structure
-  {
-    id: "timeline", label: "Timeline", hint: "dated entries", keywords: "calendar dates history years",
-    icon: "◷", tone: "var(--acc)", group: "Structure",
-    insert: { kind: "markdown", source: directiveExample("timeline") },
-  },
-  {
-    id: "tabs", label: "Concept tabs", hint: "one concept per tab", keywords: "tabs",
-    icon: "⊟", group: "Structure",
-    insert: { kind: "markdown", source: directiveExample("tabs") },
-  },
-  {
-    id: "accordion", label: "Build accordion", hint: "phases with their decisions", keywords: "phases decisions",
-    icon: "≡", group: "Structure",
-    insert: { kind: "markdown", source: directiveExample("accordion") },
-  },
-  {
-    id: "signals", label: "Design signals", hint: "decisions and why", keywords: "decisions",
-    icon: "◈", group: "Structure",
-    insert: { kind: "markdown", source: directiveExample("signals") },
-  },
-  {
-    id: "meta-pills", label: "Meta pills", hint: "label and value pills", keywords: "facts",
-    icon: "◦", group: "Structure",
-    insert: { kind: "markdown", source: directiveExample("meta-pills") },
-  },
-  // Data
-  {
-    id: "matrix", label: "Communication matrix", hint: "who talks to whom", keywords: "table protocol",
-    icon: "▦", group: "Data",
-    insert: { kind: "markdown", source: directiveExample("matrix") },
-  },
-  {
-    id: "grid", label: "Coverage grid", hint: "components and what they do", keywords: "grid",
-    icon: "▣", group: "Data",
-    insert: { kind: "markdown", source: directiveExample("grid") },
-  },
-  {
-    id: "stack", label: "Tech stack grid", hint: "tools and their jobs", keywords: "stack tools",
-    icon: "⚙", group: "Data",
-    insert: { kind: "markdown", source: directiveExample("stack") },
-  },
-  {
-    id: "cards", label: "Service cards", hint: "one card per service", keywords: "services",
-    icon: "▤", group: "Data",
-    insert: {
-      kind: "markdown",
-      source: directiveExample("cards"),
-    },
-  },
-  // Media
-  { id: "image", label: "Image", hint: "upload or pick from the library", keywords: "picture photo upload", icon: "▨", group: "Media", insert: { kind: "image" } },
-  {
-    id: "equation", label: "Equation", hint: "display maths", keywords: "math latex katex",
-    icon: "∑", group: "Media",
-    insert: { kind: "markdown", source: directiveExample("math") },
-  },
-  {
-    id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
-    icon: "</>", group: "Media",
-    insert: { kind: "markdown", source: '```rust filename="src/main.rs"\nfn main() {}\n```' },
-  },
-  {
-    id: "codebase", label: "Code project", hint: "several files with a walkthrough", keywords: "codebase files folder repo project multi file walkthrough",
-    icon: "{ }", tone: "var(--vio)", group: "Media",
-    insert: { kind: "codebase" },
-  },
-];
+  ];
+});
 
-/** The menu's name for a registry directive that has no hand-drawn entry above: "icon-cards" reads "Icon cards". */
-function titleOf(name: string): string {
-  const words = name.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
+const IMAGE_ITEM: InsertItem = { id: "image", label: "Image", hint: "upload or pick from the library", keywords: "picture photo upload", icon: "▨", group: "Media", insert: { kind: "image" } };
+
+const CODE_ITEM: InsertItem = {
+  id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
+  icon: "</>", group: "Media",
+  insert: { kind: "markdown", source: '```rust filename="src/main.rs"\nfn main() {}\n```' },
+};
 
 /**
- * Every item the Insert and slash menus offer. The entries above give the directives we drew an icon and a group; a content
- * directive added to the registry with no entry there still appears, from its own summary and example, so the menu can never
- * miss a block the site has.
+ * Every item the Insert and slash menus offer: the registry's directives, plus the two blocks that are not directives. The
+ * board's Media column reads Image, Equation, Code block, then the blocks that open a picker.
  */
 export const INSERT_ITEMS: InsertItem[] = [
-  ...MENU_ITEMS,
-  ...registry.directives
-    .filter((entry) => entry.content && !MENU_ITEMS.some((item) => item.insert.kind === "markdown" && item.insert.source === entry.example))
-    .map((entry): InsertItem => ({
-      id: entry.name,
-      label: titleOf(entry.name),
-      hint: entry.summary,
-      keywords: entry.whenToUse,
-      icon: "▤",
-      group: "Structure",
-      insert: { kind: "markdown", source: entry.example },
-    })),
+  ...DIRECTIVE_ITEMS.filter((item) => item.group !== "Media"),
+  IMAGE_ITEM,
+  ...DIRECTIVE_ITEMS.filter((item) => item.group === "Media" && item.insert.kind === "markdown"),
+  CODE_ITEM,
+  ...DIRECTIVE_ITEMS.filter((item) => item.group === "Media" && item.insert.kind !== "markdown"),
 ];
 
 /** Plain Markdown blocks the slash menu also offers. */
@@ -335,6 +207,32 @@ export type SlashResult = {
   also: SlashMatch[];
 };
 
+/** How well an item answers a query already trimmed and lower-cased: 0 is not at all. */
+function matchItem(item: InsertItem, q: string): { match: SlashMatch; score: number } {
+  const label = item.label.toLowerCase();
+  const at = label.indexOf(q);
+  let score = 0;
+  if (at === 0) score = 4;
+  else if (at > 0 && /[\s(/-]/.test(label[at - 1])) score = 3;
+  else if (at > 0) score = 2;
+  else if (item.keywords.split(" ").some((word) => word.startsWith(q))) score = 1;
+  return { match: { item, mark: at >= 0 ? [at, at + q.length] : null }, score };
+}
+
+/** What the Insert menu shows: every item that answers the query, in the order its columns are read. */
+export function insertMatches(query: string, items: InsertItem[] = INSERT_ITEMS): SlashMatch[] {
+  const q = query.trim().toLowerCase();
+  return INSERT_COLUMNS.flat().flatMap((group) =>
+    items
+      .filter((item) => item.group === group)
+      .flatMap((item) => {
+        if (!q) return [{ item, mark: null }];
+        const { match, score } = matchItem(item, q);
+        return score > 0 ? [match] : [];
+      }),
+  );
+}
+
 /**
  * Matches the slash menu's query. A label that starts with the query ranks first, then a
  * word in the label that does, then any match in the label, then a keyword match.
@@ -345,14 +243,8 @@ export function matchSlash(query: string, items: InsertItem[] = SLASH_ITEMS): Sl
 
   const scored: { match: SlashMatch; score: number; order: number }[] = [];
   items.forEach((item, order) => {
-    const label = item.label.toLowerCase();
-    const at = label.indexOf(q);
-    let score = 0;
-    if (at === 0) score = 4;
-    else if (at > 0 && /[\s(/-]/.test(label[at - 1])) score = 3;
-    else if (at > 0) score = 2;
-    else if (item.keywords.split(" ").some((word) => word.startsWith(q))) score = 1;
-    if (score > 0) scored.push({ match: { item, mark: at >= 0 ? [at, at + q.length] : null }, score, order });
+    const found = matchItem(item, q);
+    if (found.score > 0) scored.push({ ...found, order });
   });
   if (scored.length === 0) return { group: null, best: [], also: [] };
 

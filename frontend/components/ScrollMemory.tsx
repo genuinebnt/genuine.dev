@@ -1,20 +1,19 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { recordVisit } from "../lib/visitTrail";
 import { readScrollPositions, rememberScrollPosition, restoreStep } from "../lib/scrollMemory";
 
 const currentUrl = () => window.location.pathname + window.location.search;
 
 /**
  * Returns the reader to where they were when they press Back or Forward. A new visit still
- * starts at the top, and a link to a heading (`#section`) goes to the heading, not the memory.
+ * starts at the top, and a link to a heading (`#section`) goes to the heading, not the memory; Back to it goes to where they had read on to.
  */
 export default function ScrollMemory() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  // The URL a Back/Forward press landed on; fresh navigations never set it.
-  const traversedTo = useRef<string | null>(null);
 
   useEffect(() => {
     let frame = 0;
@@ -22,23 +21,18 @@ export default function ScrollMemory() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => rememberScrollPosition(currentUrl(), window.scrollY));
     };
-    const onPop = () => {
-      traversedTo.current = currentUrl();
-    };
     window.addEventListener("scroll", save, { passive: true });
-    window.addEventListener("popstate", onPop);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", save);
-      window.removeEventListener("popstate", onPop);
     };
   }, []);
 
   useEffect(() => {
-    const landedOn = traversedTo.current;
-    traversedTo.current = null;
-    if (landedOn !== currentUrl() || window.location.hash) return;
-    const target = readScrollPositions()[currentUrl()] ?? 0;
+    const cameBack = recordVisit(currentUrl());
+    // A page never scrolled has no position kept: it was at its top, or at the heading its link named.
+    const target = readScrollPositions()[currentUrl()] ?? (window.location.hash ? null : 0);
+    if (!cameBack || target === null) return;
     const started = performance.now();
     let frame = 0;
     const tick = () => {

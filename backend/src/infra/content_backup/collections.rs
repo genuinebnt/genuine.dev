@@ -1,5 +1,6 @@
 //! The small tables around documents that are part of what the owner wrote: series, topics,
-//! tags, glossary, redirects, ideas and the settings that are content.
+//! tags, glossary, redirects, ideas, the settings that are content, and what the owner taught
+//! the assistant (routines, memories, skills, specs).
 //!
 //! Each collection is exported as a sorted JSON array and imported with plain `insert … on
 //! conflict`, so the SQL below is the whole contract. Random row ids are left out: they mean
@@ -12,14 +13,20 @@ use crate::error::AppError;
 
 /// Settings keys that are content or presentation the owner chose. Anything not listed (API
 /// keys, the backup's own token, caches, counters) is never exported.
-pub const EXPORTED_SETTINGS: [&str; 6] = [
+pub const EXPORTED_SETTINGS: [&str; 8] = [
     "site_profile",
     "site_theme",
     "navigation",
     "home_featured",
     "writing_goal",
     "ai_workflow_switches",
+    "agent_style_sheet",
+    "post_recipes",
 ];
+
+pub const MEMORIES_FILE: &str = "content/assistant-memories.json";
+pub const SKILLS_FILE: &str = "content/assistant-skills.json";
+pub const SPECS_FILE: &str = "content/assistant-specs.json";
 
 pub struct Collection {
     pub file: &'static str,
@@ -30,7 +37,7 @@ pub struct Collection {
     import_sql: &'static str,
 }
 
-pub const COLLECTIONS: [Collection; 9] = [
+pub const COLLECTIONS: [Collection; 12] = [
     Collection {
         file: "content/series.json",
         export_sql: "select coalesce(jsonb_agg(to_jsonb(s) order by s.slug), '[]'::jsonb) from \
@@ -136,6 +143,44 @@ pub const COLLECTIONS: [Collection; 9] = [
                     jsonb_array_elements(incoming.versions) v \
                 returning 1) \
             select count(*) from added",
+    },
+    Collection {
+        file: MEMORIES_FILE,
+        // Trashed and refused notes stay behind. Vectors are rebuilt by the server and run ids mean nothing elsewhere.
+        export_sql: "select coalesce(jsonb_agg(to_jsonb(m) order by m.created_at, m.body), '[]'::jsonb) from \
+            (select body, scope, scope_ref, state, always, origin, created_at, updated_at from agent_memories \
+             where trashed_at is null and state <> 'rejected') m",
+        // A note the database has in any state is left as it is, so a restore never brings back one that was trashed.
+        import_sql: "with added as (\
+            insert into agent_memories (id, body, scope, scope_ref, state, always, origin, created_at, updated_at) \
+            select gen_random_uuid(), x.body, x.scope, x.scope_ref, x.state, x.always, x.origin, x.created_at, x.updated_at \
+            from jsonb_to_recordset($1::jsonb) as x(body text, scope text, scope_ref text, state text, always boolean, \
+                origin text, created_at timestamptz, updated_at timestamptz) \
+            where not exists (select 1 from agent_memories m where m.body = x.body and m.scope = x.scope \
+                and m.scope_ref is not distinct from x.scope_ref) \
+            returning 1) select count(*) from added",
+    },
+    Collection {
+        file: SKILLS_FILE,
+        export_sql: "select coalesce(jsonb_agg(to_jsonb(s) order by s.name), '[]'::jsonb) from \
+            (select name, text, version, imported_at from agent_imported_skills) s",
+        // A restored skill is switched off, like a restored routine: its text is instructions the owner turns on again.
+        import_sql: "with added as (\
+            insert into agent_imported_skills (name, text, version, on_for_owner, imported_at) \
+            select x.name, x.text, x.version, false, x.imported_at \
+            from jsonb_to_recordset($1::jsonb) as x(name text, text text, version text, imported_at timestamptz) \
+            on conflict (name) do nothing returning 1) select count(*) from added",
+    },
+    Collection {
+        file: SPECS_FILE,
+        export_sql: "select coalesce(jsonb_agg(to_jsonb(s) order by s.name, s.version), '[]'::jsonb) from \
+            (select name, version, toml, content_hash, note, created_at from agent_specs) s",
+        import_sql: "with added as (\
+            insert into agent_specs (name, version, toml, content_hash, note, created_at) \
+            select x.name, x.version, x.toml, x.content_hash, x.note, x.created_at \
+            from jsonb_to_recordset($1::jsonb) as x(name text, version integer, toml text, content_hash text, \
+                note text, created_at timestamptz) \
+            on conflict (name, version) do nothing returning 1) select count(*) from added",
     },
     Collection {
         file: "content/settings.json",

@@ -6,7 +6,7 @@ const microservices = variant("dist", "Microservices");
 
 export const CLOUD_CATALOGUE: CoverVariant[] = [
   cloud("cloud-vpc", "VPC subnets", "a private network with public and private subnets behind a gateway", ["vpc", "subnet", "internet gateway", "nat gateway", "security group", "private network", "cidr"]),
-  cloud("cloud-iam", "IAM policy", "requests crossing a policy gate; allowed ones pass, denied ones stop", ["iam", "policy", "least privilege", "role", "permission", "access control", "authorization", "service account"]),
+  cloud("cloud-iam", "IAM policy", "requests crossing a policy gate; allowed ones pass, denied ones stop", ["iam", "policy", "least privilege", "role", "permission", "access control", "authorization", "idor", "service account"]),
   cloud("cloud-queue", "Message queue", "producers filling a queue that consumers drain", ["sqs", "queue", "pub/sub", "producer", "consumer", "dead letter", "visibility timeout", "message broker"]),
   cloud("cloud-serverless", "Serverless functions", "events spinning up short-lived function instances", ["serverless", "lambda", "cloud functions", "cloud run", "cold start", "faas", "scale to zero", "event-driven"]),
   cloud("cloud-object-store", "Object storage", "objects uploaded into a bucket", ["s3", "gcs", "object storage", "blob", "presigned url", "upload", "s3 bucket", "bucket policy"]),

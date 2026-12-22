@@ -9,6 +9,7 @@ import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, flashCopied } from "../lib/copyCheck";
 import { attachCodeToggles } from "../lib/codeToggles";
+import { activateTraceBlocks } from "../lib/traceBlock";
 
 /**
  * The code project reader (folding, find, zip) is tens of kilobytes and most posts have no
@@ -375,6 +376,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const deactivateRunnable = activateRunnableBlocks(root, options.runSlug);
   const deactivateCodeProjects = activateCodeProjectsOnDemand(root);
+  const deactivateTraces = activateTraceBlocks(root);
 
   const players = playerControls();
 
@@ -448,6 +450,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
     deactivateCodeProjects();
+    deactivateTraces();
     detachCodeToggles();
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);

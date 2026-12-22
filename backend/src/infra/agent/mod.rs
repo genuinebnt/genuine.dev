@@ -14,12 +14,15 @@ pub mod catalogue;
 pub mod chat_mode;
 pub mod code_pack;
 pub mod code_secrets;
+pub mod context;
 pub mod dir_files;
 pub mod docs_lookup;
 pub mod docs_pack;
 pub mod domains;
 pub mod drafts_pack;
 pub mod editor_pack;
+pub mod eval_cases;
+pub mod failure_causes;
 pub mod findings;
 pub mod first_run;
 pub mod frame_log;
@@ -30,6 +33,7 @@ pub mod ideas_pack;
 pub mod imported_skills;
 pub mod inbox;
 pub mod inbox_settings;
+pub mod interview_pack;
 pub mod jobs;
 pub mod journal;
 pub mod journal_pack;
@@ -51,6 +55,7 @@ pub mod notifications_pack;
 pub mod operations_pack;
 pub mod panel_pack;
 pub mod proposals;
+pub mod publish_links;
 pub mod quota;
 pub mod reader_context;
 pub mod records;
@@ -69,6 +74,7 @@ pub mod run_notes;
 pub mod run_notices;
 pub mod run_requests;
 pub mod run_snapshots;
+pub mod run_stats;
 pub mod sample_pack;
 pub mod series_pack;
 pub mod settings_pack;
@@ -76,12 +82,14 @@ pub mod site_pack;
 pub mod skill_archive;
 pub mod skill_log;
 pub mod social_pack;
+pub mod spec_agents;
 pub mod staged;
 pub mod style_sheet;
 pub mod tags_pack;
 pub mod threads;
 pub mod tool_usage;
 pub mod undo;
+pub mod verify;
 pub mod views_pack;
 pub mod voice;
 pub mod workflow_checks;
@@ -101,7 +109,7 @@ use sqlx::PgPool;
 
 use crate::domain::{AiSettings, ExtraModel, ModelTier};
 use crate::error::AppError;
-use crate::infra::ai::{completion_model, resolve_api_key};
+use crate::infra::ai::{completion_model, output_cap, resolve_api_key};
 
 /// The most one assistant step may write. A run's total is bounded by its own budget; this only stops a single runaway
 /// reply.
@@ -170,7 +178,7 @@ pub async fn models_from_settings(
 
 async fn rig_model(settings: &AiSettings, api_key: String) -> Result<RigModel, AppError> {
     let model = completion_model(settings, api_key).await?;
-    Ok(RigModel::new(model).with_max_tokens(MAX_STEP_TOKENS))
+    Ok(RigModel::new(model).with_max_tokens(output_cap(settings.provider, MAX_STEP_TOKENS)))
 }
 
 /// Where runs are recorded: the app's own database, in the tables migration 0080 created.

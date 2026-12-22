@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startRun } from "./client";
+import { startRun, traceDirective } from "./client";
 import type { Frame } from "./wire";
 
 const line = (frame: object) => `${JSON.stringify(frame)}\n`;
@@ -83,5 +83,17 @@ describe("startRun", () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(frames.map((frame) => frame.t)).toEqual(["started", "finished"]);
+  });
+});
+
+describe("traceDirective", () => {
+  const hash = "9f3c1e8ab2d4f06715c3a9e8d7b6a5f4e3d2c1b0a9f8e7d6c5b4a39281706f5e";
+
+  it("captions the block with the question on one line, so it cannot break the directive", () => {
+    expect(traceDirective(hash, 'Which posts\n  mention "hazard pointers"?')).toBe(`:::trace ${hash} "Which posts mention 'hazard pointers'?"\n:::`);
+  });
+
+  it("leaves the caption out when there was no question", () => {
+    expect(traceDirective(hash, "  ")).toBe(`:::trace ${hash}\n:::`);
   });
 });

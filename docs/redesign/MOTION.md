@@ -9,7 +9,9 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Old `--dur-*`, `--ease-out`, `.reveal`, `.route-fade` | removed; literals + `--ease`, `.k-rv`, `.k-route` | all partials |
 | Accent: `accent-color`, caret, `::selection`, `::placeholder`, focus ring, field focus border | one zero-specificity layer on `--acc` (so topic/page overrides recolour it) | `_motion.scss`, `_base.scss` |
 | Hardcoded reds/pinks/blues/greens in admin, components, editor, status pills | `--bad`, `--pink`, `--fnc`, `--vio`, `--grn`, `--warn` via `color-mix`; `--on-acc` for ink on fills | `_admin`, `_components`, `_editor-inline`, `_misc-pages` |
-| Route change fade | `.k-route` (opacity only, keeps fixed chrome) | `_motion.scss`, `AppChrome.tsx` |
+| Route change (M126) | React `ViewTransition` keyed by path; header stays still | `components/motion/PageTransition.tsx`, `_transitions.scss` |
+| Title glides into the page (M68) | `.vt-headline` on destinations, `data-vt-title` on titles | `components/motion/NavigationMotion.tsx`, `PendingHeadline.tsx`, `lib/navMotion.ts` |
+| Light and dark circle (M80), loading line (M163), header edge (M167), accordions (M139) | | `lib/motion.ts` (`revealChange`), `_transitions.scss` |
 | Panel/tile rise stagger (`ly-rise`), `s-rise`, `cat-rise` | `.ly-page` stagger, `.k-rv`, `.k-stag` | `_reading-kit.scss`, `_motion.scss` |
 | CTA shine, `.shine` | `.k-shine`, `.k-btn.go` | `_motion.scss`, `_kit.scss` |
 | Text sheen | `.k-sheen` | `_motion.scss` |

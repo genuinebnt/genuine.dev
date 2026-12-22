@@ -34,7 +34,6 @@ import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
 import { HeadingScrubber } from "./HeadingScrubber";
 import { TabRing } from "./TabRing";
-import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { changeDay } from "../../lib/changes";
 import { GithubLinks } from "./GithubLinks";
@@ -181,7 +180,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.prev ? (
         <Link href={postPath(doc.prev.slug)}>
           <small>← Previous</small>
-          <b>{doc.prev.title}</b>
+          <b data-vt-title>{doc.prev.title}</b>
         </Link>
       ) : (
         <span />
@@ -189,7 +188,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
       {doc.next && (
         <Link href={postPath(doc.next.slug)}>
           <small>Next →</small>
-          <b>{doc.next.title}</b>
+          <b data-vt-title>{doc.next.title}</b>
         </Link>
       )}
     </nav>
@@ -271,7 +270,7 @@ export function PostPage({
             </div>
           )}
           <FindInPost />
-          <h1 className="h-hero">{doc.title}</h1>
+          <h1 className="h-hero vt-headline">{doc.title}</h1>
           <div className="post-meta lt-meta">
             {topic && (
               <TopicPill label={topic} color={topicClr} />
@@ -314,11 +313,10 @@ export function PostPage({
             )}
           />
           <div className="post-end">
-            <FinishMoment slug={doc.slug} minutes={doc.reading_min} series={series} />
+            {!preview && <FinishMoment slug={doc.slug} title={doc.title} minutes={doc.reading_min} series={series} seriesList={seriesList} />}
             <PostEndbar title={doc.title} slug={doc.slug} citation={{ title: doc.title, url: `${SITE_URL}${postPath(doc.slug)}`, published: doc.date, site: brand }} related={related} />
             <AskPostCard slug={doc.slug} headings={doc.headings} />
             <PostSubscribe slug={doc.slug} nextPart={doc.series_next} />
-            {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
             <NextUp doc={doc} series={series} />
           </div>
           {/* Native comments are off until GitHub Discussions replace them (owner, 2026-11-02): drop NATIVE_COMMENTS_ON to bring them back. */}

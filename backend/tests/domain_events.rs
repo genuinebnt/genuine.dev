@@ -197,13 +197,13 @@ async fn the_owner_hears_once_that_a_run_waits_and_whenever_one_fails_but_never_
         .await
         .expect("append");
     }
-    run_index::finish(&pool, failing, "failed")
+    run_index::finish(&pool, failing, "failed", None)
         .await
         .expect("finish");
-    run_index::finish(&pool, guest, "failed")
+    run_index::finish(&pool, guest, "failed", None)
         .await
         .expect("finish");
-    run_index::finish(&pool, waiting, "finished")
+    run_index::finish(&pool, waiting, "finished", None)
         .await
         .expect("finish");
     tokio::time::sleep(Duration::from_millis(2_200)).await;

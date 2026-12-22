@@ -1,14 +1,17 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import type { Range } from "@tiptap/core";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import type { Editor, Range } from "@tiptap/core";
 import type { AdminItem } from "../../lib/admin/types";
+import { linkAddress } from "../../lib/editor/linkTarget";
 import { matchSlash, SLASH_ITEMS, type InsertItem, type SlashMatch } from "../../lib/editor/blocks";
-import { composeActionsFor, type ComposeAction } from "../../lib/editor/compose";
-import { blockTargetAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
-import type { TriggerStorage } from "./extensions/suggestions";
+import { composeActionEffect, composeActionsFor } from "../../lib/editor/compose";
+import { blockRangeAt, caretKind, insertTargetAt } from "../../lib/editor/composeTargets";
+import type { Tool } from "../../lib/editor/tools";
+import { dismissTrigger, type TriggerStorage } from "./extensions/suggestions";
 import { Popover } from "./Popover";
+import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
 import type { EditorSession } from "./useEditorSession";
 
@@ -19,7 +22,7 @@ const slugify = (text: string) =>
     .replace(/^-+|-+$/g, "");
 
 /** The label with the matched span marked, as the board's `<mark>` does. */
-function Marked({ text, mark }: { text: string; mark: [number, number] | null }) {
+export function Marked({ text, mark }: { text: string; mark: [number, number] | null }) {
   if (!mark) return <>{text}</>;
   return (
     <>
@@ -35,9 +38,13 @@ function useMenuKeys(
   keys: TriggerStorage | undefined,
   count: number,
   choose: (index: number) => void,
+  /** A new value (another query, another opening) puts the highlight back on the first row. */
+  resetKey: string,
   extra?: (event: KeyboardEvent) => boolean,
 ) {
   const [picked, setActive] = useState(0);
+  // The menu stays mounted between openings, so without this a new list would open on the last one's highlight.
+  useEffect(() => setActive(0), [resetKey]);
   // The list can shrink under the highlight as the query narrows; both the keys and the row shown use the clamped index.
   const active = Math.min(picked, Math.max(0, count - 1));
   useEffect(() => {
@@ -62,6 +69,28 @@ function useMenuKeys(
   return [active, setActive] as const;
 }
 
+/**
+ * Tells a screen reader about a menu that leaves focus in the editor: while it is open the editor names the
+ * list it controls and the option the arrow keys are on.
+ */
+function useActiveDescendant(editor: Editor | null, listId: string, activeId: string | null) {
+  useEffect(() => {
+    const dom = editor?.view.dom;
+    if (!dom || !activeId) return;
+    dom.setAttribute("aria-controls", listId);
+    dom.setAttribute("aria-activedescendant", activeId);
+    const option = document.getElementById(activeId);
+    const list = option?.closest<HTMLElement>('[role="listbox"]');
+    // On the first row the group's heading comes back into view with it.
+    if (list && option === list.querySelector('[role="option"]')) list.scrollTop = 0;
+    else option?.scrollIntoView({ block: "nearest" });
+    return () => {
+      dom.removeAttribute("aria-controls");
+      dom.removeAttribute("aria-activedescendant");
+    };
+  }, [editor, listId, activeId]);
+}
+
 /** The block a trigger was typed in, when the trigger is all it holds: replaced whole. */
 function triggerRange(session: EditorSession, range: Range): Range {
   const { editor } = session;
@@ -70,6 +99,12 @@ function triggerRange(session: EditorSession, range: Range): Range {
   const parent = $from.parent;
   const typed = editor.state.doc.textBetween(range.from, range.to);
   return $from.depth === 1 && parent.type.name === "paragraph" && parent.textContent === typed ? { from: $from.before(), to: $from.after() } : range;
+}
+
+/** Where `pos` is on screen right now, so a menu typed there stays with it as the page scrolls. */
+function caretRect(editor: Editor, pos: number): DOMRect {
+  const box = editor.view.coordsAtPos(Math.min(pos, editor.state.doc.content.size));
+  return new DOMRect(box.left, box.top, 0, box.bottom - box.top);
 }
 
 /** The on-screen box of the top-level block holding the caret, so a menu can open past it. */
@@ -81,16 +116,16 @@ function activeBlockRect(editor: EditorSession["editor"]): DOMRect | null {
   return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
 }
 
-type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; action: ComposeAction };
+type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" } | { kind: "action"; tool: Tool };
 
-/** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request. */
+/** `/ai` on its own lists what the assistant can do for the block you are in; text after it is a request, and the first choice. */
 const AI_COMMAND = /^ai(?:\s+(.*))?$/i;
 
 /**
  * The `/` menu: the best-matching group in full, other matches below, and "Ask AI to write"
  * the thing typed (Editor board, `.ed-slash`). Tab shows every block.
  */
-export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSession; onImage: (mode: "upload" | "library") => void; onCodebase: () => void }) {
+export function SlashMenu({ session, onImage, onCodebase, onTrace }: { session: EditorSession; onImage: (mode: "upload" | "library") => void; onCodebase: () => void; onTrace: () => void }) {
   const { slash, editor, renderer } = session;
   const [all, setAll] = useState(false);
   const query = slash?.query ?? "";
@@ -105,15 +140,26 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
     // The trigger text itself makes the line look non-empty.
     return found === "paragraph" && editor.state.doc.resolve(slash.range.from).parent.textContent.trim() === `/${query}`.trim() ? ("empty" as const) : found;
   }, [editor, slash, query]);
-  const actions = useMemo(() => (aiCommand ? composeActionsFor(kind) : []), [aiCommand, kind]);
+  const actions = useMemo(() => {
+    if (!aiCommand || !editor || !slash) return [];
+    const block = blockRangeAt(editor.state.doc, slash.range.from);
+    const drawing = Boolean(block && editor.state.doc.textBetween(block.from, block.to).includes("<svg"));
+    const asked = aiRequest.toLowerCase();
+    return composeActionsFor(kind, drawing).filter((tool) => tool.label.toLowerCase().includes(asked));
+  }, [aiCommand, aiRequest, editor, slash, kind]);
+  // A block cannot be inserted inside code, so there the menu is the assistant alone.
+  const matches = useMemo(() => (aiCommand || kind === "code" ? { group: result.group, best: [], also: [] } : result), [aiCommand, kind, result]);
   const askable = Boolean(session.aiModel) && aiRequest.length > 0;
   const options: SlashOption[] = useMemo(
-    () => [
-      ...actions.map((action): SlashOption => ({ kind: "action", action })),
-      ...(aiCommand ? [] : [...result.best, ...result.also].map((match): SlashOption => ({ kind: "item", match }))),
-      ...(askable ? [{ kind: "ai" } as SlashOption] : []),
-    ],
-    [actions, aiCommand, result, askable],
+    () => {
+      const ask: SlashOption[] = askable && !all ? [{ kind: "ai" }] : [];
+      const listed: SlashOption[] = [
+        ...actions.map((tool): SlashOption => ({ kind: "action", tool })),
+        ...[...matches.best, ...matches.also].map((match): SlashOption => ({ kind: "item", match })),
+      ];
+      return aiCommand ? [...ask, ...listed] : [...listed, ...ask];
+    },
+    [aiCommand, actions, matches, askable, all],
   );
 
   /** Clears what was typed and says where an answer should go. */
@@ -124,13 +170,18 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
     // The paragraph held only the trigger, so it is gone and the answer takes its place.
     return range.from !== slash.range.from ? range.from : null;
   };
-  const askAssistant = (instruction: string, onBlock: boolean) => {
+  const askAssistant = (instruction: string) => {
     if (!editor || !slash) return;
     const replacedAt = clearTrigger();
-    const doc = editor.state.doc;
     const at = replacedAt ?? editor.state.selection.from;
-    const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : onBlock ? blockTargetAt(doc, at) : insertTargetAt(doc, at);
+    const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : insertTargetAt(editor.state.doc, at);
     void session.composer.run(instruction, target);
+  };
+  /** A registry tool decides for itself where its answer goes, so only the typed text is taken away: an emptied line stays. */
+  const runAction = (tool: Tool) => {
+    if (!editor || !slash) return;
+    editor.chain().focus().deleteRange(slash.range).run();
+    runTool(session, tool);
   };
 
   const insert = async (item: InsertItem | null) => {
@@ -146,40 +197,95 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
       onCodebase();
       return;
     }
+    if (item?.insert.kind === "trace") {
+      editor.chain().focus().deleteRange(range).run();
+      onTrace();
+      return;
+    }
     if (item?.insert.kind === "markdown") {
       editor.chain().focus().insertContentAt(range, renderer.parse(item.insert.source).content ?? []).run();
       return;
     }
-    askAssistant(aiRequest, false);
+    askAssistant(aiRequest);
   };
 
   const choose = (index: number) => {
     const option = options[index];
     if (!option) return;
-    if (option.kind === "action") askAssistant(option.action.instruction, option.action.onBlock);
+    if (option.kind === "action") runAction(option.tool);
     else void insert(option.kind === "item" ? option.match.item : null);
   };
-  const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, (event) => {
-    if (event.key !== "Tab") return false;
+  const [active, setActive] = useMenuKeys(editor?.storage.slashTrigger, options.length, choose, slash === null ? "" : `/${query}`, (event) => {
+    if (event.key !== "Tab" || aiCommand || kind === "code") return false;
     setAll(true);
     return true;
   });
+  const listId = useId();
+  // In code with no assistant there is nothing to offer, so no menu gets in the way of typing.
+  const open = Boolean(slash?.rect) && !(kind === "code" && !session.aiModel);
+  useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
 
-  if (!slash || !slash.rect) return null;
+  if (!editor || !open || !slash?.rect) return null;
+  // A query narrows the list to a group or two; this is the way back to the rest (Tab, or a tap).
+  const canShowAll = !all && query !== "" && !aiCommand && kind !== "code";
   let index = -1;
   const row = (option: SlashOption, hint: ReactNode, key: string) => {
     index += 1;
     const at = index;
     return (
-      <button key={key} type="button" className={`ed-opt${active === at ? " on" : ""}`} onMouseEnter={() => setActive(at)} onClick={() => choose(at)}>
+      <button key={key} id={`${listId}-${at}`} type="button" role="option" aria-selected={active === at} tabIndex={-1} className={`ed-opt${active === at ? " on" : ""}`} onMouseMove={() => active !== at && setActive(at)} onClick={() => choose(at)}>
         {hint}
-        {active === at && <kbd>↵</kbd>}
+        {active === at && <kbd aria-hidden="true">↵</kbd>}
       </button>
     );
   };
+  const askRow = () =>
+    askable &&
+    !all &&
+    row(
+      { kind: "ai" },
+      <>
+        <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
+          ✦
+        </span>
+        <span>
+          <b>
+            Ask AI to write <mark>{aiRequest}</mark>
+          </b>
+          <small>checked by the renderer, with your draft in view</small>
+        </span>
+      </>,
+      "ai",
+    );
+
+  /** A headed run of options; the heading names the group for a screen reader. */
+  const group = (key: string, heading: ReactNode, rows: ReactNode) => (
+    <div role="group" aria-labelledby={`${listId}-${key}`} className="ed-grp">
+      <span className="gh" id={`${listId}-${key}`} role="presentation">
+        {heading}
+      </span>
+      {rows}
+    </div>
+  );
+  const itemRow = (match: SlashMatch, key: string) =>
+    row(
+      { kind: "item", match },
+      <>
+        <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties} aria-hidden="true">
+          {match.item.icon}
+        </span>
+        <span>
+          <b>
+            <Marked text={match.item.label} mark={match.mark} />
+          </b>
+          <small>{match.item.hint}</small>
+        </span>
+      </>,
+      key,
+    );
 
   return (
-    <Popover anchor={slash.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-slash">
+    <Popover anchor={() => caretRect(editor, slash.range.from)} keepClear={() => activeBlockRect(editor)} onClose={() => dismissTrigger(editor, "slashTrigger")} className="ed-slash">
       <div className="q">
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" />
@@ -189,87 +295,49 @@ export function SlashMenu({ session, onImage, onCodebase }: { session: EditorSes
         <kbd style={{ marginLeft: "auto" }}>esc</kbd>
       </div>
       {options.length === 0 && <span className="gh">Nothing matches “{query}”</span>}
-      {actions.length > 0 && <span className="gh">{kind === "empty" ? "On this line" : "On this block"}</span>}
-      {actions.map((action) =>
-        row(
-          { kind: "action", action },
-          <>
-            <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties}>
-              ✦
-            </span>
-            <span>
-              <b>{action.label}</b>
-              <small>{[action.onBlock ? "changes this block" : "adds a block", action.hint].filter(Boolean).join(" · ")}</small>
-            </span>
-          </>,
-          `action-${action.id}`,
-        ),
-      )}
-      {!aiCommand && result.best.length > 0 && <span className="gh">{all || !query ? "All blocks" : result.group}</span>}
-      {!aiCommand && result.best.map((match) =>
-        row(
-          { kind: "item", match },
-          <>
-            <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties}>
-              {match.item.icon}
-            </span>
-            <span>
-              <b>
-                <Marked text={match.item.label} mark={match.mark} />
-              </b>
-              <small>{match.item.hint}</small>
-            </span>
-          </>,
-          match.item.id,
-        ),
-      )}
-      {!aiCommand && (result.also.length > 0 || query.trim()) && !all && <span className="gh">Also matches</span>}
-      {!aiCommand && result.also.map((match) =>
-        row(
-          { kind: "item", match },
-          <>
-            <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties}>
-              {match.item.icon}
-            </span>
-            <span>
-              <b>
-                <Marked text={match.item.label} mark={match.mark} />
-              </b>
-              <small>{match.item.hint}</small>
-            </span>
-          </>,
-          `also-${match.item.id}`,
-        ),
-      )}
-      {askable &&
-        !all &&
-        row(
-          { kind: "ai" },
-          <>
-            <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties}>
-              ✦
-            </span>
-            <span>
-              <b>
-                Ask AI to write <mark>{aiRequest}</mark>
-              </b>
-              <small>checked by the renderer, with your draft in view</small>
-            </span>
-          </>,
-          "ai",
-        )}
+      <span className="ed-sr" role="status">
+        {options.length === 0 ? "No choices" : `${options.length} ${options.length === 1 ? "choice" : "choices"}`}
+      </span>
+      <div role="listbox" id={listId} aria-label={aiCommand ? "Assistant actions" : "Blocks"} className="ed-grp" data-scroll="">
+        {aiCommand && askRow()}
+        {actions.length > 0 &&
+          group(
+            "actions",
+            kind === "empty" ? "On this line" : "On this block",
+            actions.map((tool) =>
+              row(
+                { kind: "action", tool },
+                <>
+                  <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
+                    ✦
+                  </span>
+                  <span>
+                    <b>{tool.label}</b>
+                    <small>{[composeActionEffect(tool), tool.hint].filter(Boolean).join(" · ")}</small>
+                  </span>
+                </>,
+                `action-${tool.id}`,
+              ),
+            ),
+          )}
+        {matches.best.length > 0 && group("best", all || !query ? "All blocks" : matches.group, matches.best.map((match) => itemRow(match, match.item.id)))}
+        {matches.also.length > 0 && !all && group("also", "Also matches", matches.also.map((match) => itemRow(match, `also-${match.item.id}`)))}
+        {!aiCommand && askRow()}
+      </div>
       <div className="ed-foot">
-        <span>
+        <span data-keys="">
           <kbd>↑</kbd> <kbd>↓</kbd>
         </span>
-        <span>
-          <kbd>↵</kbd> insert
+        <span data-keys="">
+          <kbd>↵</kbd> {aiCommand ? "run" : "insert"}
         </span>
-        <span>
-          <kbd>⇥</kbd> all {SLASH_ITEMS.length}
-        </span>
+        {canShowAll && (
+          <button type="button" className="all" tabIndex={-1} onClick={() => setAll(true)}>
+            <kbd>⇥</kbd> all {SLASH_ITEMS.length}
+          </button>
+        )}
         {session.aiModel && (
-          <span>
+          <span data-keys="">
             <kbd>ai</kbd> assistant
           </span>
         )}
@@ -298,12 +366,12 @@ function linkOptions(docs: AdminItem[], query: string): LinkOption[] {
   return matches;
 }
 
-function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
+function LinkOptionRow({ id, option, on, onPick, onHover }: { id: string; option: LinkOption; on: boolean; onPick: () => void; onHover: () => void }) {
   return (
-    <button type="button" className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseEnter={onHover}>
+    <button id={id} type="button" role="option" aria-selected={on} tabIndex={-1} className={`ed-opt${on ? " on" : ""}`} onClick={onPick} onMouseMove={onHover}>
       {option.kind === "create" ? (
         <>
-          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties}>
+          <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties} aria-hidden="true">
             W
           </span>
           <span>
@@ -313,7 +381,7 @@ function LinkOptionRow({ option, on, onPick, onHover }: { option: LinkOption; on
         </>
       ) : (
         <>
-          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties}>
+          <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties} aria-hidden="true">
             {option.doc.kind.slice(0, 1).toUpperCase()}
           </span>
           <span>
@@ -361,16 +429,21 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
       ])
       .run();
   };
-  const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose);
-  if (!wikilink || !wikilink.rect) return null;
+  const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose, wikilink === null ? "" : `[[${query}`);
+  const listId = useId();
+  const open = Boolean(wikilink?.rect);
+  useActiveDescendant(editor, listId, open && options.length > 0 ? `${listId}-${active}` : null);
+  if (!editor || !wikilink || !wikilink.rect) return null;
   return (
-    <Popover anchor={wikilink.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-link">
+    <Popover anchor={() => caretRect(editor, wikilink.range.from)} keepClear={() => activeBlockRect(editor)} onClose={() => dismissTrigger(editor, "wikilinkTrigger")} className="ed-link">
       <div className="q">
         [[<b>{query || "page name"}</b>
       </div>
-      {options.map((option, index) => (
-        <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
-      ))}
+      <div role="listbox" id={listId} aria-label="Pages" className="ed-grp" data-scroll="">
+        {options.map((option, index) => (
+          <LinkOptionRow id={`${listId}-${index}`} key={option.kind === "create" ? "create" : option.doc.slug} option={option} on={active === index} onPick={() => choose(index)} onHover={() => setActive(index)} />
+        ))}
+      </div>
       {options.length === 0 && <span className="gh">Type a page name</span>}
       <div className="ed-foot">
         <span>⌘K link</span>
@@ -380,7 +453,27 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
   );
 }
 
-const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value.trim());
+/** What the link box opens with: the address or the page the cursor's text already points at. */
+function linkedTo(editor: Editor | null): string {
+  return String(editor?.getAttributes("link").href ?? editor?.getAttributes("wikilink").target ?? "");
+}
+
+/** Takes away whichever link the cursor is in, the whole of it and not only the selected part. */
+function unlink(editor: Editor) {
+  for (const mark of ["link", "wikilink"]) {
+    if (editor.isActive(mark)) editor.chain().extendMarkRange(mark).unsetMark(mark).run();
+  }
+}
+
+/** Puts `mark` on the selection in place of any link there; with nothing selected or linked, `text` goes in as the link. */
+function setLinkMark(editor: Editor, mark: { type: "link" | "wikilink"; attrs: Record<string, string> }, text: string) {
+  unlink(editor);
+  if (editor.state.selection.empty) {
+    editor.chain().focus().insertContent({ type: "text", text, marks: [mark] }).run();
+    return;
+  }
+  editor.chain().focus().unsetMark("link").unsetMark("wikilink").setMark(mark.type, mark.attrs).run();
+}
 
 /**
  * ⌘K over a selection: a URL makes a link, anything else searches pages and makes a
@@ -388,21 +481,33 @@ const looksLikeUrl = (value: string) => /^(https?:\/\/|mailto:|\/|#)/.test(value
  */
 export function LinkPopover({ session, anchor, onClose }: { session: EditorSession; anchor: DOMRect | HTMLElement; onClose: () => void }) {
   const { editor, docs } = session;
-  const [value, setValue] = useState(() => String(editor?.getAttributes("link").href ?? ""));
+  const [value, setValue] = useState(() => linkedTo(editor));
   const [active, setActive] = useState(0);
   const query = value.replace(/^\[\[/, "");
-  const options = useMemo(() => (looksLikeUrl(value) ? [] : linkOptions(docs, query)), [docs, value, query]);
+  const url = linkAddress(value);
+  const options = useMemo(() => (url ? [] : linkOptions(docs, query)), [docs, url, query]);
+  const listId = useId();
+  useEffect(() => {
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [listId, active]);
   if (!editor) return null;
-  const hasLink = editor.isActive("link");
+  const hasLink = editor.isActive("link") || editor.isActive("wikilink");
 
-  const apply = () => {
-    if (looksLikeUrl(value)) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: value.trim() }).run();
-    } else if (options[active]) {
-      const { target } = linkTo(session, options[active]);
-      editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-    }
+  /** Back to the text, where the writer was before the box opened. */
+  const close = () => {
+    editor.commands.focus();
     onClose();
+  };
+  const linkPage = (option: LinkOption) => {
+    const { target, label } = linkTo(session, option);
+    setLinkMark(editor, { type: "wikilink", attrs: { target } }, label);
+    close();
+  };
+  const apply = () => {
+    if (url) {
+      setLinkMark(editor, { type: "link", attrs: { href: url } }, value.trim());
+      close();
+    } else if (options[active]) linkPage(options[active]);
   };
 
   return (
@@ -410,9 +515,15 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
       <input {...fieldProps("url")}
         className="k-inp"
         autoFocus
+        role="combobox"
         aria-label="Link"
+        aria-expanded={options.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={options.length > 0 ? `${listId}-${active}` : undefined}
         placeholder="https://… or a page name"
         value={value}
+        // Selected, so typing replaces the old address and an arrow key keeps it to edit.
+        onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           setValue(event.target.value);
           setActive(0);
@@ -426,31 +537,24 @@ export function LinkPopover({ session, anchor, onClose }: { session: EditorSessi
             const step = event.key === "ArrowDown" ? 1 : -1;
             setActive((index) => (options.length ? (index + step + options.length) % options.length : 0));
           } else if (event.key === "Escape") {
-            onClose();
+            event.preventDefault();
+            close();
           }
         }}
       />
-      {options.map((option, index) => (
-        <LinkOptionRow
-          key={option.kind === "create" ? "create" : option.doc.slug}
-          option={option}
-          on={active === index}
-          onHover={() => setActive(index)}
-          onPick={() => {
-            const { target } = linkTo(session, option);
-            editor.chain().focus().unsetLink().setMark("wikilink", { target }).run();
-            onClose();
-          }}
-        />
-      ))}
+      <div role="listbox" id={listId} aria-label="Pages" className="ed-grp" data-scroll="">
+        {options.map((option, index) => (
+          <LinkOptionRow key={option.kind === "create" ? "create" : option.doc.slug} id={`${listId}-${index}`} option={option} on={active === index} onHover={() => setActive(index)} onPick={() => linkPage(option)} />
+        ))}
+      </div>
       <div className="ed-foot">
-        <span>↵ {looksLikeUrl(value) ? "link" : "wikilink"}</span>
+        <span>↵ {url ? "link" : "wikilink"}</span>
         {hasLink && (
           <button
             type="button"
             onClick={() => {
-              editor.chain().focus().extendMarkRange("link").unsetLink().run();
-              onClose();
+              unlink(editor);
+              close();
             }}
           >
             Remove link

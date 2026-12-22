@@ -28,7 +28,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 ## Entry points the script drives
 
 - [x] Editor open on a long draft (the cover picker asks the AI by itself)
-- [x] AI tab: Suggest 3 titles, Write the summary, Posts to link, Check the code claims, Suggest an outline, Tighten section, Continue writing
+- [x] AI tab, by stage: Title and hook lab, Suggest an outline, Continue writing (Draft), Tighten this section (Revise), Suggest links, TL;DR (Publish)
 - [x] ⌘K Ask: the assistant answers (agent run), earlier conversations listed (2026-12-19)
 - [x] AI tab: Review the whole draft (every section read, one finding accepted into the draft, then undone; 2026-12-19)
 - [x] Assistant page: ask it to change a draft passage; the Allow card shows a word diff, the draft is unchanged until Allow, then saved; the What changed list offers Undo (words back in the draft) and Redo (needs a draft with a unique sentence: EDIT_QUOTE, EDIT_REPLACEMENT)
@@ -59,6 +59,31 @@ Not driven yet, run by hand when touched: the `/ai` slash actions and `/ai <sent
 the Settings > AI page itself, the restart-resume path (`kill -9` the backend mid-run, restart, the run finishes and its
 turn is recorded: done 2026-12-19, resumes = 1).
 
+## Editor tools, run live 2026-12-22
+
+A free Gemini key (`gemini-3.5-flash-lite`), "Send only the selected block" on, a 250-word sample draft about fsync with a
+doubled word, an unlinked claim and a wrong statement planted in it.
+
+| Tool | What came back | Fixed because of it |
+|---|---|---|
+| Rewrite, Shorten, Expand, Fix tone | 1 to 8 s, once 28 s on the free tier; links, code and bold kept | |
+| Suggest (3 versions) | three real alternatives, 1 call | versions showed backticks as text, and the card opened below the window |
+| Continue writing | 2 to 8 s; joins mid-sentence | double spaces at the join |
+| `/ai <sentence>` | the table that was asked for, 15 s | Enter ran the first listed action instead of the sentence |
+| Transition, Clarity pass, Style pass | one good bridge; one fix each | |
+| Cut to N | 4 cuts, 56 words | |
+| Title and hook lab | 5 titles, 5 openings, 3 s | a 503 showed the provider's raw JSON |
+| Reader questions | one good question per section | |
+| Define | right for a real term, nonsense for a stop word | the card said it had read the draft when it had not |
+| Explain the command | every flag | `-x -z -v -f` were dropped for a command that writes `-xzvf` |
+| Complexity note, Regex explainer | right, and the regex examples were run | two equal parts of an expression shared a React key |
+| Check against my other posts | nothing for 1.8 ms against 7 ms in the same sentence | one figure in common hid the one that differed |
+| Check metadata, Check claims | 4 suggestions; 5 claims without a source (no model) | |
+| Review the whole draft | caught the wrong statement about Postgres; missed "and and" | |
+| Newcomer, AI reader | 6 and 1 sensible findings | |
+
+The small model misses doubled words and figures that disagree inside one draft; the grammar check underlines the first.
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,
@@ -77,10 +102,8 @@ in the note, as the plan's ticks do.
 
 Each needs a pass with a real key before its box is called done in the live column above.
 
-- Title lab, TL;DR, "Clarity" and style pass, Define, Transition (editor assistant tools).
-- Code tools: Error decoder, Complexity note, Command explainer, Regex explainer (the model's answer is checked: a
-  command part the shell does not have, or a regex example the real `RegExp` disproves, is dropped), Types to diagram
-  (no model: parsed by hand), Version stamp (no model: package lookup).
+- Code tools: Error decoder; Types to diagram (no model: parsed by hand), Version stamp (no model: package lookup).
+- TL;DR and Consistency.
 - "Rewrite to my voice" from the voice-drift check (Checks tab).
 - `grammar.check` called by the assistant (scripted model only).
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and

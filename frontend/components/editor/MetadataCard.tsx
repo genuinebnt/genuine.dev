@@ -6,6 +6,8 @@ import { adminMetadata, postTags } from "../../lib/metadata";
 import { SITE_URL } from "../../lib/site";
 import { draftAlt, draftShareTitle, draftSlug, draftSummary, draftTags, setImageAlt } from "./aiTasks";
 import { SharePreview } from "./SharePreview";
+import { KeyHint } from "../KeyHint";
+import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = "open" | "accepted" | "skipped" | "failed";
@@ -22,7 +24,7 @@ type Row =
  * uses first, and alt text for the images that have none. Each row is accepted or skipped on its own; nothing is written
  * until Accept. The slug is offered only while the post is a draft.
  */
-export function MetadataCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function MetadataCard({ session }: { session: EditorSession }) {
   const { editor, fields, docs } = session;
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(0);
@@ -105,10 +107,10 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
         mark(row.id, "failed");
         return;
       }
-      session.setField("slug", row.proposed);
-    } else if (row.kind === "share") session.setField("ogTitle", row.proposed);
-    else if (row.kind === "description") session.setField("summary", row.proposed);
-    else if (row.kind === "tags") session.setField("tags", mergeTags(fields.tags, row.proposed));
+      session.takeFields({ slug: row.proposed }, { text: "Address set" });
+    } else if (row.kind === "share") session.takeFields({ ogTitle: row.proposed }, { text: "Share title set" });
+    else if (row.kind === "description") session.takeFields({ summary: row.proposed }, { text: "Summary set" });
+    else if (row.kind === "tags") session.takeFields({ tags: mergeTags(fields.tags, row.proposed) }, { text: "Tags added" });
     else {
       // The image must still be where it was and still without alt text; an edit since leaves it alone.
       const node = editor?.state.doc.nodeAt(row.pos);
@@ -129,11 +131,9 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
 
   return (
     <div className="ag-cardx" role="group" aria-label="Metadata">
-      <div className="ph">
-        <span>✦ Metadata{rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Metadata${rows ? ` · ${rows.length} suggestion${rows.length === 1 ? "" : "s"}` : ""}`} line={rows ? leftOf(open.length, rows.length, "suggestions") : "reading"} finished={rows !== null && open.length === 0}>
         {session.aiModel && <span className="cap">{session.aiModel}</span>}
-      </div>
+      </ResultHead>
 
       {!rows && (
         <>
@@ -174,10 +174,7 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
 
       <SharePreview
         session={session}
-        onOpenLab={() => {
-          onClose();
-          session.showToolCard({ kind: "title-lab" });
-        }}
+        onOpenLab={() => session.openResult({ kind: "title-lab" })}
       />
 
       <div className="k-ai-acts">
@@ -186,9 +183,6 @@ export function MetadataCard({ session, onClose }: { session: EditorSession; onC
             Accept all ({open.length})
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );
@@ -243,7 +237,11 @@ function MetaRow({ row, fields, onAccept, onSkip }: { row: Row; fields: EditorSe
           </button>
         </div>
       )}
-      {done && <span className="why">⌘Z takes it back</span>}
+      {done && (
+        <span className="why">
+          <KeyHint as="span">⌘Z takes it back</KeyHint>
+        </span>
+      )}
     </div>
   );
 }

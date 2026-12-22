@@ -38,4 +38,12 @@ describe("the inbox rows", () => {
     expect(sourceWords("background")).toBe("left by a background run");
     expect(sourceWords("chat")).toBe("");
   });
+
+  it("shows a suggestion left on publish as a link, saying which words go where", () => {
+    const [row] = rowsOf([
+      { run: "p1", call: "proposal:p1", tool: "docs.replace_text", args: { slug: "atomics", quote: "hazard pointers", replacement: "[[hazard|hazard pointers]]" }, asked_at: "2026-12-22T03:00:00Z", stages: true, proposal: { id: "p1", source: "publishing" } },
+    ]);
+    expect(row.kind).toBe("links");
+    expect(row.words).toMatchObject({ title: "Link “hazard pointers” to hazard", detail: "hazard pointers\n→ [[hazard|hazard pointers]]" });
+  });
 });

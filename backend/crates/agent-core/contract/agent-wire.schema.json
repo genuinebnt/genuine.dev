@@ -687,6 +687,24 @@
         }
       ]
     },
+    "Finding": {
+      "description": "One thing wrong with a proposal.",
+      "properties": {
+        "detail": {
+          "description": "What is wrong, in a sentence the model can act on and the owner can read.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "Which rule it broke, in a few words (`unclosed code fence`, `not what was asked`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "detail"
+      ],
+      "type": "object"
+    },
     "Frame": {
       "description": "One piece of a run's live stream. The first frame is always `Started` and the last is `Finished` or `Failed`, so a\nclient that sees the stream end without one knows the connection dropped, not the run.",
       "oneOf": [
@@ -882,6 +900,50 @@
             "call",
             "ok",
             "ms"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The check is looking over a proposal, which has no card yet. Sent so the wait is never silent.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "The call whose proposal it is."
+            },
+            "t": {
+              "const": "checking",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The check found problems with a proposal it could not get fixed, so the card that follows carries them.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallId",
+              "description": "The call the card is for."
+            },
+            "findings": {
+              "description": "What is still wrong.",
+              "items": {
+                "$ref": "#/$defs/Finding"
+              },
+              "type": "array"
+            },
+            "t": {
+              "const": "checked",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "call",
+            "findings"
           ],
           "type": "object"
         },
@@ -1855,6 +1917,8 @@
             "spent": {
               "$ref": "#/$defs/Usage",
               "default": {
+                "cache_read_tokens": 0,
+                "cache_write_tokens": 0,
                 "cost_micros": 0,
                 "input_tokens": 0,
                 "output_tokens": 0
@@ -1896,6 +1960,20 @@
     "Usage": {
       "description": "Tokens and money used so far. Money is in millionths of a dollar so it stays an integer.",
       "properties": {
+        "cache_read_tokens": {
+          "default": 0,
+          "description": "The part of `input_tokens` the provider read from its prompt cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_write_tokens": {
+          "default": 0,
+          "description": "The part of `input_tokens` the provider wrote to its prompt cache.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "cost_micros": {
           "description": "Cost in millionths of a dollar.",
           "format": "uint64",
@@ -1974,5 +2052,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.8.0"
+  "version": "0.10.0"
 }

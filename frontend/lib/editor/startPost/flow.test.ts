@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentSection, flowReducer, INITIAL_FLOW, liveFacts, parseFlow, stepStatuses, type FlowAction, type FlowState } from "./flow";
+import { currentSection, flowReducer, INITIAL_FLOW, liveFacts, mixChoices, parseFlow, stepStatuses, type FlowAction, type FlowState } from "./flow";
 
 const run = (actions: FlowAction[], from: FlowState = INITIAL_FLOW): FlowState => actions.reduce(flowReducer, from);
 const fact = (id: string, quote: string) => ({ id, class: "log", text: quote, source: "m1", quote, line: 1 });
@@ -74,5 +74,26 @@ describe("the start-a-post flow", () => {
     expect(state.sources[0].label).toBe("Paper, again");
     expect(flowReducer(state, { type: "sourceDropped", id: "s1" }).sources).toEqual([]);
     expect(parseFlow(JSON.stringify(state)).sources).toHaveLength(1);
+  });
+
+  const shapes = [
+    { name: "Problem first", leavesOut: "", sections: [{ title: "Cause", factIds: ["f1"] }, { title: "Differently", factIds: [] }] },
+    { name: "Story", leavesOut: "", sections: [{ title: "Tuesday", factIds: ["f2"] }, { title: "Cause", factIds: ["f3", "f1"] }] },
+  ];
+
+  it("shows new shapes on the outline step, from the material step and when another set is asked for there", () => {
+    const first = run([{ type: "goto", step: "material" }, { type: "shapesLoaded", shapes }]);
+    expect(first.step).toBe("outline");
+    expect(run([{ type: "shapesLoaded", shapes }], first).step).toBe("outline");
+  });
+
+  it("mixes sections from several shapes in the order picked, each title once and with the facts of every shape that had it", () => {
+    expect(mixChoices(shapes)).toEqual([{ title: "Cause", factIds: ["f1", "f3"] }, { title: "Differently", factIds: [] }, { title: "Tuesday", factIds: ["f2"] }]);
+    let state = run([{ type: "shapesLoaded", shapes }, { type: "setMixing", on: true }, { type: "toggleMix", title: "Tuesday" }, { type: "toggleMix", title: "Cause" }]);
+    expect(state.mix?.map((section) => section.title)).toEqual(["Tuesday", "Cause"]);
+    expect(parseFlow(JSON.stringify(state)).mix).toEqual(state.mix);
+    state = run([{ type: "toggleMix", title: "Tuesday" }], state);
+    expect(state.mix?.map((section) => section.title)).toEqual(["Cause"]);
+    expect(run([{ type: "shapesLoaded", shapes }], state).mix).toBeNull();
   });
 });

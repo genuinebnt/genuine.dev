@@ -26,7 +26,7 @@ export default function RunCard({ view, number, onStop }: { view: RunView; numbe
         <b>Run {number}</b>
         <span className={status.tone}>{status.word}</span>
         <span className="sp" />
-        {usage ? <span>{tokensText(usage.input_tokens, usage.output_tokens)}</span> : view.status === "streaming" && <button type="button" onClick={onStop}>Stop</button>}
+        {usage ? <span>{tokensText(usage.input_tokens, usage.output_tokens, usage.cache_read_tokens)}</span> : view.status === "streaming" && <button type="button" onClick={onStop}>Stop</button>}
       </div>
       {view.steps.map((step) => (
         <div className="stp" key={step.call.id}>

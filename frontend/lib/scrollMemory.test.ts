@@ -26,7 +26,7 @@ describe("restoreStep", () => {
     expect(restoreStep(1200, 400, RESTORE_GIVE_UP_MS)).toEqual({ scrollTo: 400, done: true });
   });
 
-  it("leaves a page remembered at the top alone", () => {
-    expect(restoreStep(0, 0, 0)).toEqual({ scrollTo: null, done: true });
+  it("puts a page left at its top back there, since the page before it may have been scrolled", () => {
+    expect(restoreStep(0, 0, 0)).toEqual({ scrollTo: 0, done: true });
   });
 });

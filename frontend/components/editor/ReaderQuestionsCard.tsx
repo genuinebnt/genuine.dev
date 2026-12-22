@@ -4,6 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { dismissKey, phraseInstruction, phrasingTrue, questionInstruction, questionKind, questionSections, readQuestions, type ReaderQuestion } from "../../lib/editor/readerQuestions";
 import { insertBlocks } from "./aiTasks";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type Phase = { phase: "idle" } | { phase: "asking" } | { phase: "listed"; questions: ReaderQuestion[]; none: boolean } | { phase: "failed"; message: string };
@@ -29,7 +30,7 @@ const remember = (key: string, value: string) => {
  * sentence only when you press it: the sentence is shown with your own line quoted and goes in after the section on your word.
  * Reader personas flag a gap; this one hands the gap back to the only person who can fill it.
  */
-export function ReaderQuestionsCard({ session, onClose }: { session: EditorSession; onClose: () => void }) {
+export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
   const { editor, tab } = session;
   const [state, setState] = useState<Phase>({ phase: "idle" });
   const [lines, setLines] = useState<Record<string, string>>({});
@@ -95,11 +96,9 @@ export function ReaderQuestionsCard({ session, onClose }: { session: EditorSessi
 
   return (
     <div className="ag-cardx" role="group" aria-label="Reader questions" data-tile="reader-questions">
-      <div className="ph">
-        <span>✦ Reader questions</span>
-        <span className="sp" />
+      <ResultHead title="✦ Reader questions" line={state.phase === "asking" ? "reading" : state.phase === "listed" ? `${state.questions.length} question${state.questions.length === 1 ? "" : "s"}` : state.phase === "failed" ? state.message : "not asked yet"} finished={state.phase === "listed" && state.questions.length === 0}>
         <span className="cap">{sectionCount} section{sectionCount === 1 ? "" : "s"} to ask about</span>
-      </div>
+      </ResultHead>
       {state.phase === "idle" && (
         <p className="sub">What a reader meeting each section cold would ask. You answer in a line; the text stays yours. Up to five questions a run, and none the post already answers.</p>
       )}
@@ -130,7 +129,7 @@ export function ReaderQuestionsCard({ session, onClose }: { session: EditorSessi
               ) : (
                 <>
                   <textarea
-                    className="k-in"
+                    className="k-inp"
                     rows={2}
                     aria-label={`Your answer to: ${question.question}`}
                     placeholder="Your answer, in a line"
@@ -157,9 +156,6 @@ export function ReaderQuestionsCard({ session, onClose }: { session: EditorSessi
       <div className="k-ai-acts">
         <button type="button" className="go" disabled={state.phase === "asking" || !session.aiModel} onClick={() => void ask()}>
           {state.phase === "asking" ? "Reading as a newcomer…" : state.phase === "idle" ? "Ask me" : "Ask again"}
-        </button>
-        <button type="button" onClick={onClose}>
-          Close
         </button>
       </div>
     </div>

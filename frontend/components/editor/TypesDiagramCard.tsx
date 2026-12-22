@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { classDiagram, lintMermaid, parseRustTypes, type MermaidLint } from "../../lib/editor/rustTypes";
-import { insertMarkdownAt } from "./insertAfter";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 
 /**
@@ -24,21 +25,20 @@ export function TypesDiagramCard({ session, code, onClose }: { session: EditorSe
     };
   }, [diagram]);
 
+  const insertAfter = useInsertAt(session, code.after);
   const insert = () => {
-    if (insertMarkdownAt(session, `:::mermaid\n${diagram}\n:::`, code.after)) onClose();
+    if (insertAfter(`:::mermaid\n${diagram}\n:::`)) onClose();
   };
 
   return (
     <div className="ag-cardx" role="group" aria-label="Types to diagram">
-      <div className="ph">
-        <span>✦ Types to diagram{parsed.types.length ? ` · ${parsed.types.length} type${parsed.types.length === 1 ? "" : "s"}` : ""}</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Types to diagram${parsed.types.length ? ` · ${parsed.types.length} type${parsed.types.length === 1 ? "" : "s"}` : ""}`} line={diagram ? "ready to insert" : "nothing to draw"} finished={!diagram}>
         {diagram && (
           <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>
             parsed, not guessed
           </span>
         )}
-      </div>
+      </ResultHead>
       {!rust && <div className="issue">This reads Rust structs and enums; the block is {code.language}.</div>}
       {rust && !diagram && <div className="issue">No struct or enum found in {code.source.trim() ? "this code" : "the selection"}.</div>}
       {diagram && (
@@ -57,9 +57,6 @@ export function TypesDiagramCard({ session, code, onClose }: { session: EditorSe
             Insert after the block
           </button>
         )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>
   );

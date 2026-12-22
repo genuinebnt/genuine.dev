@@ -5,6 +5,7 @@ import { postPath } from "../../lib/cmsPages";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { partNumber, seriesReading, shortPartDate, type PartReading } from "../../lib/seriesView";
+import StatusLabel from "../ui/StatusLabel";
 import { FollowSeries } from "./FollowSeries";
 
 /** Every part in reading order with this reader's place in each, then the parts still planned. */
@@ -58,16 +59,6 @@ export function SeriesParts({ series }: { series: SeriesRecord }) {
 function PartRow({ reading, current, index }: { reading: PartReading; current: boolean; index: number }) {
   const { part, percent, state } = reading;
   const date = part.date ? ` · ${shortPartDate(part.date)}` : "";
-  const phase =
-    state === "done" ? (
-      <div className="k-phase done">Read</div>
-    ) : state === "reading" ? (
-      <div className="k-phase cur" style={{ "--c": "var(--vio)" } as React.CSSProperties}>
-        {Math.round(percent)}% read
-      </div>
-    ) : (
-      <div className="k-phase ahead">Not started</div>
-    );
   return (
     <Link
       className={`k-part k-lift${current ? " cur" : state === "done" ? " done" : ""}`}
@@ -80,7 +71,7 @@ function PartRow({ reading, current, index }: { reading: PartReading; current: b
         {part.summary && <p>{part.summary}</p>}
       </div>
       <div className="st">
-        {phase}
+        {state === "done" ? <StatusLabel kind="read" /> : state === "reading" ? <StatusLabel kind="progress" percent={Math.round(percent)} /> : <StatusLabel kind="not-started" />}
         <span className="k-cap">
           {part.reading_min} min{date}
         </span>

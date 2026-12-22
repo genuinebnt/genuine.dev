@@ -39,9 +39,18 @@ describe("factsKept", () => {
     expect(factsKept(original, "At 40% cost, `load()` uses the 16 spare bits ([see](https://x.dev/a)).")).toEqual({ kept: true });
   });
 
+  it("does not call a number lost when the rewrite only added a thousands comma", () => {
+    expect(factsKept("It held 40000 entries.", "It held 40,000 entries.")).toEqual({ kept: true });
+  });
+
   it("names what a rewrite dropped", () => {
     const check = factsKept("It took 16 bits and `load()` (3.5 ms).", "It was quick.");
     expect(check).toEqual({ kept: false, lost: ["`load()`", "16", "3.5"] });
+  });
+
+  it("counts what a wikilink points at, whatever its words", () => {
+    expect(factsKept("See [[wal-basics|the log]].", "See the log.")).toEqual({ kept: false, lost: ["wal-basics"] });
+    expect(factsKept("See [[wal-basics|the log]].", "The log: [[wal-basics]].")).toEqual({ kept: true });
   });
 
   it("does not count the full stop after a number", () => {
