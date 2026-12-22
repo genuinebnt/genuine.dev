@@ -77,7 +77,7 @@ pub struct Cleaned {
     pub proposed_title: Option<String>,
 }
 
-const ALLOWED_ELEMENTS: &[&str] = &[
+pub(crate) const ALLOWED_ELEMENTS: &[&str] = &[
     "svg",
     "g",
     "defs",
@@ -119,7 +119,7 @@ const ALLOWED_ELEMENTS: &[&str] = &[
     "mpath",
 ];
 
-const ALLOWED_ATTRIBUTES: &[&str] = &[
+pub(crate) const ALLOWED_ATTRIBUTES: &[&str] = &[
     "id",
     "x",
     "y",
@@ -234,7 +234,21 @@ const ALLOWED_ATTRIBUTES: &[&str] = &[
     "vector-effect",
     "paint-order",
     "shape-rendering",
+    // The columns of a listing drawn in a label are spaces.
+    "xml:space",
 ];
+
+/// What ties a shape to a drawing's own CSS, kept where that CSS is.
+pub(crate) const STYLED_BY: [&str; 4] = ["class", "style", "transform-origin", "transform-box"];
+
+/// An attribute whose value is only words: read out, or read by a script of the site, never loaded or run.
+pub(crate) fn is_a_label(name: &str) -> bool {
+    let plain = name
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    matches!(name, "lang" | "xml:lang")
+        || plain && (name.starts_with("data-") || name.starts_with("aria-"))
+}
 
 /// Presentation properties that may arrive in a `style` attribute and become attributes.
 const STYLE_PROPERTIES: &[&str] = &[
@@ -312,7 +326,7 @@ pub fn clean(source: &str, options: &Options) -> Result<Cleaned, XmlError> {
     })
 }
 
-/// A drawing made safe and otherwise left as drawn: what `:::safe-svg` publishes.
+/// A drawing made safe and otherwise left as drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sanitized {
     pub svg: String,
@@ -320,7 +334,7 @@ pub struct Sanitized {
     pub problems: Vec<String>,
 }
 
-/// The allowlist pass of [`clean`] alone: no colour mapping, renaming or tidying. Only the re-written drawing is
+/// The allowlist pass of [`clean`] alone, with no CSS: what `:::safe-svg` publishes. Only the re-written drawing is
 /// returned, so nothing of `source` that the reader did not understand reaches the page.
 pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
     let mut root = xml::parse(source)?;
@@ -329,11 +343,7 @@ pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
     }
     let mut cleaner = Cleaner::default();
     cleaner.sanitize(&mut root);
-    let mut problems: Vec<String> = cleaner
-        .removed
-        .iter()
-        .map(|(what, count)| format!("{what} were removed ({count})"))
-        .collect();
+    let mut problems = cleaner.removals();
     for name in ["title", "desc"] {
         let said = root
             .child_elements()
@@ -345,9 +355,48 @@ pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
     literal_colours(&root, &mut problems);
     root.set_attribute("role", "img".to_owned());
     Ok(Sanitized {
-        svg: xml::write(&root),
+        svg: xml::write_as_drawn(&root),
         problems,
     })
+}
+
+/// What a hand-drawn block (`:::diagram`, a player's step) publishes: the drawing as its author wrote it, its CSS and class
+/// names included, less whatever could run or load something. A block may hold several drawings; anything beside them is
+/// left out.
+pub fn publishable(source: &str) -> Result<Sanitized, XmlError> {
+    let mut cleaner = Cleaner {
+        css: Css::KeepSafe,
+        ..Cleaner::default()
+    };
+    let mut drawings = Vec::new();
+    let (roots, loose_text) = xml::parse_all(source)?;
+    if loose_text {
+        cleaner.drop_one("lines of text outside the drawing");
+    }
+    for mut root in roots {
+        if root.name == "svg" {
+            cleaner.sanitize(&mut root);
+            drawings.push(xml::write_as_drawn(&root));
+        } else {
+            cleaner.drop_one("elements outside the drawing");
+        }
+    }
+    if drawings.is_empty() {
+        return Err(XmlError::Empty);
+    }
+    Ok(Sanitized {
+        svg: drawings.join("\n"),
+        problems: cleaner.removals(),
+    })
+}
+
+/// [`publishable`] for a drawing already read, before it is shown in a preview.
+fn make_publishable(root: &mut Element) {
+    Cleaner {
+        css: Css::KeepSafe,
+        ..Cleaner::default()
+    }
+    .sanitize(root);
 }
 
 /// A colour that will not follow the light and dark themes, each named once.
@@ -369,8 +418,19 @@ fn literal_colours(element: &Element, problems: &mut Vec<String>) {
     }
 }
 
+/// What happens to a drawing's own CSS.
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum Css {
+    /// Presentation properties become attributes and the rest goes: a cleaned drawing is styled by its shapes alone.
+    #[default]
+    ToAttributes,
+    /// Rules, class names and inline styles stay unless they could load something.
+    KeepSafe,
+}
+
 #[derive(Default)]
 struct Cleaner {
+    css: Css,
     removed: BTreeMap<&'static str, usize>,
     colours: BTreeMap<(String, String), usize>,
     kept: BTreeSet<String>,
@@ -381,6 +441,13 @@ struct Cleaner {
 impl Cleaner {
     fn drop_one(&mut self, what: &'static str) {
         *self.removed.entry(what).or_insert(0) += 1;
+    }
+
+    fn removals(&self) -> Vec<String> {
+        self.removed
+            .iter()
+            .map(|(what, count)| format!("{what} were removed ({count})"))
+            .collect()
     }
 
     fn warn(&mut self, message: &str) {
@@ -397,6 +464,11 @@ impl Cleaner {
                 kept.push(node);
                 continue;
             };
+            if self.keeps_stylesheet(element, &child) {
+                child.attributes.clear();
+                kept.push(Node::Element(child));
+                continue;
+            }
             match self.verdict(&child.name) {
                 Verdict::Keep => {
                     self.sanitize(&mut child);
@@ -415,6 +487,17 @@ impl Cleaner {
             }
         }
         element.children = kept;
+    }
+
+    /// A `<style>` that holds only safe rules. Inside a label an HTML parser reads it by other rules, so there it never stays.
+    fn keeps_stylesheet(&self, parent: &Element, child: &Element) -> bool {
+        self.css == Css::KeepSafe
+            && child.name == "style"
+            && !xml::holds_text(&parent.name)
+            && child
+                .children
+                .iter()
+                .all(|node| matches!(node, Node::Text(rules) if safe_css(rules, Loads::Nothing)))
     }
 
     fn verdict(&mut self, name: &str) -> Verdict {
@@ -446,8 +529,11 @@ impl Cleaner {
 
     fn sanitize_attributes(&mut self, element: &mut Element) {
         let mut attributes = std::mem::take(&mut element.attributes);
+        let keeps_styles = self.css == Css::KeepSafe;
         // CSS in `style` wins over a presentation attribute of the same name, so it is read last.
-        if let Some(position) = attributes.iter().position(|(name, _)| name == "style") {
+        if let Some(position) = attributes.iter().position(|(name, value)| {
+            name == "style" && !(keeps_styles && safe_css(value, Loads::Nothing))
+        }) {
             let (_, style) = attributes.remove(position);
             for declaration in style.split(';') {
                 let Some((property, value)) = declaration.split_once(':') else {
@@ -482,7 +568,17 @@ impl Cleaner {
                 self.drop_one("event handlers");
                 continue;
             }
-            let allowed = ALLOWED_ATTRIBUTES.contains(&name.as_str()) || name == "xmlns";
+            // An animation can set what the checks here would have refused.
+            if name == "attributeName" && !animatable(&value) {
+                self.drop_one("unsafe animations");
+                continue;
+            }
+            if keeps_styles && is_a_label(&name) {
+                element.set_attribute(&name, value);
+                continue;
+            }
+            let allowed = ALLOWED_ATTRIBUTES.contains(&name.as_str())
+                || keeps_styles && STYLED_BY.contains(&name.as_str());
             if !allowed {
                 self.drop_one("editor attributes");
                 continue;
@@ -618,9 +714,22 @@ enum Verdict {
     Drop(&'static str, Option<&'static str>),
 }
 
+/// Where a `url()` may point.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Loads {
+    /// A definition of the same drawing, `url(#arrow)`.
+    Nothing,
+    /// This site too, `url(/uploads/a.png)`.
+    FromThisSite,
+}
+
 /// A value that cannot reach outside the drawing or run anything, however it is spelled: the browser decodes character
 /// references in an SVG attribute, and CSS escapes in a presentation value, before it reads either.
 fn safe_value(value: &str) -> bool {
+    safe_css_value(value, Loads::Nothing)
+}
+
+pub(crate) fn safe_css_value(value: &str, loads: Loads) -> bool {
     if decode(value).contains('\\') {
         return false;
     }
@@ -631,15 +740,39 @@ fn safe_value(value: &str) -> bool {
     {
         return false;
     }
-    let mut rest = read.as_str();
-    while let Some(start) = rest.find("url(") {
-        let inside = rest[start + 4..].trim_start_matches(['"', '\'']);
-        if !inside.starts_with('#') {
-            return false;
-        }
-        rest = &rest[start + 4..];
-    }
-    true
+    read.split("url(").skip(1).all(|inside| {
+        let address = inside.trim_start_matches(['"', '\'']);
+        address.starts_with('#')
+            || loads == Loads::FromThisSite
+                && address.starts_with('/')
+                && !address.starts_with("//")
+    })
+}
+
+/// CSS that loads nothing it may not, without the functions and rules that take an address as a string.
+pub(crate) fn safe_css(css: &str, loads: Loads) -> bool {
+    let read = as_an_address(css);
+    // A character reference `decode` does not know would be read by the browser and not here.
+    safe_css_value(css, loads)
+        && !read.contains(['<', '&'])
+        && ![
+            "image-set(",
+            "cross-fade(",
+            "image(",
+            "src(",
+            "@font-face",
+            "@namespace",
+            "-moz-binding",
+            "behavior:",
+        ]
+        .iter()
+        .any(|rule| read.contains(rule))
+}
+
+/// Whether an animation may change the attribute `name`: never an address or an event handler.
+pub(crate) fn animatable(name: &str) -> bool {
+    let name = as_an_address(name);
+    !name.starts_with("on") && !name.ends_with("href")
 }
 
 fn collect_references(element: &Element, out: &mut HashSet<String>) {
@@ -924,5 +1057,7 @@ fn proposed_title(labels: &[String]) -> String {
     }
 }
 
+#[cfg(test)]
+mod publish_tests;
 #[cfg(test)]
 mod tests;
