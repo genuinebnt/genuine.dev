@@ -3,6 +3,8 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import type { CalendarDay, CalendarWeek, DayEvent } from "../../../../lib/publishingCalendar";
 import { routineLine, type RoutineRun } from "../../../../lib/calendarRoutines";
+import { usePhone } from "../../../../lib/phone";
+import { useLongPress } from "../../../../hooks/useLongPress";
 import { topicColor } from "../../../../lib/topic";
 import { KIND_COLOR, KIND_LABEL, type Dragged } from "./constants";
 import { formatTime, weekOrder, weekdayName } from "../../../../lib/dates";
@@ -36,6 +38,7 @@ export default function MonthGrid({
   draggingIdea,
   topic,
   onPick,
+  onHold,
   onMove,
   onDragStart,
   onDragEnd,
@@ -62,6 +65,8 @@ export default function MonthGrid({
   /** Posts of other topics fade while one topic is picked. */
   topic: string | null;
   onPick: (key: string, at: DOMRect) => void;
+  /** A finger rests on a day: add something there, whatever it already holds. */
+  onHold: (key: string, at: DOMRect) => void;
   /** A key moved the pick by days or months; the page decides where that lands. */
   onMove: (move: { days?: number; months?: number }) => void;
   onDragStart: (event: DayEvent) => void;
@@ -130,6 +135,7 @@ export default function MonthGrid({
               onHover={onHover}
               onLeave={onLeave}
               onPick={(at) => onPick(day.key, at)}
+              onHold={(at) => onHold(day.key, at)}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               onDragOver={() => onDragOver(day)}
@@ -156,6 +162,7 @@ function DayCell({
   onHover,
   onLeave,
   onPick,
+  onHold,
   onDragStart,
   onDragEnd,
   onDragOver,
@@ -174,13 +181,17 @@ function DayCell({
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
   onPick: (at: DOMRect) => void;
+  onHold: (at: DOMRect) => void;
   onDragStart: (event: DayEvent) => void;
   onDragEnd: () => void;
   onDragOver: () => void;
   onDrop: () => void;
 }) {
   const event = day.events[0];
-  const movable = (event?.kind === "scheduled" && !!event.slug) || (event?.kind === "idea" && !!event.ideaId);
+  const hold = useLongPress((element) => onHold(element.getBoundingClientRect()));
+  const phone = usePhone();
+  // On a phone holding a day adds to it, and "Schedule here" moves a post; the browser would start its own drag on the same hold.
+  const movable = !phone && ((event?.kind === "scheduled" && !!event.slug) || (event?.kind === "idea" && !!event.ideaId));
   const beingDragged = event?.kind === "idea" ? draggingIdea === event.ideaId : event?.slug !== undefined && draggingSlug === event.slug && event?.kind === "scheduled";
   const label = `${day.date.toDateString()}${event ? `, ${KIND_LABEL[event.kind].toLowerCase()}${event.title ? `: ${event.title}` : ""}` : ""}${day.quietDays !== null ? `, ${day.quietDays} days with no post` : ""}`;
   const cls =
@@ -204,6 +215,7 @@ function DayCell({
       style={{ "--th": event?.topic ? topicColor(event.topic) : "var(--dim)" } as CSSProperties}
       aria-label={label}
       aria-pressed={selected}
+      {...hold}
       onClick={(e) => onPick(e.currentTarget.getBoundingClientRect())}
       onPointerEnter={(e) => event?.slug && event.kind !== "due" && e.pointerType === "mouse" && onHover(event.slug, e.currentTarget)}
       onPointerLeave={onLeave}

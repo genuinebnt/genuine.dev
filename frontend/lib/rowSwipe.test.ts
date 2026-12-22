@@ -9,7 +9,7 @@ describe("swipeAxis", () => {
   it("leaves a mostly vertical or diagonal move to the page", () => {
     expect(swipeAxis(4, 20)).toBe("page");
     expect(swipeAxis(12, 10)).toBe("page");
-    expect(swipeAxis(-14, 5)).toBe("row");
+    expect(swipeAxis(-14, 5)).toBe("sideways");
   });
 });
 

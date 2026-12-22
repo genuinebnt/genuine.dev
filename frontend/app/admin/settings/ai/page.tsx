@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import JumpSections from "../../../../components/admin/settings/JumpSections";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
@@ -120,22 +121,27 @@ export default function AiSettingsPage() {
       ]}
       aside={<UsageAside usage={usage} cap={cap} />}
     >
-      <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
-      <ModelsPanel />
-      <RunLimitsPanel />
-      <McpPanel />
-      <InboxSettingsPanel />
-      <EmbeddingsPanel onCall={refreshUsage} />
-      <ReferenceSearchPanel />
-      {features && <FeaturesPanel features={features} onChange={setFeatures} />}
-      {features && <AudiencesPanel features={features} onChange={setFeatures} />}
-      <StylePanel key={voiceVersion} />
-      <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} />
-      <ProactivePanel />
-      <ImagesPanel />
-      {features && <ChangesPanel features={features} onChange={setFeatures} />}
-      {features && <BudgetPanel features={features} onChange={setFeatures} />}
-      <CapacityPanel />
+      <JumpSections
+        sections={[
+          { id: "ai-card-model", label: "Model", panel: <ModelPanel onConnected={setConnected} onCall={refreshUsage} /> },
+          { id: "ai-card-models", label: "More models", panel: <ModelsPanel /> },
+          { id: "ai-card-limits", label: "Limits", panel: <RunLimitsPanel /> },
+          { id: "ai-card-clients", label: "Outside clients", panel: <McpPanel /> },
+          { id: "ai-card-inbox", label: "Inbox", panel: <InboxSettingsPanel /> },
+          { id: "ai-card-embeddings", label: "Embeddings", panel: <EmbeddingsPanel onCall={refreshUsage} /> },
+          { id: "ai-card-search", label: "Web search", panel: <ReferenceSearchPanel /> },
+          { id: "ai-card-features", label: "Where it shows", panel: features && <FeaturesPanel features={features} onChange={setFeatures} /> },
+          { id: "ai-card-audiences", label: "Audiences", panel: features && <AudiencesPanel features={features} onChange={setFeatures} /> },
+          { id: "ai-card-style", label: "Style", panel: <StylePanel key={voiceVersion} /> },
+          { id: "ai-card-voice", label: "Voice", panel: <VoicePanel onChange={() => setVoiceVersion((n) => n + 1)} /> },
+          { id: "ai-card-select", label: "While you select", panel: <ProactivePanel /> },
+          { id: "ai-card-images", label: "Images", panel: <ImagesPanel /> },
+          { id: "ai-card-changes", label: "Changes", panel: features && <ChangesPanel features={features} onChange={setFeatures} /> },
+          { id: "ai-card-budget", label: "Budget", panel: features && <BudgetPanel features={features} onChange={setFeatures} /> },
+          { id: "ai-card-capacity", label: "Capacity", panel: <CapacityPanel /> },
+        ]}
+        after={[{ id: "ai-card-usage", label: "Usage" }]}
+      />
     </SettingsFrame>
   );
 }
@@ -621,7 +627,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
   const percent = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 100;
   return (
     <>
-      <section className="ly-pn">
+      <section className="ly-pn set-card-at" id="ai-card-usage">
         <h5 className="ly-pnh">
           <span>Usage · {monthName(new Date())}</span>
         </h5>

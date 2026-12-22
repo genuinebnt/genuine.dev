@@ -4,7 +4,7 @@ import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import Link from "next/link";
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { isoFromLocalInput, localInputFromIso, type DocStatus } from "../../../../lib/lifecycle";
 import { dueDateOf, parseDayKey, type DayEvent } from "../../../../lib/publishingCalendar";
 import type { AdminItem } from "../../../../lib/admin/types";
@@ -17,6 +17,9 @@ import PlanCard from "./PlanCard";
 import type { Move } from "../../../../lib/calendarMoves";
 import type { PublishingSlot } from "../../../../lib/admin/types";
 import { formatTime, formatWeekday } from "../../../../lib/dates";
+import { motionIsReduced } from "../../../../lib/motion";
+import { DURATION_MS, EASING } from "../../../../lib/motionTokens";
+import { usePhone } from "../../../../lib/phone";
 
 /** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
 const DETAILED_EVENTS = 3;
@@ -88,6 +91,17 @@ export default function DayCard({
   const isPast = dayKeyValue < todayKey;
   const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
 
+  const card = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const drawnDay = useRef(dayKeyValue);
+
+  // On a phone the card stands under the month as its agenda, so another day fades in where the last one was.
+  useLayoutEffect(() => {
+    if (drawnDay.current === dayKeyValue) return;
+    drawnDay.current = dayKeyValue;
+    if (phone && !motionIsReduced()) card.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DURATION_MS.slow, easing: EASING.standard });
+  }, [dayKeyValue, phone]);
+
   function submitIdea(event: FormEvent) {
     event.preventDefault();
     const title = ideaTitle.trim();
@@ -97,7 +111,7 @@ export default function DayCard({
   }
 
   return (
-    <div className="c-card">
+    <div ref={card} className="c-card">
       <div className="c-dd">
         <span
           className="chip"

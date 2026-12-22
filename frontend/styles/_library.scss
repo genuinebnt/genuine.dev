@@ -232,6 +232,10 @@
 .c-grid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .c-row { display: grid; grid-template-columns: 50px repeat(7, minmax(0, 1fr)); gap: 6px; }
 .c-dh { font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-align: center; padding: 2px 0 4px; }
+// The months a finger drags sideways (`MonthSwipe`): the one in view, and the ones beside it while it moves.
+@media (pointer: coarse) { .c-swipe { overflow: hidden; border-radius: 12px; touch-action: pan-y; } }
+.c-track { position: relative; }
+.c-beside { position: absolute; inset-block-start: 0; inline-size: 100%; &.before { inset-inline-end: 100%; } &.after { inset-inline-start: 100%; } }
 .c-wk {
   border-radius: 8px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; font: 600 11px var(--mono);
   border: 1px solid transparent;

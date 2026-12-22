@@ -12,6 +12,7 @@ import { postPath } from "../../../lib/cmsPages";
 import EmptyState from "../../../components/ui/EmptyState";
 import LoadError from "../../../components/admin/LoadError";
 import { useLoadError } from "../../../hooks/useLoadError";
+import { codeParts } from "../../../lib/inlineCode";
 import { formatDay } from "../../../lib/dates";
 
 export default function AdminCommentsPage() {
@@ -121,12 +122,14 @@ export default function AdminCommentsPage() {
                   {c.held && <span className="cm-hold">waiting</span>}
                   {c.parent_name && <span>replying to {c.parent_name}</span>}
                   <time>{formatDay(c.date, { year: "auto", local: true })}</time>
-                  <span>on</span>
-                  <Link href={postPath(c.post_slug)} target="_blank">
-                    {c.post_title}
-                  </Link>
+                  <span className="cm-on">
+                    on{" "}
+                    <Link href={postPath(c.post_slug)} target="_blank">
+                      {c.post_title}
+                    </Link>
+                  </span>
                 </div>
-                <p className="cm-text">{c.body}</p>
+                <p className="cm-text">{codeParts(c.body).map((part, at) => (part.code ? <code key={at}>{part.text}</code> : part.text))}</p>
                 {replying === c.id ? (
                   <div className="cm-reply">
                     <textarea {...areaProps("text")} className="k-inp set-area" aria-label={`Reply to ${c.name}`} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} rows={3} autoFocus />
@@ -154,7 +157,7 @@ export default function AdminCommentsPage() {
                     Reply
                   </button>
                 )}
-                <button type="button" className="k-btn xs ghost" onClick={() => remove(c)}>
+                <button type="button" className="k-btn xs ghost cm-del" onClick={() => remove(c)}>
                   Delete
                 </button>
               </div>

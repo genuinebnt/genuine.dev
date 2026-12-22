@@ -112,6 +112,29 @@ export const DETECTOR_LABELS: Record<string, string> = {
   contradicting_claims: "Different figures",
 };
 
+/** What the checks watch, in the order Settings → Insights lists them. */
+const DETECTOR_GROUPS: { title: string; ids: string[] }[] = [
+  {
+    title: "Posts and drafts",
+    ids: ["stale_draft", "ready_draft", "nearly_done", "missing_summary", "missing_cover", "missing_alt", "long_paragraph", "heading_jump", "dead_link", "outdated_version", "overlapping_posts", "contradicting_claims"],
+  },
+  { title: "Publishing", ids: ["publishing_gap", "calendar_gap", "best_slot", "email_clash"] },
+  {
+    title: "Readers",
+    ids: ["traffic_spike", "traffic_drop", "post_decay", "new_referrer", "series_dropoff", "scroll_dropoff", "empty_searches", "unanswered_comments", "held_comments", "reader_questions", "subscriber_growth"],
+  },
+  { title: "Links between pages", ids: ["orphan_post", "isolated_pages", "dead_end_hub", "unbridged_clusters", "missing_pages"] },
+  { title: "Site and server", ids: ["backup_age", "restore_drill", "disk_space", "failed_deploy", "error_spike", "pending_migration"] },
+  { title: "The assistant", ids: ["ai_spend", "ai_cost_focus", "memories_waiting", "run_failures", "failure_clusters"] },
+];
+
+/** The checks by what they watch, each group in its own order; one the page has no group for yet comes last, under "Other". */
+export function detectorGroups<T extends { id: string }>(checks: readonly T[]): { title: string; checks: T[] }[] {
+  const grouped = DETECTOR_GROUPS.map(({ title, ids }) => ({ title, checks: ids.flatMap((id) => checks.find((check) => check.id === id) ?? []) }));
+  const known = new Set(DETECTOR_GROUPS.flatMap((group) => group.ids));
+  return [...grouped, { title: "Other", checks: checks.filter((check) => !known.has(check.id)) }].filter((group) => group.checks.length > 0);
+}
+
 export function detectorLabel(detector: string): string {
   return DETECTOR_LABELS[detector] ?? detector.replace(/_/g, " ");
 }

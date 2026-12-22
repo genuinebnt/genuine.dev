@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
+import Disclosure from "../../../../components/ui/Disclosure";
 import { Segmented } from "../../../../components/admin/settings/controls";
 import {
   AUDIT_PAGE,
+  cspByDirective,
   describeEvent,
   eventTime,
   fetchAuditLog,
@@ -43,6 +45,31 @@ const STATUS_CLASS: Record<number, string> = { 2: "s2", 3: "s3", 4: "s4", 5: "s5
 
 function statusClass(status: number | undefined): string {
   return status ? (STATUS_CLASS[Math.floor(status / 100)] ?? "") : "";
+}
+
+/** How many addresses of one rule are listed before "Show all". */
+const CSP_FIRST = 10;
+
+function CspRows({ rows }: { rows: CspViolation[] }) {
+  const [all, setAll] = useState(false);
+  return (
+    <div>
+      {(all ? rows : rows.slice(0, CSP_FIRST)).map((row) => (
+        <div className="sec-row" key={`${row.blocked_uri}|${row.document_path}`}>
+          <div>
+            <b>{row.blocked_uri}</b>
+            <small>{row.document_path}</small>
+          </div>
+          <span className="k-num">{row.count.toLocaleString()}</span>
+        </div>
+      ))}
+      {!all && rows.length > CSP_FIRST && (
+        <button className="set-btn" type="button" onClick={() => setAll(true)}>
+          Show all {rows.length}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Settings → Security (docs/redesign `Security`): the audit log, rate-limit blocks and CSP reports. */
@@ -146,15 +173,13 @@ export default function SecuritySettingsPage() {
               <span>CSP reports</span>
               <span className="k-cap">report-only</span>
             </h5>
-            {csp.map((row) => (
-              <div className="sec-row" key={`${row.directive}|${row.blocked_uri}|${row.document_path}`}>
-                <div>
-                  <b>{row.directive}</b>
-                  <small>{row.blocked_uri} · {row.document_path}</small>
-                </div>
-                <span className="k-num">{row.count}</span>
-              </div>
-            ))}
+            <div>
+              {cspByDirective(csp).map((group) => (
+                <Disclosure key={group.directive} title={<code>{group.directive}</code>} note={group.count.toLocaleString()}>
+                  <CspRows rows={group.rows} />
+                </Disclosure>
+              ))}
+            </div>
             {csp.length === 0 && <span className="k-help">No violations reported.</span>}
           </section>
         </>

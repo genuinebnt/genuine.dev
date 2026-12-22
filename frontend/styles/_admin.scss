@@ -33,6 +33,19 @@
 .cm-head time, .cm-head span { font: 500 11px var(--mono); color: var(--dim); }
 .cm-head a { font: 500 11px var(--mono); color: var(--mut); text-decoration: none; &:hover { color: var(--acc); } }
 .ly-pn .cm-text { color: var(--mut); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+// On a phone the comment has the whole column: who and where, then the words, then what can be done, with Delete at the far end.
+@media (max-width: $phone-max) {
+  .cm-row { flex-wrap: wrap; gap: 10px; }
+  .cm-row.re { margin-inline-start: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--line); }
+  .cm-main, .cm-acts { display: contents; }
+  .cm-head { flex: 1; min-width: 0; margin: 0; }
+  .cm-on { flex: 1 0 100%; }
+  .cm-text, .cm-reply { flex: 1 0 100%; margin: 0; }
+  .cm-row .k-btn { min-block-size: 44px; padding-inline: 10px; }
+  .cm-acts > .k-btn { order: 1; }
+  .cm-row > .cm-main > .rd { order: 2; margin: 0; &:has(> .k-ai-card) { order: 0; flex: 1 0 100%; } }
+  .cm-acts > .cm-del { order: 3; margin-inline-start: auto; }
+}
 .pagination {
   display: flex;
   align-items: center;
