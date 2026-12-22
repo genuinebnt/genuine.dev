@@ -270,6 +270,27 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
     }
 }
 
+/// `{before, markdown}` → what a model's `markdown` would add in place of `before` that a proposal may not (script, a
+/// load from another site, an unknown block), as a list of strings. The server holds its own answers to the same rule.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn proposal_problems(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        before: String,
+        markdown: String,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    match serde_json::from_str::<Request>(&json) {
+        Ok(request) => write_json(&RENDERER.with(|renderer| {
+            render::proposal::problems_with(renderer, &request.before, &request.markdown)
+        })),
+        Err(_) => write_bytes(Vec::new()),
+    }
+}
+
 /// A pasted SVG cleaned: sanitized, colours mapped to theme tokens, semantic ids, and a report of what changed
 /// (`render::svg`). The request is `{"svg": "...", "title"?: "...", "desc"?: "..."}`; the answer is `{"ok": {...}}` or
 /// `{"error": "why it could not be read"}`.

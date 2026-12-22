@@ -7,6 +7,7 @@ import { EditorInsights } from "./EditorInsights";
 import type { Check } from "../../lib/editor/checks";
 import { readinessOf } from "../../lib/editor/readiness";
 import { isMovable, rightViews, type RightTab } from "../../lib/editor/layout";
+import { onTabListKey } from "../../lib/tabKeys";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
@@ -28,6 +29,7 @@ import { StartPanel } from "./startPost/StartPost";
 import { PassesStrip } from "./PassesStrip";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
+import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 
 const TABS: Record<RightTab, { label: string; name: string }> = {
@@ -275,6 +277,7 @@ export function RightPanel({
   onResize,
   onResizing,
   onCheckAction,
+  purposes,
   aiHost,
   wide,
   onToggleWide,
@@ -287,6 +290,7 @@ export function RightPanel({
   onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
   onResizing: (on: boolean) => void;
   onCheckAction: (check: Check) => void;
+  purposes: PurposeCheck;
   /** The AI tab, drawn once by the workspace. */
   aiHost: HTMLElement;
   /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
@@ -319,7 +323,7 @@ export function RightPanel({
             </>
           }
         >
-          <div className="ed-pts" role="tablist">
+          <div className="ed-pts" role="tablist" aria-label="Inspector" onKeyDown={onTabListKey}>
             {rightViews(layout, session.startOpen).map((id, index) => {
               const on = layout.right === id;
               const tab = TABS[id];
@@ -329,6 +333,7 @@ export function RightPanel({
                   type="button"
                   role="tab"
                   aria-selected={on}
+                  tabIndex={on ? 0 : -1}
                   aria-label={tab.name}
                   className={`ed-pt ${id}${on ? " on" : ""}`}
                   data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}${isMovable(id) ? " · drag to the left panel" : ""}`}
@@ -360,7 +365,7 @@ export function RightPanel({
           )}
           {layout.right === "start" && <StartPanel session={session} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
-          {layout.right === "outline" && <Outline session={session} />}
+          {layout.right === "outline" && <Outline session={session} check={purposes} />}
         </div>
       </div>
       {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}

@@ -198,6 +198,39 @@ async fn a_tool_call_then_a_final_answer_ends_done_with_the_whole_conversation()
 }
 
 #[tokio::test]
+async fn a_rate_limit_that_resets_hours_from_now_ends_the_run_at_once() {
+    // What a free Gemini key answers once its day's requests are spent: 429 with a retry delay of hours.
+    let store = Arc::new(InMemoryRunStore::new());
+    let tools = tools(vec![]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([Err(ModelError {
+        class: ErrorClass::RateLimited,
+        retry_after_ms: Some(3 * 60 * 60 * 1_000),
+        message: "quota exceeded".into(),
+    })]);
+    let runtime = runtime(tools, model, store, ScriptedAdmission::default());
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(runtime.model.requests().len(), 1, "it is not asked again");
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::RateLimited
+        })
+    );
+}
+
+#[tokio::test]
 async fn a_model_that_gives_up_ends_the_run_with_its_reason_and_runs_no_tool() {
     let store = Arc::new(InMemoryRunStore::new());
     let tools = tools(vec![read_tool("read_post", json!({"title": "Intro"}))]);

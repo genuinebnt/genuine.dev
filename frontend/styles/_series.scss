@@ -74,7 +74,7 @@ button.sr-bar:disabled { opacity: 0.6; cursor: default; }
   .no { font: 800 30px var(--sans); letter-spacing: -0.03em; color: var(--dim); }
   h4 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
   p { margin: 4px 0 0; font-size: 13.5px; color: var(--mut); }
-  .st { display: grid; gap: 6px; .k-phase { height: 24px; } .k-cap { text-align: right; } }
+  .st { display: grid; gap: 6px; .k-status { justify-self: end; } .k-cap { text-align: right; } }
   &.cur { border-color: color-mix(in oklab, var(--vio) 45%, var(--line)); box-shadow: 0 0 0 4px var(--vio-bg); .no { color: var(--vio); } }
   &.done .no { color: var(--grn); }
   &.soon { border-style: dashed; background: transparent; opacity: 0.7; .st { justify-items: end; } }
@@ -92,7 +92,7 @@ button.sr-bar:disabled { opacity: 0.6; cursor: default; }
   .sr-follow-msg { color: var(--warn); }
 }
 
-// The series completion card (ReaderPlus board `.done`).
+// The finished card (components/ui/FinishedCard.tsx; ReaderPlus board `.done`), for a post or a series.
 section.done {
   position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; padding: 28px; text-align: center;
   border: 1px solid var(--line); border-radius: 16px;
@@ -100,6 +100,7 @@ section.done {
   h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
   > p { margin: 0; max-width: 420px; font-size: 14px; color: var(--mut); }
   .k-chips { justify-content: center; }
+  .done-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 }
 // "Take it with you" (Extras board): the book on the left, its three downloads on the right.
 .sr-take { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

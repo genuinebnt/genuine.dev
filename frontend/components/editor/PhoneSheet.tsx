@@ -2,21 +2,29 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { fetchPostPerformance, type PostPerformance } from "../../lib/admin/analytics";
+import type { RevisionDetail } from "../../lib/admin/types";
 import { listReviewLinks, type ReviewLink } from "../../lib/admin/authorTools";
 import type { Check } from "../../lib/editor/checks";
+import { outlineOf } from "../../lib/editor/outline";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { AiSlot } from "./AiSlot";
 import { openFold } from "./Fold";
+import { onTabListKey } from "../../lib/tabKeys";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
 import { DocumentTab } from "./DocumentTab";
+import { History, type RevisionsState } from "./HistoryPanel";
+import { Outline } from "./OutlinePanel";
 import { PassesStrip } from "./PassesStrip";
+import type { CuttingsState } from "./useCuttings";
+import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 
 /** The three things the phone's bar opens, in the order the board draws them (Refresh21). */
 export type SheetTab = "ai" | "checks" | "details";
 export type SheetSize = "half" | "full";
-/** `form` is Details showing its full fields instead of the summary rows. */
-export type SheetState = { tab: SheetTab; size: SheetSize; form?: boolean } | null;
+/** What Details shows instead of its summary rows: the full fields, or a view that is a left panel on a wide screen. */
+export type DetailsView = "form" | "outline" | "history";
+export type SheetState = { tab: SheetTab; size: SheetSize; view?: DetailsView } | null;
 
 const TABS: { id: SheetTab; label: string }[] = [
   { id: "ai", label: "✦ AI" },
@@ -53,48 +61,88 @@ export function PhoneSheet({
   sheet,
   onChange,
   onCheckAction,
+  history,
+  cuttings,
+  purposes,
+  onCompare,
   aiHost,
 }: {
   session: EditorSession;
   sheet: NonNullable<SheetState>;
   onChange: (next: SheetState) => void;
   onCheckAction: (check: Check) => void;
+  history: RevisionsState;
+  cuttings: CuttingsState;
+  purposes: PurposeCheck;
+  onCompare: (revision: RevisionDetail, label: string) => void;
   /** The AI tab, drawn once by the workspace. */
   aiHost: HTMLElement;
 }) {
   const drag = useRef<number | null>(null);
-  const grab = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const grab = (event: ReactPointerEvent<HTMLButtonElement>) => {
     drag.current = event.clientY;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const release = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const release = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (drag.current === null) return;
     const moved = event.clientY - drag.current;
     drag.current = null;
     if (moved <= -DRAG_STEP_PX) onChange({ ...sheet, size: "full" });
-    else if (moved >= DRAG_STEP_PX) onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
-    else if (Math.abs(moved) < 6) onChange({ ...sheet, size: sheet.size === "half" ? "full" : "half" });
+    else if (moved >= DRAG_STEP_PX) stepDown();
+    else if (Math.abs(moved) < 6) toggleSize();
   };
+  const toggleSize = () => onChange({ ...sheet, size: sheet.size === "half" ? "full" : "half" });
+  const stepDown = () => onChange(sheet.size === "full" ? { ...sheet, size: "half" } : null);
 
   return (
     <div className={`ed-msh ${sheet.size}`} data-tile="editor-phone-sheet" role="dialog" aria-label="Assistant, checks and details">
-      <div className="grab" role="separator" aria-label="Drag to resize or close" onPointerDown={grab} onPointerUp={release} onPointerCancel={() => (drag.current = null)} />
-      <div className="mtabs" role="tablist">
+      <button
+        type="button"
+        className="grab"
+        aria-label={sheet.size === "full" ? "Shrink the sheet" : "Enlarge the sheet"}
+        onPointerDown={grab}
+        onPointerUp={release}
+        onPointerCancel={() => (drag.current = null)}
+        // A press from a keyboard or a screen reader has no pointer travel to read; a finger is handled above.
+        onClick={(event) => event.detail === 0 && toggleSize()}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          if (event.key === "ArrowUp") onChange({ ...sheet, size: "full" });
+          else stepDown();
+        }}
+      />
+      <div className="mtabs" role="tablist" aria-label="Sheet" onKeyDown={onTabListKey}>
         {TABS.map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
+          <button key={tab.id} type="button" role="tab" aria-selected={sheet.tab === tab.id} tabIndex={sheet.tab === tab.id ? 0 : -1} className={sheet.tab === tab.id ? "on" : undefined} onClick={() => onChange({ ...sheet, tab: tab.id })}>
             {tab.label}
             {tab.id === "checks" && session.checks.length > 0 ? ` ${session.checks.length}` : ""}
           </button>
         ))}
       </div>
-      <div className="body">
+      {/* A new element per page of the sheet, so one opens at its top and not where the last was scrolled to. */}
+      <div className="body" key={`${sheet.tab}:${sheet.view ?? ""}`}>
         {sheet.tab === "ai" && (
           <div className="pad">
              <AiSlot host={aiHost} />
           </div>
         )}
         {sheet.tab === "checks" && <PhoneChecks session={session} onAction={onCheckAction} />}
-        {sheet.tab === "details" && <PhoneDetails session={session} form={Boolean(sheet.form)} onForm={(form) => onChange({ ...sheet, form })} />}
+        {sheet.tab === "details" &&
+          (sheet.view ? (
+            <>
+              <button type="button" className="ed-mback" onClick={() => onChange({ ...sheet, view: undefined })}>
+                ‹ Details
+              </button>
+              <div className="pad">
+                {sheet.view === "form" && <DocumentTab session={session} />}
+                {sheet.view === "outline" && <Outline session={session} check={purposes} />}
+                {sheet.view === "history" && <History session={session} history={history} cuttings={cuttings} onCompare={onCompare} />}
+              </div>
+            </>
+          ) : (
+            <PhoneDetails session={session} cuttings={cuttings.list.length} onOpen={(view) => onChange({ ...sheet, view })} />
+          ))}
       </div>
     </div>
   );
@@ -170,14 +218,14 @@ function PhoneChecks({ session, onAction }: { session: EditorSession; onAction: 
  * field it names in the full form; there is one sheet for this, not two (M11's separate Details sheet is gone).
  */
 /** Opens the full form at the References fold, which holds the list and its health card. */
-function showReferences(onForm: (form: boolean) => void) {
+function showReferences(onOpen: (view: DetailsView) => void) {
   openFold("references");
-  onForm(true);
+  onOpen("form");
   // The desktop inspector keeps a hidden copy of the same fold, so pick the one that is on screen.
   window.setTimeout(() => [...document.querySelectorAll('[data-fold="references"]')].find((fold) => fold.getClientRects().length > 0)?.scrollIntoView({ block: "start" }), 150);
 }
 
-function PhoneDetails({ session, form, onForm }: { session: EditorSession; form: boolean; onForm: (form: boolean) => void }) {
+function PhoneDetails({ session, cuttings, onOpen }: { session: EditorSession; cuttings: number; onOpen: (view: DetailsView) => void }) {
   const { fields, topics, initial } = session;
   const [performance, setPerformance] = useState<PostPerformance | null>(null);
   const [reviews, setReviews] = useState<ReviewLink[]>([]);
@@ -210,18 +258,6 @@ function PhoneDetails({ session, form, onForm }: { session: EditorSession; form:
   const reviewComments = reviews.reduce((total, link) => total + link.comments, 0);
   const reviewOpen = reviews.reduce((total, link) => total + link.unresolved, 0);
 
-  if (form) {
-    return (
-      <>
-        <button type="button" className="ed-mback" onClick={() => onForm(false)}>
-          ‹ Details
-        </button>
-        <div className="pad">
-          <DocumentTab session={session} />
-        </div>
-      </>
-    );
-  }
   const topic = topics.find((candidate) => candidate.key === fields.topic)?.label ?? (fields.topic || "None");
   const summaryWords = fields.summary.trim() ? fields.summary.trim().split(/\s+/).length : 0;
   const rows: [string, string][] = [
@@ -233,11 +269,22 @@ function PhoneDetails({ session, form, onForm }: { session: EditorSession; form:
     // The References fold, with its health card, lives in the full form; without this row nothing on the phone points to it.
     ...(fields.kind === "post" ? [["References", fields.references.length ? String(fields.references.length) : "none"] as [string, string]] : []),
   ];
+  const headings = outlineOf(session.editor.state.doc).filter((entry) => entry.heading).length;
   return (
     <>
       <div className="ed-mmeta">
+        <button type="button" onClick={() => onOpen("outline")}>
+          Outline
+          <small>{headings === 0 ? "no sections yet" : headings === 1 ? "1 section" : `${headings} sections`}</small>
+        </button>
+        <button type="button" onClick={() => onOpen("history")}>
+          History
+          <small>{cuttings > 0 ? `versions · ${cuttings} cut` : "versions and cuttings"}</small>
+        </button>
+      </div>
+      <div className="ed-mmeta">
         {rows.map(([name, value]) => (
-          <button key={name} type="button" onClick={() => (name === "References" ? showReferences(onForm) : onForm(true))}>
+          <button key={name} type="button" onClick={() => (name === "References" ? showReferences(onOpen) : onOpen("form"))}>
             {name}
             <small>{value}</small>
           </button>

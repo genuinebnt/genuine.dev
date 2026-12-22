@@ -32,7 +32,7 @@ describe("readinessOf", () => {
 
   it("is ready with nothing found, and still ready with only notes", () => {
     expect(readinessOf([])).toMatchObject({ label: "ready", tone: "var(--grn)" });
-    expect(readinessOf([check("cover", "note")])).toMatchObject({ label: "ready · 1 note", tone: "var(--grn)" });
+    expect(readinessOf([check("cover", "note")])).toMatchObject({ label: "ready · 1 note", detail: "1 note", tone: "var(--grn)" });
   });
 
   it("puts what stops a publish before advice, whatever its severity", () => {

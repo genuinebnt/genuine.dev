@@ -23,6 +23,10 @@ name = "reset-password"
 path = "src/bin/reset-password.rs"
 
 [[bin]]
+name = "directive-evals"
+path = "src/bin/directive-evals.rs"
+
+[[bin]]
 name = "healthcheck"
 path = "src/bin/healthcheck.rs"
 

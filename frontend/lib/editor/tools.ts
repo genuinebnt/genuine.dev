@@ -84,8 +84,6 @@ export type Tool = {
   handler?: ToolHandler;
   /** True when there is nothing to act on unless the block holds a drawing (`<svg`), so the `/ai` menu offers it only there. */
   needsDrawing?: boolean;
-  /** Also a chip at the top of the AI tab, which reads its chips from here and keeps no list of its own. */
-  chip?: boolean;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
   strip?: boolean;
   /** True when the tool changes the shape of the text and must not change its words, so the card offers "keep every sentence". */
@@ -129,17 +127,17 @@ export const TOOLS: Tool[] = [
     { id: "expand", label: "Expand", instruction: "Expand this text with a sentence or two more detail, in the same voice, keeping any Markdown in it. Answer with the new text only." },
     { id: "fix-tone", label: "Fix tone", instruction: "Fix the tone of this text: plain, direct and friendly, no hype, no filler. Keep any Markdown in it. Answer with the new text only." },
   ].map(({ id, label, instruction }) =>
-    tool({ id, label, hint: "", group: "Write", places: ["paragraph", "heading", "list"], needsSelection: true, instruction, scope: "selection", checks: ["word-diff"], strip: true }),
+    // Shorten alone also works at a bare caret, on the paragraph the caret is in.
+    tool({ id, label, hint: id === "shorten" ? "fewer words, every fact kept" : "", group: "Write", places: ["paragraph", "heading", "list"], needsSelection: id !== "shorten", instruction, scope: "selection", checks: ["word-diff"], strip: true }),
   ),
 
   tool({ id: "draft-section", label: "Draft this section", hint: "from the heading above", group: "Write", places: ["empty"], instruction: "Draft the section that belongs here, from the nearest heading above and the rest of the draft. Match its voice and depth.", scope: "after" }),
   tool({ id: "continue", label: "Continue from the last paragraph", hint: "", group: "Write", places: ["empty"], instruction: "Continue the draft from the paragraph above with the next paragraph or two.", scope: "after" }),
   tool({ id: "add-example", label: "Add an example", hint: "code or a small scenario", group: "Write", places: ["empty"], instruction: "Add a short, concrete example that illustrates the point just made above.", scope: "after" }),
 
-  tool({ id: "clarity-pass", label: "Clarity pass", hint: "jargon, undefined acronyms, long and passive sentences", group: "Clarity", places: "document", instruction: "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.", scope: "selection", handler: "clarity", cost: "local", checks: ["readability", "facts-kept", "word-diff"] }),
-  tool({ id: "style-pass", label: "Style pass", hint: "every flagged sentence at once, only those go to the model", group: "Clarity", places: "document", instruction: "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.", scope: "selection", handler: "style-pass", cost: "local", checks: ["facts-kept", "word-diff"] }),
-  tool({ id: "consistency", label: "Consistency", hint: "the same thing written two ways, in this post", group: "Clarity", places: "document", instruction: "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.", scope: "selection", handler: "consistency", cost: "local", checks: ["glossary", "word-diff"] }),
-  tool({ id: "tighten", label: "Tighten", hint: "same meaning, fewer words", group: "Clarity", places: ["paragraph"], instruction: "Tighten this paragraph. Keep every fact, its voice and its Markdown.", scope: "block" }),
+  tool({ id: "clarity-pass", label: "Clarity pass", hint: "jargon, long and passive sentences", group: "Clarity", places: "document", instruction: "Clarify this text for a newcomer: replace jargon with plain words, spell out each initialism once, split sentences over 30 words and turn passive chains into active sentences. Keep every fact, number, name and code span.", scope: "selection", handler: "clarity", cost: "local", checks: ["readability", "facts-kept", "word-diff"] }),
+  tool({ id: "style-pass", label: "Style pass", hint: "finds them free, fixes ask the model", group: "Clarity", places: "document", instruction: "Fix the style problems in this text: padding words, claims with no number, sentences over 30 words, passive chains and sentences that all open the same way. Keep every fact, number, name and code span.", scope: "selection", handler: "style-pass", cost: "local", checks: ["facts-kept", "word-diff"] }),
+  tool({ id: "consistency", label: "Consistency", hint: "the same thing written two ways", group: "Clarity", places: "document", instruction: "Find the same thing written two ways in this text (casing such as GitHub and Github, spelling variants, ms and milliseconds) and rewrite it using the more common form. Change nothing else.", scope: "selection", handler: "consistency", cost: "local", checks: ["glossary", "word-diff"] }),
   tool({ id: "expand-paragraph", label: "Expand the paragraph", hint: "a sentence or two more", group: "Clarity", places: ["paragraph"], instruction: "Expand this paragraph with a sentence or two more detail, in the same voice.", scope: "block" }),
   tool({ id: "explain-simply", label: "Explain it more simply", hint: "for a newcomer", group: "Clarity", places: ["paragraph"], instruction: "Rewrite this paragraph so a newcomer would follow it, without losing accuracy.", scope: "block" }),
   tool({ id: "to-callout", label: "Turn it into a callout", hint: "block", group: "Structure", places: ["paragraph"], instruction: "Turn this paragraph into the :::callout directive that fits it best (pick the tone), keeping its meaning.", keepsWords: true, scope: "block" }),
@@ -162,7 +160,7 @@ export const TOOLS: Tool[] = [
   tool({ id: "draft-under", label: "Draft the section", hint: "", group: "Write", places: ["heading"], instruction: "Draft the section under this heading, matching the draft's voice and depth.", scope: "after" }),
   tool({ id: "transition", label: "Transition", hint: "the bridge between two selected sections", group: "Clarity", places: ["heading", "paragraph"], instruction: "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.", scope: "after", handler: "transition" }),
 
-  tool({ id: "run-block", label: "Run it and show the result", hint: "twice in the sandbox; timings are indicative", group: "Code", places: ["code"], instruction: "Run the code block under the caret in the sandbox, twice, and report whether it passes, fails or differs between runs. Change nothing.", scope: "after", output: "panel", checks: ["runner"], cost: "local", handler: "run-block", modelFree: true }),
+  tool({ id: "run-block", label: "Run it and show the result", hint: "twice in the sandbox", group: "Code", places: ["code"], instruction: "Run the code block under the caret in the sandbox, twice, and report whether it passes, fails or differs between runs. Change nothing.", scope: "after", output: "panel", checks: ["runner"], cost: "local", handler: "run-block", modelFree: true }),
   tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after", checks: ["renderer", "quoted"] }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
   tool({ id: "add-benchmark", label: "Write a benchmark", hint: "timings are indicative", group: "Code", places: ["code"], instruction: "Write a benchmark for this code block, in the same language, in a fenced code block, using only the standard library and only names the block declares, and say in one sentence after it that its timings are only indicative.", scope: "after" }),
@@ -196,8 +194,8 @@ export const TOOLS: Tool[] = [
   tool({ id: "write-after", label: "Write the next paragraph", hint: "", group: "Write", places: ["directive", "other"], instruction: "Write the paragraph that should follow this block.", scope: "after" }),
 
   tool({ id: "cite-this", label: "Cite this", hint: "a link, DOI or arXiv id becomes a reference, tied to the passage", group: "Evidence", places: ["paragraph", "heading", "list"], needsSelection: true, instruction: "Cite the source named in the selected text (a link, a DOI or an arXiv id): write one short sentence after this paragraph that links to it, using only the address in the selection.", scope: "after", output: "note", cost: "local", checks: ["parse", "renderer"], handler: "cite" }),
-  tool({ id: "title-lab", label: "Title and hook lab", hint: "five titles and openings, lengths measured", group: "Structure", places: "document", instruction: LAB_INSTRUCTION, scope: "start", output: "panel", checks: ["length"], handler: "title-lab", chip: true }),
-  tool({ id: "tldr", label: "TL;DR", hint: "a short summary callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start", checks: ["length", "renderer"], handler: "tldr", chip: true }),
+  tool({ id: "title-lab", label: "Title and hook lab", hint: "five titles and openings", group: "Structure", places: "document", instruction: LAB_INSTRUCTION, scope: "start", output: "panel", checks: ["length"], handler: "title-lab" }),
+  tool({ id: "tldr", label: "TL;DR", hint: "a short callout for the top", group: "Structure", places: "document", instruction: "Write a :::callout note titled \"TL;DR\" for the top of this post: one sentence, then at most three bullets, using only what the post says.", scope: "start", checks: ["length", "renderer"], handler: "tldr" }),
 
   tool({
     id: "make-visual",
@@ -214,7 +212,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "make-post-visual",
     label: "Make the whole post visual",
-    hint: "layouts for the post as a whole",
+    hint: "layouts drawn live",
     group: "Visual",
     places: "document",
     instruction: "Suggest two or three ways to lay the whole post out with blocks the site already has, say which fits best and why, and do not rewrite the text. The editor draws the layouts live.",
@@ -226,7 +224,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "test-blocks",
     label: "Test all blocks",
-    hint: "runs each runnable code block twice in the sandbox",
+    hint: "each runs twice in the sandbox",
     group: "Code",
     places: "document",
     instruction: "Run every code block marked runnable in the sandbox, twice each, and report which pass, fail or give different output on the second run. Change nothing.",
@@ -240,7 +238,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "repurpose",
     label: "One post, four channels",
-    hint: "an X thread, LinkedIn, a newsletter blurb and a Dev.to copy to paste",
+    hint: "X, LinkedIn, newsletter, Dev.to",
     group: "Structure",
     places: "document",
     instruction:
@@ -283,7 +281,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "visual-pass",
     label: "Visual pass",
-    hint: "up to three places a richer block would help",
+    hint: "up to three places for a block",
     group: "Visual",
     places: "document",
     instruction: "Name up to three places in the post where a richer block (a matrix, cards, a timeline, a numbered list) would help and which block to use, and say whether a diagram or a cover is missing. Change nothing.",
@@ -295,7 +293,7 @@ export const TOOLS: Tool[] = [
   tool({
     id: "split-series",
     label: "Split into a series",
-    hint: "parts cut at headings, made as drafts",
+    hint: "parts cut at headings",
     group: "Structure",
     places: "document",
     instruction: "Propose how to split this long post into a series: the parts, cut at its headings, a title for each, and the recap that opens each part. Make nothing.",
@@ -314,12 +312,9 @@ export function toolById(id: string): Tool | undefined {
   return TOOLS.find((tool) => tool.id === id);
 }
 
-/** What the AI tab's chat chips ask: the chip's label, which is also what the thread shows, and the question the assistant is sent. */
-export const CHAT_PROMPTS = [
-  { label: "Posts to link", prompt: "Which of my other posts and wiki pages should this draft link to, and where? Name each page and the sentence it belongs after." },
-  { label: "Check the code claims", prompt: "Check the technical claims and the code in this draft. List anything wrong or misleading, quoting the sentence or line, and say what is right instead." },
-  { label: "Suggest an outline", prompt: "Suggest an outline for this draft: the headings in order, each with one line on what it should cover. Point out sections that are missing or out of order." },
-] as const;
+/** The questions an AI tab button puts to the assistant's thread: `label` is what the thread shows for `prompt`. */
+export const OUTLINE_PROMPT = { label: "Suggest an outline", prompt: "Suggest an outline for this draft: the headings in order, each with one line on what it should cover. Point out sections that are missing or out of order." };
+export const CODE_CLAIMS_PROMPT = { label: "Check the claims against the code", prompt: "Check the technical claims and the code in this draft. List anything wrong or misleading, quoting the sentence or line, and say what is right instead." };
 
 /** True when `tool` applies in a place of this kind. */
 export function appliesAt(tool: Tool, kind: CaretKind): boolean {

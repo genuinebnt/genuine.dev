@@ -6,9 +6,13 @@ import Link from "next/link";
 import { adminAddTerm } from "../../lib/admin/client";
 import { termForSelection, type GlossaryTerm } from "../../lib/glossary";
 import { glossaryEntries } from "../../lib/editor/glossaryTerms";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = { phase: "looking" } | { phase: "existing"; entry: GlossaryTerm } | { phase: "written"; definition: string } | { phase: "added" } | { phase: "failed" };
+
+const LINE: Record<State["phase"], string> = { looking: "looking in your glossary", existing: "in your glossary", written: "ready to add", added: "added to the glossary", failed: "no answer" };
 
 const unquote = (text: string) => text.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
@@ -20,6 +24,7 @@ const unquote = (text: string) => text.replace(/^["'“”]+|["'“”]+$/g, "")
 export function DefineCard({ session, term, after, definition: fromDraft, onClose }: { session: EditorSession; term: string; after: number; definition?: string; onClose: () => void }) {
   const [state, setState] = useState<State>({ phase: "looking" });
   const reported = useRef(false);
+  const insert = useInsertAt(session, after);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,11 +56,7 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
   }, []);
 
   const insertAside = (definition: string) => {
-    const { editor, renderer } = session;
-    if (!editor) return;
-    const markdown = `:::aside\n**${term}.** ${definition}\n:::`;
-    editor.chain().focus().insertContentAt(Math.min(after, editor.state.doc.content.size), renderer.parse(markdown).content ?? []).run();
-    onClose();
+    if (insert(`:::aside\n**${term}.** ${definition}\n:::`)) onClose();
   };
   const addToGlossary = (definition: string) => {
     setState({ phase: "looking" });
@@ -74,9 +75,7 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
 
   return (
     <div className="ag-cardx" role="group" aria-label={`Define ${term}`}>
-      <div className="ph">
-        <span>✦ Define “{term}”</span>
-        <span className="sp" />
+      <ResultHead title={`✦ Define “${term}”`} line={LINE[state.phase]} finished={state.phase === "added" || state.phase === "failed"}>
         {state.phase === "existing" && (
           <span className="tp" style={{ "--c": tone } as CSSProperties}>
             your glossary
@@ -87,7 +86,7 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
             not in your glossary
           </span>
         )}
-      </div>
+      </ResultHead>
       {state.phase === "looking" && (
         <>
           <p className="sub" role="status">
@@ -109,9 +108,6 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
             <button type="button" onClick={() => insertAside(state.entry.definition)}>
               Insert it as an aside
             </button>
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </div>
         </>
       )}
@@ -128,28 +124,13 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
             <button type="button" onClick={() => insertAside(state.definition)}>
               Insert as an aside
             </button>
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
           </div>
         </>
       )}
       {state.phase === "added" && (
         <>
           <p className="sub">Added “{term}” to the glossary.</p>
-          <div className="k-ai-acts">
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
-          </div>
         </>
-      )}
-      {state.phase === "failed" && (
-        <div className="k-ai-acts">
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
-        </div>
       )}
     </div>
   );

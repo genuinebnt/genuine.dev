@@ -16,7 +16,9 @@ pub(super) struct Paragraph {
 }
 
 /// Directive bodies that are data, not prose.
-const NON_PROSE_DIRECTIVES: [&str; 6] = ["svg", "mermaid", "math", "diagram", "codebase", "matrix"];
+const NON_PROSE_DIRECTIVES: [&str; 7] = [
+    "svg", "safe-svg", "mermaid", "math", "diagram", "codebase", "matrix",
+];
 
 pub(super) fn paragraphs(markdown: &str) -> Vec<Paragraph> {
     let mut found = Vec::new();

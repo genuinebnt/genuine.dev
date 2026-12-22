@@ -13,6 +13,7 @@ use crate::types::Diagnostic;
 mod ai_actions;
 mod arguments;
 mod conversions;
+mod evals;
 mod manifest;
 
 pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_arguments};
@@ -22,6 +23,7 @@ pub use conversions::{
     ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
     page_only_directives, shape_named,
 };
+pub use evals::{DirectiveCase, eval_cases, judge};
 pub use manifest::{block_markdown, block_schema, describe, manifest};
 
 /// Where a directive makes sense.
@@ -384,7 +386,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         }],
         a11y: "A figure needs a quoted caption or an SVG <title> that says what it shows; a <desc> carries the longer text.",
         animates: false,
-        example: ":::diagram\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
+        example: ":::diagram \"Source to output\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"80\" y=\"65\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">source</text>\n  <line x1=\"140\" y1=\"60\" x2=\"178\" y2=\"60\" stroke=\"var(--dim)\" stroke-width=\"1.5\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n  <text x=\"240\" y=\"65\" text-anchor=\"middle\" fill=\"var(--fnc)\" font-family=\"var(--mono)\" font-size=\"12\">output</text>\n</svg>\n:::",
         editor: EditorForm::Source,
         drawing: Drawing::Figure,
         menu: Some(Menu {
@@ -399,6 +401,39 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, _| html::render_diagram(&block.arg, &block.body),
+    },
+    DirectiveSpec {
+        name: "safe-svg",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "An inline SVG with scripts, links and embedded content taken out.",
+        when_to_use: "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` publishes its SVG as written.",
+        syntax: "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
+        children: &[],
+        since: 1,
+        fallback: Fallback::Figure,
+        args: &[ArgSpec {
+            name: "caption",
+            kind: ArgKind::Quoted,
+            required: false,
+        }],
+        a11y: "The SVG needs a <title> that says what it shows and a <desc> for the longer text.",
+        animates: false,
+        example: ":::safe-svg \"One queue\"\n<svg viewBox=\"0 0 320 80\" xmlns=\"http://www.w3.org/2000/svg\">\n  <title>One queue</title>\n  <desc>Producers write to a single queue.</desc>\n  <rect x=\"100\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <text x=\"160\" y=\"45\" text-anchor=\"middle\" fill=\"var(--acc)\" font-family=\"var(--mono)\" font-size=\"12\">queue</text>\n</svg>\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::Figure,
+        menu: Some(Menu {
+            title: "Safe SVG",
+            code: "SV",
+            label: "Safe SVG (cleaned on render)",
+            hint: "an SVG from elsewhere, with scripts and links taken out",
+            keywords: "svg figure paste sanitize",
+            icon: "◇",
+            tone: Some("var(--fnc)"),
+            group: MenuGroup::Diagrams,
+            picker: None,
+        }),
+        render: |_, block, _, problems| html::render_safe_svg(block, problems),
     },
     DirectiveSpec {
         name: "diagram-sequence",
@@ -606,7 +641,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         args: &[],
         a11y: "Every tab needs a label.",
         animates: false,
-        example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::",
+        example: ":::tabs\n:::tab \"Tab label\"\n:::concept micro \"Concept name\"\nThe explanation.\n:::\n:::\n:::tab \"Another tab\"\n:::concept rust \"Its concept\"\nThe other side of it.\n:::\n:::\n:::",
         editor: EditorForm::Source,
         drawing: Drawing::None,
         menu: Some(Menu {

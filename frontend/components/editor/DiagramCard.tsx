@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { writeDiagram, type Written } from "../../lib/editor/diagramSpec";
 import { Rendered } from "./Rendered";
+import { useInsertAt } from "./useInsertAt";
+import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 type State = { name: "writing" } | { name: "failed" } | { name: "done"; written: Written };
@@ -13,9 +15,10 @@ type State = { name: "writing" } | { name: "failed" } | { name: "done"; written:
  * the paragraph, and a second press of "Write it again" asks for a different spec.
  */
 export function DiagramCard({ session, source, after, onClose }: { session: EditorSession; source: string; after: number; onClose: () => void }) {
-  const { editor, renderer } = session;
+  const { renderer } = session;
   const [state, setState] = useState<State>({ name: "writing" });
   const [round, setRound] = useState(0);
+  const insertAfter = useInsertAt(session, after);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,9 +38,7 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
   }, [round]);
 
   const insert = (block: string) => {
-    if (!editor) return;
-    editor.chain().focus().insertContentAt(Math.min(after, editor.state.doc.content.size), renderer.parse(block).content ?? []).run();
-    onClose();
+    if (insertAfter(block)) onClose();
   };
 
   const written = state.name === "done" ? state.written : null;
@@ -48,11 +49,9 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
   const checks = problems.filter((problem) => !problem.message.includes("theme"));
   return (
     <div className="ag-cardx" role="group" aria-label="Add a diagram">
-      <div className="ph">
-        <span>✦ Diagram</span>
-        <span className="sp" />
+      <ResultHead title="✦ Diagram" line={state.name === "writing" ? "writing" : written?.ok ? "ready to insert" : "could not be drawn"} finished={state.name === "failed"}>
         <span className="tp">drawn by the renderer</span>
-      </div>
+      </ResultHead>
       {state.name === "writing" && (
         <>
           <div className="bar" aria-hidden="true">
@@ -126,9 +125,6 @@ export function DiagramCard({ session, source, after, onClose }: { session: Edit
         <div className="k-ai-acts">
           <button type="button" onClick={() => setRound((n) => n + 1)}>
             Try again
-          </button>
-          <button type="button" onClick={onClose}>
-            Close
           </button>
         </div>
       )}

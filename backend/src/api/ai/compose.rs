@@ -37,10 +37,10 @@ use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 
 /// One first answer and up to two repairs.
-const MAX_ATTEMPTS: usize = 3;
+pub(super) const MAX_ATTEMPTS: usize = 3;
 /// Past this the whole draft is not sent; the outline and the blocks around the caret stand in for it.
 const WHOLE_DRAFT_BUDGET: usize = 14_000;
-const MAX_TOKENS: u32 = 4096;
+pub(super) const MAX_TOKENS: u32 = 4096;
 
 const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author describes a block \
     to write at the caret, or asks for a change to the text they selected. Answer with the Markdown to insert, and nothing \
@@ -52,7 +52,7 @@ const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog
     block and do not wrap it in a directive unless they ask for one. Never invent a directive name or a tone, and never put a \
     code fence around a directive.";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct ComposeReq {
     instruction: String,
     /// The selected text. Empty means "write something new at the caret".
@@ -127,25 +127,15 @@ pub async fn compose(
         retrieve_context(&pool, &req.instruction).await.0
     };
     let style = house_style(&pool).await?;
-    let system = system_prompt(&style, &site_excerpts);
-    let user = user_prompt(&req);
-    let first = vec![
-        AiMessage {
-            role: Role::System,
-            content: system,
-        },
-        AiMessage {
-            role: Role::User,
-            content: user,
-        },
-    ];
+    let first = opening_messages(&req, &style, &site_excerpts);
 
     if req.text_only {
         return text_task(&pool, &settings, feature, selection_only, &style, req).await;
     }
     let settings = Arc::new(settings);
+    let replaced = req.selection;
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
-        compose_rounds(first, MAX_ATTEMPTS, |messages| {
+        compose_rounds(&replaced, first, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
             Box::pin(async move {
                 let request = AiRequest {
@@ -167,6 +157,7 @@ pub async fn compose(
     for usage in &outcome.usage {
         ai_usage::record(&pool, CallKind::Feature(feature), &label, usage).await;
     }
+    refuse_if(&outcome.refused)?;
     Ok(Json(ComposeOut {
         directives: directives_used(&outcome.markdown),
         markdown: outcome.markdown,
@@ -260,6 +251,32 @@ fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
         user.push_str(&format!("\nMaterial:\n{}\n", req.selection.trim()));
     }
     user
+}
+
+/// The system and user messages a request for a block opens with.
+fn opening_messages(req: &ComposeReq, style: &str, site_excerpts: &str) -> Vec<AiMessage> {
+    vec![
+        AiMessage {
+            role: Role::System,
+            content: system_prompt(style, site_excerpts),
+        },
+        AiMessage {
+            role: Role::User,
+            content: user_prompt(req),
+        },
+    ]
+}
+
+/// What the composer sends for `instruction` typed into an empty draft: what the directive evals replay.
+pub(super) fn opening_for(instruction: &str, style: &str) -> Vec<AiMessage> {
+    opening_messages(
+        &ComposeReq {
+            instruction: instruction.to_owned(),
+            ..ComposeReq::default()
+        },
+        style,
+        "",
+    )
 }
 
 /// The request with everything but the selection, the instruction and the document's metadata removed.
@@ -393,6 +410,17 @@ fn unwrap_answer(answer: &str) -> String {
     }
 }
 
+/// An answer that would add something a proposal may not is an error, not text to preview: the preview would run it.
+fn refuse_if(refused: &[String]) -> Result<(), ApiError> {
+    if refused.is_empty() {
+        return Ok(());
+    }
+    Err(ApiError::AiProvider(format!(
+        "the answer was not used: it would have added {}",
+        refused.join("; ")
+    )))
+}
+
 /// What the renderer objects to in `markdown`; an empty answer counts as a problem too.
 pub(super) fn problems(markdown: &str) -> Vec<Diagnostic> {
     if markdown.trim().is_empty() {
@@ -406,18 +434,22 @@ pub(super) fn problems(markdown: &str) -> Vec<Diagnostic> {
         .diagnostics
 }
 
-struct Outcome {
-    markdown: String,
+pub(super) struct Outcome {
+    pub(super) markdown: String,
     diagnostics: Vec<Diagnostic>,
-    attempts: usize,
-    usage: Vec<AiUsage>,
+    /// What the last answer would still add that a proposal may not; such an answer is never handed to the editor.
+    pub(super) refused: Vec<String>,
+    pub(super) attempts: usize,
+    pub(super) usage: Vec<AiUsage>,
 }
 
-type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
+pub(super) type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
 
 /// Asks, checks, and asks again with the diagnostics until the answer renders clean or the
-/// attempts run out. Separate from the handler so the loop can be tested with scripted answers.
-async fn compose_rounds(
+/// attempts run out. `replaced` is the text the answer takes the place of. Separate from the
+/// handler so the loop can be tested with scripted answers.
+pub(super) async fn compose_rounds(
+    replaced: &str,
     mut messages: Vec<AiMessage>,
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
@@ -432,10 +464,12 @@ async fn compose_rounds(
         let markdown =
             render::lint::mend_directives(&unwrap_answer(&completed.text), None).markdown;
         let diagnostics = problems(&markdown);
-        if diagnostics.is_empty() || attempts >= max_attempts {
+        let refused = render::proposal::problems(replaced, &markdown);
+        if (diagnostics.is_empty() && refused.is_empty()) || attempts >= max_attempts {
             return Ok(Outcome {
                 markdown,
                 diagnostics,
+                refused,
                 attempts,
                 usage,
             });
@@ -443,6 +477,11 @@ async fn compose_rounds(
         let list = diagnostics
             .iter()
             .map(|d| format!("- line {}: {}", d.line, d.message))
+            .chain(
+                refused
+                    .iter()
+                    .map(|what| format!("- it may not add {what}")),
+            )
             .collect::<Vec<_>>()
             .join("\n");
         messages.push(AiMessage {
@@ -492,7 +531,7 @@ mod tests {
     #[tokio::test]
     async fn a_clean_first_answer_is_returned_after_one_attempt() {
         let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first.\n:::"]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 1);
         assert!(outcome.diagnostics.is_empty());
         assert_eq!(seen.lock().unwrap().len(), 1);
@@ -501,7 +540,7 @@ mod tests {
     #[tokio::test]
     async fn a_misspelt_directive_name_is_mended_without_asking_the_model_again() {
         let (seen, ask) = scripted(vec![":::callou tip \"Cache\"\nWarm it first.\n:::"]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 1);
         assert!(outcome.diagnostics.is_empty());
         assert!(outcome.markdown.starts_with(":::callout tip"));
@@ -511,7 +550,7 @@ mod tests {
     #[tokio::test]
     async fn a_fence_left_open_is_closed_without_asking_the_model_again() {
         let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first."]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
         assert!(outcome.markdown.trim_end().ends_with(":::"));
         assert_eq!(seen.lock().unwrap().len(), 1);
@@ -523,7 +562,7 @@ mod tests {
             ":::tip-box tip \"Cache\"\nWarm it first.\n:::",
             ":::callout tip \"Cache\"\nWarm it first.\n:::",
         ]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 2);
         assert!(outcome.diagnostics.is_empty());
         assert!(outcome.markdown.starts_with(":::callout"));
@@ -544,16 +583,27 @@ mod tests {
             ":::nope\nx\n:::",
             ":::callout\nnever asked\n:::",
         ]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 3);
         assert!(!outcome.diagnostics.is_empty());
         assert_eq!(outcome.usage.len(), 3);
     }
 
     #[tokio::test]
+    async fn an_answer_that_would_run_script_is_sent_back_and_never_offered() {
+        let script = "<img src=/a.png onerror=alert(1)>";
+        let (seen, ask) = scripted(vec![script, script]);
+        let outcome = compose_rounds("", opening(), 2, ask).await.unwrap();
+        assert_eq!(outcome.attempts, 2);
+        assert!(refuse_if(&outcome.refused).is_err());
+        let feedback = seen.lock().unwrap()[1].last().unwrap().content.clone();
+        assert!(feedback.contains("`onerror`"), "{feedback}");
+    }
+
+    #[tokio::test]
     async fn an_empty_answer_is_a_problem_to_repair() {
         let (_, ask) = scripted(vec!["   ", "Plain text is fine."]);
-        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
         assert_eq!(outcome.attempts, 2);
         assert_eq!(outcome.markdown, "Plain text is fine.");
     }

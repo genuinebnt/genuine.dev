@@ -174,7 +174,7 @@ export function runCheckAction(
       replaceRange(session, action);
       return;
     case "defineTerm":
-      session.showToolCard({ kind: "define", term: action.term, after: action.after, definition: action.definition });
+      session.openResult({ kind: "define", term: action.term, after: action.after, definition: action.definition });
       return;
     case "insertMarkdown":
       insertBlocks(session, action.at, action.markdown);
@@ -247,7 +247,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
     return;
   }
   if (layout.view === "markdown") session.editMarkdown(mended.markdown);
-  else editor?.commands.setContent(renderer.parse(mended.markdown));
+  else editor?.commands.setContent(session.readBody(mended.markdown));
   session.dispatchSave({ type: "edited" });
   const left = mended.left.length;
   session.notify({

@@ -150,11 +150,12 @@ function SeriesCard({ series, index, linked, detail }: { series: SeriesRecord; i
           {card.plannedNames.join(" · ")}
         </p>
       )}
+      {/* A finished series' own page says so once, in the card under the parts (`SeriesDone`). */}
       {bar.target ? (
         <Link className={`sr-bar ${bar.tone}`} href={postPath(bar.target.slug)} style={{ "--w": `${bar.percent}%` } as CSSProperties}>
           {barBody}
         </Link>
-      ) : (
+      ) : detail && bar.tone === "ok" ? null : (
         <div className={`sr-bar ${bar.tone}`}>{barBody}</div>
       )}
       {!detail && (

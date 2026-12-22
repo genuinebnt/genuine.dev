@@ -27,6 +27,7 @@ mod claims;
 mod code;
 mod content;
 mod content_backup;
+mod cuttings;
 mod deploy;
 mod error;
 pub(crate) mod errors;
@@ -77,6 +78,7 @@ mod topics;
 mod working_copies;
 mod writing;
 
+pub use ai::{CaseResult, run_directive_evals};
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
 
@@ -565,6 +567,11 @@ fn api_routes() -> Router<AppState> {
             get(staged::list).post(staged::add),
         )
         .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
+        .route("/admin/docs/{slug}/cuttings", get(cuttings::list))
+        .route(
+            "/admin/docs/{slug}/cuttings/{id}",
+            put(cuttings::keep).delete(cuttings::remove),
+        )
         .route(
             "/admin/docs/{slug}/working-copy",
             get(working_copies::get)

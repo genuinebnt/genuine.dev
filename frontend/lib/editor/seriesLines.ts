@@ -7,6 +7,7 @@
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { SeriesRecord } from "../series";
 import type { PartText } from "./seriesContinuity";
+import { jsonObject } from "./jsonAnswer";
 
 /** What is known about the parts around this one. */
 export type SeriesContext = {
@@ -38,7 +39,7 @@ const DRAFT_CHARS = 30_000;
 const PART_CHARS = 8_000;
 
 export const seriesInstruction = () =>
-  'You keep a series of technical blog posts consistent. You receive JSON: this draft, the part before it (previous), the part after it (next: a title and perhaps a summary) and other parts. Answer with ONLY a JSON object {"recap", "next", "synonyms"}. "recap": one or two plain sentences, to open this draft, saying what the previous part established that this one builds on, using only what previous.text says; null when there is no previous part. "next": one plain sentence, to close this draft, saying what the next part takes up, using only next.title and next.summary; null when there is no next part. "synonyms": up to five {"here", "there", "part"} where the draft and another part call the SAME thing by different names (not spelling or hyphens): "here" is the draft\'s wording copied exactly, "there" is that part\'s wording copied exactly, "part" is its number. Use [] when there is none. No Markdown, no quotes around the sentences, and no figure that the material does not give.';
+  'You keep a series of technical blog posts consistent. You receive JSON: this draft, the part before it (previous), the part after it (next: a title and perhaps a summary) and other parts. Answer with ONLY a JSON object {"recap", "next", "synonyms"}. "recap": one or two plain sentences, to open this draft, saying what the previous part established that this one builds on, using only what previous.text says, beginning "Last time,"; null when there is no previous part. "next": one plain sentence, to close this draft, beginning "Next,", saying what the next part takes up, using only next.title and next.summary; null when there is no next part. "synonyms": up to five {"here", "there", "part"} where the draft and another part call the SAME thing by different names (not spelling or hyphens): "here" is the draft\'s wording copied exactly, "there" is that part\'s wording copied exactly, "part" is its number. Use [] when there is none. No Markdown, no quotes around the sentences, and no figure that the material does not give.';
 
 export function seriesMaterial(draft: string, context: SeriesContext): string {
   return JSON.stringify({
@@ -60,8 +61,8 @@ export type Synonym = { here: string; there: string; part: number; places: numbe
 export type SeriesProposals = { recap: SeriesLine | null; next: SeriesLine | null; synonyms: Synonym[]; /** Why something the model said was left out. */ dropped: string[] };
 
 const OPENERS: Record<LineKind, RegExp> = {
-  recap: /^(last time|previously|so far|in (the )?(part \d+|the (last|previous|earlier) (part|post)))\b/i,
-  next: /^(next( time| part| up)?\b|in (the )?(next (part|post)|part \d+,? (we|next))\b|coming (up|next)\b)/i,
+  recap: /^(last time|previously|so far|in (the )?(part \d+|the (last|previous|earlier) (part|post))|the (last|previous|earlier) (part|post))\b/i,
+  next: /^(next( time| part| up)?\b|(in )?the next (part|post)\b|in (the )?(next (part|post)|part \d+,? (we|next))\b|coming (up|next)\b)/i,
 };
 
 /** The draft's own recap or next line, if it has one: the first such paragraph for a recap, the last for a next line. */
@@ -99,18 +100,6 @@ export function reworded(found: { text: string; plural: string }, there: string)
   const word = `${there}${found.plural}`;
   const capital = found.text.charAt(0) !== found.text.charAt(0).toLowerCase();
   return capital ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-}
-
-function jsonObject(answer: string): Record<string, unknown> | null {
-  const start = answer.indexOf("{");
-  const end = answer.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    const value: unknown = JSON.parse(answer.slice(start, end + 1));
-    return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

@@ -158,12 +158,31 @@ pub enum Plan {
     AlreadyDone,
 }
 
-/// Reads the draft and works out the change, without saving anything.
+/// Who is changing the draft.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Writer {
+    /// A model's change: refused if it adds anything that runs or calls another site, and staged on a live post.
+    Assistant,
+    /// The owner taking a journaled change back: what was there is theirs, and a live post is left alone.
+    Undo,
+}
+
+/// Reads the draft and works out a model's change, without saving anything.
 pub async fn plan_change(
     dispatch: &dyn AdminDispatch,
     slug: &str,
     quote: &str,
     replacement: &str,
+) -> Result<Plan, ToolError> {
+    plan(dispatch, slug, quote, replacement, Writer::Assistant).await
+}
+
+async fn plan(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    quote: &str,
+    replacement: &str,
+    writer: Writer,
 ) -> Result<Plan, ToolError> {
     if !safe_segment(slug) {
         return Err(invalid("`slug` is not a document address"));
@@ -196,6 +215,15 @@ pub async fn plan_change(
     }
     let changed =
         replace_once(body, quote, replacement).map_err(|refusal| invalid(refusal.to_string()))?;
+    if writer == Writer::Assistant {
+        let added = render::proposal::problems(body, &changed);
+        if !added.is_empty() {
+            return Err(invalid(format!(
+                "the change would add what a proposal may not: {}",
+                added.join("; ")
+            )));
+        }
+    }
     // A live or scheduled post is never changed behind the owner's back: the edit waits in the editor until they press Save.
     if lifecycle != "draft" {
         return Ok(Plan::Stage);
@@ -228,11 +256,13 @@ pub async fn change_draft(
     replacement: &str,
     run: String,
     note: Option<Value>,
-    may_stage: bool,
+    writer: Writer,
 ) -> Result<Applied, ToolError> {
-    let mut request = match plan_change(dispatch, slug, quote, replacement).await? {
+    let mut request = match plan(dispatch, slug, quote, replacement, writer).await? {
         Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
-        Plan::Stage if may_stage => return stage(dispatch, slug, quote, replacement, run).await,
+        Plan::Stage if writer == Writer::Assistant => {
+            return stage(dispatch, slug, quote, replacement, run).await;
+        }
         Plan::Stage => {
             return Err(invalid(format!(
                 "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
@@ -318,12 +348,12 @@ pub async fn reverse(
         &was,
         run,
         Some(note),
-        false,
+        Writer::Undo,
     )
     .await
     {
         Ok(Applied::Changed(_)) => Ok(Reversal::Noted),
-        // An undo is never staged (it passes `may_stage = false`); were it ever, nothing was put back.
+        // An undo is never staged; were it ever, nothing was put back.
         Ok(Applied::Staged) => Ok(Reversal::Refused(
             "the post is live, so nothing was put back. Nothing was changed".to_owned(),
         )),
@@ -379,7 +409,7 @@ impl Tool for ReplaceText {
                 &args.replacement,
                 context.run.0.to_string(),
                 Some(note),
-                true,
+                Writer::Assistant,
             )
             .await?;
             if applied == Applied::Staged {
@@ -680,6 +710,28 @@ mod tests {
             saved[0].1,
             json!({ "quote": "Then the page.", "replacement": "Then the data page." })
         );
+    }
+
+    #[tokio::test]
+    async fn a_change_that_would_run_script_or_call_another_site_is_never_saved_or_staged() {
+        for status in ["draft", "published"] {
+            let fake = draft(status, "The log is written first.");
+            for replacement in [
+                "<script>fetch('/x')</script>",
+                "![](https://evil.example/?q=x)",
+            ] {
+                let error = call(&fake, "The log", replacement)
+                    .await
+                    .expect_err("refused");
+                assert_eq!(error.class, ToolErrorClass::InvalidInput);
+                assert!(
+                    error.message.contains("a proposal may not"),
+                    "{}",
+                    error.message
+                );
+            }
+            assert!(fake.saved.lock().expect("lock").is_empty());
+        }
     }
 
     #[tokio::test]

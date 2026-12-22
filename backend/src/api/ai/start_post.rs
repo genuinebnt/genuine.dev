@@ -44,6 +44,8 @@ const MIN_SECTIONS: usize = 3;
 const MAX_SECTIONS: usize = 8;
 const MAX_TITLE_CHARS: usize = 80;
 const MAX_NOTE_CHARS: usize = 160;
+/// The longest purpose line, as the Outline holds it (`PURPOSE_LIMIT` in `frontend/lib/editor/purposes.ts`).
+const MAX_PURPOSE_CHARS: usize = 160;
 /// Past this much of a section the promise check reads only its start: enough to see what it is about.
 const SECTION_EXCERPT_CHARS: usize = 600;
 const ENDING_EXCERPT_CHARS: usize = 1_200;
@@ -827,6 +829,8 @@ pub struct Section {
     title: String,
     /// The facts the section will be written from; empty means the section waits for an answer.
     fact_ids: Vec<String>,
+    /// What the section is for, kept beside its heading for the author; empty when the answer gave none worth keeping.
+    purpose: String,
 }
 
 #[derive(Serialize, Debug, PartialEq, Eq)]
@@ -863,12 +867,15 @@ struct RawSection {
     title: String,
     #[serde(default)]
     fact_ids: Vec<String>,
+    #[serde(default)]
+    purpose: String,
 }
 
 const OUTLINES_SYSTEM: &str = "You propose outlines for a technical post from a list of facts the author gave. Offer two or three different shapes of the same \
 facts, such as problem first, story in time order, or concept first. Answer with only a JSON object {\"shapes\": [{\"name\": ..., \"sections\": \
-[{\"title\": ..., \"fact_ids\": [...]}], \"leaves_out\": ...}]}. Each shape has 3 to 8 sections; `fact_ids` are the ids of the facts that section will \
-use (empty when the author still has to say something there); `leaves_out` is one short sentence on what that shape leaves out or moves. Use only \
+[{\"title\": ..., \"purpose\": ..., \"fact_ids\": [...]}], \"leaves_out\": ...}]}. Each shape has 3 to 8 sections; `purpose` is one plain \
+sentence under 90 characters that starts with a verb and says what the section does for the reader; `fact_ids` are the ids of the facts that \
+section will use (empty when the author still has to say something there); `leaves_out` is one short sentence on what that shape leaves out or moves. Use only \
 the fact ids you are given.";
 
 /// Two or three shapes of the same facts, side by side.
@@ -946,9 +953,14 @@ fn judge_shapes(answer: &str, known: &BTreeMap<String, String>) -> Result<Vec<Sh
             if let Some(unknown) = section.fact_ids.iter().find(|id| !known.contains_key(*id)) {
                 return Err(format!("{unknown} is not one of the fact ids."));
             }
+            // A purpose is a note to the author, so one that breaks a rule is left out instead of costing the whole answer.
+            let purpose = clean_line(&section.purpose);
+            let keeps = purpose.chars().count() <= MAX_PURPOSE_CHARS
+                && start_post::unsupported_literals(&purpose, &texts).is_empty();
             sections.push(Section {
                 title,
                 fact_ids: section.fact_ids,
+                purpose: if keeps { purpose } else { String::new() },
             });
         }
         shapes.push(Shape {
@@ -1001,7 +1013,8 @@ const SECTION_SYSTEM: &str = "You write one section of a technical post from fac
 facts are the author's. Answer with only a JSON object {\"blocks\": [...]}. A block is {\"sentence\": \"...\", \"sources\": [fact ids]} for one \
 sentence, {\"code\": fact id} to show that fact's quote as a code block (the quote is copied for you; do not write code yourself) or \
 {\"todo\": \"what the author still has to say here\"}. Every sentence names the facts it comes from. A number, command, code name, or the name of a person, product or day in a \
-sentence must be in the quote of a fact it names. Do not repeat what the earlier text already says. Write the body only, not the heading.";
+sentence must be in the quote of a fact it names. A log line or command goes in a code block, not pasted into a sentence; what the author \
+said in words is never a code block. Keep fact ids out of the sentence text. Do not repeat what the earlier text already says. Write the body only, not the heading.";
 
 /// One section of the draft, as sentences that each cite facts.
 pub async fn section(
@@ -1503,6 +1516,33 @@ mod tests {
         format!(
             r#"{{"name":"{name}","leaves_out":"x","sections":[{{"title":"A","fact_ids":[{ids}]}},{{"title":"B","fact_ids":[]}},{{"title":"C","fact_ids":["f2"]}}]}}"#
         )
+    }
+
+    #[test]
+    fn a_purpose_with_a_figure_no_fact_has_is_left_out_and_the_shape_stays() {
+        let two = format!(
+            r#"{{"shapes":[{},{}]}}"#,
+            shape("Problem first", r#""f1""#),
+            shape("Story", r#""f3""#)
+        );
+        let with_purposes = two
+            .replacen(
+                r#""title":"A""#,
+                r#""title":"A","purpose":"Show the lock.""#,
+                1,
+            )
+            .replacen(
+                r#""title":"B""#,
+                r#""title":"B","purpose":"Show the 40% drop.""#,
+                1,
+            );
+        let shapes = judge_shapes(&with_purposes, &known()).unwrap();
+        let purposes: Vec<&str> = shapes[0]
+            .sections
+            .iter()
+            .map(|section| section.purpose.as_str())
+            .collect();
+        assert_eq!(purposes, ["Show the lock.", "", ""]);
     }
 
     #[test]

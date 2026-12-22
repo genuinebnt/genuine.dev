@@ -192,6 +192,9 @@ fn objection(markdown: &str, original: &str) -> Option<String> {
     if let Some(problem) = problems(markdown).first() {
         return Some(format!("line {}: {}", problem.line, problem.message));
     }
+    if let Some(what) = render::proposal::problems(original, markdown).first() {
+        return Some(format!("it may not add {what}"));
+    }
     catalogue::choice_problems(markdown)
         .first()
         .map(|problem| format!("line {}: {}", problem.line, problem.message))
@@ -527,6 +530,12 @@ mod tests {
                 .unwrap()
                 .contains("one page")
         );
+    }
+
+    #[test]
+    fn a_layout_that_would_run_script_is_refused() {
+        let why = objection("<img src=/a.png onerror=alert(1)>", SECTION).unwrap();
+        assert!(why.contains("`onerror`"), "{why}");
     }
 
     #[test]

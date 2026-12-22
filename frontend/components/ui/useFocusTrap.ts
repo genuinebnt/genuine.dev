@@ -19,7 +19,8 @@ export function useFocusTrap(container: RefObject<HTMLElement | null>, active = 
       const focused = document.activeElement;
       if (focused && focused !== document.body && !root.contains(focused)) return;
       const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => element.offsetParent !== null);
-      if (items.length === 0) return;
+      // Nothing to stop at: Tab must still not walk out to the page behind.
+      if (items.length === 0) return event.preventDefault();
       const at = items.indexOf(focused as HTMLElement);
       if (event.shiftKey && at <= 0) {
         event.preventDefault();

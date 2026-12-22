@@ -1,33 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { postPath } from "../../lib/cmsPages";
 import { claimMoment, releaseMoment } from "../../lib/oneMoment";
 import { finishSeen, markFinishSeen, nextFinishPhase, type FinishPhase } from "../../lib/finishMoment";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { endsFinishedSeries } from "../../lib/seriesView";
-import { FinishedMedal } from "../ui/FinishedMedal";
-import StatusLabel from "../ui/StatusLabel";
+import { SeriesDone } from "../series/SeriesDone";
+import { FinishedCard } from "../ui/FinishedCard";
 
 const MOMENT = "post-finish";
 /** The medal (560), the words (to 880), 300 more, then the next step's slide (280): matches `html[data-finish]` in _post.scss. */
 const MOMENT_MS = 1480;
 
 /**
- * "Finished · 9 min" with the READ label, at the end of a post (M72, board 14). When the reader has read to
- * the end, the finished medal (1/1 and a tick taking turns) rises in, the words fade up, and 300 ms later the
- * next step under the end bar slides up (`html[data-finish="playing"]` drives that, so the next-step markup stays
+ * The finished card at the end of a post (M72, board 14): the post's own, or the series' on the last part of a
+ * series read in full. When the reader has read to the end, the medal rises in, the words fade up, and 300 ms later
+ * the next step under the end bar slides up (`html[data-finish="playing"]` drives that, so the next-step markup stays
  * where it is). It plays once per post per device; after that, and for a post read earlier, only the finished
- * state shows. Under Reduce motion every part appears at once. On the last part of a series read in full the series
- * card says it instead, so this row is left out there.
+ * state shows. Under Reduce motion every part appears at once.
  */
-export function FinishMoment({ slug, minutes, series }: { slug: string; minutes: number; series: SeriesRecord | null }) {
-  const history = useReadHistory();
-  if (series && endsFinishedSeries(series, slug, (partSlug) => history[partSlug]?.percent ?? 0)) return null;
-  return <FinishRow slug={slug} minutes={minutes} />;
-}
-
-function FinishRow({ slug, minutes }: { slug: string; minutes: number }) {
+export function FinishMoment({
+  slug,
+  title,
+  minutes,
+  tags,
+  series,
+  seriesList,
+}: {
+  slug: string;
+  title: string;
+  minutes: number;
+  tags: string[];
+  series: SeriesRecord | null;
+  seriesList: SeriesRecord[];
+}) {
   const history = useReadHistory();
   const finished = (history[slug]?.percent ?? 0) >= READ_PERCENT;
   const [phase, setPhase] = useState<FinishPhase>("hidden");
@@ -64,13 +72,15 @@ function FinishRow({ slug, minutes }: { slug: string; minutes: number }) {
     };
   }, [phase]);
 
+  const endsSeries = series !== null && endsFinishedSeries(series, slug, (partSlug) => history[partSlug]?.percent ?? 0);
+
   return (
     <div className="fm" data-phase={phase} ref={anchor} role={phase === "hidden" ? undefined : "status"} aria-hidden={phase === "hidden"}>
-      <FinishedMedal count={1} size="sm" />
-      <span className="fm-t">
-        Finished · {minutes} min
-        <StatusLabel kind="read" />
-      </span>
+      {endsSeries ? (
+        <SeriesDone series={series} list={seriesList} />
+      ) : (
+        <FinishedCard count={1} name={title} line={`${minutes} ${minutes === 1 ? "minute" : "minutes"}.`} tags={tags} path={postPath(slug)} />
+      )}
     </div>
   );
 }

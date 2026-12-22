@@ -669,6 +669,8 @@ html[data-motion="reduce"] .k-menu { animation: none; }
       content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
     }
   }
+  // A chip that holds its own button (a tag's ×): the chip's hit area would lie over it, so the button sits above that with one of its own.
+  .k-chip > button { position: relative; z-index: 1; &::before { content: ""; position: absolute; inset-inline-start: 50%; top: 50%; width: max(100%, 32px); height: max(100%, 40px); translate: -50% -50%; } }
   // The primary button clips its hover sweep with overflow, which would also clip the hit area; a touch screen has no hover to sweep.
   .k-btn.go { overflow: visible; &::after { display: none; } }
   // These two already draw with ::before (the avatar's initials, the topic's dot), so a hit area there would
