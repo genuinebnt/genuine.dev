@@ -79,6 +79,7 @@ import type { SeriesRecord } from "../../lib/series";
 import { isConnectionDown, isNetworkError, markConnectionDown, subscribeConnection } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
 import { reportTyping } from "../../lib/agent/typing";
+import { draftForNewPost, type JournalEntry } from "../../lib/agent/journal";
 import { editorExtensions } from "./extensions";
 import { useWorkingCopy } from "./useWorkingCopy";
 import { useResolveElsewhere, type ElsewhereTake } from "./useResolveElsewhere";
@@ -482,6 +483,18 @@ export function useEditorSession(initial: EditDoc) {
   const isUnsaved = useCallback(() => hasUnsavedChanges(saveRef.current) && saveRef.current !== keptState, [keptState]);
   const unsaved = hasUnsavedChanges(save) && save !== keptState;
 
+  /** This tab becomes `slug`'s: what it held under its old name goes with it. */
+  const takeTab = useCallback(
+    (slug: string) => {
+      const renamed = renameTab(readOpenTabs(), tab, slug);
+      writeOpenTabs(renamed);
+      setOpenTabs(renamed);
+      moveFlow(tab, slug);
+      router.replace(`/admin/edit/${encodeURIComponent(slug)}`);
+    },
+    [tab, router],
+  );
+
   const sendSave = useCallback(
     async (lifecycle: { status: DocStatus; scheduleAt: string } | undefined, byItself: boolean): Promise<boolean> => {
       const current = fieldsRef.current;
@@ -531,13 +544,7 @@ export function useEditorSession(initial: EditDoc) {
         setLastSavedAt(at);
         clearEditorAutosave(autosaveKey);
         setHistoryVersion((v) => v + 1);
-        if (slug !== renamedFrom) {
-          const renamed = renameTab(readOpenTabs(), tab, slug);
-          writeOpenTabs(renamed);
-          setOpenTabs(renamed);
-          moveFlow(tab, slug);
-          router.replace(`/admin/edit/${encodeURIComponent(slug)}`);
-        }
+        if (slug !== renamedFrom) takeTab(slug);
         return true;
       } catch (error) {
         if (isNetworkError(error)) markConnectionDown();
@@ -550,7 +557,7 @@ export function useEditorSession(initial: EditDoc) {
         return false;
       }
     },
-    [markdown, metadataNow, editor, renderer, autosaveKey, tab, router, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave, keepsCopy, copyReplacedElsewhere],
+    [markdown, metadataNow, editor, renderer, autosaveKey, takeTab, heldVersion, adoptVersion, flagElsewhere, markRefused, dispatchSave, keepsCopy, copyReplacedElsewhere],
   );
 
   /**
@@ -807,6 +814,19 @@ export function useEditorSession(initial: EditDoc) {
       delete window.__getEditorDoc;
     };
   }, [docContext]);
+
+  /** Asked about a new post nothing is written in, the assistant writes into a draft of its own: the editor moves to it. */
+  const openDraftMadeForThis = useCallback(
+    (entries: JournalEntry[]) => {
+      const slug = draftForNewPost(entries, { saved: Boolean(savedSlug.current), title: fieldsRef.current.title, body: markdown() });
+      if (!slug) return;
+      // The draft holds what this new post did, so there is no copy to keep or to offer back.
+      dispatchSave({ type: "reset" });
+      clearEditorAutosave(autosaveKey);
+      takeTab(slug);
+    },
+    [markdown, dispatchSave, autosaveKey, takeTab],
+  );
 
   // ── lifecycle actions ──
   const duplicate = useCallback(async () => {
@@ -1131,6 +1151,7 @@ export function useEditorSession(initial: EditDoc) {
     aiFailed,
     assistant,
     sendChat,
+    openDraftMadeForThis,
     dispatchSave,
     guard,
     /** Another device's save this editor has not taken in: of the pending changes, or of the post. */

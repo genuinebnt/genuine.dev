@@ -58,7 +58,7 @@ async function mount(Component: () => null) {
 }
 
 const session = (answer: string) =>
-  ({ editor, renderer, initial: { slug: "post" }, notify: vi.fn(), ask: async () => answer }) as unknown as EditorSession;
+  ({ editor, renderer, initial: { slug: "post" }, markdown: () => editor.state.doc.textContent, notify: vi.fn(), ask: async () => answer }) as unknown as EditorSession;
 
 /** A key as the browser delivers it to the editor; `Mod` is Control where the test runs. */
 function press(shortcut: string) {
@@ -277,12 +277,15 @@ describe("continuing at the cursor", () => {
     expect(lastSigns(editor.state)).toEqual([]);
   });
 
-  it("asks nothing of an empty draft", async () => {
+  it("has the assistant write the opening of an empty draft, in the AI tab where its Allow card shows", async () => {
     editor.commands.setContent(renderer.parse(""));
+    const sendChat = vi.fn(async () => undefined);
+    const dispatchLayout = vi.fn();
     const { session: open, ask } = slow();
-    await continueWriting(open);
+    await continueWriting({ ...open, sendChat, dispatchLayout } as unknown as EditorSession);
+    expect(sendChat).toHaveBeenCalledWith(expect.stringContaining("This draft is empty"), "Write the opening");
+    expect(dispatchLayout).toHaveBeenCalledWith({ type: "openRight", tab: "ai" });
     expect(ask).not.toHaveBeenCalled();
-    expect(open.notify).toHaveBeenCalled();
   });
 });
 

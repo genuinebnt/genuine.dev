@@ -474,6 +474,8 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
   editor.commands.putRewrites([{ ...next, id: rewrite.id }]);
 }
 
+const EMPTY_DRAFT_PROMPT = "This draft is empty. Write its opening from its title and tags and put it into the draft. If there is no title to go on, ask me what it is about.";
+
 /**
  * Grey text at the cursor that carries the writing on, taken with Tab. The model sees the words on both sides of the cursor, and the
  * answer goes where the cursor was when it was asked, even if the author has clicked elsewhere since.
@@ -481,6 +483,12 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
 export async function continueWriting(session: EditorSession): Promise<void> {
   const { editor, renderer } = session;
   if (!editor) return;
+  // An empty draft has no sentence to carry on from, so the assistant writes its opening; the AI tab is where its Allow card shows.
+  if (!session.markdown().trim()) {
+    session.dispatchLayout({ type: "openRight", tab: "ai" });
+    await session.sendChat(EMPTY_DRAFT_PROMPT, "Write the opening");
+    return;
+  }
   const { doc, selection } = editor.state;
   const { $to: caret, to: pos } = selection;
   if (!caret.parent.isTextblock || caret.parent.type.name === "codeBlock") {

@@ -139,6 +139,16 @@ export function describeCall(call: ToolCall): CallDescription {
       refuse: "Not now",
     };
   }
+  if (call.tool === "docs.append_text") {
+    const args = (call.args ?? {}) as { slug?: unknown; markdown?: unknown };
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return {
+      title: slug ? `Write into “${slug}”` : "Write into a draft",
+      detail: typeof args.markdown === "string" ? args.markdown.trim() : undefined,
+      allow: "Add the text",
+      refuse: "Leave it",
+    };
+  }
   if (call.tool === "docs.replace_text") {
     const args = (call.args ?? {}) as { slug?: unknown; quote?: unknown; replacement?: unknown };
     const quote = typeof args.quote === "string" ? args.quote : "";
