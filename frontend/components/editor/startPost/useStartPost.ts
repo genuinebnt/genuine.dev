@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { adminStartFacts, adminStartOutlines, adminStartPromise, adminStartQuestion, adminStartSection, adminStartSource, ApiRequestError, type PromiseReview } from "../../../lib/admin/client";
 import { aiErrorMessage } from "../../../lib/editor/aiErrorMessage";
@@ -35,19 +35,21 @@ export function useStartPost(deps: {
   onActiveChange: (active: boolean) => void;
 }) {
   const { tab, editor, renderer, fields, setField, markdown, notify, onActiveChange } = deps;
-  const [flow, dispatchFlow] = useReducer(flowReducer, INITIAL_FLOW);
+  const [flow, setFlow] = useState(INITIAL_FLOW);
+  // The ref moves with the action, not with the render after it, so a call made right after an action reads what the action did.
+  const flowRef = useRef(flow);
+  const dispatchFlow = useCallback((action: FlowAction) => {
+    flowRef.current = flowReducer(flowRef.current, action);
+    setFlow(flowRef.current);
+  }, []);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<{ message: string; cap: boolean } | null>(null);
   const [removed, setRemoved] = useState<{ kind: string; preview: string }[]>([]);
   const [interviewDone, setInterviewDone] = useState(false);
   const [review, setReview] = useState<PromiseReview | null>(null);
+  const [unread, setUnread] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(0);
-  const flowRef = useRef(flow);
-  // Callbacks read the flow as it is when they run, not as it was when they were made.
-  useEffect(() => {
-    flowRef.current = flow;
-  }, [flow]);
 
   // Read once per draft after mount (storage is not there on the server), then written on every change.
   const key = flowStorageKey(tab);
@@ -95,6 +97,11 @@ export function useStartPost(deps: {
     [changes],
   );
   const recipe: Recipe | null = flow.kind ? (recipes.find((candidate) => candidate.id === flow.kind) ?? null) : null;
+  const cancel = useCallback(() => {
+    latest.current += 1;
+    setBusy(null);
+  }, []);
+
   const context = useCallback(() => ({ kind: flow.kind ?? "", promise: flow.promise, needs: recipe ? recipe.needs.map((need) => need.label) : [] }), [flow.kind, flow.promise, recipe]);
 
   const dispatch = useCallback(
@@ -106,9 +113,15 @@ export function useStartPost(deps: {
       if (action.type === "reset") {
         setField("postKind", "");
         setField("promise", "");
+        cancel();
+        setError(null);
+        setRemoved([]);
+        setInterviewDone(false);
+        setReview(null);
+        setUnread(null);
       }
     },
-    [setField],
+    [dispatchFlow, setField, cancel],
   );
 
   /** Runs one server call: a stale answer (the flow moved on) is dropped, and a refusal is shown on the step, not as a toast. */
@@ -126,17 +139,12 @@ export function useStartPost(deps: {
     }
   }, []);
 
-  const cancel = useCallback(() => {
-    latest.current += 1;
-    setBusy(null);
-  }, []);
-
-  const [unread, setUnread] = useState<string | null>(null);
-  /** Reads one source (pasted text, or an arXiv id) into research notes kept in this draft's flow. */
+  /** Reads one source (pasted text, or an arXiv id) into research notes kept in this draft's flow. True when there are notes. */
   const readSource = useCallback(
-    (input: { text?: string; id?: string }) => {
+    async (input: { text?: string; id?: string }): Promise<boolean> => {
       setUnread(null);
-      return call(
+      let kept = false;
+      await call(
         "source",
         () => adminStartSource(input),
         (read) => {
@@ -144,12 +152,13 @@ export function useStartPost(deps: {
             setUnread(read.unverifiable ?? "Nothing could be read from that.");
             return;
           }
-          const sourceCount = flowRef.current.sources.length + 1;
-          dispatchFlow({ type: "sourceRead", note: { id: `s${sourceCount}`, label: read.reference?.title ?? (input.text ?? "").trim().slice(0, 48), notes: read.notes, reference: read.reference, removed: read.removed.length } });
+          kept = true;
+          dispatchFlow({ type: "sourceRead", note: { label: read.reference?.title ?? (input.text ?? "").trim().slice(0, 48), notes: read.notes, reference: read.reference, removed: read.removed.length } });
         },
       );
+      return kept;
     },
-    [call],
+    [call, dispatchFlow],
   );
   /** Adds the paper a source was read from to the post's references. */
   const addSourceAsReference = useCallback(
@@ -181,7 +190,7 @@ export function useStartPost(deps: {
           });
         },
       ),
-    [call, context],
+    [call, context, dispatchFlow],
   );
 
   const askNext = useCallback(
@@ -194,7 +203,7 @@ export function useStartPost(deps: {
           else dispatchFlow({ type: "askQuestion", question: out.question });
         },
       ),
-    [call, context],
+    [call, context, dispatchFlow],
   );
 
   const makeOutlines = useCallback(
@@ -206,7 +215,7 @@ export function useStartPost(deps: {
           dispatchFlow({ type: "shapesLoaded", shapes: out.shapes.map((shape) => ({ name: shape.name, leavesOut: shape.leaves_out, sections: shape.sections.map((section) => ({ title: section.title, factIds: section.fact_ids, purpose: section.purpose })) })) });
         },
       ),
-    [call, context],
+    [call, context, dispatchFlow],
   );
 
   /** A section with no facts waits for the owner, so no model is asked and nothing is made up. */
@@ -215,31 +224,31 @@ export function useStartPost(deps: {
       const state = flowRef.current;
       const section = state.outline?.[index];
       if (!section) return Promise.resolve();
-      if (section.factIds.length === 0) {
+      const facts = liveFacts(state).filter((fact) => section.factIds.includes(fact.id));
+      if (facts.length === 0) {
         const value: Proposal = { markdown: `## ${section.title}\n\nTODO: you say what belongs in this section`, sources: [], todos: ["say what belongs in this section"], refused: [] };
         dispatchFlow({ type: "proposed", index, value });
         return Promise.resolve();
       }
-      const facts = liveFacts(state).filter((fact) => section.factIds.includes(fact.id));
       return call(
         "section",
         () => adminStartSection({ kind: state.kind ?? "", promise: state.promise, title: section.title, facts: facts.map((fact) => ({ id: fact.id, text: fact.text, quote: fact.quote, class: fact.class })), previous: markdown() }),
         (out) => dispatchFlow({ type: "proposed", index, value: out }),
       );
     },
-    [call, markdown],
+    [call, markdown, dispatchFlow],
   );
 
-  /** Writes the proposed section at the end of the draft; one undo step. */
-  const accept = useCallback(() => {
+  /** Writes the proposed section, as the owner left it, at the end of the draft; one undo step. */
+  const accept = useCallback((text: string) => {
     const proposal = flowRef.current.proposal;
     if (!editor || !proposal) return;
     const end = editor.state.doc.content.size;
     const plan = flowRef.current.outline?.[proposal.index];
-    applyAnswer(editor, renderer, { mode: "insert", from: end, to: end }, proposal.value.markdown, "here", plan?.purpose ? [{ heading: plan.title, line: plan.purpose }] : []);
+    applyAnswer(editor, renderer, { mode: "insert", from: end, to: end }, text, "here", plan?.purpose ? [{ heading: plan.title, line: plan.purpose }] : []);
     dispatchFlow({ type: "accept" });
     notify({ icon: "✦", tone: "var(--vio)", text: "Section added", detail: "⌘Z undoes it" });
-  }, [editor, renderer, notify]);
+  }, [editor, renderer, notify, dispatchFlow]);
 
   const checkPromise = useCallback(
     () =>

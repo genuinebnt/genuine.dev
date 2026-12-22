@@ -295,16 +295,18 @@ export function editSpecFor(action: AiAction): EditSpec | null {
   return instruction ? { kind: action, instruction } : null;
 }
 
+/** What reading and writing text of the draft needs of the session. */
+type Draft = Pick<EditorSession, "editor" | "renderer">;
+
 /** The Markdown of a stretch inside one text block: what the model reads, so links, code and emphasis reach it and come back. */
-export function rangeMarkdown(session: EditorSession, doc: ProseNode, range: RewriteTarget): string {
-  const { editor, renderer } = session;
+export function rangeMarkdown({ editor, renderer }: Draft, doc: ProseNode, range: RewriteTarget): string {
   if (!editor) return "";
   const paragraph = editor.schema.nodes.paragraph.create(null, doc.slice(range.from, range.to).content);
   return renderer.serialize(editor.schema.topNodeType.create(null, paragraph)).trim();
 }
 
 /** The range without the spaces at its ends: a model trims them, so replacing them would join two words. */
-function withoutEdgeSpaces(doc: ProseNode, range: RewriteTarget): RewriteTarget {
+export function withoutEdgeSpaces(doc: ProseNode, range: RewriteTarget): RewriteTarget {
   const text = doc.textBetween(range.from, range.to, undefined, "\ufffc");
   return { from: range.from + (text.length - text.trimStart().length), to: range.to - (text.length - text.trimEnd().length) };
 }
@@ -326,19 +328,28 @@ const NEIGHBOUR_CHARS = 600;
 /** Blocks asked about at once; the rate limit and the provider both prefer a few at a time. */
 const PARALLEL_BLOCKS = 3;
 
-/** Why a proposal was not shown: the answer is more than text for the block, or the renderer's linter found a broken directive in it. */
-export type Unshown = "structural" | "broken";
+/**
+ * Why a proposal was not shown: the answer is more than text for the block, the renderer's linter found a broken directive in it, or it
+ * would have added something that runs or calls another site.
+ */
+export type Unshown = "structural" | "broken" | "unsafe";
+
+const WHY_UNSHOWN: Record<Unshown, string> = {
+  structural: "the answer was more than text for this block",
+  broken: "it had a broken :::block the linter would not pass",
+  unsafe: "it would have added something that runs code or calls another site",
+};
 
 /**
  * The inline content of an answer that can replace text inside one block: a single paragraph (or heading). Anything
  * longer or of another shape would lose words on Accept, so it is reported instead of being cut down.
  */
-export function inlineAnswer(session: EditorSession, answer: string): JSONContent[] | Unshown {
-  const blocks = session.renderer.parse(answer).content ?? [];
+export function inlineAnswer({ renderer }: Pick<Draft, "renderer">, answer: string): JSONContent[] | Unshown {
+  const blocks = renderer.parse(answer).content ?? [];
   const only = blocks.length === 1 ? blocks[0] : null;
   if (!only || (only.type !== "paragraph" && only.type !== "heading")) return blocks.length === 0 ? [{ type: "text", text: answer }] : "structural";
   // Every result passes the directive linter before it is shown (W11).
-  if (session.renderer.render(answer).directives.some((issue) => issue.severity === "error")) return "broken";
+  if (renderer.render(answer).directives.some((issue) => issue.severity === "error")) return "broken";
   return only.content ?? [];
 }
 
@@ -347,7 +358,7 @@ export function inlineAnswer(session: EditorSession, answer: string): JSONConten
  * content and measures its diff. `tweaks` are the author's follow-ups; each asks again from the text now there.
  */
 async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: RewriteTarget, tweaks: string[], signal?: AbortSignal): Promise<Rewrite | Unshown | null> {
-  const { editor } = session;
+  const { editor, renderer } = session;
   if (!editor) return null;
   const { doc } = editor.state;
   const language = codeLanguageAt(doc, asked.from);
@@ -362,6 +373,7 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: Rew
     const answer = await session.ask(instruction, material, neighbours(doc, target.from), signal);
     if (!answer) return null;
     const code = language !== undefined ? codeFromAnswer(answer) : null;
+    if (code === null && renderer.proposalProblems(answer, material).length > 0) return "unsafe";
     const content = code === null ? inlineAnswer(session, answer) : code ? [{ type: "text", text: code }] : "structural";
     if (typeof content === "string") return content;
     // Words edited while the model wrote would be diffed against text it never saw.
@@ -396,7 +408,7 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
   let shown = 0;
   let failure: unknown = null;
   let structural = false;
-  let broken = 0;
+  const unshown: Unshown[] = [];
   const now = await asking(editor, spec.kind, async ({ signal, mark }) => {
     // Held before the first request, so a block still queued when the author types is read where it has moved to.
     const whole = trackRange(editor, { from, to });
@@ -408,7 +420,7 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
           const rewrite = target.from < target.to ? await proposeRewrite(session, spec, target, [], signal) : null;
           held.release();
           if (rewrite === "structural") structural = true;
-          else if (rewrite === "broken") broken += 1;
+          else if (typeof rewrite === "string") unshown.push(rewrite);
           if (!rewrite || typeof rewrite === "string" || signal.aborted) continue;
           editor.commands.putRewrites([rewrite]);
           // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
@@ -432,13 +444,19 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
     void session.composer.run(spec.instruction, { mode: "replace", from: now.from, to: now.to });
     return;
   }
-  if (broken > 0) session.notify({ icon: "!", tone: "var(--warn)", text: `${broken} suggestion${broken === 1 ? " was" : "s were"} not shown`, detail: "they had a broken :::block the linter would not pass" });
+  if (unshown.length > 0) session.notify({ icon: "!", tone: "var(--warn)", text: unshown.length === 1 ? "1 suggestion was not shown" : `${unshown.length} suggestions were not shown`, detail: WHY_UNSHOWN[unshown[0]] });
 }
 
 /** One of the strip's four rewrites over a selection. */
 export function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
   const spec = editSpecFor(action);
   return spec ? requestEdit(session, spec, from, to) : Promise.resolve();
+}
+
+/** Asks for one sentence again without the style problem a check found in it. */
+export function fixSentence(session: EditorSession, sentence: { from: number; to: number }, problem: string): Promise<void> {
+  const instruction = `Rewrite this sentence to fix a style problem: ${problem}. Keep every fact and any Markdown in it. Answer with the new sentence only.`;
+  return requestEdit(session, { kind: "Rewrite", instruction }, sentence.from, sentence.to);
 }
 
 /** Asks again for one block with one more instruction from the author ("shorter"), keeping the other blocks' proposals. */
@@ -448,7 +466,7 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
   const next = await proposeRewrite(session, { kind: rewrite.kind, instruction: rewrite.instruction }, rewrite, [...rewrite.tweaks, instruction]);
   if (!next) return;
   if (typeof next === "string") {
-    session.notify({ icon: "!", tone: "var(--warn)", text: "That tweak was not shown", detail: next === "broken" ? "it had a broken :::block" : "the answer was more than text for this block" });
+    session.notify({ icon: "!", tone: "var(--warn)", text: "That tweak was not shown", detail: WHY_UNSHOWN[next] });
     return;
   }
   // Accepted or rejected while the model wrote: the answer must not bring the card back.

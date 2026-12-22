@@ -19,16 +19,17 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
   const [top, setTop] = useState<number | null>(null);
   const [tweak, setTweak] = useState("");
   const card = useRef<HTMLDivElement>(null);
-  const range = state.phase === "idle" ? null : state.range;
+  const asked = state.phase === "idle" ? null : state.asked;
 
   useLayoutEffect(() => {
-    if (!range || !editor || !column) return setTop(null);
+    if (!asked || !editor || !column) return setTop(null);
     const { doc } = editor.state;
+    const range = asked.held.now();
     let pos = Math.min(Math.max(range.to, 1), Math.max(doc.content.size - 1, 1));
     // A block boundary reports the box of the block after it; the card belongs under the block before it.
     if (doc.resolve(pos).depth === 0 && doc.resolve(pos).nodeBefore) pos -= 1;
     setTop(editor.view.coordsAtPos(pos).bottom - column.getBoundingClientRect().top + 10);
-  }, [range, editor, column]);
+  }, [asked, editor, column]);
 
   useEffect(() => setTweak(""), [state.phase]);
 
@@ -53,7 +54,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
   }, [state.phase, suggest]);
 
   if (!editor || state.phase === "idle" || top === null) return null;
-  const preview = state.original;
+  const preview = state.asked.original;
   const mixing = state.phase === "ready" ? state.mix : null;
 
   return (
@@ -89,7 +90,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
             {state.message}
           </p>
           <div className="k-ai-acts">
-            <button type="button" className="go" onClick={() => void suggest.run(state.range)}>
+            <button type="button" className="go" onClick={suggest.retry}>
               Try again
             </button>
             <button type="button" onClick={suggest.close}>
@@ -114,7 +115,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
                 <span className="tx">
                   <InlineMarkdown markdown={version} />
                 </span>
-                <span className="m">{lengthChange(state.original, version)}</span>
+                <span className="m">{lengthChange(preview, version)}</span>
               </button>
             ))}
           </div>

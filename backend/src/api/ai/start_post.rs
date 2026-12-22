@@ -20,7 +20,9 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use super::visual::Asked;
-use super::{check_ai_rate_limit, check_max_len, load, within_budget};
+use super::{
+    check_ai_rate_limit, check_max_len, leading_chars, load, trailing_chars, within_budget,
+};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
@@ -33,7 +35,11 @@ use crate::infra::ratelimit::RateLimiter;
 const MAX_ATTEMPTS: usize = 2;
 const MAX_TOKENS: u32 = 3_000;
 const MAX_PIECE_CHARS: usize = 30_000;
-const MAX_PIECES: usize = 12;
+/// An interview gives a piece per answer, on top of what is pasted.
+const MAX_PIECES: usize = 40;
+const MAX_MATERIAL_CHARS: usize = 360_000;
+/// How much of one interview answer the next question is asked from; the whole answer is kept as material.
+const ANSWER_CHARS: usize = 4_000;
 const MAX_FACTS: usize = 60;
 const MAX_NEEDS: usize = 12;
 /// About how many questions an interview asks before it offers the outline.
@@ -42,6 +48,8 @@ const MIN_SHAPES: usize = 2;
 const MAX_SHAPES: usize = 3;
 const MIN_SECTIONS: usize = 3;
 const MAX_SECTIONS: usize = 8;
+/// How much of the draft before a section the model reads.
+const PREVIOUS_CHARS: usize = 1_500;
 const MAX_TITLE_CHARS: usize = 80;
 const MAX_NOTE_CHARS: usize = 160;
 /// The longest purpose line, as the Outline holds it (`PURPOSE_LIMIT` in `frontend/lib/editor/purposes.ts`).
@@ -291,6 +299,16 @@ pub async fn facts(
     if req.pieces.is_empty() || req.pieces.len() > MAX_PIECES {
         return Err(ApiError::BadRequest(format!(
             "give between 1 and {MAX_PIECES} pieces of material"
+        )));
+    }
+    let given: usize = req
+        .pieces
+        .iter()
+        .map(|piece| piece.text.chars().count())
+        .sum();
+    if given > MAX_MATERIAL_CHARS {
+        return Err(ApiError::BadRequest(format!(
+            "all the material together is over {MAX_MATERIAL_CHARS} characters"
         )));
     }
     let mut sources = Vec::new();
@@ -756,12 +774,7 @@ pub async fn question(
     let mut user = recipe_lines(&req.kind, &req.promise, &req.needs);
     user.push_str("\nSo far:\n");
     for turn in &req.asked {
-        check_max_len("answer", turn.answer.as_deref().unwrap_or_default(), 4_000)?;
-        let said = turn
-            .answer
-            .as_deref()
-            .map_or("(skipped)".to_owned(), clean_line);
-        user.push_str(&format!("Q: {}\nA: {said}\n", clean_line(&turn.question)));
+        user.push_str(&asked_line(turn));
     }
     if req.asked.is_empty() {
         user.push_str("(nothing yet: ask the first question)\n");
@@ -782,6 +795,18 @@ pub async fn question(
     )
     .await?;
     Ok(Json(out))
+}
+
+/// One turn as the model reads it: masked like any other material, and cut where a long paste stops helping.
+fn asked_line(turn: &Asked_) -> String {
+    let said = turn
+        .answer
+        .as_deref()
+        .map_or("(skipped)".to_owned(), |answer| {
+            let masked = start_post::scrub_secrets(answer).text;
+            clean_line(leading_chars(&masked, ANSWER_CHARS))
+        });
+    format!("Q: {}\nA: {said}\n", clean_line(&turn.question))
 }
 
 fn judge_question(answer: &str, earlier: &[String]) -> Result<QuestionOut, String> {
@@ -989,7 +1014,7 @@ pub struct SectionReq {
     title: String,
     /// The facts this section may use.
     facts: Vec<SectionFact>,
-    /// The end of what is already accepted, so the section continues it instead of repeating it.
+    /// The draft so far: its end goes to the model, so the section continues it instead of repeating it.
     #[serde(default)]
     previous: String,
 }
@@ -1026,7 +1051,6 @@ pub async fn section(
 ) -> Result<Json<DraftedSection>, ApiError> {
     check_context(&req.kind, &req.promise, &[])?;
     check_max_len("title", &req.title, 200)?;
-    check_max_len("previous", &req.previous, 6_000)?;
     if req.facts.len() > MAX_FACTS {
         return Err(ApiError::BadRequest(
             "too many facts for one section".to_owned(),
@@ -1034,17 +1058,8 @@ pub async fn section(
     }
     let mut user = recipe_lines(&req.kind, &req.promise, &[]);
     user.push_str(&format!("\nSection to write: {}\n", clean_line(&req.title)));
-    if !req.previous.trim().is_empty() {
-        let tail: String = req
-            .previous
-            .trim()
-            .chars()
-            .rev()
-            .take(1_500)
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
+    let tail = trailing_chars(req.previous.trim(), PREVIOUS_CHARS);
+    if !tail.is_empty() {
         user.push_str(&format!("\nThe text before it ends:\n{tail}\n"));
     }
     user.push_str("\nFacts (id, what it says, the exact quote):\n");
@@ -1089,6 +1104,11 @@ fn judge_section(
         return Err(
             "the section has no sentence that cites a fact and no note for the author.".to_owned(),
         );
+    }
+    // What the author's own material holds is theirs; the model may not add anything that runs or calls another site.
+    let given: Vec<&str> = facts.iter().map(|fact| fact.quote.as_str()).collect();
+    if let Some(what) = render::proposal::problems(&given.join("\n\n"), &section.markdown).first() {
+        return Err(format!("the section adds {what}. Leave it out."));
     }
     Ok(section)
 }
@@ -1349,6 +1369,19 @@ fn assemble_review(
 mod tests {
     use super::*;
     use std::sync::Mutex;
+
+    #[test]
+    fn an_interview_answer_reaches_the_model_masked_and_cut_instead_of_stopping_the_interview() {
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        let turn = Asked_ {
+            question: "What broke?".to_owned(),
+            answer: Some(format!("The token {key} leaked. {}", "x".repeat(9_000))),
+        };
+        let line = asked_line(&turn);
+        assert!(!line.contains(&key), "{line}");
+        assert!(line.starts_with("Q: What broke?\nA: The token "));
+        assert!(line.chars().count() < ANSWER_CHARS + 100);
+    }
 
     const PAPER: &str = "Hazard pointers let a thread announce what it reads.\nReclamation waits until no announcement names the node.\nOur scan took 46 ms at 8 threads.";
 
@@ -1632,6 +1665,15 @@ mod tests {
         .unwrap();
         assert_eq!(out.refused.len(), 1);
         assert!(out.sources.is_empty());
+    }
+
+    #[test]
+    fn a_section_may_not_add_a_picture_from_another_site_unless_the_material_has_it() {
+        let answer = r#"{"blocks":[{"sentence":"See ![it](https://elsewhere.test/a.png).","sources":["f1"]}]}"#;
+        let quoted = [fact("f1", "See ![it](https://elsewhere.test/a.png).")];
+        assert!(judge_section(answer, "T", &quoted).is_ok());
+        let plain = [fact("f1", "See it at https://elsewhere.test/a.png")];
+        assert!(judge_section(answer, "T", &plain).is_err());
     }
 
     #[test]

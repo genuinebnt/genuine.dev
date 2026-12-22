@@ -325,6 +325,12 @@ export function lastSigns(state: EditorState): WaitingSign[] {
   return [...new Map(waitingSigns(state).map((sign) => [sign.request, sign])).values()];
 }
 
+/** Whether a transaction starts something of the assistant's that is only seen on the page: text being asked about, or new suggestions over it. */
+export function showsOnPage(tr: Transaction): boolean {
+  const meta = tr.getMeta(aiSuggestionKey) as Meta | undefined;
+  return Boolean(meta?.track?.waiting || meta?.put?.some((rewrite) => !rewrite.staged));
+}
+
 /** The id of the rewrite a transaction wrote into the draft, if it did. */
 export function acceptedBy(tr: Transaction): string | undefined {
   return (tr.getMeta(aiSuggestionKey) as Meta | undefined)?.accept;
