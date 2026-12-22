@@ -339,17 +339,17 @@ fn figure(title: &str, explore: &Explore) -> String {
         }
         card.push_str("</div>");
         // The class names are written whole, so the old-design check can see that they are used.
-        let keys: String = [(&dots.filled, "ex-key-filled"), (&dots.ringed, "ex-key-ringed")]
-            .into_iter()
-            .filter_map(|(marked, class)| {
-                marked.as_ref().map(|m| {
-                    format!(
-                        r#"<span class="{class}">{}</span>"#,
-                        escape_html(&m.word)
-                    )
-                })
-            })
-            .collect();
+        let keys: String = [
+            (&dots.filled, "ex-key-filled"),
+            (&dots.ringed, "ex-key-ringed"),
+        ]
+        .into_iter()
+        .filter_map(|(marked, class)| {
+            marked
+                .as_ref()
+                .map(|m| format!(r#"<span class="{class}">{}</span>"#, escape_html(&m.word)))
+        })
+        .collect();
         if !keys.is_empty() {
             let _ = write!(
                 card,
