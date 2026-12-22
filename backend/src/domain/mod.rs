@@ -32,6 +32,7 @@ mod import;
 pub mod link_suggestion;
 mod login_policy;
 pub mod media_settings;
+pub mod metadata_registry;
 mod navigation;
 pub mod owner_alerts;
 mod pinned;
