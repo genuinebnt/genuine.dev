@@ -10,6 +10,7 @@
 mod errors;
 mod wire;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use agent_ports::{
@@ -17,13 +18,14 @@ use agent_ports::{
 };
 use futures_util::StreamExt;
 use rig_core::DynModel;
+use rig_core::message::AssistantContent;
 use rig_core::operation::Completion;
 use rig_core::streaming::{Item, StreamEvent};
 
 pub use errors::classify;
 pub use wire::{
-    FileBytes, Pricing, Reads, file_as_content, from_rig_response, harness_tool_name,
-    to_rig_request, wire_tool_name,
+    FileBytes, Pricing, Reads, RepeatedFields, file_as_content, from_rig_response,
+    harness_tool_name, to_rig_request, wire_tool_name,
 };
 
 /// A rig completion model as the harness's [`ModelPort`].
@@ -95,15 +97,30 @@ impl RigModel {
             .model
             .stream(rig_request)
             .map_err(|error| classify(&error))?;
+        // The arguments as they were sent. The folded reply holds them parsed, where a field sent twice has become one.
+        let mut sent = HashMap::new();
+        let mut repeated = RepeatedFields::new();
         while let Some(item) = stream.next().await {
-            if let Item::Event(StreamEvent::Text { text, .. }) =
-                item.map_err(|error| classify(&error))?
-            {
-                sink.text(&text);
+            match item.map_err(|error| classify(&error))? {
+                Item::Event(StreamEvent::Text { text, .. }) => sink.text(&text),
+                Item::Event(StreamEvent::Arguments { part, json }) => {
+                    sent.entry(part).or_insert_with(String::new).push_str(&json);
+                }
+                Item::Event(StreamEvent::End {
+                    part,
+                    content: AssistantContent::ToolCall(call),
+                }) => {
+                    if let Some(json) = sent.remove(&part)
+                        && agent_core::args::repeated_field(&json).is_some()
+                    {
+                        repeated.insert(call.id.wire().into_owned(), json);
+                    }
+                }
+                _ => {}
             }
         }
         let response = stream.finish().await.map_err(|error| classify(&error))?;
-        from_rig_response(&response, self.pricing)
+        from_rig_response(&response, self.pricing, &repeated)
     }
 }
 

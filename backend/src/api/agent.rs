@@ -40,14 +40,17 @@ use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
+use crate::infra::agent::thread_clear;
 use crate::infra::agent::threads::{self, Ending, Patch};
+use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::{
-    memory, memory_cleanup, memory_export, memory_judge, style_sheet, voice,
+    memory, memory_cleanup, memory_export, memory_judge, memory_scope, style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai_usage;
 use crate::infra::ratelimit::RateLimiter;
+use crate::infra::retrieval;
 
 /// Long enough for a pasted section or brief (the editor's own instruction limit is the same);
 /// 4,000 refused a paragraph pasted into the chat with "prompt must be at most 4000 characters".
@@ -68,6 +71,8 @@ const ESTIMATE: &str = "/admin/agent/estimate";
 const EVENTS: &str = "/admin/agent/runs/{id}/events";
 const THREADS: &str = "/admin/agent/threads";
 const THREAD: &str = "/admin/agent/threads/{id}";
+const THREAD_HOLDS: &str = "/admin/agent/threads/{id}/holds";
+const THREAD_CLEAR: &str = "/admin/agent/threads/{id}/clear";
 const MEMORIES: &str = "/admin/agent/memories";
 const MEMORY: &str = "/admin/agent/memories/{id}";
 const MEMORY_REVIEW: &str = "/admin/agent/memories/review";
@@ -81,6 +86,7 @@ const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
 const JOURNAL: &str = "/admin/agent/journal";
+const PREFERENCE_CHANGES: &str = "/admin/agent/journal/preferences";
 const EDITED: &str = "/admin/agent/edited";
 const JOURNAL_UNDO: &str = "/admin/agent/journal/{id}/undo";
 const INBOX: &str = "/admin/agent/inbox";
@@ -120,6 +126,8 @@ pub fn routes() -> Router<AppState> {
         .route(ESTIMATE, get(estimate))
         .route(THREADS, get(list_threads))
         .route(THREAD, get(show_thread).patch(update_thread))
+        .route(THREAD_HOLDS, get(thread_holds))
+        .route(THREAD_CLEAR, post(clear_thread))
         .route(MEMORIES, get(list_memories).post(add_memory))
         .route(MEMORY_REVIEW, get(review_memories))
         .route(MEMORY_SCOPES, get(memory_scopes))
@@ -133,6 +141,7 @@ pub fn routes() -> Router<AppState> {
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
+        .route(PREFERENCE_CHANGES, get(preference_changes))
         .route(EDITED, get(edited))
         .route(FLAG, axum::routing::put(flag_answer).delete(unflag_answer))
         .route(JOURNAL_UNDO, post(undo_change))
@@ -174,6 +183,9 @@ pub struct StartReq {
     /// taken to mean yes.
     #[serde(default = "yes")]
     context_outside: bool,
+    /// The post or series open while the owner asks: its notes are recalled besides the ones for everything.
+    #[serde(default)]
+    open: memory_scope::Open,
     /// How much this turn may do: Ask, Edit (the default) or Auto. See [`ChatMode`].
     #[serde(default)]
     mode: ChatMode,
@@ -236,6 +248,7 @@ impl TurnRecorder {
             } else if let Err(error) = summarise_older_turns(&pool, run).await {
                 tracing::warn!(?error, "a conversation's summary could not be written");
             }
+            turn_search::embed_in_background(pool);
         });
     }
 }
@@ -404,6 +417,7 @@ async fn begin(
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
     let attached = files::chosen(&pool, &req.files).await?;
 
+    let mut scopes = memory_scope::scopes_of(&pool, &req.open).await?;
     let (thread, opened, earlier) = match req.thread {
         Some(thread) => {
             if !threads::exists(&pool, thread).await? {
@@ -418,7 +432,16 @@ async fn begin(
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
     let by_meaning = memory::embed_question(&pool, asked).await;
-    let recalled = memory::recall_by_meaning(&pool, asked, &[], by_meaning.as_ref()).await?;
+    match scopes.first() {
+        Some(open) => threads::set_about(&pool, thread, open).await?,
+        // Asked from the Assistant page: it goes on being about what it was started over.
+        None => {
+            if let Some(about) = threads::about(&pool, thread).await? {
+                scopes = memory_scope::scopes_of(&pool, &about.into()).await?;
+            }
+        }
+    }
+    let recalled = memory::recall_by_meaning(&pool, asked, &scopes, by_meaning.as_ref()).await?;
     memory::record_recall(&pool, run.0, &recalled).await?;
     let notes =
         style_sheet::with_notes(&style_sheet::get(&pool).await?, memory::as_notes(&recalled));
@@ -731,15 +754,120 @@ impl ListQuery {
     }
 }
 
-/// The owner's conversations, pinned first, then latest first.
+/// A conversation in the list, with how it stands right now.
+#[derive(serde::Serialize)]
+pub struct ListedThread {
+    #[serde(flatten)]
+    thread: threads::ThreadRow,
+    state: threads::Standing,
+}
+
+/// Conversations holding the typed words that make a search by meaning unnecessary.
+const ENOUGH_MATCHES: usize = 5;
+/// The most conversations a search by meaning adds.
+const ALIKE_THREADS: usize = 8;
+
+/// Conversations about the same thing as `question` that do not hold its exact words, each with the passage that matched.
+/// One word is a lookup, not a question, so callers ask only about more.
+async fn alike_threads(
+    pool: &PgPool,
+    question: &str,
+    known: &[threads::ThreadRow],
+) -> Result<Vec<threads::ThreadRow>, ApiError> {
+    let embedder = retrieval::configured_embedder(pool).await;
+    let found = turn_search::search(pool, question, ALIKE_THREADS, embedder.as_ref()).await?;
+    let ids: Vec<Uuid> = found
+        .turns
+        .iter()
+        .map(|turn| turn.thread)
+        .filter(|id| !known.iter().any(|row| row.id == *id))
+        .collect();
+    let mut rows = threads::list_of(pool, &ids).await?;
+    for row in &mut rows {
+        let turn = found.turns.iter().find(|turn| turn.thread == row.id);
+        // The marks are for the model; the list marks the typed words itself.
+        row.hit = turn.map(|turn| turn.answer.replace(['[', ']'], ""));
+    }
+    Ok(rows)
+}
+
+/// The owner's conversations, pinned first, then latest first. A search of more than one word that few conversations hold
+/// word for word also finds the ones about the same thing.
 pub async fn list_threads(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<Hub>,
     Query(query): Query<ListQuery>,
-) -> Result<Json<Vec<threads::ThreadRow>>, ApiError> {
+) -> Result<Json<Vec<ListedThread>>, ApiError> {
+    let mut rows = threads::list(&pool, query.q.as_deref(), query.listing()).await?;
+    if let Some(question) = query.q.as_deref()
+        && query.listing() == threads::Listing::Chats
+        && rows.len() < ENOUGH_MATCHES
+        && question.split_whitespace().nth(1).is_some()
+    {
+        rows.extend(alike_threads(&pool, question, &rows).await?);
+    }
+    let live = hub.live();
+    let runs: Vec<Uuid> = live.iter().map(|run| run.run.0).collect();
+    let names = jobs::names(&pool, &runs).await?;
+    let now = time::OffsetDateTime::now_utc();
     Ok(Json(
-        threads::list(&pool, query.q.as_deref(), query.listing()).await?,
+        rows.into_iter()
+            .map(|thread| {
+                let its_run = live.iter().find(|run| {
+                    names
+                        .get(&run.run.0)
+                        .is_some_and(|name| name.thread_id == thread.id)
+                });
+                let state = thread.standing(
+                    its_run.map(|run| threads::Live {
+                        waiting: run.waiting,
+                        held: run.paused || run.out_of_budget,
+                    }),
+                    now,
+                );
+                ListedThread { thread, state }
+            })
+            .collect(),
     ))
+}
+
+/// What a conversation holds, for the dialog that clears it.
+pub async fn thread_holds(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<thread_clear::Holds>, ApiError> {
+    let holds = thread_clear::holds(&pool, id).await?;
+    holds.map(Json).ok_or(ApiError::NotFound)
+}
+
+/// Clears the ticked parts of a conversation. `PATCH` the conversation with `deleted: false` to put them back within 30 days.
+pub async fn clear_thread(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(hub): State<Hub>,
+    Path(id): Path<Uuid>,
+    Json(parts): Json<thread_clear::Parts>,
+) -> Result<StatusCode, ApiError> {
+    if parts.is_empty() {
+        return Err(ApiError::BadRequest(
+            "tick at least one thing to clear".to_owned(),
+        ));
+    }
+    for run in hub.live() {
+        if threads::thread_of(&pool, run.run.0).await? == Some(id) {
+            return Err(ApiError::Conflict(
+                "The assistant is still answering in this conversation. Clear it when it finishes, or stop it first."
+                    .to_owned(),
+            ));
+        }
+    }
+    if thread_clear::clear(&pool, id, parts).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 #[derive(serde::Serialize)]
@@ -1065,6 +1193,31 @@ pub async fn list_journal(
     ))
 }
 
+/// How far back the preview of "Turn on and tell me" looks.
+const PREVIEW_DAYS: i32 = 30;
+
+/// What the owner would have been spared: how many preference changes the assistant made lately.
+#[derive(serde::Serialize)]
+pub struct PreferenceChanges {
+    days: i32,
+    changes: i64,
+}
+
+/// The preference changes of the last 30 days, shown beside "Turn on and tell me" so the owner sees what the switch is about
+/// before loosening it (docs/AGENT-PLAN.md §42).
+pub async fn preference_changes(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<PreferenceChanges>, ApiError> {
+    let since = time::OffsetDateTime::now_utc() - time::Duration::days(i64::from(PREVIEW_DAYS));
+    Ok(Json(PreferenceChanges {
+        days: PREVIEW_DAYS,
+        changes: journal::preference_changes_since(&pool, since)
+            .await
+            .map_err(crate::error::AppError::from)?,
+    }))
+}
+
 /// How far back "edited by the assistant" looks.
 const EDITED_DAYS: i32 = 14;
 
@@ -1209,6 +1362,12 @@ pub struct AddMemoryReq {
     body: String,
     #[serde(default)]
     always: bool,
+    /// `global` (when left out), `series` or `document`.
+    #[serde(default)]
+    scope: Option<String>,
+    /// The slug of the series or document, for those two scopes.
+    #[serde(default)]
+    reference: Option<String>,
 }
 
 /// The owner adds a memory by hand.
@@ -1217,7 +1376,20 @@ pub async fn add_memory(
     State(pool): State<PgPool>,
     Json(req): Json<AddMemoryReq>,
 ) -> Result<StatusCode, ApiError> {
-    match memory::keep(&pool, &req.body, req.always, None).await? {
+    let kind = req.scope.as_deref().unwrap_or("global");
+    let scope =
+        memory_scope::Scope::from_stored(kind, req.reference.as_deref()).ok_or_else(|| {
+            ApiError::BadRequest(
+                "a note is `global`, or about a `series` or `document` named in `reference`"
+                    .to_owned(),
+            )
+        })?;
+    if !scope.exists(&pool).await? {
+        return Err(ApiError::BadRequest(
+            "that series or post does not exist".to_owned(),
+        ));
+    }
+    match memory::keep_for(&pool, &scope, &req.body, req.always, None).await? {
         Ok(_) => Ok(StatusCode::CREATED),
         Err(refusal) => Err(ApiError::BadRequest(refusal.to_string())),
     }
@@ -1449,14 +1621,14 @@ pub async fn setup(
 ) -> Result<Json<crate::infra::agent::first_run::Setup>, ApiError> {
     let settings = load(&pool).await?;
     let features = ai_usage::load_features(&pool).await;
-    let spent_usd = ai_usage::month_spend(&pool).await?;
+    let spent = ai_usage::month_by_audience(&pool).await?;
     let key_present = crate::infra::ai::resolve_api_key(&settings).is_some();
     Ok(Json(
         crate::infra::agent::first_run::read(
             &pool,
-            features.availability(AiFeature::Agent, key_present, spent_usd),
+            features.availability(AiFeature::Agent, key_present, spent),
             features.monthly_cap_cents,
-            (spent_usd * 100.0).round() as u32,
+            (spent.total_usd * 100.0).round() as u32,
             features.settings_without_card,
         )
         .await?,
@@ -2176,7 +2348,10 @@ mod tests {
             (Method::GET, THREADS),
             (Method::GET, THREAD),
             (Method::PATCH, THREAD),
+            (Method::GET, THREAD_HOLDS),
+            (Method::POST, THREAD_CLEAR),
             (Method::GET, JOURNAL),
+            (Method::GET, PREFERENCE_CHANGES),
             (Method::GET, INBOX),
             (Method::GET, JOBS),
             (Method::GET, EDITED),

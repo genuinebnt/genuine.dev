@@ -3,7 +3,7 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { adminPutAiFeatures, type AiFeature, type AiFeaturesView } from "../../../lib/admin/client";
-import { MAX_GUEST_PER_HOUR, parseGuestPerHour } from "../../../lib/admin/aiSettings";
+import { MAX_GUEST_PER_HOUR, parseGuestPerHour, parseWholeIn } from "../../../lib/admin/aiSettings";
 import SettingField from "./SettingField";
 import { Switch } from "./controls";
 
@@ -25,9 +25,12 @@ export function AudiencesPanel({
   features: AiFeaturesView;
   onChange: (next: AiFeaturesView) => void;
 }) {
-  const [failed, setFailed] = useState<Audience | "hourly" | null>(null);
+  const [failed, setFailed] = useState<Audience | "hourly" | "share" | null>(null);
   const [hourly, setHourly] = useState(String(features.guest_per_ip_per_hour));
   const parsed = parseGuestPerHour(hourly);
+  const [share, setShare] = useState(String(features.guest_monthly_percent));
+  const percent = parseWholeIn(share, 1, 100);
+  const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
   // These switches are the AI page's own, so they save as they flip instead of waiting on the save bar.
   async function save(next: AiFeaturesView, field: NonNullable<typeof failed>) {
@@ -46,6 +49,10 @@ export function AudiencesPanel({
 
   function commitHourly() {
     if (parsed !== null && parsed !== features.guest_per_ip_per_hour) void save({ ...features, guest_per_ip_per_hour: parsed }, "hourly");
+  }
+
+  function commitShare() {
+    if (percent !== null && percent !== features.guest_monthly_percent) void save({ ...features, guest_monthly_percent: percent }, "share");
   }
 
   return (
@@ -84,6 +91,23 @@ export function AudiencesPanel({
           onChange={(e) => setHourly(e.target.value)}
           onBlur={commitHourly}
           onKeyDown={(e) => e.key === "Enter" && commitHourly()}
+        />
+      </SettingField>
+      <SettingField
+        id="guest-share"
+        label="Readers’ share of the monthly cap, %"
+        labelFor="guest-share-input"
+        help={`Up to ${dollars((features.monthly_cap_cents * (percent ?? features.guest_monthly_percent)) / 100)} of the ${dollars(features.monthly_cap_cents)} cap. When it is used up their helper rests until next month and yours goes on. A question already answered costs nothing again.`}
+        error={percent === null ? "Enter a whole number from 1 to 100." : failed === "share" ? NOT_SAVED : null}
+      >
+        <input {...fieldProps("number")}
+          id="guest-share-input"
+          className={`k-inp mono${percent === null ? " err" : ""}`}
+          style={{ width: 88 }}
+          value={share}
+          onChange={(e) => setShare(e.target.value)}
+          onBlur={commitShare}
+          onKeyDown={(e) => e.key === "Enter" && commitShare()}
         />
       </SettingField>
     </section>

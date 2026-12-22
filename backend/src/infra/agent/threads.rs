@@ -7,6 +7,8 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::findings::TookIn;
+use super::memory_scope::Scope;
+use super::thread_clear;
 use crate::error::AppError;
 
 /// A thread as the history list shows it.
@@ -23,7 +25,70 @@ pub struct ThreadRow {
     pub preview: String,
     /// The words around the search match in the newest turn that has one; none when nothing was searched or only the title matched.
     pub hit: Option<String>,
+    /// What it was started over: `series` or `document` with its slug; none for one about the site.
+    pub about_scope: Option<String>,
+    pub about_ref: Option<String>,
+    /// How its last turn ended (`running`, `finished`, `failed` or `stopped`); none while it has no turn.
+    pub last_status: Option<String>,
+    /// Whether a change it proposed still waits for the owner.
+    pub waiting: bool,
 }
+
+/// How a conversation stands, as the list shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Standing {
+    /// A run is working on it now.
+    Running,
+    /// Its run is held: by the owner's Pause, or until there is budget again.
+    Paused,
+    /// Something in it waits for the owner's yes or no.
+    NeedsYou,
+    /// Its last answer is less than a day old.
+    Done,
+    /// Its last run ended without an answer.
+    Failed,
+    /// Nothing is going on.
+    Idle,
+}
+
+/// What a live run of a conversation is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Live {
+    pub waiting: bool,
+    pub held: bool,
+}
+
+/// How long an answer counts as just finished.
+const FRESH: time::Duration = time::Duration::hours(24);
+
+impl ThreadRow {
+    /// How the conversation stands at `now`, given its live run if it has one.
+    pub fn standing(&self, live: Option<Live>, now: OffsetDateTime) -> Standing {
+        match live {
+            Some(Live { waiting: true, .. }) => Standing::NeedsYou,
+            Some(Live { held: true, .. }) => Standing::Paused,
+            Some(_) => Standing::Running,
+            None if self.waiting => Standing::NeedsYou,
+            None => match self.last_status.as_deref() {
+                Some("failed") => Standing::Failed,
+                Some("finished") if now - self.updated_at < FRESH => Standing::Done,
+                _ => Standing::Idle,
+            },
+        }
+    }
+
+    /// What the conversation is about, when it was started over a post or a series.
+    pub fn about(&self) -> Option<Scope> {
+        Scope::from_stored(self.about_scope.as_deref()?, self.about_ref.as_deref())
+    }
+}
+
+/// The columns every reading of a conversation adds about how it stands.
+const STANDING_COLUMNS: &str = "t.about_scope, t.about_ref,
+    (select u.status from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1) as last_status,
+    exists (select 1 from agent_proposals p join agent_thread_turns u on u.run_id = p.run_id
+            where u.thread_id = t.id and p.state = 'pending') as waiting";
 
 /// One question and its answer.
 #[derive(Debug, Serialize, FromRow)]
@@ -109,6 +174,32 @@ pub async fn create(pool: &PgPool, title: &str) -> Result<Uuid, AppError> {
         .execute(pool)
         .await?;
     Ok(id)
+}
+
+/// Notes what a conversation is about, the first time it is asked over something.
+pub async fn set_about(pool: &PgPool, thread: Uuid, about: &Scope) -> Result<(), AppError> {
+    let Some(reference) = about.reference() else {
+        return Ok(());
+    };
+    sqlx::query(
+        "update agent_threads set about_scope = $2, about_ref = $3 where id = $1 and about_ref is null",
+    )
+    .bind(thread)
+    .bind(about.kind())
+    .bind(reference)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// What a conversation is about; none for one about the site.
+pub async fn about(pool: &PgPool, thread: Uuid) -> Result<Option<Scope>, AppError> {
+    let stored: Option<(Option<String>, Option<String>)> =
+        sqlx::query_as("select about_scope, about_ref from agent_threads where id = $1")
+            .bind(thread)
+            .fetch_optional(pool)
+            .await?;
+    Ok(stored.and_then(|(kind, slug)| Scope::from_stored(&kind?, slug.as_deref())))
 }
 
 pub async fn exists(pool: &PgPool, thread: Uuid) -> Result<bool, AppError> {
@@ -240,54 +331,26 @@ fn like_pattern(query: &str) -> String {
     out
 }
 
-/// One past turn that matched a search, with the words around the match.
-#[derive(Debug, Clone, Serialize, FromRow)]
-pub struct Found {
-    pub thread: Uuid,
-    pub title: String,
-    pub run: Uuid,
-    pub asked: String,
-    pub answer: String,
-    #[serde(with = "time::serde::rfc3339")]
-    pub at: OffsetDateTime,
-    /// Whether the turn's run held text people outside wrote, which these words may repeat.
-    pub outside_text: bool,
-}
-
-/// The finished turns whose question or answer matches `query` (plain words, quoted phrases and `-` to leave a word out, as the
-/// owner would type them into a search box), best match first, with the matching words marked as `[word]`. A turn that was
-/// stopped or failed is not searched: half an answer would read as something the assistant said.
-pub async fn search(pool: &PgPool, query: &str, limit: i64) -> Result<Vec<Found>, AppError> {
-    let query = query.trim();
-    if query.is_empty() {
-        return Ok(Vec::new());
-    }
-    const MARKS: &str = "StartSel=[, StopSel=], MaxFragments=2, MaxWords=30, MinWords=10";
-    Ok(sqlx::query_as(
-        "select t.id as thread, t.title, u.run_id as run,
-                ts_headline('english', u.prompt, q.query, 'StartSel=[, StopSel=], MaxWords=30, MinWords=10') as asked,
-                ts_headline('english', coalesce(u.answer, ''), q.query, $3) as answer,
-                u.created_at as at, u.outside_text
-         from agent_thread_turns u
-         join agent_threads t on t.id = u.thread_id,
-         websearch_to_tsquery('english', $1) as q(query)
-         where u.status = 'finished' and t.deleted_at is null and u.search_tsv @@ q.query
-         order by ts_rank(u.search_tsv, q.query) desc, u.created_at desc
-         limit $2",
-    )
-    .bind(query)
-    .bind(limit.clamp(1, 20))
-    .bind(MARKS)
-    .fetch_all(pool)
-    .await?)
-}
-
 /// Threads, pinned first then latest first. `query` matches the title or any question or answer in the thread. The preview is the
 /// first 200 characters of the last answer (or question) and the hit is 200 characters from 50 before the match, whitespace folded.
 pub async fn list(
     pool: &PgPool,
     query: Option<&str>,
     listing: Listing,
+) -> Result<Vec<ThreadRow>, AppError> {
+    rows(pool, query, listing, None).await
+}
+
+/// The conversations of `ids` among the current ones (not archived, not deleted), as the list shows them.
+pub async fn list_of(pool: &PgPool, ids: &[Uuid]) -> Result<Vec<ThreadRow>, AppError> {
+    rows(pool, None, Listing::Chats, Some(ids)).await
+}
+
+async fn rows(
+    pool: &PgPool,
+    query: Option<&str>,
+    listing: Listing,
+    only: Option<&[Uuid]>,
 ) -> Result<Vec<ThreadRow>, AppError> {
     let needle = query.map(str::trim).filter(|q| !q.is_empty());
     let pattern = needle.map(like_pattern);
@@ -296,8 +359,8 @@ pub async fn list(
         Listing::Archived => "archived",
         Listing::Deleted => "deleted",
     };
-    Ok(sqlx::query_as(
-        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at,
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
                 (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
                 coalesce((select left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200)
                           from agent_thread_turns u where u.thread_id = t.id order by u.created_at desc limit 1), '') as preview,
@@ -314,12 +377,14 @@ pub async fn list(
            and ($2::text is null or t.title ilike $2 or exists (
                  select 1 from agent_thread_turns u
                  where u.thread_id = t.id and (u.prompt ilike $2 or u.answer ilike $2)))
+           and ($4::uuid[] is null or t.id = any($4))
          order by t.pinned desc, t.updated_at desc
          limit 200",
-    )
+    )))
     .bind(listing)
     .bind(pattern)
     .bind(needle)
+    .bind(only)
     .fetch_all(pool)
     .await?)
 }
@@ -342,12 +407,12 @@ pub async fn get(
     pool: &PgPool,
     thread: Uuid,
 ) -> Result<Option<(ThreadRow, Vec<TurnRow>)>, AppError> {
-    let head: Option<ThreadRow> = sqlx::query_as(
-        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at,
+    let head: Option<ThreadRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "select t.id, t.title, t.pinned, (t.archived_at is not null) as archived, t.updated_at, {STANDING_COLUMNS},
                 (select count(*) from agent_thread_turns u where u.thread_id = t.id) as turns,
                 '' as preview, null::text as hit
          from agent_threads t where t.id = $1 and t.deleted_at is null",
-    )
+    )))
     .bind(thread)
     .fetch_optional(pool)
     .await?;
@@ -388,12 +453,14 @@ pub async fn flag_wrong(pool: &PgPool, run: Uuid, note: Option<&str>) -> Result<
     Ok(done.rows_affected() > 0)
 }
 
-/// Applies `patch`; false when there is no such thread.
+/// Applies `patch`; false when there is no such thread. Bringing a deleted one back also puts back what clearing it set
+/// aside (`thread_clear`).
 pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, AppError> {
     let title = patch
         .title
         .as_deref()
         .map(|t| t.trim().chars().take(MAX_TITLE_CHARS).collect::<String>());
+    let mut tx = pool.begin().await?;
     let done = sqlx::query(
         "update agent_threads set
             title = coalesce($2, title),
@@ -407,8 +474,12 @@ pub async fn update(pool: &PgPool, thread: Uuid, patch: Patch) -> Result<bool, A
     .bind(patch.pinned)
     .bind(patch.archived)
     .bind(patch.deleted)
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    if patch.deleted == Some(false) {
+        thread_clear::undo(&mut tx, thread).await?;
+    }
+    tx.commit().await?;
     Ok(done.rows_affected() > 0)
 }
 
@@ -427,6 +498,37 @@ mod tests {
         assert!(title.chars().count() <= MAX_TITLE_CHARS + 1);
         assert!(title.ends_with('…'));
         assert!(!title.contains("wor…"), "cut at a word: {title}");
+    }
+
+    #[test]
+    fn a_conversation_stands_as_its_live_run_does_and_then_as_its_last_turn_ended() {
+        let now = OffsetDateTime::UNIX_EPOCH + time::Duration::days(10);
+        let row = |last: &str, waiting: bool, hours_ago: i64| ThreadRow {
+            id: Uuid::nil(),
+            title: String::new(),
+            pinned: false,
+            archived: false,
+            turns: 1,
+            updated_at: now - time::Duration::hours(hours_ago),
+            preview: String::new(),
+            hit: None,
+            about_scope: None,
+            about_ref: None,
+            last_status: Some(last.to_owned()),
+            waiting,
+        };
+        let live = |waiting, held| Some(Live { waiting, held });
+
+        let running = row("running", false, 0);
+        assert_eq!(running.standing(live(false, false), now), Standing::Running);
+        assert_eq!(running.standing(live(false, true), now), Standing::Paused);
+        assert_eq!(running.standing(live(true, true), now), Standing::NeedsYou);
+        let ended = |last, waiting, hours| row(last, waiting, hours).standing(None, now);
+        assert_eq!(ended("finished", true, 100), Standing::NeedsYou);
+        assert_eq!(ended("finished", false, 1), Standing::Done);
+        assert_eq!(ended("finished", false, 25), Standing::Idle);
+        assert_eq!(ended("failed", false, 100), Standing::Failed);
+        assert_eq!(ended("stopped", false, 1), Standing::Idle);
     }
 
     #[test]

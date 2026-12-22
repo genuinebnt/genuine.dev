@@ -3,18 +3,20 @@
 //! A contract names a web API or an MCP server and the audiences that may use it; this crate is what actually talks to it.
 //! It answers the `Dispatch` port of `agent-domain` for connector targets and holds the rules a contract cannot be trusted
 //! with: only `https`, no redirects (a server cannot send a call somewhere else), a path under the connector's allowed
-//! prefixes, the secret taken from the host and put in one header, a cap on time and on response size, and limits on calls at
+//! prefixes, an address the host lets it reach (a public name can point at a private one), the secret taken from the host and put in one header, a cap on time and on response size, and limits on calls at
 //! once and calls a minute. An MCP server's tools are used only if their schema still hashes to the owner's pin.
 
 #![cfg_attr(test, allow(clippy::expect_used, clippy::unwrap_used, clippy::panic))]
 
+mod address;
 mod gate;
 mod http;
 mod mcp;
 mod secrets;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
+use std::net::IpAddr;
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use agent_domain::{AuthDecl, ConnectorDecl, ConnectorKind, Dispatch, Request, Response, Target};
@@ -30,10 +32,13 @@ const DEFAULT_MAX_CONCURRENT: u32 = 4;
 const DEFAULT_PER_MINUTE: u32 = 30;
 
 /// How the clients behave beyond what a contract says.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct Options {
     /// Lets a connector use plain `http`. Only for tests against a local server; a host leaves it off.
     pub allow_plain_http: bool,
+    /// Whether a server may be called at this address. Asked about the address the name resolved to, on every new
+    /// connection, so a name that starts pointing at the host's own network is refused too.
+    pub may_reach: fn(IpAddr) -> bool,
 }
 
 /// What every kind of connector has: where it is, who may use it, what it is allowed to spend and how it signs in.
@@ -54,6 +59,13 @@ impl Common {
             && !(options.allow_plain_http && base.starts_with("http://"))
         {
             return Err(format!("connector `{}` must use https", decl.name));
+        }
+        // A literal address is never looked up, so the resolver would not see it.
+        if address::literal(&base).is_some_and(|ip| !(options.may_reach)(ip)) {
+            return Err(format!(
+                "connector `{}` names an address on a private network",
+                decl.name
+            ));
         }
         let auth = match &decl.auth {
             AuthDecl::None => None,
@@ -144,6 +156,7 @@ impl Connectors {
         let client = reqwest::Client::builder()
             // A redirect would carry the call (and its secret) to an origin nobody allowed.
             .redirect(reqwest::redirect::Policy::none())
+            .dns_resolver(Arc::new(address::Vetted(options.may_reach)))
             .user_agent("agent-connect/0.1")
             .build()
             .map_err(|error| error.to_string())?;

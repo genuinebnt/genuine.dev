@@ -14,6 +14,7 @@ pub use jobs::start as start_jobs;
 mod agent_briefs;
 mod agent_capacity;
 mod agent_connectors;
+mod agent_data;
 mod agent_files;
 mod agent_guest;
 mod agent_specs;
@@ -117,6 +118,7 @@ pub fn router() -> Router<AppState> {
         .route("/healthz", get(feeds::healthz))
         .merge(feed_routes())
         .nest("/api", api_routes())
+        .route_layer(axum::middleware::from_fn(auth::owner_only))
 }
 
 /// Feeds and the sitemap: polled by readers and crawlers, so they answer `If-None-Match` and may be reused for minutes.
@@ -322,6 +324,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
         .route("/admin/ai/test", post(ai::test_connection))
+        .route("/admin/ai/models/{route}/test", post(ai::test_extra_model))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route("/discussions/posts/{slug}", get(discussions::view))
         .route(
@@ -704,4 +707,133 @@ fn api_routes() -> Router<AppState> {
         .merge(screens::routes())
         .merge(agent_capacity::routes())
         .merge(agent_guest::routes())
+        .merge(agent_data::routes())
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::body::Body;
+    use axum::http::{Method, Request, StatusCode};
+    use sqlx::PgPool;
+    use tower::ServiceExt;
+
+    use super::*;
+
+    /// Every `/admin/…` address written in this folder. Read from the source, because a router cannot list its routes and a
+    /// list kept by hand misses the route somebody forgot.
+    fn admin_addresses(folder: &std::path::Path, found: &mut std::collections::BTreeSet<String>) {
+        for entry in std::fs::read_dir(folder).expect("the folder of the api") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                admin_addresses(&path, found);
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).expect("a source file");
+            for quoted in source.split('"').filter(|text| text.starts_with("/admin/")) {
+                if quoted
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "/-_{}*".contains(c))
+                {
+                    found.insert(quoted.to_owned());
+                }
+            }
+        }
+    }
+
+    fn filled_in(address: &str) -> String {
+        address
+            .split('/')
+            .map(|part| {
+                if part.starts_with('{') {
+                    "019b0000-0000-7000-8000-000000000000"
+                } else {
+                    part
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("/")
+    }
+
+    #[tokio::test]
+    async fn every_admin_address_turns_away_whoever_is_not_the_owner() {
+        let pool = PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").expect("a lazy pool");
+        let app = router().with_state(AppState::new(pool));
+        let mut addresses = std::collections::BTreeSet::new();
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/api");
+        admin_addresses(&folder, &mut addresses);
+
+        let mut routes = 0;
+        for address in &addresses {
+            let methods = [
+                Method::GET,
+                Method::POST,
+                Method::PUT,
+                Method::PATCH,
+                Method::DELETE,
+            ];
+            for (method, token) in methods
+                .iter()
+                .flat_map(|method| [None, Some("forged")].map(|token| (method, token)))
+            {
+                let mut request = Request::builder()
+                    .method(method.clone())
+                    .uri(format!("/api{}", filled_in(address)));
+                if let Some(token) = token {
+                    request = request.header("authorization", format!("Bearer {token}"));
+                }
+                let status = app
+                    .clone()
+                    .oneshot(request.body(Body::empty()).expect("a request"))
+                    .await
+                    .expect("a response")
+                    .status();
+                // Text that only looks like a route (part of an address in a test) leads nowhere.
+                if status == StatusCode::NOT_FOUND {
+                    continue;
+                }
+                routes += 1;
+                assert_eq!(
+                    status,
+                    StatusCode::UNAUTHORIZED,
+                    "{method} {address} with {token:?}"
+                );
+            }
+        }
+        assert!(
+            routes > 2_500,
+            "only {routes} answers: the addresses were not found"
+        );
+    }
+
+    #[tokio::test]
+    async fn an_admin_route_whose_handler_forgot_to_ask_is_still_the_owners() {
+        let forgotten = "/admin/forgotten";
+        let app = Router::new()
+            .nest(
+                "/api",
+                Router::new()
+                    .route(forgotten, get(|| async { "secret" }))
+                    .route("/posts", get(|| async { "public" })),
+            )
+            .route_layer(axum::middleware::from_fn(auth::owner_only));
+        let ask = |path: &str, token: Option<String>| {
+            let mut request = Request::get(path);
+            if let Some(token) = token {
+                request = request.header("authorization", format!("Bearer {token}"));
+            }
+            app.clone()
+                .oneshot(request.body(Body::empty()).expect("a request"))
+        };
+
+        let stranger = ask("/api/admin/forgotten", None).await.expect("a response");
+        let owner = auth::encode_jwt(uuid::Uuid::now_v7()).expect("a token");
+        let signed_in = ask("/api/admin/forgotten", Some(owner))
+            .await
+            .expect("a response");
+        let reader = ask("/api/posts", None).await.expect("a response");
+
+        assert_eq!(stranger.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(signed_in.status(), StatusCode::OK);
+        assert_eq!(reader.status(), StatusCode::OK);
+    }
 }

@@ -385,6 +385,8 @@ export interface AiFeaturesView {
   selection_only: boolean;
   /** Questions one visitor may ask the guests' helper per hour. */
   guest_per_ip_per_hour: number;
+  /** How much of the monthly cap readers may spend through the helper, in percent. */
+  guest_monthly_percent: number;
   /** How many days a change the assistant made can still be undone. */
   journal_keep_days: number;
   /** The most setting changes the assistant makes in a day. */

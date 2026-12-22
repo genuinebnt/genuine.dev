@@ -349,6 +349,13 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
   return (await res.json()) as JournalEntry[];
 }
 
+/** How many preference changes the assistant made lately: what "Turn on and tell me" would have applied without asking. */
+export async function preferenceChanges(): Promise<{ days: number; changes: number }> {
+  const res = await ownerFetch("/api/admin/agent/journal/preferences", { cache: "no-store" });
+  if (!res.ok) throw new Error(`preference changes: ${res.status}`);
+  return (await res.json()) as { days: number; changes: number };
+}
+
 /**
  * Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since.
  * Answers with the row it wrote, which is the one a Redo is sent for.

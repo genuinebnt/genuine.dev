@@ -1022,6 +1022,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "sends the stored key to the provider",
     ),
     (
+        "POST",
+        "/admin/ai/models/{route}/test",
+        "sends an extra model's stored key to its provider",
+    ),
+    (
         "GET",
         "/admin/references/search-provider",
         "carries the web-search provider key, even masked",

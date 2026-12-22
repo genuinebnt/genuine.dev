@@ -10,7 +10,7 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use super::DomainError;
+use super::{DomainError, is_public_address};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AiProviderKind {
@@ -116,8 +116,9 @@ pub(crate) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
         ));
     }
 
-    if let Ok(ip) = host.parse::<IpAddr>()
-        && is_disallowed_ip(ip)
+    // An IPv6 host comes in brackets, which `IpAddr` does not read.
+    if let Ok(ip) = host.trim_matches(['[', ']']).parse::<IpAddr>()
+        && !is_public_address(ip)
     {
         return Err(DomainError::Validation(
             "base_url may not target a loopback, link-local, or private address".into(),
@@ -125,21 +126,6 @@ pub(crate) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
     }
 
     Ok(())
-}
-
-/// Exposed so `infra` can re-check the *resolved* address per request — this
-/// literal host check alone can't catch DNS rebinding (see [`validate_base_url`]).
-pub fn is_disallowed_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => {
-            v4.is_loopback()
-                || v4.is_link_local()
-                || v4.is_private()
-                || v4.is_unspecified()
-                || v4.is_broadcast()
-        }
-        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unspecified() || v6.is_unique_local(),
-    }
 }
 
 /// What a client sees on `GET` — the key is masked, never the real value.
@@ -253,7 +239,12 @@ mod tests {
 
     #[test]
     fn rejects_a_base_url_targeting_localhost_or_loopback() {
-        for raw in ["http://localhost:11434", "http://127.0.0.1:8080"] {
+        for raw in [
+            "http://localhost:11434",
+            "http://127.0.0.1:8080",
+            "http://[::1]:11434",
+            "http://[::ffff:169.254.169.254]/latest/meta-data/",
+        ] {
             let settings = AiSettings {
                 provider: AiProviderKind::OpenAiCompatible,
                 model: "local-model".to_owned(),

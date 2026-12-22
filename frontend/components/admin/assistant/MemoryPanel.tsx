@@ -46,7 +46,7 @@ export default function MemoryPanel() {
   const [cleaning, setCleaning] = useState(false);
   const [scopes, setScopes] = useState<ScopeCount[]>([]);
   const [forgetting, setForgetting] = useState<ScopeCount | "all" | null>(null);
-  const [looking, setLooking] = useState<"duplicates" | "unused" | "contradicts" | "covered" | null>(null);
+  const [looking, setLooking] = useState<"duplicates" | "unused" | "contradicts" | "covered" | "sheet" | null>(null);
   const [conflicts, setConflicts] = useState<Conflicts | null>(null);
   const [asking, setAsking] = useState<"check" | "suggest" | "seed" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -296,7 +296,7 @@ export default function MemoryPanel() {
           )}
           <div className="ag-cl">
             <b>Check with the assistant{conflicts ? ` · ${conflictCount(conflicts)}` : ""}</b>
-            <span>Asks the model whether two alike notes disagree, or a pinned note already says one. It compares at most 12 pairs and quotes the words that show it.</span>
+            <span>Asks the model whether two alike notes disagree, or a pinned note or your style sheet already says one. It compares at most 12 new pairs, quotes the words that show it and never asks twice about the same words.</span>
             <div className="a">
               <button type="button" className="k-btn xs" disabled={asking !== null} onClick={() => ask("check")}>
                 {asking === "check" ? "Comparing…" : conflicts ? "Check again" : "Check now"}
@@ -345,6 +345,29 @@ export default function MemoryPanel() {
                         <button type="button" onClick={() => void trashAll([item.memory])}>Move to trash</button>
                       </p>
                       <p><span><b>Pinned:</b> {item.by.body}</span></p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {conflicts && conflicts.in_style_sheet.length > 0 && (
+            <div className="ag-cl">
+              <b>Superseded by your style sheet · {conflicts.in_style_sheet.length}</b>
+              <span>The style sheet already says it.</span>
+              <div className="a">
+                <button type="button" className="k-btn xs" onClick={() => void trashAll(conflicts.in_style_sheet.map((item) => item.memory))}>Remove {conflicts.in_style_sheet.length}</button>
+                <button type="button" className="k-btn xs ghost" aria-pressed={looking === "sheet"} onClick={() => setLooking(looking === "sheet" ? null : "sheet")}>Review</button>
+              </div>
+              {looking === "sheet" && (
+                <ul className="rv">
+                  {conflicts.in_style_sheet.map((item) => (
+                    <li key={item.memory.id}>
+                      <p>
+                        <span>{item.memory.body}</span>
+                        <button type="button" onClick={() => void trashAll([item.memory])}>Move to trash</button>
+                      </p>
+                      <p><span><b>Style sheet:</b> “{item.quote}”</span></p>
                     </li>
                   ))}
                 </ul>

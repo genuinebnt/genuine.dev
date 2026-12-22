@@ -69,6 +69,10 @@ export const adminPutExtraModels = async (models: ExtraModelUpdate[]): Promise<v
   await authed("/api/admin/ai/models", { method: "PUT", body: JSON.stringify(models) });
 };
 
+/** Asks one extra model a one-word question. */
+export const adminTestExtraModel = async (route: string): Promise<{ latency_ms: number }> =>
+  (await authed(`/api/admin/ai/models/${encodeURIComponent(route)}/test`, { method: "POST" })).json();
+
 export const adminSwarm = async (): Promise<Swarm> => (await authed("/api/admin/agent/swarm")).json();
 
 export const adminPutSwarm = async (size: number): Promise<Swarm> =>

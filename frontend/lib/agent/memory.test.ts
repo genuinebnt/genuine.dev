@@ -54,6 +54,11 @@ describe("describeCall", () => {
     expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", always: true } }).title).toBe("Remember this for every request");
   });
 
+  it("names the one post or series a note would be about", () => {
+    expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", post: "wal" } }).title).toBe("Remember this about the post “wal”");
+    expect(describeCall({ id: "c1", tool: "memory.remember", args: { text: "x", series: "storage" } }).title).toBe("Remember this about the series “storage”");
+  });
+
   it("words an idea being added, with its fields on separate lines", () => {
     const described = describeCall({ id: "c4", tool: "ideas.add", args: { title: " Lock-free queues ", topic: "databases", note: "ABA first" } });
     expect(described).toMatchObject({ title: "Add an idea", allow: "Add the idea", refuse: "Leave it" });

@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::infra::content_backup::collections::{
-    COLLECTIONS, MEMORIES_FILE, SKILLS_FILE, SPECS_FILE,
+    COLLECTIONS, CONVERSATIONS_FILE, MEMORIES_FILE, SKILLS_FILE, SPECS_FILE, WORKFLOWS_FILE,
 };
 use crate::infra::content_backup::format::CONTENT_DIR;
 use crate::infra::content_backup::{self, import};
@@ -28,8 +28,9 @@ use super::{DiffLine, DrillCheck, DrillResult};
 const DRILL_TIMEOUT: Duration = Duration::from_secs(600);
 /// Names listed in a check's detail; the rest are counted.
 const NAMES_SHOWN: usize = 5;
-/// The backup files holding what the owner taught the assistant, with the word each is counted as.
-const ASSISTANT_FILES: [(&str, &str); 3] = [
+/// The backup files holding what the owner told and taught the assistant, with the word each is counted as.
+const ASSISTANT_FILES: [(&str, &str); 4] = [
+    (CONVERSATIONS_FILE, "conversations"),
     (MEMORIES_FILE, "memories"),
     (SKILLS_FILE, "skills"),
     (SPECS_FILE, "specs"),
@@ -145,7 +146,7 @@ struct AssistantData {
     diff: Vec<DiffLine>,
 }
 
-/// Every memory, skill and spec in the backup is read back from the restored database exactly as it was written.
+/// Every conversation, memory, skill and spec in the backup is read back from the restored database exactly as it was written.
 async fn assistant_data(
     live: &PgPool,
     restored: &PgPool,
@@ -183,7 +184,8 @@ async fn assistant_data(
     };
     Ok(AssistantData {
         check: DrillCheck {
-            name: "The assistant's memories, skills and specs were restored".to_owned(),
+            name: "The assistant's conversations, memories, skills and specs were restored"
+                .to_owned(),
             ok,
             detail,
         },
@@ -217,7 +219,7 @@ async fn routines_restored(
     restored: &PgPool,
 ) -> Result<DrillCheck, AppError> {
     let name = "Every routine and its versions were restored".to_owned();
-    let Some(bytes) = files.get("content/workflows.json") else {
+    let Some(bytes) = files.get(WORKFLOWS_FILE) else {
         return Ok(DrillCheck {
             name,
             ok: true,

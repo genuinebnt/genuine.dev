@@ -46,7 +46,7 @@ describe("memory clean-up", () => {
 });
 
 describe("the assistant's checks of the notes", () => {
-  const found = (over: Partial<Conflicts>): Conflicts => ({ contradictions: [], superseded: [], weighed: 3, judged: true, ...over });
+  const found = (over: Partial<Conflicts>): Conflicts => ({ contradictions: [], superseded: [], in_style_sheet: [], weighed: 3, against_sheet: 0, judged: true, ...over });
 
   it("counts a note named by two findings once", () => {
     const both = found({
@@ -60,6 +60,8 @@ describe("the assistant's checks of the notes", () => {
     expect(conflictSentence({ available: false })).toMatch(/off or has no model/);
     expect(conflictSentence({ available: true, found: found({ weighed: 0 }) })).toMatch(/No two notes/);
     expect(conflictSentence({ available: true, found: found({}) })).toBe("Compared 3 pairs: all consistent.");
+    const sheet = found({ weighed: 0, against_sheet: 1, in_style_sheet: [{ memory: note("a"), quote: "short intros" }] });
+    expect(conflictSentence({ available: true, found: sheet })).toBe("Held 1 note against your style sheet: 1 note to look at.");
   });
 
   it("says what a suggestion run did", () => {

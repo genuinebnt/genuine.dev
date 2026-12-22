@@ -6,7 +6,8 @@ import { actionsFor, starterActions, type AgentAction } from "../../../lib/agent
 import { useAttached } from "../../../lib/agent/attached";
 import { pageBackground } from "../../../lib/agent/background";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
-import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
+import { contextOpen } from "../../../lib/agent/context";
+import { lookingAt, openOn, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
 import { PresenceSettingsSwitches } from "../../editor/agent/PresenceSettingsSwitches";
 import ContextChips from "./ContextChips";
@@ -50,6 +51,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
 
   /** What the pane adds to every message: where the owner is, what the page offers, and the selection they attached. */
   const background = useCallback(() => pageBackground(contextOff ? "" : looking.sentence), [contextOff, looking.sentence]);
+  const open = useCallback(() => contextOpen() ?? (contextOff ? undefined : openOn(pathname)), [contextOff, pathname]);
   const submit = useCallback((text: string) => composer.current?.submit(text), []);
   const nextSteps = (prompt: string) => ({
     retry_small: () => {
@@ -141,7 +143,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
           <ContextChips />
           {!phone && <JobsChip />}
         </div>
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} open={open} onSent={() => window.setTimeout(refreshJobs, 400)} />
       </div>
     </div>
   );

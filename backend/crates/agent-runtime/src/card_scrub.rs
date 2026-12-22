@@ -7,10 +7,11 @@
 
 #[cfg(test)]
 use agent_core::Role;
-use agent_core::{Message, Part, ToolCall};
+use agent_core::{Message, ToolCall};
 use serde_json::Value;
 
 use crate::hooks::{Delivery, Hook, Prompt, Reply};
+use crate::masked;
 
 /// What a masked card number is replaced with.
 pub const CARD_MASK: &str = "[card]";
@@ -176,41 +177,10 @@ fn has_issuer(digits: &[u8]) -> bool {
     }
 }
 
-/// Masks card numbers in every string of a JSON value; `None` when there was nothing to change.
-fn masked_value(value: &Value, maybe: &mut usize) -> Option<Value> {
-    match value {
-        Value::String(text) => {
-            let found = scan(text);
-            *maybe += found.maybe;
-            (found.cards > 0).then_some(Value::String(found.masked))
-        }
-        Value::Array(items) => {
-            let changed: Vec<Option<Value>> =
-                items.iter().map(|item| masked_value(item, maybe)).collect();
-            changed.iter().any(Option::is_some).then(|| {
-                Value::Array(
-                    changed
-                        .into_iter()
-                        .zip(items)
-                        .map(|(new, old)| new.unwrap_or_else(|| old.clone()))
-                        .collect(),
-                )
-            })
-        }
-        Value::Object(map) => {
-            let changed: Vec<Option<Value>> =
-                map.values().map(|item| masked_value(item, maybe)).collect();
-            changed.iter().any(Option::is_some).then(|| {
-                Value::Object(
-                    map.iter()
-                        .zip(changed)
-                        .map(|((key, old), new)| (key.clone(), new.unwrap_or_else(|| old.clone())))
-                        .collect(),
-                )
-            })
-        }
-        _ => None,
-    }
+/// `text` with its card numbers masked, or `None` when it holds none.
+fn masked(text: &str) -> Option<String> {
+    let found = scan(text);
+    (found.cards > 0).then_some(found.masked)
 }
 
 impl Hook for CardScrubber {
@@ -219,73 +189,21 @@ impl Hook for CardScrubber {
     }
 
     fn before_model(&self, messages: &[Message]) -> Prompt {
-        let mut maybe = 0;
-        let mut any = false;
-        let rewritten: Vec<Message> = messages
-            .iter()
-            .map(|message| Message {
-                role: message.role,
-                parts: message
-                    .parts
-                    .iter()
-                    .map(|part| match part {
-                        Part::Text { text, provenance } => {
-                            let found = scan(text);
-                            any |= found.cards > 0;
-                            Part::Text {
-                                text: found.masked,
-                                provenance: *provenance,
-                            }
-                        }
-                        Part::ToolResult {
-                            call,
-                            content,
-                            is_error,
-                            provenance,
-                        } => {
-                            let new = masked_value(content, &mut maybe);
-                            any |= new.is_some();
-                            Part::ToolResult {
-                                call: call.clone(),
-                                content: new.unwrap_or_else(|| content.clone()),
-                                is_error: *is_error,
-                                provenance: *provenance,
-                            }
-                        }
-                        Part::File { .. } => part.clone(),
-                        Part::ToolCall { call } => {
-                            let new = masked_value(&call.args, &mut maybe);
-                            any |= new.is_some();
-                            Part::ToolCall {
-                                call: ToolCall {
-                                    args: new.unwrap_or_else(|| call.args.clone()),
-                                    ..call.clone()
-                                },
-                            }
-                        }
-                    })
-                    .collect(),
-            })
-            .collect();
-        if any {
-            Prompt::Revise(rewritten)
-        } else {
-            Prompt::Send
-        }
+        masked::messages(messages, &mut masked).map_or(Prompt::Send, Prompt::Revise)
     }
 
     fn after_model(&self, text: &str) -> Reply {
-        let found = scan(text);
-        if found.cards > 0 {
-            Reply::Revise(found.masked)
-        } else {
-            Reply::Accept
-        }
+        masked(text).map_or(Reply::Accept, Reply::Revise)
     }
 
     fn after_tool(&self, _call: &ToolCall, result: &Value) -> Delivery {
         let mut maybe = 0;
-        match masked_value(result, &mut maybe) {
+        let revised = masked::value(result, &mut |text| {
+            let found = scan(text);
+            maybe += found.maybe;
+            (found.cards > 0).then_some(found.masked)
+        });
+        match revised {
             Some(revised) => Delivery::Revise(revised),
             None if maybe > 0 => Delivery::Warn(format!(
                 "{maybe} number(s) in the result look like a card number but no known issuer fits"

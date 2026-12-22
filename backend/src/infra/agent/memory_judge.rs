@@ -10,6 +10,8 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::memory::{self, Memory};
+use super::memory_verdicts::{self, Fresh, Known};
+use super::style_sheet;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
 
@@ -32,8 +34,13 @@ const JUDGE_MAX_TOKENS: u32 = 300;
 /// Neither is measured against the owner's real notes yet.
 const MIN_SIMILARITY: f64 = 0.55;
 const MAX_SIMILARITY: f64 = 0.92;
-/// Pairs one check sends to the judge: each is a model call.
-const MAX_PAIRS: i64 = 12;
+/// Pairs one check sends to the judge: each is a model call. Pairs judged before cost nothing and do not count.
+const MAX_PAIRS: usize = 12;
+/// Alike pairs one check looks at, judged before or not.
+const MAX_CANDIDATES: i64 = 200;
+/// Notes held against the style sheet in one call, the newest first.
+const MAX_SHEET_NOTES: i64 = 60;
+const SHEET_MAX_TOKENS: u32 = 900;
 
 /// `site_settings` key holding when the last suggestion run stopped reading, so a turn is never read twice.
 const READ_UNTIL_KEY: &str = "agent_memory_suggested_until";
@@ -382,7 +389,7 @@ pub async fn candidates(pool: &PgPool) -> Result<Vec<Pair>, AppError> {
     )
     .bind(MIN_SIMILARITY)
     .bind(MAX_SIMILARITY)
-    .bind(MAX_PAIRS)
+    .bind(MAX_CANDIDATES)
     .fetch_all(pool)
     .await?;
     let mut pairs = Vec::with_capacity(ids.len());
@@ -404,8 +411,9 @@ pub async fn candidates(pool: &PgPool) -> Result<Vec<Pair>, AppError> {
 }
 
 /// What the judge said about two notes, A (the older) and B (the newer).
-#[derive(Debug, PartialEq, Eq)]
-enum Relation {
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "relation", rename_all = "snake_case")]
+pub enum Relation {
     /// They cannot both be true.
     Contradicts {
         older_quote: String,
@@ -487,12 +495,18 @@ pub struct Contradiction {
     pub newer_quote: String,
 }
 
-/// An unpinned note that a pinned one already says. There is no separate style sheet to be covered by yet (the plan's 2 KB
-/// sheet is not built), so the pinned notes, which are always shown, stand in for it.
+/// An unpinned note that a pinned one already says.
 #[derive(Debug, Serialize)]
 pub struct Superseded {
     pub memory: Memory,
     pub by: Memory,
+    pub quote: String,
+}
+
+/// A note the style sheet already says, with the sheet's words that say it.
+#[derive(Debug, Serialize)]
+pub struct InStyleSheet {
+    pub memory: Memory,
     pub quote: String,
 }
 
@@ -501,22 +515,55 @@ pub struct Superseded {
 pub struct Conflicts {
     pub contradictions: Vec<Contradiction>,
     pub superseded: Vec<Superseded>,
-    /// Pairs the judge was asked about.
+    pub in_style_sheet: Vec<InStyleSheet>,
+    /// Pairs the judge compared, now or in an earlier check of the same words.
     pub weighed: usize,
+    /// Notes held against the style sheet, now or earlier; 0 when the sheet is empty.
+    pub against_sheet: usize,
     /// Whether a model was asked; without one nothing is claimed, and `weighed` is 0.
     pub judged: bool,
 }
 
-/// Asks the judge about each of `pairs`. A contradiction is reported whatever the pinning; a covered note only when it is not
-/// pinned and the note covering it is, since an unpinned note covering a pinned one would have the owner drop the stronger.
-pub async fn judge_pairs<M: TextModel>(model: &M, pairs: Vec<Pair>) -> Conflicts {
+fn pair_key(pair: &Pair) -> String {
+    memory_verdicts::key("pair", &pair.older.body, &pair.newer.body)
+}
+
+/// Judges each of `pairs`: from `known` when the same words were compared before, else by asking the model, for at most
+/// `MAX_PAIRS` of them. Returns what was found and the verdicts to keep. A contradiction is reported whatever the pinning; a
+/// covered note only when it is not pinned and the note covering it is, since an unpinned note covering a pinned one would
+/// have the owner drop the stronger.
+pub async fn judge_pairs<M: TextModel>(
+    model: &M,
+    pairs: Vec<Pair>,
+    known: &Known<Relation>,
+) -> (Conflicts, Vec<Fresh<Relation>>) {
     let mut found = Conflicts {
-        weighed: pairs.len(),
         judged: true,
         ..Conflicts::default()
     };
+    let mut fresh = Vec::new();
+    let mut asked = 0;
     for pair in pairs {
-        match judge(model, &pair).await {
+        let key = pair_key(&pair);
+        let relation = match known.get(&key) {
+            Some(relation) => Some(relation.clone()),
+            None if asked < MAX_PAIRS => {
+                asked += 1;
+                let relation = judge(model, &pair).await;
+                if let Some(verdict) = relation.clone() {
+                    fresh.push(Fresh {
+                        key,
+                        memory: pair.older.id,
+                        other: Some(pair.newer.id),
+                        verdict,
+                    });
+                }
+                relation
+            }
+            None => continue,
+        };
+        found.weighed += 1;
+        match relation {
             Some(Relation::Contradicts {
                 older_quote,
                 newer_quote,
@@ -536,12 +583,144 @@ pub async fn judge_pairs<M: TextModel>(model: &M, pairs: Vec<Pair>) -> Conflicts
             _ => {}
         }
     }
-    found
+    (found, fresh)
 }
 
-/// The check the Clean up panel runs on request: candidate pairs by meaning, each judged by the model.
+/// Whether the style sheet says a note already: the sheet's words that do, or none.
+type SaidBySheet = Option<String>;
+
+const SHEET_SYSTEM: &str = "You compare numbered NOTES an assistant keeps about its owner's preferences with the owner's STYLE \
+    SHEET, which the assistant is always shown. Find the notes that add nothing: everything the note asks for is already asked \
+    for by the sheet. A note that is narrower, broader or about another matter is NOT covered. Answer with ONLY a JSON object: \
+    {\"covered\": [{\"note\": its number, \"quote\": words copied EXACTLY from the STYLE SHEET that say it}]}. Never invent a \
+    quote; when unsure leave the note out. Answer {\"covered\": []} when none is.";
+
+/// The sheet's answer per note, in the order of `notes`: only a quote that is really in the sheet counts. `None` when the
+/// answer could not be read, so nothing is claimed or remembered about any of them.
+fn parse_sheet(answer: &str, sheet: &str, notes: usize) -> Option<Vec<SaidBySheet>> {
+    #[derive(Deserialize)]
+    struct Covered {
+        note: usize,
+        quote: String,
+    }
+    #[derive(Deserialize)]
+    struct Answer {
+        covered: Vec<Covered>,
+    }
+    let start = answer.find('{')?;
+    let end = answer.rfind('}')?;
+    let parsed: Answer = serde_json::from_str(answer.get(start..=end)?).ok()?;
+    let mut said = vec![None; notes];
+    for covered in parsed.covered {
+        let slot = covered.note.checked_sub(1).and_then(|at| said.get_mut(at));
+        if let Some(slot) = slot
+            && quotes(sheet, &covered.quote)
+        {
+            *slot = Some(covered.quote.trim().to_owned());
+        }
+    }
+    Some(said)
+}
+
+/// Which of `notes` the `sheet` already says, in one call for all of them.
+async fn judge_sheet<M: TextModel>(
+    model: &M,
+    sheet: &str,
+    notes: &[&Memory],
+) -> Option<Vec<SaidBySheet>> {
+    let listed: String = notes
+        .iter()
+        .enumerate()
+        .map(|(place, note)| format!("{}. {}\n", place + 1, note.body))
+        .collect();
+    let answer = model
+        .complete(AiRequest {
+            messages: vec![
+                AiMessage {
+                    role: Role::System,
+                    content: SHEET_SYSTEM.to_owned(),
+                },
+                AiMessage {
+                    role: Role::User,
+                    content: format!("STYLE SHEET:\n{sheet}\n\nNOTES:\n{listed}"),
+                },
+            ],
+            max_tokens: SHEET_MAX_TOKENS,
+        })
+        .await
+        .map_err(
+            |error| tracing::warn!(%error, "the notes could not be held against the style sheet"),
+        )
+        .ok()?;
+    parse_sheet(&answer.text, sheet, notes.len())
+}
+
+/// The unpinned notes about everything that the style sheet already says, and how many were held against it. A note about one
+/// post or series is left alone: it is there because that one is different.
+async fn covered_by_sheet<M: TextModel>(
+    pool: &PgPool,
+    model: &M,
+) -> Result<(Vec<InStyleSheet>, usize), AppError> {
+    let sheet = style_sheet::get(pool).await?;
+    if sheet.trim().is_empty() {
+        return Ok((Vec::new(), 0));
+    }
+    let notes: Vec<Memory> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "select {} from agent_memories
+         where state = 'approved' and trashed_at is null and scope = 'global' and not always
+         order by created_at desc limit $1",
+        memory::COLUMNS
+    )))
+    .bind(MAX_SHEET_NOTES)
+    .fetch_all(pool)
+    .await?;
+    let key = |note: &Memory| memory_verdicts::key("sheet", &note.body, &sheet);
+    let keys: Vec<String> = notes.iter().map(key).collect();
+    let mut verdicts: Known<SaidBySheet> = memory_verdicts::load(pool, &keys).await?;
+    let unasked: Vec<&Memory> = notes
+        .iter()
+        .filter(|note| !verdicts.contains_key(&key(note)))
+        .collect();
+    if !unasked.is_empty()
+        && let Some(said) = judge_sheet(model, &sheet, &unasked).await
+    {
+        let fresh: Vec<Fresh<SaidBySheet>> = unasked
+            .iter()
+            .zip(said)
+            .map(|(note, verdict)| Fresh {
+                key: key(note),
+                memory: note.id,
+                other: None,
+                verdict,
+            })
+            .collect();
+        memory_verdicts::store(pool, &fresh).await?;
+        verdicts.extend(fresh.into_iter().map(|item| (item.key, item.verdict)));
+    }
+    let weighed = keys
+        .iter()
+        .filter(|key| verdicts.contains_key(*key))
+        .count();
+    let covered = notes
+        .into_iter()
+        .filter_map(|memory| {
+            let quote = verdicts.get(&key(&memory)).cloned().flatten()?;
+            Some(InStyleSheet { memory, quote })
+        })
+        .collect();
+    Ok((covered, weighed))
+}
+
+/// The check the Clean up panel runs on request: candidate pairs by meaning and notes against the style sheet, each judged by
+/// the model once for the same words.
 pub async fn conflicts<M: TextModel>(pool: &PgPool, model: &M) -> Result<Conflicts, AppError> {
-    Ok(judge_pairs(model, candidates(pool).await?).await)
+    let pairs = candidates(pool).await?;
+    let keys: Vec<String> = pairs.iter().map(pair_key).collect();
+    let known = memory_verdicts::load(pool, &keys).await?;
+    let (mut found, fresh) = judge_pairs(model, pairs, &known).await;
+    memory_verdicts::store(pool, &fresh).await?;
+    (found.in_style_sheet, found.against_sheet) = covered_by_sheet(pool, model).await?;
+    Ok(found)
 }
 
 #[cfg(test)]
@@ -767,7 +946,7 @@ mod tests {
             false,
         )];
 
-        let found = judge_pairs(&model, pairs).await;
+        let found = judge_pairs(&model, pairs, &Known::new()).await.0;
 
         assert!(found.judged);
         assert_eq!(found.weighed, 1);
@@ -804,7 +983,7 @@ mod tests {
             ),
         ];
 
-        let found = judge_pairs(&model, pairs).await;
+        let found = judge_pairs(&model, pairs, &Known::new()).await.0;
 
         assert_eq!(found.superseded.len(), 1);
         assert_eq!(found.superseded[0].by.body, "Always use lowercase tags");
@@ -820,9 +999,20 @@ mod tests {
             pair("Short intros", false, "Dark mode", false),
         ];
 
-        let found = judge_pairs(&model, pairs).await;
+        let found = judge_pairs(&model, pairs, &Known::new()).await.0;
 
         assert_eq!(found.weighed, 2);
         assert!(found.contradictions.is_empty() && found.superseded.is_empty());
+    }
+
+    #[test]
+    fn a_note_counts_as_covered_by_the_sheet_only_with_words_that_are_in_it() {
+        let sheet = "Short intros. Code early.\nSpell it lock-free.";
+        let answer = r#"{"covered":[{"note":1,"quote":"short intros. code"},{"note":2,"quote":"never use semicolons"},{"note":9,"quote":"Spell it lock-free"}]}"#;
+
+        let said = parse_sheet(answer, sheet, 3).expect("read");
+
+        assert_eq!(said, [Some("short intros. code".to_owned()), None, None]);
+        assert_eq!(parse_sheet("I could not tell", sheet, 3), None);
     }
 }

@@ -46,6 +46,7 @@ mod pinned;
 pub mod post_recipes;
 mod profile;
 mod projection;
+mod public_address;
 mod publishing;
 mod reading;
 mod redirects;
@@ -84,17 +85,18 @@ mod wiki;
 pub mod writing_defaults;
 
 pub use ai_features::{
-    AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_PER_HOUR,
-    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
-    DEFAULT_WEB_SEARCHES_PER_DAY, MAX_GUEST_PER_HOUR, MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS,
-    MAX_REFERENCE_SEARCHES_PER_DAY, MAX_SETTING_CHANGES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY,
+    AiAvailability, AiFeature, AiFeatures, AiRefusal, DEFAULT_GUEST_MONTHLY_PERCENT,
+    DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY,
+    DEFAULT_SETTING_CHANGES_PER_DAY, DEFAULT_WEB_SEARCHES_PER_DAY, MAX_GUEST_PER_HOUR,
+    MAX_JOURNAL_KEEP_DAYS, MAX_MONTHLY_CAP_CENTS, MAX_REFERENCE_SEARCHES_PER_DAY,
+    MAX_SETTING_CHANGES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, MonthSpend,
 };
 pub use ai_models::{
     ExtraModel, ExtraModelView, MAX_EXTRA_MODELS, ModelTier, RESERVED_ROUTES, default_model,
     validate_extra_models,
 };
 pub(crate) use ai_settings::validate_base_url;
-pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
+pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView};
 pub use analytics::{
     Bucket, DepthCounts, MIN_REFERRER_VISITS, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread,
     ServerRange, average_by_step, best_reading_slot, post_topic, visible_referrers,
@@ -144,6 +146,7 @@ pub use navigation::{
 pub use pinned::{IDLE_DRAFT_DAYS, PinKind, Refresh};
 pub use profile::SiteProfile;
 pub use projection::project_to_plane;
+pub use public_address::is_public_address;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use redirects::{RedirectKind, RedirectRule, find_loop};

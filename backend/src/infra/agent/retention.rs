@@ -9,8 +9,7 @@ use sqlx::PgPool;
 use crate::error::AppError;
 use crate::infra::jobs::{JobOutcome, counted};
 
-/// Days a finished run's step log is kept. The plan makes this a setting on the Data and privacy page; until that
-/// screen is drawn it is fixed here.
+/// Days a finished run's step log is kept unless the owner chose another number (`keeping`).
 pub const KEEP_DAYS: i32 = 30;
 
 /// Days a finished run's summary row is kept (plan §49: full detail 30 days, summaries 12 months).
@@ -97,15 +96,17 @@ pub async fn clear_old(pool: &PgPool) -> JobOutcome {
     let journal_days = crate::infra::ai_usage::load_features(pool)
         .await
         .journal_keep_days;
+    let keeping = super::keeping::load(pool).await?;
+    let detail_days = keeping.run_detail_days;
     let cleared = [
         (
             "the action journal",
             super::journal::compact(pool, journal_days).await,
         ),
-        ("run logs", trim_step_logs(pool, KEEP_DAYS).await),
-        ("tool notes", trim_frames(pool, KEEP_DAYS).await),
-        ("skill notes", trim_skill_notes(pool, KEEP_DAYS).await),
-        ("artifacts", trim_artifacts(pool, KEEP_DAYS).await),
+        ("run logs", trim_step_logs(pool, detail_days).await),
+        ("tool notes", trim_frames(pool, detail_days).await),
+        ("skill notes", trim_skill_notes(pool, detail_days).await),
+        ("artifacts", trim_artifacts(pool, detail_days).await),
         (
             "run summaries",
             trim_summaries(pool, KEEP_SUMMARY_DAYS).await,
@@ -115,12 +116,27 @@ pub async fn clear_old(pool: &PgPool) -> JobOutcome {
             super::memory_cleanup::purge_trashed(pool, super::memory_cleanup::TRASH_DAYS).await,
         ),
         (
+            "cleared conversations",
+            super::thread_clear::purge(pool).await,
+        ),
+        (
+            "old conversations",
+            match keeping.conversation_months {
+                Some(months) => super::keeping::retire_conversations(pool, months).await,
+                None => Ok(0),
+            },
+        ),
+        (
             "deleted conversations",
             super::threads::purge_deleted(pool, super::threads::DELETED_KEEP_DAYS).await,
         ),
         (
             "files no message has",
             super::files::trim_unsent(pool, super::files::UNSENT_KEEP_DAYS).await,
+        ),
+        (
+            "answers for readers",
+            super::guest_answers::purge(pool).await,
         ),
         (
             "events",

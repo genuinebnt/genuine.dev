@@ -18,9 +18,21 @@ export interface KindOutcomes {
   rejected: number;
 }
 
+/** What one agent of the assistant proposed and cost over the window, and the window before it. */
+export interface AgentOutcomes {
+  agent: string;
+  accepted: number;
+  rejected: number;
+  /** Null when no call names the agent yet, which is not the same as free. */
+  cost_usd: number | null;
+  accepted_before: number;
+  cost_before_usd: number | null;
+}
+
 export interface Outcomes {
   days: number;
   kinds: KindOutcomes[];
+  agents: AgentOutcomes[];
 }
 
 export const adminOutcomes = async (): Promise<Outcomes> => (await authed("/api/admin/ai/outcomes")).json();
@@ -36,6 +48,30 @@ export interface Judged extends KindOutcomes {
   decided: number;
   rate: number | null;
   verdict: Verdict;
+}
+
+const costEach = (cost: number | null, accepted: number) => (cost === null || accepted === 0 ? null : cost / accepted);
+
+export interface JudgedAgent {
+  agent: string;
+  decided: number;
+  rate: number;
+  /** What one accepted proposal cost, or null when that cannot be said. */
+  each: number | null;
+  verdict: Verdict | "dearer";
+}
+
+/** The plan's two bars for the assistant's own agents: accepted at least 30% of the time, and not twice as dear as the month before. */
+export function judgeAgents(agents: AgentOutcomes[]): JudgedAgent[] {
+  return agents.map((row) => {
+    const decided = row.accepted + row.rejected;
+    const rate = decided === 0 ? 0 : row.accepted / decided;
+    const each = costEach(row.cost_usd, row.accepted);
+    const before = costEach(row.cost_before_usd, row.accepted_before);
+    const dearer = each !== null && before !== null && before > 0 && each >= before * 2;
+    const verdict = decided < MIN_DECIDED ? "too-early" : rate < ACCEPT_BAR ? "below" : dearer ? "dearer" : "keep";
+    return { agent: row.agent, decided, rate, each, verdict };
+  });
 }
 
 /** Each kind with its accepted rate and verdict; kinds the owner has decided most come first. */

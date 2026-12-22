@@ -171,6 +171,14 @@ async fn what_the_owner_taught_the_assistant_comes_back_without_trashed_or_refus
         "insert into agent_memories (id, body, state) values (gen_random_uuid(), 'Refused', 'rejected')",
         "insert into agent_imported_skills (name, text, version, on_for_owner) values ('tidy', 'Tidy up.', 'v1', true)",
         "insert into agent_specs (name, version, toml, content_hash) values ('helper', 1, 'name = 1', 'h')",
+        "insert into agent_threads (id, title, pinned, about_scope, about_ref) values \
+         ('00000000-0000-0000-0000-00000000000a', 'Rings', true, 'document', 'wal')",
+        "insert into agent_threads (id, title, deleted_at) values \
+         ('00000000-0000-0000-0000-00000000000b', 'Thrown away', now())",
+        "insert into agent_thread_turns (run_id, thread_id, prompt, answer, status, flag_note) values \
+         (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'Why a ring?', 'It never grows.', 'finished', ''), \
+         (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'And now?', null, 'running', ''), \
+         (gen_random_uuid(), '00000000-0000-0000-0000-00000000000b', 'Old', 'Older', 'finished', '')",
     ] {
         sqlx::query(statement).execute(&live).await.unwrap();
     }
@@ -187,7 +195,10 @@ async fn what_the_owner_taught_the_assistant_comes_back_without_trashed_or_refus
 
     let assistant = check(&result, "assistant");
     assert!(assistant.ok, "{}", assistant.detail);
-    assert_eq!(assistant.detail, "2 memories, 1 skills, 1 specs restored");
+    assert_eq!(
+        assistant.detail,
+        "1 conversations, 2 memories, 1 skills, 1 specs restored"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

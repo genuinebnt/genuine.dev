@@ -5,10 +5,11 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, LazyLock, RwLock};
 
 use axum::Json;
-use axum::extract::{FromRequestParts, State};
+use axum::extract::{FromRequestParts, MatchedPath, Request, State};
 use axum::http::header::{CACHE_CONTROL, SET_COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
@@ -170,6 +171,20 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
             session_id,
         })
     }
+}
+
+/// The one sign-in check over every `/api/admin` route, in front of its handler: a new route is the owner's from the
+/// day it is written, whether or not its handler remembers to ask for [`AuthUser`].
+pub async fn owner_only(request: Request, next: Next) -> Result<Response, ApiError> {
+    let for_the_owner = request
+        .extensions()
+        .get::<MatchedPath>()
+        .is_some_and(|path| path.as_str().starts_with("/api/admin/"));
+    let (mut parts, body) = request.into_parts();
+    if for_the_owner {
+        AuthUser::from_request_parts(&mut parts, &()).await?;
+    }
+    Ok(next.run(Request::from_parts(parts, body)).await)
 }
 
 #[derive(Deserialize)]

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useViewport } from "../../../hooks/useViewport";
 import { MODES } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
+import ClearSessionDialog from "./ClearSessionDialog";
 import AssistantChat, { HISTORY_BESIDE_MIN } from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -20,6 +21,7 @@ export default function Assistant() {
   const { thread, historyOpen, setHistoryOpen, newChat, busy, turns, mode, rename } = useAssistantThread();
   const [renaming, setRenaming] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const { width } = useViewport();
   const wide = width >= HISTORY_BESIDE_MIN;
 
@@ -88,6 +90,9 @@ export default function Assistant() {
             >
               Export
             </button>
+            <button type="button" className="hbtn export" disabled={busy || !thread} onClick={() => setClearing(true)}>
+              Clear…
+            </button>
             <button
               type="button"
               className="hbtn go"
@@ -102,6 +107,7 @@ export default function Assistant() {
           </div>
         }
       />
+      {clearing && thread && <ClearSessionDialog thread={thread} onExport={() => downloadConversation(title, turns)} onClose={() => setClearing(false)} />}
     </div>
   );
 }

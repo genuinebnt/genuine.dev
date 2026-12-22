@@ -95,6 +95,9 @@ pub const DEFAULT_GUEST_PER_HOUR: u32 = 20;
 /// The highest hourly allowance the form accepts.
 pub const MAX_GUEST_PER_HOUR: u32 = 200;
 
+/// The share of the monthly cap readers may spend through the public helper, in percent.
+pub const DEFAULT_GUEST_MONTHLY_PERCENT: u32 = 25;
+
 /// How long the assistant's action journal keeps what it needs to take a change back, in days.
 pub const DEFAULT_JOURNAL_KEEP_DAYS: u32 = 30;
 pub const MAX_JOURNAL_KEEP_DAYS: u32 = 365;
@@ -131,6 +134,19 @@ fn default_guest_per_hour() -> u32 {
     DEFAULT_GUEST_PER_HOUR
 }
 
+fn default_guest_monthly_percent() -> u32 {
+    DEFAULT_GUEST_MONTHLY_PERCENT
+}
+
+/// What the month has cost so far, in US dollars.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct MonthSpend {
+    /// Everything, readers included.
+    pub total_usd: f64,
+    /// What readers' questions cost ([`AiFeature::Companion`]).
+    pub guests_usd: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiFeatures {
     /// Features switched off. Stored as the exceptions so a feature added later is on
@@ -149,6 +165,10 @@ pub struct AiFeatures {
     /// How many questions one visitor may ask the guests' helper per hour (Settings → AI → Audiences).
     #[serde(default = "default_guest_per_hour")]
     pub guest_per_ip_per_hour: u32,
+    /// How much of the monthly cap readers may spend, in percent: once it is gone the public helper rests until next month and
+    /// the owner's own features go on.
+    #[serde(default = "default_guest_monthly_percent")]
+    pub guest_monthly_percent: u32,
     /// How many days a change the assistant made can be taken back. After that the journal keeps one summary line.
     #[serde(default = "default_journal_keep_days")]
     pub journal_keep_days: u32,
@@ -175,6 +195,7 @@ impl Default for AiFeatures {
             monthly_cap_cents: default_cap_cents(),
             selection_only: true,
             guest_per_ip_per_hour: DEFAULT_GUEST_PER_HOUR,
+            guest_monthly_percent: DEFAULT_GUEST_MONTHLY_PERCENT,
             journal_keep_days: DEFAULT_JOURNAL_KEEP_DAYS,
             setting_changes_per_day: DEFAULT_SETTING_CHANGES_PER_DAY,
             settings_without_card: false,
@@ -189,6 +210,8 @@ impl Default for AiFeatures {
 pub enum AiRefusal {
     FeatureOff(AiFeature),
     CapReached,
+    /// Readers have spent their share of the month; the owner's features still run.
+    GuestShareReached,
 }
 
 /// Whether a feature can be used right now, for the controls that offer it. Ordered by
@@ -215,6 +238,11 @@ impl AiFeatures {
             return Err(DomainError::Validation(format!(
                 "guests may ask between 1 and {MAX_GUEST_PER_HOUR} questions an hour"
             )));
+        }
+        if !(1..=100).contains(&self.guest_monthly_percent) {
+            return Err(DomainError::Validation(
+                "readers can have between 1 and 100 percent of the monthly cap".to_owned(),
+            ));
         }
         if !(7..=MAX_JOURNAL_KEEP_DAYS).contains(&self.journal_keep_days) {
             return Err(DomainError::Validation(format!(
@@ -253,32 +281,34 @@ impl AiFeatures {
     }
 
     /// Whether a call for `feature` may run, given what this month has spent so far.
-    pub fn admit(&self, feature: AiFeature, spent_usd: f64) -> Result<(), AiRefusal> {
+    pub fn admit(&self, feature: AiFeature, spent: MonthSpend) -> Result<(), AiRefusal> {
         if !self.is_on(feature) {
             return Err(AiRefusal::FeatureOff(feature));
         }
-        if !self.within_cap(spent_usd) {
+        if !self.within_cap(spent.total_usd) {
             return Err(AiRefusal::CapReached);
+        }
+        if feature == AiFeature::Companion && !self.within_guest_share(spent.guests_usd) {
+            return Err(AiRefusal::GuestShareReached);
         }
         Ok(())
     }
 
     /// What a control offering `feature` should do: `key_present` is whether a model key
-    /// resolves, `spent_usd` this month's spend.
+    /// resolves, `spent` what the month has cost so far.
     pub fn availability(
         &self,
         feature: AiFeature,
         key_present: bool,
-        spent_usd: f64,
+        spent: MonthSpend,
     ) -> AiAvailability {
         if !key_present {
-            AiAvailability::NoKey
-        } else if !self.is_on(feature) {
-            AiAvailability::SwitchedOff
-        } else if !self.within_cap(spent_usd) {
-            AiAvailability::CapReached
-        } else {
-            AiAvailability::Ready
+            return AiAvailability::NoKey;
+        }
+        match self.admit(feature, spent) {
+            Ok(()) => AiAvailability::Ready,
+            Err(AiRefusal::FeatureOff(_)) => AiAvailability::SwitchedOff,
+            Err(AiRefusal::CapReached | AiRefusal::GuestShareReached) => AiAvailability::CapReached,
         }
     }
 
@@ -286,11 +316,69 @@ impl AiFeatures {
     pub fn within_cap(&self, spent_usd: f64) -> bool {
         spent_usd * 100.0 < f64::from(self.monthly_cap_cents)
     }
+
+    /// Whether readers' spend so far leaves room in their share of the cap.
+    fn within_guest_share(&self, guests_usd: f64) -> bool {
+        let share_cents =
+            f64::from(self.monthly_cap_cents) * f64::from(self.guest_monthly_percent) / 100.0;
+        guests_usd * 100.0 < share_cents
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A month in which only the owner's features cost anything.
+    fn spent(total_usd: f64) -> MonthSpend {
+        MonthSpend {
+            total_usd,
+            guests_usd: 0.0,
+        }
+    }
+
+    #[test]
+    fn readers_stop_at_their_share_of_the_month_while_the_owner_goes_on() {
+        let features = AiFeatures {
+            enabled_opt_in: BTreeSet::from([AiFeature::Companion, AiFeature::Agent]),
+            monthly_cap_cents: 1_000,
+            guest_monthly_percent: 25,
+            ..AiFeatures::default()
+        };
+        let under = MonthSpend {
+            total_usd: 5.0,
+            guests_usd: 2.49,
+        };
+        let at = MonthSpend {
+            total_usd: 5.0,
+            guests_usd: 2.5,
+        };
+        assert_eq!(features.admit(AiFeature::Companion, under), Ok(()));
+        assert_eq!(
+            features.admit(AiFeature::Companion, at),
+            Err(AiRefusal::GuestShareReached)
+        );
+        assert_eq!(features.admit(AiFeature::Agent, at), Ok(()));
+        assert_eq!(
+            features.availability(AiFeature::Companion, true, at),
+            AiAvailability::CapReached
+        );
+    }
+
+    #[test]
+    fn readers_share_must_be_a_real_percentage_and_older_settings_get_the_default() {
+        for percent in [0, 101] {
+            let features = AiFeatures {
+                guest_monthly_percent: percent,
+                ..AiFeatures::default()
+            };
+            assert!(features.validate().is_err(), "{percent}");
+        }
+        let stored: AiFeatures =
+            serde_json::from_value(serde_json::json!({ "monthly_cap_cents": 500 }))
+                .expect("old shape");
+        assert_eq!(stored.guest_monthly_percent, DEFAULT_GUEST_MONTHLY_PERCENT);
+    }
 
     #[test]
     fn the_guest_allowance_must_be_a_real_hourly_number() {
@@ -365,7 +453,7 @@ mod tests {
     #[test]
     fn admits_an_enabled_feature_under_the_cap() {
         let features = AiFeatures::default();
-        assert_eq!(features.admit(AiFeature::Rewrite, 9.99), Ok(()));
+        assert_eq!(features.admit(AiFeature::Rewrite, spent(9.99)), Ok(()));
     }
 
     #[test]
@@ -375,7 +463,7 @@ mod tests {
             ..AiFeatures::default()
         };
         assert_eq!(
-            features.admit(AiFeature::Ask, 0.0),
+            features.admit(AiFeature::Ask, spent(0.0)),
             Err(AiRefusal::FeatureOff(AiFeature::Ask))
         );
     }
@@ -384,34 +472,34 @@ mod tests {
     fn an_opt_in_feature_stays_off_until_the_owner_enables_it() {
         let off = AiFeatures::default();
         assert_eq!(
-            off.admit(AiFeature::Companion, 0.0),
+            off.admit(AiFeature::Companion, spent(0.0)),
             Err(AiRefusal::FeatureOff(AiFeature::Companion))
         );
         let on = AiFeatures {
             enabled_opt_in: BTreeSet::from([AiFeature::Companion]),
             ..AiFeatures::default()
         };
-        assert_eq!(on.admit(AiFeature::Companion, 0.0), Ok(()));
+        assert_eq!(on.admit(AiFeature::Companion, spent(0.0)), Ok(()));
     }
 
     #[test]
     fn the_assistant_stays_off_until_the_owner_enables_it() {
         assert_eq!(
-            AiFeatures::default().admit(AiFeature::Agent, 0.0),
+            AiFeatures::default().admit(AiFeature::Agent, spent(0.0)),
             Err(AiRefusal::FeatureOff(AiFeature::Agent))
         );
         let on = AiFeatures {
             enabled_opt_in: BTreeSet::from([AiFeature::Agent]),
             ..AiFeatures::default()
         };
-        assert_eq!(on.admit(AiFeature::Agent, 0.0), Ok(()));
+        assert_eq!(on.admit(AiFeature::Agent, spent(0.0)), Ok(()));
     }
 
     #[test]
     fn refuses_once_the_month_reaches_the_cap() {
         let features = AiFeatures::default();
         assert_eq!(
-            features.admit(AiFeature::Rewrite, 10.0),
+            features.admit(AiFeature::Rewrite, spent(10.0)),
             Err(AiRefusal::CapReached)
         );
     }
@@ -423,7 +511,7 @@ mod tests {
             ..AiFeatures::default()
         };
         assert_eq!(
-            features.admit(AiFeature::Continue, 0.0),
+            features.admit(AiFeature::Continue, spent(0.0)),
             Err(AiRefusal::CapReached)
         );
     }
@@ -436,20 +524,20 @@ mod tests {
             ..AiFeatures::default()
         };
         assert_eq!(
-            off.availability(AiFeature::Ask, false, 0.0),
+            off.availability(AiFeature::Ask, false, spent(0.0)),
             AiAvailability::NoKey
         );
         assert_eq!(
-            off.availability(AiFeature::Ask, true, 0.0),
+            off.availability(AiFeature::Ask, true, spent(0.0)),
             AiAvailability::SwitchedOff
         );
         assert_eq!(
-            off.availability(AiFeature::Rewrite, true, 0.0),
+            off.availability(AiFeature::Rewrite, true, spent(0.0)),
             AiAvailability::CapReached
         );
         let open = AiFeatures::default();
         assert_eq!(
-            open.availability(AiFeature::Rewrite, true, 0.5),
+            open.availability(AiFeature::Rewrite, true, spent(0.5)),
             AiAvailability::Ready
         );
     }

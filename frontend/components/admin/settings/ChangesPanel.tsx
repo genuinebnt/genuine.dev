@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { adminPutAiFeatures, type AiFeaturesView } from "../../../lib/admin/client";
 import {
   MAX_JOURNAL_KEEP_DAYS,
@@ -9,6 +9,7 @@ import {
   MIN_JOURNAL_KEEP_DAYS,
   parseWholeIn,
 } from "../../../lib/admin/aiSettings";
+import { preferenceChanges } from "../../../lib/agent/journal";
 import { Switch } from "./controls";
 import SettingField from "./SettingField";
 
@@ -25,6 +26,14 @@ export function ChangesPanel({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [days, setDays] = useState(String(features.journal_keep_days));
+  const [lately, setLately] = useState<string | null>(null);
+  useEffect(() => {
+    preferenceChanges().then(
+      ({ days: window, changes }) => setLately(`In the last ${window} days it made ${changes} ${changes === 1 ? "change" : "changes"} of this kind.`),
+      // The switch works without the count, so nothing is said when it can't be read.
+      () => {},
+    );
+  }, []);
   const [daily, setDaily] = useState(String(features.setting_changes_per_day));
   const keep = parseWholeIn(days, MIN_JOURNAL_KEEP_DAYS, MAX_JOURNAL_KEEP_DAYS);
   const perDay = parseWholeIn(daily, 1, MAX_SETTING_CHANGES_PER_DAY);
@@ -87,7 +96,7 @@ export function ChangesPanel({
       <SettingField
         id="settings-without-card"
         label="Turn on and tell me"
-        help="Apply theme, fonts, layout, navigation, profile, topics, writing goal and dictionary changes without the Allow card, and list them with Undo. A run that has read a comment or guestbook note still asks. Pages, posts and anything that publishes always ask."
+        help={`Apply theme, fonts, layout, navigation, profile, topics, writing goal and dictionary changes without the Allow card, and list them with Undo. A run that has read a comment or guestbook note still asks. Pages, posts and anything that publishes always ask.${lately ? ` ${lately}` : ""}`}
       >
         <Switch
           on={features.settings_without_card}

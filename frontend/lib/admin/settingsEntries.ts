@@ -80,6 +80,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "audience-admin": "Assistant for you",
     "audience-guests": "Helper for guests",
     "guest-hourly": "Questions per hour, per visitor",
+    "guest-share": "Readers’ share of the monthly AI cap",
     "voice-sample": "Voice sample",
     "images-on": "Image generation",
     "images-cap": "Pictures a day",

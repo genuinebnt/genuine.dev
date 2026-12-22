@@ -387,3 +387,44 @@ async fn a_file_the_model_cannot_be_shown_is_named_and_never_passed_over_in_sile
         assert!(words(&content[0]).contains("is not shown"));
     }
 }
+
+/// What comes back when the provider streams these pieces as a call's arguments.
+async fn arguments_read_from(pieces: &[&str]) -> serde_json::Value {
+    let mut events = vec![MockStreamEvent::tool_call_name_delta(
+        "call_1",
+        "notes-list",
+    )];
+    events.extend(
+        pieces
+            .iter()
+            .map(|piece| MockStreamEvent::tool_call_arguments_delta("call_1", *piece)),
+    );
+    events.push(MockStreamEvent::tool_call_end("call_1"));
+    events.push(MockStreamEvent::final_response(usage(1, 1)));
+    let model = RigModel::new(MockCompletionModel::from_stream_turns([events]).into());
+    let response = model
+        .complete(
+            request(
+                vec![Message::text(Role::User, "list")],
+                vec![descriptor("notes.list")],
+            ),
+            &mut agent_ports::NullSink,
+        )
+        .await
+        .expect("the step succeeds");
+    response.calls[0].args.clone()
+}
+
+#[tokio::test]
+async fn arguments_with_a_field_twice_or_cut_off_are_not_turned_into_a_guess() {
+    assert_eq!(
+        arguments_read_from(&[r#"{"slug":"mi"#, r#"ne","n":1}"#]).await,
+        json!({"slug": "mine", "n": 1})
+    );
+    for sent in [r#"{"slug":"mine","slug":"theirs"}"#, r#"{"slug":"mi"#] {
+        let args = arguments_read_from(&[&sent[..9], &sent[9..]]).await;
+        assert_eq!(args, json!(sent), "handed on as it was sent");
+        let schema = descriptor("notes.list").input_schema;
+        assert!(agent_core::args::check(&schema, &args).is_err());
+    }
+}

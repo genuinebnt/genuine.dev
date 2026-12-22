@@ -1,5 +1,6 @@
 import { ADMIN_AREAS, PUBLIC_AREAS, areaForPath, isAdminPath, readableSlug, type HeaderArea } from "../navigation";
 import { useSyncExternalStore } from "react";
+import type { OpenPage } from "./context";
 
 /** What the assistant is told the owner is looking at: a short label for the chip, and the sentence sent with a request. */
 export type Looking = { label: string; sentence: string };
@@ -55,6 +56,14 @@ export function lookingAt(pathname: string, here: string | undefined, extra: str
   const base = editing ? `Editing ${decodeURIComponent(editing[1])}` : [areaLabel(areaForPath(pathname), "Admin"), here].filter(Boolean).join(" · ");
   const label = extra ? `${base} · ${extra}` : base;
   return { label, sentence: `The owner has the admin open at: ${label}.` };
+}
+
+/** The post or series a public page shows, whose own notes the assistant should recall. An editor page says it with its draft chip. */
+export function openOn(pathname: string): OpenPage | undefined {
+  const document = readableSlug(pathname);
+  if (document) return { document: decodeURIComponent(document) };
+  const series = /^\/series\/([^/]+)/.exec(pathname);
+  return series ? { series: decodeURIComponent(series[1]) } : undefined;
 }
 
 /** The kind of page the owner is on, which decides the actions on offer. */

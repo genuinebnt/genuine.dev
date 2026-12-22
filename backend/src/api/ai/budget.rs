@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -15,13 +15,17 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository};
 use crate::domain::{
-    AiAvailability, AiFeature, AiFeatures, AiSettings, DEFAULT_GUEST_PER_HOUR,
-    DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY, DEFAULT_SETTING_CHANGES_PER_DAY,
-    DEFAULT_WEB_SEARCHES_PER_DAY,
+    AiAvailability, AiFeature, AiFeatures, AiSettings, DEFAULT_GUEST_MONTHLY_PERCENT,
+    DEFAULT_GUEST_PER_HOUR, DEFAULT_JOURNAL_KEEP_DAYS, DEFAULT_REFERENCE_SEARCHES_PER_DAY,
+    DEFAULT_SETTING_CHANGES_PER_DAY, DEFAULT_WEB_SEARCHES_PER_DAY,
 };
 
 fn default_guest_per_hour() -> u32 {
     DEFAULT_GUEST_PER_HOUR
+}
+
+fn default_guest_monthly_percent() -> u32 {
+    DEFAULT_GUEST_MONTHLY_PERCENT
 }
 
 fn default_journal_keep_days() -> u32 {
@@ -62,6 +66,8 @@ pub struct AiFeaturesView {
     /// Older clients that do not send it keep the default.
     #[serde(default = "default_guest_per_hour")]
     guest_per_ip_per_hour: u32,
+    #[serde(default = "default_guest_monthly_percent")]
+    guest_monthly_percent: u32,
     #[serde(default = "default_journal_keep_days")]
     journal_keep_days: u32,
     #[serde(default = "default_setting_changes_per_day")]
@@ -87,6 +93,7 @@ impl From<&AiFeatures> for AiFeaturesView {
             monthly_cap_cents: settings.monthly_cap_cents,
             selection_only: settings.selection_only,
             guest_per_ip_per_hour: settings.guest_per_ip_per_hour,
+            guest_monthly_percent: settings.guest_monthly_percent,
             journal_keep_days: settings.journal_keep_days,
             setting_changes_per_day: settings.setting_changes_per_day,
             settings_without_card: settings.settings_without_card,
@@ -114,6 +121,7 @@ impl From<AiFeaturesView> for AiFeatures {
             monthly_cap_cents: view.monthly_cap_cents,
             selection_only: view.selection_only,
             guest_per_ip_per_hour: view.guest_per_ip_per_hour,
+            guest_monthly_percent: view.guest_monthly_percent,
             journal_keep_days: view.journal_keep_days,
             setting_changes_per_day: view.setting_changes_per_day,
             settings_without_card: view.settings_without_card,
@@ -165,9 +173,35 @@ pub async fn test_connection(
     check_ai_rate_limit(&limiter, &headers, "test", 10, Duration::from_secs(60))?;
     ai_usage::admit_upkeep(&pool).await?;
     let settings = load(&pool).await?;
+    Ok(Json(ask_for_one_word(&pool, &settings).await?))
+}
+
+/// The same test for one of the extra models, named by its route.
+pub async fn test_extra_model(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Path(route): Path<String>,
+) -> Result<Json<ConnectionTest>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "test", 10, Duration::from_secs(60))?;
+    let models = ai::load_extra_models(&pool).await?;
+    let model = models
+        .iter()
+        .find(|model| model.route == route)
+        .ok_or(ApiError::NotFound)?;
+    ai_usage::admit_upkeep(&pool).await?;
+    let settings = ai::extra_as_settings(model);
+    Ok(Json(ask_for_one_word(&pool, &settings).await?))
+}
+
+async fn ask_for_one_word(
+    pool: &PgPool,
+    settings: &AiSettings,
+) -> Result<ConnectionTest, ApiError> {
     let started = Instant::now();
     let completed = ai::complete(
-        &settings,
+        settings,
         AiRequest {
             messages: vec![AiMessage {
                 role: Role::User,
@@ -179,13 +213,13 @@ pub async fn test_connection(
     .await?;
     let latency_ms = started.elapsed().as_millis();
     ai_usage::record(
-        &pool,
+        pool,
         CallKind::ConnectionTest,
         &settings.model,
         &completed.usage,
     )
     .await;
-    Ok(Json(ConnectionTest { latency_ms }))
+    Ok(ConnectionTest { latency_ms })
 }
 
 #[derive(Serialize)]
@@ -235,7 +269,7 @@ pub async fn availability(
 ) -> Result<Json<AiAvailabilityView>, ApiError> {
     let settings = load(&pool).await?;
     let features = ai_usage::load_features(&pool).await;
-    let spent_usd = ai_usage::month_spend(&pool).await?;
+    let spent = ai_usage::month_by_audience(&pool).await?;
     let key_present = ai::resolve_api_key(&settings).is_some();
     let extras = ai::load_extra_models(&pool).await?;
     let choices = route_choice::load(&pool).await;
@@ -247,13 +281,13 @@ pub async fn availability(
             .map(|listener| ai::hearing::provider_name(&listener)),
         model: settings.model,
         monthly_cap_cents: features.monthly_cap_cents,
-        spent_cents: (spent_usd * 100.0).round() as u32,
+        spent_cents: (spent.total_usd * 100.0).round() as u32,
         selection_only: features.selection_only,
         features: AiFeature::ALL
             .into_iter()
             .map(|feature| FeatureAvailability {
                 feature,
-                state: features.availability(feature, key_present, spent_usd),
+                state: features.availability(feature, key_present, spent),
             })
             .collect(),
     }))

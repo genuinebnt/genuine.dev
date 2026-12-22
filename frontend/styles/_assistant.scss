@@ -886,3 +886,12 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 }
 .ag-tr .dj { font-size: 12.5px; }
 .dj + .hint { margin: 0; color: var(--mut); }
+
+// "Clear a session": one tick a line, its name over what it covers.
+.ag-clear {
+  p { margin: 0; }
+  .no { color: var(--bad); }
+  .k-check { align-items: flex-start; padding: 9px 0; border-block-end: 1px solid var(--line2); > span:last-child { display: grid; gap: 2px; } }
+  b { font: 600 13px var(--sans); color: var(--fg); }
+  small { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
+}

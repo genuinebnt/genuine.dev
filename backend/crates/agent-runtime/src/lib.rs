@@ -17,7 +17,9 @@ pub mod child;
 pub mod hidden_text;
 pub mod hooks;
 pub mod hub;
+pub mod key_shapes;
 pub mod limit;
+mod masked;
 pub mod offload;
 pub mod panel;
 pub mod router;
@@ -83,7 +85,7 @@ impl Tools {
         })
     }
 
-    /// Registers the deterministic hooks that run around every server tool call (plan §26).
+    /// Registers the deterministic hooks that run around every tool call, here and in the browser (plan §26).
     #[must_use]
     pub fn with_hooks(mut self, hooks: hooks::Hooks) -> Self {
         self.hooks = hooks;
@@ -142,6 +144,32 @@ pub enum DriverError {
         /// Why.
         reject: Reject,
     },
+}
+
+/// Renames the calls whose id the conversation or the same answer already used. Some providers number their calls from the
+/// start again at every step. The id is what a result, the owner's answer and the ledger are found by, so a second call under
+/// an old one would be given the first one's result without having run.
+fn give_each_call_its_own_id(calls: &mut [ToolCall], conversation: &[Message]) {
+    let mut taken: BTreeSet<CallId> = conversation
+        .iter()
+        .flat_map(|message| &message.parts)
+        .filter_map(|part| match part {
+            Part::ToolCall { call } => Some(call.id.clone()),
+            _ => None,
+        })
+        .collect();
+    for call in calls {
+        if taken.contains(&call.id) {
+            let start: String = call.id.as_str().chars().take(48).collect();
+            let free = (2_u32..)
+                .filter_map(|n| CallId::new(format!("{start}_{n}")).ok())
+                .find(|id| !taken.contains(id));
+            if let Some(free) = free {
+                call.id = free;
+            }
+        }
+        taken.insert(call.id.clone());
+    }
 }
 
 /// A run that has ended, or is waiting for something the caller will never send (its inbox closed).
@@ -371,6 +399,17 @@ where
                     self.apply_own(config, &mut state, event, messages).await?;
                     continue;
                 }
+                // The browser runs what it is told, so what a server tool is spared has to be stopped here.
+                if let Effect::RunTool {
+                    call,
+                    site: Site::Client,
+                } = &effect
+                    && let Some(error) = self.unfit(call)
+                {
+                    let (event, messages) = tool_event(self.clock.now_ms(), &call.id, Err(error));
+                    self.apply_own(config, &mut state, event, messages).await?;
+                    continue;
+                }
                 if let Effect::RequestOwner { call } = &effect
                     && let Some(error) = self.check_before_asking(&mut state, call, sink).await
                 {
@@ -499,6 +538,12 @@ where
                     Vec::new(),
                 ),
                 Wake::Inbound(Some(Inbound::ClientToolResult { call, result })) => {
+                    let result = match state.run.pending.get(&call) {
+                        Some(asked) => {
+                            result.and_then(|output| self.delivered(&asked.call, output))
+                        }
+                        None => result,
+                    };
                     tool_event(now_ms, &call, result)
                 }
                 Wake::Inbound(Some(Inbound::Pause)) => (Event::Pause { now_ms }, Vec::new()),
@@ -722,6 +767,7 @@ where
                             .await;
                     }
                 }
+                give_each_call_its_own_id(&mut response.calls, &state.messages);
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -773,6 +819,18 @@ where
     /// schema, or its own check ([`Tool::preflight`]). Only `InvalidInput` is returned, the one answer the run accepts
     /// for a call that has not been allowed yet.
     async fn refused_before_asking(&self, call: &ToolCall) -> Option<ToolError> {
+        if let Some(error) = self.unfit(call) {
+            return Some(error);
+        }
+        let tool = self.tools.by_name.get(&call.tool)?;
+        match tool.preflight(&call.args).await {
+            Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
+            _ => None,
+        }
+    }
+
+    /// Why a call may not go ahead as it was sent: arguments that do not fit the tool's schema, or a hook that blocks it.
+    fn unfit(&self, call: &ToolCall) -> Option<ToolError> {
         let tool = self.tools.by_name.get(&call.tool)?;
         if let Err(mismatch) = agent_core::args::check(&tool.descriptor().input_schema, &call.args)
         {
@@ -787,10 +845,24 @@ where
                 message: format!("{} was not run: {reason}", call.tool),
             });
         }
-        match tool.preflight(&call.args).await {
-            Err(error) if error.class == ToolErrorClass::InvalidInput => Some(error),
-            _ => None,
-        }
+        None
+    }
+
+    /// What a tool returned, as the hooks let it through to the model and the log. The same for a tool in the browser as
+    /// for one here.
+    fn delivered(&self, call: &ToolCall, output: ToolOutput) -> Result<ToolOutput, ToolError> {
+        let output = self
+            .tools
+            .hooks
+            .after_tool(call, output)
+            .map_err(|reason| ToolError {
+                class: ToolErrorClass::Failed,
+                message: format!(
+                    "the result of {} was withheld by a hook ({reason})",
+                    call.tool
+                ),
+            })?;
+        self.proposal_stands(call, output)
     }
 
     /// Has the verifier judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
@@ -938,19 +1010,7 @@ where
                 let result = match tokio::time::timeout(limit, guarded).await {
                     Ok(Ok(result)) => result
                         .and_then(|output| within_cap(output, descriptor))
-                        .and_then(|output| {
-                            self.tools
-                                .hooks
-                                .after_tool(&call, output)
-                                .map_err(|reason| ToolError {
-                                    class: ToolErrorClass::Failed,
-                                    message: format!(
-                                        "the result of {} was withheld by a hook ({reason})",
-                                        call.tool
-                                    ),
-                                })
-                        })
-                        .and_then(|output| self.proposal_stands(&call, output)),
+                        .and_then(|output| self.delivered(&call, output)),
                     Ok(Err(_panic)) => Err(ToolError {
                         class: ToolErrorClass::Failed,
                         message: format!("{} panicked", call.tool),
