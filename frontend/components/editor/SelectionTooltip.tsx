@@ -22,6 +22,7 @@ import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 const GAP = 10;
 
@@ -166,6 +167,13 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     const left = Math.min(Math.max(start.left - columnBox.left, 0), Math.max(columnBox.width - bar.offsetWidth, 0));
     setPlace({ top: start.top - columnBox.top - bar.offsetHeight - GAP, left });
   }, [open, editor, column, from, to, mode]);
+
+  // A press anywhere else closes what the bar has open. A row the author has typed into stays, so the words are not lost.
+  const submenu = !phone && mode !== "bar" && !(INPUT_MODES.includes(mode) && question.trim() !== "");
+  useEffect(() => {
+    if (!submenu) return;
+    return onOutsidePress((target) => Boolean(barRef.current?.contains(target)), () => setMode("bar"));
+  }, [submenu]);
 
   const kindNow = selection?.kind;
   const report = kindNow === "code" && from !== undefined && editor ? runnerErrorAt(session, from) : null;
