@@ -2,6 +2,8 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useSortable } from "../../../../hooks/useSortable";
+import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
@@ -34,8 +36,6 @@ export default function NavigationSettingsPage() {
   const [draft, setDraft] = useState<NavigationSettings>(defaultNavigation);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
 
   useEffect(() => {
     getNavigation().then((value) => {
@@ -47,17 +47,15 @@ export default function NavigationSettingsPage() {
 
   function move(from: number, to: number) {
     if (to < 0 || to >= draft.areas.length || from === to) return;
-    const areas = [...draft.areas];
-    const [row] = areas.splice(from, 1);
-    areas.splice(to, 0, row);
-    setDraft({ ...draft, areas });
+    setDraft({ ...draft, areas: moveEntry(draft.areas, from, to) });
   }
+  const sortable = useSortable(move);
 
   function patchArea(index: number, patch: Partial<AreaSetting>) {
     setDraft({ ...draft, areas: draft.areas.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
   }
 
-  // Dragging needs a pointer; the handle also takes arrow keys so the order is reachable without one.
+  // The handle also takes arrow keys, so the order is reachable without a pointer.
   function onHandleKey(event: KeyboardEvent, index: number) {
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -99,38 +97,25 @@ export default function NavigationSettingsPage() {
         <SettingField
           id="areas"
           label="Areas"
-          help="Drag to reorder; the handle also takes the arrow keys."
+          help="Drag a row by its handle, or use the arrow keys on it."
           wide
           changed={isChanged(saved, draft, "areas")}
           onReset={() => setDraft((current) => ({ ...current, areas: saved.areas }))}
         >
-          <div className="set-list">
+          <div ref={sortable} className="set-list">
             {draft.areas.map((row, index) => {
               const area = PUBLIC_AREAS[row.area];
               return (
                 <div
                   key={row.area}
-                  className={`set-li${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}`}
+                  className="set-li"
                   style={{ "--c": area.color } as CSSProperties}
-                  draggable
-                  onDragStart={() => setDragged(index)}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setOver(index);
-                  }}
-                  onDrop={() => {
-                    if (dragged !== null) move(dragged, index);
-                    setDragged(null);
-                    setOver(null);
-                  }}
-                  onDragEnd={() => {
-                    setDragged(null);
-                    setOver(null);
-                  }}
+                  data-sortable
                 >
                   <button
                     type="button"
                     className="h"
+                    data-grip
                     aria-label={`Move ${area.label}, use the arrow keys`}
                     onKeyDown={(e) => onHandleKey(e, index)}
                   >

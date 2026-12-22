@@ -954,3 +954,15 @@ html[data-motion="reduce"] .k-ptr .k-ptr-body, html[data-motion="reduce"] .k-ptr
 }
 // The Refresh button is for a mouse and a keyboard; a touch screen pulls instead (components/ui/RefreshButton.tsx).
 @media (hover: none) and (pointer: coarse) { .k-refresh { display: none; } }
+
+// A list whose rows are dragged into order (`useSortable`): the row under the pointer lifts, the others move aside.
+[data-grip] { touch-action: none; cursor: grab; }
+[data-sortable] { -webkit-user-select: none; user-select: none; }
+[data-sorting] {
+  cursor: grabbing; [data-grip] { cursor: grabbing; }
+  [data-sortable][data-sortable] { transition: transform var(--dur) var(--ease), box-shadow var(--dur); }
+  [data-sortable][data-lifted] { position: relative; z-index: 2; background: var(--raise); box-shadow: 0 0 0 1px var(--line), 0 14px 28px -14px var(--shadow); }
+  [data-sortable][data-lifted="up"] { transition: box-shadow var(--dur); }
+  @media (prefers-reduced-motion: reduce) { [data-sortable][data-sortable][data-sortable] { transition: none; } }
+  html[data-motion="reduce"] & [data-sortable][data-sortable][data-sortable] { transition: none; }
+}

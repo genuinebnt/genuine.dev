@@ -25,12 +25,3 @@ export function slotName(index: number): string {
   if (index === 0) return "Lead";
   return index < HOME_FEATURED_SLOTS ? `Side ${index}` : "Spare";
 }
-
-/** Moves one entry to a new position; out-of-range or no-op moves return the list unchanged. */
-export function moveEntry<T>(list: T[], from: number, to: number): T[] {
-  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list;
-  const next = [...list];
-  const [entry] = next.splice(from, 1);
-  next.splice(to, 0, entry);
-  return next;
-}

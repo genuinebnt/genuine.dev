@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useSortable } from "../../../../hooks/useSortable";
+import { moveEntry } from "../../../../lib/sortable";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { FeaturedPreview } from "../../../../components/admin/settings/FeaturedPreview";
 import SettingField from "../../../../components/admin/settings/SettingField";
@@ -16,7 +18,7 @@ import { featuredSource } from "../../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../../lib/admin/useSuggestions";
 import { getPosts, type PostItem } from "../../../../lib/api";
 import { withDefaultCovers } from "../../../../lib/cover/defaults";
-import { MAX_FEATURED, fetchFeatured, moveEntry, saveFeatured, slotName } from "../../../../lib/featured";
+import { MAX_FEATURED, fetchFeatured, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
 
 /** Settings → Featured (docs/redesign `Featured`): which articles Home features, and in what order. */
@@ -28,8 +30,6 @@ export default function FeaturedSettingsPage() {
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const { suggestions } = useSuggestions();
 
@@ -54,6 +54,7 @@ export default function FeaturedSettingsPage() {
   function move(from: number, to: number) {
     setDraft((current) => moveEntry(current, from, to));
   }
+  const sortable = useSortable(move);
 
   function add(title: string) {
     const post = posts.find((p) => p.title === title.trim());
@@ -62,7 +63,7 @@ export default function FeaturedSettingsPage() {
     setQuery("");
   }
 
-  // Dragging needs a mouse; the handle takes arrow keys and the up/down buttons (shown on touch screens) cover phones.
+  // The handle also takes arrow keys, so the order is reachable without a pointer.
   function onHandleKey(event: KeyboardEvent, index: number) {
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -112,7 +113,7 @@ export default function FeaturedSettingsPage() {
         <SettingField
           id="order"
           label="Order"
-          help="Drag to reorder; the first is the lead."
+          help="Move an article up or down; the first is the lead."
           wide
           changed={changed}
           onReset={() => setDraft(saved)}
@@ -128,7 +129,7 @@ export default function FeaturedSettingsPage() {
               }
             />
           ) : (
-            <div className="set-list">
+            <div ref={sortable} className="set-list">
               {draft.map((slug, index) => {
                 const post = bySlug.get(slug);
                 const look = post ? lookOf(post, looks) : null;
@@ -136,25 +137,11 @@ export default function FeaturedSettingsPage() {
                 return (
                   <div
                     key={slug}
-                    className={`set-li fp${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${post ? "" : " gone"}`}
+                    className={`set-li fp${post ? "" : " gone"}`}
                     style={{ "--c": look?.color ?? "var(--dim)" } as CSSProperties}
-                    draggable
-                    onDragStart={() => setDragged(index)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setOver(index);
-                    }}
-                    onDrop={() => {
-                      if (dragged !== null) move(dragged, index);
-                      setDragged(null);
-                      setOver(null);
-                    }}
-                    onDragEnd={() => {
-                      setDragged(null);
-                      setOver(null);
-                    }}
+                    data-sortable
                   >
-                    <button type="button" className="h" aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => onHandleKey(e, index)}>
+                    <button type="button" className="h" data-grip aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => onHandleKey(e, index)}>
                       ⋮⋮
                     </button>
                     <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>

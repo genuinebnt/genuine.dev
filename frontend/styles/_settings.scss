@@ -137,7 +137,7 @@
 }
 
 // Settings → Featured (docs/redesign `Featured`): a picked article is a `.set-li` row (below); the thumbnail of the row they make follows.
-// Drag reordering needs a mouse, so phones get explicit up/down buttons in place of the handle.
+// A phone row has no room for a handle beside the slot and the title: up and down buttons take its place.
 .fp-mv {
   display: none;
   @media (max-width: 720px) { display: grid; grid-auto-flow: column; gap: 4px; }
@@ -338,8 +338,6 @@
   .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
   // A name that edits in place: it reads as text until focused.
   .inline { flex: 1 1 auto; min-width: 0; border: 0; border-block-end: 1px solid transparent; background: none; font: inherit; color: var(--fg); outline: 0; &:focus { border-block-end-color: var(--acc); } }
-  &.dragging { opacity: 0.5; }
-  &.over { border-color: var(--acc); }
   // A picked article on Home: slot, title with its topic, move and remove.
   &.fp {
     padding-block: 6px; transition: border-color 0.15s, opacity 0.15s;
@@ -427,6 +425,7 @@ html[data-motion="reduce"] .set-li.skel { animation: none; }
   .set-f .k-inp.set-area { height: auto; min-height: 88px; }
   .set-save { height: 52px; }
   .set-li { min-height: 44px; }
+  .set-li .h { align-self: stretch; min-inline-size: 44px; margin-inline-start: -8px; }
 }
 
 // Settings → Layout (board 17): the fields on the left, the three page frames drawn live on the right.
