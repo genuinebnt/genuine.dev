@@ -180,13 +180,16 @@ pub fn compile(svg: &str, spec: &Spec) -> Result<Compiled, ChoreoError> {
         caption: "Start".to_owned(),
         svg: apply(&root, &state),
     }];
-    for (index, step) in spec.steps.iter().enumerate() {
-        for target in &step.targets {
-            let current = state.entry(target.clone()).or_insert(REST);
-            *current = after(step, *current);
+    // One frame per group: a step and the ones that start with it are a single press for the reader.
+    for group in spec.steps.chunk_by(|_, next| next.with_previous) {
+        for step in group {
+            for target in &step.targets {
+                let current = state.entry(target.clone()).or_insert(REST);
+                *current = after(step, *current);
+            }
         }
         frames.push(Frame {
-            caption: caption_of(step, index),
+            caption: caption_of(group, frames.len()),
             svg: apply(&root, &state),
         });
     }
@@ -324,11 +327,16 @@ fn after(step: &Step, state: State) -> State {
     }
 }
 
-fn caption_of(step: &Step, index: usize) -> String {
-    match step.caption.as_deref().map(str::trim) {
-        Some(caption) if !caption.is_empty() => caption.replace('"', "'"),
-        _ => format!("Step {}", index + 1),
-    }
+/// The first caption a group of steps gives, or its place in the sequence.
+fn caption_of(group: &[Step], number: usize) -> String {
+    group
+        .iter()
+        .filter_map(|step| step.caption.as_deref().map(str::trim))
+        .find(|caption| !caption.is_empty())
+        .map_or_else(
+            || format!("Step {number}"),
+            |caption| caption.replace('"', "'"),
+        )
 }
 
 fn number(value: f64) -> String {

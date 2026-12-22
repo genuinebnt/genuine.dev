@@ -1,20 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import IconButton from "../ui/IconButton";
 import { useConfirm } from "../ui/ConfirmDialog";
 import { Popover } from "./Popover";
 import { COLLECTIONS } from "../../lib/library";
 import { parseWordGoal } from "../../lib/editor/formState";
-import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
-import { describeChange, describePending } from "../../lib/editor/workingCopy";
-import { adminGet } from "../../lib/admin/client";
-import { isMovable, isZen, leftViews, type LeftPanel } from "../../lib/editor/layout";
+import { hasUnsavedChanges } from "../../lib/editor/saveState";
+import { isMovable, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
+import { SaveNote } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
+import { useSaveOrPublish } from "./useSaveOrPublish";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
 
@@ -24,12 +24,6 @@ const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts
 export function kindColour(kind: string | undefined): string {
   const collection = kind ? KIND_COLLECTION[kind] : undefined;
   return collection ? COLLECTIONS[collection].color : "var(--dim)";
-}
-
-/** A document's name in tabs: its slug, under its collection's folder for wiki and pages. */
-export function tabName(slug: string, kind: string | undefined): string {
-  if (slug === NEW_DOCUMENT_TAB) return "untitled";
-  return kind === "wiki" ? `wiki/${slug}` : kind === "page" ? `pages/${slug}` : slug;
 }
 
 const STATUS_COLOUR = { draft: "var(--warn)", scheduled: "var(--vio)", published: "var(--grn)" } as const;
@@ -45,20 +39,58 @@ function PanelIcon({ side }: { side: "left" | "right" }) {
   );
 }
 
-/** The strip of open documents, and the view and panel switches at its right. */
-export function DocTabs({ session, onNew, onClose }: { session: EditorSession; onNew: (anchor: HTMLElement) => void; onClose: (tab: string) => void }) {
-  const { openTabs, tab, docs, layout, dispatchLayout, save, fields } = session;
+const STATUS_WORD = { draft: "draft", scheduled: "scheduled", published: "live" } as const;
+
+/** What an open document's tab says: its title, or its slug until the list of documents has loaded. */
+function tabTitle(open: string, session: EditorSession): string {
+  if (open === session.tab) return session.fields.title || "Untitled";
+  if (open === NEW_DOCUMENT_TAB) return "Untitled";
+  return session.docs.find((doc) => doc.slug === open)?.title || open;
+}
+
+/**
+ * The editor's one row of its own (EditorRoom board, section 1): the open documents, each by its title with the current one's
+ * status, then whether it is saved, the view and panel switches, and what to do next. What is not needed often sits behind ⋯.
+ */
+export function DocRow({
+  session,
+  onNew,
+  onClose,
+  onPublish,
+  onSchedule,
+  onPreview,
+}: {
+  session: EditorSession;
+  onNew: (anchor: HTMLElement) => void;
+  onClose: (tab: string) => void;
+  onPublish: () => void;
+  onSchedule: () => void;
+  onPreview: () => void;
+}) {
+  const { openTabs, tab, docs, layout, dispatchLayout, save, fields, initial, workingCopy } = session;
+  const saveOrPublish = useSaveOrPublish(session);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const dirty = hasUnsavedChanges(save);
+  const live = fields.status === "published";
+  const pending = live ? workingCopy.pending : null;
+  // With many documents open the row scrolls, and the open one must not be the tab that is out of sight.
+  const currentTab = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    // A block body on purpose: Chrome's scrollIntoView returns a promise, which React would call as the cleanup.
+    currentTab.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, openTabs.length]);
   return (
     <div className="vtabs">
       <div className="scroll">
         {openTabs.map((open) => {
           const current = open === tab;
+          const title = tabTitle(open, session);
           const kind = current ? fields.kind : docs.find((doc) => doc.slug === open)?.kind;
           return (
-            <Link key={open} className={`vtab${current ? " on" : ""}`} href={tabHref(open)} style={{ "--c": kindColour(kind) } as CSSProperties}>
+            <Link key={open} ref={current ? currentTab : undefined} className={`vtab${current ? " on" : ""}`} href={tabHref(open)} data-tip={title} style={{ "--c": kindColour(kind) } as CSSProperties}>
               <span className="k" />
-              {tabName(current && fields.slug ? fields.slug : open, kind)}
+              <span className="tx">{title}</span>
+              {current && <span className="cap">{STATUS_WORD[fields.status]}</span>}
               {current && dirty ? (
                 <span className="dirty" data-tip="Unsaved changes" />
               ) : (
@@ -66,7 +98,7 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
                   className="x"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Close ${open}`}
+                  aria-label={`Close ${title}`}
                   onClick={(event) => {
                     event.preventDefault();
                     onClose(open);
@@ -83,6 +115,8 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
         </button>
       </div>
       <div className="lay k-lay">
+        <SaveNote session={session} />
+        <i />
         <div className="k-seg mono" role="group" aria-label="View">
           <button type="button" className={layout.view === "visual" ? "on" : ""} onClick={() => dispatchLayout({ type: "setView", view: "visual" })}>
             Visual
@@ -98,52 +132,79 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
         <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘\\" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
-        <button type="button" className={isZen(layout) ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: hide both panels ⌘." aria-label="Zen">
+        <button type="button" onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: only the page ⌘." aria-label="Zen">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
             <circle cx="8" cy="8" r="5.5" />
             <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
           </svg>
         </button>
+        <i />
+        <button className="k-btn xs" type="button" onClick={onPreview} disabled={!initial.slug}>
+          Preview <span className="kb">⌘P</span>
+        </button>
+        {live ? (
+          <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
+            {pending ? "Publish changes" : "Update"}
+          </button>
+        ) : (
+          <button className="k-btn go xs" type="button" onClick={onPublish}>
+            Publish…
+          </button>
+        )}
+        <button className={menu ? "on" : ""} type="button" aria-label="More for this document" aria-haspopup="menu" aria-expanded={Boolean(menu)} data-tip="More" onClick={(event) => setMenu(menu ? null : event.currentTarget)}>
+          ⋯
+        </button>
       </div>
+      {menu && <DocMenu session={session} anchor={menu} onSchedule={onSchedule} onClose={() => setMenu(null)} />}
     </div>
   );
 }
 
-/** Re-renders every few seconds so "Saved 4 s ago" stays true. */
-export function useNow(intervalMs: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
-
-/**
- * "Publish changes" on a post with pending changes: says what readers are about to see, then saves the post. The live text
- * is read first so the dialog can count what changes; if it cannot be read the save still goes ahead.
- */
-function usePublishChanges(session: EditorSession) {
-  const { persist, initial, markdown } = session;
+/** Behind ⋯: Start a post, Duplicate, Schedule, Unpublish and Discard changes, whichever the document's state allows. */
+function DocMenu({ session, anchor, onSchedule, onClose }: { session: EditorSession; anchor: HTMLElement; onSchedule: () => void; onClose: () => void }) {
+  const { fields, initial, aiModel, startOpen, startPost, workingCopy, duplicate, unpublish } = session;
   const confirm = useConfirm();
-  return async () => {
-    const live = await adminGet(initial.slug).catch(() => null);
-    const summary = live ? describeChange(live.body_markdown, markdown()) : null;
-    const go = await confirm({
-      title: `Publish changes to “${session.fields.title || "Untitled"}”`,
-      body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
-      confirmLabel: "Publish changes",
+  const { status } = fields;
+  const discard = async () => {
+    const sure = await confirm({
+      title: "Discard your pending changes?",
+      body: "The live post stays as it is. Your pending text is set aside, not deleted: it stays on the server until you edit the post again.",
+      confirmLabel: "Discard changes",
       cancelLabel: "Keep editing",
+      danger: true,
     });
-    if (go) await persist();
+    if (sure) await workingCopy.discard().catch(() => undefined);
   };
+  const items = [
+    { label: "Start a post", shown: Boolean(aiModel) && !startOpen && status === "draft", run: () => startPost.dispatch({ type: "begin" }) },
+    { label: "Duplicate", shown: Boolean(initial.slug), run: () => void duplicate() },
+    { label: status === "scheduled" ? "Reschedule" : "Schedule", shown: status !== "published", run: onSchedule },
+    { label: "Unpublish", shown: status === "published", run: () => void unpublish() },
+    { label: "Discard changes", shown: status === "published" && Boolean(workingCopy.pending), run: () => void discard() },
+  ].filter((item) => item.shown);
+  return (
+    <Popover anchor={anchor} align="end" onClose={onClose} className="ed-list">
+      {items.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          onClick={() => {
+            onClose();
+            item.run();
+          }}
+        >
+          {item.label}
+        </button>
+      ))}
+    </Popover>
+  );
 }
 
 /** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
 export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
   const { fields, save, persist, workingCopy, leave } = session;
   const pending = fields.status !== "draft" ? workingCopy.pending : null;
-  const publishChanges = usePublishChanges(session);
+  const saveOrPublish = useSaveOrPublish(session);
   const [reason, setReason] = useState<HTMLElement | null>(null);
   const status = fields.status;
   const live = status === "published";
@@ -185,7 +246,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </Popover>
       )}
       {live ? (
-        <button className="k-btn go xs" type="button" onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
+        <button className="k-btn go xs" type="button" onClick={() => void saveOrPublish()} disabled={save.kind === "saving"}>
           {pending ? "Publish changes" : "Update"}
         </button>
       ) : (
@@ -193,99 +254,6 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
           Publish
         </button>
       )}
-    </div>
-  );
-}
-
-/** The document bar: where it lives, its title and status, how it stands, and what to do next. */
-export function DocBar({
-  session,
-  onPublish,
-  onSchedule,
-  onPreview,
-}: {
-  session: EditorSession;
-  onPublish: () => void;
-  onSchedule: () => void;
-  onPreview: () => void;
-}) {
-  const { fields, save, initial, duplicate, unpublish, persist, aiModel, startOpen, startPost, workingCopy } = session;
-  const confirm = useConfirm();
-  const publishChanges = usePublishChanges(session);
-  const now = useNow(4000);
-  const pending = fields.status !== "draft" ? workingCopy.pending : null;
-  const discard = async () => {
-    const sure = await confirm({
-      title: "Discard your pending changes?",
-      body: "The live post stays as it is. Your pending text is set aside, not deleted: it stays on the server until you edit the post again.",
-      confirmLabel: "Discard changes",
-      cancelLabel: "Keep editing",
-      danger: true,
-    });
-    if (sure) await workingCopy.discard().catch(() => undefined);
-  };
-  const collection = COLLECTIONS[KIND_COLLECTION[fields.kind] ?? "everything"];
-  const status = fields.status;
-  const live = status === "published";
-  const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
-  const folder = status === "draft" ? "Drafts" : status === "scheduled" ? "Scheduled" : "Live";
-  return (
-    <div className="subbar">
-      <span className="crumb">
-        <Link href="/admin">Library</Link>
-        <span>/</span>
-        <Link href={collection.href}>{collection.label}</Link>
-        <span>/</span>
-        <span>{folder}</span>
-      </span>
-      <span className="k-vr" />
-      <span className="wtitle">{fields.title || "Untitled"}</span>
-      <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
-        {live ? "LIVE" : status.toUpperCase()}
-      </span>
-      <div className="sbr">
-        <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} data-tip={save.kind === "failed" ? save.message : undefined}>
-          {save.kind === "failed" ? `Not saved · ${save.message}` : pending ? describePending(pending, now) : describeSaveState(save, now)}
-        </span>
-        <span className="k-vr" />
-        {aiModel && !startOpen && status === "draft" && (
-          <button className="k-btn xs" type="button" onClick={() => startPost.dispatch({ type: "begin" })}>
-            Start a post
-          </button>
-        )}
-        {initial.slug && (
-          <button className="k-btn xs" type="button" onClick={() => void duplicate()}>
-            Duplicate
-          </button>
-        )}
-        <button className="k-btn xs" type="button" onClick={onPreview} disabled={!initial.slug}>
-          Preview <span className="kb">⌘P</span>
-        </button>
-        {live ? (
-          <>
-            {pending && (
-              <button className="k-btn xs" type="button" onClick={() => void discard()}>
-                Discard changes
-              </button>
-            )}
-            <button className="k-btn xs" type="button" onClick={() => void unpublish()}>
-              Unpublish
-            </button>
-            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void (pending ? publishChanges() : persist())} disabled={save.kind === "saving"}>
-              {pending ? "Publish changes" : "Update"}
-            </button>
-          </>
-        ) : (
-          <>
-            <button className="k-btn xs" type="button" onClick={onSchedule}>
-              {status === "scheduled" ? "Reschedule" : "Schedule"}
-            </button>
-            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={onPublish}>
-              Publish…
-            </button>
-          </>
-        )}
-      </div>
     </div>
   );
 }

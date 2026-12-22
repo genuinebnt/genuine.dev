@@ -34,6 +34,8 @@ export function CutCard({ session, onClose }: { session: EditorSession; onClose:
   const [state, setState] = useState<Phase>({ phase: "plan" });
   /** Where each paragraph sent to the model is now, for the diffs shown when it answers and for the cuts held back. */
   const places = useRef(new Map<FlaggedBlock, TrackedRange>());
+  /** What the sentences these diffs drop are listed under among the cuttings: the length asked for when they were proposed. */
+  const cutAs = useRef("");
   const release = () => {
     for (const place of places.current.values()) place.release();
     places.current.clear();
@@ -51,7 +53,7 @@ export function CutCard({ session, onClose }: { session: EditorSession; onClose:
       const place = places.current.get(block)?.now();
       if (!place || place.changed) continue;
       const content = inlineAnswer(session, text);
-      if (typeof content !== "string") rewrites.push(createRewrite(editor.state.doc, { from: place.from, to: place.to, content, kind: "Cut to N" }));
+      if (typeof content !== "string") rewrites.push(createRewrite(editor.state.doc, { from: place.from, to: place.to, content, kind: "Cut to N", cutAs: cutAs.current }));
     }
     if (rewrites.length > 0) editor.commands.putRewrites(rewrites);
     return rewrites.length;
@@ -65,6 +67,7 @@ export function CutCard({ session, onClose }: { session: EditorSession; onClose:
       return;
     }
     setState({ phase: "asking" });
+    cutAs.current = `Cut to ${plan.target.toLocaleString("en-US")}`;
     release();
     for (const block of blocks) places.current.set(block, trackRange(editor, block));
     const markdownOf = (block: (typeof blocks)[number]) => rangeMarkdown(session, doc, block);

@@ -15,7 +15,7 @@ import type { Check, EditableField } from "../../lib/editor/checks";
 import { FIND_FIELD } from "./FindPanel";
 import { FOLD_OF_FIELD } from "../../lib/editor/readiness";
 import { openFold } from "./Fold";
-import { isZen, rightViews } from "../../lib/editor/layout";
+import { rightViews } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
@@ -28,6 +28,7 @@ import { CodebaseTemplateDialog } from "./codebase/TemplateDialog";
 import { TraceDialog } from "./TraceDialog";
 import { SavedElsewhere } from "./SavedElsewhere";
 import { SessionGuard } from "./SessionGuard";
+import { useSaveOrPublish } from "./useSaveOrPublish";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
 import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./PhoneSheet";
 import { PreviewPane } from "./PreviewPane";
@@ -36,17 +37,21 @@ import { PublishDialog, takeJustPublished } from "./PublishDialog";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
-import { LeftPanel, useRevisions } from "./LeftPanels";
+import { useRevisions } from "./HistoryPanel";
+import { LeftPanel } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
 import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
+import { useCuttings } from "./useCuttings";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
+import { usePurposeCheck } from "./usePurposeCheck";
 import { useKeptRewrites } from "./useKeptRewrites";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
-import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
+import { ActivityBar, DocRow, PhoneBar, StatusBar } from "./WorkspaceChrome";
+import { ZenBar } from "./ZenBar";
 import { useVisualViewport } from "../../lib/useVisualViewport";
 
 /** Whether the AI chat floats over the page rather than sitting in the side panel. */
@@ -132,17 +137,20 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
 }
 
 /**
- * The admin editor, 1:1 with docs/redesign/Editor.dc.html: open documents as tabs, the
- * document bar, the formatting strip, then activity bar · left panel · page · right panel,
+ * The admin editor, 1:1 with docs/redesign/Editor.dc.html and EditorRoom.dc.html: one row for the open
+ * documents and what to do with this one, the formatting strip, then activity bar · left panel · page · right panel,
  * and the status bar. Dialogs and menus come from EditorParts.dc.html.
  */
 export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const session = useEditorSession(initial);
   useKeptRewrites(session);
   useStagedEdits(session);
-  const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
+  const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
+  const saveOrPublish = useSaveOrPublish(session);
   const router = useRouter();
   const history = useRevisions(session);
+  const cuttings = useCuttings(session);
+  const purposes = usePurposeCheck(session);
   const revisions = history.revisions;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
@@ -157,6 +165,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
   const close = useCallback(() => setOverlay(null), []);
+  // The popover leaves clicks on its own button to the button, so a second press is what closes it.
+  const toggleInsert = (anchor: HTMLElement) => setOverlay((current) => (current?.kind === "insert" ? null : { kind: "insert", anchor }));
 
   // A first publish moves a new document to its own address and reloads the editor there;
   // the share step carries on from the publish that caused it.
@@ -208,7 +218,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const focusField = useCallback(
     (field: EditableField) => {
       if (field !== "title") {
-        if (onPhone) setSheet({ tab: "details", size: "half", form: true });
+        if (onPhone) setSheet({ tab: "details", size: "half", view: "form" });
         else dispatchLayout({ type: "openRight", tab: "document" });
         openFold(FOLD_OF_FIELD[field]);
       }
@@ -247,6 +257,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     const { from, to } = editor.state.selection;
     void requestRewrite(session, action, from, to).catch(session.aiFailed);
   };
+  const compare = (revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label });
   const openPublish = (mode: "now" | "schedule") => setOverlay({ kind: "publish", mode });
   const closeTab = (closing: string) => {
     const remaining = session.closeTab(closing);
@@ -265,7 +276,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         if (!mod) return false;
         switch (event.code) {
           case "KeyS":
-            return (void persist(), true);
+            return (void saveOrPublish(), true);
           case "KeyF":
             // The Markdown view has the browser's own search over its plain text.
             if (event.shiftKey || event.altKey || onPhone || layout.view === "markdown") return false;
@@ -305,14 +316,14 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [session, editor, layout, persist, dispatchLayout, fields.status, preview, onPhone, aiHost]);
+  }, [session, editor, layout, saveOrPublish, dispatchLayout, fields.status, preview, onPhone, aiHost]);
 
   // ⌘K's author commands (lib/search/commands.ts).
   useEffect(() => {
     const onCommand = (event: Event) => {
       switch ((event as CustomEvent<EditorCommand>).detail) {
         case "save":
-          return void persist();
+          return void saveOrPublish();
         case "preview":
           return setPreview((on) => !on);
         case "typewriter":
@@ -327,7 +338,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
     window.addEventListener(EDITOR_COMMAND_EVENT, onCommand);
     return () => window.removeEventListener(EDITOR_COMMAND_EVENT, onCommand);
-  }, [session, persist, fields.status, setTypewriter]);
+  }, [session, saveOrPublish, fields.status, setTypewriter]);
 
   // ⌘K's "insert into the post" (utility answers and block templates).
   useEffect(() => {
@@ -381,7 +392,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   // Opening the left panel by hand while the right one is wide narrows the right one instead: the owner just asked for the left.
   const leftYielded = useRef(false);
   useEffect(() => {
-    if (floating || onPhone) return;
+    if (floating || onPhone || layout.zen) return;
     const fits = canvasRoom(viewport.width, layout.leftOpen ? leftWidth : 0, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX;
     if (layout.leftOpen && !fits) {
       if (leftYielded.current) {
@@ -395,7 +406,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       leftYielded.current = false;
       dispatchLayout({ type: "toggleLeft" });
     }
-  }, [floating, onPhone, viewport.width, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
+  }, [floating, onPhone, layout.zen, viewport.width, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
 
   const wide = rightWidth >= RIGHT_EXPANDED;
   const toggleWide = () => resizePanel("right", wide ? null : RIGHT_EXPANDED, true);
@@ -418,12 +429,14 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       // Storage blocked: it holds for this visit only.
     }
   };
-  const aiFloats = aiPopped && !onPhone;
+  // The phone has its own bars and no panels to put away, so Zen is for the wider screens.
+  const zen = layout.zen !== null && !onPhone;
+  const aiFloats = aiPopped && !onPhone && !zen;
   // The AI tab is drawn once, on first use, and kept: whichever place is on screen shows this element (see AiSlot).
   const aiOnScreen = aiFloats || layout.right === "ai" || layout.left === "ai" || sheet?.tab === "ai";
   const [aiOpened, setAiOpened] = useState(false);
   if (aiOnScreen && !aiOpened) setAiOpened(true);
-  const zen = isZen(layout);
+  const leaveZen = useCallback(() => dispatchLayout({ type: "toggleZen" }), [dispatchLayout]);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
 
@@ -431,23 +444,35 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     <div className={`ed-ws${zen ? " zen" : ""}${typewriter ? " typewriter" : ""}`}>
       <HeaderPlace tab={KIND_TAB[fields.kind] ?? COLLECTIONS.everything.label} here={fields.title || "Untitled"} />
       <PhoneBar session={session} onPublish={() => openPublish("now")} />
-      <DocTabs session={session} onNew={(anchor) => setOverlay({ kind: "new", anchor })} onClose={closeTab} />
-      <DocBar session={session} onPublish={() => openPublish("now")} onSchedule={() => openPublish("schedule")} onPreview={() => setPreview((on) => !on)} />
-      <FormatStrip
-        session={session}
-        onInsertMarkdown={insertMarkdown}
-        onInsertMenu={(anchor) => setOverlay({ kind: "insert", anchor })}
-        onImage={(mode) => setOverlay({ kind: "media", mode })}
-        onLink={(anchor) => setOverlay({ kind: "link", anchor })}
-        onAi={onAi}
-      />
-      <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen || (zen && !floating) ? "0px" : "36px" } as CSSProperties}>
+      {zen ? (
+        <ZenBar session={session} onLeave={leaveZen} />
+      ) : (
+        <>
+          <DocRow
+            session={session}
+            onNew={(anchor) => setOverlay({ kind: "new", anchor })}
+            onClose={closeTab}
+            onPublish={() => openPublish("now")}
+            onSchedule={() => openPublish("schedule")}
+            onPreview={() => setPreview((on) => !on)}
+          />
+          <FormatStrip
+            session={session}
+            onInsertMarkdown={insertMarkdown}
+            onInsertMenu={toggleInsert}
+            onImage={(mode) => setOverlay({ kind: "media", mode })}
+            onLink={(anchor) => setOverlay({ kind: "link", anchor })}
+            onAi={onAi}
+          />
+        </>
+      )}
+      <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen ? "0px" : "36px" } as CSSProperties}>
         <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} aiHost={aiHost} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} onCheckAction={onCheckAction} aiHost={aiHost} />
         <section className="pane c">
           <SessionGuard session={session} />
-          <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
+          <SavedElsewhere session={session} onCompare={compare} />
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />
           ) : visual ? (
@@ -457,21 +482,21 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           )}
         </section>
         {floating && (layout.leftOpen || layout.rightOpen) && <div className="ed-pscrim" aria-hidden="true" onPointerDown={() => dispatchLayout({ type: "closePanels" })} />}
-        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
+        <RightPanel session={session} width={rightWidth} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} purposes={purposes} aiHost={aiHost} wide={wide} onToggleWide={toggleWide} aiPopped={aiFloats} onPopOut={onPhone ? undefined : () => popAi(true)} onBringBack={() => popAi(false)} />
         <PanelRail session={session} />
         </ViewDragProvider>
       </div>
       {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
-      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} aiHost={aiHost} />}
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} purposes={purposes} onCompare={compare} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
-      <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
+      {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />}
       {visual && !preview && (
         <PhoneToolbar
           session={session}
           onInsertMarkdown={insertMarkdown}
-          onInsertMenu={(anchor) => setOverlay({ kind: "insert", anchor })}
+          onInsertMenu={toggleInsert}
           onContinue={() => void continueWriting(session).catch(session.aiFailed)}
         />
       )}

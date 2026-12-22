@@ -101,6 +101,19 @@ const STORED: &[(&str, Shape)] = &[
     ("due", Shape::Day),
 ];
 
+/// What the author wrote for themselves: what the post promises and what each section is for. No public answer carries it.
+const OWNER_ONLY: &[&str] = &["promise", "purposes"];
+
+/// `metadata` as readers may have it.
+pub fn for_readers(mut metadata: Value) -> Value {
+    if let Some(keys) = metadata.as_object_mut() {
+        for key in OWNER_ONLY {
+            keys.remove(*key);
+        }
+    }
+    metadata
+}
+
 fn is_day(text: &str) -> bool {
     let bytes = text.as_bytes();
     bytes.len() == 10
@@ -163,6 +176,13 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn readers_never_get_the_authors_notes() {
+        let stored = json!({ "topic": "rust", "promise": "build a queue", "purposes": [{ "heading": "Why", "line": "Show it" }] });
+
+        assert_eq!(for_readers(stored), json!({ "topic": "rust" }));
+    }
 
     #[test]
     fn tags_are_cleaned_and_a_repeat_or_empty_one_is_dropped() {

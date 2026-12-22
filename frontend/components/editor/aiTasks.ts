@@ -247,7 +247,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
     return;
   }
   if (layout.view === "markdown") session.editMarkdown(mended.markdown);
-  else editor?.commands.setContent(renderer.parse(mended.markdown));
+  else editor?.commands.setContent(session.readBody(mended.markdown));
   session.dispatchSave({ type: "edited" });
   const left = mended.left.length;
   session.notify({

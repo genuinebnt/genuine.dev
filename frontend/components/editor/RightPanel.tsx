@@ -6,7 +6,7 @@ import { useEditorState } from "@tiptap/react";
 import { EditorInsights } from "./EditorInsights";
 import type { Check } from "../../lib/editor/checks";
 import { readinessOf } from "../../lib/editor/readiness";
-import { isMovable, isZen, rightViews, type RightTab } from "../../lib/editor/layout";
+import { isMovable, rightViews, type RightTab } from "../../lib/editor/layout";
 import { activeVoiceSample, usual } from "../../lib/editor/voice";
 import { disabledStyleRules, STYLE_RULES } from "../../lib/editor/styleSettings";
 import { MODEL_FIXED_KINDS, type StyleKind } from "../../lib/editor/styleChecks";
@@ -20,7 +20,6 @@ import { aiSuggestion } from "./extensions/aiSuggestion";
 import { Outline } from "./OutlinePanel";
 import { PanelGrip } from "./PanelGrip";
 import { PanelHeader } from "./PanelHeader";
-import { useFloatingPanels } from "./usePhoneEditor";
 import { ToolsTab } from "./ToolsTab";
 import { BlockUpgrades } from "./BlockUpgrades";
 import { CodeBlocksGroup } from "./CodeBlocksGroup";
@@ -29,6 +28,7 @@ import { StartPanel } from "./startPost/StartPost";
 import { PassesStrip } from "./PassesStrip";
 import { VisualPassCard } from "./VisualPassCard";
 import { useViewSources } from "./ViewDrag";
+import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 
 const TABS: Record<RightTab, { label: string; name: string }> = {
@@ -245,11 +245,8 @@ export function useTabCounts(session: EditorSession): Record<RightTab, number> {
 export function PanelRail({ session }: { session: EditorSession }) {
   const { layout, dispatchLayout } = session;
   const counts = useTabCounts(session);
-  // Zen leaves the page alone on a wide screen; where panels float, the rail is the only way to one.
-  const floating = useFloatingPanels();
-  const hidden = isZen(layout) && !floating;
   return (
-    <nav className="ed-rail" data-tile="editor-rail" aria-label="Inspector tabs" aria-hidden={hidden}>
+    <nav className="ed-rail" data-tile="editor-rail" aria-label="Inspector tabs">
       {rightViews(layout, session.startOpen).map((id, index) => {
         const on = layout.rightOpen && layout.right === id;
         const tab = TABS[id];
@@ -260,7 +257,6 @@ export function PanelRail({ session }: { session: EditorSession }) {
             className={`${on ? "on " : ""}${id}`.trim()}
             aria-label={tab.name}
             aria-pressed={on}
-            tabIndex={hidden ? -1 : 0}
             data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}`}
             onClick={() => dispatchLayout(on ? { type: "toggleRight" } : { type: "openRight", tab: id })}
           >
@@ -280,6 +276,7 @@ export function RightPanel({
   onResize,
   onResizing,
   onCheckAction,
+  purposes,
   aiHost,
   wide,
   onToggleWide,
@@ -292,6 +289,7 @@ export function RightPanel({
   onResize: (side: "left" | "right", width: number | null, final?: boolean) => void;
   onResizing: (on: boolean) => void;
   onCheckAction: (check: Check) => void;
+  purposes: PurposeCheck;
   /** The AI tab, drawn once by the workspace. */
   aiHost: HTMLElement;
   /** Whether the panel is at its wide width, and the button that widens it or puts it back. */
@@ -365,7 +363,7 @@ export function RightPanel({
           )}
           {layout.right === "start" && <StartPanel session={session} />}
           {layout.right === "tools" && <ToolsTab session={session} />}
-          {layout.right === "outline" && <Outline session={session} />}
+          {layout.right === "outline" && <Outline session={session} check={purposes} />}
         </div>
       </div>
       {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}

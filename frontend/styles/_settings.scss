@@ -11,7 +11,7 @@
 
 // A topic colour and how it reads against every theme.
 .set-colour {
-  display: grid; grid-template-columns: 20px minmax(0, 1fr) 110px minmax(90px, auto) auto; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: 16px 20px minmax(0, 1fr) 110px minmax(90px, auto) auto; gap: 12px; align-items: center;
   padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
   &:first-child { border-top: 0; }
   i { width: 20px; height: 20px; border-radius: 6px; background: var(--c); }
@@ -27,7 +27,7 @@
   &:hover { color: var(--acc); }
 }
 .set-topic-details {
-  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; align-items: start; padding: 4px 0 14px 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; align-items: start; padding-block: 4px 14px; padding-inline: 60px 0;
   .wide { grid-column: 1 / -1; }
 }
 // A topic's "Start here" posts, in order.
@@ -88,8 +88,8 @@
 }
 
 @media (max-width: 720px) {
-  .set-colour { grid-template-columns: 20px minmax(0, 1fr) auto auto; .cap { display: none; } }
-  .set-topic-details { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .set-colour { grid-template-columns: 16px 20px minmax(0, 1fr) auto auto; .cap { display: none; } }
+  .set-topic-details { grid-template-columns: minmax(0, 1fr); padding-inline-start: 0; }
 }
 
 // Newsletter (docs/redesign `Email`): each email in a light and a dark mail client.
@@ -309,7 +309,7 @@
 .set-test { display: inline-flex; align-items: center; min-width: 0; }
 
 // A list of things in Settings (M221): filter, sort, select, inline edit, and the shared empty state.
-.set-list { display: grid; gap: 4px; }
+.set-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .set-list-bar { display: flex; gap: 6px; align-items: center; }
 .set-li {
   display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 8px;

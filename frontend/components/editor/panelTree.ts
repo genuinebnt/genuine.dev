@@ -2,18 +2,27 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { KeyboardEvent } from "react";
 import type { EditorSession } from "./useEditorSession";
 
-/** Moves the cursor to a block (or selects it, when it can't hold a cursor) and shows it. */
-export function jumpTo(session: EditorSession, pos: number) {
+/**
+ * Moves the cursor to a block (or selects it, when it can't hold a cursor) and shows it. `keepFocus` leaves the keys
+ * where they are, for a search box that steps on with Enter.
+ */
+export function jumpTo(session: EditorSession, pos: number, { keepFocus = false }: { keepFocus?: boolean } = {}) {
   const { editor } = session;
   if (!editor) return;
   const node = editor.state.doc.nodeAt(pos);
   const selection = node?.isAtom
     ? NodeSelection.create(editor.state.doc, pos)
     : TextSelection.near(editor.state.doc.resolve(Math.min(pos + 1, editor.state.doc.content.size)));
-  editor.chain().focus().setMeta("addToHistory", false).command(({ tr }) => {
-    tr.setSelection(selection);
-    return true;
-  }).scrollIntoView().run();
+  const chain = editor.chain();
+  if (!keepFocus) chain.focus();
+  chain
+    .setMeta("addToHistory", false)
+    .command(({ tr }) => {
+      tr.setSelection(selection);
+      return true;
+    })
+    .scrollIntoView()
+    .run();
 }
 
 /** Up and down arrows walk a tree's rows, Home and End jump to its ends. */

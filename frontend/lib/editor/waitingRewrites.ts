@@ -16,6 +16,7 @@ export type KeptRewrite = {
   instruction?: string;
   tweaks: string[];
   warning?: string;
+  cutAs?: string;
 };
 
 type KeptDraft = { savedAt: number; rewrites: KeptRewrite[] };
