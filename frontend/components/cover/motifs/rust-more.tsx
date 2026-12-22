@@ -107,13 +107,16 @@ export const rustSliceView: MotifDraw = ({ int, float }) => {
   const left = (240 - count * pitch) / 2;
   const x = (i: number) => left + i * pitch;
   const start = int(0, 2);
+  const [leaves, arrives] = [0.25, 0.55];
+  // A cell lights up while the upper window is over it: the window moves, the cells stay.
+  const passes = (cell: number) => leaves + ((arrives - leaves) * cell) / 4;
   return (
     <>
       {script.sheet()}
       {range(count).map((i) => box(x(i) + 1, 62, pitch - 2, 26, { key: i }))}
-      {box(x(start) - 2, 28, 4 * pitch + 4, 28, { cls: "fl dashbox", play: script.play(way([[x(start) - 2, 28, 0.06], [x(start) - 2, 28, 0.25], [x(start + 4) - 2, 28, 0.55]])) })}
+      {range(8).map((cell) => box(x(start + cell) + 1, 62, pitch - 2, 26, { key: `lit${cell}`, cls: "fl lit", play: script.play(during(cell < 4 ? 0.04 : passes(cell - 4) + 0.03, cell < 4 ? passes(cell) + 0.03 : 0.93), { rest: 0.9 }) }))}
+      {box(x(start) - 2, 28, 4 * pitch + 4, 28, { cls: "fl dashbox", play: script.play(way([[x(start) - 2, 28, 0.06], [x(start) - 2, 28, leaves], [x(start + 4) - 2, 28, arrives]])) })}
       {box(x(count - 5) - 2, 94, 4 * pitch + 4, 28, { cls: "fl dashbox", play: script.play(way([[x(count - 5) - 2, 94, 0.06], [x(count - 5) - 2, 94, 0.25], [x(start + 1) - 2, 94, 0.6]])) })}
-      {range(4).map((i) => box(x(start + i) + 1, 62, pitch - 2, 26, { key: i, cls: "fl lit", play: script.play(way([[x(start + i) + 1, 62, 0.06], [x(start + i) + 1, 62, 0.25], [x(start + i + 4) + 1, 62, 0.55]])) }))}
     </>
   );
 };

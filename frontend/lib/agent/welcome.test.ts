@@ -25,6 +25,7 @@ describe("welcome", () => {
   it("has its own kind and three starters on Explore", () => {
     expect(welcomeKind("/graph")).toBe("explore");
     expect(welcomeKind("/discover")).toBe("explore");
+    expect(welcomeKind("/guestbook")).toBe("other");
     expect(starterActions("/graph").map((action) => action.id)).toEqual(["missing-links", "thin-corners", "write-next"]);
   });
 

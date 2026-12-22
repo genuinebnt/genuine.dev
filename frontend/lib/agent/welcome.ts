@@ -1,6 +1,5 @@
 /** What an empty assistant pane says before the first message (board: option A, chosen 2026-12-22): a greeting for the hour,
  * the owner's name where the site's name gives it, and one line about the page they are on. */
-import { areaForPath } from "../navigation";
 import { pageKind } from "./looking";
 
 export function greeting(hour: number): string {
@@ -22,9 +21,9 @@ export function greetingName(brand: string): string | null {
 
 export type WelcomeKind = "explore" | ReturnType<typeof pageKind>;
 
-/** The page's kind for the welcome and its starters; Explore has its own, which the actions of the other kinds do not fit. */
+/** The page's kind for the welcome and its starters; the graph pages have their own, which the actions of the other kinds do not fit. */
 export function welcomeKind(pathname: string): WelcomeKind {
-  return areaForPath(pathname) === "explore" ? "explore" : pageKind(pathname);
+  return /^\/(graph|discover)(\/|$)/.test(pathname) ? "explore" : pageKind(pathname);
 }
 
 const LINES: Record<WelcomeKind, string> = {

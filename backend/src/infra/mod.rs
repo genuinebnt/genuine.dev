@@ -30,6 +30,7 @@ pub mod embeddings_repo;
 pub mod epub;
 pub mod errors;
 pub mod events;
+pub mod extras;
 pub mod gist;
 pub mod github_app;
 pub mod github_discussions;

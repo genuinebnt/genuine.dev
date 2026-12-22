@@ -1,4 +1,5 @@
 import { CX, CY, cycle, grid, range, staggered, vars, type MotifDraw } from "./draw";
+import { Script, during, staysFrom } from "./script";
 import { box } from "./systems-kit";
 
 /** A directory entry resolving to an inode whose pointers reach data blocks, one through an indirect block. */
@@ -122,22 +123,30 @@ export const sysLinker: MotifDraw = ({ int, secs }) => {
 };
 
 /** Packets crossing a link; one vanishes mid-way and is sent again, leaving a gap the receiver sees. */
-export const sysPacketLoss: MotifDraw = ({ int }) => {
+export const sysPacketLoss: MotifDraw = ({ int, float }) => {
+  const script = new Script(float(8, 10));
   const packets = int(4, 5);
   const lost = int(1, packets - 2);
-  const seconds = 7;
-  const span = 140;
+  const [from, reach] = [52, 122];
+  const flight = 0.24;
+  const y = CY - 10;
+  const leaves = (i: number) => 0.05 + i * 0.1;
+  const resend = leaves(packets) + 0.08;
+  /** A packet on the line from `at`; every one moves at the same speed, so the gaps between them stay. */
+  const packet = (at: number, key: string, share = 1) => (
+    <rect key={key} className="hot a-s" x={from} y={y} width={12} height={12} rx={3} {...script.play([{ at, o: 0 }, { at: at + 0.012, o: 1, x: reach * 0.05 }, { at: at + flight * share, o: 1, x: reach * share }, { at: at + flight * share + 0.012, o: 0, x: reach * share }], { ease: "linear", rest: 0 })} />
+  );
   return (
     <>
+      {script.sheet()}
       {box(14, 52, 34, 40, "fl lit", "sender")}
       {box(192, 52, 34, 40, "fl lit", "receiver")}
       <line className="ln faint" x1={50} y1={CY - 4} x2={190} y2={CY - 4} />
-      {range(packets).map((i) => (
-        <rect key={i} className="hot a-hop" x={50} y={CY - 10} width={14} height={12} rx={3} style={{ ...cycle(seconds, i * 0.7), ...vars({ "--dx": `${i === lost ? span / 2 : span - 14}px` }) }} />
-      ))}
-      <path className="trace a-flag" d={`M${50 + span / 2 + 10} ${CY - 12} l10 12 m0 -12 l-10 12`} style={cycle(seconds, lost * 0.7 + 3)} />
-      <rect className="hot a-hop" x={50} y={CY - 10} width={14} height={12} rx={3} style={{ ...cycle(seconds, packets * 0.7 + 1.2), ...vars({ "--dx": `${span - 14}px` }) }} />
-      {range(packets).map((i) => <rect key={`s${i}`} className={i === lost ? "fl dashbox a-blink" : "hot a-infect"} x={50 + i * 28} y={112} width={22} height={10} rx={3} style={cycle(seconds, i === lost ? 0 : i * 0.7 + 3)} />)}
+      {range(packets).map((i) => packet(leaves(i), `p${i}`, i === lost ? 0.5 : 1))}
+      {packet(resend, "again")}
+      <path className="trace a-s" d={`M${from + reach / 2 + 1} ${y - 18} l10 12 m0 -12 l-10 12`} {...script.play(during(leaves(lost) + flight / 2, resend), { rest: 0 })} />
+      {range(packets).map((i) => <rect key={`slot${i}`} className="fl" x={50 + i * 28} y={112} width={22} height={10} rx={3} />)}
+      {range(packets).map((i) => <rect key={`got${i}`} className="hot a-s" x={50 + i * 28} y={112} width={22} height={10} rx={3} {...script.play(staysFrom((i === lost ? resend : leaves(i)) + flight), { rest: 0.92 })} />)}
     </>
   );
 };

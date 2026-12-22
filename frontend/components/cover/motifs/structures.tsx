@@ -1,5 +1,5 @@
 import { W, range, type MotifDraw } from "./draw";
-import { Script, choreograph, during, scene, staysFrom, step, travel, type Placement, type Point, type Stop } from "./script";
+import { Script, choreograph, during, moveToFront, recentUse, scene, staysFrom, step, travel, type Placement, type Point, type Stop } from "./script";
 import { layoutShape, type Shape } from "./shapes";
 
 const triangle = (centre: Point, half = 10, height = 16) => `M ${centre.x} ${centre.y - height / 2} L ${centre.x + half} ${centre.y + height / 2} L ${centre.x - half} ${centre.y + height / 2} Z`;
@@ -370,34 +370,16 @@ export const dsUnionFind: MotifDraw = ({ int, float }) => {
 
 /** Each access moves its item to the front of the list; when something new arrives, the item at the back is evicted. */
 export const dsLruCache: MotifDraw = ({ int, float }) => {
-  const script = new Script(float(10, 13));
+  const script = new Script(float(12, 15));
   const capacity = 4;
-  const accesses = 6;
-  const order: number[] = range(capacity);
-  let created = capacity;
-  const trace: number[][] = [[...order]];
-  for (let k = 0; k < accesses; k++) {
-    const hit = int(0, 2) > 0;
-    if (hit) {
-      const id = order.splice(int(1, order.length - 1), 1)[0];
-      order.unshift(id);
-    } else {
-      order.pop();
-      order.unshift(created++);
-    }
-    trace.push([...order]);
-  }
-  const slotX = (slot: number): Point => ({ x: 42 + slot * 48, y: 72 });
-  const snapshots: Placement[][] = trace.map((arrangement) => range(created).map((id) => (arrangement.includes(id) ? slotX(arrangement.indexOf(id)) : undefined)));
-  snapshots.push(snapshots[snapshots.length - 1]);
-  const moves = choreograph(script, snapshots);
-  const heights = range(created).map(() => 8 + int(0, 14));
+  const slotX = (slot: number) => 48 + slot * 48;
+  const [lane, y] = [40, 88];
+  const moves = moveToFront(script, recentUse(capacity, 6, int), { slot: (slot) => ({ x: slotX(slot), y }), lane });
+  const heights = moves.map(() => 8 + int(0, 14));
   return (
     <>
       {script.sheet()}
-      {range(capacity).map((slot) => <rect key={slot} className="fl dashbox" x={slotX(slot).x - 22} y={slotX(slot).y - 20} width={44} height={40} rx={8} />)}
-      <rect className="hot" x={slotX(0).x - 22} y={slotX(0).y - 28} width={44} height={3} rx={1.5} />
-      <line className="ln dash" x1={slotX(capacity - 1).x - 22} y1={slotX(0).y + 30} x2={slotX(capacity - 1).x + 22} y2={slotX(0).y + 30} />
+      {range(capacity).map((slot) => <rect key={slot} className={slot === 0 ? "hot" : "fl"} x={slotX(slot) - 18} y={y + 23} width={36} height={3} rx={1.5} />)}
       {moves.map(({ base, play }, id) => (
         <g key={id}>
           <rect className="fl lit a-s" x={base.x - 18} y={base.y - 16} width={36} height={32} rx={7} {...play} />

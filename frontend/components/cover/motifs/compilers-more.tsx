@@ -140,8 +140,8 @@ export const cmpTypeInference: MotifDraw = ({ float }) => {
 export const cmpSymbolScope: MotifDraw = ({ int, float }) => {
   const script = new Script(float(10, 13));
   const found = int(1, 2);
-  const frames = [{ x: 20, y: 26, w: 200, h: 100 }, { x: 40, y: 44, w: 160, h: 70 }, { x: 62, y: 62, w: 116, h: 36 }];
-  const slot = (level: number, i: number) => ({ x: frames[level].x + 12 + i * 26, y: frames[level].y + 12 });
+  const frames = [{ x: 20, y: 18, w: 200, h: 112 }, { x: 40, y: 42, w: 160, h: 76 }, { x: 62, y: 66, w: 116, h: 40 }];
+  const slot = (level: number, i: number) => ({ x: frames[level].x + 12 + i * 26, y: frames[level].y + (level === 2 ? 16 : 8) });
   const hit = slot(found, 2);
   const path: Way[] = [[slot(2, 1).x, slot(2, 1).y + 4, 0.1], ...range(found).map((k): Way => [slot(2 - k - 1, 0).x + 4, slot(2 - k - 1, 0).y + 4, 0.28 + k * 0.2]), [hit.x, hit.y + 4, 0.28 + found * 0.2 + 0.1]];
   return (
