@@ -219,6 +219,10 @@ export function CardWords({ cards, selected, editor, getPos, onChange }: { cards
       const key = event.key.toLowerCase();
       const mod = event.metaKey || event.ctrlKey;
       if (key === "escape") finish();
+      else if (mod && event.shiftKey && key === "e") {
+        const pos = getPos();
+        if (typeof pos === "number") editor.commands.openCodeWindow(pos);
+      }
       // Chrome's own go past the word, to the whole post or its ends; after "select all" the next key would replace the post.
       else if (mod && key === "a") putCaret(element, "all");
       else if (mod && !event.shiftKey && ["home", "end", "arrowup", "arrowdown"].includes(key)) putCaret(element, key === "home" || key === "arrowup" ? 0 : Infinity);
@@ -264,7 +268,7 @@ export function CardWords({ cards, selected, editor, getPos, onChange }: { cards
       if (card) setActive(Number(card.dataset.card));
     });
     return () => listening.abort();
-  }, [editor, selectBlock, focusWord]);
+  }, [editor, getPos, selectBlock, focusWord]);
 
   const shift = (from: number, to: number): boolean => {
     const moved = moveCard(block, from, to);
