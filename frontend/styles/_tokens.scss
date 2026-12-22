@@ -25,6 +25,26 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   @media (hover: none) { &:active { @content; } }
 }
 
+// Every character as typed. After the `font` shorthand, which resets it.
+@mixin unjoined-letters { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
+
+// Words a screen reader says and nobody sees.
+@mixin spoken-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// The arrow of a `<summary>`, before or after its words: it points along the line, and down once the part is open.
+@mixin disclosure-mark($side) {
+  --turn: -45deg;
+  list-style: none;
+  &:dir(rtl) { --turn: 45deg; }
+  &:is([open] > *) { --turn: 45deg; }
+  &:is([open] > *):dir(rtl) { --turn: -45deg; }
+  &::-webkit-details-marker { display: none; }
+  &::#{$side} {
+    content: ""; width: 8px; height: 8px; flex: none; border-inline-end: 1.5px solid var(--dim); border-block-end: 1.5px solid var(--dim);
+    transform: rotate(var(--turn)); transition: transform var(--dur) var(--ease);
+  }
+}
+
 // A step player on a phone, the diagram's and the code project's: the buttons in one row the thumb always finds in the same place, the
 // ticks and the counter on the line under it, and the step's words last, where a longer step moves nothing.
 @mixin player-foot {
@@ -33,6 +53,11 @@ $landscape-phone: "(orientation: landscape) and (max-height: 500px) and (pointer
   .pl-track, .pl-ticks { flex: 1 1 50%; }
   .n { order: 2; margin: 0; font-size: 11px; }
   .pl-keys { display: none; }
+  // One row for all of them: the two that are pressed least are their icons, and a step without "Changes" keeps its place, so the
+  // buttons beside it do not move.
+  :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { flex: 0 0 44px; > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
+  [data-act="changes"][data-idle] { display: inline-flex; visibility: hidden; }
+  @media (max-width: 360px) { .pl-ctl:has(> [data-act="changes"]) :is([data-act="back"], [data-act="next"]) > span { @include spoken-only; } }
 }
 // The words of a step as a strip: the step and its place on one line, the text under it at the full width.
 @mixin step-strip {
@@ -284,13 +309,15 @@ $themes: (
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
   // ── ANSI terminal-block colors (```ansi fences, infra/render.rs) ──────────────
   // `ansi_to_html` (the Rust crate doing the SGR→HTML conversion) emits
-  // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names —
-  // `--bad`/`--grn`/`--fnc` already match this site's own semantic tokens
-  // (defined above by `theme-vars`) with no alias needed; the rest are aliased
-  // here so pasted terminal output follows the active theme instead of a fixed
-  // ANSI palette that might clash against it. "Bright" variants collapse onto
+  // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names. Every
+  // one is aliased here, so pasted terminal output follows the active theme; a name
+  // left out would show the crate's own hex, which is unreadable on a dark page
+  // (its blue is #00a). "Bright" variants collapse onto
   // the same base tone — real CLI output (rustc, cargo, clippy) almost always
   // reaches for bold + a base color rather than the bright-* SGR codes.
+  --red: var(--bad);
+  --green: var(--grn);
+  --blue: var(--fnc);
   --yellow: var(--warn);
   --magenta: var(--vio);
   --cyan: var(--acc);

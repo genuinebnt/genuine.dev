@@ -1,0 +1,11 @@
+## Article text is shown as it was written
+- Every one-line field of a directive (titles, captions, pills, cards, chips, cells) goes through one function: a tag in it is shown as typed (`Pin<P>` in a pill opened a paragraph and swallowed the pills after it, and markup in a title was live in the page), and code in backticks is code.
+- Card titles and figure captions keep the case they were written in; capitals changed the names of things (`xmin`, `Rc<K>`).
+- Terminal output, shell, HTTP and SQL blocks and code in a sentence are drawn letter by letter. The code font joined `www`, `0x2d` and `A=>` into signs that are not in the text. Programming languages keep their arrows.
+- A number in inline code no longer breaks after its decimal point.
+- Terminal red, green and blue follow the theme. Their names were missing, so the converter's own dark blue showed on the dark page.
+- Links in an article have an underline in the topic's colour that can be seen, also on code.
+- An accordion is a native disclosure: it opens from the keyboard and without a script, says so to a screen reader, has the same arrow and motion as other parts that open, and stands 10px from the next one. Tabs are real tabs with arrow keys.
+- A post's lead draws code as code; lists, cards, search, the graph and page descriptions leave the backticks out.
+- The green "success" callout takes its lightness from the theme, so its title can be read on a light page.
+- `RENDERER_VERSION` 25 re-renders stored posts.

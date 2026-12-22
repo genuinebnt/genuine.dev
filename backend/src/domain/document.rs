@@ -188,6 +188,12 @@ impl Lifecycle {
     }
 }
 
+/// A summary as a list, a card, search or the graph prints it. The author may mark code in it with backticks; only the page's own
+/// lead draws them as code, everywhere else they would show as they were typed.
+pub fn plain_summary(summary: String) -> String {
+    summary.replace('`', "")
+}
+
 /// A piece of content (post, project, or page). `body_html` is rendered on save.
 #[derive(Debug, Clone)]
 pub struct Document {

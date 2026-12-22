@@ -25,8 +25,8 @@ use sqlx::{PgPool, Row};
 
 use crate::domain::search::{any_word_tsquery, question_key};
 use crate::domain::{
-    EmbeddingSettings, Kind, ReaderQuestion, metadata_tags, metadata_topic, project_to_plane,
-    public_path,
+    EmbeddingSettings, Kind, ReaderQuestion, metadata_tags, metadata_topic, plain_summary,
+    project_to_plane, public_path,
 };
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
@@ -520,7 +520,7 @@ async fn load_candidates(pool: &PgPool) -> Result<Vec<Candidate>, AppError> {
                 kind: Kind::parse(row.get::<String, _>("kind").as_str())?,
                 slug: row.get("slug"),
                 title: row.get("title"),
-                summary: row.get("summary"),
+                summary: row.get::<Option<String>, _>("summary").map(plain_summary),
                 metadata: row.get("metadata"),
             })
         })

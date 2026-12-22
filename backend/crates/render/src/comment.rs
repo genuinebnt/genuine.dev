@@ -150,7 +150,10 @@ mod tests {
     #[test]
     fn highlights_a_fence_in_the_posts_code_block() {
         let html = render("Use this:\n\n```rust\nlet g = epoch.pin();\n```");
-        assert!(html.contains(r#"<figure class="cb">"#), "{html}");
+        assert!(
+            html.contains(r#"<figure class="cb" data-lang="rust">"#),
+            "{html}"
+        );
         assert!(html.contains("epoch"), "{html}");
         assert!(!html.contains("COMMENTCODE"), "{html}");
     }

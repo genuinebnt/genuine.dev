@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs (or repairs) the deploy agent behind Settings -> Deploy. Run it on the VM from the checkout, either as the
 # deploy user with passwordless sudo, or as root (the deploy user of a key-only box has no sudo password). Safe to
-# run again: it keeps an existing token, rewrites the unit, restarts the service and only redeploys when the running
-# API does not have the token yet.
+# run again: it keeps an existing token, rewrites the unit, restarts the service and only restarts the API, on the
+# image it is already running, when the API does not have the token yet. Nothing is built.
 #
 #   as the deploy user:  cd ~/genuine.dev && git pull --ff-only origin master && scripts/install-deploy-agent.sh
 #   as root:             cd /home/deploy/genuine.dev && runuser -u deploy -- git pull --ff-only origin master && scripts/install-deploy-agent.sh
@@ -90,12 +90,17 @@ state=$("${as_root[@]}" curl -fsS --max-time 10 --unix-socket "$socket" -H "Auth
 python3 -c 'import json,sys; json.load(sys.stdin)' <<<"$state" || die "the agent answered something that is not JSON"
 log "the agent answers on $socket"
 
-# The API only learns the token and the socket mount when its container is recreated.
-api_token=$(FOLIO_TAG=latest "${as_run_user[@]}" docker compose -f docker-compose.prod.yml exec -T backend printenv DEPLOY_AGENT_TOKEN 2>/dev/null || true)
+# The API only learns the token and the socket mount when its container is recreated. The image it is running is
+# enough for that, so nothing is built and no other service is touched.
+compose=(docker compose -f docker-compose.prod.yml)
+api_token=$(FOLIO_TAG=latest "${as_run_user[@]}" "${compose[@]}" exec -T backend printenv DEPLOY_AGENT_TOKEN 2>/dev/null || true)
 if [[ $api_token == "$token" ]]; then
-  log "the API already has the token; nothing to redeploy"
+  log "the API already has the token"
 else
-  log "redeploying so the API gets the token and the socket (this builds the images; a few minutes)"
-  "${as_run_user[@]}" deploy/deploy-manual.sh
+  container=$(FOLIO_TAG=latest "${as_run_user[@]}" "${compose[@]}" ps -q backend)
+  [[ -n $container ]] || die "the API is not running; deploy the site first, then run this again"
+  image=$("${as_run_user[@]}" docker inspect --format '{{.Config.Image}}' "$container")
+  log "restarting the API so it gets the token and the socket (a few seconds, nothing is built)"
+  FOLIO_TAG=${image##*:} "${as_run_user[@]}" "${compose[@]}" up -d --no-deps --wait --wait-timeout 180 backend
 fi
 log "done. Open Settings -> Deploy: the pill says \"agent ready\"."

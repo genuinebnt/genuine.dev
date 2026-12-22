@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::domain::{self, CorpusGraph};
+use crate::domain::{self, CorpusGraph, plain_summary};
 use crate::infra::analytics::visitor_hash;
 use crate::infra::connect;
 use crate::infra::discover::{self, Discovery};
@@ -90,7 +90,7 @@ impl From<CorpusGraph> for GraphOut {
                 .map(|n| GraphNodeOut {
                     slug: n.slug,
                     title: n.title,
-                    summary: n.summary,
+                    summary: n.summary.map(plain_summary),
                     kind: n.kind.as_str().to_owned(),
                     href: n.href,
                     topic: n.topic,

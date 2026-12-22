@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import EmptyState from "../ui/EmptyState";
 import { LiveHealth } from "./LiveHealth";
 import {
-  dayBarHeight, formatUptime, relativeAge, restoreDrillLine, shortDuration, siteState,
+  dayBarHeight, formatUptime, relativeAge, shortDuration, siteState,
   type DeployOutcome, type SiteState, type StatusHistory,
 } from "../../lib/siteStatus";
 import { formatDay, formatTime } from "../../lib/dates";
@@ -42,13 +42,12 @@ function dayAndLength(startedAt: string, endedAt: string | null): string {
   return `${day} · ${minutes} min`;
 }
 
-/** The public status page (docs/redesign Status board): uptime, deploys, incidents and backup health. */
+/** The public status page (docs/redesign Status board): uptime, deploys and incidents. Backups are the owner's, on Analytics → Server. */
 export function SiteStatus({ history, now }: { history: StatusHistory; now: number }) {
   const state = siteState(history, now);
   const { tone, title, lede } = HEADLINES[state];
   const probe = history.latest_probe;
   const running = history.deploys.find((deploy) => deploy.outcome === "live");
-  const drill = restoreDrillLine(history.restore_drill, now);
 
   return (
     <div className="ly-page su">
@@ -138,33 +137,6 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         </section>
       </div>
 
-      {history.backup && (
-        <section className="ly-pn">
-          <h5 className="ly-pnh"><span>Backups</span></h5>
-          <div className="ly-kv su-kv">
-            <div>
-              <span>Last dump</span>
-              <b style={{ color: history.backup.ok ? "var(--grn)" : "var(--bad)" }}>
-                {history.backup.ok ? relativeAge(history.backup.dumped_at, now) : "failed"}
-              </b>
-            </div>
-            <div>
-              <span>Restore check</span>
-              <b style={{ color: history.backup.restore_ok === false ? "var(--bad)" : history.backup.restore_ok ? "var(--grn)" : "var(--dim)" }}>
-                {history.backup.restore_ok === null
-                  ? "not run yet"
-                  : history.backup.restore_ok
-                    ? `passed · ${relativeAge(history.backup.restore_checked_at ?? history.backup.dumped_at, now)}`
-                    : "failed"}
-              </b>
-            </div>
-            <div>
-              <span>Restore drill</span>
-              <b style={{ color: drill.tone === "ok" ? "var(--grn)" : drill.tone === "bad" ? "var(--bad)" : "var(--dim)" }}>{drill.text}</b>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
