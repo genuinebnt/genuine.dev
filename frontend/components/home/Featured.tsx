@@ -103,7 +103,7 @@ export function Featured({
                   {post.summary && <p>{post.summary}</p>}
                 </div>
                 <span className="ft-cv" aria-hidden="true">
-                  <PostCover metadata={post.metadata} topicCover={sideLook.cover} />
+                  <PostCover metadata={post.metadata} />
                 </span>
               </Link>
             );

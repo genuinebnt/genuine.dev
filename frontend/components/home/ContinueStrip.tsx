@@ -3,7 +3,6 @@
 import { continueItems } from "../../lib/homeProgress";
 import { clearReadHistory, unfinished, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
-import type { Topic } from "../../lib/topic";
 import { ContinueCard } from "./ContinueCard";
 
 export type ContinuePost = {
@@ -11,7 +10,6 @@ export type ContinuePost = {
   title: string;
   readingMin: number;
   color: string;
-  cover: Topic["cover"];
   metadata?: Record<string, unknown>;
 };
 

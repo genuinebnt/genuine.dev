@@ -93,7 +93,7 @@ export function ContinueCard({
           </span>
         </div>
         <span className="cr-cv" aria-hidden="true">
-          <PostCover metadata={post.metadata} topicCover={post.cover} />
+          <PostCover metadata={post.metadata} />
         </span>
       </div>
     </div>
