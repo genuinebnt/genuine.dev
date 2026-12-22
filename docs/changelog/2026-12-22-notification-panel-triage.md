@@ -5,4 +5,5 @@
 - Dismiss and Clear all offer Undo. Earlier keeps its timeline, its rows open their page, and "All history" pages back through everything.
 - The four count tiles are gone: one line says what publishes next, the AI budget shows only from 80%, and a gear opens notification settings.
 - A reindex that leaves pages out is now its own `reindex_failed` notification, a failed deploy links to Settings > Deploy, and the broken-link message reads "links now return".
+- On a phone the panel opens in the shared bottom sheet, so Back closes it instead of leaving the page.
 - `docs/redesign/Notifications.dc.html` shows the new panel.

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   adminApproveComment,
@@ -25,10 +25,13 @@ import { connectNotificationWs } from "../../lib/admin/notificationsWs";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
+import { closeTopLayer } from "../../lib/layerHistory";
+import { usePhone } from "../../lib/phone";
 import { showToast, showUndoToast } from "../../lib/toast";
 import { BellIcon } from "../navbar/icons";
 import { useConfirm } from "../ui/ConfirmDialog";
 import IconButton from "../ui/IconButton";
+import Sheet from "../ui/Sheet";
 import CloseGlyph from "./notifications/CloseGlyph";
 import NeedsYouItem from "./notifications/NeedsYouItem";
 import TimelineRow from "./notifications/TimelineRow";
@@ -60,12 +63,14 @@ function publishTime(iso: string, now: Date): string {
   return `${day} ${formatTime(at, { local: true })}`;
 }
 
-/** The owner's bell and the Notifications board's panel under it. */
+/** The owner's bell and the Notifications board's panel: under it on a wide screen, in the bottom sheet on a phone. */
 export default function Notifications() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const confirm = useConfirm();
   const pathname = usePathname();
+  const router = useRouter();
+  const phone = usePhone();
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<AdminNotificationList | null>(null);
   const [socketUp, setSocketUp] = useState(false);
@@ -114,6 +119,8 @@ export default function Notifications() {
     if (!open) return;
     void refresh();
     void loadBudgetUsed().then(setBudgetUsed);
+    // The sheet brings its own focus, Escape, scrim and Back.
+    if (phone) return;
     popRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       // A confirm dialog over the panel takes its own Escape.
@@ -135,7 +142,7 @@ export default function Notifications() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointer);
     };
-  }, [open, refresh, close]);
+  }, [open, phone, refresh, close]);
 
   function undoable(text: string, ids: string[]) {
     showUndoToast(text, async () => {
@@ -237,6 +244,14 @@ export default function Notifications() {
     close();
   }
 
+  /** A link in the sheet waits for the sheet's history entry to be popped, or the pop would undo the navigation. */
+  function followFromSheet(event: MouseEvent) {
+    const href = (event.target as Element).closest("a")?.getAttribute("href");
+    if (!href) return;
+    event.preventDefault();
+    void closeTopLayer().then(() => router.push(href));
+  }
+
   async function loadHistory() {
     try {
       const page = await adminNotificationHistory(history?.items.at(-1)?.id);
@@ -251,6 +266,105 @@ export default function Notifications() {
   // History is every single notification; the short list folds repeats like the sections above it.
   const past = history ? history.items.map((item) => groupNotifications([item])[0]) : earlier.slice(0, EARLIER_SHOWN);
   const next = list?.next_scheduled;
+
+  const today = <time className="cap">{formatDay(now, { weekday: "short", local: true })}</time>;
+  const gear = (
+    <Link className="nt-gear" href="/admin/settings/notifications" aria-label="Notification settings" data-tip="Notification settings" onClick={close}>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+        <path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" />
+        <circle cx="10.5" cy="4.5" r="1.6" />
+        <circle cx="5.5" cy="11.5" r="1.6" />
+      </svg>
+    </Link>
+  );
+  const body = (
+    <div className="nt-body">
+      {next && (
+        <Link className="nt-next" href="/admin/calendar" onClick={close}>
+          <i aria-hidden="true">◷</i>
+          <span>Next out</span>
+          <b>{next.title}</b>
+          <time>{publishTime(next.scheduled_at, now)}</time>
+        </Link>
+      )}
+      {budgetUsed !== null && budgetUsed >= BUDGET_WARN_PERCENT && (
+        <Link className="nt-next warn" href="/admin/settings/ai" onClick={close}>
+          <i aria-hidden="true">!</i>
+          <b>AI budget</b>
+          <time>{budgetUsed}% used</time>
+        </Link>
+      )}
+      <div className="nt-lab">
+        <span>Needs you{waiting > 0 && ` · ${waiting}`}</span>
+        <button className="nt-clear" type="button" onClick={() => void clearAll()} disabled={waiting + updates.length === 0}>
+          Clear all
+        </button>
+      </div>
+      {list && waiting === 0 && (
+        <p className="nt-empty">
+          <svg className="nt-ok" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="14" cy="14" r="10" />
+            <path d="m9.5 14.5 3 3 6-6.5" />
+          </svg>
+          <span>
+            <b>All caught up</b>
+            <small>New comments and failed jobs show up here.</small>
+          </span>
+        </p>
+      )}
+      {needsYou.map((group, i) => (
+        <NeedsYouItem
+          key={group.key}
+          group={group}
+          index={i}
+          now={now}
+          leaving={leaving.has(group.key)}
+          busy={busy === group.key}
+          onDismiss={() => dismiss(group)}
+          onAction={(verb) => void act(group, verb)}
+          onReply={(text) => reply(group, text)}
+          onFollow={() => follow(group)}
+        />
+      ))}
+      {updates.length > 0 && (
+        <>
+          <div className="nt-lab">
+            <span>Updates</span>
+          </div>
+          <ul className="nt-line">
+            {updates.map((group) => (
+              <TimelineRow key={group.key} group={group} when={shortAge(group.latest.created_at, now)} onFollow={() => follow(group)} />
+            ))}
+          </ul>
+        </>
+      )}
+      {past.length > 0 && (
+        <>
+          <div className="nt-lab">
+            <span>Earlier</span>
+          </div>
+          <ul className="nt-line">
+            {past.map((group) => (
+              <TimelineRow key={group.latest.id} group={group} when={shortDate(group.latest.created_at)} onFollow={close} />
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="nt-links" style={{ "--i": 1 } as CSSProperties}>
+        {(!history || history.more) && (
+          <button type="button" onClick={() => void loadHistory()}>
+            {history ? "Show older" : "All history"}
+          </button>
+        )}
+        <Link href="/admin/calendar" onClick={close}>
+          Calendar
+        </Link>
+        <Link href="/admin/analytics" onClick={close}>
+          Analytics
+        </Link>
+      </div>
+    </div>
+  );
 
   return (
     <div className="nt" ref={wrapRef}>
@@ -267,21 +381,31 @@ export default function Notifications() {
           </span>
         )}
       </IconButton>
-      {open &&
+      {phone ? (
+        <Sheet
+          open={open}
+          onClose={close}
+          title="Notifications"
+          className="nt-sheet"
+          aside={
+            <span className="nt-aside" onClickCapture={followFromSheet}>
+              {today}
+              {gear}
+            </span>
+          }
+        >
+          <div onClickCapture={followFromSheet}>{body}</div>
+        </Sheet>
+      ) : (
+        open &&
         // Portalled out of the header: its own backdrop-filter would otherwise limit the
         // panel's blur to the header strip instead of the page behind it.
         createPortal(
           <div className="nt-pop" role="dialog" aria-label="Notifications" tabIndex={-1} ref={popRef}>
             <div className="nt-head">
               <b>Notifications</b>
-              <time>{formatDay(now, { weekday: "short", local: true })}</time>
-              <Link className="nt-gear" href="/admin/settings/notifications" aria-label="Notification settings" data-tip="Notification settings" onClick={close}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
-                  <path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" />
-                  <circle cx="10.5" cy="4.5" r="1.6" />
-                  <circle cx="5.5" cy="11.5" r="1.6" />
-                </svg>
-              </Link>
+              {today}
+              {gear}
               <button
                 type="button"
                 className="nt-close"
@@ -294,93 +418,11 @@ export default function Notifications() {
                 <CloseGlyph />
               </button>
             </div>
-            {next && (
-              <Link className="nt-next" href="/admin/calendar" onClick={close}>
-                <i aria-hidden="true">◷</i>
-                <span>Next out</span>
-                <b>{next.title}</b>
-                <time>{publishTime(next.scheduled_at, now)}</time>
-              </Link>
-            )}
-            {budgetUsed !== null && budgetUsed >= BUDGET_WARN_PERCENT && (
-              <Link className="nt-next warn" href="/admin/settings/ai" onClick={close}>
-                <i aria-hidden="true">!</i>
-                <b>AI budget</b>
-                <time>{budgetUsed}% used</time>
-              </Link>
-            )}
-            <div className="nt-lab">
-              <span>Needs you{waiting > 0 && ` · ${waiting}`}</span>
-              <button className="nt-clear" type="button" onClick={() => void clearAll()} disabled={waiting + updates.length === 0}>
-                Clear all
-              </button>
-            </div>
-            {list && waiting === 0 && (
-              <p className="nt-empty">
-                <svg className="nt-ok" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="14" cy="14" r="10" />
-                  <path d="m9.5 14.5 3 3 6-6.5" />
-                </svg>
-                <span>
-                  <b>All caught up</b>
-                  <small>New comments and failed jobs show up here.</small>
-                </span>
-              </p>
-            )}
-            {needsYou.map((group, i) => (
-              <NeedsYouItem
-                key={group.key}
-                group={group}
-                index={i}
-                now={now}
-                leaving={leaving.has(group.key)}
-                busy={busy === group.key}
-                onDismiss={() => dismiss(group)}
-                onAction={(verb) => void act(group, verb)}
-                onReply={(text) => reply(group, text)}
-                onFollow={() => follow(group)}
-              />
-            ))}
-            {updates.length > 0 && (
-              <>
-                <div className="nt-lab">
-                  <span>Updates</span>
-                </div>
-                <ul className="nt-line">
-                  {updates.map((group) => (
-                    <TimelineRow key={group.key} group={group} when={shortAge(group.latest.created_at, now)} onFollow={() => follow(group)} />
-                  ))}
-                </ul>
-              </>
-            )}
-            {past.length > 0 && (
-              <>
-                <div className="nt-lab">
-                  <span>Earlier</span>
-                </div>
-                <ul className="nt-line">
-                  {past.map((group) => (
-                    <TimelineRow key={group.latest.id} group={group} when={shortDate(group.latest.created_at)} onFollow={close} />
-                  ))}
-                </ul>
-              </>
-            )}
-            <div className="nt-links" style={{ "--i": 1 } as CSSProperties}>
-              {(!history || history.more) && (
-                <button type="button" onClick={() => void loadHistory()}>
-                  {history ? "Show older" : "All history"}
-                </button>
-              )}
-              <Link href="/admin/calendar" onClick={close}>
-                Calendar
-              </Link>
-              <Link href="/admin/analytics" onClick={close}>
-                Analytics
-              </Link>
-            </div>
+            {body}
           </div>,
           document.body,
-        )}
+        )
+      )}
     </div>
   );
 }

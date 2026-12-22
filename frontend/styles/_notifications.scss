@@ -14,10 +14,14 @@
   box-shadow: 0 28px 70px -22px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 4%, transparent);
   transform-origin: top right; animation: nt-in 0.28s var(--ease) both;
   font-family: var(--sans); color: var(--fg); text-align: left;
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+// Everything under the title, in the panel on a wide screen and in the sheet on a phone.
+.nt-body {
+  display: flex; flex-direction: column; gap: 8px; text-align: left;
   // The kit's buttons keep their own look.
   button:where(:not(.k-btn)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   a:where(:not(.k-btn)) { color: inherit; text-decoration: none; }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 // The panel sits above the page's toasts and dialogs; the ones it raises itself have to sit above it.
 body:has(.nt-pop) {
@@ -29,19 +33,20 @@ body:has(.nt-pop) {
   b { font: 700 17px var(--sans); letter-spacing: -0.01em; }
   time { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
-.nt-pop .nt-gear, .nt-pop .nt-close {
-  flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: var(--dim);
+.nt-head .nt-gear, .nt-head .nt-close, .nt-aside .nt-gear {
+  flex: none; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 9px; display: grid; place-items: center; background: none; color: var(--dim); cursor: pointer;
   transition: background 0.15s, color 0.15s, transform 0.2s var(--ease);
   &:hover { background: var(--raise); color: var(--fg); }
 }
-.nt-pop .nt-gear { margin-left: auto; svg { width: 14px; height: 14px; } }
-.nt-pop .nt-close {
+.nt-head .nt-gear { margin-left: auto; }
+.nt-gear svg { width: 14px; height: 14px; }
+.nt-head .nt-close {
   margin-left: -6px;
   svg { width: 11px; height: 11px; }
   &:hover { transform: rotate(90deg); }
 }
 // One slim line for what publishes next, and for an AI budget that is running out.
-.nt-pop .nt-next {
+.nt-body .nt-next {
   display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: border-color 0.2s;
   i { font-style: normal; color: var(--vio); }
@@ -51,7 +56,7 @@ body:has(.nt-pop) {
   &.warn i { color: var(--warn); }
 }
 .nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
-.nt-pop .nt-clear {
+.nt-body .nt-clear {
   font: 600 var(--fs-lab) var(--mono); color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.15s;
   &:hover:not(:disabled) { color: var(--acc); }
   &:disabled { opacity: 0.4; cursor: default; }
@@ -105,16 +110,16 @@ body:has(.nt-pop) {
   background: color-mix(in oklab, var(--t) 14%, transparent); color: var(--t); transition: transform 0.25s var(--ease);
 }
 .nt-item:hover .nt-ico2 { transform: scale(1.08) rotate(-4deg); }
-.nt-pop .nt-x {
+.nt-body .nt-x {
   position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--dim);
   opacity: 0; transform: scale(0.85); transition: opacity 0.15s, transform 0.2s var(--ease), background 0.15s, color 0.15s;
   svg { width: 10px; height: 10px; }
   &:hover { background: var(--raise); color: var(--bad); }
 }
-.nt-item:hover .nt-x, .nt-item:focus-within .nt-x, .nt-pop .nt-x:focus-visible { opacity: 1; transform: none; }
+.nt-item:hover .nt-x, .nt-item:focus-within .nt-x, .nt-body .nt-x:focus-visible { opacity: 1; transform: none; }
 // No pointer to hover with: the cross is always there, beside the time.
 @media (hover: none) {
-  .nt-pop .nt-x { opacity: 0.8; transform: none; }
+  .nt-body .nt-x { opacity: 0.8; transform: none; }
   .nt-item .nt-top { padding-right: 24px; }
   .nt-item:focus-within .nt-top time { visibility: visible; }
 }
@@ -144,12 +149,18 @@ body:has(.nt-pop) {
   position: relative; flex: none; font-style: normal; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
   font-size: 11px; font-weight: 700; background: var(--raise); color: var(--mut); box-shadow: 0 0 0 3px var(--panel);
 }
-.nt-pop > *:not(.nt-head) { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 70ms); }
+.nt-body > * { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 70ms); }
 .nt-item { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+// The sheet's title row also carries the date and the way to the settings.
+.nt-aside {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  .cap { font: 500 12px var(--mono); color: var(--dim); }
+  .nt-gear { width: 36px; height: 36px; }
+}
 @keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes nt-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes nt-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .nt-pop, .nt-pop > *, .nt-item, .nt-ok circle, .nt-ok path { animation: none !important; }
+  .nt-pop, .nt-body > *, .nt-item, .nt-ok circle, .nt-ok path { animation: none !important; }
   .nt-ok circle, .nt-ok path { stroke-dashoffset: 0; }
 }
