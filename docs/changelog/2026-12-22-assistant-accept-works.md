@@ -6,3 +6,4 @@
 - **Undo stands where you accepted.** What changed is listed in place with Undo for each change, and one Undo all for changes accepted together, in the panel, on a phone, on the Assistant page and in the Inbox.
 - **An answer that does not arrive says so.** A dropped connection, a suggestion that no longer fits the text, or one already answered elsewhere shows a line of plain words instead of a card that comes back or disappears.
 - In the editor, accepting one of several rewrites no longer turns the others down, and the next one is drawn by itself.
+- The layout check now looks at the assistant with changes waiting and after Accept all, and knows that a count on its button's corner and suggestion chips on two lines are meant.

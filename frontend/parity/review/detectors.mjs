@@ -331,6 +331,9 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
       // A tooltip or floating label sits wholly outside on purpose; a spill starts inside and crosses the border.
       const inside = marks.some((rect) => Math.min(rect.right, frame.right) > Math.max(rect.left, frame.left) && Math.min(rect.bottom, frame.bottom) > Math.max(rect.top, frame.top));
       if (!inside && look.position === "absolute") break;
+      // A count hangs on its button's corner by design (the bell, the assistant).
+      const count = look.position === "absolute" && box.matches(CONTROL) && /^\d+$/.test(element.textContent.trim()) && element.getBoundingClientRect().height <= 20;
+      if (count) break;
       const past = Math.max(...marks.map((rect) => Math.max(
         sides ? Math.max(rect.right - frame.right, frame.left - rect.left) : 0,
         ends ? Math.max(rect.bottom - frame.bottom, frame.top - rect.top) : 0,
@@ -394,6 +397,8 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
       if (!style.display.includes("flex") || style.flexWrap !== "wrap" || style.flexDirection !== "row") continue;
       const items = [...element.children].filter((child) => visible(child) && getComputedStyle(child).position !== "absolute");
       if (items.length < 2 || items.length > 8 || !items.every((child) => child.matches(`${CONTROL}, .k-seg`))) continue;
+      // Suggestion chips flow onto a second line by design (board Refresh16).
+      if (items.every((child) => child.matches("button.k-chip"))) continue;
       // A narrow rail or card stacks its links and chips by design; a row of actions there is still meant to be a row.
       if (element.getBoundingClientRect().width < 360 && !items.every((child) => child.matches("button, .k-btn"))) continue;
       const boxes = items.map((child) => child.getBoundingClientRect()).sort((a, b) => a.top - b.top);
