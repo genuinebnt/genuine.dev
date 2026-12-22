@@ -3,7 +3,7 @@
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { FinishedCard } from "../ui/FinishedCard";
-import { completionSummary, seriesAfter, seriesReading, seriesTags } from "../../lib/seriesView";
+import { completionSummary, seriesAfter, seriesReading } from "../../lib/seriesView";
 
 /**
  * A finished series: shown once this reader has read every published part, on the series page
@@ -22,9 +22,8 @@ export function SeriesDone({ series, list }: { series: SeriesRecord; list: Serie
       count={series.parts.length}
       name={series.name}
       line={completionSummary(series)}
-      tags={seriesTags(series)}
       next={next ? { href: `/series/${next.slug}`, label: `Next: ${next.name}` } : undefined}
-      path={`/series/${series.slug}`}
+      sharePath={`/series/${series.slug}`}
     />
   );
 }
