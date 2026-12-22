@@ -4,8 +4,9 @@
 //! The editor's older single-shot `suggest` endpoint is gone; this does it with the draft in view and a check: the
 //! prompt carries the document's metadata, its outline, the blocks around the caret and excerpts
 //! from the rest of the site, plus the directive reference generated from the render crate's
-//! catalogue. The answer is then rendered, and when the renderer reports a problem (an unknown
-//! directive, a block that never closes, a missing child) the model is shown the diagnostics and
+//! catalogue. What a rule can mend (a misspelt name, a fence left open, an argument with a default)
+//! is mended at once; the answer is then rendered, and when the renderer reports a problem (an unknown
+//! directive, a missing child) the model is shown the diagnostics and
 //! asked to fix them, up to [`MAX_ATTEMPTS`] times. The editor shows what is left as a warning,
 //! so a broken block is never inserted silently.
 
@@ -427,17 +428,10 @@ async fn compose_rounds(
         attempts += 1;
         let completed = ask(messages.clone()).await?;
         usage.push(completed.usage);
-        let markdown = unwrap_answer(&completed.text);
+        // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
+        let markdown =
+            render::lint::mend_directives(&unwrap_answer(&completed.text), None).markdown;
         let diagnostics = problems(&markdown);
-        // A misspelt directive name is mended here, with no model call: only the name on the opening line changes.
-        let (markdown, diagnostics) =
-            match catalogue::repair_unknown_directives(&markdown, &diagnostics) {
-                Some(fixed) => {
-                    let remaining = problems(&fixed);
-                    (fixed, remaining)
-                }
-                None => (markdown, diagnostics),
-            };
         if diagnostics.is_empty() || attempts >= max_attempts {
             return Ok(Outcome {
                 markdown,
@@ -511,6 +505,15 @@ mod tests {
         assert_eq!(outcome.attempts, 1);
         assert!(outcome.diagnostics.is_empty());
         assert!(outcome.markdown.starts_with(":::callout tip"));
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_fence_left_open_is_closed_without_asking_the_model_again() {
+        let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first."]);
+        let outcome = compose_rounds(opening(), 3, ask).await.unwrap();
+        assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
+        assert!(outcome.markdown.trim_end().ends_with(":::"));
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
