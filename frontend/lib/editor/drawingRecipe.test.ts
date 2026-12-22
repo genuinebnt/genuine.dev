@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from "vitest";
+import { drawnWords, missingWords, writeRecipe } from "./drawingRecipe";
+import type { DiagramCompiled } from "./renderWasm";
+
+const OLD = `:::diagram "How a job runs"\n<svg viewBox="0 0 9 9"><defs><marker id="a"/></defs><g id="node-api"><text x="1">API &amp; <tspan>gateway</tspan></text></g><g><text>Queue</text></g></svg>\n:::`;
+const compiled = (block: string): { ok: DiagramCompiled } => ({ ok: { block, compiled: { svg: "", width: 1, height: 1, nodes: [], edges: [], problems: [] } } });
+
+describe("the words of an old drawing", () => {
+  it("are read as written, tags and entities aside", () => {
+    expect(drawnWords(OLD)).toEqual(["API & gateway", "Queue"]);
+  });
+  it("count as kept wherever the recipe has them, whole", () => {
+    expect(missingWords(["API & gateway", "Queue", "Q"], "api: api & Gateway\nq: Job queue")).toEqual([]);
+    expect(missingWords(["Que"], "q: Job queue")).toEqual(["Que"]);
+  });
+});
+
+describe("writeRecipe", () => {
+  it("keeps the caption the owner wrote, whatever title the model gives", async () => {
+    const compileDiagram = vi.fn().mockReturnValue(compiled("a: API & gateway\nq: Queue"));
+    await writeRecipe(vi.fn().mockResolvedValue('{"title":"Mine","nodes":[]}'), { compileDiagram }, OLD);
+    expect(compileDiagram.mock.calls[0][0]).toMatchObject({ title: "How a job runs" });
+  });
+  it("sends a forgotten box back, and says what is still missing", async () => {
+    const ask = vi.fn().mockResolvedValue('{"nodes":[]}');
+    const got = await writeRecipe(ask, { compileDiagram: () => compiled("a: API & gateway") }, OLD);
+    expect(ask.mock.calls[1][0]).toContain("“Queue” is written in the drawing");
+    expect(got).toEqual({ kind: "written", block: "a: API & gateway", missing: ["Queue"] });
+  });
+  it("takes no for an answer when the picture is not boxes and arrows", async () => {
+    const got = await writeRecipe(vi.fn().mockResolvedValue('{"not":"a plot of latency"}'), { compileDiagram: vi.fn() }, OLD);
+    expect(got).toEqual({ kind: "other", what: "a plot of latency" });
+  });
+});

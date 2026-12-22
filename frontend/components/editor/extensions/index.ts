@@ -8,6 +8,7 @@ import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
+import { DrawingAsk } from "./drawingAsk";
 import { SourceView } from "./sourceView";
 import { Bridge } from "./bridge";
 import { CodeResults } from "./codeResults";
@@ -56,6 +57,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
     BlockFocus,
     SourceView,
+    DrawingAsk,
     Typewriter,
     SmartQuotes,
     BlockCommands,

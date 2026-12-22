@@ -27,6 +27,7 @@ worker --> queue: retry
 - A line is a box (`id [tone]: Label`), an arrow (`from -> to: label`, `-->` for a dashed one) or a setting that starts with `@`, which no id can. Every line that cannot be read is named.
 - A drawing wider than a phone is laid out twice, across and down, and the page shows the one its column has room for. Each part carries `data-part`, the same name in both layouts.
 - A change is a list of small edits (`render::diagram::edit`: add, rename, colour, remove, connect, disconnect, relabel). Each is accepted or refused on its own with a reason, and what an edit does not name stays as it was.
+- In the editor (`components/editor/drawing/`) the model answers with those edits. The renderer checks them, sends a refused one back, and draws the result in place; the post changes only on Keep. A `:::diagram` is turned into a recipe when it is first asked about, and only if the owner takes the new drawing.
 - The editor's "Add a diagram for it" and the assistant's `docs.insert_diagram` write a `:::flow`. `docs.animate_diagram` reads one. `:::diagram` stays for hand-made SVG and for every drawing already published.
 
 ## Why
