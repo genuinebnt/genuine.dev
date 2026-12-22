@@ -604,7 +604,7 @@
   position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
   -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  animation: nt-in 0.22s var(--ease) both;
+  animation: nt-in var(--dur) var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
@@ -628,7 +628,8 @@
 }
 .ed-opt {
   display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: start; width: 100%;
-  &:hover, &.on { background: var(--raise); }
+  // One highlight: the pointer moves `.on` as it moves, so a resting one must not light a second row.
+  &.on { background: var(--raise); }
   .ic {
     width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
     font: 700 11px var(--mono); color: var(--c, var(--mut));
@@ -650,7 +651,7 @@
 .ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; grid-auto-rows: max-content; gap: 1px;
   > button { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: start; color: var(--mut);
     @media (pointer: coarse) { min-height: 44px; }
-    &:hover, &.on { background: var(--raise); color: var(--fg); }
+    &:hover, &.on, &:focus-visible { background: var(--raise); color: var(--fg); }
     kbd { margin-inline-start: auto; }
   }
 }
