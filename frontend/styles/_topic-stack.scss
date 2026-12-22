@@ -1,6 +1,6 @@
 @use "tokens" as *;
 
-// The Topics page's stack (docs/redesign board 51): numbered rows in one panel, one of them open. The topic's colour is on its
+// The numbered stack of the Topics page and Home (docs/redesign board 51): numbered rows in one panel, one of them open. The topic's colour is on its
 // number and name and in a faint wash of the open row; everything else is the site's own ink. Closed and open rows differ
 // by transforms and one height, and every open row is equally tall, so the stack keeps its size while it moves.
 

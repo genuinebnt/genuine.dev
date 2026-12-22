@@ -18,7 +18,6 @@ import {
   topicCards,
   parseTopicSort,
   topicForTag,
-  topicRowSize,
   allTags,
   splitForIndex,
   rankTopics,
@@ -210,16 +209,6 @@ describe("topicCards", () => {
     expect(parseTopicSort("az")).toBe("az");
     expect(parseTopicSort("random")).toBe("posts");
     expect(parseTopicSort(undefined)).toBe("posts");
-  });
-});
-
-describe("topicRowSize", () => {
-  it("balances rows so the last one is never a lone card", () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(topicRowSize)).toEqual([1, 2, 3, 4, 3, 3, 4, 4, 3]);
-    for (let count = 2; count <= 8; count++) {
-      const size = topicRowSize(count);
-      expect(count % size === 1 && count > size, `${count} topics leave a lone card at ${size} per row`).toBe(false);
-    }
   });
 });
 

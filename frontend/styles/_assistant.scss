@@ -647,7 +647,7 @@ main.page:has(.ag-page) { padding-block: 0; }
 .wrong input { flex: 1 1 220px; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 400 13px var(--sans); color: var(--fg); outline: 0; }
 .wrong input:focus { border-color: var(--vio); }
 .exported { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); animation: ag-msg-in var(--dur) var(--ease) both; }
-.exported-line { margin: 0; max-inline-size: 100%; padding: 8px 10px; border-radius: 8px; background: var(--panel); font: 400 12px var(--mono); color: var(--fg); overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; white-space: pre; }
+.exported-line { margin: 0; max-inline-size: 100%; padding: 8px 10px; border-radius: 8px; background: var(--panel); font: 400 12px var(--mono); color: var(--fg); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: pre; }
 .exported-line::-webkit-scrollbar { display: none; }
 
 // The conversation's name in the title bar turns into a field on double-click.

@@ -6,14 +6,13 @@ import type { Topic } from "../../lib/topic";
 import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
 import TopicStack from "../topic/TopicStack";
 
-/** The most topic cards Home shows; the heading links to the Topics page for the rest. */
-const CARDS = 5;
+/** The most topics Home shows; the heading links to the Topics page for the rest. */
+const SHOWN = 5;
 
-/** The biggest topics as cards, docs/redesign boards 47 and 48. */
-export function TopicCards({ posts, topics, series, tagCount }: { posts: PostItem[]; topics: Topic[]; series: SeriesRecord[]; tagCount: number }) {
+/** The biggest topics as the Topics page's numbered stack, docs/redesign board 51. */
+export function HomeTopics({ posts, topics, series, tagCount }: { posts: PostItem[]; topics: Topic[]; series: SeriesRecord[]; tagCount: number }) {
   const rail = buildTopicRail(posts, topics);
-  const cards = topicCards(posts, series, rail.slice(0, CARDS), "posts");
-  const ranked = rankTopics(cards, posts, new Date());
+  const ranked = rankTopics(topicCards(posts, series, rail.slice(0, SHOWN), "posts"), posts, new Date());
   return (
     <section className="k-sec wide">
       <div className="k-sech">
