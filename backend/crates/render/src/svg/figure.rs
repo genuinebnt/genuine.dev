@@ -86,16 +86,14 @@ pub(crate) fn scope_ids(svg: &str, prefix: &str) -> String {
     }
     let mut out = String::with_capacity(svg.len());
     let mut done = 0;
-    for (at, mark) in svg.match_indices(['#', '"', '\'']) {
+    for (at, mark) in svg.match_indices(['#', '"', '\'', ' ']) {
         let after = &svg[at + 1..];
         let name = &after[..after.find(|c: char| !is_name(c)).unwrap_or(after.len())];
         let before = &svg[..at];
-        let names_an_id = if mark == "#" {
-            is_reference(before)
-        } else {
-            ["id=", "aria-labelledby=", "aria-describedby="]
-                .iter()
-                .any(|attribute| ends_with_attribute(before, attribute))
+        let names_an_id = match mark {
+            "#" => is_reference(before),
+            " " => in_id_list(before),
+            _ => ends_with_attribute(before, "id=") || starts_id_list(before),
         };
         if names_an_id && ids.contains(name) {
             out.push_str(&svg[done..=at]);
@@ -112,6 +110,20 @@ pub(crate) fn fingerprint(text: &str) -> u32 {
     text.bytes().fold(0x811c_9dc5, |hash, byte| {
         (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
     })
+}
+
+/// Whether a quote after `before` opens a list of ids, as `aria-labelledby="title desc"` is.
+fn starts_id_list(before: &str) -> bool {
+    ["aria-labelledby=", "aria-describedby="]
+        .iter()
+        .any(|attribute| ends_with_attribute(before, attribute))
+}
+
+/// Whether a space after `before` stands between two ids of such a list.
+fn in_id_list(before: &str) -> bool {
+    before
+        .rfind(['"', '\''])
+        .is_some_and(|quote| starts_id_list(&before[..quote]))
 }
 
 fn is_name(c: char) -> bool {
@@ -182,10 +194,10 @@ mod tests {
 
     #[test]
     fn steps_that_share_an_id_each_get_their_own() {
-        let svg = r##"<svg aria-labelledby="t"><title id="t">T</title><marker id="a"/><marker id='ab'/><path fill="#ab0" stroke="#ab" marker-end="url(#a)"/><use href="#ab"/></svg>"##;
+        let svg = r##"<svg aria-labelledby="t d"><title id="t">T</title><desc id="d">t d</desc><marker id="a"/><marker id='ab'/><path fill="#ab0" stroke="#ab" marker-end="url(#a)"/><use href="#ab"/></svg>"##;
         assert_eq!(
             scope_ids(svg, "s1-"),
-            r##"<svg aria-labelledby="s1-t"><title id="s1-t">T</title><marker id="s1-a"/><marker id='s1-ab'/><path fill="#ab0" stroke="#ab" marker-end="url(#s1-a)"/><use href="#s1-ab"/></svg>"##
+            r##"<svg aria-labelledby="s1-t s1-d"><title id="s1-t">T</title><desc id="s1-d">t d</desc><marker id="s1-a"/><marker id='s1-ab'/><path fill="#ab0" stroke="#ab" marker-end="url(#s1-a)"/><use href="#s1-ab"/></svg>"##
         );
     }
 

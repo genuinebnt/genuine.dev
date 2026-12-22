@@ -208,11 +208,19 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     };
   }, [editor, dispatchLayout, sendChat, onPhone]);
 
-  // A code project's text areas ask the assistant through the editor's storage, as they have no session of their own.
+  // Code projects and drawings ask the assistant through the editor's storage, as they have no session of their own.
   useEffect(() => {
     if (!editor) return;
-    editor.storage.bridge.codeAssist = { ask: session.ask, failed: session.aiFailed };
-  }, [editor, session.ask, session.aiFailed]);
+    editor.storage.bridge.assist = { unavailable: session.aiModel ? null : (session.aiReason ?? "No model is set up"), ask: session.ask, failed: session.aiFailed };
+  }, [editor, session.aiModel, session.aiReason, session.ask, session.aiFailed]);
+  const { run: compose } = session.composer;
+  useEffect(() => {
+    if (!editor) return;
+    editor.storage.bridge.rewriteBlock = (pos, instruction) => {
+      const node = editor.state.doc.nodeAt(pos);
+      if (node) void compose(instruction, { mode: "replace", from: pos, to: pos + node.nodeSize }, { keepsWords: true });
+    };
+  }, [editor, compose]);
 
   const focusField = useCallback(
     (field: EditableField) => {
