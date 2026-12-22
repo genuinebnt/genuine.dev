@@ -455,6 +455,44 @@
       "whenToUse": "Explaining padding, field order, `repr`, cache lines or why a struct has the size it has. Never work the offsets out by hand or draw them as an SVG."
     },
     {
+      "a11y": "Each slider works from the keyboard and says its value, the results are announced as they change, and without scripts the block is a still picture of the starting values.",
+      "aiActions": [
+        "improve_inside",
+        "turn_into",
+        "fix_args",
+        "explain"
+      ],
+      "aliases": [],
+      "animates": false,
+      "args": [
+        {
+          "kind": "quoted",
+          "name": "title",
+          "required": true
+        }
+      ],
+      "children": [],
+      "content": true,
+      "example": ":::explore \"Quorum overlap\"\nN = slider 1..7 start 5 \"replicas N\"\nW = slider 1..N start 3 \"write to W\"\nR = slider 1..N start 3 \"read from R\"\ndots N, filled W \"written\", ringed R \"read\"\nsay R + W > N ? \"Every read sees the latest write\" : \"A read can miss the latest write\"\n:::",
+      "fallback": "values",
+      "menu": {
+        "code": "SL",
+        "group": "Data",
+        "hint": "the reader moves a value and sees what follows",
+        "icon": "◧",
+        "keywords": "interactive explore slider simulate formula quorum calculator widget",
+        "label": "Sliders to try",
+        "picker": null,
+        "title": "Sliders",
+        "tone": null
+      },
+      "name": "explore",
+      "since": 29,
+      "summary": "Sliders a reader moves, with dots, computed numbers and a verdict that follow from them.",
+      "syntax": "`:::explore \"Title\"`; body, one per line: `N = slider 1..7 step 1 start 5 \"label\"` (a range may use sliders above); `dots N, filled W \"word\", ringed R \"word\"` (filled from the first, ringed from the last, 40 at most); `show \"label\" = formula`; `say condition ? \"when it holds\" : \"when not\"`. Formulas use numbers, slider names, `+ - * / %`, comparisons, `&& ||`, and `min max floor ceil round sqrt log2`. No other code runs.",
+      "whenToUse": "A relationship the reader understands by changing the inputs: quorum sizes, capacity or latency arithmetic, a threshold. Not for a fixed set of measurements (`chart`) or a process in steps."
+    },
+    {
       "a11y": "",
       "aiActions": [
         "turn_into",

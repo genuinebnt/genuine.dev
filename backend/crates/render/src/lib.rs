@@ -12,6 +12,7 @@ mod comment;
 pub mod diagram;
 pub mod directive;
 pub mod editor;
+mod explore;
 pub mod fallback;
 mod highlight;
 mod html;

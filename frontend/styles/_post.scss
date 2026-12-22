@@ -992,10 +992,10 @@ html[data-code-theme="warm"] .px .cb {
 }
 
 // Numbered figures (M181): the caption is "FIGURE 3 · THE CAS LOOP" under the drawing; "Figure 3" in the text is `.fig-ref`.
-figure.diagram-wrap, figure.chart, figure.memory { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
+figure.diagram-wrap, figure.chart, figure.memory, figure.explore { margin-inline: 0; figcaption { margin-top: 10px; font: 500 var(--fs-cap)/1.5 var(--mono); color: var(--dim); &[data-n]::before { content: "Figure " attr(data-n) " · "; text-transform: uppercase; } } }
 // `:::chart`: columns where there is room, bars across where there is not (`.chart-rows` when the numbers need it at any width).
 figure.chart { container: chart / inline-size; margin-block: 26px; }
-.chart-card, .mem-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
+.chart-card, .mem-card, .ex-card { padding: 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-family: var(--mono); font-size: 12px; line-height: 1.4; }
 .chart-head, .mem-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-block-end: 10px; }
 .chart-title, .mem-title { font: 700 14px var(--sans); color: var(--fg); }
 .chart-note, .mem-note { color: var(--dim); }
@@ -1064,6 +1064,34 @@ ul.mem-keys { margin-block-start: 10px; }
   .mem-wide { display: none; }
   span.mem-narrow { display: inline; }
   li.mem-narrow { display: list-item; }
+}
+
+// `:::explore`: a slider per input, then what follows from them. Drawn whole by the server, so it reads without scripts.
+figure.explore { margin-block: 26px; }
+.ex-card { display: grid; gap: 14px; }
+.ex-controls { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+.ex-row { display: contents; }
+.ex-label { color: var(--mut); overflow-wrap: anywhere; }
+.ex-value { min-width: 3ch; font: 700 14px var(--mono); color: var(--fg); text-align: end; }
+.ex-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-block: 4px; }
+.ex-dot {
+  display: grid; place-items: center; box-sizing: border-box; inline-size: 36px; block-size: 36px; border: 2px solid var(--line); border-radius: 50%; color: var(--fg); font-weight: 600; print-color-adjust: exact;
+  &.filled { border-color: var(--series-1); background: color-mix(in oklab, var(--series-1) 24%, transparent); }
+  &.ringed { outline: 2px dashed var(--series-2); outline-offset: 3px; }
+}
+.ex-key {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--mut);
+  span::before { content: ""; display: inline-block; box-sizing: border-box; inline-size: 10px; block-size: 10px; margin-inline-end: 6px; border-radius: 3px; print-color-adjust: exact; }
+  .ex-key-filled::before { background: var(--series-1); }
+  .ex-key-ringed::before { border: 2px dashed var(--series-2); }
+}
+.ex-out { display: grid; gap: 8px; }
+// Two classes, to outrank the article's paragraph margins.
+.ex-out .ex-show { margin: 0; color: var(--mut); b { margin-inline-start: 8px; font-size: 14px; color: var(--fg); } }
+.ex-out .ex-say {
+  margin: 0; padding: 10px 14px; border: 1px solid var(--line2); border-radius: 10px; font: 600 13.5px/1.5 var(--sans);
+  &[data-ok="true"] { color: var(--grn); &::before { content: "✓ "; } }
+  &[data-ok="false"] { color: var(--warn); &::before { content: "! "; } }
 }
 
 .px a.fig-ref { text-decoration: underline; text-decoration-color: var(--acc); }

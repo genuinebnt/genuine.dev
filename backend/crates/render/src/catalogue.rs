@@ -164,6 +164,8 @@ pub enum Fallback {
     Numbers,
     /// The offsets, field by field, as one Markdown table per layout.
     Layout,
+    /// The sliders' starting values and what follows from them, as words.
+    Values,
     /// A heading or bold name per child, then its text.
     Headings,
     /// The body, without the block around it.
@@ -584,6 +586,39 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
             picker: None,
         }),
         render: |_, block, _, problems| crate::memory::render(block, problems),
+    },
+    DirectiveSpec {
+        name: "explore",
+        aliases: &[],
+        scope: Scope::Content,
+        summary: "Sliders a reader moves, with dots, computed numbers and a verdict that follow from them.",
+        when_to_use: "A relationship the reader understands by changing the inputs: quorum sizes, capacity or latency arithmetic, a threshold. Not for a fixed set of measurements (`chart`) or a process in steps.",
+        syntax: "`:::explore \"Title\"`; body, one per line: `N = slider 1..7 step 1 start 5 \"label\"` (a range may use sliders above); `dots N, filled W \"word\", ringed R \"word\"` (filled from the first, ringed from the last, 40 at most); `show \"label\" = formula`; `say condition ? \"when it holds\" : \"when not\"`. Formulas use numbers, slider names, `+ - * / %`, comparisons, `&& ||`, and `min max floor ceil round sqrt log2`. No other code runs.",
+        children: &[],
+        since: 29,
+        fallback: Fallback::Values,
+        args: &[ArgSpec {
+            name: "title",
+            kind: ArgKind::Quoted,
+            required: true,
+        }],
+        a11y: "Each slider works from the keyboard and says its value, the results are announced as they change, and without scripts the block is a still picture of the starting values.",
+        animates: false,
+        example: ":::explore \"Quorum overlap\"\nN = slider 1..7 start 5 \"replicas N\"\nW = slider 1..N start 3 \"write to W\"\nR = slider 1..N start 3 \"read from R\"\ndots N, filled W \"written\", ringed R \"read\"\nsay R + W > N ? \"Every read sees the latest write\" : \"A read can miss the latest write\"\n:::",
+        editor: EditorForm::Source,
+        drawing: Drawing::None,
+        menu: Some(Menu {
+            title: "Sliders",
+            code: "SL",
+            label: "Sliders to try",
+            hint: "the reader moves a value and sees what follows",
+            keywords: "interactive explore slider simulate formula quorum calculator widget",
+            icon: "◧",
+            tone: None,
+            group: MenuGroup::Data,
+            picker: None,
+        }),
+        render: |_, block, _, problems| crate::explore::render(block, problems),
     },
     DirectiveSpec {
         name: "math",
