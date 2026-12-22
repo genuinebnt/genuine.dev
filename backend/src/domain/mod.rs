@@ -31,6 +31,7 @@ pub mod image_generation;
 mod import;
 mod login_policy;
 pub mod media_settings;
+pub mod metadata_registry;
 mod navigation;
 pub mod owner_alerts;
 mod pinned;
