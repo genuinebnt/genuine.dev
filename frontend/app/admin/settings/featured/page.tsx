@@ -15,6 +15,7 @@ import { failureReason } from "../../../../lib/admin/client";
 import { featuredSource } from "../../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../../lib/admin/useSuggestions";
 import { getPosts, type PostItem } from "../../../../lib/api";
+import { withDefaultCovers } from "../../../../lib/cover/defaults";
 import { MAX_FEATURED, fetchFeatured, moveEntry, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
 
@@ -34,7 +35,7 @@ export default function FeaturedSettingsPage() {
 
   useEffect(() => {
     void Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
-      setPosts(allPosts);
+      setPosts(withDefaultCovers(allPosts, topics));
       setLooks(topicLooks(topics));
       setSaved(order);
       setDraft(order);

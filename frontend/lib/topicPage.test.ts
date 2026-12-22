@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
+import type { SeriesPart, SeriesRecord } from "./series";
 import type { Topic } from "./topic";
 import {
   agoLabel,
@@ -7,6 +8,7 @@ import {
   buildTopicRail,
   filterRail,
   listedTitle,
+  seriesInTopic,
   postsInTopic,
   popularIn,
   postsWithEveryTag,
@@ -159,6 +161,23 @@ describe("listedTitle", () => {
   it("leaves a title that doesn't carry a part marker, and a post outside any series, as written", () => {
     expect(listedTitle("Writing a lock-free queue from scratch", "p1", series)).toBe("Writing a lock-free queue from scratch");
     expect(listedTitle("Crafting a parser, part 2: x", "elsewhere", series)).toBe("Crafting a parser, part 2: x");
+  });
+});
+
+describe("seriesInTopic", () => {
+  const part = (number: number, topic: string, title: string): SeriesPart => ({
+    slug: `p${number}`, title, summary: null, part: number, label: null, reading_min: 3, status: "published", date: null, topic, tags: ["parsing"],
+  });
+  const record = (parts: SeriesPart[]): SeriesRecord => ({ slug: "parser", name: "Parser", description: "", status: "in_progress", planned_parts: [], outcomes: [], completion: "", parts });
+
+  it("keeps every part of a series that touches the topic, each under its own name", () => {
+    const [series] = seriesInTopic([record([part(1, "rust", "Crafting a parser, part 1: from source to tokens"), part(2, "distributed", "Sharding the parse")])], "rust");
+    expect(series.slugs).toEqual(["p1", "p2"]);
+    expect(series.parts.map(({ number, name }) => `${number} ${name}`)).toEqual(["1 From source to tokens", "2 Sharding the parse"]);
+  });
+
+  it("leaves out a series with no part in the topic", () => {
+    expect(seriesInTopic([record([part(1, "distributed", "Raft")])], "rust")).toEqual([]);
   });
 });
 

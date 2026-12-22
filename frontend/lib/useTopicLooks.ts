@@ -6,7 +6,7 @@ import { fetchTopics } from "./topic";
 
 let cachedLooks: Promise<TopicLooks> | null = null;
 
-/** Every topic's name and cover, fetched once per page load; empty until it arrives or when the API is down. */
+/** Every topic's name and colour, fetched once per page load; empty until it arrives or when the API is down. */
 export function useTopicLooks(): TopicLooks {
   const [looks, setLooks] = useState<TopicLooks>({});
   useEffect(() => {

@@ -14,7 +14,7 @@ describe("actionsFor", () => {
   });
 
   it("offers a post the owner is reading questions about that post", () => {
-    expect(actionsFor("/writing/wal").map((action) => action.id)).toEqual(["summarise-read", "check-claims", "analytics-week"]);
+    expect(actionsFor("/writing/wal").map((action) => action.id)).toEqual(["summarise-read", "check-claims", "like-this", "analytics-week"]);
   });
 
   it("lists an action once even when a page and the shared list both have it", () => {

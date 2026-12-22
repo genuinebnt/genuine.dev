@@ -68,7 +68,11 @@ function spreadNode(node: ReactNode, factor: number): ReactNode {
   if (!isValidElement(node)) return node;
   const element = node as ReactElement<Record<string, unknown>>;
   // Function components here (`Hop`, `Link`, the keyframe sheet) are pure, so they are expanded and spread.
-  if (typeof element.type === "function") return spreadNode((element.type as (props: unknown) => ReactNode)(element.props), factor);
+  if (typeof element.type === "function") {
+    const expanded = spreadNode((element.type as (props: unknown) => ReactNode)(element.props), factor);
+    // The key sat on the component, and React still needs it on the list item that replaces it.
+    return element.key !== null && isValidElement(expanded) ? cloneElement(expanded, { key: element.key }) : expanded;
+  }
   const { children, style, className, ...attributes } = element.props;
   const inside = typeof className === "string" && className.split(" ").includes("a-spin") ? 1 : factor;
   const mapper = spreadBy(factor);

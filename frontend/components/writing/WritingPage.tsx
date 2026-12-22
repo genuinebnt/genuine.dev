@@ -104,13 +104,13 @@ function day(iso: string | null, format = shortDate): string {
 }
 
 /** A post's topic as the page shows it: the record's label and colour, else the key itself. */
-type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: Topic["cover"]; start_here: string[] };
+type TopicLookup = (key: string) => { key: string; label: string; color: string; start_here: string[] };
 
 function topicLookup(topics: Topic[]): TopicLookup {
   const byKey = new Map(topics.map((t) => [t.key, t]));
   return (key) => {
     const topic = byKey.get(key);
-    return { key, label: topic?.label ?? key, color: topicColor(key), cover: topic?.cover ?? "sys", start_here: topic?.start_here ?? [] };
+    return { key, label: topic?.label ?? key, color: topicColor(key), start_here: topic?.start_here ?? [] };
   };
 }
 
@@ -646,7 +646,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
                   {topic.label}
                 </span>
               )}
-              <PostCover metadata={post.metadata} topicCover={topic.cover} caption={glyph} />
+              <PostCover metadata={post.metadata} caption={glyph} />
             </Link>
             <h3>
               {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}

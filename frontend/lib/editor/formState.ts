@@ -49,7 +49,7 @@ export type EditorFields = {
   topic: string;
   /** `metadata.glyph`: a few short lines of code drawn on the post's cover. */
   glyph: string;
-  /** `metadata.cover`: the chosen cover animation; `null` leaves the topic's animation. */
+  /** `metadata.cover`: the chosen cover animation; `null` leaves the site to pick one. */
   cover: CoverSpec | null;
   /** `metadata.goal`: the word count this document is aiming for, as typed; empty for none. */
   wordGoal: string;

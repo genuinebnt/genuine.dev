@@ -36,7 +36,10 @@ export type TopicPost = {
 
 export type TagCount = { tag: string; count: number };
 
-export type TopicSeries = { slug: string; name: string; slugs: string[] };
+/** A part of a series as the topic page's track draws it. */
+export type TopicSeriesPart = { slug: string; number: number; name: string; readingMin: number; tags: string[] };
+
+export type TopicSeries = { slug: string; name: string; slugs: string[]; parts: TopicSeriesPart[] };
 
 export const START_HERE_LENGTH = 3;
 
@@ -130,12 +133,15 @@ export function tagQuery(selected: string[]): string {
   return query ? `?${query}` : "";
 }
 
+/** All that ordering and numbering need of a series: its posts in part order. */
+type SeriesOrder = Pick<TopicSeries, "slugs">;
+
 /**
  * Posts oldest first, except that the parts of one series keep their part order: a series
  * written newest-part-first would otherwise send a reader to its last part. The parts take
  * the slots their dates give them, so the rest of the order is untouched.
  */
-function inReadingOrder<Post extends { slug: string; date: string | null }>(posts: Post[], series: TopicSeries[]): Post[] {
+function inReadingOrder<Post extends { slug: string; date: string | null }>(posts: Post[], series: SeriesOrder[]): Post[] {
   const ordered = [...posts].sort((a, b) => byNewest(b, a));
   for (const { slugs } of series) {
     const partOf = new Map(slugs.map((slug, index) => [slug, index]));
@@ -154,7 +160,7 @@ function inReadingOrder<Post extends { slug: string; date: string | null }>(post
 export function startHere<Post extends { slug: string; date: string | null }>(
   posts: Post[],
   picked: string[],
-  series: TopicSeries[] = [],
+  series: SeriesOrder[] = [],
 ): Post[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
@@ -167,18 +173,28 @@ export function startHere<Post extends { slug: string; date: string | null }>(
  * "Crafting a parser, part 1: from source to tokens", so a cut line still tells the parts apart. Titles that
  * don't follow that pattern, and posts outside a series, stay as written.
  */
-export function listedTitle(title: string, slug: string, series: TopicSeries[]): string {
+export function listedTitle(title: string, slug: string, series: SeriesOrder[]): string {
   const part = series.map((entry) => entry.slugs.indexOf(slug)).find((index) => index >= 0);
+  const name = partName(title);
+  return part === undefined || name === title ? title : `Part ${part + 1} \u00b7 ${name}`;
+}
+
+/** A part's own name: "From source to tokens" of "Crafting a parser, part 1: from source to tokens". Other titles stay as written. */
+export function partName(title: string): string {
   const named = title.match(/^.*?,?\s*part\s+\d+\s*[:\u2013\u2014-]\s*(.+)$/i);
-  if (part === undefined || !named) return title;
-  return `Part ${part + 1} \u00b7 ${named[1][0].toUpperCase()}${named[1].slice(1)}`;
+  return named ? `${named[1][0].toUpperCase()}${named[1].slice(1)}` : title;
 }
 
 /** Series with at least one part in this topic. */
 export function seriesInTopic(series: SeriesRecord[], key: string): TopicSeries[] {
   return series
     .filter((s) => s.parts.some((part) => part.topic === key))
-    .map((s) => ({ slug: s.slug, name: s.name, slugs: s.parts.map((part) => part.slug) }));
+    .map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      slugs: s.parts.map((part) => part.slug),
+      parts: s.parts.map((part) => ({ slug: part.slug, number: part.part, name: partName(part.title), readingMin: part.reading_min, tags: part.tags })),
+    }));
 }
 
 /**
@@ -268,7 +284,7 @@ export type StripContext = { inSeries: number; seriesStarted: number; averageMin
  * `readSlugs` and `startedSlugs` are the visitor's: a series is "in progress" once one of its parts is read or
  * started and not every part is read.
  */
-export function stripContext(posts: TopicPost[], series: TopicSeries[], readSlugs: Set<string>, startedSlugs: Set<string>): StripContext {
+export function stripContext(posts: TopicPost[], series: SeriesOrder[], readSlugs: Set<string>, startedSlugs: Set<string>): StripContext {
   const seriesSlugs = new Set(series.flatMap((entry) => entry.slugs));
   const seriesStarted = series.filter((entry) => {
     const touched = entry.slugs.some((slug) => readSlugs.has(slug) || startedSlugs.has(slug));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
@@ -18,20 +18,22 @@ import {
   type TopicRailEntry,
   type TopicSeries,
 } from "../../lib/topicPage";
-import Meter from "../ui/Meter";
+import SeenGlyph, { type SeenState } from "../ui/SeenGlyph";
 import TopicChip from "../ui/TopicChip";
+import SeriesTracks from "./SeriesTracks";
 import TopicNeighbourhood from "./TopicNeighbourhood";
+import TopicTags from "./TopicTags";
 
-type ReadState = "read" | "started" | "unread";
-
-function readState(history: ReadHistory, slug: string): ReadState {
+function readState(history: ReadHistory, slug: string): SeenState {
   const percent = history[slug]?.percent ?? 0;
   if (percent >= READ_PERCENT) return "read";
-  return percent > 0 ? "started" : "unread";
+  return percent > 0 ? "started" : "none";
 }
 
 const LATEST_SHOWN = 5;
-const TAGS_SHOWN = 14;
+
+/** What the pointer is on: a tag, whose posts stay while the others fade, or a post, whose tags light up. */
+type Pointed = { tag: string } | { tags: string[] } | null;
 
 type Props = {
   rail: TopicRailEntry[];
@@ -67,6 +69,14 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
   const latestAgo = today && posts[0]?.date ? agoLabel(posts[0].date, today) : null;
+  const [pointed, setPointed] = useState<Pointed>(null);
+  const isFaded = (postTags: string[]) => pointed !== null && "tag" in pointed && !postTags.includes(pointed.tag);
+  const pointAtPost = (postTags: string[] | null) => setPointed(postTags && { tags: postTags });
+  const hoverPost = (post: TopicPost) => ({
+    "data-faded": isFaded(post.tags) || undefined,
+    onPointerEnter: (event: PointerEvent) => event.pointerType === "mouse" && pointAtPost(post.tags),
+    onPointerLeave: () => pointAtPost(null),
+  });
   const writingHref = `/writing?topic=${encodeURIComponent(topic.key)}`;
 
   return (
@@ -127,7 +137,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                 const cls = state === "read" ? "topic-step done" : post.slug === next?.slug ? "topic-step cur" : "topic-step";
                 return (
                   <li key={post.slug}>
-                    <Link className={cls} href={postPath(post.slug)}>
+                    <Link className={cls} href={postPath(post.slug)} {...hoverPost(post)}>
                       <span className="topic-no">{index + 1}</span>
                       <span className="topic-step-body">
                         <b>{post.title}</b>
@@ -145,34 +155,23 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
           </section>
 
           {series.length > 0 && (
-            <section>
-              <h5 className="k-sech topic-sech"><span>Series in {topic.label}</span></h5>
-              <div className="topic-series">
-                {series.map((entry) => {
-                  const read = entry.slugs.filter((slug) => readState(history, slug) === "read").length;
-                  return (
-                    <Link key={entry.slug} className="ly-it topic-serie" href={`/series/${entry.slug}`} style={{ "--c": "var(--vio)" } as CSSProperties}>
-                      <h5>{entry.name}</h5>
-                      <Meter label={`${read} of ${entry.slugs.length} ${entry.slugs.length === 1 ? "part" : "parts"}`} fraction={entry.slugs.length === 0 ? 0 : read / entry.slugs.length} />
-                    </Link>
-                  );
-                })}
-              </div>
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Series</span><span className="topic-cap">{series.length} in {topic.label}</span></h5>
+              <SeriesTracks series={series} stateOf={(slug) => readState(history, slug)} isFaded={isFaded} onPoint={pointAtPost} />
             </section>
           )}
 
           <div className="topic-two">
             <section className="ly-pn">
-              <h5 className="ly-pnh"><span>Most read</span></h5>
+              <h5 className="ly-pnh"><span>Most read</span><span className="topic-cap">last 30 days</span></h5>
               {popular.length > 0 ? (
-                <div className="topic-rows">
-                  {popular.map((post) => (
-                    <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
-                      <span><span className="wri-tl-t">{listedTitle(post.title, post.slug, series)}</span></span>
-                      <span>{post.readingMin} min</span>
-                    </Link>
+                <ol className="tl">
+                  {popular.map((post, index) => (
+                    <ListedPost key={post.slug} post={post} title={listedTitle(post.title, post.slug, series)} state={readState(history, post.slug)} lead={index === 0} hover={hoverPost(post)}>
+                      <span className="tl-rank">{String(index + 1).padStart(2, "0")}</span>
+                    </ListedPost>
                   ))}
-                </div>
+                </ol>
               ) : (
                 <p className="topic-cap">Nothing has been read here this month yet.</p>
               )}
@@ -182,26 +181,34 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                 <span>Latest</span>
                 {posts.length > LATEST_SHOWN && <Link href={writingHref}>All {posts.length}</Link>}
               </h5>
-              <div className="topic-rows">
-                {posts.slice(0, LATEST_SHOWN).map((post) => (
-                  <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
-                    <span>
-                      <span className="num topic-date">{shortDate(post.date)}</span>
-                      <span className="wri-tl-t">{listedTitle(post.title, post.slug, series)}</span>
-                    </span>
-                    <span>{post.readingMin} min</span>
-                  </Link>
+              <ol className="tl">
+                {posts.slice(0, LATEST_SHOWN).map((post, index) => (
+                  <ListedPost key={post.slug} post={post} title={listedTitle(post.title, post.slug, series)} state={readState(history, post.slug)} lead={index === 0} hover={hoverPost(post)}>
+                    <DayMark date={post.date} />
+                  </ListedPost>
                 ))}
-              </div>
+              </ol>
             </section>
           </div>
         </div>
 
         <aside className="topic-side">
-          <section className="ly-pn">
-            <h5 className="ly-pnh"><span>Neighbourhood</span></h5>
-            <TopicNeighbourhood topic={topic} related={related} />
-            {related.length > 0 && (
+          {tags.length > 0 && (
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Tags</span><span className="topic-cap">{tags.length}</span></h5>
+              <TopicTags
+                tags={tags}
+                hrefOf={(tag) => `${writingHref}&tag=${encodeURIComponent(tag)}`}
+                lit={pointed && "tags" in pointed ? pointed.tags : null}
+                onPoint={(tag) => setPointed(tag ? { tag } : null)}
+              />
+            </section>
+          )}
+
+          {related.length > 0 && (
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Neighbourhood</span></h5>
+              <TopicNeighbourhood topic={topic} related={related} />
               <ul className="topic-related">
                 {related.map((entry) => (
                   <li key={entry.key}>
@@ -213,8 +220,8 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+            </section>
+          )}
 
           {facts.perYear.length > 1 && (
             <section className="ly-pn">
@@ -225,19 +232,6 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                     <i style={{ "--n": Math.round((count / Math.max(...facts.perYear.map((y) => y.count))) * 100) } as CSSProperties} />
                     <span className="topic-cap">{year.slice(2)}</span>
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {tags.length > 0 && (
-            <section className="ly-pn">
-              <h5 className="ly-pnh"><span>Tags</span></h5>
-              <div className="k-chips">
-                {tags.slice(0, TAGS_SHOWN).map(({ tag, count }) => (
-                  <Link key={tag} className="k-chip sm" href={`${writingHref}&tag=${encodeURIComponent(tag)}`}>
-                    #{tag} <em>{count}</em>
-                  </Link>
                 ))}
               </div>
             </section>
@@ -258,5 +252,35 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
         </aside>
       </div>
     </div>
+  );
+}
+
+/** A row of Most read or Latest: its rank or day, the title and the reading time. The first row also carries the summary. */
+function ListedPost({ post, title, state, lead, hover, children }: { post: TopicPost; title: string; state: SeenState; lead: boolean; hover: object; children: ReactNode }) {
+  return (
+    <li>
+      <Link className={lead ? "tl-row tl-top" : "tl-row"} href={postPath(post.slug)} {...hover}>
+        {children}
+        <span className="tl-body">
+          <b>{title}</b>
+          {lead && post.summary && <small>{post.summary}</small>}
+        </span>
+        <span className="tl-end">
+          {state !== "none" && <SeenGlyph state={state} />}
+          {post.readingMin} min
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** The day over its month, so the dates of a list stand in one column. */
+function DayMark({ date }: { date: string | null }) {
+  const [day, month] = shortDate(date).split(" ");
+  return (
+    <span className="tl-day">
+      <b>{day}</b>
+      <small>{month}</small>
+    </span>
   );
 }

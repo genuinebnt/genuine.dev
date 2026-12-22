@@ -1,6 +1,6 @@
 # Cover animation catalogue
 
-How a cover works: `metadata.cover = {motif, seed}`; `motif` is an id in the catalogue, `seed` fixes the arrangement, speed, density and secondary tint. No choice means the topic's animation (`.cov-*`). Board: `CoverArt.dc.html`. ADR-093.
+How a cover works: `metadata.cover = {motif, seed}`; `motif` is an id in the catalogue, `seed` fixes the arrangement, speed, density and secondary tint. No choice means the site picks a drawing no other post is using (`lib/cover/defaults.ts`; ADR 2026-12-22-distinct-default-covers). Board: `CoverArt.dc.html`. ADR-093.
 
 ## Adding animations (one group = two files, so threads don't collide)
 

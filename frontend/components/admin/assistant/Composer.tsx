@@ -26,6 +26,7 @@ import {
 } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { KeyHint } from "../../KeyHint";
+import { Icon } from "./icons";
 import { useAssistantThread } from "./AssistantProvider";
 
 const DRAFT_KEY = "genuine:assistant.draft";
@@ -43,6 +44,7 @@ type Waiting = { text: string; context?: string; attached: string[] };
 type Props = {
   /** `page` sends on ⌘↵, `dock` and `phone` on Enter; the phone drops what a thumb does not need. */
   variant: "page" | "dock" | "phone";
+  /** The Assistant page's words for its empty box; the pane and the phone have their own short line. */
   placeholder?: string;
   autoFocus?: boolean;
   /** What the page around the chat adds to every message (what the owner is looking at); read when the message is sent. */
@@ -359,7 +361,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         ref={box}
         aria-label="Message"
         autoFocus={autoFocus}
-        placeholder={variant === "phone" ? "Ask, or say what to change" : `${placeholder}. @ for a post, / for a command`}
+        placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -381,7 +383,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       )}
       <div className="tb">
         <button type="button" className="k-btn xs ghost" aria-label="Attach a file or an image" data-tip="Attach an image or a text file" onClick={() => files.current?.click()}>
-          ＋<span className="lb"> Attach</span>
+          {variant === "page" ? (
+            <>
+              ＋<span className="lb"> Attach</span>
+            </>
+          ) : (
+            <Icon name="clip" />
+          )}
         </button>
         <button type="button" className="k-btn xs ghost" aria-label="Mention a post" data-tip="Mention a post" onClick={() => {
           setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
@@ -410,7 +418,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           </span>
         )}
         <span className="sp" />
-        {variant !== "phone" && <KeyHint as="span">{hint}</KeyHint>}
+        {(variant === "page" || (variant === "dock" && busy)) && <KeyHint as="span">{hint}</KeyHint>}
         {busy && draft.trim() && (
           <>
             <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>

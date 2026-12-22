@@ -253,7 +253,7 @@ export default function TopicSettingsPage() {
   );
 }
 
-/** The rest of a topic's record: the name readers see, what it covers, its cards' cover and where to start. */
+/** The rest of a topic's record: the name readers see, what it covers, the covers its posts lean towards and where to start. */
 function TopicDetails({
   topic,
   posts,
@@ -271,7 +271,7 @@ function TopicDetails({
         <input {...fieldProps("text")} id={`${id}-label-input`} className="k-inp" value={topic.label} maxLength={40} onChange={(e) => onChange({ label: e.target.value })} />
       </SettingField>
       <TopicColourField topic={topic} onChange={onChange} />
-      <SettingField id={`${id}-cover`} label="Cover" labelFor={`${id}-cover-input`}>
+      <SettingField id={`${id}-cover`} label="Cover family" labelFor={`${id}-cover-input`} help="Posts that choose no cover lean towards this family of animations.">
         <Select
           id={`${id}-cover-input`}
           value={topic.cover}
