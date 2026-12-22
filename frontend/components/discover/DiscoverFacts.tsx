@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Discovery } from "../../lib/api";
-import { type DiscoverState, type DistanceBin, discoverHref, distanceBins, scoreBins } from "../../lib/discover";
+import { type DiscoverState, type DistanceBin, discoverHref, distanceBins, scoreBins, timingShares } from "../../lib/discover";
+import Meter from "../ui/Meter";
 
 /** The right panel's bar histogram: every page, best match on the left, the returned ones accented. */
 function HistogramCard({ title, label, bins }: { title: string; label: string; bins: DistanceBin[] }) {
@@ -24,6 +25,17 @@ function HistogramCard({ title, label, bins }: { title: string; label: string; b
 
 const millis = (micros: number) => `${(micros / 1000).toFixed(1)} ms`;
 
+/** The indexed and the exhaustive search times, in microseconds, as bars on one scale. */
+function SearchTimes({ approximate, exact }: { approximate: number; exact: number }) {
+  const shares = timingShares(approximate, exact);
+  return (
+    <>
+      <Meter label="HNSW index" value={millis(approximate)} fraction={shares.approximate} color="var(--fnc)" />
+      <Meter label="Exhaustive" value={millis(exact)} fraction={shares.exact} color="var(--dim)" />
+    </>
+  );
+}
+
 /**
  * The right panel: what the search measured, as measurements. An approximate
  * index trades recall for speed, so both the indexed and the exhaustive times
@@ -40,28 +52,11 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
             <h5 className="ly-pnh">
               <span>How these were found</span>
             </h5>
-            <div className="k-rdbar" style={{ "--c": "var(--fnc)" } as React.CSSProperties}>
-              <div className="t">
-                <span>HNSW index</span>
-                <b>{millis(internals.approximate_micros)}</b>
-              </div>
-              <i style={{ "--p": Math.max(0.02, internals.approximate_micros / Math.max(internals.exact_micros, 1)) } as React.CSSProperties}>
-                <u />
-              </i>
-            </div>
-            <div className="k-rdbar" style={{ "--c": "var(--dim)" } as React.CSSProperties}>
-              <div className="t">
-                <span>Exhaustive</span>
-                <b>{millis(internals.exact_micros)}</b>
-              </div>
-              <i style={{ "--p": 1 } as React.CSSProperties}>
-                <u />
-              </i>
-            </div>
+            <SearchTimes approximate={internals.approximate_micros} exact={internals.exact_micros} />
             <div className="ly-kv dsc-kv">
               <div>
                 <span>Model</span>
-                <b>{internals.model} · 1024 d</b>
+                <b>{internals.model} · 1024&nbsp;d</b>
               </div>
               <div>
                 <span>Distance</span>
