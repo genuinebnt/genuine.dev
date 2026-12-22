@@ -499,7 +499,9 @@ impl Hub {
             .and_then(|entry| Some((entry.inbox.clone()?, entry.shared.clone())))
             .ok_or(DeliverError::NotLive)?;
         let answered = match &event {
-            Inbound::OwnerDecision { call, .. } | Inbound::ClientToolResult { call, .. } => {
+            Inbound::OwnerDecision { call, .. }
+            | Inbound::TurnedBack { call, .. }
+            | Inbound::ClientToolResult { call, .. } => {
                 let asked = shared
                     .feed()
                     .waiting

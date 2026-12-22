@@ -37,9 +37,9 @@ use agent_core::hash::hash_value;
 use agent_core::run::{Reject, Waiting};
 use agent_core::tool::{Registry, RegistryError, Site};
 use agent_core::{
-    CallId, Config, ErrorClass, Event, Idempotency, Message, Part, Provenance, Role, Run, RunId,
-    RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict, WaitReason,
-    step,
+    CallId, Config, ErrorClass, Event, Finding, Idempotency, Message, Part, Provenance, Role, Run,
+    RunId, RunState, ToolCall, ToolDescriptor, ToolErrorClass, ToolName, ToolOutcome, Verdict,
+    WaitReason, step,
 };
 use agent_ports::{
     Admission, Admit, BoxFuture, BudgetLeft, CancellationToken, ChunkSink, Claim, Clock, Inbound,
@@ -537,6 +537,10 @@ where
                     },
                     Vec::new(),
                 ),
+                Wake::Inbound(Some(Inbound::TurnedBack { call, findings })) => {
+                    let error = turned_back_by_client(&mut state, &call, &findings);
+                    tool_event(now_ms, &call, Err(error))
+                }
                 Wake::Inbound(Some(Inbound::ClientToolResult { call, result })) => {
                     let result = match state.run.pending.get(&call) {
                         Some(asked) => {
@@ -865,7 +869,7 @@ where
         self.proposal_stands(call, output)
     }
 
-    /// Has the verifier judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
+    /// Has the tool, then the verifier, judge a call the owner is about to be asked to allow. A proposal it turns back is answered to the model
     /// as an error with the findings, up to [`MAX_REPAIRS`] times; after that the findings still open are sent to the client
     /// ahead of the card and the owner decides.
     async fn check_before_asking(
@@ -882,8 +886,17 @@ where
             call,
             request: &request,
         };
-        let Verdict::Fail(findings) = verifier.verify(proposed).await else {
-            return None;
+        let found = match self.tools.by_name.get(&call.tool) {
+            Some(tool) => tool.review(&call.args).await,
+            None => Vec::new(),
+        };
+        let findings = if found.is_empty() {
+            match verifier.verify(proposed).await {
+                Verdict::Fail(findings) => findings,
+                Verdict::Pass => return None,
+            }
+        } else {
+            found
         };
         let turned_back = state.turned_back.entry(call.tool.clone()).or_default();
         if *turned_back >= MAX_REPAIRS {
@@ -1325,6 +1338,27 @@ fn calls_left(run_so_far: u32, this_step: u32) -> u32 {
     MAX_WIRE_ATTEMPTS_PER_STEP
         .saturating_sub(this_step)
         .min(MAX_WIRE_ATTEMPTS_PER_RUN.saturating_sub(run_so_far.saturating_add(this_step)))
+}
+
+/// What the model is told of a proposal the client's own check turned back. It counts as a repair like the verifier's, and
+/// past [`MAX_REPAIRS`] the model is told to stop, since the owner could not accept such a card.
+fn turned_back_by_client(state: &mut State, call: &CallId, findings: &[Finding]) -> ToolError {
+    let mut message = agent_core::rejection_message(findings);
+    if let Some(pending) = state.run.pending.get(call) {
+        let turned_back = state
+            .turned_back
+            .entry(pending.call.tool.clone())
+            .or_default();
+        *turned_back += 1;
+        if *turned_back > MAX_REPAIRS {
+            message
+                .push_str("\nThat was the last try: do not propose it again, and tell the owner what could not be fixed.");
+        }
+    }
+    ToolError {
+        class: ToolErrorClass::InvalidInput,
+        message,
+    }
 }
 
 /// What the owner last said to the run, as the model was given it: the text of the newest user message.

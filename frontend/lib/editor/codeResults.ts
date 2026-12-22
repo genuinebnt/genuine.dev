@@ -21,8 +21,10 @@ export type CodeOutcome = {
   /** What the post says the block prints, when it says. */
   expected: string | null;
   status: CodeStatus;
-  reason: "exit" | "timeout" | "output_cap" | "mismatch" | null;
+  reason: "exit" | "timeout" | "output_cap" | "mismatch" | "tests" | null;
   runs: RunSummary[];
+  /** The run of the tests the code holds, when it holds any that Run does not start. */
+  tests?: RunSummary | null;
   mismatch: { line: number; expected: string; actual: string } | null;
   message: string | null;
 };
@@ -66,6 +68,16 @@ export function errorLine(stderr: string): string | null {
   return (text.split("\n").find(Boolean) ?? "").slice(0, 80);
 }
 
+/** The first test the runner names as failing: Rust and Node say so on stdout, Python on stderr. */
+export function failingTest(run: RunSummary): string | null {
+  const said = `${run.stderr}\n${run.stdout}`;
+  const named = /^test (\S+) \.\.\. FAILED$/m.exec(said) ?? /^FAIL: (\S+)/m.exec(said) ?? /^\s*✖ (.+?)(?: \([\d.]+m?s\))?$/m.exec(said);
+  return named ? named[1].slice(0, 80) : null;
+}
+
+/** The run that explains a result: the tests when they are what failed, else the program. */
+const tellingRun = (outcome: CodeOutcome): RunSummary | undefined => (outcome.status === "failed" && outcome.tests ? outcome.tests : outcome.runs[0]);
+
 export type OutcomeLook = {
   /** The `ag-sv` colour class: "" green, "w" warm, "b" red, "i" grey. */
   dot: "" | "w" | "b" | "i";
@@ -76,11 +88,11 @@ export type OutcomeLook = {
 };
 
 export function describeOutcome(outcome: CodeOutcome): OutcomeLook {
-  const first = outcome.runs[0];
+  const first = tellingRun(outcome);
   const took = first ? seconds(first.duration_ms) : "";
   switch (outcome.status) {
     case "passed":
-      return { dot: "", line: `passes · ${took}${outcome.expected !== null ? " · output matches" : ""}`, chip: "pass" };
+      return { dot: "", line: `passes · ${took}${outcome.expected !== null ? " · output matches" : ""}${outcome.tests ? " · its tests pass" : ""}`, chip: "pass" };
     case "flaky":
       return { dot: "w", line: "differs between two runs · flaky", chip: null };
     case "skipped":
@@ -97,6 +109,10 @@ export function describeOutcome(outcome: CodeOutcome): OutcomeLook {
       return { dot: "b", line: `ran out of time · ${took}`, chip: null };
     case "output_cap":
       return { dot: "b", line: `printed too much and was stopped · ${took}`, chip: null };
+    case "tests": {
+      const name = first && failingTest(first);
+      return { dot: "b", line: name ? `it runs, but the test “${name}” fails · ${took}` : `it runs, but its tests fail · ${took}`, chip: null };
+    }
     case "mismatch": {
       const m = outcome.mismatch;
       return { dot: "b", line: m ? `output differs at line ${m.line}: “${m.actual}”, the post says “${m.expected}”` : "output differs from the post", chip: null };
@@ -106,9 +122,16 @@ export function describeOutcome(outcome: CodeOutcome): OutcomeLook {
   }
 }
 
+/** The runs "Output" shows: both for a flaky block, otherwise the one that explains the result. */
+export function runsToShow(outcome: CodeOutcome): RunSummary[] {
+  if (outcome.status === "flaky") return outcome.runs;
+  const telling = tellingRun(outcome);
+  return telling ? [telling] : [];
+}
+
 /** What a failed block can be fixed from: the error text the model is shown again next round. */
 export function failureOf(outcome: CodeOutcome): string {
-  const first = outcome.runs[0];
+  const first = tellingRun(outcome);
   if (outcome.status === "failed" && outcome.reason === "mismatch" && outcome.mismatch) {
     return `Output line ${outcome.mismatch.line} is “${outcome.mismatch.actual}” but the post says “${outcome.mismatch.expected}”.`;
   }

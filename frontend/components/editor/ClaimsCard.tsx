@@ -1,18 +1,15 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
-import { adminVerifyClaim } from "../../lib/admin/client";
-import { blockOfClaim, CLAIM_LABEL } from "../../lib/editor/claims";
+import { blockOfClaim, CLAIM_LABEL, citesPage, isPageAddress } from "../../lib/editor/claims";
 import { hostOf, NO_SOURCE_CHIP, VERDICT_CHIP, VERDICT_RANK, verdictLine, type ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { ExtractedClaim } from "../../lib/editor/renderWasm";
 import { CODE_CLAIMS_PROMPT } from "../../lib/editor/tools";
 import { blankReference, REFERENCE_LIMITS } from "../../lib/references";
 import { QUOTE_LIMITS } from "../../lib/textQuote";
+import { readSources } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
-
-/** Whether the server can read something for this claim: a web page or one of your own posts. */
-const hasPage = (claim: ExtractedClaim) => claim.cited.some((address) => /^https?:\/\//.test(address) || address.startsWith("[["));
 
 /**
  * Claims and sources (Editor assist board 8): every figure, date, version, quote and "studies show" in the draft,
@@ -20,31 +17,24 @@ const hasPage = (claim: ExtractedClaim) => claim.cited.some((address) => /^https
  * draft already links are read. Verdicts stay in Checks as notes on their blocks; nothing is edited here.
  */
 export function ClaimsCard({ session }: { session: EditorSession }) {
-  const { editor, rendered, claimVerdicts, setClaimVerdicts, assistant, sendChat } = session;
+  const { editor, rendered, claimVerdicts, assistant, sendChat } = session;
   const claims = rendered?.claims ?? [];
   const [running, setRunning] = useState<{ done: number; total: number; host: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const stop = useRef(false);
   const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
-  const readable = claims.filter(hasPage);
+  const readable = claims.filter(citesPage);
   const unsourced = claims.filter((claim) => claim.cited.length === 0);
 
   async function check() {
     stop.current = false;
     setFailed(null);
-    const document = session.markdown();
-    for (const [index, claim] of readable.entries()) {
-      if (stop.current) break;
-      setRunning({ done: index, total: readable.length, host: hostOf(claim.cited.find(hasPageAddress) ?? "") });
-      try {
-        const verdict = await adminVerifyClaim(document, claim.id);
-        setClaimVerdicts((known) => ({ ...known, [claim.id]: verdict }));
-      } catch (error) {
-        setFailed(error instanceof Error ? error.message : "A page could not be checked. Try again in a moment.");
-        break;
-      }
-    }
+    const failure = await readSources(session, readable, {
+      onStep: (done, claim) => setRunning({ done, total: readable.length, host: hostOf(claim.cited.find(isPageAddress) ?? "") }),
+      stopped: () => stop.current,
+    });
+    setFailed(failure);
     setRunning(null);
   }
 
@@ -154,6 +144,5 @@ export function ClaimsCard({ session }: { session: EditorSession }) {
   );
 }
 
-const hasPageAddress = (address: string) => /^https?:\/\//.test(address) || address.startsWith("[[");
 const rank = (verdict: ClaimVerdict | undefined) => (verdict ? VERDICT_RANK[verdict.verdict] : 4);
 const DOT: Record<ClaimVerdict["verdict"], string> = { supported: "", contradicted: "b", unsupported: "w", unverifiable: "i" };

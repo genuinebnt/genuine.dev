@@ -37,7 +37,7 @@ export type Verify = (answer: string) => string[];
 export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; words?: string };
 
 /** `target` covers whole blocks when it replaces: the text the model is shown (`selection`) and the text its answer takes the place of are the same. */
-type Asked = { target: ComposeTarget; held: TrackedRange; /** The author's selection, when it was only part of those blocks. */ words?: string; instruction: string; selection: string; before: string; after: string; keepsWords: boolean; verify?: Verify; block?: string };
+type Asked = { target: ComposeTarget; held: TrackedRange; /** The author's selection, when it was only part of those blocks. */ words?: string; instruction: string; selection: string; before: string; after: string; /** All of the draft on either side, which decides whether a heading level fits. */ around: { head: string; tail: string }; keepsWords: boolean; verify?: Verify; block?: string };
 
 /** What the card checks about an answer before it can be taken (AGENT-PLAN §65.4 C4). */
 export type Checked = {
@@ -57,12 +57,15 @@ export type ComposeState =
   | ({ phase: "ready"; asked: Asked; result: AiComposeOut; summary: string; stale: boolean } & Checked)
   | { phase: "failed"; asked: Asked; message: string };
 
+/** The draft with `text` where the answer goes. */
+const inPlace = ({ around }: Asked, text: string) => [around.head, text, around.tail].filter(Boolean).join("\n\n");
+
 /** The three checks on `markdown` as an answer to `asked`. */
 function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string, diagnostics: { line: number; message: string }[]): Checked {
   const replaces = asked.target.mode === "replace" && asked.selection.trim() !== "";
   return {
     verdict: verdictOf(diagnostics),
-    audit: renderer.accessIssues(markdown, asked.selection),
+    audit: renderer.accessIssues(inPlace(asked, markdown), inPlace(asked, asked.selection)),
     meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
     notes: asked.verify?.(markdown) ?? [],
   };
@@ -154,7 +157,7 @@ export function useComposer(deps: {
       const { before, after } = blocksAround(doc, renderer, target.from, target.to);
       const selection = target.mode === "replace" ? markdownBetween(doc, renderer, target.from, target.to) || doc.textBetween(target.from, target.to, "\n") : "";
       const words = options.words ?? partOf(doc, place, target);
-      const asked: Asked = { target, held: trackRange(editor, target, "composer"), words, instruction: instruction.trim(), selection, before, after, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
+      const asked: Asked = { target, held: trackRange(editor, target, "composer"), words, instruction: instruction.trim(), selection, before, after, around: { head: markdownBetween(doc, renderer, 0, target.from), tail: markdownBetween(doc, renderer, target.to, doc.content.size) }, keepsWords: options.keepsWords ?? false, verify: options.verify, block: options.block };
       const ticket = ++latest.current;
       setState({ phase: "working", asked });
       try {

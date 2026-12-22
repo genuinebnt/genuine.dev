@@ -3,11 +3,12 @@
 //! Each runnable block runs twice in the sandbox, so output that changes between runs is called flaky instead of
 //! passing by luck. When the post says what the block prints (a following `output` fence or trailing
 //! `// Output:` comment lines) the first run's output must match it. A failing block can be fixed in at most three
-//! model rounds, each candidate run by the same rules before it is offered.
+//! model rounds, each candidate run by the same rules before it is offered. Tests a block or project holds run after it
+//! (`#[test]`, `unittest`), since the page's own Run would never start them.
 
 use std::time::Duration;
 
-use render::{CodeBlock, RunnableEntry, RunnableSource};
+use render::{CodeBlock, CodeEntry, RunnableEntry, RunnableProject, RunnableSource};
 use runner::{Language, Project, ProjectFile, RunRequest, Task};
 use serde::{Deserialize, Serialize};
 
@@ -187,6 +188,8 @@ pub enum FailureReason {
     Timeout,
     OutputCap,
     Mismatch,
+    /// It runs, and a test it holds fails.
+    Tests,
 }
 
 /// The result of running one request under the rules above.
@@ -197,6 +200,8 @@ pub struct Tested {
     /// One or two runs, in order. Two when the flake check could start.
     pub runs: Vec<RunReport>,
     pub mismatch: Option<Mismatch>,
+    /// The run of the tests the code holds, when it holds any that a plain run does not start.
+    pub tests: Option<RunReport>,
     /// A sentence for the owner when the status needs one (skipped, busy, unavailable, one run only).
     pub message: Option<String>,
 }
@@ -208,6 +213,7 @@ impl Tested {
             reason: None,
             runs: Vec::new(),
             mismatch: None,
+            tests: None,
             message: Some(message),
         }
     }
@@ -260,6 +266,40 @@ fn judge(
     }
 }
 
+/// The text of everything the request would run.
+fn sources(request: &RunRequest) -> Vec<&str> {
+    match &request.project {
+        Some(project) => project.files.iter().map(|f| f.content.as_str()).collect(),
+        None => vec![request.code.as_str()],
+    }
+}
+
+/// Whether the code holds tests that running it does not start.
+fn holds_unrun_tests(request: &RunRequest) -> bool {
+    let holds = |needle: &str| sources(request).iter().any(|text| text.contains(needle));
+    let has_test_file = request.project.as_ref().is_some_and(|project| {
+        project
+            .files
+            .iter()
+            .any(|file| request.language.is_test_file(&file.path))
+    });
+    match request.language {
+        Language::Rust => holds("#[test]"),
+        Language::Python => has_test_file || (holds("TestCase") && !holds("unittest.main(")),
+        // `node:test` runs by itself wherever a file that uses it runs.
+        Language::JavaScript => has_test_file,
+        Language::Go | Language::Shell => false,
+    }
+}
+
+/// `node:test` prints how long each test took, so its output never repeats and only the exit code can be compared.
+fn prints_timings(request: &RunRequest) -> bool {
+    request.language == Language::JavaScript
+        && sources(request)
+            .iter()
+            .any(|text| text.contains("node:test"))
+}
+
 /// Runs `request` twice (once when the first run timed out or the second cannot start) and says what happened.
 pub async fn test_request<R: CodeRunner>(
     runner: &R,
@@ -283,18 +323,97 @@ pub async fn test_request<R: CodeRunner>(
     } else {
         run_patiently(runner, request, retry_step).await.ok()
     };
+    let repeats = |second: &RunReport| {
+        if prints_timings(request) {
+            first.exit_code == second.exit_code
+        } else {
+            same_result(&first, second)
+        }
+    };
     let (status, reason, mismatch) = match &second {
-        Some(second) if !same_result(&first, second) => (Status::Flaky, None, None),
+        Some(second) if !repeats(second) => (Status::Flaky, None, None),
         _ => judge(&first, expected),
     };
     let message = (second.is_none() && !first.timed_out && !first.output_truncated)
         .then(|| "The second run could not start, so the flake check was skipped.".to_owned());
-    Tested {
+    let ran = Tested {
         status,
         reason,
         runs: std::iter::once(first).chain(second).collect(),
         mismatch,
+        tests: None,
         message,
+    };
+    if ran.status == Status::Passed && holds_unrun_tests(request) {
+        with_tests(runner, request, ran, retry_step).await
+    } else {
+        ran
+    }
+}
+
+/// Runs the tests of code that already runs clean. Tests that could not start leave the result as it was, and say so.
+async fn with_tests<R: CodeRunner>(
+    runner: &R,
+    request: &RunRequest,
+    ran: Tested,
+    retry_step: Duration,
+) -> Tested {
+    let tested = run_tests(runner, request, retry_step).await;
+    match tested.status {
+        Status::Passed | Status::Failed => Tested {
+            status: tested.status,
+            reason: tested.reason,
+            tests: tested.tests,
+            ..ran
+        },
+        _ => Tested {
+            message: Some(format!(
+                "It runs, but its tests could not be started: {}",
+                tested.message.unwrap_or_default()
+            )),
+            ..ran
+        },
+    }
+}
+
+/// Runs only the tests the source holds, once, with the language's own test runner.
+pub async fn run_tests<R: CodeRunner>(
+    runner: &R,
+    request: &RunRequest,
+    retry_step: Duration,
+) -> Tested {
+    if !request.language.has_tests() {
+        return Tested::without_runs(
+            Status::Skipped,
+            "Only Rust, Python and JavaScript tests can be run here.".to_owned(),
+        );
+    }
+    let request = RunRequest {
+        task: Task::Test,
+        ..request.clone()
+    };
+    match run_patiently(runner, &request, retry_step).await {
+        Ok(report) => {
+            let (status, reason) = match judge(&report, None) {
+                (Status::Failed, Some(FailureReason::Exit), _) => {
+                    (Status::Failed, Some(FailureReason::Tests))
+                }
+                (status, reason, _) => (status, reason),
+            };
+            Tested {
+                status,
+                reason,
+                runs: Vec::new(),
+                mismatch: None,
+                tests: Some(report),
+                message: None,
+            }
+        }
+        Err(CodeRunError::Busy) => Tested::without_runs(
+            Status::Busy,
+            "The sandbox stayed busy. Test again in a moment.".to_owned(),
+        ),
+        Err(error) => Tested::without_runs(Status::Unavailable, error.to_string()),
     }
 }
 
@@ -347,6 +466,94 @@ pub async fn test_block<R: CodeRunner>(
     }
 }
 
+// ── Trying code from a saved document ────────────────────────────────────────
+
+/// What to run in place of what the document holds. Nothing here is saved.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Candidate {
+    /// The whole block, for a lone block.
+    #[serde(default)]
+    pub code: Option<String>,
+    /// The files that change or are new, for a project; the others stay as the document has them.
+    #[serde(default)]
+    pub files: Vec<ProjectFile>,
+}
+
+impl Candidate {
+    pub fn is_empty(&self) -> bool {
+        self.code.is_none() && self.files.is_empty()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum CandidateProblem {
+    #[error("this is one block: send its new text as `code`, not `files`")]
+    FilesForABlock,
+    #[error("this is a project: send the files that change as `files`, not `code`")]
+    CodeForAProject,
+}
+
+/// The document's code with the candidate's changes laid over it.
+pub fn with_candidate(
+    source: RunnableSource,
+    candidate: Candidate,
+) -> Result<RunnableSource, CandidateProblem> {
+    match source {
+        RunnableSource::Block(block) if candidate.files.is_empty() => {
+            Ok(RunnableSource::Block(CodeBlock {
+                code: candidate.code.unwrap_or(block.code),
+                ..block
+            }))
+        }
+        RunnableSource::Block(_) => Err(CandidateProblem::FilesForABlock),
+        RunnableSource::Project(_) if candidate.code.is_some() => {
+            Err(CandidateProblem::CodeForAProject)
+        }
+        RunnableSource::Project(project) => {
+            let mut files = project.files;
+            for changed in candidate.files {
+                match files.iter_mut().find(|(path, _)| *path == changed.path) {
+                    Some((_, content)) => *content = changed.content,
+                    None => files.push((changed.path, changed.content)),
+                }
+            }
+            Ok(RunnableSource::Project(RunnableProject {
+                files,
+                ..project
+            }))
+        }
+    }
+}
+
+/// Runs a block or project of a document by the rules of [`test_block`], whether or not its page has a Run button. With
+/// `only_tests` just the tests in it run, so a snippet with no `main` can be tried too.
+pub async fn try_code<R: CodeRunner>(
+    runner: &R,
+    index: usize,
+    entry: CodeEntry,
+    only_tests: bool,
+    retry_step: Duration,
+) -> BlockOutcome {
+    if !only_tests {
+        let entry = RunnableEntry {
+            source: entry.source,
+            next_fence: entry.next_fence,
+        };
+        return test_block(runner, index, &entry, retry_step).await;
+    }
+    let language = language_of(&entry.source);
+    let tested = match run_request(entry.source) {
+        Ok(request) => run_tests(runner, &request, retry_step).await,
+        Err(problem) => Tested::without_runs(Status::Skipped, problem.to_string()),
+    };
+    BlockOutcome {
+        block: index,
+        language,
+        expected: None,
+        tested,
+    }
+}
+
 // ── A proposed demo ──────────────────────────────────────────────────────────
 
 /// More demos than this in one proposal is a rewrite of the post, and would hold the sandbox for minutes.
@@ -370,8 +577,8 @@ pub struct ProposalReport {
     pub problem: Option<DemoProblem>,
 }
 
-/// Whether the code says what it should do, so that a clean exit is not the only thing checked. Rust's `#[test]`
-/// functions are not run by the Run button, so their assertions do not count.
+/// Whether the code says what it should do, so that a clean exit is not the only thing checked. Tests count: the check
+/// runs them after the program.
 fn states_its_check(entry: &RunnableEntry) -> bool {
     let (code, files) = match &entry.source {
         RunnableSource::Block(block) => (block.code.as_str(), Vec::new()),
@@ -390,15 +597,11 @@ fn states_its_check(entry: &RunnableEntry) -> bool {
     let sources: Vec<&str> = std::iter::once(code).chain(files).collect();
     let holds = |needle: &str| sources.iter().any(|source| source.contains(needle));
     match Language::from_fence_token(&language_of(&entry.source)) {
-        Some(Language::Rust) => {
-            !holds("#[test]")
-                && !holds("#[cfg(test)]")
-                && ["assert!(", "assert_eq!(", "assert_ne!("]
-                    .into_iter()
-                    .any(holds)
-        }
+        Some(Language::Rust) => ["assert!(", "assert_eq!(", "assert_ne!("]
+            .into_iter()
+            .any(holds),
         Some(Language::Python) => {
-            holds("unittest.main(")
+            holds("TestCase")
                 || sources
                     .iter()
                     .flat_map(|source| source.lines())
@@ -465,8 +668,8 @@ pub async fn check_proposal<R: CodeRunner>(
     if adds_a_demo && written.iter().any(|entry| !states_its_check(entry)) {
         return refused(DemoProblem::Fails(
             "A runnable demo has to check itself: end it with `// Output:` comment lines (`# Output:` in Python and \
-             shell) or follow it with an ```output fence saying what it prints, or assert what it should do. `#[test]` \
-             functions do not run when a reader presses Run."
+             shell) or follow it with an ```output fence saying what it prints, or assert what it should do, in the \
+             program or in tests beside it."
                 .to_owned(),
         ));
     }
@@ -567,6 +770,19 @@ pub enum FixError {
 
 /// A sentence of what went wrong, the same words for the model and for the owner.
 pub fn failure_text(tested: &Tested) -> String {
+    if let (Some(reason), Some(tests)) = (tested.reason, &tested.tests) {
+        let head = match reason {
+            FailureReason::Tests => "A test fails.",
+            FailureReason::Timeout => "The tests ran out of time.",
+            _ => "The tests printed too much and were stopped.",
+        };
+        // Rust and Node name the failing test on stdout, Python on stderr; a build error is always on stderr.
+        let said = format!("{}\n{}", tests.stderr.trim(), tests.stdout.trim());
+        return format!(
+            "{head}\n{}",
+            last_chars(said.trim(), FAILURE_CHARS_FOR_MODEL)
+        );
+    }
     let Some(first) = tested.runs.first() else {
         return tested.message.clone().unwrap_or_default();
     };
@@ -909,7 +1125,7 @@ mod tests {
         let runner = Scripted::new(vec![Ok(report("3\n", 0))]);
         for demo in [
             "```python run=\"true\"\nprint(1 + 2)\n```",
-            "```rust run=\"true\"\nfn main() {}\n#[test]\nfn adds() { assert_eq!(1 + 1, 2); }\n```",
+            "```rust run=\"true\"\nfn main() {}\n```",
         ] {
             let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
 
@@ -929,6 +1145,97 @@ mod tests {
         let checked = check_proposal(Some(&runner), "", demo, NO_WAIT).await;
 
         assert_eq!((checked.ran, checked.problem), (1, None));
+    }
+
+    const WITH_A_TEST: &str =
+        "```rust run=\"true\"\nfn main() {}\n#[test]\nfn adds() { assert_eq!(1 + 1, 3); }\n```";
+
+    #[tokio::test]
+    async fn a_demo_that_runs_but_fails_its_own_test_is_refused_with_the_tests_words() {
+        let mut failing = report("test adds ... FAILED", 101);
+        failing.stderr = String::new();
+        let clean = || Ok(report("", 0));
+        let runner = Scripted::new(vec![clean(), clean(), Ok(failing)]);
+
+        let checked = check_proposal(Some(&runner), "", WITH_A_TEST, NO_WAIT).await;
+
+        assert!(
+            matches!(&checked.problem, Some(DemoProblem::Fails(why)) if why.contains("adds ... FAILED")),
+            "{checked:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn tests_that_cannot_start_leave_a_clean_run_passing_and_say_so() {
+        let clean = || Ok(report("", 0));
+        let old_runner = Err(CodeRunError::Unavailable("runner answered 422".into()));
+        let runner = Scripted::new(vec![clean(), clean(), old_runner]);
+
+        let entry = &render::runnable_entries(WITH_A_TEST)[0];
+        let outcome = test_block(&runner, 0, entry, NO_WAIT).await;
+
+        assert_eq!(outcome.tested.status, Status::Passed);
+        assert!(
+            outcome
+                .tested
+                .message
+                .is_some_and(|m| m.contains("could not be started"))
+        );
+    }
+
+    #[tokio::test]
+    async fn a_test_runner_that_prints_timings_is_not_called_flaky() {
+        let runner = Scripted::new(vec![
+            Ok(report("adds (1.07ms)", 0)),
+            Ok(report("adds (1.31ms)", 0)),
+        ]);
+        let source = "import test from 'node:test';\ntest('adds', () => {});";
+
+        let outcome = test_block(&runner, 0, &entry("js", source, None), NO_WAIT).await;
+
+        assert_eq!(outcome.tested.status, Status::Passed);
+    }
+
+    #[test]
+    fn a_candidate_changes_only_the_files_it_names_and_must_fit_what_it_replaces() {
+        let project = RunnableSource::Project(RunnableProject {
+            language: "py".into(),
+            entry: "main.py".into(),
+            files: vec![
+                ("main.py".into(), "old".into()),
+                ("q.py".into(), "q".into()),
+            ],
+        });
+        let changed = with_candidate(
+            project.clone(),
+            Candidate {
+                code: None,
+                files: vec![ProjectFile {
+                    path: "main.py".into(),
+                    content: "new".into(),
+                }],
+            },
+        );
+        let Ok(RunnableSource::Project(changed)) = changed else {
+            panic!("a project stays a project")
+        };
+        assert_eq!(
+            changed.files,
+            [
+                ("main.py".to_owned(), "new".to_owned()),
+                ("q.py".to_owned(), "q".to_owned())
+            ]
+        );
+        assert_eq!(
+            with_candidate(
+                project,
+                Candidate {
+                    code: Some("x".into()),
+                    files: Vec::new()
+                }
+            ),
+            Err(CandidateProblem::CodeForAProject)
+        );
     }
 
     #[tokio::test]

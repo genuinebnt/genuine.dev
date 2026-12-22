@@ -54,13 +54,23 @@ export function stepLabel(call: ToolCall): string {
       return "Read your analytics";
     case "docs.outline":
       return `Read the outline of${quoted(argument(call, "slug")) || " a post"}`;
+    case "docs.check":
+      return `Checked${quoted(argument(call, "slug")) || " a draft"} by the site's rules`;
+    case "docs.review":
+      return `Reviewed${quoted(argument(call, "slug")) || " a draft"}: sources, other posts and code`;
+    case "code.list_blocks":
+      return `Listed the code in${quoted(argument(call, "slug")) || " a draft"}`;
+    case "code.run_block":
+      return `Ran ${argument(call, "code") || Array.isArray((call.args as { files?: unknown } | null)?.files) ? "a new version of the code" : "the code"} in${quoted(argument(call, "slug")) || " a draft"}`;
     case "docs.search":
       return `Searched your documents for${quoted(argument(call, "query", "q"))}`;
     case "docs.append_text":
     case "docs.replace_text":
     case "docs.propose_replace_text":
     case "docs.insert_block":
+    case "docs.insert_demo":
     case "docs.insert_diagram":
+    case "docs.animate_diagram":
     case "docs.move_block":
     case "docs.wrap_in_directive":
     case "docs.set_directive_args":
@@ -97,7 +107,7 @@ export function doingLabel(call: ToolCall): string {
 }
 
 /** The verbs {@link stepLabel} opens with, as they are said while the work goes. */
-const PRESENT: Record<string, string> = { Read: "Reading", Listed: "Listing", Looked: "Looking", Checked: "Checking", Searched: "Searching", Opened: "Opening", Prepared: "Preparing", Asked: "Asking" };
+const PRESENT: Record<string, string> = { Read: "Reading", Listed: "Listing", Looked: "Looking", Checked: "Checking", Searched: "Searching", Opened: "Opening", Prepared: "Preparing", Asked: "Asking", Reviewed: "Reviewing", Ran: "Running" };
 
 /** "14 ms", "2.1 s": how long a step took. */
 export function took(ms: number): string {

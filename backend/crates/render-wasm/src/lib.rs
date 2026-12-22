@@ -248,8 +248,8 @@ pub unsafe extern "C" fn mend_directives(pointer: *mut u8, len: usize, capacity:
     }
 }
 
-/// `{markdown, before?}` → the accessibility and motion problems in `markdown`; with `before`, only those it adds to
-/// that text. A request that is not that JSON replies with nothing, which the host treats as a bug.
+/// `{markdown, before?}` → the accessibility and motion problems in `markdown`; with `before`, only those worth acting on that it adds to
+/// that text, headings that skip a level included. A request that is not that JSON replies with nothing, which the host treats as a bug.
 ///
 /// # Safety
 /// As for [`parse`].
@@ -263,7 +263,7 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
     let json = unsafe { take_input(pointer, len, capacity) };
     match serde_json::from_str::<Request>(&json) {
         Ok(request) => write_json(&match request.before {
-            Some(before) => render::access::new_issues(&before, &request.markdown),
+            Some(before) => render::access::added_problems(&before, &request.markdown),
             None => render::access::audit(&request.markdown),
         }),
         Err(_) => write_bytes(Vec::new()),

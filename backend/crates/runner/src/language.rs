@@ -1,6 +1,7 @@
 //! The languages a reader can run, and how each one is compiled and started.
 
 use crate::event::Task;
+use crate::project::Project;
 use serde::{Deserialize, Serialize};
 
 /// A language the sandbox has an image for. Anything else is refused before a container starts.
@@ -138,8 +139,8 @@ impl Language {
         }
     }
 
-    /// The shell command for a task other than running the block, which only Rust has (`None` for the rest).
-    /// The source is already at `/tmp/main.rs`. A snippet without `fn main` is checked as a library, so a post
+    /// The shell command for a task other than running the block, `None` where the language has no such task.
+    /// The source is already in the language's `source_file`. A snippet without `fn main` is checked as a library, so a post
     /// that shows one function is not told the program has no entry point.
     pub fn task_command(self, task: Task) -> Option<String> {
         const CRATE_KIND: &str =
@@ -158,7 +159,70 @@ impl Language {
                 Some("exec rustfmt --edition 2024 --check --color never /tmp/main.rs".to_owned())
             }
             (Language::Rust, Task::Bench) => Some(BENCH_COMMAND.to_owned()),
+            // One test at a time: the sandbox has one CPU, and the output then reads in order.
+            (Language::Rust, Task::Test) => Some(
+                "rustc --edition 2024 --test -o /tmp/main /tmp/main.rs && exec /tmp/main --test-threads=1"
+                    .to_owned(),
+            ),
+            (Language::Python, Task::Test) => {
+                Some("cd /tmp && exec python3 -m unittest -v main".to_owned())
+            }
+            (Language::JavaScript, Task::Test) => {
+                Some("exec node --test --test-reporter=spec /tmp/main.mjs".to_owned())
+            }
             _ => None,
+        }
+    }
+
+    /// Whether [`Task::Test`] has a test runner for this language that needs nothing installed.
+    pub fn has_tests(self) -> bool {
+        self.task_command(Task::Test).is_some()
+    }
+
+    /// The shell command that runs a project's tests from its unpacked folder, `None` for a language without them.
+    /// Python and JavaScript start the files named as tests (`test_queue.py`, `queue.test.mjs`) and fall back to the
+    /// entry, which may hold the tests itself; Rust tests are inside the crate the entry builds.
+    pub fn project_test_command(self, project: &Project) -> Option<String> {
+        let named: Vec<&str> = project
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .filter(|path| self.is_test_file(path))
+            .collect();
+        let started = if named.is_empty() {
+            vec![project.entry.as_str()]
+        } else {
+            named
+        };
+        match self {
+            Language::Rust => Some(format!(
+                "rustc --edition 2024 --test -o /tmp/main ./{} && exec /tmp/main --test-threads=1",
+                project.entry
+            )),
+            // unittest turns a path into a module name, which a leading `./` would break, so `--` guards the names.
+            Language::Python => Some(format!(
+                "exec python3 -m unittest -v -- {}",
+                started.join(" ")
+            )),
+            Language::JavaScript => Some(format!(
+                "exec node --test --test-reporter=spec ./{}",
+                started.join(" ./")
+            )),
+            Language::Go | Language::Shell => None,
+        }
+    }
+
+    /// Whether a project's file is named the way the language's own test runner looks for tests.
+    pub fn is_test_file(self, path: &str) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        match self {
+            Language::Python => {
+                name.ends_with(".py") && (name.starts_with("test_") || name.ends_with("_test.py"))
+            }
+            Language::JavaScript => [".test.mjs", ".test.js", ".test.cjs"]
+                .iter()
+                .any(|ending| name.ends_with(ending)),
+            Language::Rust | Language::Go | Language::Shell => false,
         }
     }
 
@@ -227,6 +291,39 @@ mod tests {
                 .project_command("cmd/x/main.go", "cmd/x")
                 .contains("go run ./cmd/x")
         );
+    }
+
+    fn project(entry: &str, paths: &[&str]) -> Project {
+        Project {
+            entry: entry.to_owned(),
+            files: paths
+                .iter()
+                .map(|path| crate::project::ProjectFile {
+                    path: (*path).to_owned(),
+                    content: "x".to_owned(),
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn project_tests_start_the_files_named_as_tests_and_fall_back_to_the_entry() {
+        let named = project(
+            "main.py",
+            &["main.py", "tests/test_queue.py", "queue_test.py"],
+        );
+        assert_eq!(
+            Language::Python.project_test_command(&named).as_deref(),
+            Some("exec python3 -m unittest -v -- tests/test_queue.py queue_test.py")
+        );
+        let inside = project("main.mjs", &["main.mjs", "queue.mjs"]);
+        assert_eq!(
+            Language::JavaScript
+                .project_test_command(&inside)
+                .as_deref(),
+            Some("exec node --test --test-reporter=spec ./main.mjs")
+        );
+        assert_eq!(Language::Shell.project_test_command(&inside), None);
     }
 
     #[test]

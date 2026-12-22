@@ -14,6 +14,7 @@ use super::collections::COLLECTIONS;
 use super::format::{
     FORMAT_VERSION, FrontMatter, SeriesReference, document_path, render_document, render_json,
 };
+use super::pending;
 
 /// Every file of the backup, keyed by repository path. Sample content is left out: it is rebuilt
 /// from the application itself, and backing it up would bring it back as the owner's.
@@ -43,6 +44,10 @@ pub async fn snapshot(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppErr
             render_json(collection.export(&mut conn).await?)?,
         );
     }
+    files.insert(
+        pending::PENDING_FILE.to_owned(),
+        render_json(pending::export(&mut conn).await?)?,
+    );
     let media: serde_json::Value = sqlx::query_scalar(
         "select coalesce(jsonb_agg(to_jsonb(m) order by m.url), '[]'::jsonb) from \
          (select url, original_name, mime, byte_size, created_at from media) m",

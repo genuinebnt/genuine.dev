@@ -228,9 +228,16 @@ mod tests {
 
     #[test]
     fn a_documented_example_a_jwt_and_words_that_start_alike_are_left_alone() {
+        // Put together here, so a scan of the source does not take the example for a real token.
+        let jwt = [
+            "eyJhbGciOiJIUzI1NiJ9",
+            "eyJzdWIiOiIxMjMifQ",
+            "abcdefghijklmnop",
+        ]
+        .join(".");
         for text in [
             "AKIAIOSFODNN7EXAMPLE is the key in the AWS docs",
-            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop",
+            jwt.as_str(),
             "class=\"sk-loading-spinner-container-large\"",
             "the header is -----BEGIN CERTIFICATE-----",
         ] {

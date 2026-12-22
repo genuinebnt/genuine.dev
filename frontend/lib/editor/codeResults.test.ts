@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeOutcome, diffLines, errorLine, reportDetail, reportTitle, runPool, summarise, type CodeOutcome } from "./codeResults";
+import { describeOutcome, diffLines, errorLine, reportDetail, reportTitle, runPool, runsToShow, summarise, type CodeOutcome } from "./codeResults";
 
 const run = (over: Partial<CodeOutcome["runs"][number]> = {}) => ({ stdout: "", stderr: "", exit_code: 0, timed_out: false, output_truncated: false, duration_ms: 310, ...over });
 const outcome = (over: Partial<CodeOutcome> = {}): CodeOutcome => ({ block: 0, language: "rust", expected: null, status: "passed", reason: null, runs: [run(), run()], mismatch: null, message: null, ...over });
@@ -18,6 +18,14 @@ describe("describeOutcome", () => {
   it("shows the first differing line when the output is not what the post says", () => {
     const mismatch = outcome({ status: "failed", reason: "mismatch", mismatch: { line: 2, expected: "5", actual: "4" } });
     expect(describeOutcome(mismatch).line).toBe("output differs at line 2: “4”, the post says “5”");
+  });
+
+  it("names the failing test of code that runs, and shows the tests' output rather than the clean run's", () => {
+    const tests = run({ exit_code: 101, stdout: "running 2 tests\ntest adds ... ok\ntest wraps ... FAILED\n" });
+    const failed = outcome({ status: "failed", reason: "tests", tests });
+    expect(describeOutcome(failed).line).toBe("it runs, but the test “wraps” fails · 0.31 s");
+    expect(runsToShow(failed)).toEqual([tests]);
+    expect(describeOutcome(outcome({ tests: run() })).line).toBe("passes · 0.31 s · its tests pass");
   });
 
   it("calls two disagreeing runs flaky and a language the sandbox lacks skipped", () => {

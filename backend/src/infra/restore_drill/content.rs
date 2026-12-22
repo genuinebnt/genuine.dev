@@ -19,7 +19,7 @@ use crate::infra::content_backup::collections::{
     COLLECTIONS, CONVERSATIONS_FILE, MEMORIES_FILE, SKILLS_FILE, SPECS_FILE, WORKFLOWS_FILE,
 };
 use crate::infra::content_backup::format::CONTENT_DIR;
-use crate::infra::content_backup::{self, import};
+use crate::infra::content_backup::{self, import, pending};
 use crate::infra::storage::upload_file_name;
 
 use super::{DiffLine, DrillCheck, DrillResult};
@@ -120,6 +120,7 @@ async fn check(
     checks.push(published_documents_render(restored).await?);
     checks.push(referenced_uploads_exist(restored, upload_dir).await?);
     checks.push(routines_restored(files, restored).await?);
+    checks.push(pending_changes_restored(files, restored).await?);
 
     let assistant = assistant_data(live, restored, files).await?;
     checks.push(assistant.check);
@@ -205,6 +206,57 @@ async fn collection_rows(pool: &PgPool, file: &str) -> Result<Vec<Value>, AppErr
         Value::Array(rows) => Ok(rows),
         _ => Ok(Vec::new()),
     }
+}
+
+/// Every unpublished change to a live post came back word for word. The version it was started from is the restored post's
+/// own, so that is not compared.
+async fn pending_changes_restored(
+    files: &BTreeMap<String, Vec<u8>>,
+    restored: &PgPool,
+) -> Result<DrillCheck, AppError> {
+    let check = |ok, detail: String| DrillCheck {
+        name: "Unpublished changes to live posts were restored".to_owned(),
+        ok,
+        detail,
+    };
+    let Some(bytes) = files.get(pending::PENDING_FILE) else {
+        return Ok(check(true, "this backup holds none".to_owned()));
+    };
+    let Ok(Value::Array(saved)) = serde_json::from_slice::<Value>(bytes) else {
+        return Ok(check(
+            false,
+            format!("{} is not a list", pending::PENDING_FILE),
+        ));
+    };
+    let mut conn = restored.acquire().await?;
+    let came_back = pending::export(&mut conn).await?;
+    let text = |row: &Value| {
+        [
+            "slug",
+            "title",
+            "summary",
+            "body_markdown",
+            "cover_image",
+            "metadata",
+        ]
+        .map(|key| row[key].clone())
+    };
+    let came_back: Vec<_> = came_back
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(text)
+        .collect();
+    let missing: Vec<String> = saved
+        .iter()
+        .filter(|row| !came_back.contains(&text(row)))
+        .filter_map(|row| row["slug"].as_str().map(str::to_owned))
+        .collect();
+    Ok(if missing.is_empty() {
+        check(true, format!("{} restored", saved.len()))
+    } else {
+        check(false, named(&missing, "came back different or missing"))
+    })
 }
 
 async fn routine_count(pool: &PgPool) -> Result<i64, AppError> {

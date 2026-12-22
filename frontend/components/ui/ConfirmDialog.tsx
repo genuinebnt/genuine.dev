@@ -18,6 +18,8 @@ interface ConfirmBase {
   danger?: boolean;
   /** The button that stays put; name what you keep doing ("Keep editing") when "Cancel" would be vague. */
   cancelLabel?: string;
+  /** A third button for looking first ("Compare"): it closes the question as a no and then runs. */
+  look?: { label: string; run: () => void };
   /** Shown beside the title, e.g. "3 commits". */
   pill?: string;
   /** One switch the answer carries; the text and the confirm button say what happens while it is off. */
@@ -166,6 +168,19 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
           </div>
         )}
         <div className="mf">
+          {request.look && (
+            <button
+              type="button"
+              className="k-btn sm look"
+              disabled={busy}
+              onClick={() => {
+                onAnswer(false);
+                request.look?.run();
+              }}
+            >
+              {request.look.label}
+            </button>
+          )}
           <button ref={cancelRef} type="button" className="k-btn sm" onClick={() => onAnswer(false)} disabled={busy}>
             {request.cancelLabel ?? "Cancel"}
           </button>

@@ -47,6 +47,18 @@
      "theirs": "Under the same load the service handled 40% more writes and 30 ms median latency."},
     {"name": "different product versions", "flag": false,
      "mine": "Tokio 1.40 added a new work stealing scheduler option for the runtime.",
-     "theirs": "Postgres 16.2 fixed a planner regression with partitioned tables in the release."}
+     "theirs": "Postgres 16.2 fixed a planner regression with partitioned tables in the release."},
+    {"name": "never against always", "flag": true,
+     "mine": "A follower never serves a stale read once the leader fails over.",
+     "theirs": "Once the leader fails over, a follower always serves a stale read."},
+    {"name": "fastest against slowest", "flag": true,
+     "mine": "Bubble sort is the slowest way to order nearly sorted input.",
+     "theirs": "Bubble sort is the fastest way to order nearly sorted input."},
+    {"name": "impossible against a plain never", "flag": false,
+     "mine": "It is impossible for a follower to serve a stale read after the leader fails over.",
+     "theirs": "A follower never serves a stale read after the leader fails over."},
+    {"name": "two rules about different things", "flag": false,
+     "mine": "Never hold the pool lock while the query runs.",
+     "theirs": "Always release the pool connection before the next request starts."}
   ]
 }

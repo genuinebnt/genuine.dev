@@ -4,13 +4,14 @@
 //! so the editor sends the Markdown it is showing; they are admin-only, and the owner is the only one who can make the
 //! sandbox run text of their own.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use render::runnable_entries;
+use render::{code_entries, runnable_entries};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
@@ -18,12 +19,13 @@ use super::ai::{check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::code_check::{
-    Attempt, BUSY_STEP, BlockOutcome, FixError, FixRound, ProposalReport, check_proposal,
-    fix_round, test_block,
+    Attempt, BUSY_STEP, BlockOutcome, Candidate, FixError, FixRound, MAX_FIX_ROUNDS,
+    ProposalReport, check_proposal, fix_round, test_block, try_code, with_candidate,
 };
 use crate::app::code_tools::{BenchReport, CheckKind, CheckReport, ToolError, bench, check};
 use crate::app::ports::CodeRunError;
 use crate::domain::AiFeature;
+use crate::infra::agent::router_port::ASSISTANT_RUN_HEADER;
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::runner::RunnerClient;
@@ -39,6 +41,11 @@ const MAX_SNIPPET_CHARS: usize = 16 * 1024;
 /// A check is one quick run; a timing is two long ones, so it gets a smaller share of the runner's day.
 const CHECKS_PER_MINUTE: usize = 20;
 const BENCHES_PER_MINUTE: usize = 4;
+/// How often one conversation run of the assistant may start the sandbox, so a run that goes round in circles cannot
+/// spend the owner's whole day of it.
+const RUNS_PER_ASSISTANT_RUN: usize = 12;
+/// Longer than any assistant run, so its counts last as long as it does.
+const ASSISTANT_RUN_WINDOW: Duration = Duration::from_secs(6 * 60 * 60);
 /// Older attempts are not replayed; the loop is three rounds, so a longer list is a client bug.
 const MAX_ATTEMPTS: usize = 8;
 
@@ -97,6 +104,93 @@ pub async fn test(
     Ok(Json(
         test_block(&runner, request.block, &entry, BUSY_STEP).await,
     ))
+}
+
+#[derive(Deserialize)]
+pub struct RunRequest {
+    document: String,
+    /// The number among every code fence and project of the document, runnable or not ([`render::code_entries`]).
+    block: usize,
+    #[serde(flatten)]
+    candidate: Candidate,
+    /// Run only the tests the code holds, for a snippet that is not a whole program.
+    #[serde(default)]
+    tests: bool,
+}
+
+/// Runs any code block or project of a document, as it stands or with a candidate in its place (docs/AGENT-PLAN.md §31
+/// `run_code`). Nothing is saved: a candidate that passes still has to be proposed as an edit.
+pub async fn run(
+    _user: AuthUser,
+    State(runner): State<Option<RunnerClient>>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(request): Json<RunRequest>,
+) -> Result<Json<BlockOutcome>, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "code-test",
+        TESTS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    check_max_len("document", &request.document, MAX_DRAFT_CHARS)?;
+    let runner = runner_or_unavailable(runner)?;
+    let mut entry = code_entries(&request.document)
+        .into_iter()
+        .nth(request.block)
+        .ok_or_else(|| {
+            ApiError::BadRequest("there is no code block with that number".to_owned())
+        })?;
+    if let Some(run) = headers
+        .get(ASSISTANT_RUN_HEADER)
+        .and_then(|value| value.to_str().ok())
+    {
+        spend_assistant_run(&limiter, run, &entry.source, !request.candidate.is_empty())?;
+    }
+    entry.source = with_candidate(entry.source, request.candidate)
+        .map_err(|problem| ApiError::BadRequest(problem.to_string()))?;
+    Ok(Json(
+        try_code(&runner, request.block, entry, request.tests, BUSY_STEP).await,
+    ))
+}
+
+/// Counts one sandbox start against an assistant run, and one candidate against the block it would replace: the fix loop
+/// is [`MAX_FIX_ROUNDS`] rounds for the assistant too.
+fn spend_assistant_run(
+    limiter: &RateLimiter,
+    run: &str,
+    saved: &render::RunnableSource,
+    is_candidate: bool,
+) -> Result<(), ApiError> {
+    if is_candidate {
+        let mut hasher = DefaultHasher::new();
+        format!("{saved:?}").hash(&mut hasher);
+        let block = hasher.finish();
+        limiter
+            .check(
+                &format!("ai:code-fix-run:{run}:{block:x}"),
+                MAX_FIX_ROUNDS,
+                ASSISTANT_RUN_WINDOW,
+            )
+            .map_err(|_| {
+                ApiError::BadRequest(format!(
+                    "{MAX_FIX_ROUNDS} candidates for this block were already tried in this run. Show the owner the closest \
+                     one and say how it still fails"
+                ))
+            })?;
+    }
+    limiter
+        .check(
+            &format!("ai:code-run:{run}"),
+            RUNS_PER_ASSISTANT_RUN,
+            ASSISTANT_RUN_WINDOW,
+        )
+        .map_err(|_| {
+            ApiError::BadRequest(format!(
+                "this run already used the sandbox {RUNS_PER_ASSISTANT_RUN} times, the most one run may"
+            ))
+        })
 }
 
 #[derive(Deserialize)]
@@ -265,4 +359,34 @@ fn tool_error(error: ToolError) -> ApiError {
 fn runner_or_unavailable(runner: Option<RunnerClient>) -> Result<RunnerClient, ApiError> {
     runner
         .ok_or_else(|| ApiError::Unavailable("Running code isn't set up on this site.".to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn block(code: &str) -> render::RunnableSource {
+        render::RunnableSource::Block(render::CodeBlock {
+            language: "py".to_owned(),
+            filename: None,
+            code: code.to_owned(),
+            runnable: false,
+        })
+    }
+
+    #[test]
+    fn an_assistant_run_gets_three_candidates_for_a_block_and_a_fixed_number_of_starts() {
+        let limiter = RateLimiter::new();
+        for _ in 0..MAX_FIX_ROUNDS {
+            assert!(spend_assistant_run(&limiter, "a", &block("one"), true).is_ok());
+        }
+        assert!(spend_assistant_run(&limiter, "a", &block("one"), true).is_err());
+        assert!(spend_assistant_run(&limiter, "a", &block("two"), true).is_ok());
+
+        for _ in MAX_FIX_ROUNDS + 1..RUNS_PER_ASSISTANT_RUN {
+            assert!(spend_assistant_run(&limiter, "a", &block("one"), false).is_ok());
+        }
+        assert!(spend_assistant_run(&limiter, "a", &block("one"), false).is_err());
+        assert!(spend_assistant_run(&limiter, "b", &block("one"), false).is_ok());
+    }
 }

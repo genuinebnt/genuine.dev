@@ -12,6 +12,7 @@ pub mod export;
 pub mod format;
 pub mod images;
 pub mod import;
+pub mod pending;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock};

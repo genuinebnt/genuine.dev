@@ -161,7 +161,7 @@ sequenceDiagram
   Ed->>Api: POST tool_result
   Api->>Drv: event: tool result
   Llm-->>Drv: tool calls: propose_edit, propose_cover
-  Drv->>Reg: validate (codec parse, cover schema, edit base hash)
+  Drv->>Reg: validate (codec parse, cover schema, edit base hash), then review what the change adds to the whole document
   Reg->>Pg: ledger intent, insert proposals, ledger done
   Drv->>Reg: verifier run in a fresh context
   Reg-->>Drv: findings (none, or repair round)

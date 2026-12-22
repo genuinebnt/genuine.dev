@@ -28,6 +28,12 @@ export function claimsInBlock(blockText: string, claims: ExtractedClaim[]): Extr
 /** A claim that cites nothing: no link in its sentence, and no single link in its paragraph. */
 export const isUnsourced = (claim: ExtractedClaim) => claim.cited.length === 0;
 
+/** Whether an address is one the server can read: a web page or one of the author's own posts. */
+export const isPageAddress = (address: string) => /^https?:\/\//.test(address) || address.startsWith("[[");
+
+/** A claim that cites a page to read. */
+export const citesPage = (claim: ExtractedClaim) => claim.cited.some(isPageAddress);
+
 /** The words of the note under an unsourced claim. */
 export function unsourcedNote(claim: ExtractedClaim): { title: string; detail: string } {
   const quoted = claim.text.length > 90 ? `${claim.text.slice(0, 90)}…` : claim.text;

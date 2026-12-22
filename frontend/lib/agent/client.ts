@@ -3,7 +3,7 @@ import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
 import { takeFrames } from "./stream";
-import type { Frame } from "./wire";
+import type { Finding, Frame } from "./wire";
 
 /** The server's own words when it refused to start a run (switched off, cap reached, signed out). */
 export class AgentRefused extends Error {
@@ -180,6 +180,9 @@ export const sayToRun = (run: string, text: string) => post(run, "say", { text }
 
 /** The owner allowed or refused a call. */
 export const decideCall = (run: string, call: string, approve: boolean) => answer(run, "decision", { call, approve });
+
+/** This browser's own check found a proposed change that cannot work: the assistant is told what to correct, instead of the owner refusing it. */
+export const turnBack = (run: string, call: string, findings: Finding[]) => answer(run, "decision", { call, approve: false, findings });
 
 /** This browser ran (or could not run) a tool the assistant asked for. */
 export const sendToolResult = (

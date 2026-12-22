@@ -2,9 +2,10 @@
 //!
 //! Static rules over the Markdown a person or the assistant wrote: an image has alt text, a figure says what it shows,
 //! nothing moves without a `prefers-reduced-motion` path, nothing loops without a way to stop it, nothing flashes more
-//! than three times a second, colour comes from the theme's tokens, and a text colour clears 4.5:1 on the page in both
-//! themes. It reads the source, not the rendered page, so computed styles are out of reach; the browser pass (axe, real
-//! contrast) is a later phase. Heading order and vague link text stay with the editor's Checks, which read the document.
+//! than three times a second, colour comes from the theme's tokens, a text colour clears 4.5:1 on the page in both
+//! themes, and nothing is held wider than a phone. It reads the source, not the rendered page, so computed styles are out of
+//! reach. Vague link text stays with the editor's Checks, which read the document; so does heading order there, while a
+//! change made on the server is held to the same rule by [`added_problems`].
 //!
 //! The same function runs natively (the review route, the assistant's tool) and in the editor as WASM, so a proposal
 //! is held to what the Checks tab shows.
@@ -21,6 +22,8 @@ const AUTOPLAY_LIMIT_SECONDS: f64 = 5.0;
 const FLASH_PERIOD_SECONDS: f64 = 1.0 / 3.0;
 /// WCAG AA for body text.
 const TEXT_CONTRAST_MIN: f64 = 4.5;
+/// Narrowest screen a page must fit without scrolling sideways (WCAG 1.4.10).
+const PHONE_WIDTH_PX: f64 = 320.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -32,6 +35,8 @@ pub enum Rule {
     Flashing,
     Colour,
     Contrast,
+    Reflow,
+    HeadingOrder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -94,6 +99,62 @@ pub fn new_issues(before: &str, after: &str) -> Vec<AccessIssue> {
             }
         })
         .collect()
+}
+
+/// What a change from `before` to `after` would add for a reader to trip on: every new finding of the audit worth acting on,
+/// and every heading that skips a level where none did. A proposal is held to this over the whole document, because a
+/// heading or a figure is only wrong next to what is around it.
+pub fn added_problems(before: &str, after: &str) -> Vec<AccessIssue> {
+    let mut added: Vec<AccessIssue> = new_issues(before, after)
+        .into_iter()
+        .filter(|issue| issue.severity != Severity::Note)
+        .collect();
+    let already = skipped_levels(before);
+    added.extend(skipped_levels(after).into_iter().filter(|skip| {
+        !already
+            .iter()
+            .any(|old| old.title == skip.title && old.detail == skip.detail)
+    }));
+    added.sort_by_key(|issue| issue.line);
+    added
+}
+
+/// Headings that go down more than one level at once. The page title is the H1, so the first may start at H2.
+pub fn skipped_levels(markdown: &str) -> Vec<AccessIssue> {
+    let mut found = Vec::new();
+    let mut previous = 1;
+    for region in regions(markdown)
+        .iter()
+        .filter(|region| region.name.is_none())
+    {
+        for (offset, line) in region.text.lines().enumerate() {
+            let Some((level, words)) = heading(line) else {
+                continue;
+            };
+            if level > previous + 1 {
+                found.push(AccessIssue {
+                    line: region.line + offset,
+                    rule: Rule::HeadingOrder,
+                    severity: Severity::Warn,
+                    title: format!("H{previous} is followed by H{level}"),
+                    detail: format!("“{words}” skips a level; make it an H{}.", previous + 1),
+                    nested: false,
+                });
+            }
+            previous = level;
+        }
+    }
+    found
+}
+
+/// The level and words of an ATX heading line.
+fn heading(line: &str) -> Option<(usize, &str)> {
+    let indent = line.len() - line.trim_start_matches(' ').len();
+    let text = line.trim();
+    let level = text.bytes().take_while(|byte| *byte == b'#').count();
+    let words = &text[level..];
+    ((1..=6).contains(&level) && indent < 4 && words.starts_with(char::is_whitespace))
+        .then(|| (level, words.trim().trim_end_matches('#').trim_end()))
 }
 
 fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
@@ -177,6 +238,14 @@ fn audit_region(region: &Region, issues: &mut Vec<AccessIssue>) {
             Severity::Warn,
             "It uses a colour literal",
             "Use a theme token such as var(--acc), so the colour follows the theme.".into(),
+        );
+    }
+    if let Some(problem) = wider_than_a_phone(text) {
+        report(
+            Rule::Reflow,
+            Severity::Warn,
+            "It is wider than a phone screen",
+            problem,
         );
     }
     for label in weak_labels(text) {
@@ -534,6 +603,51 @@ fn seconds(token: &str) -> Option<f64> {
     token.strip_suffix('s')?.parse::<f64>().ok()
 }
 
+// ── width ──
+
+/// Why the text would push a phone's page sideways: a drawing that cannot scale, or a width held in pixels.
+fn wider_than_a_phone(text: &str) -> Option<String> {
+    let stiff_drawing = tags(text, "svg").any(|tag| {
+        attribute(tag, "viewBox").is_none()
+            && attribute(tag, "width")
+                .and_then(pixels)
+                .is_some_and(|width| width > PHONE_WIDTH_PX)
+    });
+    if stiff_drawing {
+        return Some(
+            "A drawing has a fixed width and no viewBox, so it cannot shrink; give it a viewBox."
+                .to_owned(),
+        );
+    }
+    tags_with_any(text)
+        .filter_map(|tag| attribute(tag, "style"))
+        .find_map(|style| {
+            let widest = |property| {
+                declarations(style, property)
+                    .into_iter()
+                    .filter_map(pixels)
+                    .find(|width| *width > PHONE_WIDTH_PX)
+            };
+            // A width with a max-width beside it gives way on a small screen; a min-width never does.
+            let gives_way = !declarations(style, "max-width").is_empty();
+            widest("min-width").or_else(|| widest("width").filter(|_| !gives_way))
+        })
+        .map(|width| {
+            format!("Something is held {width:.0}px wide; use max-width so it can shrink.")
+        })
+}
+
+/// `"600"` or `"600px"` as a number of pixels; other units follow the screen or the text.
+fn pixels(value: &str) -> Option<f64> {
+    let value = value.trim();
+    value
+        .strip_suffix("px")
+        .unwrap_or(value)
+        .trim()
+        .parse()
+        .ok()
+}
+
 // ── colour ──
 
 fn has_colour_literal(text: &str) -> bool {
@@ -657,6 +771,57 @@ mod tests {
 
     fn svg(inner: &str) -> String {
         format!("<svg viewBox=\"0 0 10 10\" xmlns=\"http://www.w3.org/2000/svg\">{inner}</svg>")
+    }
+
+    #[test]
+    fn a_width_that_cannot_give_way_on_a_phone_is_found() {
+        let reflow = |markdown: &str| {
+            audit(markdown)
+                .iter()
+                .any(|issue| issue.rule == Rule::Reflow)
+        };
+
+        assert!(reflow("<div style=\"width: 640px\">wide</div>"));
+        assert!(reflow(
+            "<div style=\"max-width: 100%; min-width:640px\">wide</div>"
+        ));
+        assert!(reflow(
+            "<svg width=\"900\" height=\"200\"><title>t</title></svg>"
+        ));
+        assert!(!reflow(
+            "<div style=\"width: 640px; max-width: 100%\">fits</div>"
+        ));
+        assert!(!reflow(
+            "<svg width=\"900\" viewBox=\"0 0 900 200\"><title>t</title></svg>"
+        ));
+        assert!(!reflow("<div style=\"width: 50%\">fits</div>"));
+        assert!(!reflow("```html\n<div style=\"width: 640px\">\n```"));
+    }
+
+    #[test]
+    fn a_heading_that_skips_a_level_is_blamed_on_the_change_that_adds_it() {
+        let draft = "## Setup\n\nWords.\n\n#### Old skip\n";
+        let more = format!("{draft}\n## Next\n\n#### New skip\n");
+
+        assert_eq!(skipped_levels(draft).len(), 1);
+        let added = added_problems(draft, &more);
+        assert_eq!(added.len(), 1);
+        assert_eq!(added[0].line, 9);
+        assert!(added[0].detail.contains("New skip"));
+    }
+
+    #[test]
+    fn removing_a_heading_blames_the_one_it_leaves_stranded() {
+        let before = "## A\n\n### B\n\n#### C\n";
+
+        let added = added_problems(before, "## A\n\n#### C\n");
+
+        assert_eq!(added[0].title, "H2 is followed by H4");
+    }
+
+    #[test]
+    fn a_comment_in_a_shell_block_is_not_a_heading() {
+        assert!(skipped_levels("## A\n\n```sh\n#### note\n```\n").is_empty());
     }
 
     fn rules(markdown: &str) -> Vec<Rule> {

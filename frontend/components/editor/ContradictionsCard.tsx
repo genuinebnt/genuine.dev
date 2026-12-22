@@ -1,20 +1,20 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { adminCompareClaims } from "../../lib/admin/client";
 import { blockOfClaim } from "../../lib/editor/claims";
 import { byStanding, comparisonLine, STANDING_CHIP, type CompareReport } from "../../lib/editor/contradictions";
+import { comparePosts } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
 /**
  * Check against my other posts (Editor assist board 8): the draft's claims put next to the ones in your other published
- * posts. The server picks sentences about the same thing with a different figure; a model, when there is one, says
+ * posts. The server picks sentences about the same thing with a different figure or the opposite statement; a model, when there is one, says
  * whether they really disagree and must quote the words from both. Each pair is shown with both sentences. Nothing is
  * edited here, and a pair is only called a disagreement when words from both sentences back it.
  */
 export function ContradictionsCard({ session }: { session: EditorSession }) {
-  const { editor, rendered, comparisons, setComparisons } = session;
+  const { editor, rendered, comparisons } = session;
   const [report, setReport] = useState<CompareReport | null>(null);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -23,9 +23,7 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
     setRunning(true);
     setFailed(null);
     try {
-      const found = await adminCompareClaims(session.markdown(), session.initial.slug);
-      setReport(found);
-      setComparisons(found.comparisons);
+      setReport(await comparePosts(session));
     } catch (error) {
       setFailed(error instanceof Error ? error.message : "The check could not run. Try again in a moment.");
     } finally {
@@ -47,7 +45,7 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
         {report && <span className="tp" style={{ "--c": "var(--grn)" } as CSSProperties}>{report.weighed} weighed</span>}
       </ResultHead>
       {!report && !running && !failed && (
-        <p className="sub">Looks for a figure, date or version in this draft that another published post of yours gives differently. Only the claims are compared; nothing is changed.</p>
+        <p className="sub">Looks for a figure, date or version in this draft that another published post of yours gives differently, or a flat statement it says the opposite of. Only the claims are compared; nothing is changed.</p>
       )}
       {running && (
         <p className="sub" role="status">
@@ -62,12 +60,12 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
       {report && ordered.length === 0 && (
         <p className="sub">
           {report.weighed === 0
-            ? "No other published post says something about the same thing with a different figure."
+            ? "No other published post says something about the same thing with a different figure, or the opposite."
             : `${report.weighed} similar sentence${report.weighed === 1 ? "" : "s"} found and none of them disagree.`}
         </p>
       )}
       {report && ordered.length > 0 && !report.judged && (
-        <p className="sub">No assistant is set up, so these are only pairs that look alike with different figures. You decide.</p>
+        <p className="sub">No assistant is set up, so these are only pairs that look alike and differ. You decide.</p>
       )}
       {ordered.length > 0 && (
         <div className="ag-tbl">

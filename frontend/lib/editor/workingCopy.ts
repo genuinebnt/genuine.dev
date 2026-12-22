@@ -1,4 +1,5 @@
 /** The words for a live post's pending changes (plan §39): what the doc bar says about the working copy. */
+import type { EditDoc, RevisionDetail } from "../admin/types";
 import type { DocStatus } from "../lifecycle";
 import { ago, hasUnsavedChanges, type SaveState } from "./saveState";
 import { splitBlocks } from "./merge3";
@@ -46,4 +47,11 @@ export function describeChange(live: string, pending: string): string {
   if (words("ins")) parts.push(`+${plural(words("ins"), "word")}`);
   if (words("del")) parts.push(`−${plural(words("del"), "word")}`);
   return parts.join(" · ");
+}
+
+/** The live post as a version the Compare dialog can set beside the text in the editor. */
+export function liveAsRevision(live: EditDoc): RevisionDetail {
+  const { title, summary, body_markdown, cover_image, metadata, status } = live;
+  const savedAt = live.updated_at ? Math.round(Date.parse(live.updated_at) / 1000) : 0;
+  return { id: live.version ?? "live", title, summary, body_markdown, cover_image, metadata, status, created_at: savedAt, name: null, author: "you", source: "owner", run_id: null };
 }

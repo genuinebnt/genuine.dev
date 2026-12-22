@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, wasAnswered } from "../../../lib/agent/client";
+import { AgentRefused, cancelRun, flagAnswer, followRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered } from "../../../lib/agent/client";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import type { Background, OpenPage } from "../../../lib/agent/context";
 import { registerSurface } from "../../../lib/actions/surfaces";
@@ -18,6 +18,7 @@ import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import { answeredHere, answerWaiting } from "../../../lib/agent/jobsStore";
 import { getThread, patchThread, viewFromStored, type StoredTurn } from "../../../lib/agent/threads";
+import { unreadableDiagram } from "./useDiagramGate";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
@@ -110,8 +111,22 @@ export function useAssistant() {
         if (frame.t === "started") mine.run = frame.run;
         if (frame.t === "finished" || frame.t === "failed") release();
         apply(turn, frame);
-        // A run followed again repeats its frames, the questions already answered here among them.
-        if (frame.t === "effect" && frame.effect.effect === "request_owner" && mine.run && answeredHere(mine.run, frame.effect.call.id)) apply(turn, { t: "answered", call: frame.effect.call.id });
+        if (frame.t === "effect" && frame.effect.effect === "request_owner" && mine.run) {
+          const run = mine.run;
+          const call = frame.effect.call;
+          // A run followed again repeats its frames, the questions already answered here among them.
+          if (answeredHere(run, call.id)) apply(turn, { t: "answered", call: call.id });
+          // The server has no Mermaid parser. A change this browser finds unreadable goes back to the assistant with the
+          // reason, instead of leaving the owner a card they cannot accept.
+          else
+            void unreadableDiagram(call).then(async (finding) => {
+              if (!finding) return;
+              apply(turn, { t: "answered", call: call.id });
+              await turnBack(run, call.id, [finding]).catch((error: unknown) => {
+                if (!wasAnswered(error)) apply(turn, { t: "unanswered", item: { kind: "owner", call } });
+              });
+            });
+        }
         // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
         if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run) {
           const run = mine.run;
