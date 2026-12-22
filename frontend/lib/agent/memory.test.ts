@@ -149,7 +149,6 @@ describe("describeCall for moderation", () => {
   });
 
   it("names the thing a moderation deletion removes", () => {
-    expect(call("comments.delete", { id: "c1" })).toMatchObject({ title: "Delete a reader’s comment", allow: "Delete the comment" });
     expect(call("docs.remove_change_note", { slug: "wal", id: "x1" })).toMatchObject({ allow: "Remove the note" });
   });
 });

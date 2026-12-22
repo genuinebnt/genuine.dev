@@ -241,6 +241,7 @@ function moderationLabel(root: JournalEntry): string {
       return `Approved the note from ${shorten(root.after.note?.name ?? "a visitor")}`;
     case "guestbook.delete":
       return `Deleted the note from ${shorten(root.before.note?.name ?? "a visitor")}: “${shorten(root.before.note?.body ?? "")}”`;
+    // The assistant can no longer delete comments, but the journal keeps the ones it did.
     case "comments.delete":
       return `Deleted ${shorten(root.before.comment?.name ?? "a reader")}’s comment on ${root.before.comment?.post_slug ?? "a post"}: “${shorten(root.before.comment?.body ?? "")}”`;
     case "docs.remove_change_note":

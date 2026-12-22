@@ -24,7 +24,7 @@ const UNREAD_CEILING: i64 = 200;
 /// A notification with the words of what it is about.
 macro_rules! select_rows {
     () => {
-        "select n.id, n.kind, n.title, n.body, n.href, n.document_slug, n.subject_id, \
+        "select n.id, n.kind, n.title, n.body, nullif(n.href, '/admin/comments') as href, n.document_slug, n.subject_id, \
                 left(g.body, 600) as quote, n.read_at, n.resolved_at, n.created_at \
          from notifications n \
          left join guestbook_notes g on n.kind = 'guestbook_note' and g.id = n.subject_id "

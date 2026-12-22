@@ -83,7 +83,7 @@ body:has(.nt-pop) {
   position: relative; min-height: 0; overflow: hidden; display: flex; align-items: flex-start; gap: 12px; padding: 11px 12px; border: 1px solid var(--line2);
   border-radius: 12px; background: var(--inset); transition: border-color var(--dur), box-shadow var(--dur);
 }
-.nt-item:hover .nt-in, .nt-item:focus-within .nt-in, .nt-item.open .nt-in {
+.nt-item:hover .nt-in, .nt-item:focus-within .nt-in {
   border-color: color-mix(in oklab, var(--t) 45%, var(--line)); box-shadow: 0 10px 24px -16px var(--shadow);
 }
 .nt-tx {
@@ -103,7 +103,6 @@ body:has(.nt-pop) {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
   margin: 6px 0 0; padding: 7px 10px; border-inline-start: 2px solid var(--t); border-start-end-radius: 8px; border-end-end-radius: 8px; background: color-mix(in oklab, var(--t) 8%, transparent); font-size: 12.5px;
 }
-.nt-reply { width: 100%; margin-top: 8px; resize: none; overscroll-behavior: contain; font-size: 12.5px; }
 .nt-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; &:empty { display: none; } }
 .nt-ico2 {
   flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;

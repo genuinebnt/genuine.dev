@@ -48,7 +48,13 @@ async fn a_row_about_a_comment_from_before_github_clears_by_itself() {
     let pool = fresh_database().await;
     let repo = PgNotificationRepository::new(pool.clone());
     let old = repo
-        .insert("comment", "Bo commented", "Waiting", None, Some("queue"))
+        .insert(
+            "comment",
+            "Bo commented",
+            "Waiting",
+            Some("/admin/comments"),
+            Some("queue"),
+        )
         .await
         .expect("old");
     repo.set_subject(old, Uuid::now_v7())
@@ -63,6 +69,7 @@ async fn a_row_about_a_comment_from_before_github_clears_by_itself() {
 
     let settled = repo.get(old).await.expect("row");
     assert!(settled.read_at.is_some() && settled.resolved_at.is_some());
+    assert_eq!(settled.href, None, "its queue is gone");
     assert!(repo.get(new).await.expect("row").resolved_at.is_none());
     assert_eq!(repo.count_unread().await.expect("count"), 1);
 }

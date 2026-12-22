@@ -503,21 +503,6 @@ await step("assistant page: delete a guestbook note, Allow, Undo, Redo", async (
     if (found) await ownerCall("DELETE", `/api/admin/guestbook/${found.id}`);
   }
 });
-await step("assistant page: delete a comment, Allow, Undo, Redo", async () => {
-  const name = `Reader${Date.now() % 100000}`;
-  await publicPost(`/api/posts/${POST_SLUG}/comments`, { name, body: "A comment left for the live check", website: "" });
-  const comment = async () => ((await ownerGet("/api/admin/comments")) ?? []).find((one) => one.name === name);
-  try {
-    await allowThenUndo({
-      ask: `Delete the comment by ${name} on ${POST_SLUG}. Use comments.delete; look the comment up with admin.read comments.list first.`,
-      allowName: "Delete the comment",
-      present: async () => !(await comment()),
-    });
-  } finally {
-    const found = await comment();
-    if (found) await ownerCall("DELETE", `/api/admin/comments/${found.id}`);
-  }
-});
 await step("assistant page: remove a change note, Allow, Undo, Redo", async () => {
   const note = `Live check note ${Date.now() % 100000}`;
   const made = await (await ownerCall("POST", `/api/admin/docs/${POST_SLUG}/changes`, { note })).json();

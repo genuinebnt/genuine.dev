@@ -16,7 +16,6 @@ export const ADMIN_PAGES: readonly { path: string; shows: string }[] = [
   { path: "/admin/trash", shows: "deleted things, to put back or erase" },
   { path: "/admin/glossary", shows: "glossary terms" },
   { path: "/admin/guestbook", shows: "guestbook notes" },
-  { path: "/admin/comments", shows: "reader comments" },
   { path: "/admin/tools", shows: "author tools for one draft, such as review links and the social card" },
   { path: "/admin/extend", shows: "what the assistant can be extended to do" },
   { path: "/admin/screens", shows: "what the screenshot reviewer found" },
