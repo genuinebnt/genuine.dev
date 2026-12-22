@@ -48,6 +48,8 @@ export type CheckAction =
   | { kind: "replaceText"; from: number; to: number; text: string; with: string }
   /** Puts new Markdown between two top-level blocks, at document position `at`. */
   | { kind: "insertMarkdown"; at: number; markdown: string }
+  /** Puts the paragraph at `pos`, which explains `term`, in front of the block at `to`, where the term is first used. */
+  | { kind: "moveDefinition"; term: string; pos: number; to: number }
   /** A directive problem with one obvious syntax fix (a misspelt name, a fence that never closes). */
   | { kind: "mendDirective"; line: number }
   /** A directive problem the assistant repairs by rewriting the block, checked again by the renderer. */
@@ -577,7 +579,7 @@ function addGlossaryCheck(add: (check: Omit<Check, "area" | "pos">) => void, fou
 }
 
 /**
- * The ways to settle an assumed-knowledge note: link the author's own post, add the term to the glossary, put its definition
+ * The ways to settle an assumed-knowledge note: put the paragraph that explains the term where it is first needed, link the author's own post, add the term to the glossary, put its definition
  * in an aside, or say what the post assumes.
  */
 function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: TermNote): void {
@@ -588,8 +590,9 @@ function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: T
   const prerequisite: Button | null = note.page
     ? { label: "add a prerequisites line", ai: false, run: { kind: "insertMarkdown", at: 0, markdown: `*Before you start: this post assumes you know ${note.term} (see [[${note.page.slug}]]).*` } }
     : null;
+  const up: Button | null = note.definedPos !== null ? { label: "move the definition up", ai: false, run: { kind: "moveDefinition", term: note.term, pos: note.definedPos, to: note.blockPos } } : null;
   const there: Button | null = note.definedPos !== null ? { label: "go to the definition", ai: false, run: { kind: "goToBlock", pos: note.definedPos } } : null;
-  const [first, ...rest] = [link, entry, aside, prerequisite, there].filter((button): button is Button => button !== null);
+  const [first, ...rest] = [up, link, entry, aside, prerequisite, there].filter((button): button is Button => button !== null);
   add({
     id: `term-${note.blockPos}-${note.term}`,
     severity: "note",

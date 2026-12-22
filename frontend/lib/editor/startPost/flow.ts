@@ -3,7 +3,7 @@
  * Skip, a reload) agrees on the rules. The five steps are the ones on the progress strip; a skipped step shows as a dash and
  * is never a failure. The state is plain JSON, kept per draft in this browser, so a reload keeps the place.
  */
-import type { ResearchNotes } from "../../admin/client";
+import type { ResearchNotes, SourceReference } from "../../admin/client";
 import { isPostKind, type PostKindId } from "./recipes";
 
 export const STEPS = ["kind", "promise", "material", "outline", "draft"] as const;
@@ -27,7 +27,7 @@ export type Shape = { name: string; sections: SectionPlan[]; leavesOut: string }
 export type Proposal = { markdown: string; sources: string[]; todos: string[]; refused: { text: string; why: string }[] };
 
 /** What "Read this source" kept: the notes, private to this draft and never published. */
-export type SourceNote = { id: string; label: string; notes: ResearchNotes; reference: { title: string; author: string; url: string } | null; removed: number };
+export type SourceNote = { id: string; label: string; notes: ResearchNotes; reference: SourceReference | null; removed: number; /** The notes are of the start of a longer page. */ cut?: boolean };
 
 export type SectionState = "todo" | "proposed" | "accepted" | "skipped";
 

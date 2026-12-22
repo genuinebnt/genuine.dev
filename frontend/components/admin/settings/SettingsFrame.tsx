@@ -8,6 +8,7 @@ import InsightBanner from "./InsightBanner";
 import SaveBar from "./SaveBar";
 import { SettingsPicker } from "./SettingsIndex";
 import { useArriveAtSetting } from "./useArriveAtSetting";
+import { useRailHeight } from "./useRailHeight";
 import { useUnsavedGuard } from "./useUnsavedGuard";
 import { loadRailFacts, NO_FACTS } from "../../../lib/admin/settingsFacts";
 import { PHONE_QUERY } from "../../../lib/phone";
@@ -36,6 +37,7 @@ export default function SettingsFrame({
   const { changes, saving, error, unsaved, saveAll, discardAll } = useDraftSummary();
   useUnsavedGuard(unsaved);
   useArriveAtSetting();
+  const right = useRailHeight<HTMLElement>();
 
   // ⌘S / Ctrl+S saves what the bar counts, instead of the browser's "save page".
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function SettingsFrame({
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
         </div>
-        {aside && <aside className="ly-rp" data-panel="right">{aside}</aside>}
+        {aside && <aside ref={right} className="ly-rp" data-panel="right">{aside}</aside>}
       </div>
     </div>
   );

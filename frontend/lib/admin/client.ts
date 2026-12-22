@@ -592,13 +592,22 @@ export interface ResearchNotes {
   dropped: number;
 }
 
+export interface SourceReference {
+  kind: "paper" | "article";
+  title: string;
+  author: string;
+  url: string;
+}
+
 export interface SourceRead {
   text: string;
   removed: { kind: string; preview: string }[];
   notes: ResearchNotes | null;
-  /** A paper's details, when the source was an arXiv id: enough to add it as a reference. */
-  reference: { title: string; author: string; url: string } | null;
-  /** Why nothing was read (a DOI or address cannot be read yet), in the words the card shows. */
+  /** The paper's or the page's details, when the source was an arXiv id or an address: enough to add it as a reference. */
+  reference: SourceReference | null;
+  /** The page was longer than one reading holds, so the notes are of its start. */
+  cut: boolean;
+  /** Why nothing was read (a DOI has no text, a page asks for a sign-in), in the words the card shows. */
   unverifiable: string | null;
 }
 

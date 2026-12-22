@@ -3,6 +3,8 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { saveRunAsTest } from "../../../lib/admin/evalCases";
+import { failureReason } from "../../../lib/admin/client";
 import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
 import { ideaFrom } from "../../../lib/agent/fromAnswer";
 import type { Place } from "../../../lib/agent/queued";
@@ -70,6 +72,19 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
         );
       },
     },
+    ...(run
+      ? [
+          {
+            label: "Save as a test",
+            about: "to play again later",
+            run: () =>
+              void saveRunAsTest(run).then(
+                () => showToast({ tone: "ok", text: "Saved as a test", detail: "Played again each time you open the list. No model is called", action: { label: "Open", run: () => router.push("/admin/settings/ai#quality") } }),
+                (error: unknown) => showToast({ tone: "error", text: failureReason(error, "The test could not be saved. Try again.") }),
+              ),
+          },
+        ]
+      : []),
   ];
 
   useEffect(() => () => window.clearTimeout(timer.current), []);

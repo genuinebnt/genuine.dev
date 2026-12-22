@@ -134,7 +134,7 @@ pub async fn restore_conversations(
 /// One kind of data the assistant keeps.
 #[derive(Debug, Serialize, FromRow)]
 pub struct Kept {
-    /// `conversations`, `files`, `runs`, `memories`, `proposals`, `journal` or `answers`.
+    /// `conversations`, `files`, `runs`, `memories`, `proposals`, `journal`, `answers` or `tests`.
     pub kind: String,
     pub rows: i64,
     /// What its tables and their indexes take on disk.
@@ -154,7 +154,8 @@ pub async fn kept(pool: &PgPool) -> Result<Vec<Kept>, AppError> {
                           ('runs', 'agent_runs'), ('runs', 'agent_run_steps'), ('runs', 'agent_run_frames'),
                           ('runs', 'agent_artifacts'),
                           ('memories', 'agent_memories'), ('proposals', 'agent_proposals'),
-                          ('journal', 'action_journal'), ('answers', 'agent_guest_answers')) t (kind, name)
+                          ('journal', 'action_journal'), ('answers', 'agent_guest_answers'),
+                          ('tests', 'agent_run_tests')) t (kind, name)
              group by kind),
          counted (kind, rows, oldest) as (
              select 'conversations', count(*), min(created_at) from agent_threads
@@ -163,7 +164,8 @@ pub async fn kept(pool: &PgPool) -> Result<Vec<Kept>, AppError> {
              union all select 'memories', count(*), min(created_at) from agent_memories
              union all select 'proposals', count(*), min(created_at) from agent_proposals
              union all select 'journal', count(*), min(created_at) from action_journal
-             union all select 'answers', count(*), min(made_at) from agent_guest_answers)
+             union all select 'answers', count(*), min(made_at) from agent_guest_answers
+             union all select 'tests', count(*), min(created_at) from agent_run_tests)
          select kind, rows, bytes, oldest from counted join size using (kind) order by bytes desc, kind",
     )
     .fetch_all(pool)

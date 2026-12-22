@@ -60,10 +60,12 @@ use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
 use crate::domain::is_public_address;
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
-use crate::infra::web::LiveWeb;
+use crate::infra::web::{LiveWeb, Web};
 
 mod reload;
 pub use reload::{PackOutcome, PackStatus, ReloadReport};
+#[cfg(test)]
+mod tool_reference;
 
 /// The skill texts the built-in contracts include, read from the binary so no file has to sit beside it.
 fn built_in_files() -> InMemoryFiles {
@@ -475,6 +477,11 @@ impl AgentDomains {
         &self.shared.web
     }
 
+    /// The web as research reads it, for the owner's own "Read this source".
+    pub fn web(&self) -> &dyn Web {
+        self.shared.web.reader()
+    }
+
     /// The port of one owner's run: the router with that owner's token.
     pub fn owner_port(&self, token: String) -> Arc<RouterPort> {
         Arc::new(RouterPort::owner(self.router.clone(), token))
@@ -789,13 +796,13 @@ impl AgentDomains {
         self.live().guest.clone()
     }
 
-    /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
-    /// its `port`, because the admin tools reach the app as that owner.
     /// The tools a chat in Auto mode may apply without a card, read from the contracts in use.
     pub fn auto_tools(&self) -> BTreeSet<agent_core::ToolName> {
         super::chat_mode::auto_tools(&self.live().contracts)
     }
 
+    /// What the owner's assistant runs with, for its admin agent `agent` (the default when `None`). Built for the run around
+    /// its `port`, because the admin tools reach the app as that owner.
     pub fn owner_roster(
         &self,
         pool: &PgPool,
@@ -1363,7 +1370,7 @@ mod tests {
         PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").expect("a lazy pool")
     }
 
-    fn roster(audience: Audience) -> Roster {
+    pub(super) fn roster(audience: Audience) -> Roster {
         let domains = AgentDomains::load(&lazy_pool(), &DomainSettings::default())
             .expect("the contracts read");
         let port = domains.owner_port("token".to_owned());

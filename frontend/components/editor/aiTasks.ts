@@ -2,6 +2,7 @@
 
 import type { JSONContent } from "@tiptap/core";
 import type { Node as ProseNode } from "@tiptap/pm/model";
+import { moveDefinition } from "../../lib/editor/assumedTerms";
 import type { CheckAction, EditableField } from "../../lib/editor/checks";
 import { placePhraseLinks, type PhraseLink } from "../../lib/editor/linkSuggestions";
 import { slugFrom } from "../../lib/editor/metadata";
@@ -180,6 +181,9 @@ export function runCheckAction(
       return;
     case "insertMarkdown":
       insertBlocks(session, action.at, action.markdown);
+      return;
+    case "moveDefinition":
+      if (session.editor?.chain().focus().command(({ tr }) => moveDefinition(tr, action)).scrollIntoView().run()) session.notify({ icon: "↑", tone: "var(--grn)", text: `“${action.term}” is now explained before it is used` });
       return;
     case "goToBlock":
       session.editor?.chain().focus().setTextSelection(Math.min(action.pos + 1, session.editor.state.doc.content.size)).scrollIntoView().run();
