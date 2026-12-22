@@ -106,6 +106,11 @@ Each needs a pass with a real key before its box is called done in the live colu
 - TL;DR and Consistency.
 - "Rewrite to my voice" from the voice-drift check (Checks tab).
 - `grammar.check` called by the assistant (scripted model only).
+- Files on an assistant message (2026-12-22): a picture and a PDF with a model of each provider, a follow-up about the same
+  picture, and `media.add_attached` after "put this picture in the draft".
+- The microphone: `POST /admin/ai/transcribe` with a Gemini key and with an OpenAI key, a sentence with names from the glossary,
+  on an iPhone (Safari and the installed app) and on a desktop.
+- `pictures` on `POST /admin/ai/compose`.
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
   the voice measurement.
 

@@ -24,6 +24,7 @@ pub mod drafts_pack;
 pub mod editor_pack;
 pub mod eval_cases;
 pub mod failure_causes;
+pub mod files;
 pub mod findings;
 pub mod first_run;
 pub mod frame_log;
@@ -108,14 +109,14 @@ pub use router_port::ASSISTANT_RUN_HEADER;
 use std::sync::Arc;
 
 use agent_model_rig::RigModel;
-use agent_ports::ModelPort;
+use agent_ports::{FileSource, ModelPort};
 use agent_runtime::router::{Chain, Models};
 use agent_store_postgres::{PgLedger, PgRunStore};
 use sqlx::PgPool;
 
 use crate::domain::{AiSettings, ExtraModel, ModelTier};
 use crate::error::AppError;
-use crate::infra::ai::{completion_model, output_cap, resolve_api_key};
+use crate::infra::ai::{completion_model, output_cap, resolve_api_key, senses};
 
 /// The most one assistant step may write. A run's total is bounded by its own budget; this only stops a single runaway
 /// reply.
@@ -131,10 +132,11 @@ const MAX_STEP_TOKENS: u64 = 4_096;
 pub async fn models_from_settings(
     settings: &AiSettings,
     extras: &[ExtraModel],
+    files: Arc<dyn FileSource>,
 ) -> Result<Models, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let main: Arc<dyn ModelPort> = Arc::new(rig_model(settings, api_key.clone()).await?);
+    let main: Arc<dyn ModelPort> = Arc::new(rig_model(settings, api_key.clone(), &files).await?);
     let behind_main = |model: Arc<dyn ModelPort>| -> Arc<dyn ModelPort> {
         Arc::new(Chain::of(vec![model, main.clone()]))
     };
@@ -146,7 +148,7 @@ pub async fn models_from_settings(
             tracing::warn!(route = %extra.route, "an extra model has no API key and was left out");
             continue;
         };
-        match rig_model(&extra_settings, key).await {
+        match rig_model(&extra_settings, key, &files).await {
             Ok(model) => built.push((extra, Arc::new(model))),
             Err(error) => {
                 tracing::warn!(route = %extra.route, %error, "an extra model could not be built and was left out");
@@ -166,7 +168,7 @@ pub async fn models_from_settings(
                 model: name.to_owned(),
                 ..settings.clone()
             };
-            behind_main(Arc::new(rig_model(&smaller, api_key).await?))
+            behind_main(Arc::new(rig_model(&smaller, api_key, &files).await?))
         }
         None => of_tier(ModelTier::Fast).map_or_else(|| main.clone(), behind_main),
     };
@@ -182,9 +184,15 @@ pub async fn models_from_settings(
     Ok(models)
 }
 
-async fn rig_model(settings: &AiSettings, api_key: String) -> Result<RigModel, AppError> {
+async fn rig_model(
+    settings: &AiSettings,
+    api_key: String,
+    files: &Arc<dyn FileSource>,
+) -> Result<RigModel, AppError> {
     let model = completion_model(settings, api_key).await?;
-    Ok(RigModel::new(model).with_max_tokens(output_cap(settings.provider, MAX_STEP_TOKENS)))
+    Ok(RigModel::new(model)
+        .with_max_tokens(output_cap(settings.provider, MAX_STEP_TOKENS))
+        .with_files(files.clone(), senses::of(settings).reads))
 }
 
 /// Where runs are recorded: the app's own database, in the tables migration 0080 created.
@@ -199,7 +207,19 @@ pub fn ledger(pool: PgPool) -> PgLedger {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
+    use agent_ports::{BoxFuture, FileSource};
+
     use crate::domain::{AiProviderKind, AiSettings};
+
+    struct NoFiles;
+
+    impl FileSource for NoFiles {
+        fn read<'a>(&'a self, _id: &'a str) -> BoxFuture<'a, Result<Option<Vec<u8>>, String>> {
+            Box::pin(async { Ok(None) })
+        }
+    }
 
     #[tokio::test]
     async fn every_route_a_contract_may_name_has_a_model_with_or_without_a_fast_model() {
@@ -208,7 +228,7 @@ mod tests {
         settings.api_key = Some("sk-test".to_owned());
         for fast in [None, Some("claude-haiku-5".to_owned())] {
             settings.fast_model = fast;
-            let models = super::models_from_settings(&settings, &[])
+            let models = super::models_from_settings(&settings, &[], Arc::new(NoFiles))
                 .await
                 .expect("models");
             assert_eq!(
@@ -239,7 +259,7 @@ mod tests {
             extra("quick", ModelTier::Fast, Some("sk-extra")),
             extra("nokey", ModelTier::Balanced, None),
         ];
-        let models = super::models_from_settings(&settings, &extras)
+        let models = super::models_from_settings(&settings, &extras, Arc::new(NoFiles))
             .await
             .expect("models");
         let mut names: Vec<_> = models.names().collect();

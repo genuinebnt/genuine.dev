@@ -38,7 +38,8 @@ export function contentPolicy(pathname: string, nonce: string, { dev = process.e
     `script-src 'self' 'nonce-${nonce}' ${CLOUDFLARE_ANALYTICS} 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
     // Style attributes are all over the rendered posts and figures. Google Fonts serves the stylesheet and the font files.
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "img-src 'self' data: https:",
+    // `blob:` is a picture the owner attached to a message to the assistant, which only their signed-in browser may read.
+    "img-src 'self' data: blob: https:",
     "font-src 'self' data: https://fonts.gstatic.com",
     ["connect-src 'self'", api, ...sockets].filter(Boolean).join(" "),
     "worker-src 'self'",

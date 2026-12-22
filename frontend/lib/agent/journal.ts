@@ -266,6 +266,7 @@ function labelFor(root: JournalEntry): string {
   }
   if (root.tool === "sample.set_shown") return root.after.sample?.shown ? "Showed the sample content" : "Hid the sample content";
   if (root.tool === "library.save_view") return viewLabel(root);
+  if (root.tool === "media.add_attached") return `Added the picture “${shorten(root.after.media?.original_name ?? root.target_id)}” to the media library`;
   if (root.tool === "media.delete") return `Removed the file “${shorten(root.before.media?.original_name ?? root.target_id)}”`;
   if (OPERATIONS.includes(root.tool)) return root.after.operation?.said ?? "Ran an operation";
   if (["guestbook.approve", "guestbook.delete", "comments.delete", "docs.remove_change_note", "reviews.revoke_link"].includes(root.tool)) return moderationLabel(root);

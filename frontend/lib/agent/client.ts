@@ -54,7 +54,7 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
  * still there while it has nothing to say.
  */
 export async function startRun(
-  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean },
+  request: { prompt: string; thread: string | null; onThread: (thread: string) => void; context?: string; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; /** Ids of the files that go with it. */ files?: string[] },
   onFrame: (frame: Frame) => void,
   signal: AbortSignal,
   onQuiet?: () => void,
@@ -64,7 +64,7 @@ export async function startRun(
     ownerFetch("/api/admin/agent/runs", {
       method: "POST",
       headers: { ...headers, "idempotency-key": requestKey },
-      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined }),
+      body: JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined }),
       signal,
       cache: "no-store",
     });

@@ -76,6 +76,8 @@
 .ag-rt{width:min(720px,100% - 40px);margin:12px auto 0;display:grid;gap:8px}
 .ag-rt b{font:600 11px var(--mono);color:var(--dim)}
 .ag-rt div{display:flex;gap:6px;flex-wrap:wrap}
+// Beside the history list there is no room for one row: even columns instead of a ragged second row.
+@container room (max-width: 1100px) { .ag-rt div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .ag-cb .sug{width:min(720px,100% - 40px);margin:18px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ag-cb .sug button{display:grid;gap:4px;text-align:start;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--mut);font-size:12.5px;line-height:1.5}
 .ag-cb .sug button b{color:var(--fg);font-size:13.5px;font-weight:600}
@@ -623,7 +625,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 
 // The composer, one for the Assistant page and the floating pane (components/admin/assistant/Composer.tsx). Board 30's `.box` and
 // `.send`, with the mode switch, chips and menus the board draws around them.
-.cz { position: relative; display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 40px -26px var(--shadow); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.cz { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 18px 40px -26px var(--shadow); transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
 .cz:focus-within, .cz.over { border-color: color-mix(in oklab, var(--vio) 55%, var(--line)); }
 .cz.over { box-shadow: 0 0 0 3px color-mix(in oklab, var(--vio) 18%, transparent); }
 .ag-cb .cmp > .cz { width: min(720px, 100% - 40px); margin: 0 auto; }
@@ -654,7 +656,44 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .atch .chip .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cz .atch .chip button { width: 18px; height: 18px; border: 0; border-radius: 5px; background: none; color: var(--dim); cursor: pointer; }
 .cz .atch .chip button:hover { background: var(--line2); color: var(--fg); }
-.cz .atch .chip.working { padding-inline-end: 9px; color: var(--dim); }
+// The words and, on a phone, the microphone and Send beside them (board AssistantFiles).
+.cz .wr { display: flex; align-items: flex-end; gap: 6px; min-width: 0; textarea { flex: 1; min-width: 0; } }
+.cz .go { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+// A round control beside Send: the microphone, and giving up a recording.
+.cz .cz-round { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line2); border-radius: 10px; background: none; color: var(--mut); cursor: pointer; transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur) var(--spring); }
+.cz .cz-round:not(:disabled):hover { color: var(--fg); border-color: var(--line); }
+.cz .cz-round:not(:disabled):active { transform: scale(0.94); }
+.cz .cz-round:disabled { opacity: 0.45; cursor: not-allowed; }
+// An attached file: a picture shows itself, anything else its kind, name and size.
+.cz-file { position: relative; display: inline-flex; min-width: 0; max-width: 100%; border: 1px solid var(--line2); border-radius: 10px; background: var(--raise); animation: ag-msg-in var(--dur) var(--ease) both; }
+.cz-file.pic { width: 56px; height: 56px; overflow: hidden; }
+.cz-file .open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.cz-file .open:focus-visible { outline: 2px solid var(--vio); outline-offset: -2px; }
+.cz-file img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cz-file.doc { align-items: center; gap: 10px; height: 56px; padding-inline: 10px 14px; overflow: hidden; }
+.cz-file.doc.rmv { padding-inline-end: 34px; }
+.cz-file.doc i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: color-mix(in oklab, var(--fnc) 13%, transparent); color: var(--fnc); font: 700 10.5px var(--mono); }
+.cz-file.doc .tx { display: grid; gap: 2px; min-width: 0; }
+.cz-file.doc b { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px/1.3 var(--sans); color: var(--fg); }
+.cz-file.doc small { font: 500 11px/1.3 var(--mono); color: var(--dim); white-space: nowrap; }
+.cz-file .rm { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: var(--bg); color: var(--mut); cursor: pointer; }
+.cz-file .rm:hover { color: var(--fg); }
+@media (pointer: coarse) { .cz-file .rm::after { content: ""; position: absolute; inset: -4px -4px -20px -20px; } }
+.cz-file .up { position: absolute; inset: auto 0 0; height: 3px; background: var(--vio); transform: scaleX(var(--p)); transform-origin: left; transition: transform var(--dur) var(--ease); }
+[dir="rtl"] .cz-file .up { transform-origin: right; }
+// What went with a question, above its words.
+.cz-sent { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 86%; margin-block-end: -4px; }
+.cz-sent .cz-file { background: var(--panel); }
+.cz-sent .cz-file.pic { width: min(180px, 100%); height: 132px; border-radius: 12px; }
+.cz-sent .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 6px; font: 500 11.5px var(--mono); color: var(--vio); }
+// Speaking: these stand where the composer's controls were.
+.cz-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; animation: ag-msg-in var(--dur-fast) var(--ease) both; }
+.cz-voice .wave { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 3px; height: 28px; overflow: hidden; }
+.cz-voice .wave i { flex: none; width: 3px; height: 100%; border-radius: 2px; background: var(--vio); transform: scaleY(calc(0.1 + 0.9 * var(--h))); }
+.cz-voice .tm { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); }
+.cz-voice > p { flex-basis: 100%; }
+.cz-say { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+.cz-say.warn { color: var(--warn); .k-btn { margin-inline-start: 6px; } }
 .cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
 .cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; gap: 1px; padding: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -20px var(--shadow); animation: ag-msg-in var(--dur-fast) var(--ease) both; }
 .cz-menu::-webkit-scrollbar { display: none; }
@@ -669,6 +708,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .send:disabled { opacity: 0.45; cursor: not-allowed; }
 .cz .send:not(:disabled):hover { transform: scale(1.06); }
 .cz .send:not(:disabled):active { transform: scale(0.94); }
+@media (pointer: coarse) { .cz :is(.send, .cz-round) { width: 44px; height: 44px; border-radius: 12px; } }
 
 // Under a finished answer: "What was wrong?" and the pressed states of Pin and Marked wrong.
 .ag-cb .acts, .ag-tr .acts { flex-wrap: wrap; }

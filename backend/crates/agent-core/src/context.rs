@@ -11,6 +11,8 @@ const KEEP_BELOW_BYTES: usize = 1_000;
 fn part_bytes(part: &Part) -> usize {
     match part {
         Part::Text { text, .. } => text.len(),
+        // Only the reference: providers count a picture by its own measure, and nothing here could shorten one.
+        Part::File { file, .. } => file.name.len(),
         Part::ToolCall { call } => call.args.to_string().len(),
         Part::ToolResult { content, .. } => content.to_string().len(),
     }

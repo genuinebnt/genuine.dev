@@ -134,6 +134,13 @@ pub trait ModelPort: Send + Sync {
     ) -> BoxFuture<'a, Result<ModelResponse, ModelError>>;
 }
 
+/// Where the host keeps the pictures and documents messages point at ([`agent_core::Part::File`]). The model adapter
+/// reads them for each call, so neither a run's log nor its memory holds their bytes.
+pub trait FileSource: Send + Sync {
+    /// The bytes of the file `id`, or `None` when it is gone.
+    fn read<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<Option<Vec<u8>>, String>>;
+}
+
 /// What a tool call knows about where it runs.
 #[derive(Debug, Clone)]
 pub struct ToolContext {

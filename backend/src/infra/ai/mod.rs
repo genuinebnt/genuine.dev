@@ -4,10 +4,12 @@
 
 pub mod chunking;
 pub mod embeddings;
+pub mod hearing;
 pub mod model;
 pub mod model_list;
 pub mod pipeline;
 pub mod reindex;
+pub mod senses;
 pub mod tools;
 
 use futures_util::stream::{BoxStream, StreamExt};
@@ -22,7 +24,7 @@ use rig_core::operation::Completion;
 use rig_core::providers::{anthropic, gemini, openai};
 use url::Url;
 
-use crate::app::ports::{AiRequest, AiUsage, Role};
+use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_disallowed_ip};
 use crate::error::AppError;
 
@@ -333,12 +335,37 @@ pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
     }
 }
 
-/// Runs one request end to end: one call, asked again after a short wait when the provider is rate limiting or overloaded.
-async fn run(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
+/// The question with `files` ahead of it.
+fn with_files(question: Message, files: Vec<AiFile>) -> Result<Message, AppError> {
+    let mut content = files
+        .iter()
+        .map(|file| {
+            agent_model_rig::file_as_content(file.media_type, &file.content).ok_or_else(|| {
+                AppError::Validation(format!("a model is not sent {} files", file.media_type))
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(match question {
+        Message::User { content: words } if !content.is_empty() => {
+            content.extend(words);
+            Message::User { content }
+        }
+        other => other,
+    })
+}
+
+/// Runs one completion with `files` beside the request's last message: one call, asked again after a short wait when the
+/// provider is rate limiting or overloaded. Ask [`senses::of`] first: a provider refuses a kind its model cannot read.
+pub async fn complete_with(
+    settings: &AiSettings,
+    req: AiRequest,
+    files: Vec<AiFile>,
+) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = output_cap(settings.provider, u64::from(req.max_tokens));
     let (preamble, history, prompt) = split_request(req);
+    let prompt = with_files(prompt, files)?;
     let model = completion_model(settings, api_key).await?;
     let agent = build_agent(model, &preamble, max_tokens);
     let mut tried = 0;
@@ -414,7 +441,7 @@ pub async fn stream(
 
 /// Runs one completion against the configured provider.
 pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
-    run(settings, req).await
+    complete_with(settings, req, Vec::new()).await
 }
 
 /// The model configured in Settings → AI, behind the [`TextModel`] port.
