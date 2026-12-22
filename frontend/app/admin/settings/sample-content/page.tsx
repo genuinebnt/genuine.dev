@@ -12,6 +12,7 @@ import {
   type SampleContentImpact,
   type SampleContentOverview,
 } from "../../../../lib/admin/contentSafety";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 /**
  * Settings → Sample content (docs/redesign `SampleContent`): the demo posts, wiki, series and
@@ -26,6 +27,7 @@ export default function SampleContentSettingsPage() {
 
   const load = useCallback(() => void getSampleContent().then(setOverview).catch(() => setError("couldn't load")), []);
   useEffect(load, [load]);
+  useSiteChanges(["settings", "documents"], load);
 
   async function apply(enabled: boolean) {
     setBusy(true);

@@ -9,7 +9,7 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { type ListSort } from "../../../../components/admin/settings/SettingsList";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import IconButton from "../../../../components/ui/IconButton";
-import { countListChanges } from "../../../../lib/admin/settingsDraft";
+import { countListChanges, rebaseList } from "../../../../lib/admin/settingsDraft";
 import { TOPIC_CONTRAST_MIN, contrastRatio, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
 import { fetchSiteTheme } from "../../../../lib/siteTheme";
 import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
@@ -29,6 +29,8 @@ import { getPosts, type PostItem } from "../../../../lib/api";
 import { Select } from "@/components/ui/Select";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -93,6 +95,13 @@ export default function TopicSettingsPage() {
       setPosts(published);
     });
   }, []);
+  const adopt = useAdopt(saved, setSaved, setDraft, (was, typed, now) => rebaseList(was, typed, now, (topic) => topic.key));
+  useSiteChanges(["settings", "documents"], () =>
+    Promise.all([fetchTopics(), getPosts()]).then(([topics, published]) => {
+      adopt(topics);
+      setPosts(published);
+    }),
+  );
 
   const backgrounds = useMemo(() => backgroundsFor(site), [site]);
   useSettingsDraft({

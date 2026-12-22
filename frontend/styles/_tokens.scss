@@ -443,7 +443,7 @@ html {
 // Without a family the browser draws code in its own monospace at its own size (13px), not the site's code font.
 code, pre, samp { font-family: var(--mono-code); }
 // `room` is the width the page has: the window less a docked side panel (body's padding), which window breakpoints cannot see.
-body { padding-inline-end: var(--side-taken, 0px); container: room / inline-size; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+body { padding-inline-end: var(--side-taken, 0px); container: room / inline-size; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background var(--dur), color var(--dur); }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a
 // code block, a nowrap row) drags the whole column past the viewport and the entire

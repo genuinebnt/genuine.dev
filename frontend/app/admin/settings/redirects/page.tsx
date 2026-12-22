@@ -12,6 +12,7 @@ import SettingsList, { SettingsRow, type ListSort } from "../../../../components
 import IconButton from "../../../../components/ui/IconButton";
 import { failureReason } from "../../../../lib/admin/client";
 import { adminDeleteRedirect, adminRedirects, adminSaveRedirect, type RedirectRow } from "../../../../lib/contentTools";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 const RULE_SORTS: ListSort<RedirectRow>[] = [
   { id: "from", label: "By address", compare: (a, b) => a.from.localeCompare(b.from) },
@@ -33,6 +34,7 @@ export default function RedirectSettingsPage() {
     adminRedirects().then(setRules, () => setError("Couldn't load redirects."));
   }, []);
   useEffect(load, [load]);
+  useSiteChanges(["redirects"], load);
 
   async function add() {
     setSaving(true);

@@ -5,7 +5,7 @@ import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import { useSettingsDraft } from "../../../../components/admin/settings/draft";
 import { Segmented, Switch } from "../../../../components/admin/settings/controls";
-import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
+import { countChanges, isChanged, rebaseDraft } from "../../../../lib/admin/settingsDraft";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, applyFonts, type FontSettings } from "../../../../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, WIDTH_RANGES, applyLayout, type PostRails, type SiteLayout } from "../../../../lib/siteLayout";
 import {
@@ -27,6 +27,8 @@ import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
 import { LayoutPreview } from "@/components/admin/settings/LayoutPreview";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
@@ -61,6 +63,9 @@ function AppearancePanel() {
       setLook({ theme, fonts });
     });
   }, []);
+  // Theme and fonts are one form, so each is rebased on its own fields.
+  const adopt = useAdopt(saved, setSaved, setLook, (was, typed, now) => ({ theme: rebaseDraft(was.theme, typed.theme, now.theme), fonts: rebaseDraft(was.fonts, typed.fonts, now.fonts) }));
+  useSiteChanges(["settings"], () => Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => adopt({ theme, fonts })));
 
   const setTheme = (patch: Partial<SiteTheme>) => setLook((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }));
   const setFonts = (patch: Partial<FontSettings>) => setLook((prev) => ({ ...prev, fonts: { ...prev.fonts, ...patch } }));
@@ -255,6 +260,8 @@ function LayoutPanel() {
       setLayout(value);
     });
   }, []);
+  const adopt = useAdopt(saved, setSaved, setLayout);
+  useSiteChanges(["settings"], () => fetchSiteLayout().then(adopt));
 
   async function save() {
     setSaving(true);

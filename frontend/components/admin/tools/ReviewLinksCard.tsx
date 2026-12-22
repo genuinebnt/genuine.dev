@@ -24,6 +24,7 @@ import { groupComments, triageSummary, type TriageView } from "../../../lib/admi
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 import { formatDateTime, formatDay } from "../../../lib/dates";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
 
@@ -71,6 +72,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       adminGet(slug).then((doc) => { setMarkdown(doc.body_markdown); setTitle(doc.title); }, () => {});
     }
   }, [slug, load]);
+  useSiteChanges(["reviews"], () => slug && load(slug));
 
   const create = async () => {
     if (!slug) return;
