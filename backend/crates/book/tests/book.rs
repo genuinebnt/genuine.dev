@@ -174,18 +174,48 @@ fn an_animation_becomes_its_steps_in_order_and_a_link_to_the_live_one() {
 
 #[test]
 fn boxes_and_arrows_with_a_layout_for_phones_are_drawn_once() {
-    let boxes: String = ["first", "second", "third", "fourth", "fifth"]
-        .map(|id| format!("{id}: The {id} service\n"))
-        .concat();
-    let body = html(&format!(
-        ":::flow \"How it goes\"\n@about One after another.\n{boxes}first -> second: a\nsecond -> third: b\nthird -> fourth: c\nfourth -> fifth: d\n:::\n"
-    ));
+    let body = html(
+        ":::flow \"How it goes\"\n@about One after another.\nfirst: The first service\nsecond: The second service\n\
+         third: The third service\nfirst -> second: push\nsecond -> third: take\n:::\n",
+    );
     assert!(
         body.contains("flow-tall"),
         "the drawing is wide enough to have two layouts"
     );
     let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
     assert_eq!(opened.chapter(1).matches("<img").count(), 1);
+}
+
+#[test]
+fn a_drawing_that_plays_is_drawn_once_for_each_step_with_the_other_parts_faint() {
+    let body = html(
+        ":::flow \"How it goes\"\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\
+         @step first: It starts here.\n@step second, first -> second: The second takes over.\n:::\n",
+    );
+    assert!(body.contains("data-lights"), "the steps share one drawing");
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let page = opened.chapter(1);
+    assert_eq!(page.matches("<img").count(), 2);
+    let first = page
+        .find("Step 1 of 2</b> · It starts here.")
+        .expect("the first step");
+    let second = page
+        .find("Step 2 of 2</b> · The second takes over.")
+        .expect("the second step");
+    assert!(first < second);
+    assert!(page.contains("<b>Figure 1</b> · How it goes"));
+    assert!(page.contains("Play these steps on the site"));
+    let steps: Vec<usize> = page
+        .split("<img src=\"")
+        .skip(1)
+        .map(|rest| opened.text(&rest[..rest.find('"').expect("an end")]))
+        .map(|svg| svg.matches("opacity=\"0.3\"").count())
+        .collect();
+    assert_eq!(
+        steps,
+        [2, 1],
+        "a step leaves faint what it does not speak of"
+    );
 }
 
 #[test]

@@ -32,7 +32,7 @@
 
     // Every step of a player, each under its caption.
     .pl { display: flex; flex-direction: column; gap: 10px; padding: 0 0 12px; break-inside: auto; }
-    :is(.pl-body, .pl-stage, .pl .fig-strip, .pl > .pl-say) { display: contents; }
+    :is(.pl-body, .pl-stage, .pl-stage > .fig-strip, .pl > .pl-say) { display: contents; }
     :is(.pl-step, .pl > .pl-say > .pl-line) { visibility: visible; animation: none; padding-inline: 16px; break-inside: avoid; }
     .pl > .pl-say > .pl-line { break-after: avoid; margin-top: 8px; }
     .pl-step svg { inline-size: 100%; block-size: auto; max-block-size: 90mm; }
@@ -40,6 +40,10 @@
       .pl-line:nth-child(#{$step}) { order: #{2 * $step}; }
       .pl-step:nth-child(#{$step}) { order: #{2 * $step + 1}; }
     }
+
+    // One drawing for all the steps is shown whole, with what each step says under it.
+    .pl > figcaption { order: 99; }
+    [data-part] { opacity: 1 !important; }
 
     // A code project as its walkthrough, then every file in full.
     :is(.cp-grp, .cp-pseg, .cp-tree, .cp-tabs, .cp-grip, .cp-empty, .cp-sheet, .cp-live, .cp-leave, .cp > .statusb, .cp-narr > :not(.cp-steps)) { display: none !important; }

@@ -528,16 +528,7 @@ impl Writer<'_> {
 
     fn diagram(&mut self, element: ElementRef<'_>) {
         let number = self.open_figure(element, "");
-        let drawings = element.descendent_elements().filter(|child| {
-            child.value().name() == "svg" && child.value().attr("aria-hidden") != Some("true")
-        });
-        // A `:::flow` laid out twice, for a wide and a narrow column, is read on a phone more often than not.
-        let has_narrow = by_class(element, "flow-tall").next().is_some();
-        let for_wide = |svg: ElementRef<'_>| {
-            let strip = svg.parent().and_then(ElementRef::wrap);
-            has_narrow && strip.is_some_and(|strip| has_class(strip, "flow-wide"))
-        };
-        for svg in drawings.filter(|svg| !inside_a_drawing(*svg) && !for_wide(*svg)) {
+        for svg in drawings_in(element) {
             if let Some(picture) = drawing::from_element(svg) {
                 self.picture(picture);
             }
@@ -611,41 +602,53 @@ impl Writer<'_> {
 
     /// The step player: every step under the last, each with its place and its words.
     fn steps(&mut self, element: ElementRef<'_>) {
-        let captions: Vec<String> = by_class(element, "pl-line")
-            .map(|line| {
-                line.child_elements()
-                    .filter(|part| part.value().name() == "span")
-                    .map(plain_text)
-                    .collect()
-            })
-            .collect();
-        let steps: Vec<ElementRef<'_>> = by_class(element, "pl-step").collect();
-        let count = steps.len();
-        self.open_figure(element, "steps");
-        for (index, step) in steps.into_iter().enumerate() {
-            let caption = captions.get(index).map(String::as_str).unwrap_or_default();
+        let told: Vec<ElementRef<'_>> = by_class(element, "pl-line").collect();
+        let words = |line: ElementRef<'_>| -> String {
+            line.child_elements()
+                .filter(|part| part.value().name() == "span")
+                .map(plain_text)
+                .collect()
+        };
+        let own_drawings: Vec<ElementRef<'_>> = by_class(element, "pl-step").collect();
+        // A `:::flow` with steps has one drawing for all of them, and each step lights some of its parts.
+        let shared = if own_drawings.is_empty() {
+            drawings_in(element).next()
+        } else {
+            None
+        };
+        let count = told.len();
+        let number = self.open_figure(element, "steps");
+        for (index, line) in told.iter().enumerate() {
+            let caption = words(*line);
             let _ = write!(
                 self.out,
                 "<div class=\"step\"><p><b>Step {} of {count}</b> · {}</p>",
                 index + 1,
-                escape_text(caption)
+                escape_text(&caption)
             );
-            let drawing = step
-                .child_elements()
-                .find(|child| child.value().name() == "svg");
-            if let Some(mut picture) = drawing.and_then(drawing::from_element) {
-                if picture.alt.starts_with("Diagram") && !caption.is_empty() {
-                    picture.alt = caption.to_owned();
+            let picture = match (shared, own_drawings.get(index)) {
+                (Some(svg), _) => {
+                    let lights = line.value().attr("data-lights").unwrap_or_default();
+                    let lit: Vec<&str> = lights.split_whitespace().collect();
+                    drawing::from_element_lighting(svg, Some(&lit))
+                }
+                (None, Some(step)) => step
+                    .child_elements()
+                    .find(|child| child.value().name() == "svg")
+                    .and_then(drawing::from_element),
+                (None, None) => None,
+            };
+            if let Some(mut picture) = picture {
+                if (shared.is_some() || picture.alt.starts_with("Diagram")) && !caption.is_empty() {
+                    picture.alt = caption;
                 }
                 self.picture(picture);
             }
             self.out.push_str("</div>");
         }
-        self.out.push_str("</figure>");
-        self.live_link(
-            "Play these steps on the site",
-            captions.first().map(String::as_str),
-        );
+        self.close_figure(element, number);
+        let first = told.first().map(|line| words(*line));
+        self.live_link("Play these steps on the site", first.as_deref());
     }
 
     fn chart(&mut self, element: ElementRef<'_>) {
@@ -1212,6 +1215,22 @@ fn hanging_indent(line: ElementRef<'_>) -> usize {
         .take_while(|ch| *ch == ' ')
         .count();
     (spaces / 2).min(MOST)
+}
+
+/// The drawings of a figure, without the icons of its buttons. A `:::flow` laid out twice, for a wide and a narrow column, gives
+/// the narrow one: a book is read on a phone more often than not.
+fn drawings_in(figure: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
+    let has_narrow = by_class(figure, "flow-tall").next().is_some();
+    let for_wide = move |svg: ElementRef<'_>| {
+        let strip = svg.parent().and_then(ElementRef::wrap);
+        has_narrow && strip.is_some_and(|strip| has_class(strip, "flow-wide"))
+    };
+    figure.descendent_elements().filter(move |child| {
+        child.value().name() == "svg"
+            && child.value().attr("aria-hidden") != Some("true")
+            && !inside_a_drawing(*child)
+            && !for_wide(*child)
+    })
 }
 
 fn inside_a_drawing(svg: ElementRef<'_>) -> bool {

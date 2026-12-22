@@ -92,8 +92,16 @@ pub(crate) struct Picture {
 
 /// Draws an `<svg>` element of a page.
 pub(crate) fn from_element(element: ElementRef<'_>) -> Option<Picture> {
+    from_element_lighting(element, None)
+}
+
+/// The drawing with the parts of one step standing out, as the site lights them by `data-part`; `None` draws every part alike.
+pub(crate) fn from_element_lighting(
+    element: ElementRef<'_>,
+    lit: Option<&[&str]>,
+) -> Option<Picture> {
     let mut source = String::new();
-    write_svg_element(element, true, &mut source);
+    write_svg_element(element, true, lit, &mut source);
     let mut picture = from_source(&source)?;
     picture.alt = spoken(element);
     Some(picture)
@@ -167,12 +175,27 @@ const NOT_DRAWN: &[&str] = &[
     "desc",
 ];
 
-fn write_svg_element(element: ElementRef<'_>, outermost: bool, out: &mut String) {
+/// How faint the parts are that a step does not speak of. The site has 0.24, on a screen that glows; paper-like readers need more.
+const UNLIT_OPACITY: &str = "0.3";
+
+fn write_svg_element(
+    element: ElementRef<'_>,
+    outermost: bool,
+    lit: Option<&[&str]>,
+    out: &mut String,
+) {
     let name = element.value().name();
     if NOT_DRAWN.contains(&name) {
         return;
     }
-    let finished = finished_attributes(element);
+    let mut finished = finished_attributes(element);
+    let part = element.value().attr("data-part");
+    if lit
+        .zip(part)
+        .is_some_and(|(lit, part)| !lit.contains(&part))
+    {
+        finished.push(("opacity".to_owned(), UNLIT_OPACITY.to_owned()));
+    }
     let _ = write!(out, "<{name}");
     if outermost {
         // The letters as typed: `!=` stays two characters, as on the site.
@@ -218,7 +241,7 @@ fn write_svg_element(element: ElementRef<'_>, outermost: bool, out: &mut String)
             Node::Text(text) => out.push_str(&escape_text(text)),
             Node::Element(_) => {
                 if let Some(child) = ElementRef::wrap(child) {
-                    write_svg_element(child, false, out);
+                    write_svg_element(child, false, lit, out);
                 }
             }
             _ => {}
