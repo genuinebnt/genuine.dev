@@ -14,10 +14,15 @@ const fn shape(size: u64, align: u64) -> Shape {
 
 /// The largest array or field drawn; a layout is a picture of a struct, not of a buffer.
 pub(super) const MAX_BYTES: u64 = 4096;
+const MAX_NESTING: usize = 8;
 
 /// The shape of a type as written in a field, or `None` when it cannot be known from its name.
 pub(crate) fn shape_of(written: &str) -> Option<Shape> {
     let written = written.trim();
+    // Each array inside another is a step of recursion, so a line of brackets must not be able to use up the stack.
+    if written.matches('[').count() > MAX_NESTING {
+        return None;
+    }
     if let Some(pointee) = pointee(written) {
         return Some(pointer_to(pointee));
     }
@@ -146,6 +151,7 @@ mod tests {
             "Option<u32>",
             "HashMap<u8, u8>",
             "[u8; 100000]",
+            "[[[[[[[[[u8;1];1];1];1];1];1];1];1];1]",
             "Mutex<u8>",
         ] {
             assert_eq!(shape_of(written), None, "{written}");
