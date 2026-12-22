@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continueItems, seriesStage } from "./homeProgress";
+import { continueItems, seriesStage, trackStops } from "./homeProgress";
 
 describe("seriesStage", () => {
   const series = {
@@ -43,5 +43,20 @@ describe("continueItems", () => {
     const progress: Record<string, number> = { p1: 100, p2: 30 };
     const items = continueItems([{ slug: "p2", percent: 30 }], series, (s) => progress[s] ?? null, 2);
     expect(items).toEqual([{ kind: "post", slug: "p2", percent: 30 }]);
+  });
+});
+
+describe("trackStops", () => {
+  const parts = [{ slug: "a" }, { slug: "b" }, { slug: "c" }, { slug: "d" }];
+  const percents: Record<string, number> = { a: 95, b: 40, d: 100 };
+  const stops = trackStops(parts, (slug) => percents[slug] ?? null, "b");
+
+  it("fills each stop by what was actually read, never assuming earlier parts", () => {
+    expect(stops.map((s) => s.filled)).toEqual([100, 40, 0, 100]);
+    expect(stops.map((s) => s.read)).toEqual([true, false, false, true]);
+  });
+
+  it("marks only the part to resume", () => {
+    expect(stops.filter((s) => s.here).map((s) => s.slug)).toEqual(["b"]);
   });
 });
