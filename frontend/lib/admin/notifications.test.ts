@@ -1,26 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { groupNotifications, notificationLook, splitNotifications, timeAgo } from "./notifications";
+import { groupNotifications, groupTitle, notificationLook, rowActions, shortAge, splitNotifications, timeAgo } from "./notifications";
 import type { AdminNotification } from "./types";
 
-function note(id: string, kind: string, slug: string | null, read = false): AdminNotification {
+function note(id: string, kind: string, extra: Partial<AdminNotification> = {}): AdminNotification {
   return {
     id,
     kind,
     title: id,
     body: "",
     href: null,
-    document_slug: slug,
-    read_at: read ? "2026-11-01T10:00:00Z" : null,
+    document_slug: null,
+    subject_id: null,
+    quote: null,
+    read_at: null,
+    resolved_at: null,
     created_at: "2026-11-01T09:00:00Z",
+    ...extra,
   };
 }
+
+const read = { read_at: "2026-11-01T10:00:00Z" };
 
 describe("groupNotifications", () => {
   it("collapses repeats about the same page and keeps the newest", () => {
     const groups = groupNotifications([
-      note("b", "reembed_failed", "raft"),
-      note("a", "reembed_failed", "raft"),
-      note("c", "reembed_failed", "queue"),
+      note("b", "reembed_failed", { document_slug: "raft" }),
+      note("a", "reembed_failed", { document_slug: "raft" }),
+      note("c", "reembed_failed", { document_slug: "queue" }),
     ]);
     expect(groups.map((g) => [g.latest.id, g.ids])).toEqual([
       ["b", ["b", "a"]],
@@ -28,33 +34,83 @@ describe("groupNotifications", () => {
     ]);
   });
 
-  it("never merges notifications that aren't about a page", () => {
-    expect(groupNotifications([note("a", "budget", null), note("b", "budget", null)])).toHaveLength(2);
+  it("folds repeats that are about no page, such as new subscribers", () => {
+    const groups = groupNotifications([note("b", "new_subscriber"), note("a", "new_subscriber")]);
+    expect(groups.map((g) => g.ids)).toEqual([["b", "a"]]);
+    expect(groupTitle(groups[0])).toBe("New subscribers");
+  });
+
+  it("keeps every comment, guestbook note and reader's topic request on its own row", () => {
+    const groups = groupNotifications([
+      note("a", "comment", { document_slug: "x" }),
+      note("b", "comment", { document_slug: "x" }),
+      note("c", "guestbook_note"),
+      note("d", "guestbook_note"),
+      note("e", "topic_suggestion"),
+      note("f", "topic_suggestion"),
+    ]);
+    expect(groups).toHaveLength(6);
   });
 });
 
 describe("splitNotifications", () => {
-  it("puts unread items under Needs you and read ones under Earlier", () => {
-    const { needsYou, earlier } = splitNotifications([note("a", "comment", "x"), note("b", "comment", "y", true)]);
-    expect(needsYou.map((g) => g.latest.id)).toEqual(["a"]);
-    expect(earlier.map((g) => g.latest.id)).toEqual(["b"]);
+  it("puts what waits on the owner apart from updates, and read ones under Earlier", () => {
+    const { needsYou, updates, earlier } = splitNotifications([
+      note("comment", "comment"),
+      note("deploy", "deploy_failed"),
+      note("subscriber", "new_subscriber"),
+      note("published", "scheduled_published"),
+      note("old", "comment", read),
+    ]);
+    expect(needsYou.map((g) => g.latest.id)).toEqual(["comment", "deploy"]);
+    expect(updates.map((g) => g.latest.id)).toEqual(["subscriber", "published"]);
+    expect(earlier.map((g) => g.latest.id)).toEqual(["old"]);
   });
 });
 
 describe("notificationLook", () => {
   it("marks failures as warnings and finished work as done", () => {
-    expect(notificationLook("reindex_failed")).toMatchObject({ tone: "warn", outcome: "er" });
-    expect(notificationLook("scheduled_published").outcome).toBe("ok");
+    expect(notificationLook(note("a", "reindex_failed"))).toMatchObject({ tone: "warn", outcome: "er" });
+    expect(notificationLook(note("b", "scheduled_published")).outcome).toBe("ok");
   });
 
-  it("shows a run that waits for the owner as something to act on and a failed run as a warning", () => {
-    expect(notificationLook("agent_waiting")).toMatchObject({ tone: "due", outcome: "" });
-    expect(notificationLook("agent_run_failed")).toMatchObject({ tone: "warn", outcome: "er" });
+  it("shows a warning that was dealt with elsewhere as done", () => {
+    expect(notificationLook(note("a", "deploy_failed", { ...read, resolved_at: "2026-11-01T11:00:00Z" })).outcome).toBe("ok");
   });
 
-  it("shows a routine's notice plainly and a routine that switched itself off as a warning", () => {
-    expect(notificationLook("workflow_notice")).toMatchObject({ tone: "", outcome: "" });
-    expect(notificationLook("workflow_disabled")).toMatchObject({ tone: "warn", outcome: "er" });
+  it("shows a run that waits for the owner as something to act on", () => {
+    expect(notificationLook(note("a", "agent_waiting"))).toMatchObject({ tone: "due", outcome: "" });
+  });
+});
+
+describe("rowActions", () => {
+  const labels = (item: AdminNotification) => rowActions(item).map((action) => action.label);
+
+  it("answers a held comment from the row", () => {
+    expect(labels(note("a", "comment", { subject_id: "c1", href: "/admin/comments" }))).toEqual(["Approve", "Reply", "Delete"]);
+  });
+
+  it("only links a comment notification that does not say which comment", () => {
+    expect(labels(note("a", "comment", { href: "/admin/comments" }))).toEqual(["Open comments"]);
+  });
+
+  it("offers a retry beside the settings for a failed reindex", () => {
+    expect(labels(note("a", "reindex_failed", { href: "/admin/settings/ai" }))).toEqual(["Retry", "AI settings"]);
+  });
+
+  it("retries a content backup but not another kind that shares its name", () => {
+    expect(labels(note("a", "backup", { title: "Content backup failed", href: "/admin/settings/backup" }))).toEqual(["Back up now", "Backup settings"]);
+    expect(labels(note("b", "backup", { title: "Backup took 4 min" }))).toEqual([]);
+  });
+});
+
+describe("shortAge", () => {
+  it("uses the largest whole unit", () => {
+    const now = new Date("2026-11-01T12:00:00Z");
+    expect(shortAge("2026-11-01T11:59:40Z", now)).toBe("now");
+    expect(shortAge("2026-11-01T11:52:00Z", now)).toBe("8m");
+    expect(shortAge("2026-11-01T10:00:00Z", now)).toBe("2h");
+    expect(shortAge("2026-10-29T12:00:00Z", now)).toBe("3d");
   });
 });
 

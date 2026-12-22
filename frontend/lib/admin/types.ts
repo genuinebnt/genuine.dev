@@ -115,19 +115,21 @@ export type AdminNotification = {
   body: string;
   href: string | null;
   document_slug: string | null;
+  /** The comment or guestbook note it is about, when the panel can answer it. */
+  subject_id: string | null;
+  quote: string | null;
   read_at: string | null;
+  /** Set when what it warned about was dealt with elsewhere. */
+  resolved_at: string | null;
   created_at: string;
 };
 
 export type AdminNotificationList = {
+  /** Every unread notification and the newest read ones, newest first. */
   items: AdminNotification[];
   unread: number;
-  /** Drafts with a future publish time. */
-  scheduled: number;
-  /** Reader comments in the last seven days. */
-  comments_this_week: number;
-  /** Comments held for approval. */
-  comments_waiting: number;
+  /** The soonest post still waiting for its time. */
+  next_scheduled: { slug: string; title: string; scheduled_at: string } | null;
 };
 
 export type AdminComment = {

@@ -228,7 +228,7 @@ pub async fn record_deploy(
             "deploy_failed",
             "A deploy failed",
             &format!("Release {short} {outcome}."),
-            Some("/status"),
+            Some("/admin/settings/deploy"),
             None,
         )
         .await?;

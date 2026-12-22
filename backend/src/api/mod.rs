@@ -602,6 +602,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/analytics/live", get(analytics_live::live))
         .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))
+        .route("/admin/notifications/history", get(notifications::history))
         .route(
             "/admin/notifications/read",
             post(notifications::mark_read_handler),

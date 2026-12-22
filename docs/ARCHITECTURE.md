@@ -553,6 +553,8 @@ erDiagram
         text document_slug
         timestamptz read_at
         timestamptz created_at
+        uuid subject_id "the comment or guestbook note it is about"
+        timestamptz resolved_at "cleared itself (ADR 2026-12-22-notifications-settle-on-read)"
         boolean is_demo "seeded demo row (ADR-067)"
     }
     reactions {
@@ -608,7 +610,7 @@ unauthenticated, one reply level deep and optionally held for approval (ADR-194)
 admin save (deduped, newest-50 retained) for the editor's version history
 (Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
 JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session
-store. `notifications` are admin-only alerts (migration `0005`). `reactions` are
+store. `notifications` are admin-only alerts (migration `0005`); one that no longer needs anything is marked resolved when the list is read (ADR 2026-12-22-notifications-settle-on-read). `reactions` are
 anonymous per-post reactions (`like`, plus one pick of `useful` / `clear` / `thought`), deduped per client-generated reactor id
 (migration `0008`). `guestbook_notes` are reader notes that stay hidden until the owner approves them (migration `0074`) and may carry the owner's public reply (migration `0096`). `passkeys` hold the owner's public keys for passkey sign-in (migration `0099`) and `sessions` one row for each sign-in so devices can be listed and ended (migration `0100`). `media` records metadata for every upload — the stored
 filename on disk is a random UUID that leaks nothing, so this table is the only

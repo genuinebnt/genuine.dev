@@ -470,24 +470,28 @@ pub struct NotificationRow {
     pub body: String,
     pub href: Option<String>,
     pub document_slug: Option<String>,
+    /// The comment or guestbook note it is about, for the kinds the owner can answer from the bell.
+    pub subject_id: Option<Uuid>,
+    /// The words of that comment or note.
+    pub quote: Option<String>,
     pub read_at: Option<OffsetDateTime>,
+    /// Set when what it warned about was dealt with elsewhere.
+    pub resolved_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
 }
 
-/// What else waits on the owner, for the notifications panel's summary.
-#[derive(Debug, Clone, Copy, sqlx::FromRow)]
-pub struct OwnerQueue {
-    /// Documents in the scheduled state.
-    pub scheduled: i64,
-    /// Reader comments in the last seven days.
-    pub comments_this_week: i64,
-    /// Comments held for approval.
-    pub comments_waiting: i64,
+/// The post that goes out next, which the notifications panel shows above its list.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct NextScheduled {
+    pub slug: String,
+    pub title: String,
+    pub scheduled_at: OffsetDateTime,
 }
 
 #[allow(async_fn_in_trait)]
 pub trait NotificationRepository {
-    async fn owner_queue(&self) -> Result<OwnerQueue, AppError>;
+    /// The soonest post still waiting for its time.
+    async fn next_scheduled(&self) -> Result<Option<NextScheduled>, AppError>;
     #[allow(clippy::too_many_arguments)]
     async fn insert(
         &self,
@@ -497,8 +501,19 @@ pub trait NotificationRepository {
         href: Option<&str>,
         document_slug: Option<&str>,
     ) -> Result<Uuid, AppError>;
+    /// Records what a stored notification is about.
+    async fn set_subject(&self, id: Uuid, subject: Uuid) -> Result<(), AppError>;
     async fn get(&self, id: Uuid) -> Result<NotificationRow, AppError>;
-    async fn list(&self, limit: i64) -> Result<Vec<NotificationRow>, AppError>;
+    /// Every unread notification (to a ceiling) and the newest `read_limit` read ones, newest first.
+    async fn list(&self, read_limit: i64) -> Result<Vec<NotificationRow>, AppError>;
+    /// Read notifications older than `before`, newest first; from the newest when `before` is `None`.
+    async fn history(
+        &self,
+        before: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<NotificationRow>, AppError>;
+    /// Marks as resolved (and read) whatever has since been dealt with elsewhere.
+    async fn settle(&self) -> Result<(), AppError>;
     async fn count_unread(&self) -> Result<i64, AppError>;
     /// Marks `ids` read. `note` is the assistant's journal row, written in the same transaction.
     async fn mark_read(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError>;

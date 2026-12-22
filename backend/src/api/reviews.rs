@@ -21,7 +21,9 @@ use crate::domain::{
     Document, ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState, metadata_topic,
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
-use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::notifications::{
+    NotificationHub, PgNotificationRepository, insert_notification, settle_and_refresh,
+};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::reviews::{PgReviewLinks, ReviewLink, StoredReviewComment};
 
@@ -228,15 +230,17 @@ pub struct Resolve {
 pub async fn set_resolved(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
     headers: HeaderMap,
     Json(req): Json<Noted<Resolve>>,
 ) -> Result<StatusCode, ApiError> {
     let (journal, _) = JournalNote::resolve(req.journal, &headers)?;
-    if PgReviewLinks::new(pool)
+    if PgReviewLinks::new(pool.clone())
         .set_resolved(id, req.body.resolved, journal.as_ref())
         .await?
     {
+        settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)

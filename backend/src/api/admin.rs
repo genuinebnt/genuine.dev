@@ -33,7 +33,7 @@ use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::images;
 use crate::infra::links::load_slug_index;
-use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::notifications::{NotificationHub, insert_notification, settle_and_refresh};
 use crate::infra::redirects::PgRedirectRepository;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
@@ -984,9 +984,11 @@ pub async fn list_comments(
 pub async fn approve_comment(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    if PgCommentRepository::new(pool).approve(id).await? {
+    if PgCommentRepository::new(pool.clone()).approve(id).await? {
+        settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -1050,9 +1052,11 @@ pub async fn reply_to_comment(
 pub async fn delete_comment(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    PgCommentRepository::new(pool).delete(id).await?;
+    PgCommentRepository::new(pool.clone()).delete(id).await?;
+    settle_and_refresh(pool, &hub).await;
     Ok(StatusCode::NO_CONTENT)
 }
 

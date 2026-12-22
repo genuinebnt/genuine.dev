@@ -444,8 +444,12 @@ async fn check_once(
             "link_broken",
             "Links have stopped working",
             &format!(
-                "{newly_broken} external {} now returns 404 or 410.",
-                if newly_broken == 1 { "link" } else { "links" }
+                "{newly_broken} external {} 404 or 410.",
+                if newly_broken == 1 {
+                    "link now returns"
+                } else {
+                    "links now return"
+                }
             ),
             Some("/admin/tools"),
             None,

@@ -10,13 +10,68 @@ use time::OffsetDateTime;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::app::ports::{ChangeNote, NotificationRepository, NotificationRow, OwnerQueue};
+use crate::app::ports::{ChangeNote, NextScheduled, NotificationRepository, NotificationRow};
 use crate::domain::DigestCadence;
 use crate::domain::owner_alerts::{Channel, OwnerAlerts};
 use crate::error::AppError;
 use crate::infra::outbox;
 
 const HUB_CAPACITY: usize = 64;
+
+/// The most unread notifications one read of the list returns; the bell counts from these.
+const UNREAD_CEILING: i64 = 200;
+
+/// A notification with the words of what it is about.
+macro_rules! select_rows {
+    () => {
+        "select n.id, n.kind, n.title, n.body, n.href, n.document_slug, n.subject_id, \
+                left(coalesce(c.body, g.body), 600) as quote, n.read_at, n.resolved_at, n.created_at \
+         from notifications n \
+         left join comments c on n.kind = 'comment' and c.id = n.subject_id \
+         left join guestbook_notes g on n.kind = 'guestbook_note' and g.id = n.subject_id "
+    };
+}
+
+/// One rule per kind that can be dealt with somewhere else. A kind with no rule stays until the owner dismisses it.
+const SETTLE: &str = "\
+    update notifications n set read_at = coalesce(n.read_at, now()), resolved_at = now() \
+    where n.resolved_at is null and ( \
+        (n.kind = 'comment' and n.subject_id is not null \
+            and not exists (select 1 from comments c where c.id = n.subject_id and c.held)) \
+        or (n.kind = 'guestbook_note' and n.subject_id is not null \
+            and not exists (select 1 from guestbook_notes g where g.id = n.subject_id and g.approved_at is null)) \
+        or (n.kind = 'review_comment' and n.document_slug is not null \
+            and not exists (select 1 from review_comments rc \
+                            join review_links l on l.id = rc.link_id \
+                            join documents d on d.id = l.document_id \
+                            where d.slug = n.document_slug and rc.resolved_at is null and not rc.from_owner)) \
+        or (n.kind = 'deploy_failed' \
+            and exists (select 1 from deploys d where d.ok and d.finished_at > n.created_at)) \
+        or (n.kind = 'site_down' \
+            and not exists (select 1 from incidents i where i.automatic and i.ended_at is null)) \
+        or (n.kind = 'backup_failed' \
+            and exists (select 1 from backup_runs b where b.ok and b.finished_at > n.created_at)) \
+        or (n.kind = 'backup_restore_failed' \
+            and exists (select 1 from backup_runs b where b.restore_ok and b.restore_checked_at > n.created_at)) \
+        or (n.kind = 'backup' and n.title = 'Content backup failed' \
+            and exists (select 1 from content_backup_runs r where r.ok and r.finished_at > n.created_at)) \
+        or (n.kind = 'restore_drill_failed' \
+            and exists (select 1 from restore_drills r where r.ok and r.finished_at > n.created_at)) \
+        or (n.kind in ('reindex_failed', 'reembed_failed') \
+            and exists (select 1 from notifications later \
+                        where later.kind = 'reindex_complete' and later.title = 'Reindex finished' \
+                          and later.created_at > n.created_at)) \
+        or (n.kind = 'reembed_failed' \
+            and exists (select 1 from documents d join document_embeddings e on e.document_id = d.id \
+                        where d.slug = n.document_slug and e.created_at > n.created_at)) \
+        or (n.kind = 'workflow_prepared' \
+            and exists (select 1 from documents d \
+                        where d.slug = n.document_slug and d.status in ('published', 'scheduled') \
+                          and d.updated_at > n.created_at)) \
+        or (n.kind = 'agent_waiting' \
+            and not exists (select 1 from agent_proposals p where p.state = 'pending') \
+            and not exists (select 1 from agent_runs r where r.state = 'running' and r.audience = 'admin')) \
+    )";
 
 /// JSON payload pushed to admin WebSocket clients.
 #[derive(Debug, Clone, Serialize)]
@@ -39,10 +94,32 @@ pub struct NotificationPayload {
     pub body: String,
     pub href: Option<String>,
     pub document_slug: Option<String>,
+    pub subject_id: Option<String>,
+    pub quote: Option<String>,
     #[serde(with = "time::serde::rfc3339::option")]
     pub read_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub resolved_at: Option<OffsetDateTime>,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
+}
+
+impl From<NotificationRow> for NotificationPayload {
+    fn from(row: NotificationRow) -> Self {
+        Self {
+            id: row.id.to_string(),
+            kind: row.kind,
+            title: row.title,
+            body: row.body,
+            href: row.href,
+            document_slug: row.document_slug,
+            subject_id: row.subject_id.map(|id| id.to_string()),
+            quote: row.quote,
+            read_at: row.read_at,
+            resolved_at: row.resolved_at,
+            created_at: row.created_at,
+        }
+    }
 }
 
 /// In-process fan-out for admin notification updates.
@@ -72,19 +149,6 @@ impl Default for NotificationHub {
     }
 }
 
-fn row_to_payload(row: &NotificationRow) -> NotificationPayload {
-    NotificationPayload {
-        id: row.id.to_string(),
-        kind: row.kind.clone(),
-        title: row.title.clone(),
-        body: row.body.clone(),
-        href: row.href.clone(),
-        document_slug: row.document_slug.clone(),
-        read_at: row.read_at,
-        created_at: row.created_at,
-    }
-}
-
 pub struct PgNotificationRepository {
     pool: PgPool,
 }
@@ -96,18 +160,13 @@ impl PgNotificationRepository {
 }
 
 impl NotificationRepository for PgNotificationRepository {
-    async fn owner_queue(&self) -> Result<OwnerQueue, AppError> {
-        let queue = sqlx::query_as::<_, OwnerQueue>(
-            "select \
-                (select count(*) from documents \
-                 where status = 'scheduled')::int8 as scheduled, \
-                (select count(*) from comments \
-                 where created_at >= now() - interval '7 days')::int8 as comments_this_week, \
-                (select count(*) from comments where held)::int8 as comments_waiting",
+    async fn next_scheduled(&self) -> Result<Option<NextScheduled>, AppError> {
+        Ok(sqlx::query_as::<_, NextScheduled>(
+            "select slug, title, scheduled_at from documents \
+             where status = 'scheduled' and scheduled_at > now() order by scheduled_at limit 1",
         )
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(queue)
+        .fetch_optional(&self.pool)
+        .await?)
     }
 
     async fn insert(
@@ -134,28 +193,59 @@ impl NotificationRepository for PgNotificationRepository {
         Ok(id)
     }
 
-    async fn get(&self, id: Uuid) -> Result<NotificationRow, AppError> {
-        let row = sqlx::query_as::<_, NotificationRow>(
-            "select id, kind, title, body, href, document_slug, read_at, created_at \
-             from notifications where id = $1",
-        )
-        .bind(id)
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(row)
+    async fn set_subject(&self, id: Uuid, subject: Uuid) -> Result<(), AppError> {
+        sqlx::query("update notifications set subject_id = $2 where id = $1")
+            .bind(id)
+            .bind(subject)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
     }
 
-    async fn list(&self, limit: i64) -> Result<Vec<NotificationRow>, AppError> {
-        let rows = sqlx::query_as::<_, NotificationRow>(
-            "select id, kind, title, body, href, document_slug, read_at, created_at \
-             from notifications \
-             order by created_at desc \
-             limit $1",
+    async fn get(&self, id: Uuid) -> Result<NotificationRow, AppError> {
+        Ok(
+            sqlx::query_as::<_, NotificationRow>(concat!(select_rows!(), "where n.id = $1"))
+                .bind(id)
+                .fetch_one(&self.pool)
+                .await?,
         )
+    }
+
+    async fn list(&self, read_limit: i64) -> Result<Vec<NotificationRow>, AppError> {
+        Ok(sqlx::query_as::<_, NotificationRow>(concat!(
+            "(",
+            select_rows!(),
+            "where n.read_at is null order by n.created_at desc limit $1) union all (",
+            select_rows!(),
+            "where n.read_at is not null order by n.created_at desc limit $2) \
+             order by created_at desc"
+        ))
+        .bind(UNREAD_CEILING)
+        .bind(read_limit)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    async fn history(
+        &self,
+        before: Option<Uuid>,
+        limit: i64,
+    ) -> Result<Vec<NotificationRow>, AppError> {
+        Ok(sqlx::query_as::<_, NotificationRow>(concat!(
+            select_rows!(),
+            "where n.read_at is not null and ($1::uuid is null or (n.created_at, n.id) < \
+             (select created_at, id from notifications where id = $1)) \
+             order by n.created_at desc, n.id desc limit $2"
+        ))
+        .bind(before)
         .bind(limit)
         .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
+        .await?)
+    }
+
+    async fn settle(&self) -> Result<(), AppError> {
+        sqlx::query(SETTLE).execute(&self.pool).await?;
+        Ok(())
     }
 
     async fn count_unread(&self) -> Result<i64, AppError> {
@@ -186,10 +276,13 @@ impl NotificationRepository for PgNotificationRepository {
 
     async fn mark_unread(&self, ids: &[Uuid], note: Option<&ChangeNote>) -> Result<(), AppError> {
         let mut tx = self.pool.begin().await?;
-        sqlx::query("update notifications set read_at = null where id = any($1)")
-            .bind(ids)
-            .execute(&mut *tx)
-            .await?;
+        // Something dealt with elsewhere stays dealt with, whatever is undone here.
+        sqlx::query(
+            "update notifications set read_at = null where id = any($1) and resolved_at is null",
+        )
+        .bind(ids)
+        .execute(&mut *tx)
+        .await?;
         crate::infra::agent::journal::commit_noted(tx, note).await
     }
 
@@ -256,16 +349,58 @@ pub async fn insert_notification(
     href: Option<&str>,
     document_slug: Option<&str>,
 ) -> Result<Option<Uuid>, AppError> {
+    deliver(repo, hub, None, kind, title, body, href, document_slug).await
+}
+
+/// [`insert_notification`] for one comment or guestbook note, which the bell then quotes and lets the owner answer.
+#[allow(clippy::too_many_arguments)]
+pub async fn insert_notification_about(
+    repo: &impl NotificationRepository,
+    hub: &NotificationHub,
+    subject: Uuid,
+    kind: &str,
+    title: &str,
+    body: &str,
+    href: Option<&str>,
+    document_slug: Option<&str>,
+) -> Result<Option<Uuid>, AppError> {
+    deliver(
+        repo,
+        hub,
+        Some(subject),
+        kind,
+        title,
+        body,
+        href,
+        document_slug,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn deliver(
+    repo: &impl NotificationRepository,
+    hub: &NotificationHub,
+    subject: Option<Uuid>,
+    kind: &str,
+    title: &str,
+    body: &str,
+    href: Option<&str>,
+    document_slug: Option<&str>,
+) -> Result<Option<Uuid>, AppError> {
     let routing = repo.alert_routing().await?;
     let channel = routing.channel_for(kind);
     if channel == Channel::Off {
         return Ok(None);
     }
     let id = repo.insert(kind, title, body, href, document_slug).await?;
+    if let Some(subject) = subject {
+        repo.set_subject(id, subject).await?;
+    }
     let row = repo.get(id).await?;
     let unread = repo.count_unread().await?;
     hub.emit(NotificationEvent::New {
-        item: row_to_payload(&row),
+        item: row.into(),
         unread,
     });
     if channel == Channel::Digest
@@ -281,6 +416,19 @@ pub async fn insert_notification(
         }
     }
     Ok(Some(id))
+}
+
+/// Call after the owner deals with something a notification points at, so the bell drops it at once and not at its next
+/// read. A failure only delays that, so it never fails the request that did the work.
+pub async fn settle_and_refresh(pool: PgPool, hub: &NotificationHub) {
+    let repo = PgNotificationRepository::new(pool);
+    let settled = async {
+        repo.settle().await?;
+        emit_refresh(&repo, hub).await
+    };
+    if let Err(err) = settled.await {
+        tracing::warn!("could not update the notifications: {err}");
+    }
 }
 
 /// What the weekly digest says, from the notifications collected since the last one; `None` when there are none.

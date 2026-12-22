@@ -30,7 +30,9 @@ use crate::domain::{
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::changes::PgDocumentChanges;
-use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::notifications::{
+    NotificationHub, PgNotificationRepository, insert_notification_about,
+};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
@@ -735,9 +737,10 @@ pub async fn create_comment(
         Err(CommentRefused::NoSuchParent) => return Err(ApiError::NotFound),
     };
     if comment.held {
-        let told = insert_notification(
+        let told = insert_notification_about(
             &PgNotificationRepository::new(pool),
             &hub,
+            comment.id,
             "comment",
             &format!("{} commented on {}", comment.name, doc.title),
             "Waiting for your approval",
