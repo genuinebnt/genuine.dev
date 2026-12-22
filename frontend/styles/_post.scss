@@ -1070,6 +1070,8 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
   // Names read from the start and figures line up on their last digit.
   th, td { padding: 7px 0 7px 16px; border-block-end: 1px solid var(--line2); color: var(--fg); text-align: end; white-space: nowrap; &:first-child { padding-inline-start: 0; text-align: start; } }
   thead th { color: var(--dim); font-weight: 500; }
+  // A long name takes two lines on a phone, so the figures beside it stay in sight.
+  @media (max-width: $phone-max) { :is(th, td) { padding-inline-start: 12px; } th:first-child { white-space: normal; } }
   tbody tr:last-child > * { border-block-end: 0; }
 }
 @mixin chart-across {

@@ -24,11 +24,12 @@
 use std::collections::HashSet;
 
 use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
-use comrak::{Arena, Options, format_html, parse_document};
+use comrak::{Arena, Options, format_html};
 
 use crate::catalogue;
 use crate::claims;
 use crate::directive::{self, Args, Block, FencedCode, Node};
+use crate::formula;
 use crate::highlight::Highlighter;
 use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
@@ -84,13 +85,11 @@ impl Renderer for MarkdownRenderer {
         // stays literal, which a regex over the raw source would happily
         // rewrite into a link.
         options.extension.wikilinks_title_after_pipe = true;
-        options.extension.math_dollars = true;
         // Allow the raw HTML emitted by our preprocessors to pass through.
         options.render.r#unsafe = true;
 
         let arena = Arena::new();
-        let root = parse_document(&arena, &preprocessed, &options);
-        keep_dollar_words(root);
+        let root = formula::parse(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
         frame_tables(root, &arena);
         break_long_code_spans(root, &arena);
@@ -149,43 +148,14 @@ fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
 
 // ── Formulas ──────────────────────────────────────────────────────────────────
 
-/// Markdown as HTML with `$…$` and `$$…$$` as formulas, for the text inside a directive. Read by the parser, a formula keeps the
-/// backslashes and underscores Markdown would take from it; the browser typesets it (`DocInteractive`).
-fn markdown_html(markdown: &str, mut options: Options<'_>) -> String {
-    options.extension.math_dollars = true;
+/// Markdown as HTML with `$…$` and `$$…$$` as formulas, for the text inside a directive; the browser typesets them
+/// (`DocInteractive`).
+fn markdown_html(markdown: &str, options: &Options<'_>) -> String {
     let arena = Arena::new();
-    let root = parse_document(&arena, markdown, &options);
-    keep_dollar_words(root);
+    let root = formula::parse(&arena, markdown, options);
     let mut html = String::new();
-    format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
+    format_html(root, options, &mut html).expect("formatting into a String cannot fail");
     html
-}
-
-/// Gives a pair of dollars that touches a letter or digit back to the text. The parser already leaves prices alone
-/// (`$5 and $10`); this is for `$argon2id$v=19$…` and `$HOME:$PATH`, which are words and not formulas.
-fn keep_dollar_words<'a>(root: &'a AstNode<'a>) {
-    let touches = |neighbour: Option<&'a AstNode<'a>>, edge: fn(&str) -> Option<char>| {
-        neighbour.is_some_and(|node| match &node.data().value {
-            NodeValue::Text(text) => edge(text).is_some_and(char::is_alphanumeric),
-            _ => false,
-        })
-    };
-    let words: Vec<(&'a AstNode<'a>, String)> = root
-        .descendants()
-        .filter_map(|node| match &node.data().value {
-            NodeValue::Math(math) if !math.display_math => {
-                Some((node, format!("${}$", math.literal)))
-            }
-            _ => None,
-        })
-        .filter(|(node, _)| {
-            touches(node.previous_sibling(), |text| text.chars().next_back())
-                || touches(node.next_sibling(), |text| text.chars().next())
-        })
-        .collect();
-    for (node, text) in words {
-        node.data_mut().value = NodeValue::Text(text.into());
-    }
 }
 
 // ── Inline code ───────────────────────────────────────────────────────────────
@@ -401,7 +371,7 @@ impl MarkdownRenderer {
         options.extension.strikethrough = true;
         // The code blocks are HTML this renderer wrote, the same raw HTML the page itself passes through.
         options.render.r#unsafe = true;
-        markdown_html(with_code.trim(), options)
+        markdown_html(with_code.trim(), &options)
     }
 }
 
@@ -847,7 +817,7 @@ pub(crate) fn render_matrix(body: &str) -> String {
     let mut options = Options::default();
     options.extension.table = true;
     options.render.escape = true;
-    let table_html = markdown_html(body, options);
+    let table_html = markdown_html(body, &options);
     format!(r#"<div class="comm-matrix-wrap">{table_html}</div>"#)
 }
 
@@ -1276,7 +1246,7 @@ pub(crate) fn render_trace(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
 fn inline_markdown(text: &str) -> String {
     let mut options = Options::default();
     options.render.escape = true;
-    let html = markdown_html(text, options);
+    let html = markdown_html(text, &options);
     let html = html.trim();
     html.strip_prefix("<p>")
         .and_then(|inner| inner.strip_suffix("</p>"))
@@ -2067,6 +2037,7 @@ mod tests {
             "Stored as $argon2id$v=19$m=65536,t=3,p=4$salt$hash in the row.",
             "Append to $HOME:$PATH and stop.",
             "The key is `$x$` in the code.",
+            "Set $HOME and `$PATH` first.",
         ] {
             let html = MarkdownRenderer::new().render(source, &NoLinkTargets).html;
             assert!(!html.contains("data-math-style"), "{html}");
@@ -2076,6 +2047,17 @@ mod tests {
                 "{html}"
             );
         }
+    }
+
+    #[test]
+    fn what_stands_between_dollars_of_words_is_still_markdown() {
+        let html = MarkdownRenderer::new()
+            .render("Set $HOME, **then** `$PATH` or $A:*b*:$C.", &NoLinkTargets)
+            .html;
+        assert_eq!(
+            html.trim(),
+            "<p>Set $HOME, <strong>then</strong> <code>$PATH</code> or $A:<em>b</em>:$C.</p>"
+        );
     }
 
     #[test]

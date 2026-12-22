@@ -44,7 +44,7 @@
 .concept-name { font-size: var(--fs-card-name); font-weight: 600; color: var(--fg); margin-bottom: 6px; }
 .concept-domain {
   --c: var(--dim);
-  display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 100px; font: 600 10.5px var(--mono); letter-spacing: 0.1em;
+  display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 100px; font: 600 11px var(--mono); letter-spacing: 0.1em;
   text-transform: uppercase; color: var(--c); border: 1px solid color-mix(in oklab, var(--c) 35%, var(--line2));
   background: color-mix(in oklab, var(--c) 10%, transparent);
   &.dist { --c: var(--fnc); }

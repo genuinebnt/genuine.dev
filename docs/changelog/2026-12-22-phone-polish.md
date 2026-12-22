@@ -21,3 +21,9 @@
 - Choosing when to publish no longer brings the keyboard up on a touch screen; the presets and the month need no typing.
 - 44px targets on touch for the calendar's links, arrows, views and topics, the quick dates, quick add, a plan's buttons, check boxes, accent swatches, the pack filters and the assistant's history and mode buttons.
 - Settings, Home at 320px: the card style goes under the section's name instead of cutting it.
+- Which dollars make a formula is decided in one place (`render::formula`) for the site and the editor. A price before a code span that holds a dollar (``$5; `$HOME` ``) no longer breaks the code, and what stands between dollars of words is still Markdown.
+- Saving in the visual editor keeps a formula in a sentence as it was typed. It used to take the backslashes out of `$O(n\,\log n)$` and turn `_` and `*` into emphasis.
+- The numbers under a chart: a long name takes two lines on a phone, so its figures stay in sight, and a table that is still wider fades at the edge. A figure cut in the middle read as a smaller one.
+- In a memory drawing on a phone a name that does not fit its bytes at 320px becomes its number, with the name in the key.
+- "Preview" of a draft in Posts opens the editor's preview. It opened the public address, which refuses a draft.
+- The review page of a draft and the footer's two buttons no longer run over at 320px.

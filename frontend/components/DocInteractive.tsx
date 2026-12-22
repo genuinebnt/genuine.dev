@@ -178,7 +178,7 @@ export function highlightCodeLineFromHash() {
 }
 
 /** What scrolls sideways inside an article when it is wider than the column: drawings, code, tables, display maths, a row of tabs. */
-const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .comm-matrix-wrap, .math-block, .tabs-wrap > .tabs";
+const SIDEWAYS = ".fig-strip, .cb pre, .cp-code, .tbl-x, .fig-table, .comm-matrix-wrap, .math-block, .tabs-wrap > .tabs";
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:

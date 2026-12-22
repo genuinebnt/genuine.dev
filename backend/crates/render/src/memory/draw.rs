@@ -7,13 +7,13 @@ use crate::html::{escape_html, inline_label};
 
 const ROW: u64 = 8;
 const CACHE_LINE: u64 = 64;
-/// The width of one byte's cell and of one character in it, in pixels: in the reading column, and on a phone.
+/// The width of one byte's cell and of one character in it, in pixels: in the reading column, and on a phone 320px wide.
 const WIDE: Size = Size {
     byte: 76,
     character: 8,
 };
 const NARROW: Size = Size {
-    byte: 34,
+    byte: 26,
     character: 7,
 };
 

@@ -1,11 +1,12 @@
 //! Markdown → the editor document.
 
 use comrak::nodes::{AstNode, ListType, NodeList, NodeTable, NodeValue, TableAlignment};
-use comrak::{Arena, Options, parse_document};
+use comrak::{Arena, Options};
 
 use super::*;
 use crate::catalogue::{self, EditorForm};
 use crate::directive::{self, Args, Block, Node};
+use crate::formula;
 use crate::html::fence_attr;
 use crate::types::Diagnostic;
 
@@ -48,7 +49,7 @@ fn parse_blocks(markdown: &str) -> Vec<EditorNode> {
     let comrak_lines: Vec<&str> = comrak_input.lines().collect();
     let options = codec_options();
     let arena = Arena::new();
-    let root = parse_document(&arena, &comrak_input, &options);
+    let root = formula::parse(&arena, &comrak_input, &options);
 
     let reader = Reader {
         source_lines: &lines,
@@ -375,6 +376,10 @@ fn inline<'a>(node: &'a AstNode<'a>, marks: &mut Vec<Mark>, out: &mut Vec<Editor
             push_text(out, &code.literal, marks);
             marks.pop();
         }
+        // Text with its dollars: a formula is typed and edited as it is written.
+        NodeValue::Math(math) => {
+            push_text(out, &formula::source_of(&math).replace('\n', " "), marks)
+        }
         NodeValue::Emph => wrap(Mark::Italic, marks, out),
         NodeValue::Strong => wrap(Mark::Bold, marks, out),
         NodeValue::Strikethrough => wrap(Mark::Strike, marks, out),
@@ -447,6 +452,7 @@ fn plain_text<'a>(node: &'a AstNode<'a>) -> String {
         match &descendant.data.borrow().value {
             NodeValue::Text(t) => text.push_str(t),
             NodeValue::Code(code) => text.push_str(&code.literal),
+            NodeValue::Math(math) => text.push_str(&formula::source_of(math)),
             NodeValue::SoftBreak | NodeValue::LineBreak => text.push(' '),
             _ => {}
         }
