@@ -554,7 +554,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @keyframes ag-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
 @keyframes ag-spin { to { transform: rotate(360deg); } }
 @keyframes ag-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-@keyframes ag-wave { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-4px); opacity: 1; } }
 @keyframes ag-ring { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
 
 .ag-cb .fd { overflow-anchor: none; }
@@ -587,10 +586,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: ag-msg-in var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */
 .ag-cb .skel span, .ag-tr .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
 .ag-cb .skel span::after, .ag-tr .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
-.ag-cb .dots, .ag-tr .dots { display: inline-flex; gap: 4px; height: 22px; align-items: center; }
-.ag-cb .dots i, .ag-tr .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--vio); animation: ag-wave calc(1200ms * var(--motion-scale)) var(--ease) infinite; } /* motion: waiting between chunks */
-.ag-cb .dots i:nth-child(2), .ag-tr .dots i:nth-child(2) { animation-delay: 0.15s; }
-.ag-cb .dots i:nth-child(3), .ag-tr .dots i:nth-child(3) { animation-delay: 0.3s; }
 
 .ag-cb .acts .k-btn { border-color: transparent; }
 .ag-cb .acts .k-btn:hover:not(:disabled) { border-color: var(--line2); color: var(--fg); }
@@ -600,7 +595,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .rec button { border: 0; background: none; cursor: pointer; }
 .ag-cb .rec button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
-    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-tr .skel span::after, .ag-cb .dots i, .ag-tr .dots i, .ag-run .bar::after, .ag-hl .row .live, .ag-hl .sk b::after, .ag-hl .sk span::after, .ag-hl .undo i { animation: none; }
+    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-tr .skel span::after, .ag-run .bar::after, .ag-hl .row .live, .ag-hl .sk b::after, .ag-hl .sk span::after, .ag-hl .undo i { animation: none; }
     .ag-run .bar::after { width: 100%; opacity: 0.4; }
 }
 
@@ -666,15 +661,44 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // The conversation's name in the title bar turns into a field on double-click.
 .ag-cb .hd .ttl.ren { flex: 1; height: 28px; padding: 0 8px; border: 1px solid var(--vio); border-radius: 6px; background: var(--bg); font: 600 14px var(--sans); color: var(--fg); outline: 0; }
 
-// A run that has said nothing yet, in the panel and the editor tab: dots and a counting line, then lines where the answer will go.
-.ag-tr .msg.ai.waiting { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; min-width: 60%; }
-.ag-tr .msg.ai.waiting .what { font: 500 11.5px var(--mono); color: var(--dim); }
-.ag-tr .msg.ai.waiting .skel { grid-column: 1 / -1; }
+// A run that has said nothing yet, in the panel and the editor tab: lines where the answer will go, under the progress card.
+.ag-tr .msg.ai.waiting { display: grid; min-width: 60%; }
 
 /* A run that has gone quiet: what the owner may do, then what the owner added to it (board 22d). */
 .ag-run .choices { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
 .ag-run .said { display: grid; gap: 2px; padding: 0 12px 9px; font: 500 11.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
 .ag-run .st .note { font-style: normal; color: var(--dim); }
+
+/* The progress card (components/admin/assistant/Progress.tsx): what it is doing wraps rather than being cut off while it is live,
+   a share of a known whole fills the bar, and a job's sections sit under their part. */
+.ag-run .rh b { white-space: nowrap; }
+/* Live, the state and the clock keep the first row and the words get a row of their own, so a narrow dock does not
+   squeeze them into a column between the two. */
+.ag-run.live .rh { flex-wrap: wrap; row-gap: 4px; }
+.ag-run.live .rh .what { order: 1; flex: 1 0 100%; white-space: normal; line-height: 1.45; }
+.ag-run.live .rh .sp { display: none; }
+.ag-run .rh .clock { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; min-inline-size: 0; }
+.ag-run.live .rh .clock { flex: 1 1 0; }
+.ag-run .rh .count { color: var(--dim); }
+.ag-run .rh .usually, .ag-run .rh .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ag-run .bar.of::after { content: none; }
+.ag-run .bar u { display: block; block-size: 100%; background: var(--vio); transition: inline-size var(--dur) var(--ease); }
+.ag-run .hint { margin: 0; padding: 0 12px 9px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+.ag-run .part { display: contents; }
+.ag-run .st a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ag-run .st a:hover { color: var(--fg); text-decoration-color: var(--vio); }
+.ag-run .st.queued { color: var(--dim); }
+.ag-run .st i.next { background: none; border: 1px solid var(--line); }
+.ag-run .st i.wait { background: var(--warn); }
+.ag-run .st.sub { padding-inline-start: 32px; }
+.ag-run button.st { appearance: none; inline-size: 100%; border-block-start: 1px solid var(--line2); background: none; font-family: inherit; text-align: start; color: var(--dim); cursor: pointer; }
+.ag-run button.st:hover { background: var(--raise); }
+.ag-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A one-shot AI action at work: the words, how long, and after a while that it is the model being slow. */
+.ag-think { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+.ag-think .time { font: 500 11px var(--mono); font-variant-numeric: tabular-nums; color: var(--dim); }
+.ag-think .why { font-size: 12px; color: var(--dim); }
 
 /* The launcher shows what the run is doing without opening the panel: a ring that grows and fades while it works (compositor
    properties only), a still warning ring when it has gone quiet, a still violet ring when it needs the owner. */

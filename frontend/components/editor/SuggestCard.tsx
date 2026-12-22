@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { lengthChange, mixText, sentencesOf } from "../../lib/editor/suggest";
 import { InlineMarkdown } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 const LETTERS = ["A", "B", "C"];
 
@@ -70,9 +71,7 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
 
       {state.phase === "working" && (
         <>
-          <p className="sub" role="status">
-            Writing versions of “{preview.length > 80 ? `${preview.slice(0, 79)}…` : preview}”
-          </p>
+          <Working label={`Writing versions of “${preview.length > 80 ? `${preview.slice(0, 79)}…` : preview}”`} />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

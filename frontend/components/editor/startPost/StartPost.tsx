@@ -9,6 +9,8 @@ import { doneMeter, presentCount, RECIPES, type NeedResult, type PostKindId, typ
 import { currentSection, factKey, liveFacts, mixChoices, pieceProblem, questionsAsked, STEPS, stepStatuses, type Fact, type Step } from "../../../lib/editor/startPost/flow";
 import { INTERVIEW_QUESTIONS } from "../../../lib/editor/startPost/interview";
 import type { EditorSession } from "../useEditorSession";
+import { Working } from "../../admin/assistant/Progress";
+import type { Busy } from "./useStartPost";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -576,7 +578,6 @@ function MaterialStep({ session }: { session: EditorSession }) {
               </div>
             </>
           )}
-          {busy === "question" && <p className="sp-m" role="status">Thinking of the next question…</p>}
           {!waiting && busy !== "question" && (interviewDone || open) && <p className="sp-m">{interviewDone ? "That is enough to work from." : "Ask for the next question, or make the outline now."}</p>}
           {!waiting && busy === null && !interviewDone && (
             <button type="button" className="sp-btn sm" onClick={() => void askNext()}>
@@ -748,6 +749,16 @@ function DraftStep({ session }: { session: EditorSession }) {
 
 const TITLE: Record<Step, string> = { kind: "Pick a kind", promise: "The promise", material: "Bring your material", outline: "Pick a shape", draft: "Draft, one section at a time" };
 
+/** What Start a post is asking the model for, as its wait is said. */
+const BUSY_WORDS: Record<NonNullable<Busy>, string> = {
+  facts: "Sorting your material into facts",
+  question: "Thinking of the next question",
+  outlines: "Making outlines from your facts",
+  section: "Writing the section",
+  promise: "Checking the draft against the promise",
+  source: "Reading the source",
+};
+
 /** The right-hand panel: the current step, the done meter, and what went wrong when something did. */
 export function StartPanel({ session }: { session: EditorSession }) {
   const { startPost, aiModel, aiReason, editor } = session;
@@ -833,9 +844,12 @@ export function StartPanel({ session }: { session: EditorSession }) {
       {step === "outline" && <OutlineStep session={session} />}
       {step === "draft" && <DraftStep session={session} />}
       {busy !== null && (
-        <button type="button" className="sp-btn ghost sm" onClick={cancel}>
-          Stop
-        </button>
+        <>
+          <Working label={BUSY_WORDS[busy]} />
+          <button type="button" className="sp-btn ghost sm" onClick={cancel}>
+            Stop
+          </button>
+        </>
       )}
       <div className="sp-dock">
         <button type="button" className="sp-btn ghost" disabled={step === "kind"} onClick={() => dispatch({ type: "back" })}>

@@ -6,6 +6,7 @@ import type { Check } from "../../lib/editor/checks";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 import { countCandidates, acceptLabel } from "./useVisualPass";
+import { Working } from "../admin/assistant/Progress";
 
 /**
  * The visual pass, as one quiet card in Checks (Editor board, "visual pass, split into a series"): at most three places where
@@ -68,9 +69,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
 
       {state.phase === "working" && (
         <>
-          <p className="sub" role="status">
-            Looking at the blocks the editor picked…
-          </p>
+          <Working label="Looking at the blocks the editor picked" />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

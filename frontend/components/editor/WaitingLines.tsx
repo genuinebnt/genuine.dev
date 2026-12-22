@@ -6,6 +6,7 @@ import { useEditorState } from "@tiptap/react";
 import { KeyHint } from "../KeyHint";
 import { lastSigns } from "./extensions/aiSuggestion";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 /** Under the text an answer is being written for: what was asked, and Stop (board Agent, "working" state of a proposal). */
 export function WaitingLines({ session }: { session: EditorSession }) {
@@ -22,7 +23,7 @@ export function WaitingLines({ session }: { session: EditorSession }) {
   return signs.map(({ request, label }) =>
     slots[request]?.isConnected
       ? createPortal(
-          <div className="ag-cardx" role="status">
+          <div className="ag-cardx">
             <div className="ph">
               <span>✦ {label}</span>
               <span className="sp" />
@@ -32,6 +33,7 @@ export function WaitingLines({ session }: { session: EditorSession }) {
                 </button>
               </div>
             </div>
+            <Working label="Waiting for the new text" />
             <div className="bar" aria-hidden="true">
               <u />
             </div>

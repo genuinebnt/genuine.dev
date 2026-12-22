@@ -11,6 +11,7 @@ import { wordDelta } from "../../lib/editor/wordDiff";
 import { Popover } from "./Popover";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 const LAYOUT_KEY = "ed-diff-layout";
 
@@ -226,6 +227,7 @@ function PartCard({
           </span>
         )}
       </div>
+      {busy && <Working label="Rewriting this block" />}
       {summary && (
         <div className="k-ai-acts ag-tw">
           <button type="button" className="go" onClick={() => acceptAllRewrites(editor)}>

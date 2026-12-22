@@ -13,12 +13,12 @@ const STATUS: Record<RunView["status"], { word: string; tone: "ok" | "bad" | "" 
 };
 
 /**
- * What one run did, step by step (docs/redesign board 16): its number in the conversation, how it stands, what it used, and a row
- * for each tool it called with how long that took. A run that read nothing and has not finished shows no card.
+ * What one finished run did, step by step (docs/redesign board 16): its number in the conversation, how it ended, what it used,
+ * and a row for each tool it called with how long that took. A run still going is drawn by RunLine.
  */
-export default function RunCard({ view, number, onStop }: { view: RunView; number: number; onStop: () => void }) {
-  if (view.steps.length === 0 && view.status !== "streaming" && !view.run) return null;
-  const status = view.held && view.status === "streaming" ? { word: "paused", tone: "" as const } : STATUS[view.status];
+export default function RunCard({ view, number }: { view: RunView; number: number }) {
+  if (view.steps.length === 0 && !view.run) return null;
+  const status = STATUS[view.status];
   const usage = view.run?.usage;
   return (
     <div className="ag-rc">
@@ -26,18 +26,15 @@ export default function RunCard({ view, number, onStop }: { view: RunView; numbe
         <b>Run {number}</b>
         <span className={status.tone}>{status.word}</span>
         <span className="sp" />
-        {usage ? <span>{tokensText(usage.input_tokens, usage.output_tokens, usage.cache_read_tokens)}</span> : view.status === "streaming" && <button type="button" onClick={onStop}>Stop</button>}
+        {usage && <span>{tokensText(usage.input_tokens, usage.output_tokens, usage.cache_read_tokens)}</span>}
       </div>
       {view.steps.map((step) => (
         <div className="stp" key={step.call.id}>
-          <i className={step.state === "running" ? "run" : step.state === "failed" ? "bad" : ""} aria-hidden="true">
-            {step.state === "running" ? "…" : step.state === "failed" ? "✕" : "✓"}
+          <i className={step.state === "failed" ? "bad" : ""} aria-hidden="true">
+            {step.state === "failed" ? "✕" : "✓"}
           </i>
-          <span>
-            {stepLabel(step.call)}
-            {step.state === "running" && step.note ? ` · ${step.note}` : ""}
-          </span>
-          <small>{step.ms !== undefined ? took(step.ms) : step.done !== undefined && step.total !== undefined ? `${step.done}/${step.total}` : ""}</small>
+          <span>{stepLabel(step.call)}</span>
+          <small>{step.ms !== undefined ? took(step.ms) : ""}</small>
         </div>
       ))}
     </div>

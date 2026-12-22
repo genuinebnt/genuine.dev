@@ -9,6 +9,7 @@ import { glossaryEntries } from "../../lib/editor/glossaryTerms";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { Working } from "../admin/assistant/Progress";
 
 type State = { phase: "looking" } | { phase: "existing"; entry: GlossaryTerm } | { phase: "written"; definition: string } | { phase: "added" } | { phase: "failed" };
 
@@ -89,9 +90,7 @@ export function DefineCard({ session, term, after, definition: fromDraft, onClos
       </ResultHead>
       {state.phase === "looking" && (
         <>
-          <p className="sub" role="status">
-            Looking in your glossary first
-          </p>
+          <Working label="Looking in your glossary first" />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

@@ -49,12 +49,50 @@ export function stepLabel(call: ToolCall): string {
     case "analytics.readers":
     case "analytics.server":
       return "Read your analytics";
+    case "docs.outline":
+      return `Read the outline of${quoted(argument(call, "slug")) || " a post"}`;
+    case "docs.search":
+      return `Searched your documents for${quoted(argument(call, "query", "q"))}`;
+    case "docs.append_text":
+    case "docs.replace_text":
+    case "docs.propose_replace_text":
+    case "docs.insert_block":
+    case "docs.insert_diagram":
+    case "docs.move_block":
+    case "docs.wrap_in_directive":
+    case "docs.set_directive_args":
+    case "docs.split_section":
+    case "docs.set_metadata":
+      return `Prepared a change to${quoted(argument(call, "slug")) || " a draft"}`;
+    case "research.ask":
+      return "Asked a helper to research it";
+    case "series.list":
+      return "Listed your series";
+    case "comments.list":
+    case "comments.new":
+      return "Read the comments";
+    case "media.list":
+      return "Looked through your media";
+    case "memory.search_conversations":
+      return "Searched earlier conversations";
+    case "skills.load":
+      return `Opened the skill${quoted(argument(call, "name", "slug"))}`;
     default: {
       const words = call.tool.replace(/[._]/g, " ");
       return words.charAt(0).toUpperCase() + words.slice(1);
     }
   }
 }
+
+/** The same work while it is still going: "Reading “x”". */
+export function doingLabel(call: ToolCall): string {
+  const past = stepLabel(call);
+  const [verb, ...rest] = past.split(" ");
+  return PRESENT[verb] ? [PRESENT[verb], ...rest].join(" ") : `Running ${past.charAt(0).toLowerCase()}${past.slice(1)}`;
+}
+
+/** The verbs {@link stepLabel} opens with, as they are said while the work goes. */
+const PRESENT: Record<string, string> = { Read: "Reading", Listed: "Listing", Looked: "Looking", Checked: "Checking", Searched: "Searching", Opened: "Opening", Prepared: "Preparing", Asked: "Asking" };
 
 /** "14 ms", "2.1 s": how long a step took. */
 export function took(ms: number): string {
