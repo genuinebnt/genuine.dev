@@ -14,6 +14,7 @@ Each rule comes from a bug a person reported from a screenshot.
 | Things do not draw over each other. | Content in the middle column never reaches into a sticky rail's column; wide things scroll or open larger. | layout `overlap`, `sticky-collision` |
 | A row of actions is one row on a wide screen, and a button's label is one line. | If they cannot all fit, group them into rows on purpose or move some into a menu. | layout `wrapped-row` |
 | The highlight sits exactly on the selected option. | Use `.k-seg`. Its pill assumes equal columns, so never let one segment grow wider than the others. | layout `highlight-mismatch` |
+| A layout breakpoint actually fires. | In `@container`, write a Sass variable as `#{$name}`; bare, it is left as text and the query never matches. | Stylelint `genuine/container-query-variables` |
 | Text has room: at least 6px from a control it does not belong to. | Space label, field, help and caption with `gap`, not with line height. | layout `crammed` |
 | One component owns a class. | Before naming a class, search `frontend/styles` for it. Prefix it with the component's own name, and scope its rules under the component. A part meant for reuse belongs in a kit file (`shared` in `stylelint.config.mjs`). | Stylelint `genuine/one-file-per-selector`, `genuine/page-wide-class` |
 | Labels, cards and columns line up. | Use the kit's parts and the same gap for siblings. | **By eye.** `npm run review` lists near-misses (`misaligned`, `loose-gap`, `empty-band`) but does not block. |
@@ -55,7 +56,7 @@ Look at these yourself, in a browser:
 
 ## Libraries
 
-- **Stylelint** (with `stylelint-config-recommended-scss` and three rules of our own in `frontend/lint/`) reads the
+- **Stylelint** (with `stylelint-config-recommended-scss` and four rules of our own in `frontend/lint/`) reads the
   stylesheets. It cannot know how a page renders, which is why most rules above are checked in a browser.
 - **Playwright** renders the pages; the detectors are ours (`parity/review/detectors.mjs`). The ready-made layout
   inspector packages found on 2026-12-22 were too young to depend on.
