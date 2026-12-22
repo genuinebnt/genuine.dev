@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, RwLock};
 
 use agent_connect::{Connectors, Options, Secrets};
-use agent_core::{EffectClass, Limits};
+use agent_core::{EffectClass, Limits, RolePolicy};
 use agent_domain::{
     AudienceCaps, Dispatch, Domain, DomainContract, HostBindings, HostScope, HostTool,
     InMemoryFiles, Loaded, PathGrant, Quota, Request, Response, Target, WasmHost,
@@ -980,6 +980,7 @@ fn build(
         );
     }
     segments.extend(shelf.listing());
+    segments.extend(directive_index(&tools, &compiled.spec.role_policy));
     if !off.is_empty() {
         segments.push(format!(
             "The owner has switched these packs off, so their tools are not available: {}.",
@@ -1020,6 +1021,26 @@ fn build(
                     decl.spec.route.fallback.clone(),
                 )
             }),
+    })
+}
+
+/// The `:::` blocks, a line each, for an agent that can look the rest up with `editor.describe_directive`. Built from the
+/// registry, so a new directive reaches the agent with nothing written by hand (docs/AGENT-PLAN.md §34.0.1).
+fn directive_index(tools: &[Arc<dyn Tool>], policy: &RolePolicy) -> Option<String> {
+    let describes = |name: &str| name == editor_pack::DESCRIBE_TOOL_NAME;
+    let may_look_up = tools
+        .iter()
+        .any(|tool| describes(tool.descriptor().name.as_str()))
+        && policy
+            .allowed_tools
+            .iter()
+            .any(|tool| describes(tool.as_str()));
+    may_look_up.then(|| {
+        format!(
+            "The site's `:::` blocks, one line each. Before you write or change one, call {} with its name for the exact syntax and an example; never invent a block or an argument.\n{}",
+            editor_pack::DESCRIBE_TOOL_NAME,
+            render::catalogue::index(render::catalogue::Scope::Content),
+        )
     })
 }
 
@@ -1641,6 +1662,17 @@ stop = ["budget", "owner_cancel"]
         assert!(guest.memory.read.is_empty() && !guest.memory.propose);
         assert!(admin.memory.propose);
         assert_eq!(admin.limits.max_steps, 12);
+    }
+
+    #[tokio::test]
+    async fn only_the_owners_agent_is_given_the_directive_index() {
+        let index = render::catalogue::index(render::catalogue::Scope::Content);
+        assert!(roster(Audience::Admin).system_prompt.contains(&index));
+        assert!(
+            !roster(Audience::Guest)
+                .system_prompt
+                .contains("`:::timeline`")
+        );
     }
 
     #[tokio::test]
