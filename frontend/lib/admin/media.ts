@@ -1,4 +1,4 @@
-import { authed } from "./client";
+import { authed, trashEntry } from "./client";
 
 /** An asset in the media library. `url` is the public path it's served at. */
 export interface MediaAsset {
@@ -7,8 +7,10 @@ export interface MediaAsset {
   mime: string;
   byte_size: number;
   created_at: string;
-  /** Nothing refers to it, so it is safe to delete. */
+  /** Nothing refers to it, not even an older version or the Trash, so it is safe to delete. */
   unused: boolean;
+  /** How many places show it as the site stands; 0 with `unused` false means only older versions or the Trash hold it. */
+  places: number;
   /** Made by the image generator (N15); its prompt is stored with the upload. */
   generated: boolean;
 }
@@ -16,8 +18,58 @@ export interface MediaAsset {
 export const listMedia = async (): Promise<MediaAsset[]> =>
   (await authed("/api/admin/media")).json();
 
-export async function deleteMedia(url: string): Promise<void> {
-  await authed(`/api/admin/media?url=${encodeURIComponent(url)}`, { method: "DELETE" });
+/** Moves an image to the Trash; the Trash entry it became. */
+export const deleteMedia = async (url: string) =>
+  trashEntry(await authed(`/api/admin/media?url=${encodeURIComponent(url)}`, { method: "DELETE" }));
+
+/** One place that shows an image. */
+export type ImageUse = {
+  title: string;
+  /** "block 6, with alt text", "cover image", "only in older versions". */
+  at: string;
+  /** The document to open; `null` for the Trash and the site's settings. */
+  slug: string | null;
+};
+
+export const listImageUses = async (url: string): Promise<ImageUse[]> =>
+  (await authed(`/api/admin/media/uses?url=${encodeURIComponent(url)}`)).json();
+
+export type ImageFilter = "all" | "used" | "unused";
+export type ImageSort = "newest" | "largest" | "name";
+export const IMAGE_SORTS: Record<ImageSort, string> = { newest: "Newest", largest: "Largest", name: "Name" };
+
+/** "3 places", "not used", or who else still holds it. */
+export function placesInWords(asset: Pick<MediaAsset, "unused" | "places">): string {
+  if (asset.unused) return "not used";
+  if (asset.places === 0) return "older versions only";
+  return `${asset.places} place${asset.places === 1 ? "" : "s"}`;
+}
+
+/** The images the page shows for what is typed and picked. */
+export function findImages(assets: MediaAsset[], query: string, filter: ImageFilter, sort: ImageSort): MediaAsset[] {
+  const wanted = query.trim().toLowerCase();
+  const found = assets.filter((asset) => asset.original_name.toLowerCase().includes(wanted) && (filter === "all" || asset.unused === (filter === "unused")));
+  const order: Record<ImageSort, (a: MediaAsset, b: MediaAsset) => number> = {
+    newest: (a, b) => b.created_at.localeCompare(a.created_at),
+    largest: (a, b) => b.byte_size - a.byte_size,
+    name: (a, b) => a.original_name.localeCompare(b.original_name, "en", { numeric: true }),
+  };
+  return found.sort(order[sort]);
+}
+
+export const totalBytes = (assets: MediaAsset[]) => assets.reduce((sum, asset) => sum + asset.byte_size, 0);
+
+/** "1600 × 900", from the address: an upload carries its size in its name. `null` for older uploads and drawings. */
+export function imageDimensions(url: string): string | null {
+  const [, width, height] = /-(\d+)x(\d+)\.\w+$/.exec(url) ?? [];
+  return width ? `${width} × ${height}` : null;
+}
+
+/** The smallest copy that still looks sharp in a grid: photos wider than it have one, everything else is shown as it is. */
+const THUMB_WIDTH = 480;
+export function thumbnail(url: string): string {
+  const [, stem, width, extension] = /^(.*-(\d+)x\d+)\.(\w+)$/.exec(url) ?? [];
+  return stem && Number(width) > THUMB_WIDTH && ["png", "jpg", "webp"].includes(extension) ? `${stem}-${THUMB_WIDTH}w.webp` : url;
 }
 
 /** Human-readable size, e.g. "1.4 MB". */

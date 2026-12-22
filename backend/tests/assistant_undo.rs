@@ -2460,6 +2460,8 @@ async fn a_series_is_deleted_only_when_it_has_no_parts_and_comes_back_on_undo() 
 struct Shelf {
     pool: PgPool,
     docs: Mutex<Vec<Value>>,
+    /// What was deleted, each with the id its Trash entry has.
+    trash: Mutex<Vec<(String, Value)>>,
     emailed: Mutex<u32>,
 }
 
@@ -2468,6 +2470,7 @@ impl Shelf {
         Arc::new(Self {
             pool: pool.clone(),
             docs: Mutex::new(docs),
+            trash: Mutex::new(Vec::new()),
             emailed: Mutex::new(0),
         })
     }
@@ -2539,6 +2542,19 @@ impl AdminDispatch for Shelf {
                         None => (404, json!({})),
                     }
                 }
+                WriteVerb::Post if uri.ends_with("/restore") => {
+                    let mut trash = self.trash.lock().expect("lock");
+                    let id = uri.rsplit('/').nth(1).unwrap_or("");
+                    match trash.iter().position(|(entry, _)| entry == id) {
+                        Some(at) => {
+                            let (_, mut doc) = trash.remove(at);
+                            doc["status"] = json!("draft");
+                            docs.push(doc);
+                            (200, json!({ "slug": null, "note": null }))
+                        }
+                        None => (404, Value::Null),
+                    }
+                }
                 WriteVerb::Post => {
                     let body = body.unwrap_or_default();
                     docs.push(json!({ "slug": body["slug"], "kind": body["kind"], "title": body["title"], "summary": body["summary"],
@@ -2548,8 +2564,14 @@ impl AdminDispatch for Shelf {
                 }
                 WriteVerb::Delete => {
                     let slug = uri.rsplit('/').next().unwrap_or("").to_owned();
-                    docs.retain(|doc| doc["slug"] != slug.as_str());
-                    (204, Value::Null)
+                    let at = docs.iter().position(|doc| doc["slug"] == slug.as_str());
+                    let trash_id = at.map(|at| {
+                        let id = Uuid::now_v7().to_string();
+                        let mut trash = self.trash.lock().expect("lock");
+                        trash.push((id.clone(), docs.remove(at)));
+                        id
+                    });
+                    (200, json!({ "trash_id": trash_id }))
                 }
                 WriteVerb::Put => (404, json!({})),
             };
@@ -2670,6 +2692,10 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
         "never straight back to published"
     );
     assert_eq!(*shelf.emailed.lock().expect("lock"), 0);
+    assert!(
+        shelf.trash.lock().expect("lock").is_empty(),
+        "it came out of the Trash, not from a copy"
+    );
 
     // Somebody writes in the restored draft: a redo must not delete their work.
     shelf.docs.lock().expect("lock")[0]["body_markdown"] = json!("Rewritten since.");
@@ -2682,6 +2708,31 @@ async fn a_deleted_document_comes_back_as_a_draft_and_a_redo_removes_it_unless_i
         panic!("redo deletes the untouched copy again");
     };
     assert_eq!(shelf.status_of("wal"), None);
+}
+
+#[tokio::test]
+async fn a_deleted_document_comes_back_from_the_journal_once_the_trash_was_emptied() {
+    let pool = fresh_database().await;
+    let shelf = Shelf::with(
+        &pool,
+        vec![post("wal", "published", "The log protects commits.")],
+    );
+    let run = Uuid::now_v7();
+    let delete = hard_tool(
+        lifecycle_pack::tools(shelf.clone(), pool.clone()).expect("tools"),
+        lifecycle_pack::DELETE,
+    );
+    delete
+        .call(ctx(run), json!({ "slug": "wal" }))
+        .await
+        .expect("deleted");
+    shelf.trash.lock().expect("lock").clear();
+
+    let entries = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*shelf, &pool, &entries[0], None).await.expect("undo") else {
+        panic!("the document comes back");
+    };
+    assert_eq!(shelf.status_of("wal").as_deref(), Some("draft"));
 }
 
 /// What other people left and what the owner shared, held in memory and answering the routes the moderation tools use.
@@ -2947,7 +2998,7 @@ async fn a_review_link_is_closed_and_opened_again_and_its_token_is_never_shown_t
     assert_eq!(wall.links.lock().expect("lock")[1]["state"], "revoked");
 }
 
-/// The media library: one file a post shows and one nothing uses. A shelve takes a row out, an unshelve puts it back.
+/// The media library: one file a post shows and one nothing uses. A delete takes a row out, an unshelve puts it back.
 struct Files {
     items: Mutex<Vec<Value>>,
 }
@@ -2970,9 +3021,10 @@ impl AdminDispatch for Files {
         let mut items = self.items.lock().expect("lock");
         let body = body.unwrap_or_default();
         let ok = match (verb, uri.as_str()) {
-            (WriteVerb::Post, "/api/admin/media/shelve") => {
+            (WriteVerb::Delete, _) => {
+                let url = uri.trim_start_matches("/api/admin/media?url=");
                 let before = items.len();
-                items.retain(|item| item["url"] != body["url"]);
+                items.retain(|item| item["url"] != url);
                 items.len() < before
             }
             (WriteVerb::Post, "/api/admin/media/unshelve") => {

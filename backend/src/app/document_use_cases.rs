@@ -825,12 +825,12 @@ mod tests {
             self.upsert(doc).await
         }
 
-        async fn delete_noted(
+        async fn move_to_trash(
             &self,
             slug: &Slug,
-            _note: &crate::app::ports::ChangeNote,
-        ) -> Result<(), AppError> {
-            self.delete(slug).await
+            _note: Option<&crate::app::ports::ChangeNote>,
+        ) -> Result<Option<Uuid>, AppError> {
+            self.delete(slug).await.map(|()| None)
         }
 
         async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
@@ -1661,10 +1661,6 @@ mod tests {
             self.stored.lock().unwrap().push(bytes.to_vec());
             Ok(format!("/uploads/{file_name}"))
         }
-
-        async fn delete(&self, _url: &str) -> Result<(), AppError> {
-            Ok(())
-        }
     }
 
     #[derive(Default)]
@@ -1690,10 +1686,6 @@ mod tests {
 
         async fn list(&self) -> Result<Vec<crate::app::ports::MediaAsset>, AppError> {
             Ok(Vec::new())
-        }
-
-        async fn delete(&self, _url: &str) -> Result<bool, AppError> {
-            Ok(false)
         }
 
         async fn restore(

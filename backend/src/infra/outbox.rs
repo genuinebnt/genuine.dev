@@ -31,7 +31,7 @@ const BATCH: i64 = 20;
 /// After this many failed attempts a row stops being claimed, so a permanently bad
 /// address is not retried forever. The owner is told, and Settings → Newsletter lists
 /// it with its `last_error` and a Retry.
-const MAX_ATTEMPTS: i32 = 6;
+pub(crate) const MAX_ATTEMPTS: i32 = 6;
 
 /// Where the owner sees the emails that were given up on.
 const FAILED_EMAILS_HREF: &str = "/admin/settings/newsletter#failed-emails";

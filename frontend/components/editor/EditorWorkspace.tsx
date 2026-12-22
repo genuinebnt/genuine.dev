@@ -49,6 +49,7 @@ import { useCuttings } from "./useCuttings";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
 import { usePurposeCheck } from "./usePurposeCheck";
 import { useKeptRewrites } from "./useKeptRewrites";
+import { useShowPlace } from "./useShowPlace";
 import { useStagedEdits } from "./useStagedEdits";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocRow, PhoneBar, StatusBar } from "./WorkspaceChrome";
@@ -152,6 +153,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [session]);
   const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
   const saveOrPublish = useSaveOrPublish(session);
+  useShowPlace(session);
   const router = useRouter();
   const history = useRevisions(session);
   const cuttings = useCuttings(session);

@@ -40,11 +40,6 @@ pub trait StorageBackend: Send + Sync {
     /// Persist `bytes` under exactly `file_name` (already collision-free) and return its URL path.
     /// The image pipeline needs this to encode dimensions into the name.
     async fn put_as(&self, file_name: &str, bytes: &[u8]) -> Result<String, AppError>;
-
-    /// Remove the asset at a public URL path previously returned by `put`, along with any resized
-    /// copies the image pipeline made for it.
-    /// Succeeds when the asset is already gone — deletion is idempotent.
-    async fn delete(&self, url: &str) -> Result<(), AppError>;
 }
 
 /// A turn in an `AiProvider` conversation.
@@ -127,9 +122,16 @@ pub trait ContentRepository {
     /// `upsert` of a document going back to a state it was in (an Undo). A document made public again this way was
     /// published before, so nothing that reacts to a publication hears of it a second time.
     async fn put_back(&self, doc: &Document, note: Option<&ChangeNote>) -> Result<(), AppError>;
+    /// Erases a document at once. Only for taking back what a failed change had just made; what the owner deletes goes to
+    /// the Trash.
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
-    /// `delete` that also writes `note` in the same transaction (the assistant's Undo of a draft it made).
-    async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError>;
+    /// Moves a document and everything that hangs on it to the Trash; the Trash entry, or `None` when there was no such
+    /// document. `note` (the assistant's Undo of a draft it made) is written in the same transaction.
+    async fn move_to_trash(
+        &self,
+        slug: &Slug,
+        note: Option<&ChangeNote>,
+    ) -> Result<Option<Uuid>, AppError>;
     /// All documents incl. drafts (admin dashboard).
     async fn list_all(&self) -> Result<Vec<Document>, AppError>;
     /// By slug, any status (admin edit — drafts included).
@@ -396,8 +398,6 @@ pub trait CommentRepository {
     async fn reply_target(&self, id: Uuid) -> Result<Option<ReplyTarget>, AppError>;
     /// How many comments wait for the owner.
     async fn held_count(&self) -> Result<i64, AppError>;
-    /// Idempotent — deleting a missing id is not an error.
-    async fn delete(&self, id: Uuid) -> Result<(), AppError>;
     /// The commenter followed the link in the confirmation mail. `false` for an unknown token.
     async fn confirm_reply_alert(&self, token: Uuid) -> Result<bool, AppError>;
     /// The commenter followed the unsubscribe link of a reply mail. `false` for an unknown token.
@@ -616,8 +616,10 @@ pub struct MediaAsset {
     pub mime: String,
     pub byte_size: i64,
     pub created_at: OffsetDateTime,
-    /// No document, revision or cover refers to it, so deleting it breaks nothing.
+    /// Nothing refers to it, not even an older version or the Trash, so deleting it breaks nothing.
     pub unused: bool,
+    /// How many places show it as the site stands: pages, unpublished changes, words set aside, the site's settings.
+    pub places: i64,
     /// Made by an image generator rather than uploaded; the prompt is stored with it.
     pub generated: bool,
 }
@@ -634,8 +636,6 @@ pub trait MediaRepository {
         byte_size: i64,
     ) -> Result<(), AppError>;
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError>;
-    /// Removes the row, reporting whether one existed so the caller can answer 404.
-    async fn delete(&self, url: &str) -> Result<bool, AppError>;
     /// Puts a removed row back with its original upload time. `false` when something already holds that url.
     async fn restore(
         &self,

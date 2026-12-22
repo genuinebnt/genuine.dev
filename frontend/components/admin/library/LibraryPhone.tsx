@@ -2,10 +2,13 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import type { Shelves } from "../../../hooks/useShelves";
 import ItemAssist from "../assistant/ItemAssist";
 import {
   COLLECTIONS,
   COLLECTION_ORDER,
+  IMAGES_HREF,
+  TRASH_HREF,
   collectionCounts,
   phoneRowFacts,
   weekSummary,
@@ -31,11 +34,13 @@ export function LibraryChips({
   items,
   collection,
   status,
+  shelves,
   onStatus,
 }: {
   items: AdminItem[];
   collection: Collection;
   status: StatusFilter;
+  shelves: Shelves;
   onStatus: (status: StatusFilter) => void;
 }) {
   const counts = collectionCounts(items);
@@ -61,6 +66,12 @@ export function LibraryChips({
           {COLLECTIONS[id].label} <em>{counts[id]}</em>
         </Link>
       ))}
+      <Link className="k-chip" href={IMAGES_HREF}>
+        Images <em>{shelves.images?.length}</em>
+      </Link>
+      <Link className="k-chip" href={TRASH_HREF}>
+        Trash <em>{shelves.trash?.length}</em>
+      </Link>
     </nav>
   );
 }

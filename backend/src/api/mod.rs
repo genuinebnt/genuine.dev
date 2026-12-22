@@ -72,9 +72,11 @@ pub(crate) mod site_notice;
 mod staged;
 mod state;
 mod status;
+mod subscribers;
 mod suggestions;
 mod theme;
 mod topics;
+mod trash;
 mod working_copies;
 mod writing;
 
@@ -373,8 +375,11 @@ fn api_routes() -> Router<AppState> {
             "/admin/media",
             get(admin::media_list).delete(admin::media_delete),
         )
-        .route("/admin/media/shelve", post(admin::media_shelve))
+        .route("/admin/media/uses", get(admin::media_uses))
         .route("/admin/media/unshelve", post(admin::media_unshelve))
+        .route("/admin/trash", get(trash::list).delete(trash::empty))
+        .route("/admin/trash/{id}", delete(trash::erase))
+        .route("/admin/trash/{id}/restore", post(trash::restore))
         .route("/admin/theme", put(theme::put))
         .route("/admin/topics", put(topics::replace_all))
         .route("/admin/tags", get(topics::overview))
@@ -464,6 +469,16 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/newsletter/audience", post(newsletter::audience))
+        .route("/admin/newsletter/subscribers", get(subscribers::list))
+        .route(
+            "/admin/newsletter/subscribers/export",
+            get(subscribers::export),
+        )
+        .route(
+            "/admin/newsletter/subscribers/{id}",
+            delete(subscribers::remove),
+        )
+        .route("/admin/newsletter/sent", get(subscribers::sent))
         .route("/admin/newsletter/failed", get(newsletter::failed_emails))
         .route(
             "/admin/newsletter/failed/retry",

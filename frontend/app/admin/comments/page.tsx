@@ -1,10 +1,10 @@
 "use client";
 
-import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminApproveComment, adminComments, adminDeleteComment, adminReplyToComment, getToken, type AdminComment } from "../../../lib/auth";
+import { showTrashedToast } from "../../../lib/admin/trash";
 import { areaProps } from "@/lib/fieldKinds";
 import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { initials } from "../../../lib/avatar";
@@ -15,7 +15,6 @@ import { useLoadError } from "../../../hooks/useLoadError";
 import { formatDay } from "../../../lib/dates";
 
 export default function AdminCommentsPage() {
-  const confirm = useConfirm();
   const router = useRouter();
   const { reason: loadError, failed, loaded } = useLoadError();
   const [rows, setRows] = useState<AdminComment[] | null>(null);
@@ -43,13 +42,12 @@ export default function AdminCommentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function remove(id: string) {
-    const replies = rows?.filter((c) => c.parent_id === id).length ?? 0;
-    const body = replies > 0 ? `Its ${replies} ${replies === 1 ? "reply goes" : "replies go"} with it. This cannot be undone.` : "This cannot be undone.";
-    if (!(await confirm({ title: "Delete this comment?", body, confirmLabel: "Delete", danger: true }))) return;
+  /** Moves a comment and its replies to the Trash, where they wait 30 days. */
+  async function remove({ id, name }: AdminComment) {
     try {
-      await adminDeleteComment(id);
+      const entry = await adminDeleteComment(id);
       setRows((prev) => prev?.filter((c) => c.id !== id && c.parent_id !== id) ?? null);
+      showTrashedToast(`the comment by ${name}`, [entry], load);
     } catch {
       setErr("Failed to delete comment.");
     }
@@ -156,7 +154,7 @@ export default function AdminCommentsPage() {
                     Reply
                   </button>
                 )}
-                <button type="button" className="k-btn xs ghost" onClick={() => remove(c.id)}>
+                <button type="button" className="k-btn xs ghost" onClick={() => remove(c)}>
                   Delete
                 </button>
               </div>
