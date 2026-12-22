@@ -3,3 +3,4 @@
 - A bar at the foot of the page acts on all the selected blocks: Ask ✦, move up or down, Duplicate, Delete, Clear. The keys (⌥↑, ⌥↓, ⌘D, ⌫), copy and cut, the drag handle and the right-click menu do the same.
 - The selection is `NodeRangeSelection` from `@tiptap/extension-node-range`. Only that class is used: the extension around it takes over Shift+arrows and ⌘A, which here still select text.
 - The Library's bar for picked rows (`.k-bulk`) moved from `_library.scss` to the kit, because the editor uses it too.
+- Deleting several blocks shows "3 blocks deleted" with Undo, the same notice as deleting one, and no single-block bar shows while several are selected.
