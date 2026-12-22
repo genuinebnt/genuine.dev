@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { AdminItem } from "../../../lib/admin/types";
@@ -49,7 +50,7 @@ export default function RowMenu({
         ⋯
       </button>
       {open === "menu" && (
-        <div className="lb-menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(null)}>
+        <div ref={leaveMotion} className="lb-menu" role="menu" onKeyDown={(e) => e.key === "Escape" && setOpen(null)}>
           <Link role="menuitem" href={`/admin/edit/${row.slug}`}>Open in editor</Link>
           {live && (
             <a role="menuitem" href={live} target="_blank" rel="noreferrer">

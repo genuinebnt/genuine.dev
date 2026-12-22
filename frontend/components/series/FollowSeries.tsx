@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -78,7 +79,7 @@ export function FollowSeries({
         {label}
       </button>
       {open && (
-        <div className="sr-follow-pop" role="dialog" aria-label={`Follow ${series.name}`}>
+        <div ref={leaveMotion} className="sr-follow-pop" role="dialog" aria-label={`Follow ${series.name}`}>
           <p>An email when each new part of {series.name} is published. Nothing else.</p>
           <form onSubmit={onSubmit}>
             <input {...fieldProps("honeypot")} className="hp-field" name="website" type="text" tabIndex={-1} aria-hidden />

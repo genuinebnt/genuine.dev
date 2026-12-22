@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -45,6 +46,7 @@ async function loadBudgetUsed(): Promise<number | null> {
 export default function Notifications() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const popLeave = useLeaveRef(popRef);
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<AdminNotificationList | null>(null);
   const [socketUp, setSocketUp] = useState(false);
@@ -143,7 +145,7 @@ export default function Notifications() {
         // Portalled out of the header: its own backdrop-filter would otherwise limit the
         // panel's blur to the header strip instead of the page behind it.
         createPortal(
-          <div className="nt-pop" role="dialog" aria-label="Notifications" ref={popRef}>
+          <div className="nt-pop" role="dialog" aria-label="Notifications" ref={popLeave}>
             <div className="nt-head">
               <b>Notifications</b>
               <time>{formatDay(now, { weekday: "long", month: "long", local: true })}</time>

@@ -1,5 +1,8 @@
 import { openLayer } from "./layerHistory";
+import { leaveMotion } from "./leaveMotion";
 import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, pinchZoom, readableZoom, stepPicture, type Size } from "./lightboxMath";
+import { motionIsReduced, motionScale } from "./motion";
+import { DURATION_MS, EASING } from "./motionTokens";
 import { SWIPE_MIN_DISTANCE_PX } from "./swipe";
 
 const ZOOM_KEY_STEP = 0.5;
@@ -47,7 +50,7 @@ function drawingOf(svg: SVGSVGElement, caption: string): Picture {
 /** Opens a diagram large enough to read, starting at its top left corner. */
 export const openDrawing = (svg: SVGSVGElement, caption: string) => openViewer([drawingOf(svg, caption)], 0);
 
-export const openImageLightbox = (images: HTMLImageElement[], startAt: number) => openViewer(images.map(pictureOf), startAt);
+export const openImageLightbox = (images: HTMLImageElement[], startAt: number) => openViewer(images.map(pictureOf), startAt, images[startAt]);
 
 function button(label: string, glyph: string, className: string): HTMLButtonElement {
   const el = document.createElement("button");
@@ -58,12 +61,32 @@ function button(label: string, glyph: string, className: string): HTMLButtonElem
   return el;
 }
 
+/** The viewer's picture grows from where the pressed one sits on the page (M164). */
+function growFrom(shown: HTMLImageElement, source: HTMLImageElement) {
+  if (motionIsReduced() || typeof shown.animate !== "function") return;
+  const from = source.getBoundingClientRect();
+  shown
+    .decode()
+    .then(() => {
+      const to = shown.getBoundingClientRect();
+      if (!from.width || !to.width) return;
+      const x = from.x + from.width / 2 - (to.x + to.width / 2);
+      const y = from.y + from.height / 2 - (to.y + to.height / 2);
+      shown.animate([{ transform: `translate(${x}px, ${y}px) scale(${from.width / to.width})` }, { transform: "none" }], {
+        duration: DURATION_MS.slow * motionScale(),
+        easing: EASING.standard,
+      });
+    })
+    // A picture that can't be decoded is simply shown.
+    .catch(() => {});
+}
+
 /**
  * Shows pictures in a full-screen viewer: arrows or a sideways swipe move
  * between them, a pinch, the wheel, `+`/`-` or a double tap zoom, Esc closes and focus
  * returns to the picture that was opened. Built with DOM calls so a caption is never parsed as HTML.
  */
-function openViewer(pictures: Picture[], startAt: number) {
+function openViewer(pictures: Picture[], startAt: number, source?: HTMLImageElement) {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let index = startAt;
   let zoom = MIN_ZOOM;
@@ -129,6 +152,10 @@ function openViewer(pictures: Picture[], startAt: number) {
   };
   const step = (by: 1 | -1) => show(stepPicture(index, by, pictures.length));
   const teardown = () => {
+    // Closing releases the Back entry, which calls this again.
+    if (!overlay.isConnected) return;
+    const leave = leaveMotion(overlay);
+    leave?.();
     overlay.remove();
     document.body.classList.remove("lightbox-open");
     document.removeEventListener("keydown", onKey, true);
@@ -225,5 +252,7 @@ function openViewer(pictures: Picture[], startAt: number) {
   document.addEventListener("keydown", onKey, true);
   window.addEventListener("resize", refit);
   show(index);
+  // A drawing opens at its reading size, from its top left corner, so it has no single picture to grow out of.
+  if (source && view instanceof HTMLImageElement) growFrom(view, source);
   close.focus();
 }

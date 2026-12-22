@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -34,6 +35,7 @@ export default function QuickAdd({
   onClose: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const boxLeave = useLeaveRef(box);
   const [draft, setDraft] = useState("");
   const [idea, setIdea] = useState("");
   const items = useMemo(() => drafts.map((row) => ({ value: row.title, detail: `${row.reading_min} min`, keywords: [row.slug] })), [drafts]);
@@ -73,7 +75,7 @@ export default function QuickAdd({
   const top = at.bottom + 6 + HEIGHT <= height ? at.bottom + 6 : Math.max(8, at.top - HEIGHT - 6);
 
   return (
-    <div ref={box} className="c-qa" role="dialog" aria-label={`Add to ${date}`} style={{ left, top, width: WIDTH }}>
+    <div ref={boxLeave} className="c-qa" role="dialog" aria-label={`Add to ${date}`} style={{ left, top, width: WIDTH }}>
       <span className="k-lab">{date}</span>
       <label className="k-srch" style={{ minWidth: 0 }}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">

@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { cancelRun, pauseRun, resumeRun } from "../../../lib/agent/client";
@@ -121,7 +122,7 @@ export default function JobsTray({ jobs, failed, loaded, onClose, anchor }: { jo
 
   const empty = jobs.running.length + jobs.needs_you.length + jobs.recent.length === 0;
   return (
-    <div className="ag-tray" role="dialog" aria-label="Assistant jobs" data-tile="jobs-tray">
+    <div ref={leaveMotion} className="ag-tray" role="dialog" aria-label="Assistant jobs" data-tile="jobs-tray">
       <div className="h">
         Assistant jobs
         <span>{headline(jobs)}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { cancelRun } from "../../../lib/agent/client";
@@ -104,7 +105,7 @@ function Edited({ item }: { item: ItemRef }) {
         ✦ {editedLine(edited)}
       </button>
       {open && (
-        <div className="ag-ia-pop" role="dialog" aria-label="What the assistant changed">
+        <div ref={leaveMotion} className="ag-ia-pop" role="dialog" aria-label="What the assistant changed">
           {edited.entries.map((entry) => {
             const words = entryWords(entry);
             return (

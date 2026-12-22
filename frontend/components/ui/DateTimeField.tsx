@@ -1,5 +1,6 @@
 "use client";
 
+import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -54,6 +55,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const popLeave = useLeaveRef(popRef);
   const phone = usePhone();
   const zone = useTimeZoneName();
   const [open, setOpen] = useState(false);
@@ -159,7 +161,7 @@ export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus
 
   const sheet = (
     <div
-      ref={popRef}
+      ref={popLeave}
       role="dialog"
       aria-label={ariaLabel}
       className={`k-menu k-cal${phone ? " sheet" : ""}`}
