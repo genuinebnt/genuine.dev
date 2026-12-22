@@ -1,6 +1,6 @@
 // Shared parts and the layers written over them: their classes are restyled elsewhere on purpose.
 const shared = [
-  "_base.scss", "_components.scss", "_density.scss", "_kit.scss", "_motion.scss", "_print.scss", "_reading-blocks.scss",
+  "_base.scss", "_components.scss", "_density.scss", "_kit.scss", "_motion.scss", "_panels.scss", "_print.scss", "_reading-blocks.scss",
   "_reading-kit.scss", "_responsive.scss", "_sheet.scss", "_skeleton.scss", "_tokens.scss", "_transitions.scss",
 ];
 
