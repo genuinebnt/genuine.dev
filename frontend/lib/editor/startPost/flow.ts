@@ -48,6 +48,8 @@ export type FlowState = {
   sources: SourceNote[];
   gaps: string[];
   shapes: Shape[];
+  /** The sections picked from several shapes, in the order picked, while the owner is mixing; `null` while picking a whole shape. */
+  mix: SectionPlan[] | null;
   /** The shape in use: a pick from `shapes`, or a mix of sections taken from several. */
   outline: SectionPlan[] | null;
   /** One per outline section. */
@@ -70,6 +72,7 @@ export const INITIAL_FLOW: FlowState = {
   sources: [],
   gaps: [],
   shapes: [],
+  mix: null,
   outline: null,
   sectionStates: [],
   proposal: null,
@@ -98,11 +101,26 @@ export type FlowAction =
   | { type: "strike"; key: string }
   | { type: "restore"; key: string }
   | { type: "shapesLoaded"; shapes: Shape[] }
+  | { type: "setMixing"; on: boolean }
+  | { type: "toggleMix"; title: string }
   | { type: "useOutline"; sections: SectionPlan[] }
   | { type: "proposed"; index: number; value: Proposal }
   | { type: "accept" }
   | { type: "skipSection" }
   | { type: "discardProposal" };
+
+/**
+ * Every section the shapes offer, once each: shapes often share a title ("What I would do differently"), and a mix takes it
+ * once, written from the facts any of the shapes gave it.
+ */
+export function mixChoices(shapes: Shape[]): SectionPlan[] {
+  const byTitle = new Map<string, SectionPlan>();
+  for (const section of shapes.flatMap((shape) => shape.sections)) {
+    const seen = byTitle.get(section.title);
+    byTitle.set(section.title, { title: section.title, factIds: [...new Set([...(seen?.factIds ?? []), ...section.factIds])] });
+  }
+  return [...byTitle.values()];
+}
 
 export const factKey = (fact: Pick<Fact, "source" | "quote">): string => `${fact.source}:${fact.quote}`;
 
@@ -169,7 +187,16 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case "restore":
       return { ...state, struck: state.struck.filter((key) => key !== action.key) };
     case "shapesLoaded":
-      return { ...state, shapes: action.shapes };
+      // New shapes are shown where they are picked, whether they were asked for from the facts or again from the outline step.
+      return { ...state, shapes: action.shapes, mix: null, step: "outline", skipped: state.skipped.filter((step) => step !== state.step) };
+    case "setMixing":
+      return { ...state, mix: action.on ? (state.mix ?? []) : null };
+    case "toggleMix": {
+      const mix = state.mix ?? [];
+      if (mix.some((section) => section.title === action.title)) return { ...state, mix: mix.filter((section) => section.title !== action.title) };
+      const chosen = mixChoices(state.shapes).find((section) => section.title === action.title);
+      return chosen ? { ...state, mix: [...mix, chosen] } : state;
+    }
     case "useOutline":
       return { ...state, outline: action.sections, sectionStates: action.sections.map(() => "todo"), proposal: null, step: "draft", skipped: state.skipped.filter((step) => step !== "outline") };
     case "proposed":
@@ -227,6 +254,7 @@ export function parseFlow(raw: string | null): FlowState {
     sources: list<SourceNote>(stored.sources),
     gaps: list<string>(stored.gaps),
     shapes: list<Shape>(stored.shapes),
+    mix: Array.isArray(stored.mix) ? (stored.mix as SectionPlan[]) : null,
     outline,
     sectionStates: outline && sectionStates.length === outline.length ? sectionStates : outline ? outline.map(() => "todo") : [],
     proposal: isRecord(stored.proposal) && typeof stored.proposal.index === "number" && isRecord(stored.proposal.value) ? (stored.proposal as FlowState["proposal"]) : null,
