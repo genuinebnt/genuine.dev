@@ -30,6 +30,9 @@ const OPEN_MUTATION: &str = "mutation($repository: ID!, $category: ID!, $title: 
 const ADD_MUTATION: &str = "mutation($thread: ID!, $body: String!, $replyTo: ID) { \
     addDiscussionComment(input: {discussionId: $thread, body: $body, replyToId: $replyTo}) { comment { id } } }";
 
+const REPOSITORY_OF_QUERY: &str = "query($id: ID!) { node(id: $id) { ... on DiscussionComment { \
+    discussion { repository { nameWithOwner } } } } }";
+
 const EDIT_MUTATION: &str = "mutation($id: ID!, $body: String!) { \
     updateDiscussionComment(input: {commentId: $id, body: $body}) { comment { id } } }";
 
@@ -205,6 +208,20 @@ impl DiscussionHost for GithubDiscussions<'_> {
             )
             .await?;
         Ok(())
+    }
+
+    async fn comment_repository(
+        &self,
+        reader: &str,
+        comment_id: &str,
+    ) -> Result<Option<String>, DiscussionError> {
+        let data = self
+            .github
+            .graphql(reader, REPOSITORY_OF_QUERY, json!({ "id": comment_id }))
+            .await?;
+        Ok(data["node"]["discussion"]["repository"]["nameWithOwner"]
+            .as_str()
+            .map(str::to_owned))
     }
 
     async fn edit_comment(

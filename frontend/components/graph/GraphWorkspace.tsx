@@ -44,6 +44,7 @@ import { KeyHint } from "../KeyHint";
 import StatusLabel from "../ui/StatusLabel";
 import { PageRow } from "../explore/PageRow";
 import { postStatus } from "../../lib/statusLabel";
+import { revealPanelOf } from "../../lib/panels";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
 /** The width at which `_graph.scss` turns the side columns into a drawer and a bottom sheet. */
@@ -322,6 +323,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       if (picked) {
         e.preventDefault();
         dispatch({ type: "mode", mode: picked.id });
+        revealPanelOf(leftRef.current);
       }
     };
     window.addEventListener("keydown", onKey, { capture: true });
@@ -521,7 +523,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       </div>
 
       <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}`}>
-        <aside ref={leftRef} className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
+        <aside ref={leftRef} className="ly-lp" data-panel="left" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
         {mode === "start" && (
@@ -660,7 +662,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </aside>
         <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 
-        <div className="ly-cp gr-cp" data-tile="graph-center">
+        <div className="ly-cp gr-cp" data-panel-main data-tile="graph-center">
           <div className="gr-vbar" data-under-header>
             <button type="button" className="gr-modes-open" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -792,7 +794,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </div>
 
         {!overlays && (
-          <aside ref={rightRef} className="ly-rp gr-insp-card" aria-label="Selected page">
+          <aside ref={rightRef} className="ly-rp gr-insp-card" data-panel="right" aria-label="Selected page">
             {inspector}
           </aside>
         )}

@@ -19,6 +19,8 @@ separate double opt-in mail, and the block had been switched off since Discussio
 - The server keeps no reader sessions. The token travels in a cookie sealed with `secret_box`, `HttpOnly`,
   `SameSite=Lax`, scoped to `/api/discussions`. The sign-in carries a state cookie, and returns only to a path on
   this site.
+- The App is public so that readers can authorize it. A reader names the comment they edit, delete or react to,
+  so the server first checks that it is in the comments repository; an install on any other repository is never used.
 - Comment bodies are rendered from their Markdown by our own `render_comment`; GitHub's HTML is never passed on.
 - Signed-out readers share a copy of each thread for 60 seconds, so traffic does not spend the App's rate limit.
 - A comment written through the site records the `comment.created` event and rings the owner's bell.

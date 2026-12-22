@@ -13,7 +13,8 @@ FAKE_DOCKER = """#!/bin/sh
 echo "$*" >> "$DOCKER_CALLS"
 case "$*" in
   *"ps -q backend"*) echo container ;;
-  inspect*) echo "$RUNNING" ;;
+  inspect*) if [ -f "$DOCKER_CALLS.released" ]; then cat "$DOCKER_CALLS.released"; else echo "$RUNNING"; fi ;;
+  build*) [ -z "$DURING_BUILD" ] || echo "$DURING_BUILD" > "$DOCKER_CALLS.released" ;;
 esac
 """
 
@@ -39,7 +40,7 @@ class DeployManualTest(unittest.TestCase):
         for script in ("deploy/deploy-manual.sh", "scripts/check-migrations.py"):
             os.makedirs(os.path.dirname(os.path.join(self.origin, script)), exist_ok=True)
             shutil.copy(os.path.join(ROOT, script), os.path.join(self.origin, script))
-        write(os.path.join(self.origin, "deploy/deploy.sh"), '#!/bin/sh\necho "deployed $1"\n', 0o755)
+        write(os.path.join(self.origin, "deploy/deploy.sh"), '#!/bin/sh\necho "deployed $1 forward-only=$FOLIO_FORWARD_ONLY"\n', 0o755)
         write(os.path.join(self.origin, "backend/migrations/0001_posts.sql"), "create table posts (id int);\n")
         write(os.path.join(self.origin, ".gitignore"), ".env\n")
         write(os.path.join(root, "bin/docker"), FAKE_DOCKER, 0o755)
@@ -62,8 +63,9 @@ class DeployManualTest(unittest.TestCase):
         git(self.origin, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message)
         return git(self.origin, "rev-parse", "HEAD")
 
-    def deploy(self):
-        env = dict(os.environ, PATH=self.path, DOCKER_CALLS=self.calls, RUNNING=self.running, MEMINFO=self.meminfo)
+    def deploy(self, during_build=""):
+        env = dict(os.environ, PATH=self.path, DOCKER_CALLS=self.calls, RUNNING=self.running, MEMINFO=self.meminfo,
+                   DURING_BUILD=during_build)
         return subprocess.run(
             ["bash", "deploy/deploy-manual.sh"], cwd=self.checkout, env=env, capture_output=True, text=True
         )
@@ -94,12 +96,18 @@ class DeployManualTest(unittest.TestCase):
         write(os.path.join(self.origin, "README.md"), "change\n")
         return self.commit("change")
 
+    def test_will_not_replace_a_release_that_went_out_while_it_was_building(self):
+        latest = self.commit_change()
+        done = self.deploy(during_build="f" * 40)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("deployed %s forward-only=1" % latest, done.stdout)
+
     def test_builds_and_deploys_an_additive_release_on_one_core(self):
         write(os.path.join(self.origin, "backend/migrations/0002_tags.sql"), "create table tags (id int);\n")
         latest = self.commit("tags")
         done = self.deploy()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("deployed " + latest, done.stdout)
+        self.assertIn("deployed %s forward-only=\n" % latest, done.stdout)
         self.assertIn("CARGO_BUILD_JOBS=1", self.docker_calls())
 
     def test_the_env_file_can_give_the_build_more_cores(self):

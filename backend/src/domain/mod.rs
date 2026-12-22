@@ -106,7 +106,8 @@ pub use discussion::{
 };
 pub use document::{
     Document, DocumentVersion, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers,
-    metadata_tags, metadata_topic, post_path, public_path, public_path_in_book, topic_path,
+    metadata_tags, metadata_topic, plain_summary, post_path, public_path, public_path_in_book,
+    topic_path,
 };
 pub use due_date::DueDate;
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};

@@ -22,7 +22,7 @@ import {
 } from "../../lib/admin/client";
 import { runBackupNow } from "../../lib/admin/contentSafety";
 import { groupNotifications, groupTitle, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
-import { connectNotificationWs } from "../../lib/admin/notificationsWs";
+import { connectAdminEvents } from "../../lib/admin/adminSocket";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
 import { showTrashedToast } from "../../lib/admin/trash";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
@@ -95,7 +95,10 @@ export default function Notifications() {
     }
   }, []);
 
-  useEffect(() => connectNotificationWs(() => void refresh(), setSocketUp), [refresh]);
+  useEffect(
+    () => connectAdminEvents({ onEvent: (event) => event.type !== "changed" && void refresh(), onConnectionChange: setSocketUp }),
+    [refresh],
+  );
 
   // Moving between pages is when something may have been dealt with elsewhere, which the server notices on read.
   useEffect(() => {

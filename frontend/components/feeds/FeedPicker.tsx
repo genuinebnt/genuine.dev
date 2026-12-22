@@ -102,7 +102,10 @@ export function FeedPicker({ rows }: { rows: FeedRow[] }) {
           <a href={`${API}/feed.json`}>JSON of everything</a>
         </p>
         <button className="k-btn go" type="button" disabled={chosen.length === 0} onClick={() => download("feeds.opml", opml(chosen, window.location.origin))}>
-          Download<span className="fe-long"> for your reader</span> (OPML)
+          {/* One child, so the button's gap does not open holes between the words. */}
+          <span>
+            Download<span className="fe-long"> for your reader</span> (OPML)
+          </span>
         </button>
       </div>
     </>

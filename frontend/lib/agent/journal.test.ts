@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { undoChange, undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
+import { draftForNewPost, undoChange, undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
 
 function row(id: string, parent: string | null, before: string, after: string, state: "applied" | "undone" = "applied"): JournalEntry {
   return {
@@ -41,6 +41,13 @@ describe("changesOf", () => {
     expect(changes.map((change) => change.head)).toEqual(["a", "b"]);
     expect(changes[1].canUndo).toBe(false);
     expect(changes[1].label).toBe("Removed “gone”");
+  });
+
+  it("names the text an append wrote and keeps Undo and Redo for it", () => {
+    const wrote = { ...row("a", null, "", "\n\n## The log", "undone"), tool: "docs.append_text" };
+    const undone = { ...row("b", "a", "\n\n## The log", ""), tool: "docs.append_text" };
+    const [change] = changesOf([wrote, undone]);
+    expect(change).toMatchObject({ head: "b", inEffect: false, canUndo: true, label: "Wrote “## The log” in “wal”" });
   });
 
   it("cuts a long passage in the label", () => {
@@ -334,5 +341,28 @@ describe("due dates", () => {
     const set = { ...base, tool: "calendar.set_due", target_kind: "due", target_id: "wal", before: { due: null }, after: { due: "2027-01-02" } };
     const cleared = { ...base, id: "b", tool: "calendar.set_due", target_kind: "due", target_id: "wal", before: { due: "2027-01-02" }, after: { due: null } };
     expect(changesOf([set, cleared]).map((change) => change.label)).toEqual(["Set the due date of wal to 2027-01-02", "Cleared the due date of wal"]);
+  });
+});
+
+describe("draftForNewPost", () => {
+  const made = (tool: string, ...drafts: { slug: string; title: string }[]): JournalEntry => ({ ...row("a", null, "", ""), tool, after: { drafts: { made: drafts, again: {} } } });
+  const started = made("docs.start_draft", { slug: "wal", title: "Write-ahead logs" });
+  const untouched = { saved: false, title: "", body: "\n" };
+
+  it("is the draft just started, for a new post nothing is written in", () => {
+    expect(draftForNewPost([started], untouched)).toBe("wal");
+    expect(draftForNewPost([started], { ...untouched, title: " write-ahead logs " })).toBe("wal");
+    expect(draftForNewPost([made("ideas.make_draft", { slug: "wal", title: "Write-ahead logs" })], untouched)).toBe("wal");
+  });
+
+  it("is nothing once the post is saved, has words, or is about something else", () => {
+    expect(draftForNewPost([started], { ...untouched, saved: true })).toBeNull();
+    expect(draftForNewPost([started], { ...untouched, body: "My own words." })).toBeNull();
+    expect(draftForNewPost([started], { ...untouched, title: "Raft" })).toBeNull();
+  });
+
+  it("is nothing for a copy of another post or for several drafts at once", () => {
+    expect(draftForNewPost([made("docs.duplicate", { slug: "wal-copy", title: "Write-ahead logs" })], untouched)).toBeNull();
+    expect(draftForNewPost([started, made("docs.start_draft", { slug: "raft", title: "Raft" })], untouched)).toBeNull();
   });
 });

@@ -30,7 +30,7 @@ export default function WikiRail({
   const pageNumber = new Map(books.flatMap((book) => book.pages.map((page, i) => [page.slug, i + 1] as const)));
 
   return (
-    <aside className="ly-lp rail" aria-label="Books">
+    <aside className="ly-lp rail" data-panel="left" aria-label="Books">
       <div className="rail-head">
         <div className="rail-h">Wiki</div>
         <Typeahead

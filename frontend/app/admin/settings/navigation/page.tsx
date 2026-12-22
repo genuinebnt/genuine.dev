@@ -17,6 +17,8 @@ import {
   type HeaderWidgets,
   type NavigationSettings,
 } from "../../../../lib/navigation";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 const WIDGET_LABELS: Record<keyof HeaderWidgets, string> = {
   search: "Search",
@@ -44,6 +46,8 @@ export default function NavigationSettingsPage() {
       setDraft(parsed);
     }, () => undefined);
   }, []);
+  const adopt = useAdopt(saved, setSaved, setDraft);
+  useSiteChanges(["settings"], () => getNavigation().then((value) => adopt(parseNavigation(value))));
 
   function move(from: number, to: number) {
     if (to < 0 || to >= draft.areas.length || from === to) return;

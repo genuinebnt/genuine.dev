@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { answerProposal } from "@/lib/agent/inbox";
 import { failureReason } from "@/lib/admin/client";
 import { listTermSuggestions, type TermSuggestion } from "@/lib/admin/termSuggestions";
+import { useSiteChanges } from "@/hooks/useSiteChanges";
 
 /**
  * Terms found in published pages, waiting for a yes. Add defines the term (Undo is in What changed), Edit hands it to the
@@ -16,6 +17,8 @@ export default function SuggestedTerms({ refreshKey, onDefined, onEdit }: { refr
   const [problem, setProblem] = useState("");
 
   const load = useCallback(() => listTermSuggestions().then(setFound), []);
+  // A page read while this one is open, or a suggestion answered from the inbox, shows without a reload.
+  useSiteChanges(["proposals"], load);
   useEffect(() => {
     void load();
   }, [load, refreshKey]);

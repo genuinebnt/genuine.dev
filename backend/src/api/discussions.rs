@@ -524,6 +524,7 @@ pub struct EditIn {
 }
 
 pub async fn edit(
+    State(pool): State<PgPool>,
     State(comments): State<SharedComments>,
     State(settings): State<SharedSiteSettingsRepo>,
     State(limiter): State<Arc<RateLimiter>>,
@@ -531,30 +532,35 @@ pub async fn edit(
     headers: HeaderMap,
     Json(input): Json<EditIn>,
 ) -> Result<Response, ApiError> {
-    let (setup, reader) = writer(&comments, &settings, &limiter, &headers).await?;
+    let (Setup { repo, app }, reader) = writer(&comments, &settings, &limiter, &headers).await?;
     let body = CommentBody::parse(&input.body).map_err(crate::error::AppError::from)?;
     let host = GithubDiscussions {
         github: &comments.github,
-        app: &setup.app,
+        app: &app,
     };
-    host.edit_comment(&reader.session.access_token, &id, &body)
+    let store = PgThreadStore(&pool);
+    threads(&comments, &host, &store, &repo)
+        .edit(&reader.session.access_token, &id, &body)
         .await?;
     Ok(done(&comments, reader.renewed))
 }
 
 pub async fn delete(
+    State(pool): State<PgPool>,
     State(comments): State<SharedComments>,
     State(settings): State<SharedSiteSettingsRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let (setup, reader) = writer(&comments, &settings, &limiter, &headers).await?;
+    let (Setup { repo, app }, reader) = writer(&comments, &settings, &limiter, &headers).await?;
     let host = GithubDiscussions {
         github: &comments.github,
-        app: &setup.app,
+        app: &app,
     };
-    host.delete_comment(&reader.session.access_token, &id)
+    let store = PgThreadStore(&pool);
+    threads(&comments, &host, &store, &repo)
+        .delete(&reader.session.access_token, &id)
         .await?;
     Ok(done(&comments, reader.renewed))
 }
@@ -567,24 +573,27 @@ pub struct ReactionIn {
 }
 
 pub async fn react(
+    State(pool): State<PgPool>,
     State(comments): State<SharedComments>,
     State(settings): State<SharedSiteSettingsRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(input): Json<ReactionIn>,
 ) -> Result<Response, ApiError> {
-    let (setup, reader) = writer(&comments, &settings, &limiter, &headers).await?;
+    let (Setup { repo, app }, reader) = writer(&comments, &settings, &limiter, &headers).await?;
     let host = GithubDiscussions {
         github: &comments.github,
-        app: &setup.app,
+        app: &app,
     };
-    host.set_reaction(
-        &reader.session.access_token,
-        &input.comment_id,
-        input.kind,
-        input.on,
-    )
-    .await?;
+    let store = PgThreadStore(&pool);
+    threads(&comments, &host, &store, &repo)
+        .react(
+            &reader.session.access_token,
+            &input.comment_id,
+            input.kind,
+            input.on,
+        )
+        .await?;
     Ok(done(&comments, reader.renewed))
 }
 

@@ -126,7 +126,9 @@ pub async fn undo(
         )));
     }
     let reversal = match entry.tool.as_str() {
-        docs_pack::TOOL_NAME => docs_pack::reverse(dispatch, entry, key).await?,
+        docs_pack::TOOL_NAME | docs_pack::APPEND_TOOL_NAME => {
+            docs_pack::reverse(dispatch, entry, key).await?
+        }
         ideas_pack::ADD | ideas_pack::UPDATE => ideas_pack::reverse(dispatch, entry, key).await?,
         glossary_pack::ADD | glossary_pack::UPDATE => {
             glossary_pack::reverse(dispatch, entry, key).await?

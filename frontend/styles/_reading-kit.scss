@@ -1140,9 +1140,8 @@ a.cp-x { text-decoration: none; }
     .pl-say {
       @include step-strip; order: 3; flex: 1 0 100%;
       > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
-      .where { margin: 0; justify-self: start; }
+      .where { margin: 0; justify-self: end; }
     }
-    .cp-say-ghost { display: none; }
   }
   .cp-narr .spd { display: none; }
   // Find takes the whole block on a phone, since the file list is not beside the code here either.
@@ -1273,6 +1272,7 @@ html[data-motion="reduce"] .cp *, html[data-motion="reduce"] .cp *::before, html
   }
   &.scrubbing .pl-thumb { transition: none; scale: 1.2; }
 }
+.cp-narr .pl-ctl [data-act="changes"][data-idle] { display: none; }
 .cp-narr .pl-ctl [data-act="changes"][aria-pressed="true"] { border-color: var(--c); color: var(--c); }
 @media (max-width: 860px) { .cp-flag { display: none; } }
 @media print { .cp-flag, .pl-thumb, .pl-peek { display: none !important; } }

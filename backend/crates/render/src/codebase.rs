@@ -12,7 +12,8 @@ use comrak::{Options, markdown_to_html};
 
 use crate::directive::{Args, Block};
 use crate::html::{
-    LineMarks, MarkdownRenderer, encode_attr_value, escape_html, parse_code_fence, slug_id,
+    LineMarks, MarkdownRenderer, STEP_BACK, STEP_NEXT, STEP_RESTART, encode_attr_value,
+    escape_html, parse_code_fence, slug_id,
 };
 use crate::types::Diagnostic;
 
@@ -955,13 +956,16 @@ fn render_narration(files: &[ProjectFile<'_>], steps: &[ProjectStep]) -> String 
         concat!(
             r#"<div class="cp-narr" tabindex="0" role="group" aria-label="Walkthrough">"#,
             r#"<div class="pl-say"><b data-cp-n>STEP 1</b><span data-cp-say>{say}</span><span class="where" data-cp-where>{where_}</span></div>"#,
-            r#"<div class="pl-ctl"><button type="button" data-act="back" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>Back</button>"#,
-            r#"<button type="button" data-act="next"{next_disabled}>Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg></button>"#,
-            r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">Restart</button><span class="spd"></span>"#,
+            r#"<div class="pl-ctl"><button type="button" data-act="back" disabled>{back}</button>"#,
+            r#"<button type="button" data-act="next"{next_disabled}>{next}</button>"#,
+            r#"<button type="button" data-act="play">Play</button><button type="button" data-act="restart">{restart}</button><span class="spd"></span>"#,
             r#"<span class="n" data-cp-count>step 1 of {total}</span></div>"#,
             r#"<div class="pl-ticks" role="group" aria-label="Steps"><span class="pl-track">{ticks}</span><span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>"#,
             r#"<ol class="cp-steps">{items}</ol></div>"#,
         ),
+        back = STEP_BACK,
+        next = STEP_NEXT,
+        restart = STEP_RESTART,
         say = first.narration_html,
         where_ = escape_html(&step_where(files, first)),
         next_disabled = if total == 1 { " disabled" } else { "" },
