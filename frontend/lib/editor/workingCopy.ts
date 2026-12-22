@@ -1,5 +1,6 @@
 /** The words for a live post's pending changes (plan §39): what the doc bar says about the working copy. */
-import { ago } from "./saveState";
+import type { DocStatus } from "../lifecycle";
+import { ago, hasUnsavedChanges, type SaveState } from "./saveState";
 import { splitBlocks } from "./merge3";
 import { diffWords } from "./wordDiff";
 
@@ -16,6 +17,16 @@ export function pendingOnOpen(workingCopyAt: string | undefined): Pending | null
   if (!workingCopyAt) return null;
   const at = Date.parse(workingCopyAt);
   return Number.isNaN(at) ? { at: Date.now() } : { at };
+}
+
+/**
+ * Whether saving now would show readers something they do not have yet: a live post with pending or unsaved changes. A save
+ * already on its way, with nothing typed since, was asked about when it started.
+ */
+export function savingPublishes(status: DocStatus, pending: Pending | null, save: SaveState): boolean {
+  if (status !== "published") return false;
+  if (save.kind === "saving" && !save.editedSince) return false;
+  return pending !== null || hasUnsavedChanges(save);
 }
 
 /** Blocks of `after` that `before` does not have: the paragraphs that are new or were rewritten. */
