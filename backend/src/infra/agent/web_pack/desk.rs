@@ -51,20 +51,20 @@ impl Depth {
 }
 
 /// A page that was read, numbered in the order it was opened.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Source {
     pub n: usize,
     pub title: String,
     pub url: String,
     pub host: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub published: Option<String>,
 }
 
 /// Something a page says, with the words it says it in.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Finding {
     pub finding: String,
     /// The page's own words.
@@ -82,14 +82,14 @@ pub struct Kept {
 }
 
 /// An address that was tried and not read, with why.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NotOpened {
     pub url: String,
     pub why: String,
 }
 
 /// What a piece of research came to.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Report {
     pub answer: String,
     /// Whether the helper finished, rather than running out of time or budget.
@@ -97,10 +97,10 @@ pub struct Report {
     pub findings: Vec<Finding>,
     pub sources: Vec<Source>,
     pub searched: Vec<String>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub not_opened: Vec<NotOpened>,
     /// What whoever reads the report should know about how it was made.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
 }
 

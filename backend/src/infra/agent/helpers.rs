@@ -21,7 +21,7 @@ use super::run_index;
 use crate::infra::ai;
 
 /// Helper runs that may go at once, across all the owner's runs.
-pub const LIVE_HELPERS: usize = 2;
+pub const LIVE_HELPERS: usize = 3;
 
 /// Which helper.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,7 +134,7 @@ impl Helpers {
             )
             .map_err(|error| match error {
                 LaunchError::Refused { .. } => failed(
-                    "Two helpers are already working. Try again when one has finished, or answer from what you have.",
+                    "Every helper is busy. Try again when one has finished, or answer from what you have.",
                 ),
                 LaunchError::Draining => failed("The server is restarting."),
                 LaunchError::Duplicate => failed("a helper run with this id already exists"),

@@ -2,5 +2,6 @@
 
 pub mod planner;
 pub mod prompts;
+pub mod sources;
 pub mod store;
 pub mod worker;

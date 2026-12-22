@@ -8,6 +8,7 @@ import { AiSuggestion } from "./aiSuggestion";
 import { TextMarks } from "./textMarks";
 import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
+import { DrawingAsk } from "./drawingAsk";
 import { SourceView } from "./sourceView";
 import { BlockEscape, BlockKeys } from "./blockKeys";
 import { Bridge } from "./bridge";
@@ -61,6 +62,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     LineHint,
     BlockFocus,
     SourceView,
+    DrawingAsk,
     Typewriter,
     SmartQuotes,
     BlockCommands,

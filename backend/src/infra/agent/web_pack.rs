@@ -32,6 +32,8 @@ use super::helpers::{Helper, LateHelpers, Task};
 use crate::infra::reference_lookup::search_phrase;
 use crate::infra::web::{Field, Web};
 
+/// The domain the tools are declared in, which the owner can switch off.
+pub const PACK: &str = "web";
 /// The tool the owner's assistant has.
 pub const RESEARCH: &str = "web.research";
 

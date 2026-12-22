@@ -7,7 +7,10 @@ import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { captionOf, describeBlock, parseLineRanges, soleImage } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { Rendered } from "./Rendered";
+import { isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
+import { DrawingView } from "./drawing/DrawingView";
+import { SourceBox } from "./SourceBox";
 import { CodebaseBlock } from "./codebase/CodebaseBlock";
 import { Select } from "../ui/Select";
 
@@ -224,6 +227,7 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
  * each keystroke (rendering is local, in WASM).
  */
 export function DirectiveView(props: NodeViewProps) {
+  if (isDrawing(props.node)) return <DrawingView {...props} />;
   if (props.node.attrs.name !== "codebase") return <SourceDirectiveView {...props} />;
   return <CodebaseBlock {...props} fallback={(notice) => <SourceDirectiveView {...props} notice={notice} />} />;
 }
@@ -259,19 +263,7 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
           </>
         )}
         <Rendered markdown={source} />
-        {open && (
-          <textarea {...areaProps("code")}
-            value={source}
-            aria-label={`${name} source`}
-            autoFocus
-            onChange={(event) => updateAttributes({ source: event.target.value })}
-            onKeyDown={(event) => {
-              // Keys typed here belong to the textarea, not the editor's shortcuts.
-              event.stopPropagation();
-              if (event.key === "Escape") done();
-            }}
-          />
-        )}
+        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} />}
       </div>
     </NodeViewWrapper>
   );

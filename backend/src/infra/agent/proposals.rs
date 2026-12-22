@@ -419,7 +419,6 @@ async fn replace(
         &replacement,
         actor,
         Some(note),
-        docs_pack::Writer::Assistant,
     )
     .await
     .map_err(Refused::Tool)?;
