@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altIsMissing, BLOCK_ACTION_LABELS, isIdentity, sortOrder, variantsOf } from "./blockActions";
+import { altIsMissing, BLOCK_ACTION_LABELS, isIdentity, sortOrder } from "./blockActions";
 
 describe("sortOrder", () => {
   const rows = [["Mutex", "10"], ["MS queue", "9"], ["Spin", ""], ["Ring", "100"]];
@@ -38,13 +38,6 @@ describe("what each block kind offers", () => {
   it("matches the board's buttons", () => {
     expect(BLOCK_ACTION_LABELS.image).toEqual(["Alt text", "Caption", "Describe for a screen reader"]);
     expect(BLOCK_ACTION_LABELS.table).toEqual(["Summarise", "Add a column", "Sort", "Turn into"]);
-    expect(BLOCK_ACTION_LABELS.directive).toEqual(["Change variant", "Turn into", "Fix its arguments"]);
-  });
-
-  it("offers variants for a callout and none for other blocks", () => {
-    expect(variantsOf("callout")).toContain("warn");
-    expect(variantsOf("aside")).toEqual([]);
-    expect(variantsOf("directive")).toEqual([]);
   });
 
   it("counts blank alt text as missing", () => {

@@ -6,8 +6,7 @@ import { useEditorState } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
 import { describeBlock, soleImage } from "../../lib/editor/blocks";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
-import { blockRunOf } from "../../lib/editor/blockRange";
-import { blocksLabel, countOf } from "./BlockRunBar";
+import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
 import { selectedBlock } from "./extensions/blockFocus";
 import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
@@ -306,7 +305,7 @@ export function BlockTab({ session }: { session: EditorSession }) {
         </div>
         <div>
           <span>Delete</span>
-          <b>{blockKey("Delete the block", "⌫", "✕", () => void runAction("editor.deleteBlock"))}</b>
+          <b>{blockKey("Delete the block", "⌫", "Delete", () => void runAction("editor.deleteBlock"))}</b>
         </div>
       </div>
     </div>

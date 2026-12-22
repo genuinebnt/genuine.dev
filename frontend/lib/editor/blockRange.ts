@@ -10,6 +10,9 @@ import { NodeRangeSelection } from "@tiptap/extension-node-range";
 /** A run of top-level blocks: the first and last index, and the document range they cover. */
 export type BlockRun = { first: number; last: number; from: number; to: number };
 
+export const countOf = (run: BlockRun): number => run.last - run.first + 1;
+export const blocksLabel = (count: number): string => `${count} block${count === 1 ? "" : "s"}`;
+
 export type Box = { left: number; top: number; right: number; bottom: number };
 
 function runOf(doc: Node, first: number, last: number): BlockRun {

@@ -35,8 +35,7 @@ import { PhoneSheet, PhoneSheetBar, type SheetState, type SheetTab } from "./Pho
 import { PreviewPane } from "./PreviewPane";
 import { PhoneRewriteBar } from "./RewriteCards";
 import { PublishDialog, takeJustPublished } from "./PublishDialog";
-import { blockRunOf } from "../../lib/editor/blockRange";
-import { blocksLabel, countOf } from "./BlockRunBar";
+import { blockRunOf, blocksLabel, countOf } from "../../lib/editor/blockRange";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { useRevisions } from "./HistoryPanel";
@@ -293,6 +292,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     },
     // A changed preference stays on screen until it is undone or dismissed (board "Put it back").
     announce: (text, undo) => session.notify({ icon: "✦", tone: "var(--vio)", text, sticky: true, action: { label: "Undo", run: undo } }),
+    removed: (name, undo) => session.notify({ icon: "✓", tone: "var(--dim)", text: `${name} deleted`, action: { label: "Undo", run: undo } }),
   };
   const surfaceNow = useRef(surface);
   useLayoutEffect(() => {

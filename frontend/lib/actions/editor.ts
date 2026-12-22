@@ -1,9 +1,9 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
-import { blockOnScreen, blockRunOf, selectBlocks } from "../editor/blockRange";
+import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
-import { SLASH_ITEMS } from "../editor/blocks";
+import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
 import { findMatches, replaceMatches } from "../editor/find";
 import type { EditorFields } from "../editor/formState";
 import { isMovable, rightViews, type Layout, type LayoutAction, type LeftPanel, type MovableView, type PanelSideName, type RightTab } from "../editor/layout";
@@ -48,6 +48,8 @@ export type EditorSurface = {
   closeTab: (tab: string) => void;
   /** Says what the assistant changed, with a button that puts it back. */
   announce: (text: string, undo: () => void) => void;
+  /** Says a block was deleted, with a button that brings it back. */
+  removed: (name: string, undo: () => void) => void;
 };
 
 export const PANELS = ["files", "outline", "find", "history", "block", "document", "checks", "ai", "tools", "start"] as const;
@@ -495,7 +497,21 @@ const deleteBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (blockChain(editor).deleteBlock().run(), done()),
+  run: ({ editor, removed }) => {
+    const run = targetBlocks(editor.state);
+    if (!run) return refused("No block is selected.");
+    const count = countOf(run);
+    const name = count === 1 ? describeBlock(editor.state.doc.child(run.first)).name : blocksLabel(count);
+    const deleted = editor.state.doc.slice(run.from, run.to).content;
+    blockChain(editor).deleteBlock().run();
+    const after = editor.state.doc;
+    removed(name, () => {
+      // Untouched since, the history takes it back whole; typed past, only what was deleted returns, where it was.
+      if (editor.state.doc === after) editor.chain().focus().undo().run();
+      else editor.chain().focus().insertContentAt(Math.min(run.from, editor.state.doc.content.size), deleted.toJSON()).run();
+    });
+    return done();
+  },
 };
 
 const moveOutlineSection: EditorAction<{ from: number; slot: number }> = {

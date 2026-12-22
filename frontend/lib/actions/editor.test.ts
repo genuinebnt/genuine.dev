@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/core";
 import { UndoRedo } from "@tiptap/extensions";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlockCommands } from "../../components/editor/extensions/blockCommands";
+import { selectBlocks } from "../editor/blockRange";
 import { BLANK_DOC, fieldsFromDoc } from "../editor/formState";
 import { DEFAULT_LAYOUT, layoutReducer, type Layout } from "../editor/layout";
 import { SLASH_ITEMS } from "../editor/blocks";
@@ -59,6 +60,7 @@ function open(status: EditorSurface["status"] = "draft") {
     tab: "queues",
     closeTab: vi.fn(),
     announce: vi.fn(),
+    removed: vi.fn(),
   };
   releases.push(registerSurface("editor", () => surface));
   releases.push(() => editor.destroy());
@@ -86,6 +88,27 @@ describe("editing through the actions", () => {
     editor.commands.setTextSelection(1);
     runAction("editor.deleteBlock");
     expect(headings(editor)).toEqual(["Results"]);
+  });
+
+  it("brings back several deleted blocks, also after more was typed", () => {
+    const { editor, surface } = open();
+    const text = () => editor.state.doc.textBetween(0, editor.state.doc.content.size, "|");
+    const before = text();
+    const deleteFirstTwo = () => {
+      editor.view.dispatch(editor.state.tr.setSelection(selectBlocks(editor.state.doc, 0, 1)));
+      runAction("editor.deleteBlock");
+      expect(headings(editor)).toEqual(["Results"]);
+      const [name, undo] = vi.mocked(surface.removed).mock.lastCall!;
+      expect(name).toBe("2 blocks");
+      return undo;
+    };
+    deleteFirstTwo()();
+    expect(text()).toBe(before);
+
+    const undo = deleteFirstTwo();
+    editor.commands.insertContentAt(editor.state.doc.content.size - 1, "!");
+    undo();
+    expect(text()).toBe(`${before}!`);
   });
 
   it("moves and duplicates a block by the keys, through the same actions", () => {

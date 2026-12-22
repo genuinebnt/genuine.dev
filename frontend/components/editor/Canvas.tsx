@@ -10,6 +10,7 @@ import { holdsBlock } from "../../lib/editor/blockRange";
 import { adminMetadata, postTags } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { aiSuggestion } from "./extensions/aiSuggestion";
+import { BlockBar } from "./BlockBar";
 import { BlockMarquee } from "./BlockMarquee";
 import { BlockMenu } from "./BlockMenu";
 import { BlockRunBar } from "./BlockRunBar";
@@ -331,7 +332,14 @@ export function Canvas({ session }: { session: EditorSession }) {
             </div>
           )}
           <EditorContent editor={editor} />
-          {menu ? <BlockMenu session={session} at={menu} onClose={close} /> : <SelectionTooltip session={session} column={column} />}
+          {menu ? (
+            <BlockMenu session={session} at={menu} onClose={close} />
+          ) : (
+            <>
+              <BlockBar session={session} column={column} />
+              <SelectionTooltip session={session} column={column} />
+            </>
+          )}
           <ComposeCard session={session} column={column} />
           <StartSectionCard session={session} column={column} />
           <VisualCard session={session} column={column} />

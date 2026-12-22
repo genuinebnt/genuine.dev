@@ -3,14 +3,11 @@
 import { useEditorState } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { runAction } from "../../lib/actions/registry";
-import { blockRunOf, type BlockRun } from "../../lib/editor/blockRange";
+import { blockRunOf, blocksLabel, countOf, type BlockRun } from "../../lib/editor/blockRange";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { useAssistantOn } from "../../lib/agent/available";
 import { askAboutSelection } from "./askAbout";
 import type { EditorSession } from "./useEditorSession";
-
-export const countOf = (run: BlockRun): number => run.last - run.first + 1;
-export const blocksLabel = (count: number): string => `${count} block${count === 1 ? "" : "s"}`;
 
 /** Asks the assistant about every block of the run, or `null` when there is nothing to ask or no one to ask. */
 export function useAskAboutRun(session: EditorSession, run: BlockRun | null): (() => void) | null {
