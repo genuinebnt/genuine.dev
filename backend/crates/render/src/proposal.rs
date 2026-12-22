@@ -1,8 +1,9 @@
 //! What a model's proposed Markdown may not bring into a post (docs/AGENT-PLAN.md §25).
 //!
-//! The owner writes raw HTML and `:::svg` freely; a proposal may not add anything that runs script, or that makes the
-//! browser call another site (a picture whose address carries the draft out is how injected instructions leak it). It is
-//! judged on the HTML the renderer makes, so one walk covers every directive, argument and raw HTML block, and only what
+//! A proposal may not add anything that runs script, or that makes the browser call another site (a picture whose address
+//! carries the draft out is how injected instructions leak it). A published page has such parts taken out anyway; a model
+//! that offers one is told instead, so nothing it tried reaches the post's source. It is judged on the HTML the renderer
+//! makes before anything is taken out, so one walk covers every directive, argument and raw HTML block, and only what
 //! the change adds counts: what the post already had is the owner's. A drawing whose words collide or run out of it is
 //! refused the same way, with the words named, so a model redraws it before anyone sees it.
 
@@ -12,6 +13,7 @@ use crate::address::{as_an_address, decode};
 use crate::catalogue::{self, Scope};
 use crate::directive::{self, Node};
 use crate::svg::geometry;
+use crate::tag;
 use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
 
 /// Elements that run code, load a document or restyle the page.
@@ -61,6 +63,7 @@ pub fn problems(before: &str, after: &str) -> Vec<String> {
 
 /// [`problems`] with a renderer the caller already has (the editor keeps one).
 pub fn problems_with(renderer: &MarkdownRenderer, before: &str, after: &str) -> Vec<String> {
+    let renderer = &renderer.as_written();
     let mut already: HashMap<String, usize> = HashMap::new();
     for offence in offences(renderer, before) {
         *already.entry(offence).or_default() += 1;
@@ -126,16 +129,22 @@ fn tag_offences(html: &str, found: &mut Vec<String>) {
         if !rest.starts_with(|c: char| c.is_ascii_alphabetic()) {
             continue;
         }
-        let Some(tag) = read_tag(rest) else {
+        let mut end = rest.len().min(MAX_TAG_BYTES);
+        while !rest.is_char_boundary(end) {
+            end -= 1;
+        }
+        let tag = tag::read(&rest[..end]);
+        if tag.length.is_none() && end < rest.len() {
             found.push("a tag too long to check".to_owned());
             continue;
-        };
+        }
         let element = tag.name.as_str();
         if ACTIVE_ELEMENTS.contains(&element) {
             found.push(format!("a `<{element}>` element"));
         }
-        for (name, value) in &tag.attributes {
-            attribute_offence(element, name, value, found);
+        for attribute in &tag.attributes {
+            let value = attribute.value.unwrap_or_default();
+            attribute_offence(element, &attribute.name, value, found);
         }
     }
 }
@@ -203,64 +212,6 @@ fn loads_elsewhere_in_css(style: &str) -> bool {
         let address = inside.trim_start_matches(['"', '\'']);
         !(address.starts_with('#') || address.starts_with('/') && !address.starts_with("//"))
     })
-}
-
-struct Tag {
-    name: String,
-    attributes: Vec<(String, String)>,
-}
-
-/// The tag starting at `rest` (just past its `<`), split the way HTML splits it: names end at space, `/` or `>`, and only
-/// a quoted value may hold them. `None` when it runs past [`MAX_TAG_BYTES`].
-fn read_tag(rest: &str) -> Option<Tag> {
-    let mut end = rest.len().min(MAX_TAG_BYTES);
-    while !rest.is_char_boundary(end) {
-        end -= 1;
-    }
-    let cut = end < rest.len();
-    let text = &rest[..end];
-    let ends_name = |c: char| c.is_ascii_whitespace() || c == '/' || c == '>';
-    let name_end = text.find(ends_name).unwrap_or(text.len());
-    let mut tag = Tag {
-        name: text[..name_end].to_ascii_lowercase(),
-        attributes: Vec::new(),
-    };
-    let mut at = &text[name_end..];
-    loop {
-        at = at.trim_start_matches(|c: char| c.is_ascii_whitespace() || c == '/');
-        if at.starts_with('>') {
-            return Some(tag);
-        }
-        if at.is_empty() {
-            return (!cut).then_some(tag);
-        }
-        // A leading `=` belongs to the name.
-        let first = at.chars().next().map_or(0, char::len_utf8);
-        let length = at[first..]
-            .find(|c: char| ends_name(c) || c == '=')
-            .map_or(at.len(), |found| found + first);
-        let name = at[..length].to_ascii_lowercase();
-        at = at[length..].trim_start_matches(|c: char| c.is_ascii_whitespace());
-        let mut value = "";
-        if let Some(after) = at.strip_prefix('=') {
-            let after = after.trim_start_matches(|c: char| c.is_ascii_whitespace());
-            match after.chars().next() {
-                Some(quote @ ('"' | '\'')) => {
-                    let close = after[1..].find(quote);
-                    value = &after[1..close.map_or(after.len(), |found| found + 1)];
-                    at = close.map_or("", |found| &after[found + 2..]);
-                }
-                _ => {
-                    let length = after
-                        .find(|c: char| c.is_ascii_whitespace() || c == '>')
-                        .unwrap_or(after.len());
-                    value = &after[..length];
-                    at = &after[length..];
-                }
-            }
-        }
-        tag.attributes.push((name, value.to_owned()));
-    }
 }
 
 #[cfg(test)]

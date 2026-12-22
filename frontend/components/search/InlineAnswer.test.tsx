@@ -1,7 +1,10 @@
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InlineAnswer } from "./InlineAnswer";
+
+// The shared part draws the reply once its renderer has loaded, which a server render never waits for.
+vi.mock("../ai/RichAnswer", () => ({ default: ({ text }: { text: string }) => text }));
 
 const done = {
   id: 1,

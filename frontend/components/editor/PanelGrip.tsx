@@ -29,7 +29,7 @@ export function PanelGrip({ side, width, onResize, onResizing }: { side: PanelSi
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const toward = (event.key === "ArrowRight" ? 1 : -1) * direction;
-        // The right panel moves between its three widths; the left one by a few pixels.
+        // The right panel moves between its snap widths; the left one by a few pixels.
         onResize(side, side === "right" ? stepRightWidth(width, toward as 1 | -1) : width + (event.shiftKey ? 40 : 12) * toward, true);
       }}
       onPointerDown={(event) => {

@@ -10,6 +10,7 @@ import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
+import { onOutsidePress } from "../../lib/outsidePress";
 import { AskList, type AskTarget } from "./AskList";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
 import { setVariant } from "./blockAssist";
@@ -143,11 +144,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
   // An open menu shuts on a press anywhere else.
   useEffect(() => {
     if (menu === null) return;
-    const onDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && !barRef.current?.contains(event.target) && !event.target.closest(".ed-ssh, .ed-ssc, .ed-pop")) setMenu(null);
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
+    return onOutsidePress((target) => Boolean(barRef.current?.contains(target) || target.closest(".ed-ssh, .ed-ssc, .ed-pop")), () => setMenu(null));
   }, [menu]);
 
   const asks = what === "image" || (editor !== null && quoteOf(editor.state.doc, from, to).trim() !== "");

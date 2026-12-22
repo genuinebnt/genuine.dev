@@ -109,7 +109,10 @@ function attachNoteBodies(root: HTMLElement) {
     const note = document.createElement("span");
     note.className = "sidenote";
     note.setAttribute("role", "note");
-    note.innerHTML = `<b>${link.textContent ?? ""}</b>${body}`;
+    note.innerHTML = body;
+    const mark = document.createElement("b");
+    mark.textContent = link.textContent;
+    note.prepend(mark);
     sup.after(note);
   });
   root.classList.add("has-notes");

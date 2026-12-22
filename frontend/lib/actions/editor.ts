@@ -1,6 +1,7 @@
 import type { Editor, JSONContent } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
-import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection } from "@tiptap/pm/state";
+import { blockOnScreen, blockRunOf, blocksLabel, countOf, selectBlocks, targetBlocks } from "../editor/blockRange";
 import { selectedBlock } from "../../components/editor/extensions/blockFocus";
 import { describeBlock, SLASH_ITEMS } from "../editor/blocks";
 import { findMatches, replaceMatches } from "../editor/find";
@@ -454,12 +455,33 @@ const insertBlockBelow: EditorAction<{ pos: number }> = {
   },
 };
 
+/**
+ * Where an action on whole blocks starts. Acting on one block puts the caret back in it; several blocks selected together
+ * have no caret, and focusing them would raise a touch screen's keyboard over them.
+ */
+const blockChain = (editor: EditorSurface["editor"]) => (blockRunOf(editor.state.selection) ? editor.chain().scrollIntoView() : editor.chain().focus());
+
+const startSelecting: EditorAction<None> = {
+  id: "editor.selectBlocks",
+  tier: "T1",
+  input: NOTHING,
+  enabled: visual,
+  run: ({ editor }) => {
+    const { state, view } = editor;
+    const at = blockOnScreen(view);
+    view.dispatch(state.tr.setSelection(blockRunOf(state.selection) ? Selection.near(state.selection.$from) : selectBlocks(state.doc, at, at)));
+    // Nothing is typed while blocks are picked, so a phone's keyboard gives the page its room back.
+    if (window.matchMedia("(pointer: coarse)").matches) view.dom.blur();
+    return done();
+  },
+};
+
 const moveBlock: EditorAction<{ direction: "up" | "down" }> = {
   id: "editor.moveBlock",
   tier: "T1",
   input: schema({ direction: { type: "string", enum: ["up", "down"] } }, ["direction"]),
   enabled: onBlock,
-  run: ({ editor }, { direction }) => (editor.chain().focus().moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
+  run: ({ editor }, { direction }) => (blockChain(editor).moveBlock(direction === "up" ? -1 : 1).run() ? done() : refused("The block is already at that end.")),
 };
 
 const duplicateBlock: EditorAction<None> = {
@@ -467,7 +489,7 @@ const duplicateBlock: EditorAction<None> = {
   tier: "T1",
   input: NOTHING,
   enabled: onBlock,
-  run: ({ editor }) => (editor.chain().focus().duplicateBlock().run(), done()),
+  run: ({ editor }) => (blockChain(editor).duplicateBlock().run(), done()),
 };
 
 const deleteBlock: EditorAction<None> = {
@@ -476,15 +498,17 @@ const deleteBlock: EditorAction<None> = {
   input: NOTHING,
   enabled: onBlock,
   run: ({ editor, removed }) => {
-    const block = selectedBlock(editor.state);
-    if (!block) return refused("No block is selected.");
-    const node = editor.state.doc.child(block.index);
-    editor.chain().focus().deleteBlock().run();
+    const run = targetBlocks(editor.state);
+    if (!run) return refused("No block is selected.");
+    const count = countOf(run);
+    const name = count === 1 ? describeBlock(editor.state.doc.child(run.first)).name : blocksLabel(count);
+    const deleted = editor.state.doc.slice(run.from, run.to).content;
+    blockChain(editor).deleteBlock().run();
     const after = editor.state.doc;
-    removed(describeBlock(node).name, () => {
-      // Untouched since, the history takes it back whole; typed past, only the block returns, where it was.
+    removed(name, () => {
+      // Untouched since, the history takes it back whole; typed past, only what was deleted returns, where it was.
       if (editor.state.doc === after) editor.chain().focus().undo().run();
-      else editor.chain().focus().insertContentAt(Math.min(block.pos, editor.state.doc.content.size), node.toJSON()).run();
+      else editor.chain().focus().insertContentAt(Math.min(run.from, editor.state.doc.content.size), deleted.toJSON()).run();
     });
     return done();
   },
@@ -622,6 +646,7 @@ export const EDITOR_ACTIONS = {
   moveBlock,
   duplicateBlock,
   deleteBlock,
+  selectBlocks: startSelecting,
   moveSection: moveOutlineSection,
   replace,
   undo,

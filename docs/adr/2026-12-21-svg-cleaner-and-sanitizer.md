@@ -13,4 +13,4 @@ Plan W16 asks for a cleaner for pasted Figma and Excalidraw SVG (strip editor le
 ## Why
 A new dependency on the WASM path costs size and a lock change for a format subset this small; the reader is 300 lines with limits and a fuzz test, and the allowlist (not a denylist) is what makes it a sanitizer. Deterministic output is testable and idempotent. Rejected: renaming every id (a post's CSS may name one); changing the renderer's `:::svg` to sanitize on publish (it would change published posts; the owner decides); mapping colours to the nearest token without a threshold (it would repaint a drawing's own palette).
 
-Not done: sanitizing in the renderer, the model route for names and descriptions, and a colour-space-correct distance (redmean is close enough for a threshold).
+Not done: sanitizing in the renderer (done since: ADR 2026-12-22-drawings-are-made-safe-on-the-page), the model route for names and descriptions, and a colour-space-correct distance (redmean is close enough for a threshold).

@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { adminPreview } from "../../lib/admin/client";
 import type { Source } from "../../lib/agent/sources";
-import { RenderedAnswer } from "./AskPanel";
+import RichAnswer from "../ai/RichAnswer";
 
 /** One question asked from the Ask row of All, and how far it has got. */
 export type InlineAsk =
@@ -16,20 +14,6 @@ export type InlineAsk =
  * The answer is rendered by the site's own renderer, as in the ✦ Ask tab.
  */
 export function InlineAnswer({ ask, onOpenPanel, onOpen }: { ask: InlineAsk; onOpenPanel: (() => void) | null; onOpen: (href: string) => void }) {
-  const text = ask.phase === "done" ? ask.text : null;
-  const [rendered, setRendered] = useState<{ text: string; html: string } | null>(null);
-  useEffect(() => {
-    if (text === null) return;
-    let current = true;
-    adminPreview(text)
-      .then(({ html }) => current && setRendered({ text, html }))
-      // The plain words below stand in when the page cannot be rendered.
-      .catch(() => {});
-    return () => {
-      current = false;
-    };
-  }, [text]);
-
   if (ask.phase === "asking") {
     return (
       <div className="sp-inline" aria-live="polite">
@@ -50,7 +34,7 @@ export function InlineAnswer({ ask, onOpenPanel, onOpen }: { ask: InlineAsk; onO
   }
   return (
     <div className="sp-inline">
-      {rendered?.text === ask.text ? <RenderedAnswer html={rendered.html} /> : <p>{ask.text}</p>}
+      <RichAnswer text={ask.text} streaming={false} />
       <div className="sp-src">
         {ask.sources.map((source) => (
           <button key={source.href} type="button" className="k-chip sm" onClick={() => onOpen(source.href)}>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { useLayer } from "@/hooks/useLayer";
 import { usePhone } from "@/lib/phone";
 import { placeMenu, type MenuPlacement } from "@/lib/select";
+import { onOutsidePress } from "@/lib/outsidePress";
 
 interface FloatingOptions {
   open: boolean;
@@ -46,22 +47,18 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
     // A popover opened from inside this one (the calendar of a date field) is portalled, so it is outside in the markup: a press on
     // it, or the Escape that closes it, is its own.
     const holdsOpenPopover = () => Boolean(menuRef.current?.querySelector("[aria-haspopup][aria-expanded=true]"));
-    const onPointerDown = (event: MouseEvent) => {
-      if (holdsOpenPopover()) return;
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) onCloseRef.current(false);
-    };
+    const inside = (target: Element) => holdsOpenPopover() || Boolean(menuRef.current?.contains(target) || triggerRef.current?.contains(target));
+    const stop = onOutsidePress(inside, () => onCloseRef.current(false));
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || holdsOpenPopover()) return;
       event.stopPropagation();
       onCloseRef.current(true);
     };
-    document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onEscape, true);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      stop();
       document.removeEventListener("keydown", onEscape, true);
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);

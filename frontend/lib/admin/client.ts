@@ -219,26 +219,6 @@ export function editedElsewhere(error: unknown): { version: string; savedAt: num
   return typeof version === "string" && typeof savedAt === "number" ? { version, savedAt } : null;
 }
 
-/** A directive the renderer understood but the author probably mis-typed. */
-export interface RenderDiagnostic {
-  line: number;
-  message: string;
-}
-
-export async function adminPreview(
-  body: string,
-): Promise<{ html: string; diagnostics: RenderDiagnostic[] }> {
-  const res = await authed("/api/admin/preview", {
-    method: "POST",
-    body: JSON.stringify({ body }),
-  });
-  const { html, diagnostics } = (await res.json()) as {
-    html: string;
-    diagnostics?: RenderDiagnostic[];
-  };
-  return { html, diagnostics: diagnostics ?? [] };
-}
-
 /** One grammar/spelling issue — offsets are Unicode-codepoint counts (see `lib/editor/grammarMap.ts`). */
 export interface GrammarIssue {
   start: number;

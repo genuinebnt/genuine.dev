@@ -298,9 +298,28 @@ export function siteAccentWords(): boolean {
 
 /** Header picker: this reader's accent; empty means the theme's own. */
 export function setReaderAccent(accent: string) {
-  const custom = isCustomAccent(accent) ? customAccent(accent) : null;
-  writeThemePrefs({ accent: accent || undefined, tones: custom ? [custom.dark.hex, custom.light.hex] : undefined });
+  writeThemePrefs(accentPrefs(accent));
   applyTheme();
+}
+
+/** An accent pick as it is kept: a custom colour carries the dark and light values it was adjusted to. */
+function accentPrefs(accent: string): Pick<ThemePrefs, "accent" | "tones"> {
+  const custom = isCustomAccent(accent) ? customAccent(accent) : null;
+  return { accent: accent || undefined, tones: custom ? [custom.dark.hex, custom.light.hex] : undefined };
+}
+
+/** What someone looks at the site in: a family in one mode, and an accent (empty is the theme's own). */
+export interface ReaderLook {
+  family: string;
+  light: boolean;
+  accent: string;
+}
+
+/** Settings → Appearance: keep the look being previewed as this browser's own. The default family is not kept, so it goes on following the default. */
+export function keepLook({ family, light, accent }: ReaderLook) {
+  writeThemePrefs({ family: family === siteTheme().theme ? undefined : family, ...accentPrefs(accent) });
+  if (light === isLightTheme()) applyTheme();
+  else toggleMode();
 }
 
 /**

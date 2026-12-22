@@ -7,6 +7,7 @@ import { KeyHint } from "../KeyHint";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import { AppearancePanel } from "./AppearancePanel";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
 function isAppearanceShortcut(e: KeyboardEvent) {
@@ -33,16 +34,12 @@ export function ThemePicker() {
   useEffect(() => {
     if (!open || phone) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const onPointer = (e: MouseEvent) => {
-      const target = e.target as Element;
-      // The colour field's popover is portalled out of the picker, so a click in it is still a click inside.
-      if (!wrapRef.current?.contains(target) && !target.closest(".k-colour")) setOpen(false);
-    };
+    // The colour field's popover is portalled out of the picker, so a press in it is still a press inside.
+    const stop = onOutsidePress((target) => Boolean(wrapRef.current?.contains(target) || target.closest(".k-colour")), () => setOpen(false));
     window.addEventListener("keydown", onKey);
-    window.addEventListener("mousedown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousedown", onPointer);
+      stop();
     };
   }, [open, phone]);
 

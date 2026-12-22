@@ -5,7 +5,7 @@ const layers = ["_density.scss", "_motion.scss", "_print.scss", "_responsive.scs
 // Classes that two files style and that are one component in both, each checked by hand. A name goes here only when
 // the second file adjusts the first one's component; two components that share a name get two names.
 const adjusted = [
-  "ag-ans", "ag-cnt", "ag-ia", "ag-ia-corner", "ag-tw", "ans-mt", "ans-pv", "ans-whole", "at-reply-form", "cb", "ct-ideas", "diagram-wrap", "dock", "ea-bulk", "ea-card", "ed-pop", "ed-scrim", "ed-toasts", "editor-fullbleed", "fig-strip", "fl-h", "fl-x", "fmed", "ft2", "ft2-nl", "gr-wrap", "hd-cta", "hd-prog", "hdr", "hdr-spacer", "heading-anchor", "lb-menu", "like", "ls-play", "math-block", "nlp", "page", "prose", "px", "rdbar", "rdl", "rdl-bar", "rdl-fab", "rdl-listen", "rdl-panel", "reels", "set-btn", "sp-veil", "tc-ix-row",
+  "ag-ans", "ag-cnt", "ag-ia", "ag-ia-corner", "ag-tw", "ans-mt", "ans-pv", "ans-whole", "at-reply-form", "cb", "ct-ideas", "diagram-wrap", "dock", "ea-bulk", "ea-card", "ed-pop", "ed-scrim", "ed-toasts", "editor-fullbleed", "fig-strip", "fl-h", "fl-x", "fmed", "ft2", "ft2-nl", "gr-wrap", "hd-cta", "hd-prog", "hdr", "hdr-spacer", "heading-anchor", "lb-menu", "like", "ls-play", "math-block", "nlp", "page", "prose", "pvw", "px", "rdbar", "rdl", "rdl-bar", "rdl-fab", "rdl-listen", "rdl-panel", "reels", "set-btn", "sp-veil", "tc-ix-row",
 ];
 
 /** CSS rules behind docs/UI-GUIDELINES.md. Findings from before a rule existed are in stylelint-suppressions.json. */
