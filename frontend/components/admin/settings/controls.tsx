@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { useState, type ReactNode } from "react";
+import ScrollStrip from "@/components/ui/ScrollStrip";
 import { Select } from "@/components/ui/Select";
 import SettingField from "./SettingField";
 
@@ -47,21 +48,23 @@ export function Segmented<T extends string>({
   mono?: boolean;
 }) {
   return (
-    <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          className={option.value === value ? "on" : ""}
-          style={option.value === value && color ? ({ "--c": color } as React.CSSProperties) : undefined}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <ScrollStrip selected={value}>
+      <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={option.value === value}
+            className={option.value === value ? "on" : ""}
+            style={option.value === value && color ? ({ "--c": color } as React.CSSProperties) : undefined}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </ScrollStrip>
   );
 }
 

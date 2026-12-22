@@ -1,28 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayer } from "@/hooks/useLayer";
+import { usePhone } from "@/lib/phone";
 import { placeMenu, type MenuPlacement } from "@/lib/select";
 
-/**
- * Positions a portalled popover against its trigger and closes it on outside press or Escape.
- * Escape is caught in the capture phase so it closes only the popover, never a dialog around it.
- * `measureKey` re-measures when the popover's content changes size.
- */
-export function useFloatingMenu({
-  open,
-  triggerRef,
-  menuRef,
-  onClose,
-  minWidth = 0,
-  measureKey,
-}: {
+interface FloatingOptions {
   open: boolean;
   triggerRef: RefObject<HTMLElement | null>;
   menuRef: RefObject<HTMLElement | null>;
   onClose: (returnFocus: boolean) => void;
   minWidth?: number;
   measureKey?: unknown;
-}): MenuPlacement | null {
+}
+
+/**
+ * Positions a portalled popover against its trigger and closes it on outside press or Escape.
+ * Escape is caught in the capture phase so it closes only the popover, never a dialog around it.
+ * `measureKey` re-measures when the popover's content changes size.
+ */
+export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWidth = 0, measureKey }: FloatingOptions): MenuPlacement | null {
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -68,4 +65,16 @@ export function useFloatingMenu({
   }, [open, place, menuRef, triggerRef]);
 
   return placement;
+}
+
+/**
+ * A menu someone opened: placed and dismissed like any popover, and on a phone Back closes it instead of leaving the page. Suggestions
+ * that come and go while typing use `useFloatingPlacement` alone, or every word typed would add to the history.
+ * `leave` closes the menu; await it before a choice that may navigate.
+ */
+export function useFloatingMenu(options: FloatingOptions): { placement: MenuPlacement | null; leave: () => Promise<void> } {
+  const placement = useFloatingPlacement(options);
+  const phone = usePhone();
+  const leave = useLayer(options.open && phone, () => options.onClose(true));
+  return { placement, leave };
 }

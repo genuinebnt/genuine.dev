@@ -29,6 +29,8 @@ interface Layer {
     readonly close: () => void;
     /** `closing` is a layer whose owner closed it; it is settled on a microtask so a close-and-reopen in one tick keeps its entry. */
     status: "open" | "closing" | "gone";
+    /** Its entry is in the history; false while an earlier layer's entry is still on its way out. */
+    pushed: boolean;
 }
 
 export interface LayerHandle {
@@ -36,6 +38,8 @@ export interface LayerHandle {
     release: () => void;
     /** Takes back a layer released in the same tick (React's strict-mode effect replay). */
     revive: () => boolean;
+    /** Closes this layer and resolves once its entry is out of the history, for a choice made in it that navigates. */
+    leave: () => Promise<void>;
 }
 
 function layerIdOf(state: unknown): number | null {
@@ -65,6 +69,17 @@ export function createLayerStack(host: LayerHost) {
         const waiting = settled;
         settled = [];
         for (const resume of waiting) resume();
+    }
+
+    /** Resolves once no pop of ours is on its way, so whatever goes into the history next lands on the right entry. */
+    function traversalsDone(): Promise<void> {
+        return ownTraversals === 0 ? Promise.resolve() : new Promise((resolve) => settled.push(resolve));
+    }
+
+    function pushEntry(layer: Layer) {
+        if (layer.status === "gone") return;
+        layer.pushed = true;
+        host.push({ ...plainState(host.state()), [STATE_KEY]: layer.id });
     }
 
     function ownTraversal(delta: number) {
@@ -116,11 +131,13 @@ export function createLayerStack(host: LayerHost) {
 
     function openLayer(close: () => void): LayerHandle {
         install();
-        const layer: Layer = { id: nextId++, close, status: "open" };
+        const layer: Layer = { id: nextId++, close, status: "open", pushed: false };
         // The layer's entry is the same page, so popping it must not put the page back where it was when the layer opened.
         host.holdScroll(true);
         stack.push(layer);
-        host.push({ ...plainState(host.state()), [STATE_KEY]: layer.id });
+        // Pushed over an entry that is on its way out, the layer's own entry would be the one that gets popped.
+        if (ownTraversals === 0) pushEntry(layer);
+        else settled.push(() => pushEntry(layer));
         return {
             release() {
                 if (layer.status !== "open") return;
@@ -132,24 +149,28 @@ export function createLayerStack(host: LayerHost) {
                 layer.status = "open";
                 return true;
             },
+            leave: () => (layer.status === "open" ? popLayer(layer) : Promise.resolve()),
         };
     }
 
-    /** Closes the top layer and resolves once the browser has popped its entry. */
-    function closeTopLayer(): Promise<void> {
-        const top = stack.at(-1);
-        if (!top) return Promise.resolve();
-        const onItsEntry = layerIdOf(host.state()) === top.id;
-        retire(top);
-        top.close();
+    function popLayer(layer: Layer): Promise<void> {
+        const onItsEntry = layerIdOf(host.state()) === layer.id;
+        retire(layer);
+        layer.close();
         if (!onItsEntry) {
             releaseScroll();
-            return Promise.resolve();
+            return traversalsDone();
         }
         return new Promise((resolve) => {
             settled.push(resolve);
             ownTraversal(-1);
         });
+    }
+
+    /** Closes the top layer and resolves once the browser has popped its entry. */
+    function closeTopLayer(): Promise<void> {
+        const top = stack.at(-1);
+        return top ? popLayer(top) : Promise.resolve();
     }
 
     /**
@@ -159,14 +180,14 @@ export function createLayerStack(host: LayerHost) {
     function closeAllLayers(): Promise<void> {
         const layers = [...stack].reverse();
         // The layers' entries sit on top of the page's own, one each, as long as the reader is still on the page that opened them.
-        const entriesToPop = layerIdOf(host.state()) === null ? 0 : layers.length;
+        const entriesToPop = layerIdOf(host.state()) === null ? 0 : layers.filter((layer) => layer.pushed).length;
         for (const layer of layers) {
             retire(layer);
             layer.close();
         }
         if (entriesToPop === 0) {
             releaseScroll();
-            return Promise.resolve();
+            return traversalsDone();
         }
         return new Promise((resolve) => {
             settled.push(resolve);

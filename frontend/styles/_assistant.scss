@@ -118,7 +118,9 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-ans.streaming > :last-child::after { content: ""; display: inline-block; width: 7px; height: 15px; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: var(--vio); animation: ag-blink 1s steps(2, jump-none) infinite; }
 // On a phone the chat fills what the header (with its tab strip) and the dock leave, and drops the hint.
 @media (max-width: $phone-max) {
+  main.shell:has(.ag-page) { padding-inline: 0; }
   .ag-page { padding: 0; }
+  .ag-page:is(.ag-mem, .ag-inbox) { padding: 14px 16px 40px; }
   .ag-page .ag-cb { border-radius: 0; border-inline: 0; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px)); min-height: 380px; }
   .ag-page .ag-cb .hd .ag-cnt, .ag-page .ag-cb .hd .export { display: none; }
   // Four buttons fill the width, so the title goes on a row of its own instead of shrinking to one letter.
@@ -134,10 +136,10 @@ main.page:has(.ag-page) { padding-block: 0; }
 
 // The header's two buttons: jobs (a count of runs going, blue) and the assistant (a count of changes waiting for you, violet).
 .ag-anchor { display: inline-flex; }
-@media (max-width: $phone-max) { .ag-anchor { display: none; } }
-// The admin header has no room for the jobs button (nor the "View the site" link) between a phone and a 1240px laptop: the tray opens from
-// a Jobs chip in the panel's own header instead, and the link stays on the header's other widths.
-.ag-jobs-chip { display: none; }
+// The admin header has no room for the jobs button up to a 1240px laptop (nor, down to a phone, for the "View the site" link): the jobs
+// open from a chip in the panel's own header instead.
+@media (max-width: $phone-max) { .hdr .ag-jobs { display: none; } }
+.ag-dk-main .ag-jobs-chip { display: none; }
 @media (min-width: calc(#{$phone-max} + 1px)) and (max-width: 1240px) {
   .hdr.admin .ag-jobs, .hdr.admin:has(.ag-anchor) .hdr-r > .hd-ib[href="/"] { display: none; }
   .ag-dk-main .ctx .ag-jobs-chip { display: inline-flex; margin-inline-start: auto; }
@@ -237,6 +239,18 @@ main.page:has(.ag-page) { padding-block: 0; }
   .ag-pd .k-ai-acts button { height: 40px; padding: 0 16px; }
   .ag-cp { padding: 0; border: 0; gap: 10px; }
 }
+// Its jobs and its earlier conversations are sheets of their own, over it.
+.ag-jobs-sheet {
+  .ag-job { padding-inline: 0; &:first-child { border-block-start: 0; } }
+  .none { margin: 0; font: 400 13.5px/1.5 var(--sans); color: var(--mut); }
+}
+.ag-hist {
+  --sheet-size: 0.86; --sheet-max: 0.86;
+  .k-sheet-b { padding-inline: 10px; overflow: hidden; }
+  .ag-hl { position: static; flex: 1; min-height: 0; width: auto; border: 0; box-shadow: none; }
+  .ag-hl .top { padding-inline: 6px; input, .new { height: 44px; } }
+  .ag-hl .tabs { padding-inline: 6px; button { height: 36px; } }
+}
 @keyframes ag-fade { from { opacity: 0; } }
 
 // The jobs tray (board 16, `.mx2-tray`).
@@ -270,10 +284,10 @@ main.page:has(.ag-page) { padding-block: 0; }
 // Placed over the grid rows under the header, so it follows the header whatever height that wraps to.
 .ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
 .ag-cb.bare .ag-hl{grid-row:1 / -1;width:100%;border-inline-end:0;box-shadow:none}
-.ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px}
-.ag-hl .top input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
+.ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px;> :not(.new){flex:1;min-width:0}}
+.ag-hl .top input{width:100%;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
 .ag-hl .top input:focus{border-color:var(--vio)}
-.ag-hl .new{height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--vio);color:var(--on-acc);font:600 12px var(--sans);cursor:pointer}
+.ag-hl .new{flex:none;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--vio);color:var(--on-acc);font:600 12px var(--sans);cursor:pointer}
 .ag-hl .new:disabled{opacity:.45;cursor:not-allowed}
 .ag-hl .tabs{display:flex;gap:4px;padding:0 10px 6px}
 .ag-hl .tabs button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
@@ -317,11 +331,6 @@ main.page:has(.ag-page) { padding-block: 0; }
 
 // Memory (board "Assistant · memory"): a plain list over a one-note composer.
 .ag-mem{display:grid;gap:14px;align-content:start;max-width:820px;margin:0 auto;padding-bottom:40px}
-.ag-mem .mh{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
-.ag-mem .mh > :first-child{flex:1 1 280px;min-width:0}
-.ag-mem .mh > .k-btn{flex:none}
-.ag-mem .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
-.ag-mem .mh p{margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--mut)}
 .ag-mem .add{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
 .ag-mem .add textarea{width:100%;min-height:64px;padding:0;border:0;background:transparent;resize:none;outline:0;font:400 14px/1.6 var(--sans);color:var(--fg)}
 .ag-mem .add .tb{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut)}
@@ -405,10 +414,8 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-hs .e.cf{background:color-mix(in oklab,var(--warn) 7%,transparent)}
 
 .ag-inbox{display:grid;gap:14px;align-content:start;max-inline-size:820px;margin-inline:auto;padding-block-end:40px}
-.ag-inbox .mh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.ag-inbox .mh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--fg)}
-.ag-inbox .mh p{margin:4px 0 0;color:var(--mut);font-size:13.5px}
-.ag-inbox .ag-inbox-acts{display:flex;gap:8px;flex:none}
+// The kit's page head, in a page whose own gap spaces it.
+.ag-page .ly-head{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;margin:0}
 .ag-inbox .err{margin:0;color:var(--bad);font-size:13px}
 .ag-inbox .list{list-style:none;margin:0;padding:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
 .ag-inbox .list li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}

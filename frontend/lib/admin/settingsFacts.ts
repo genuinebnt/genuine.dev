@@ -4,7 +4,7 @@
  */
 
 import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats, type AiProviderKind } from "./client";
-import { getBackup, getSampleContent } from "./contentSafety";
+import { getBackup, getSampleContent, type BackupSettings } from "./contentSafety";
 import { fetchSiteTheme } from "../siteTheme";
 import { fetchFeatured } from "../featured";
 import { fetchSiteProfile } from "../siteProfile";
@@ -23,7 +23,17 @@ export type RailFacts = {
   meta: Partial<Record<SettingsSection, string>>;
   /** The few values a section is most often opened to check, as quiet chips under its description. */
   values: Partial<Record<SettingsSection, string[]>>;
+  /** Sections where something needs the owner, and what. */
+  look: Partial<Record<SettingsSection, string>>;
 };
+
+export const NO_FACTS: RailFacts = { meta: {}, values: {}, look: {} };
+
+function backupProblem({ repo, runs }: BackupSettings): string | null {
+  if (!repo || !runs.some((run) => run.ok)) return "No backup yet";
+  const latest = runs.find((run) => run.ok !== null);
+  return latest?.ok === false ? "The last backup failed" : null;
+}
 
 export async function loadRailFacts(): Promise<RailFacts> {
   const [theme, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
@@ -37,6 +47,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
     getSampleContent().catch(() => null),
     getBackup().catch(() => null),
   ]);
+  const noBackup = backup && backupProblem(backup);
   const socialLinks = [profile.github_enabled, profile.linkedin_enabled, profile.twitter_enabled].filter(Boolean).length;
   return {
     meta: {
@@ -56,5 +67,6 @@ export async function loadRailFacts(): Promise<RailFacts> {
       site: [profile.brand, ...(socialLinks ? [`${socialLinks} link${socialLinks === 1 ? "" : "s"}`] : [])],
       ai: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : [],
     },
+    look: noBackup ? { backup: noBackup } : {},
   };
 }

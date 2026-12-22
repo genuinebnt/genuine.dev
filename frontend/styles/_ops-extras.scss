@@ -13,7 +13,7 @@
 @container (max-width: 440px) {
   .ox-row:not(.mail) {
     grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px;
-    > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } }
   }
 }
 // An email that did not go out: what it was, when, and its Retry.

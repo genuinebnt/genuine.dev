@@ -2,7 +2,7 @@
 
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
-import { adminCheckBrief, BRIEF_KEY, EMPTY_BRIEF, KINDS, testsFromText, type Brief, type BriefReport } from "../../../lib/admin/extend";
+import { adminCheckBrief, BRIEF_KEY, EMPTY_BRIEF, isJudged, KINDS, testsFromText, type Brief, type BriefReport } from "../../../lib/admin/extend";
 import { fetchDeployOverview } from "../../../lib/admin/deploy";
 import { Select } from "../../ui/Select";
 import { PrepareDialog } from "./PrepareDialog";
@@ -23,6 +23,7 @@ function savedBrief(): Brief {
  */
 export function BriefForm() {
   const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [tests, setTests] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [report, setReport] = useState<BriefReport | null>(null);
@@ -54,12 +55,17 @@ export function BriefForm() {
     };
   }, [brief, loaded]);
 
-  const set = (patch: Partial<Brief>) => setBrief((now) => ({ ...now, ...patch }));
+  const set = (patch: Partial<Brief>) => {
+    setBrief((now) => ({ ...now, ...patch }));
+    setTouched((now) => new Set([...now, ...Object.keys(patch)]));
+  };
   const clear = () => {
     setBrief(EMPTY_BRIEF);
+    setTouched(new Set());
     setTests("");
   };
-  const failures = report?.checks.filter((check) => !check.ok).length ?? 0;
+  const checks = report?.checks.map((check) => ({ ...check, judged: isJudged(check, brief, touched) })) ?? [];
+  const failures = checks.filter((check) => check.judged && !check.ok).length;
 
   return (
     <div className="ab-st">
@@ -153,9 +159,9 @@ export function BriefForm() {
         </div>
         {report && (
           <div className="ab-list">
-            {report.checks.map((check) => (
+            {checks.map((check) => (
               <div key={check.id}>
-                <span className={`ab-chip ${check.ok ? "g" : "b"}`}>{check.ok ? "✓" : "✗"}</span>
+                <span className={`ab-chip ${check.judged ? (check.ok ? "g" : "b") : ""}`}>{check.judged ? (check.ok ? "✓" : "✗") : "–"}</span>
                 <span>{check.message}</span>
               </div>
             ))}

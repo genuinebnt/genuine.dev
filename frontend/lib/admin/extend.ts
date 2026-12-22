@@ -123,6 +123,15 @@ export interface BriefCheck {
   message: string;
 }
 
+/** The field a failed check is about, where that is not the check's own name. */
+const CHECK_FIELD: Record<string, keyof Brief> = { "kind-purpose": "purpose", "reserved-verb": "name" };
+
+/** Whether a check has something to judge: its field was changed, or holds text. Until then it is a step still to do, not a mistake. */
+export function isJudged(check: BriefCheck, brief: Brief, touched: ReadonlySet<string>): boolean {
+  const field = CHECK_FIELD[check.id] ?? (check.id as keyof Brief);
+  return touched.has(field) || Boolean(brief[field]?.length);
+}
+
 export interface Prepared {
   markdown: string;
   branch: string;

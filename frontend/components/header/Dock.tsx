@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useOptimistic, useRef, type CSSProperties } from "react";
+import { startTransition, useOptimistic, useRef, type CSSProperties } from "react";
 import { useDockGlide } from "../../hooks/useDockGlide";
 import { usePillDrag } from "../../hooks/usePillDrag";
 import type { HeaderArea } from "../../lib/navigation";
@@ -21,16 +21,12 @@ export function Dock({ areas, current, admin }: { areas: DockArea[]; current: st
   const dock = useRef<HTMLElement>(null);
   const [shown, showAt] = useOptimistic(current);
   // One transition for both, which is how long the optimistic area holds: until the page is there.
-  const go = useCallback(
-    (area: string, href: string) =>
-      startTransition(() => {
-        showAt(area);
-        router.push(href);
-      }),
-    [router, showAt],
-  );
-  const pick = useCallback((item: HTMLElement) => go(item.dataset.area ?? "", item.getAttribute("href") ?? "/"), [go]);
-  usePillDrag(dock, "a", pick);
+  const go = (area: string, href: string) =>
+    startTransition(() => {
+      showAt(area);
+      router.push(href);
+    });
+  usePillDrag(dock, "a");
   useDockGlide(dock, shown, areas.map((area) => area.id).join());
   return (
     <nav className="dock pd-host" ref={dock} aria-label={admin ? "Admin areas" : "Areas"}>

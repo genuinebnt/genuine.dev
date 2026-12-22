@@ -1,22 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useConfirm } from "../../ui/ConfirmDialog";
 import { Typeahead } from "../../ui/Typeahead";
 import { useDraftSummary } from "./draft";
 import InsightBanner from "./InsightBanner";
 import SaveBar from "./SaveBar";
-import { loadRailFacts, type RailFacts } from "../../../lib/admin/settingsFacts";
-import { SETTINGS_SECTIONS, type SettingsSection } from "../../../lib/admin/settingsSections";
+import { SettingsPicker } from "./SettingsIndex";
+import { useArriveAtSetting } from "./useArriveAtSetting";
+import { useUnsavedGuard } from "./useUnsavedGuard";
+import { loadRailFacts, NO_FACTS } from "../../../lib/admin/settingsFacts";
+import { PHONE_QUERY } from "../../../lib/phone";
+import { sectionsMatching, SETTINGS_GROUPS, SETTINGS_SECTIONS, type SettingsSection } from "../../../lib/admin/settingsSections";
 
 export type SettingsTile = { label: string; value: ReactNode; small?: ReactNode; hot?: boolean; color?: string };
 
 /**
  * The one Settings page (docs/redesign `Settings`): the head, the rail of sections and
  * the section's own panels. A section page renders its panels as `children` and may add
- * head tiles and a right-hand `aside`.
+ * head tiles and a right-hand `aside`. On a phone the rail is one row under the title (`SettingsPicker`).
  */
 export default function SettingsFrame({
   section,
@@ -29,23 +31,11 @@ export default function SettingsFrame({
   aside?: ReactNode;
   children: ReactNode;
 }) {
-  const [facts, setFacts] = useState<RailFacts>({ meta: {}, values: {} });
+  const [facts, setFacts] = useState(NO_FACTS);
   const [query, setQuery] = useState("");
-  const router = useRouter();
-  const confirm = useConfirm();
   const { changes, saving, error, unsaved, saveAll, discardAll } = useDraftSummary();
-  const unsavedRef = useRef(unsaved);
-  useEffect(() => {
-    unsavedRef.current = unsaved;
-  }, [unsaved]);
-
-  useEffect(() => {
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (unsavedRef.current) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warnBeforeUnload);
-    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-  }, []);
+  useUnsavedGuard(unsaved);
+  useArriveAtSetting();
 
   // ⌘S / Ctrl+S saves what the bar counts, instead of the browser's "save page".
   useEffect(() => {
@@ -60,44 +50,28 @@ export default function SettingsFrame({
     return () => window.removeEventListener("keydown", onKey);
   }, [unsaved, saveAll]);
 
-  async function leaveFor(event: React.MouseEvent, href: string) {
-    if (!unsavedRef.current) return;
-    event.preventDefault();
-    const leave = await confirm({
-      title: "Leave without saving?",
-      body: "This section has changes that are not saved yet.",
-      confirmLabel: "Discard changes",
-      cancelLabel: "Keep editing",
-      danger: true,
-    });
-    if (leave) router.push(href);
-  }
-
   useEffect(() => {
-    void loadRailFacts().then(setFacts);
+    // A phone has no rail; its picker asks when it is opened.
+    if (!window.matchMedia(PHONE_QUERY).matches) void loadRailFacts().then(setFacts);
   }, []);
 
   const suggestions = useMemo(() => SETTINGS_SECTIONS.map((s) => ({ value: s.title, detail: s.group, keywords: [s.why] })), []);
   const current = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0];
-  const needle = query.trim().toLowerCase();
-  const visible = SETTINGS_SECTIONS.filter(
-    (s) => !needle || s.title.toLowerCase().includes(needle) || s.why.toLowerCase().includes(needle),
-  );
-  const groups = (["Site", "Content", "Services"] as const)
-    .map((group) => ({ group, rows: visible.filter((s) => s.group === group) }))
-    .filter((g) => g.rows.length > 0);
+  const visible = sectionsMatching(query);
+  const groups = SETTINGS_GROUPS.map((group) => ({ group, rows: visible.filter((s) => s.group === group) })).filter((g) => g.rows.length > 0);
 
   return (
     <div className="ly-page set-page">
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb" style={{ "--c": current.color } as CSSProperties}>
-            <span>Settings</span>
+            <Link href="/admin/settings">Settings</Link>
             <i>/</i>
             <span>{current.title}</span>
           </div>
-          <h1 className="ly-h1">Settings</h1>
+          <h1 className="ly-h1">{current.title}</h1>
         </div>
+        <SettingsPicker section={section} />
         {tiles.length > 0 && (
           <div className="ly-tiles">
             {tiles.map((tile) => (
@@ -141,7 +115,6 @@ export default function SettingsFrame({
                     href={`/admin/settings/${row.id}`}
                     className={`rail-row${row.id === section ? " on" : ""}`}
                     aria-current={row.id === section ? "page" : undefined}
-                    onClick={(event) => void leaveFor(event, `/admin/settings/${row.id}`)}
                   >
                     <span className="rail-top">
                       <span className="rail-t">{row.title}</span>

@@ -5,7 +5,7 @@ import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { motionIsReduced } from "../../lib/motion";
 
 /** Centres `item`, so the neighbours on both sides show. The row alone moves: `scrollIntoView` would move the page too. */
-function bringIntoView(row: HTMLElement, item: HTMLElement, smooth: boolean) {
+export function bringIntoView(row: HTMLElement, item: HTMLElement, smooth: boolean) {
   const from = row.getBoundingClientRect();
   const at = item.getBoundingClientRect();
   const by = at.left + at.width / 2 - (from.left + from.width / 2);
@@ -29,7 +29,7 @@ export default function ScrollStrip({ label, selected, className, children }: {
 
   useEffect(() => {
     const row = strip.current;
-    const item = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
+    const item = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"], [aria-checked="true"]');
     if (!row || !item) return;
     bringIntoView(row, item, placed.current);
     placed.current = true;

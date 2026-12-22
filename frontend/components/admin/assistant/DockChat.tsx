@@ -7,13 +7,14 @@ import { actionsFor, starterActions, type AgentAction } from "../../../lib/agent
 import { useAttached } from "../../../lib/agent/attached";
 import { pageBackground } from "../../../lib/agent/background";
 import { takeDockRequest, useDockRequest } from "../../../lib/agent/dock";
-import { refreshJobs, setTrayOpen, useJobs, useTrayOpen } from "../../../lib/agent/jobsStore";
+import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
 import { lookingAt, useLookingDetail } from "../../../lib/agent/looking";
 import { useHeaderPlace } from "../../header/HeaderPlace";
 import ContextChips from "./ContextChips";
+import JobsChip from "./JobsChip";
 import Transcript from "./Transcript";
 import ProposalCard from "./ProposalCard";
-import ThreadList from "./ThreadList";
+import History from "./History";
 import { useAssistantThread } from "./AssistantProvider";
 import Composer, { type ComposerHandle } from "./Composer";
 import Welcome from "./Welcome";
@@ -29,9 +30,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, stop, decide, historyOpen, openThread } = useAssistantThread();
+  const { turns, busy, stop, decide, openThread } = useAssistantThread();
   const { jobs } = useJobs();
-  const tray = useTrayOpen();
   const request = useDockRequest();
   const [contextOff, setContextOff] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
 
   return (
     <div className="ag-dk-main">
-      {historyOpen && <ThreadList />}
+      <History />
       <div
         className="bd"
         ref={feed}
@@ -149,11 +149,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
             <span className="lk">{contextOff ? "Nothing" : looking.label}</span> {!contextOff && <span aria-hidden="true">×</span>}
           </button>
           <ContextChips />
-          {!phone && (
-            <button type="button" className="k-chip sm ag-jobs-chip" data-tray-toggle aria-expanded={tray} onClick={() => setTrayOpen(!tray)}>
-              Jobs{jobs.running.length > 0 ? ` · ${jobs.running.length}` : ""}
-            </button>
-          )}
+          {!phone && <JobsChip />}
         </div>
         <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} onSent={() => window.setTimeout(refreshJobs, 400)} />
       </div>

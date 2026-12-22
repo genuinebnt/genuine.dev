@@ -151,14 +151,16 @@ export default function MemoryPanel() {
   return (
     <div className="ag-page ag-mem">
       <HeaderPlace here="Assistant" />
-      <div className="mh">
-        <div>
-          <h2>Memory</h2>
-          <p>Short notes the assistant takes into account in every conversation. It can only suggest one; nothing is kept until you allow it.</p>
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb">
+            <Link href="/admin/assistant">Assistant</Link>
+            <i>/</i>
+            <span>Memory</span>
+          </div>
+          <h1 className="ly-h1">Memory</h1>
+          <p className="ly-sub">Short notes the assistant takes into account in every conversation. It can only suggest one; nothing is kept until you allow it.</p>
         </div>
-        <Link className="k-btn xs" href="/admin/assistant">
-          ← Assistant
-        </Link>
       </div>
 
       <StyleSheetPanel />
