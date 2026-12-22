@@ -390,10 +390,6 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
               >
                 {expanded ? <><span className="wide">Collapse</span><span className="narrow">Done</span></> : <ExpandIcon />}
               </button>
-              <button type="button" className="cp-x" aria-label="Delete block" data-tip="Delete block" onClick={() => {
-                const pos = getPos();
-                if (typeof pos === "number") editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
-              }}>⌫</button>
               </span>
             </span>
           </div>
