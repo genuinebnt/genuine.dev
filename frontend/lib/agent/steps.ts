@@ -30,6 +30,10 @@ export function stepLabel(call: ToolCall): string {
       return `Read the history of${quoted(argument(call, "slug")) || " a post"}`;
     case "site.search":
       return `Searched the site for${quoted(argument(call, "query", "q"))}`;
+    case "site.passages":
+      return `Looked up passages about${quoted(argument(call, "query"))}`;
+    case "docs.passages":
+      return `Searched your writing for${quoted(argument(call, "query"))}`;
     case "site.list_recent":
       return "Listed the latest posts";
     case "admin.find":

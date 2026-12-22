@@ -65,6 +65,18 @@ export function filterShelf(books: WikiBook[], query: string): WikiBook[] {
   });
 }
 
+/**
+ * The page the shelf's Find button opens: the one titled exactly `query`, else the first with it in
+ * the title, else the first that matches at all.
+ */
+export function bestMatch(books: WikiBook[], query: string): ShelvedPage | null {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return null;
+  const found = everyPage(filterShelf(books, query));
+  const title = ({ page }: ShelvedPage) => page.title.toLowerCase();
+  return found.find((hit) => title(hit) === needle) ?? found.find((hit) => title(hit).includes(needle)) ?? found[0] ?? null;
+}
+
 /** `2026-10-12` → `12 Oct`, read as a calendar day so no timezone shifts it. */
 export function shortDay(isoDay: string): string {
   return formatDay(isoDay);

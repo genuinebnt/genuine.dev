@@ -1,4 +1,5 @@
 import type { SettingsChange } from "../settingsHistory";
+import { saveFile } from "../saveFile";
 import { authed } from "./client";
 
 /** Wire shapes of `/api/admin/sample-content` and `/api/admin/backup` (backend `infra::seed_control`, `infra::content_backup`). */
@@ -97,12 +98,7 @@ export const resetSettingsSection = async (section: ResettableSection): Promise<
 
 /** Hands the browser the whole-site export (`GET /api/admin/backup/download`) as a file; the route needs the sign-in header, so a plain link cannot fetch it. */
 export async function downloadExport(): Promise<void> {
-  const blob = await (await authed("/api/admin/backup/download")).blob();
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = `genuine-dev-export-${new Date().toISOString().slice(0, 10)}.zip`;
-  link.click();
-  URL.revokeObjectURL(link.href);
+  saveFile(await (await authed("/api/admin/backup/download")).blob(), `genuine-dev-export-${new Date().toISOString().slice(0, 10)}.zip`);
 }
 
 export const getSettingsHistory = async (): Promise<SettingsChange[]> =>

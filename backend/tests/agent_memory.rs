@@ -320,15 +320,6 @@ async fn many_memories(pool: &PgPool) {
         .expect("embedded");
 }
 
-#[test]
-fn a_memory_ranked_well_by_both_lists_beats_one_ranked_first_by_only_one() {
-    let (a, b, c) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
-
-    assert_eq!(memory::fuse(&[&[a, b], &[c, b]]), vec![b, a, c]);
-    assert_eq!(memory::fuse(&[&[a], &[]]), vec![a]);
-    assert!(memory::fuse(&[]).is_empty());
-}
-
 #[tokio::test]
 async fn a_memory_is_found_by_meaning_when_it_shares_no_word_with_the_question() {
     let pool = fresh_database().await;

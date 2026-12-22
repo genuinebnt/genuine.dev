@@ -4,20 +4,23 @@ import { useEffect, useState } from "react";
 import { API } from "../../lib/api";
 import { KeyHint } from "../KeyHint";
 
-/** Live API health for the footer's status line, checked from the reader's browser. */
+/** Live API health for the footer's status line: checked from the reader's browser, with how long the answer took. */
 export function SystemStatus() {
-  const [healthy, setHealthy] = useState<boolean | null>(null);
+  const [health, setHealth] = useState<{ ok: boolean; ms: number } | null>(null);
   useEffect(() => {
+    const asked = performance.now();
+    const answered = (ok: boolean) => setHealth({ ok, ms: Math.round(performance.now() - asked) });
     fetch(`${API}/healthz`, { cache: "no-store" }).then(
-      (res) => setHealthy(res.ok),
-      () => setHealthy(false),
+      (res) => answered(res.ok),
+      () => answered(false),
     );
   }, []);
-  if (healthy === null) return <span className="ok">Checking…</span>;
+  if (health === null) return <span className="ok">Checking…</span>;
   return (
-    <span className={`ok${healthy ? "" : " down"}`}>
-      <i className="hd-dot ping" style={{ "--c": healthy ? "var(--grn)" : "var(--bad)" } as React.CSSProperties} />
-      {healthy ? "All systems normal" : "API unreachable"}
+    <span className={`ok${health.ok ? "" : " down"}`}>
+      <i className="hd-dot ping" style={{ "--c": health.ok ? "var(--grn)" : "var(--bad)" } as React.CSSProperties} />
+      {health.ok ? "All systems normal" : "API unreachable"}
+      {health.ok && <span className="ft2-ms">{health.ms} ms</span>}
     </span>
   );
 }

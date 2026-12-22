@@ -1,7 +1,7 @@
 @use "tokens" as *;
 
-// Site footer (docs/redesign Footer board, folio.css "ft2"): tagline with a lit last
-// word, newsletter, the latest post, four link columns, and a status line.
+// Site footer (docs/redesign Footer board): tagline with a lit last word, newsletter, the
+// timeline of the year's posts, five link columns, and a status line.
 
 .ft2 {
   position: relative; margin-top: 96px; border-top: 1px solid var(--line2); background: var(--panel);
@@ -16,8 +16,9 @@
 
 .ft2-top {
   max-width: 1360px; margin: 0 auto; padding: 44px 24px 32px;
-  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px; align-items: end;
 }
+.ft2-join { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .ft2-brand {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0;
   h3 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 520px; }
@@ -47,11 +48,55 @@
   display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11.5px var(--mono); color: var(--dim);
   a:hover { color: var(--fg); }
 }
-.ft2-latest { display: grid; gap: 10px; .rail-row { margin: 0; } }
-.ft2-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+// The timeline. Fixed line counts in the readout, so scrubbing never moves the track.
+.ft2-time { max-width: 1360px; margin: 0 auto; padding: 0 24px 26px; }
+.ft2-out { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; align-items: baseline; margin-bottom: 14px; }
+.ft2-out-t {
+  font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  @include lit { color: var(--c); }
+}
+.ft2-out-m { margin: 0; display: flex; align-items: center; gap: 10px; font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap; }
+.ft2-out-s {
+  grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 1.5; min-height: 1.5em; color: var(--mut);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.ft2-track {
+  position: relative; height: 76px; margin-inline: 3px 12px; border-bottom: 1px solid var(--line);
+  cursor: pointer; touch-action: pan-y; user-select: none;
+  // One faint tick a day-and-a-bit, so an empty stretch reads as time passing rather than a gap.
+  background: repeating-linear-gradient(90deg, var(--line2) 0 1px, transparent 1px 12px) 0 100% / 100% 6px no-repeat;
+}
+.ft2-bar {
+  // Never wider than its slot, so neighbours can't touch on any screen.
+  --w: min(6px, 100% / var(--slots) - 1px);
+  position: absolute; inset-inline-start: calc(var(--x) * 100% - var(--w) / 2); inset-block-end: calc(var(--b) * 100%);
+  width: var(--w); height: max(2px, var(--h) * 100% - 2px); border-radius: 2px; pointer-events: none; transform-origin: bottom;
+  background: var(--c); opacity: 0.55; transition: opacity var(--dur-fast), box-shadow var(--dur-fast);
+  .drawn & { animation: ft2-grow var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--x) * 2 * var(--dur-slow)); }
+  &.on, &.lit { opacity: 1; box-shadow: 0 0 12px -2px var(--c); }
+  .sifted &:not(.lit) { opacity: 0.12; box-shadow: none; }
+}
+@keyframes ft2-grow { from { transform: scaleY(0); } }
+// Today: a cursor at the end of the track.
+.ft2-now {
+  position: absolute; inset-inline-end: -10px; inset-block-end: -1px; width: 2px; height: 20px; background: var(--fg);
+  pointer-events: none; animation: ft2-blink var(--dur-pulse) steps(2, jump-none) infinite;
+}
+@keyframes ft2-blink { to { opacity: 0; } }
+.ft2-months {
+  position: relative; height: 16px; margin-block-start: 6px; margin-inline: 3px 12px; font: 500 11px var(--mono); color: var(--dim);
+  span { position: absolute; inset-inline-start: calc(var(--x) * 100%); }
+}
+.ft2-key {
+  list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 11.5px var(--mono); color: var(--mut);
+  a { display: inline-flex; align-items: center; gap: 7px; transition: color var(--dur-fast); @include lit { color: var(--fg); } }
+  i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  span { color: var(--dim); }
+}
 
 .ft2-cols {
-  max-width: 1360px; margin: 0 auto; padding: 28px 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1360px; margin: 0 auto; padding: 28px 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 24px; border-top: 1px solid var(--line2);
   h6 { margin: 0 0 12px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; color: var(--mut); }
@@ -73,6 +118,7 @@
     justify-content: space-between; gap: 10px 22px; font: 500 11.5px var(--mono); color: var(--dim);
   }
   .ok { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); &.down { color: var(--bad); } }
+  .ft2-ms { color: var(--dim); }
   .sp { display: none; }
 }
 .ft2-stat, .ft2-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
@@ -87,11 +133,11 @@
 @media (max-width: 900px) {
   .ft2 { margin-top: 64px; }
   .ft2-top { grid-template-columns: minmax(0, 1fr); }
-  .ft2-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ft2-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 // Phone footer (Refresh08): the dock and the menu already reach every area, so only what is not elsewhere stays:
-// the family sites, sign-in, status and build, and Top. The newsletter field stays too, because it is the target of
+// the pages no menu lists, the family sites, sign-in, status and build, and Top. The newsletter field stays too, because it is the target of
 // every "Subscribe" link and the phone header has no Subscribe button.
 @media (max-width: $phone-max) {
   .ft2 {
@@ -100,14 +146,22 @@
     &::before { display: none; }
   }
   .ft2-top { display: block; max-width: none; padding: 0; }
-  .ft2-brand { gap: 0; }
-  .ft2-brand :is(.k-logo, h3, .ft2-feeds), .ft2-latest { display: none; }
+  .ft2-brand, .ft2-feeds { display: none; }
+  .ft2-time { max-width: none; padding: 0; }
+  .ft2-out { display: block; }
+  .ft2-out-t {
+    display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+    font-size: 15px; line-height: 1.35; min-height: 2.7em;
+  }
+  .ft2-out-m { margin-top: 6px; }
+  .ft2-out-s, .ft2-key { display: none; }
   .ft2-cols {
     display: block; max-width: none; padding: 0; border: 0;
     :is(.ft2-read, .ft2-explore, .ft2-elsewhere) { display: none; }
     h6 { margin: 0 0 8px; letter-spacing: 0.08em; font-size: 11px; }
     ul { display: flex; flex-wrap: wrap; gap: 8px; }
-    .ft2-family a {
+    .ft2-more { margin-block-end: 16px; }
+    :is(.ft2-more, .ft2-family) a {
       height: 36px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; font: 500 11px var(--mono); color: var(--mut);
       &:hover { transform: none; }
     }
@@ -127,5 +181,5 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ft2::before { animation: none; }
+  .ft2::before, .ft2-now, .ft2-track.drawn .ft2-bar { animation: none; }
 }

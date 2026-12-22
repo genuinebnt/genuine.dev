@@ -69,6 +69,13 @@ export type DistanceBin = {
   returned: boolean;
 };
 
+/** How far each search-time bar goes, 0 to 1. The index is not always the faster search, so both are measured against the slower one. */
+export function timingShares(approximateMicros: number, exactMicros: number): { approximate: number; exact: number } {
+  const slower = Math.max(approximateMicros, exactMicros, 1);
+  const share = (micros: number) => Math.max(0.02, micros / slower);
+  return { approximate: share(approximateMicros), exact: share(exactMicros) };
+}
+
 /**
  * Every page's distance from the search as a histogram, nearest on the left,
  * with the bins the returned results fall in marked: how far into the corpus

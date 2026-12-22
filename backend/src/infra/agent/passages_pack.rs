@@ -1,0 +1,145 @@
+//! The assistant's search for passages (docs/AGENT-PLAN.md §9): a question in, the parts of pages that answer it out, each
+//! with a link to its heading. A tool the model chooses to call, so a run pays for it only when it needs it.
+//!
+//! Two tools, not one with a flag. `site.passages` is built for published pages only and is the one a visitor has;
+//! `docs.passages` also reads drafts and scheduled posts and is the owner's. Which pages a tool can see is fixed when it is
+//! built, so no argument a model writes can widen it.
+
+use std::sync::Arc;
+
+use agent_core::{
+    EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolErrorClass, ToolName,
+};
+use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+
+use crate::infra::embeddings_repo::Scope;
+use crate::infra::retrieval::{self, Meaning};
+
+const DEFAULT_PASSAGES: usize = 5;
+const MAX_PASSAGES: usize = 8;
+/// Longer than the word search plus the longest wait for an embedding.
+const TIMEOUT_MS: u32 = 10_000;
+const OUTPUT_CAP_BYTES: u32 = 24 * 1024;
+
+struct Passages {
+    descriptor: ToolDescriptor,
+    scope: Scope,
+    pool: PgPool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PassagesArgs {
+    query: String,
+    #[serde(default)]
+    limit: Option<usize>,
+}
+
+impl Tool for Passages {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let args: PassagesArgs = serde_json::from_value(args).map_err(|error| ToolError {
+                class: ToolErrorClass::InvalidInput,
+                message: error.to_string(),
+            })?;
+            if args.query.trim().is_empty() {
+                return Err(ToolError {
+                    class: ToolErrorClass::InvalidInput,
+                    message: "query must not be empty".to_owned(),
+                });
+            }
+            let limit = args
+                .limit
+                .unwrap_or(DEFAULT_PASSAGES)
+                .clamp(1, MAX_PASSAGES);
+            let embedder = retrieval::configured_embedder(&self.pool).await;
+            let found = retrieval::passages(
+                &self.pool,
+                &args.query,
+                self.scope,
+                limit,
+                embedder.as_ref(),
+            )
+            .await
+            .map_err(|error| ToolError {
+                class: ToolErrorClass::Failed,
+                message: error.to_string(),
+            })?;
+            let matched_by = match found.meaning {
+                Meaning::Used => "words and meaning",
+                Meaning::Off | Meaning::Failed => "words only",
+            };
+            Ok(ToolOutput::content(
+                json!({ "matched_by": matched_by, "passages": found.passages }),
+            ))
+        })
+    }
+}
+
+fn passages_tool(
+    pool: &PgPool,
+    name: &str,
+    scope: Scope,
+    description: &str,
+) -> Result<Arc<dyn Tool>, IdError> {
+    Ok(Arc::new(Passages {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(name)?,
+            description: description.to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "The question, or what to look for, in plain words" },
+                    "limit": { "type": "integer", "description": "How many passages to return (1 to 8, default 5)" }
+                },
+                "required": ["query"],
+                "additionalProperties": false
+            }),
+            effect: EffectClass::Read,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Natural,
+            requires_owner: false,
+            owner_when_tainted: false,
+        },
+        scope,
+        pool: pool.clone(),
+    }))
+}
+
+/// `site.passages`: published pages only, for every audience.
+pub fn public_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![passages_tool(
+        pool,
+        "site.passages",
+        Scope::PublishedOnly,
+        "Finds the passages of published pages that answer a question, by its words and its meaning. Use it to answer \
+         from what the site says, not from memory. Each passage has its page's title, the section it is in and a url that \
+         opens that section: cite what you use as a Markdown link to that url. A passage may not answer the question; say \
+         when the site has nothing on it.",
+    )?])
+}
+
+/// `docs.passages`: every page, drafts and scheduled posts too. For the owner only.
+pub fn owner_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+    Ok(vec![passages_tool(
+        pool,
+        "docs.passages",
+        Scope::EveryDocument,
+        "Finds the passages that answer a question in everything the owner has written, drafts and scheduled posts \
+         included, by its words and its meaning. Each passage says whether its page is published; never present a draft \
+         as something readers can see. Use it when the owner asks what they have written on a subject.",
+    )?])
+}
