@@ -51,7 +51,7 @@
 .sp-btn:focus-visible, .sp-kind:focus-visible, .sp-shape:focus-visible, .sp-chip:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 a.sp-btn { text-decoration: none; }
 button.sp-chip { cursor: pointer; }
-.sp-chips button.sp-chip { height: auto; min-height: 24px; white-space: normal; text-align: left; }
+.sp-chips button.sp-chip { height: auto; min-height: 24px; white-space: normal; text-align: start; }
 textarea.sp-in, textarea.sp-ta { display: block; width: 100%; box-sizing: border-box; resize: none; overscroll-behavior: contain; font-family: inherit; outline: none; }
 textarea.sp-ta { font: 500 12px/1.6 var(--code); }
 input.sp-in { flex: 1; min-width: 0; box-sizing: border-box; font-family: inherit; outline: none; }
@@ -74,11 +74,11 @@ textarea.sp-in::placeholder, textarea.sp-ta::placeholder { color: var(--dim); }
 .sp-sources { flex-wrap: wrap; }
 
 .sp-kinds, .sp-shapes { display: grid; gap: 10px; }
-.sp-kind, .sp-shape { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.sp-kind, .sp-shape { text-align: start; font: inherit; color: inherit; cursor: pointer; }
 .sp-kind .sp-needs { display: grid; gap: 5px; font-size: 12.5px; color: var(--mut); }
-.sp-shape ol { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13px; color: var(--mut); }
+.sp-shape ol { margin: 0; padding-inline-start: 18px; display: grid; gap: 5px; font-size: 13px; color: var(--mut); }
 .sp-leaves { font-size: 12.5px; color: var(--mut); }
-.sp-missing { margin: 0; padding-left: 18px; font-size: 13px; color: var(--mut); display: grid; gap: 4px; }
+.sp-missing { margin: 0; padding-inline-start: 18px; font-size: 13px; color: var(--mut); display: grid; gap: 4px; }
 
 @media (max-width: 560px) {
   .sp-strip { display: none; }
