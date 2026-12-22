@@ -16,7 +16,7 @@ describe("paletteCommands", () => {
     const readers = ids({ pathname: "/writing/queue" });
     expect(readers).not.toContain("new-post");
     expect(readers).not.toContain("edit");
-    expect(readers).toContain("sign-in");
+    expect(readers).not.toContain("sign-in");
   });
 
   it("offers publishing only while an editor is open", () => {

@@ -260,8 +260,6 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
         typedOnly: !SETTINGS_IN_OPENING_LIST.has(section.id),
       });
     }
-  } else {
-    commands.push({ id: "sign-in", section: "site", label: "Sign in", sub: "the writing desk", keywords: ["login", "admin", "author"], run: () => navigate("/admin/login") });
   }
 
   commands.push(

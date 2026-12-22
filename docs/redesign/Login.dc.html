@@ -29,28 +29,28 @@ body{margin:0;background:#0d1015}
 </helmet>
 <div class="{{rootCls}}">
 <div class="lgn">
-  <!-- left: the site behind the door, alive -->
+  <!-- left: the site behind the door, alive. Anyone can open this page, so nothing here is about readers, subscribers or drafts. -->
   <section class="lg-art">
     <span class="orb" style="width: 380px; height: 380px; left: -80px; top: 120px; background: var(--acc-bg)"></span>
     <span class="orb" style="width: 320px; height: 320px; right: -60px; bottom: 80px; background: var(--vio-bg)"></span>
     <a class="logo" href="Main.dc.html" aria-label="genuine.dev home"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></a>
     <div style="display: grid; gap: 22px; max-width: 560px">
       <div class="eyebrow rv" style="--c: var(--grn)"><span class="dot ping"></span>The writing desk</div>
-      <h2 class="rv" style="--i: 1; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.04em">Two drafts waiting. One goes out <em class="rgb">Tuesday.</em></h2>
+      <h2 class="rv" style="--i: 1; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.04em">40 articles out. Back to the <em class="rgb">desk.</em></h2>
       <div class="lg-term rv" style="--i: 2">
         <div class="bar"><i></i><i></i><i></i><span>genuinebasil-prod · fsn1</span></div>
-<pre><span class="d">$</span> curl -s /api/health
-<span class="ok">ok</span>  db 2.1 ms · storage ok · mailer ok
-<span class="d">$</span> queue --scheduled
-<span class="p">Tue 09:00</span>  Reclaiming memory: hazard pointers vs epochs
-<span class="d">$</span> drafts
-<span class="p">6</span>  latest: "Memory ordering in practice" · 2h ago
+<pre><span class="d">$</span> curl -s /api/status
+<span class="ok">ok</span> db 2.1 ms · build 031eef1
+<span class="d">$</span> posts --published
+<span class="p">40</span>  +2 this week
+<span class="d">$</span> latest
+<span class="p">22 Dec</span>  Reclaiming memory: hazard pointers vs epochs
 <span class="d">$</span> <span class="ed-caret"></span></pre>
       </div>
       <div class="lg-stat rv" style="--i: 3">
-        <div><em>Readers today</em><b>1,204</b><small>▲ 18% vs last Sat</small></div>
-        <div><em>Subscribers</em><b>312</b><small>+6 this week</small></div>
-        <div><em>Last deploy</em><b>031eef1</b><small>2 days ago</small></div>
+        <div><em>Articles</em><b>40</b><small>+2 this week</small></div>
+        <div><em>Series</em><b>3</b><small>read in order</small></div>
+        <div><em>Deployed</em><b>031eef1</b><small>current build</small></div>
       </div>
     </div>
     <div></div>
