@@ -9,7 +9,7 @@ use std::sync::Mutex;
 use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::context;
-use genuine_dev::infra::agent::findings::Finding;
+use genuine_dev::infra::agent::findings::{Finding, TookIn};
 use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -21,7 +21,7 @@ async fn turn(pool: &PgPool, thread: Uuid, prompt: &str, answer: &str, ending: E
     threads::begin_turn(pool, thread, run, prompt)
         .await
         .expect("begin");
-    threads::end_turn(pool, run, answer, ending, &[])
+    threads::end_turn(pool, run, answer, ending, &TookIn::default())
         .await
         .expect("end");
     run
@@ -38,7 +38,7 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
     let context = context::assemble(&pool, thread).await.expect("context");
 
     assert_eq!(
-        context,
+        context.turns,
         vec![
             ("first?".into(), "first answer".into()),
             ("second?".into(), "second answer".into())
@@ -83,18 +83,21 @@ async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
     threads::begin_turn(&pool, thread, run, "which posts mention WAL?")
         .await
         .expect("begin");
-    let found = [Finding {
-        tool: "admin.find".into(),
-        found: r#"{"posts":["wal","raft"]}"#.into(),
-    }];
+    let found = TookIn {
+        findings: vec![Finding {
+            tool: "admin.find".into(),
+            found: r#"{"posts":["wal","raft"]}"#.into(),
+        }],
+        outside_text: false,
+    };
     threads::end_turn(&pool, run, "Two posts.", Ending::Finished, &found)
         .await
         .expect("end");
 
     let context = context::assemble(&pool, thread).await.expect("context");
 
-    assert!(context[0].1.starts_with("Two posts."));
-    assert!(context[0].1.contains("raft"));
+    assert!(context.turns[0].1.starts_with("Two posts."));
+    assert!(context.turns[0].1.contains("raft"));
 }
 
 #[tokio::test]
@@ -533,10 +536,14 @@ async fn a_long_conversation_keeps_its_beginning_and_a_summary_in_place_of_old_t
     );
     let shown = context::assemble(&pool, thread).await.expect("context");
 
-    assert_eq!(shown.len(), 5, "what is pinned and the four newest turns");
-    assert!(shown[0].1.contains("began with: question 0"));
-    assert!(shown[0].1.contains("summary 1"));
-    assert_eq!(shown[1].0, "question 4");
+    assert_eq!(
+        shown.turns.len(),
+        5,
+        "what is pinned and the four newest turns"
+    );
+    assert!(shown.turns[0].1.contains("began with: question 0"));
+    assert!(shown.turns[0].1.contains("summary 1"));
+    assert_eq!(shown.turns[1].0, "question 4");
 
     for n in 8..11 {
         turn(

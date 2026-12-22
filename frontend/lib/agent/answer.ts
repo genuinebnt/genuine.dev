@@ -25,6 +25,9 @@ const FORBID_TAGS = [
 
 const FORBID_ATTR = ["style", "srcset", "action", "formaction", "xlink:href", "background", "poster", "ping"];
 
+/** The most of a link's address its tip shows; a longer one says how long it is. */
+const MAX_TIP_CHARS = 160;
+
 let purifier: ReturnType<typeof DOMPurify> | null = null;
 const copiedCode = new WeakMap<Element, string>();
 
@@ -44,6 +47,9 @@ function answerPurifier(): ReturnType<typeof DOMPurify> {
     if (node.tagName !== "A" || (node.getAttribute("href") ?? "").startsWith("#")) return;
     node.setAttribute("target", "_blank");
     node.setAttribute("rel", "noopener noreferrer nofollow");
+    // The words of a link are the model's; its address is where a click goes, and what it carries there.
+    const href = node.getAttribute("href") ?? "";
+    node.setAttribute("data-tip", href.length > MAX_TIP_CHARS ? `${href.slice(0, MAX_TIP_CHARS)}… (${href.length} characters)` : href);
   });
   return purifier;
 }

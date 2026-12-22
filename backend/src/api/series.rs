@@ -3,8 +3,7 @@
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode, header};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -18,15 +17,15 @@ use crate::app::document_use_cases::{
     SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
 };
 use crate::app::ports::{ChangeNote, ContentRepository};
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::series_split::{self, SplitPart};
 use crate::domain::{
     Placement, RevisionAuthor, SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement,
     SeriesStatus, SeriesTemplate, Slug, plain_summary, template_by_key,
 };
 use crate::infra::agent::{ASSISTANT_RUN_HEADER, drafts_pack};
-use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
-use crate::infra::epub::{Book, Chapter, build_epub};
 use crate::infra::links::load_slug_index;
 use crate::infra::repo::{PgContentOrderingRepository, PgRevisionRepository};
 use crate::infra::restored::Restored;
@@ -130,56 +129,6 @@ pub async fn get(
         .get(&slug, PartVisibility::PublishedOnly)
         .await?;
     found.map(|s| Json(s.into())).ok_or(ApiError::NotFound)
-}
-
-/// `GET /api/series/{slug}/epub`: the published parts as one book ("Take it with you").
-/// A series with no published part is a 404 rather than an empty book.
-pub async fn epub(
-    State(pool): State<PgPool>,
-    State(content_repo): State<SharedContentRepo>,
-    State(settings): State<SharedSiteSettingsRepo>,
-    Path(slug): Path<String>,
-) -> Result<Response, ApiError> {
-    let slug = crate::api::parse_slug_or_404(&slug)?;
-    let found = repo(&pool)
-        .get(&slug, PartVisibility::PublishedOnly)
-        .await?
-        .filter(|found| !found.parts.is_empty())
-        .ok_or(ApiError::NotFound)?;
-    let posts = content_repo.list_published_posts().await?;
-    let author = crate::api::profile::load(&settings).await?.brand;
-
-    let chapters: Vec<Chapter<'_>> = found
-        .parts
-        .iter()
-        .filter_map(|part| {
-            let post = posts.iter().find(|post| post.slug == part.slug)?;
-            Some(Chapter {
-                title: &part.title,
-                body_html: &post.body_html,
-            })
-        })
-        .collect();
-    let identifier = format!("urn:genuine-folio:series:{slug}");
-    let book = Book {
-        identifier: &identifier,
-        title: &found.series.name,
-        description: &found.series.description,
-        author: &author,
-        chapters,
-    };
-    let bytes = build_epub(&book, time::OffsetDateTime::now_utc())?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/epub+zip".to_owned()),
-            (
-                header::CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{slug}.epub\""),
-            ),
-        ],
-        bytes,
-    )
-        .into_response())
 }
 
 /// Every series with drafts included, for the Library.
@@ -366,6 +315,7 @@ pub async fn create_from_template(
                 title,
                 label: part.label.to_owned(),
                 body: part.outline.to_owned(),
+                outside: false,
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
@@ -392,6 +342,8 @@ struct DraftPlan {
     title: String,
     label: String,
     body: String,
+    /// Whether the text may hold words the owner has not vouched for (`IMPORTED`).
+    outside: bool,
 }
 
 /// Makes the series and one draft per plan, in order, or nothing: when any piece fails the ones already made are removed,
@@ -490,7 +442,11 @@ async fn build_drafts(
                         part: i32::try_from(index + 1).unwrap_or(i32::MAX),
                         label: Some(plan.label.clone()),
                     }),
-                    metadata: serde_json::json!({}),
+                    metadata: if plan.outside {
+                        serde_json::json!({ IMPORTED: true })
+                    } else {
+                        serde_json::json!({})
+                    },
                 },
                 &targets,
             )
@@ -507,6 +463,14 @@ pub struct SplitIn {
     #[serde(default)]
     description: String,
     parts: Vec<SplitPartIn>,
+    /// Whether the post that is split may hold words the owner has not vouched for. A client that does not say is taken to
+    /// mean yes.
+    #[serde(default = "yes")]
+    outside: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
@@ -565,6 +529,7 @@ pub async fn split_post(
             title: part.title.trim().to_owned(),
             label: format!("Part {}", index + 1),
             body: series_split::part_markdown(&parts, &slugs, index),
+            outside: input.outside,
         })
         .collect();
     let created = make_series_with_drafts(
@@ -588,6 +553,7 @@ pub async fn split_post(
         let again = serde_json::json!({
             "name": series.name,
             "description": series.description,
+            "outside": input.outside,
             "parts": parts.iter().map(|part| serde_json::json!({ "title": part.title, "recap": part.recap, "body": part.body })).collect::<Vec<_>>(),
         });
         drafts_pack::journal_split(&pool, &series.slug, made, again).await

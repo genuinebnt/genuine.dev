@@ -543,7 +543,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [ ] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps
 - [ ] P5 `CredentialBroker` port and adapter over sealed settings; per-tool scopes
 - [x] P5 MCP server tokens: hashed, scoped, expiring, revocable, shown once (2026-12-21: `mcp_tokens`, Settings → AI "Connect an outside client", scopes read and read-and-suggest, 1 to 365 days; checked against the real backend with curl and in a browser)
-- [ ] P5 Untrusted-content wrapper and provenance on cards
+- [ ] P5 Untrusted-content wrapper and provenance on cards *2026-12-22: the wrapper is in (`agent-model-rig/src/wire.rs`); a card does not say yet that its run had read outside text.*
 
 ## 25. AST and schema-level input validation
 
@@ -1927,9 +1927,9 @@ One page that gathers the safety rules scattered through §9, §24, §25, §26, 
 
 - [x] P0 Threat table copied to [AGENT-THREATS.md](AGENT-THREATS.md) with statuses and a review checklist; still to do: confirm which controls already exist in the repository (hardened fetcher, scrubber, SSRF guard)
 - [ ] P1 Adversarial suite scaffold in the testkit; T5, T6, T10, T11, T12, T13 tests green before the first release
-- [ ] P1 Threat-model checklist added to the pull-request template and `CLAUDE.md`
-- [ ] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded *2026-12-22: the tests are in (`svg/publish_tests.rs`, `page/tests.rs`: known vectors and property tests, judged by another parser; ADR 2026-12-22-pages-hold-only-known-tags). The CSP is still report-only; enforcing it is under way with the sign-in cookie.*
-- [ ] P4 T1 corpus and taint tracking; T15 fault suite
+- [x] P1 Threat-model checklist added to the pull-request template and `CLAUDE.md` (2026-12-22)
+- [x] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded (2026-12-22: the tests are in (`svg/publish_tests.rs`, `page/tests.rs`: known vectors and property tests, judged by another parser; ADR 2026-12-22-pages-hold-only-known-tags). The script rule is enforced, ADR 2026-12-22-owner-signin-cookie)
+- [ ] P4 T1 corpus and taint tracking; T15 fault suite *2026-12-22: T1 is done (`tests/assistant_injection.rs`, ADR 2026-12-22-outside-text-marks-the-run); the T15 fault suite is left.*
 - [ ] P5 T3 and T4 tests; T9 tests; red-team pass before MCP and web ship
 
 ## 47. Rollout, flags and rollback
@@ -2976,8 +2976,9 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] "The text says five. The drawing still says 3": found by comparison, no model call
 
 **70.3 The same ask box on every block**
-- [ ] Charts, structs, sliders and Mermaid
-- [ ] Code, timeline, tabs and matrix; own SVGs last
+- [x] Charts, structs, sliders and Mermaid (2026-12-22, `lib/editor/askKinds.ts`; browser-checked with scripted answers, not with a live model)
+- [x] Timeline, tabs and matrix (same change)
+- [ ] Code; own SVGs last
 
 **70.4 Photo in, and a second look**
 - [ ] A photo of a whiteboard becomes a `:::flow`

@@ -5,6 +5,12 @@
  */
 import { useSyncExternalStore } from "react";
 
+/**
+ * What goes with a message besides the owner's words. `outside` says it may hold words the owner did not write (a file, an
+ * imported draft), so the run treats it as material that may be hostile and asks before it acts (docs/AGENT-THREATS.md T1).
+ */
+export type Background = { text: string; outside: boolean };
+
 export type ContextItem = {
   /** Names the thing for as long as it is the same thing: removing it lasts that long and no longer. */
   id: string;
@@ -13,6 +19,8 @@ export type ContextItem = {
   tip?: string;
   /** What the assistant is given for it, read when a message is sent. */
   text: () => string;
+  /** Whether those words may be someone else's. */
+  outside: () => boolean;
 };
 
 export type ContextChip = Pick<ContextItem, "id" | "label" | "tip"> & { off: boolean };
@@ -61,14 +69,19 @@ export function restoreContext(prefix: string): void {
   refreshContext();
 }
 
-/** The words that go with a message: everything on offer that was not removed. */
-export function contextText(): string | undefined {
-  const parts = items()
-    .filter((item) => !removed.has(item.id))
-    .map((item) => item.text().trim())
-    .filter(Boolean);
-  return parts.length ? parts.join("\n\n") : undefined;
+/** One background out of several; outside words in any of them mark the whole. */
+export function joined(parts: readonly (Background | undefined)[]): Background | undefined {
+  const said = parts.filter((part): part is Background => part !== undefined && part.text.trim() !== "");
+  return said.length ? { text: said.map((part) => part.text.trim()).join("\n\n"), outside: said.some((part) => part.outside) } : undefined;
 }
+
+/** What goes with a message from this page: everything on offer that was not removed. */
+export const pageContext = (): Background | undefined =>
+  joined(
+    items()
+      .filter((item) => !removed.has(item.id))
+      .map((item) => ({ text: item.text(), outside: item.outside() })),
+  );
 
 export function useContextChips(): ContextChip[] {
   return useSyncExternalStore(

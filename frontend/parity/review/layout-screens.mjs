@@ -26,6 +26,9 @@ const DRAWING_ANSWER = JSON.stringify({
   ],
 });
 
+/** An answer with one change per line it names, for a block that is asked about line by line. */
+const linesAnswer = (...changes) => JSON.stringify({ answer: "", changes });
+
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
 
@@ -287,6 +290,14 @@ export const SCREENS = [
       await p.locator(".ed-askpop, .ed-ssh").waitFor();
     },
   }),
+  // A block's code in the large window, its preview beside it.
+  admin("editor-code-window", `/admin/edit/${MVCC.split("/").pop()}`, {
+    open: async (p) => {
+      await p.locator(".nv-dir").first().click();
+      await p.keyboard.press("ControlOrMeta+Shift+E");
+      await p.locator(".ed-cw").waitFor();
+    },
+  }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {
@@ -299,6 +310,33 @@ export const SCREENS = [
       await p.locator(".fa-in button.go").click();
       await p.locator(".fa-ticks").waitFor();
       await p.locator(".fa-ticks .k-check").first().click();
+    },
+  }),
+  // The same box under blocks written as lines: a Mermaid diagram with a message tapped, and a table with a cell changed.
+  admin("editor-ask-mermaid", `/admin/edit/${MVCC.split("/").pop()}`, {
+    mock: { "/api/admin/ai/availability": MODEL_READY },
+    open: async (p) => {
+      await p.locator(".fa-lines svg .node.fa-tap").first().click({ timeout: 30_000 });
+      await p.locator(".fa-sug").first().waitFor();
+    },
+  }),
+  admin("editor-ask-matrix", `/admin/edit/${MVCC.split("/").pop()}`, {
+    mock: {
+      "/api/admin/ai/availability": MODEL_READY,
+      "/api/admin/ai/compose": {
+        markdown: linesAnswer(
+          { words: "Say that tuple A was never deleted", edits: [{ do: "set", line: 4, text: "| A | 860 / 0 | Never deleted | yes | yes |" }] },
+          { words: "Put the aborted deleter next to it", edits: [{ do: "order", lines: [4, 6, 5] }] },
+        ),
+        diagnostics: [],
+        attempts: 1,
+      },
+    },
+    open: async (p) => {
+      await p.locator(".fa-lines td.fa-tap").filter({ hasText: "never touched" }).click();
+      await p.locator(".fa-in input").fill("Say it in fewer words");
+      await p.locator(".fa-in button.go").click();
+      await p.locator(".fa-ticks").waitFor();
     },
   }),
 ];

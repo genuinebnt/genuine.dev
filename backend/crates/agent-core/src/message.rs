@@ -33,7 +33,8 @@ pub enum Provenance {
     Owner,
     /// A visitor, typing to the reading helper.
     Guest,
-    /// Text people outside wrote, which came back inside a tool's result (a comment, a guestbook note, a web page).
+    /// Text people outside wrote (a comment, a guestbook note, a web page, a file the owner attached), or that was written after
+    /// reading some.
     Outside,
 }
 
@@ -121,6 +122,17 @@ impl Message {
                 provenance: Some(provenance),
             }],
         }
+    }
+
+    /// Whether any part of it came from outside.
+    pub fn from_outside(&self) -> bool {
+        self.parts.iter().any(|part| {
+            matches!(
+                part,
+                Part::Text { provenance, .. } | Part::File { provenance, .. } | Part::ToolResult { provenance, .. }
+                    if *provenance == Some(Provenance::Outside)
+            )
+        })
     }
 }
 

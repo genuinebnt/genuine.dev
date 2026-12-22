@@ -123,7 +123,7 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
               </div>
               {!place.outcome && place.shown && (
                 <div className="pv">
-                  <Rendered markdown={place.markdown} />
+                  <Rendered proposed markdown={place.markdown} />
                 </div>
               )}
               <p className="sub">

@@ -608,6 +608,8 @@ export interface SeriesSplitReq {
   name: string;
   description: string;
   parts: { title: string; recap: string; body: string }[];
+  /** Whether the post may hold words the owner has not vouched for, as an imported draft does; its parts keep that mark. */
+  outside: boolean;
 }
 
 /** The series that was made and the journal row Undo takes back (absent when the change could not be journaled). */
@@ -884,6 +886,8 @@ export async function adminReembedDocument(slug: string): Promise<void> {
 export interface AiDocContext {
   title: string;
   body: string;
+  /** Whether it was imported and not published since, so its words may be someone else's. */
+  outside: boolean;
   kind?: string;
   status?: string;
   tags?: string;

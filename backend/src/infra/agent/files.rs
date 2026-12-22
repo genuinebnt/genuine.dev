@@ -178,21 +178,6 @@ pub async fn of_thread(
     Ok(by_turn)
 }
 
-/// Whether the conversation `run` belongs to had a file by the time of that message. Asked when a run starts and again when
-/// one is carried on after a restart, so both hold it to the same rule.
-pub async fn conversation_has_files(pool: &PgPool, run: Uuid) -> Result<bool, AppError> {
-    Ok(sqlx::query_scalar(
-        "select exists (
-            select 1 from agent_thread_turns this
-            join agent_thread_turns turn on turn.thread_id = this.thread_id and turn.created_at <= this.created_at
-            join agent_turn_files t on t.run_id = turn.run_id
-            where this.run_id = $1)",
-    )
-    .bind(run)
-    .fetch_one(pool)
-    .await?)
-}
-
 /// How much more one model call can be sent.
 struct Room {
     shown: usize,

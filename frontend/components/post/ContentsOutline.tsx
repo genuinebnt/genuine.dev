@@ -15,7 +15,7 @@ import { PartStrip } from "../series/PartStrip";
 export type SeriesPlace = { name: string; href: string; position: number; total: number };
 
 /** A tool in the phone's contents sheet: it stands in for a button of the reading pill, which a phone does not draw. */
-export type SheetTool = { id: string; label: string; name: string; icon: string; run: () => void };
+export type SheetTool = { id: string; label: string; name: string; icon: string } & ({ run: () => void } | { /** A file to download. */ file: string });
 
 const DEFAULT_SCALE = FONT_SCALES.indexOf("default");
 /** The section is measured a frame or two after the sheet opens; later scrolling behind it must never move the focus. */
@@ -133,14 +133,25 @@ export function ContentsOutline({
         </button>
       </div>
       <div className="rdl-tools" role="group" aria-label="Reading tools">
-        {tools.map((tool) => (
-          <button key={tool.id} type="button" aria-label={tool.name} onClick={() => tool.run()}>
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={tool.icon} />
-            </svg>
-            <span>{tool.label}</span>
-          </button>
-        ))}
+        {tools.map((tool) => {
+          const face = (
+            <>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={tool.icon} />
+              </svg>
+              <span>{tool.label}</span>
+            </>
+          );
+          return "file" in tool ? (
+            <a key={tool.id} href={tool.file} download aria-label={tool.name}>
+              {face}
+            </a>
+          ) : (
+            <button key={tool.id} type="button" aria-label={tool.name} onClick={() => tool.run()}>
+              {face}
+            </button>
+          );
+        })}
       </div>
     </>
   );

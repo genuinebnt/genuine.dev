@@ -139,7 +139,8 @@ fn tool(
             output_cap_bytes: OUTPUT_CAP_BYTES,
             idempotency: Idempotency::Keyed,
             requires_owner: false,
-            owner_when_tainted: false,
+            // A suggestion changes what a job writes, so a stranger's words must not make one with nobody asked.
+            owner_when_tainted: name == SUGGEST,
         },
         dispatch: dispatch.clone(),
     }))

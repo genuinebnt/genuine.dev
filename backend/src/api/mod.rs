@@ -21,6 +21,7 @@ mod ai;
 mod analytics;
 mod analytics_live;
 pub mod auth;
+mod books;
 mod calendar_feed;
 mod changes;
 mod claims;
@@ -191,6 +192,7 @@ fn api_routes() -> Router<AppState> {
         .route("/changes/{id}/diff", get(changes::diff))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
+        .route("/posts/{slug}/epub", get(books::article))
         .route("/posts/{slug}/github", get(publish::post_links))
         .route("/posts/{slug}/markdown", get(content::get_post_markdown))
         .route("/til", get(content::list_til))
@@ -203,7 +205,7 @@ fn api_routes() -> Router<AppState> {
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
         .route("/series/{slug}", get(series::get))
-        .route("/series/{slug}/epub", get(series::epub))
+        .route("/series/{slug}/epub", get(books::series))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))

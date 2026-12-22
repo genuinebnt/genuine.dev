@@ -11,7 +11,7 @@ const TENS: Record<string, number> = { fifteen: 15, twenty: 20, thirty: 30, fort
 /** Words for the same thing, by the one they are compared as. */
 const SAME: Record<string, string> = {
   time: "try", try: "try", tries: "try", attempt: "try", retry: "try", retries: "try",
-  ms: "ms", millisecond: "ms", s: "s", sec: "s", second: "s", min: "min", minute: "min", h: "h", hr: "h", hour: "h", d: "day",
+  ns: "ns", nanosecond: "ns", µs: "µs", μs: "µs", us: "µs", microsecond: "µs", ms: "ms", millisecond: "ms", s: "s", sec: "s", second: "s", min: "min", minute: "min", h: "h", hr: "h", hour: "h", d: "day",
   kb: "kb", kilobyte: "kb", mb: "mb", megabyte: "mb", gb: "gb", gigabyte: "gb", "%": "%", percent: "%",
 };
 /** Words between a number and what it counts: "five failed tries". */
@@ -20,7 +20,7 @@ const BETWEEN = new Set(["failed", "more", "full", "whole", "separate", "differe
 const NOT_COUNTED = new Set(["a", "an", "and", "at", "but", "by", "for", "from", "if", "in", "is", "it", "of", "on", "or", "per", "so", "than", "the", "then", "to", "was", "when", "with", "are", "as", "that"]);
 const LIMIT = /(?:\b(?:max(?:imum)?|limit(?:ed)?(?: (?:of|to|is))?|at most|up to|no more than|cap(?:ped)?(?: (?:at|of))?|holds(?: at most| up to)?)|[≤<])\s*$/i;
 
-const NUMBER = new RegExp(`(?<![\\w.,-])(\\d+(?:[.,]\\d+)*|${[...SMALL.slice(1), ...Object.keys(TENS)].join("|")}|twice)(?![\\w]*\\d)\\s*[-×x]?\\s*(%|[a-z]+)?(?:\\s+([a-z]+))?`, "gi");
+const NUMBER = new RegExp(`(?<![\\w.,-])(\\d+(?:[.,]\\d+)*|${[...SMALL.slice(1), ...Object.keys(TENS)].join("|")}|twice)(?![\\w]*\\d)\\s*[-×x]?\\s*(%|[a-zµμ]+)?(?:\\s+([a-z]+))?`, "gi");
 
 /** A number as it stands in a text: its value, what it counts, and where its digits are. */
 export type Quantity = { value: number; /** What it counts, or `limit` for a bare "max 100". */ unit: string; said: string; start: number; end: number };

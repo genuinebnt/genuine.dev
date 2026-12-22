@@ -13,7 +13,7 @@ const entries = (surface: keyof Surfaces, actions: object): Entry[] => Object.va
 export const ACTIONS: readonly Entry[] = [...entries("page", pageActions(availableTools)), ...entries("editor", EDITOR_ACTIONS)];
 
 /** What goes back to the run: a tool result always has content or says why there is none. */
-export type AgentResult = { ok: true; content: unknown } | { ok: false; message: string };
+export type AgentResult = { ok: true; content: unknown; /** The content may hold words the owner did not write. */ outside: boolean } | { ok: false; message: string };
 
 type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: never) => unknown } ? Input : never;
 type EditorInputs = { [Key in keyof typeof EDITOR_ACTIONS as `editor.${Key}`]: InputOf<(typeof EDITOR_ACTIONS)[Key]> };
@@ -65,5 +65,5 @@ export function runAgentAction(id: string, args: unknown): AgentResult {
   const result = perform(found, input, {});
   if (!result.ok) return result;
   if (result.undo) currentSurface("editor")?.announce(`Assistant: ${agent.title.toLowerCase()}`, result.undo);
-  return { ok: true, content: result.content ?? {} };
+  return { ok: true, content: result.content ?? {}, outside: result.outside ?? false };
 }

@@ -54,7 +54,13 @@ async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run
         &pool,
         open,
         "running",
-        &[Event::Start { now_ms: 0 }, asks("a", "docs.replace_text")],
+        &[
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
+            asks("a", "docs.replace_text"),
+        ],
     )
     .await;
     log(
@@ -62,7 +68,10 @@ async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run
         answered,
         "running",
         &[
-            Event::Start { now_ms: 0 },
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
             asks("b", "docs.replace_text"),
             Event::OwnerDecision {
                 now_ms: 2,
@@ -76,7 +85,13 @@ async fn a_change_waits_in_the_inbox_until_it_is_answered_and_only_while_its_run
         &pool,
         over,
         "stopped",
-        &[Event::Start { now_ms: 0 }, asks("c", "docs.replace_text")],
+        &[
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
+            asks("c", "docs.replace_text"),
+        ],
     )
     .await;
 
@@ -101,7 +116,13 @@ async fn a_change_a_saved_routine_asked_for_says_which_routine_it_came_from() {
             &pool,
             run,
             "running",
-            &[Event::Start { now_ms: 0 }, asks("a", "docs.replace_text")],
+            &[
+                Event::Start {
+                    now_ms: 0,
+                    outside_text: false,
+                },
+                asks("a", "docs.replace_text"),
+            ],
         )
         .await;
     }
@@ -136,7 +157,13 @@ async fn an_edit_to_a_post_that_is_live_is_marked_as_staged_rather_than_saved() 
         &pool,
         run,
         "running",
-        &[Event::Start { now_ms: 0 }, asks("a", "docs.replace_text")],
+        &[
+            Event::Start {
+                now_ms: 0,
+                outside_text: false,
+            },
+            asks("a", "docs.replace_text"),
+        ],
     )
     .await;
     let insert = "insert into documents (id, slug, kind, title, summary, body_markdown, body_html, status, published_at) values ($1, 'wal', 'post', 'WAL', '', 'x', '<p>x</p>', $2, now())";

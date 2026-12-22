@@ -119,12 +119,27 @@ fn apply(run: Run, event: Event, cfg: &Config) -> Step {
 }
 
 fn started(cfg: &Config) -> Run {
-    apply(run(), Event::Start { now_ms: 0 }, cfg).run
+    apply(
+        run(),
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
+        cfg,
+    )
+    .run
 }
 
 #[test]
 fn start_asks_the_model_for_step_one() {
-    let stepped = apply(run(), Event::Start { now_ms: 5 }, &config());
+    let stepped = apply(
+        run(),
+        Event::Start {
+            now_ms: 5,
+            outside_text: false,
+        },
+        &config(),
+    );
     assert_eq!(stepped.run.state, RunState::Running);
     assert_eq!(
         stepped.effects,
@@ -693,7 +708,14 @@ fn events_after_the_run_ended_are_ignored() {
 fn illegal_events_are_refused_without_changing_anything() {
     let cfg = config();
     assert!(matches!(
-        step(started(&cfg), Event::Start { now_ms: 1 }, &cfg),
+        step(
+            started(&cfg),
+            Event::Start {
+                now_ms: 1,
+                outside_text: false
+            },
+            &cfg
+        ),
         Err(Reject::Illegal { .. })
     ));
     assert!(matches!(
@@ -802,7 +824,10 @@ fn reusing_a_call_id_in_one_step_is_refused() {
 fn replaying_the_log_reproduces_the_live_run_and_its_effects() {
     let cfg = config();
     let events = vec![
-        Event::Start { now_ms: 0 },
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
         model(vec![
             call("a", "read_post", json!({"slug": "x"})),
             call("b", "get_draft", json!({})),
@@ -881,7 +906,10 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
     ]);
     let now = 0u64..500;
     prop_oneof![
-        now.clone().prop_map(|now_ms| Event::Start { now_ms }),
+        now.clone().prop_map(|now_ms| Event::Start {
+            now_ms,
+            outside_text: false
+        }),
         (
             now.clone(),
             prop::collection::vec((ids.clone(), tools, 0u8..3), 0..3)
@@ -1206,7 +1234,10 @@ fn replaying_a_log_with_a_pause_gives_the_same_run() {
     let cfg = config();
     let c = call("c1", "read_post", json!({"slug": "a"}));
     let events = vec![
-        Event::Start { now_ms: 0 },
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
         model(vec![c]),
         pause_at(30),
         result("c1", ok(1)),
