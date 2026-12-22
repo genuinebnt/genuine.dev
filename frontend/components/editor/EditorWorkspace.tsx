@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { EditorSkeleton } from "./EditorSkeleton";
 import { useLayer } from "../../hooks/useLayer";
-import { useViewport } from "../../hooks/useViewport";
 import { registerPageContent } from "../../lib/agent/pageContent";
 import { useEditorState } from "@tiptap/react";
 import { HeaderPlace } from "../header/HeaderPlace";
@@ -56,6 +55,7 @@ import { useEditorSession, type EditorSession } from "./useEditorSession";
 import { ActivityBar, DocRow, PhoneBar, StatusBar } from "./WorkspaceChrome";
 import { ZenBar } from "./ZenBar";
 import { useVisualViewport } from "../../lib/useVisualViewport";
+import { useRoomWidth } from "../../lib/room";
 
 /** Whether the AI chat floats over the page rather than sitting in the side panel. */
 const AI_POPPED_KEY = "editor-ai-popped";
@@ -378,10 +378,11 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       }),
     [],
   );
-  const viewport = useViewport();
+  // The room beside a docked assistant, not the window: the panels make way for the page in what is left.
+  const room = useRoomWidth();
   const resizePanel = useCallback((side: PanelSide, width: number | null, final = false) => {
     setWidths((current) => {
-      const next = resized(current, side, layout.right, width, widestRight(viewport.width));
+      const next = resized(current, side, layout.right, width, widestRight(room));
       if (final || width === null) {
         try {
           localStorage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(next));
@@ -391,7 +392,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       }
       return next;
     });
-  }, [layout.right, viewport.width]);
+  }, [layout.right, room]);
   const leftWidth = widthFor(widths, "left", layout.right);
   const rightWidth = widthFor(widths, "right", layout.right);
 
@@ -400,20 +401,20 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const leftYielded = useRef(false);
   useEffect(() => {
     if (floating || onPhone || layout.zen) return;
-    const fits = canvasRoom(viewport.width, layout.leftOpen ? leftWidth : 0, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX;
+    const fits = canvasRoom(room, layout.leftOpen ? leftWidth : 0, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX;
     if (layout.leftOpen && !fits) {
       if (leftYielded.current) {
         leftYielded.current = false;
-        resizePanel("right", rightThatFitsBesideLeft(viewport.width, leftWidth), true);
+        resizePanel("right", rightThatFitsBesideLeft(room, leftWidth), true);
       } else if (layout.rightOpen) {
         leftYielded.current = true;
         dispatchLayout({ type: "toggleLeft" });
       }
-    } else if (!layout.leftOpen && leftYielded.current && canvasRoom(viewport.width, leftWidth, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX) {
+    } else if (!layout.leftOpen && leftYielded.current && canvasRoom(room, leftWidth, layout.rightOpen ? rightWidth : 0) >= MIN_CANVAS_PX) {
       leftYielded.current = false;
       dispatchLayout({ type: "toggleLeft" });
     }
-  }, [floating, onPhone, layout.zen, viewport.width, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
+  }, [floating, onPhone, layout.zen, room, layout.leftOpen, layout.rightOpen, leftWidth, rightWidth, dispatchLayout, resizePanel]);
 
   const wide = rightWidth >= RIGHT_EXPANDED;
   const toggleWide = () => resizePanel("right", wide ? null : RIGHT_EXPANDED, true);

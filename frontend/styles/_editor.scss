@@ -57,7 +57,7 @@
   &::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 }
 // Without room for the words, the dot's colour says it; a failed save keeps its words.
-@media (max-width: 1100px) { .ed-ws .vtabs .ed-saved:not(.failed) .tx, .ed-ws .vtabs .k-btn .kb { display: none; } }
+@container room (max-width: 1100px) { .ed-ws .vtabs .ed-saved:not(.failed) .tx, .ed-ws .vtabs .k-btn .kb { display: none; } }
 .ed-ws .k-btn .kb { font: 600 10px var(--mono); color: var(--dim); }
 
 // ── the formatting strip ────────────────────────────────────────────────────
@@ -938,8 +938,9 @@
 }
 
 // ── narrow screens: the canvas alone, panels over it ────────────────────────
-@media (max-width: 1200px) {
-  // Up to 1200px a panel slides over the page instead of pushing it, and the rail stays as its handle (M316).
+// A panel slides over the page instead of pushing it, and the rail stays as its handle (M316): in a window up to 1200px, and in
+// less than 900px of room beside a docked assistant. `useFloatingPanels` answers the same two for the script.
+@mixin floating-panels {
   .ed-ws .ed-grip { display: none; }
   .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0 36px; }
   .ed-ws .vs > .pane.l:not(.gone), .ed-ws .vs > .pane.r:not(.gone) {
@@ -950,7 +951,9 @@
   .ed-ws .vs > .pane.l:not(.gone) { left: 44px; }
   .ed-ws .vs > .pane.r:not(.gone) { inset-inline-end: 36px; }
 }
-@media (max-width: 900px) {
+@media (max-width: 1200px) { @include floating-panels; }
+@container room (max-width: 899px) { @include floating-panels; }
+@container room (max-width: 900px) {
   .ed-ws .ed-doc { padding: 28px 18px 200px 18px; }
   .ed-ws .ed-title { font-size: 32px; }
   .ed-ws .ed-gut { display: none; }

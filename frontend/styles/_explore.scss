@@ -182,7 +182,7 @@
 
 // Narrower screens: the right panel goes first, then the rail; the phone board
 // keeps the question, the views and the results.
-@media (max-width: 1180px) {
+@container room (max-width: 1180px) {
   .dsc-lay { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
   .dsc-lay > .ly-rp { display: none; }
 }

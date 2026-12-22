@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { EDITOR_PHONE_QUERY, NARROW_LAYOUT_QUERY } from "../../lib/editor/layout";
+import { EDITOR_PHONE_QUERY, NARROW_LAYOUT_QUERY, NARROW_ROOM_PX } from "../../lib/editor/layout";
+import { useRoomWidth } from "../../lib/room";
 
 /** Whether a media query matches now, kept current; false until mounted so the server and client agree on the first frame. */
 function useMedia(query: string): boolean {
@@ -21,7 +22,8 @@ export function usePhoneEditor(): boolean {
   return useMedia(EDITOR_PHONE_QUERY);
 }
 
-/** Whether the side panels float over the page (up to 1200px) rather than push it aside. */
+/** Whether the side panels float over the page rather than push it aside: a window up to 1200px, or too little room beside a docked assistant. */
 export function useFloatingPanels(): boolean {
-  return useMedia(NARROW_LAYOUT_QUERY);
+  const room = useRoomWidth();
+  return useMedia(NARROW_LAYOUT_QUERY) || room < NARROW_ROOM_PX;
 }

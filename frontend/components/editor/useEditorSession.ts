@@ -58,6 +58,7 @@ import {
   DEFAULT_LAYOUT,
   LAYOUT_STORAGE_KEY,
   NARROW_LAYOUT_QUERY,
+  NARROW_ROOM_PX,
   layoutReducer,
   openingLayout,
   parseLayout,
@@ -91,6 +92,7 @@ import { driftInDoc } from "../../lib/editor/voiceDrift";
 import type { TypedTrigger } from "./extensions/suggestions";
 import { runAction } from "../../lib/actions/registry";
 import { followsDraft } from "../../lib/agent/presence/bus";
+import { roomWidth } from "../../lib/room";
 
 declare global {
   interface Window {
@@ -312,7 +314,7 @@ export function useEditorSession(initial: EditDoc) {
     } catch {
       // Blocked storage: the default layout stands.
     }
-    dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches) });
+    dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches || roomWidth() < NARROW_ROOM_PX) });
     setLayoutRestored(true);
   }, []);
   useEffect(() => {

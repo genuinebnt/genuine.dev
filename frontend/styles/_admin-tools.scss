@@ -4,7 +4,7 @@
 // fields are the kit's.
 
 .ad-31 { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
-@media (max-width: $tablet-max) { .ad-31 { grid-template-columns: minmax(0, 1fr); } }
+@container room (max-width: $tablet-max) { .ad-31 { grid-template-columns: minmax(0, 1fr); } }
 
 .ad-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
