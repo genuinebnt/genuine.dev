@@ -892,30 +892,6 @@ pub fn corrected_line(line: &str, message: &str) -> Option<String> {
     Some(format!("{indent}:::{fixed}{rest}"))
 }
 
-/// The markdown with every misspelt directive name the renderer complained about corrected, or `None` when nothing could be.
-/// Only the name on the opening line changes; nothing else in the text is touched.
-pub fn repair_unknown_directives(
-    markdown: &str,
-    diagnostics: &[crate::Diagnostic],
-) -> Option<String> {
-    let mut lines: Vec<String> = markdown.split('\n').map(str::to_owned).collect();
-    let mut changed = false;
-    for diagnostic in diagnostics {
-        let Some(line) = diagnostic
-            .line
-            .checked_sub(1)
-            .and_then(|i| lines.get_mut(i))
-        else {
-            continue;
-        };
-        if let Some(fixed) = corrected_line(line, &diagnostic.message) {
-            *line = fixed;
-            changed = true;
-        }
-    }
-    changed.then(|| lines.join("\n"))
-}
-
 #[cfg(test)]
 mod repair_tests {
     use super::*;
@@ -952,21 +928,6 @@ mod repair_tests {
         // A name that is only the start of a longer one is not the same name.
         assert_eq!(
             corrected_line(":::calloutx", &unknown(1, "callou").message),
-            None
-        );
-    }
-
-    #[test]
-    fn the_markdown_is_repaired_line_by_line_and_unfixable_lines_are_kept() {
-        let markdown = ":::callou warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::";
-        let diagnostics = vec![unknown(1, "callou"), unknown(5, "home-divider")];
-        let fixed = repair_unknown_directives(markdown, &diagnostics).expect("one fix");
-        assert_eq!(
-            fixed,
-            ":::callout warn \"A\"\nbody\n:::\n\n:::home-divider\nx\n:::"
-        );
-        assert_eq!(
-            repair_unknown_directives(markdown, &[unknown(5, "home-divider")]),
             None
         );
     }
