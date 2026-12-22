@@ -183,6 +183,7 @@ function postLabel(root: JournalEntry): string {
 function draftsLabel(root: JournalEntry): string {
   const made = root.after.drafts?.made ?? [];
   const first = made[0]?.slug ?? root.target_id;
+  if (root.tool === "docs.start_draft") return `Started the draft ${first}`;
   if (root.tool === "docs.duplicate") return `Copied ${String(root.after.drafts?.again.from ?? "a document")} into the draft ${first}`;
   if (root.tool === "ideas.make_draft") return `Made the draft ${first} from an idea`;
   return `Started the series ${root.target_id} from a template (${made.length} ${made.length === 1 ? "draft" : "drafts"})`;
@@ -198,6 +199,8 @@ const SETTING_WORDS: Record<string, string> = {
   topics: "a topic",
   writing_goal: "the writing goal",
   digest: "the newsletter digest",
+  notice: "the notice above every page",
+  search: "the readers' search rules",
 };
 
 /** The fields a settings change touched, or the topic it added or changed. */
@@ -269,7 +272,7 @@ function labelFor(root: JournalEntry): string {
   if (root.tool === "docs.set_status" || root.tool === "docs.delete" || root.tool === "calendar.move_post") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);
-  if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
+  if (root.tool === "docs.start_draft" || root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
   if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "docs.set_metadata" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);

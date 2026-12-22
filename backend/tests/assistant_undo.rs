@@ -1730,34 +1730,60 @@ impl AdminDispatch for Desk {
 }
 
 #[tokio::test]
-async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
+async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
  {
     let pool = fresh_database().await;
     let desk = Desk::new(&pool);
     let run = Uuid::now_v7();
     let tools = drafts_pack::tools(desk.clone()).expect("tools");
+    let [start, duplicate, make_draft, from_template] = tools.as_slice() else {
+        panic!("four tools that make drafts");
+    };
 
     assert!(
-        tools[1]
+        make_draft
             .preflight(&json!({ "id": "0195f8a0-0000-7000-8000-000000000000" }))
             .await
             .is_err(),
         "an idea that is not on the lane"
     );
     assert!(
-        tools[2]
+        from_template
             .preflight(&json!({ "template": "nope", "name": "Inside Databases" }))
             .await
             .is_err()
     );
 
+    // A new draft: refused at an address that is taken, and removed by undo while untouched.
+    assert!(
+        start.preflight(&json!({ "title": "WAL" })).await.is_err(),
+        "a taken address is never written over"
+    );
+    start
+        .call(
+            ctx(run),
+            json!({ "title": "Group commit", "body": "One flush, many commits." }),
+        )
+        .await
+        .expect("started");
+    assert!(desk.slugs().contains(&"group-commit".to_owned()));
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*desk, &pool, &rows[0], None).await.expect("undo") else {
+        panic!("the new draft goes");
+    };
+    assert!(!desk.slugs().contains(&"group-commit".to_owned()));
+
     // A copy: removed by undo, made again by redo, and kept once the owner writes in it.
-    tools[0]
+    duplicate
         .call(ctx(run), json!({ "slug": "wal" }))
         .await
         .expect("copied");
     let rows = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*desk, &pool, &rows[0], None).await.expect("undo") else {
+    let row = rows
+        .iter()
+        .find(|row| row.tool == "docs.duplicate")
+        .expect("row");
+    let Undo::Done(inverse) = undo(&*desk, &pool, row, None).await.expect("undo") else {
         panic!("the copy goes");
     };
     assert!(!desk.slugs().contains(&"wal-copy".to_owned()));
@@ -1777,7 +1803,7 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
     assert!(desk.slugs().contains(&"wal-copy".to_owned()));
 
     // An idea's draft: undo removes the draft and the idea is back on the lane.
-    tools[1]
+    make_draft
         .call(ctx(run), json!({ "id": IDEA }))
         .await
         .expect("drafted");
@@ -1794,7 +1820,7 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
     assert!(!desk.slugs().contains(&"lock-free-queues".to_owned()));
 
     // A template series: undo removes the drafts and the series, but not when it has another part now.
-    tools[2]
+    from_template
         .call(
             ctx(run),
             json!({ "template": "deep-dive", "name": "Inside Databases" }),

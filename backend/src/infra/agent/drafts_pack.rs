@@ -1,5 +1,5 @@
-//! The tools that make new drafts (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.duplicate` copies a document into a new
-//! draft, `ideas.make_draft` turns an idea into an empty draft, and `series.from_template` starts a series with one draft per
+//! The tools that make new drafts (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.start_draft` writes a new one,
+//! `docs.duplicate` copies a document into one, `ideas.make_draft` turns an idea into an empty draft, and `series.from_template` starts a series with one draft per
 //! part of a template. Each needs the owner's yes on the Allow card, goes through the same route the Library uses, and is
 //! journaled.
 //!
@@ -24,8 +24,9 @@ use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{made_note, send, take_back, with_note};
 use crate::app::ports::{ChangeNote, MadeChange};
-use crate::domain::{Document, Slug};
+use crate::domain::{Document, Kind, Slug};
 
+pub const START_DRAFT: &str = "docs.start_draft";
 pub const DUPLICATE: &str = "docs.duplicate";
 pub const MAKE_DRAFT: &str = "ideas.make_draft";
 pub const FROM_TEMPLATE: &str = "series.from_template";
@@ -36,6 +37,8 @@ const SIDE: &str = "drafts";
 const DOCS: &str = "/api/admin/docs";
 const TIMEOUT_MS: u32 = 60_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
+/// The longest text a new draft may start with; a long article is written in the editor, section by section.
+const MAX_BODY_CHARS: usize = 40_000;
 
 /// What a draft holds that the owner would lose if it were deleted, as the journal keeps it.
 fn snapshot_of(doc: &Value) -> Value {
@@ -109,6 +112,12 @@ pub fn noting_made(note: &ChangeNote, made: Vec<Value>, target: Option<&str>) ->
         }
         taken_back @ ChangeNote::TakenBack { .. } => taken_back.clone(),
     }
+}
+
+/// Whether the editor's own save route is what makes this change's draft, so its journal row waits for the save to say what
+/// the draft holds ([`noting_made`]).
+pub fn made_by_the_save(note: &ChangeNote) -> bool {
+    matches!(note, ChangeNote::Made(change) if change.tool == START_DRAFT)
 }
 
 /// Whether the tool made a series along with its drafts, so Undo removes the series too.
@@ -320,7 +329,7 @@ async fn redo(
     made: &[Value],
 ) -> Result<Reversal, ToolError> {
     match entry.tool.as_str() {
-        DUPLICATE => {
+        DUPLICATE | START_DRAFT => {
             let Some(draft) = made.first() else {
                 return Ok(Reversal::Refused(
                     "there is nothing to make again (0). Nothing was changed".to_owned(),
@@ -344,7 +353,7 @@ async fn redo(
                     uri: DOCS.to_owned(),
                     body: Some(body),
                 },
-                "the copy could not be made again",
+                "the draft could not be made again",
             )
             .await
         }
@@ -383,6 +392,141 @@ async fn redo(
             )
             .await
         }
+    }
+}
+
+// ── docs.start_draft ───────────────────────────────────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StartArgs {
+    title: String,
+    #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
+    summary: String,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    topic: Option<String>,
+    #[serde(default)]
+    tags: Vec<String>,
+}
+
+struct StartDraft {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+/// The new draft as the editor's save takes it, or why it cannot be started. Its address follows from the title and must be
+/// free, because a save to a taken address would write over that document.
+async fn plan_start(
+    dispatch: &dyn AdminDispatch,
+    args: &Value,
+) -> Result<(Slug, Value), ToolError> {
+    let args: StartArgs =
+        serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
+    let title = args.title.trim();
+    let slug = Slug::from_title(title).map_err(|error| invalid(format!("the title: {error}")))?;
+    let kind = match args.kind.as_deref() {
+        None => Kind::Post,
+        Some(word) => match Kind::parse(word) {
+            Some(kind) if kind != Kind::Page => kind,
+            _ => return Err(invalid("`kind` is post, wiki or til")),
+        },
+    };
+    if args.body.chars().count() > MAX_BODY_CHARS {
+        return Err(invalid(format!(
+            "start with at most {MAX_BODY_CHARS} characters and add the rest section by section"
+        )));
+    }
+    let refused = render::proposal::problems("", &args.body);
+    if !refused.is_empty() {
+        return Err(invalid(format!(
+            "the text has what a proposal may not add: {}",
+            refused.join("; ")
+        )));
+    }
+    let (status, _) = dispatch
+        .get(format!("{DOCS}/{}", slug.as_str()))
+        .await
+        .map_err(failed)?;
+    match status {
+        404 => {}
+        200..=299 => {
+            return Err(invalid(format!(
+                "there is already a document at `{}`; pick another title, or change that one",
+                slug.as_str()
+            )));
+        }
+        _ => {
+            return Err(failed(format!(
+                "checking the address failed with status {status}"
+            )));
+        }
+    }
+    let mut metadata = json!({});
+    if let Some(topic) = args
+        .topic
+        .as_deref()
+        .map(str::trim)
+        .filter(|topic| !topic.is_empty())
+    {
+        metadata["topic"] = json!(topic);
+    }
+    if !args.tags.is_empty() {
+        metadata["tags"] = json!(args.tags);
+    }
+    let request = json!({
+        "slug": slug.as_str(), "kind": kind.as_str(), "title": title, "summary": args.summary.trim(),
+        "status": "draft", "body": args.body, "metadata": metadata, "author": "assistant",
+    });
+    Ok((slug, request))
+}
+
+impl Tool for StartDraft {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move { plan_start(&*self.dispatch, args).await.map(|_| ()) })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let (slug, request) = plan_start(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let (before, after) = made_side(Vec::new(), Value::Null);
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(
+                    Request {
+                        verb: WriteVerb::Post,
+                        uri: DOCS.to_owned(),
+                        body: Some(request),
+                    },
+                    made_note(
+                        entry,
+                        START_DRAFT,
+                        ("document", slug.as_str()),
+                        &before,
+                        &after,
+                    ),
+                ),
+                "starting the draft",
+                "the draft could not be saved",
+            )
+            .await?;
+            Ok(ToolOutput::content(
+                json!({ "started": true, "draft": slug.as_str(), "journal": entry }),
+            ))
+        })
     }
 }
 
@@ -679,6 +823,28 @@ fn descriptor(
 /// The pack's tools, ready to register.
 pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![
+        Arc::new(StartDraft {
+            descriptor: descriptor(
+                START_DRAFT,
+                "Proposes a new draft: its title, and if you have them a summary, a first text in Markdown, a topic and tags. The \
+                 address follows from the title. Nothing is published. For an idea that is on the ideas lane use ideas.make_draft \
+                 instead, so the idea is marked as started. The owner sees it and must allow it. Undo removes the draft, but only \
+                 while it has not been written in.",
+                json!({
+                    "type": "object",
+                    "properties": {
+                        "title": { "type": "string" },
+                        "kind": { "type": "string", "enum": ["post", "wiki", "til"], "description": "post when left out" },
+                        "summary": { "type": "string", "description": "One or two sentences for lists and search results" },
+                        "body": { "type": "string", "description": "The first text, in the site's Markdown, without the title" },
+                        "topic": { "type": "string", "description": "A topic's key (see admin.read topics.list)" },
+                        "tags": { "type": "array", "items": { "type": "string" } }
+                    },
+                    "required": ["title"]
+                }),
+            )?,
+            dispatch: dispatch.clone(),
+        }),
         Arc::new(Duplicate {
             descriptor: descriptor(
                 DUPLICATE,

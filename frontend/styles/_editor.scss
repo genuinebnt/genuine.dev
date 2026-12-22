@@ -407,6 +407,14 @@
 .ad-session-strip { position: fixed; z-index: 60; inset-block-start: calc(var(--nav-h) + 8px); inset-inline: 0; margin-inline: auto; inline-size: min(420px, calc(100% - 24px)); .ed-strip { background: var(--panel); box-shadow: 0 8px 24px -12px var(--shadow); } }
 .ed-ws .ed-banner { flex: none; display: grid; gap: 8px; padding: 10px 14px 0; }
 .ed-ws .ed-elsewhere .ed-strip { flex-wrap: wrap; block-size: auto; min-block-size: 30px; padding: 7px 10px; gap: 6px; }
+// A reviewer's comment to answer: their words in the strip, the box for the answer under them.
+.ed-ws .ed-answer {
+  .ed-strip { flex-wrap: wrap; block-size: auto; min-block-size: 30px; padding: 7px 10px; border-color: color-mix(in oklab, var(--vio) 45%, transparent); background: color-mix(in oklab, var(--vio) 9%, transparent); }
+  .ed-strip > span { flex: 1 1 240px; }
+  .ed-strip small { font: 500 10.5px var(--mono); color: var(--dim); }
+  .ed-strip button.ed-strip-link { margin-inline-start: 0; }
+  .at-reply-form { margin-inline-start: 0; }
+}
 .ed-ws .ed-elsewhere-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .ed-ws .ed-sbtn, .ed-dialog .ed-sbtn {
   block-size: 26px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; display: inline-flex; align-items: center; gap: 6px;

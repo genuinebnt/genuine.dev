@@ -10,6 +10,8 @@ import { Segmented, Switch } from "../../../../components/admin/settings/control
 import { DateTimeField } from "../../../../components/ui/DateTimeField";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { failureReason } from "../../../../lib/admin/client";
+import { useAdopt } from "../../../../hooks/useAdopt";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import {
   DEFAULT_SITE_NOTICE,
   NOTICE_LIMIT,
@@ -33,6 +35,8 @@ export default function SiteNoticeSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const adopt = useAdopt(saved, setSaved, setDraft);
+  useSiteChanges(["settings"], () => fetchSiteNotice().then(adopt));
   const reload = useCallback(() => {
     void fetchSiteNotice().then((value) => {
       setSaved(value);
