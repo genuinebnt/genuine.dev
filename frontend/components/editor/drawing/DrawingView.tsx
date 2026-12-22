@@ -5,7 +5,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { useCallback, useMemo, useState } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
 import { flowParts, flowSuggestions } from "../../../lib/editor/askFlow";
-import { askNoun, askPrompt, isAskedByLine, lineSuggestions, type Suggestion } from "../../../lib/editor/askKinds";
+import { askNoun, askPrompt, isAskedByLine, lineSuggestions, tappableParts, type Suggestion } from "../../../lib/editor/askKinds";
 import type { LinePart } from "../../../lib/editor/askLines";
 import { isFlowchart } from "../../../lib/editor/drawingRecipe";
 import { drawingDrift } from "../../../lib/editor/drawingDrift";
@@ -13,6 +13,7 @@ import { describeBlock } from "../../../lib/editor/blocks";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { drawingAskAt } from "../extensions/drawingAsk";
 import { openSourceAt } from "../extensions/sourceView";
+import { cardsOf, CardWords } from "../CardWords";
 import { Rendered } from "../Rendered";
 import { SourceBox } from "../SourceBox";
 import { DrawingAskBox } from "./DrawingAskBox";
@@ -23,8 +24,10 @@ import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
 /**
  * A visual block shown as the site draws it, with its ask box under it: a `:::flow`, a `:::diagram` stored as a picture, or one written as
  * lines (a chart, a struct, sliders, Mermaid…). Tapping a part asks about it, and a proposal is drawn in place until it is kept or thrown away.
+ * A timeline and a table are words, so a tap types in them; their ask box opens from the bar or the ✦ on an entry, and while it is open a
+ * tap points at a part, as in the others.
  */
-export function DrawingView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
+export function DrawingView({ node, selected, updateAttributes, editor, getPos }: NodeViewProps) {
   const drawing: DrawingSource = useMemo(() => ({ name: String(node.attrs.name ?? ""), source: String(node.attrs.source ?? "") }), [node.attrs.name, node.attrs.source]);
   const state = useEditorState({
     editor,
@@ -57,6 +60,7 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
     return byLine ? lineSuggestions(drawing.name, drawing.source, state.around, part && "line" in part ? part : null) : NOTHING;
   }, [flow, byLine, drawing, state.around, state.part, part]);
 
+  const cards = useMemo(() => (byLine ? cardsOf(drawing.name, drawing.source) : null), [byLine, drawing]);
   const drift = useMemo(() => (flow ? drawingDrift(flow.spec, state.around) : null), [flow, state.around]);
 
   const pick = useCallback(
@@ -70,6 +74,11 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
     if (phase.name !== "idle" || editor.storage.bridge.assist.unavailable !== null) return;
     pick(state.open && state.part === id ? null : id);
     if (focus) requestAnimationFrame(() => editor.view.dom.querySelector<HTMLInputElement>(".fa-in input")?.focus({ preventScroll: true }));
+  };
+  const canAsk = editor.storage.bridge.assist.unavailable === null;
+  const askAbout = (card: HTMLElement) => {
+    const asked = tappableParts(drawing.name, card.closest(".nv-render") ?? card, drawing.source).find(({ elements }) => card.contains(elements[0]));
+    if (asked) tap(asked.id, matchMedia("(pointer: fine)").matches);
   };
   const close = () => {
     editor.commands.closeDrawingAsk();
@@ -97,6 +106,8 @@ export function DrawingView({ node, updateAttributes, editor, getPos }: NodeView
             </div>
           ) : flow ? (
             <FlowFigure markdown={shown} parts={flow.parts} picked={state.part} fresh={fresh} onPick={tap} />
+          ) : cards && !state.open && phase.name === "idle" ? (
+            <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={(source) => updateAttributes({ source })} onAsk={canAsk ? askAbout : undefined} />
           ) : byLine ? (
             <LinesFigure directive={drawing.name} markdown={shown} picked={state.part} fresh={fresh} onDrawn={setDrawn} onPick={tap} />
           ) : (

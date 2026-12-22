@@ -7,6 +7,7 @@ import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { parseLineRanges } from "../../lib/editor/blocks";
 import { describeBlock } from "../../lib/editor/blocks";
 import { isRunnableLanguage } from "../../lib/runCode";
+import { cardsOf, CardWords } from "./CardWords";
 import { Rendered } from "./Rendered";
 import { ExpandButton } from "./ExpandIcon";
 import { isDrawing } from "./extensions/drawingAsk";
@@ -178,8 +179,8 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
 }
 
 /**
- * Any other `:::` directive: shown as the site renders it. Its bar opens its source below, and the preview follows
- * each keystroke (rendering is local, in WASM).
+ * Any other `:::` directive: shown as the site renders it, with the words of its cards typed in place. Its bar opens its source below, and the
+ * preview follows each keystroke (rendering is local, in WASM).
  */
 export function DirectiveView(props: NodeViewProps) {
   if (isDrawing(props.node)) return <DrawingView {...props} />;
@@ -191,6 +192,9 @@ export function DirectiveView(props: NodeViewProps) {
 function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos, notice }: NodeViewProps & { notice?: ReactNode }) {
   const source = String(node.attrs.source ?? "");
   const { name } = describeBlock(node);
+  const directive = String(node.attrs.name ?? "");
+  const cards = useMemo(() => cardsOf(directive, source), [directive, source]);
+  const change = (next: string) => updateAttributes({ source: next });
   const open = useEditorState({ editor, selector: ({ editor: e }) => openSourceAt(e.state) !== null && openSourceAt(e.state) === getPos() });
   // Closing the source removes what had the focus, so the text takes it back.
   const done = () => {
@@ -217,8 +221,8 @@ function SourceDirectiveView({ node, selected, updateAttributes, editor, getPos,
             </button>
           </>
         )}
-        <Rendered markdown={source} />
-        {open && <SourceBox source={source} label={`${name} source`} onChange={(next) => updateAttributes({ source: next })} onDone={done} editor={editor} getPos={getPos} />}
+        {cards ? <CardWords cards={cards} selected={selected} editor={editor} getPos={getPos} onChange={change} /> : <Rendered markdown={source} />}
+        {open && <SourceBox source={source} label={`${name} source`} onChange={change} onDone={done} editor={editor} getPos={getPos} />}
       </div>
     </NodeViewWrapper>
   );
