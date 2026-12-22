@@ -30,6 +30,10 @@ export function stepLabel(call: ToolCall): string {
       return `Read the history of${quoted(argument(call, "slug")) || " a post"}`;
     case "site.search":
       return `Searched the site for${quoted(argument(call, "query", "q"))}`;
+    case "site.passages":
+      return `Looked up passages about${quoted(argument(call, "query"))}`;
+    case "docs.passages":
+      return `Searched your writing for${quoted(argument(call, "query"))}`;
     case "site.list_recent":
       return "Listed the latest posts";
     case "admin.find":
@@ -58,4 +62,10 @@ export function tokensText(input: number, output: number, cacheRead = 0): string
   const total = input + output;
   const tokens = `${total < 1000 ? total : `${(total / 1000).toFixed(total < 10_000 ? 1 : 0)}k`} tokens`;
   return cacheRead > 0 && input > 0 ? `${tokens} · cache ${Math.round((cacheRead / input) * 100)}%` : tokens;
+}
+
+/** A run's cost, as it is said. */
+export function cents(micros: number): string {
+  const value = micros / 10_000;
+  return value < 0.1 && micros > 0 ? "<0.1 ¢" : `${value.toFixed(value < 10 ? 1 : 0)} ¢`;
 }

@@ -48,6 +48,7 @@ mod reference_suggestion;
 mod references;
 mod related;
 mod retirement;
+pub mod retrieval;
 mod review;
 mod revision;
 pub mod search;
@@ -106,7 +107,7 @@ pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, Embedding
 pub use error::DomainError;
 pub use featured::{FeaturedPosts, MAX_FEATURED};
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
-pub use glossary::GlossaryEntry;
+pub use glossary::{Excerpt, GlossaryEntry, excerpt, find_standalone, fold_case};
 pub use goals::{
     WEEKS_SHOWN, WeekMark, WritingGoal, next_on, published_this_month, streak_months, weekly_marks,
 };

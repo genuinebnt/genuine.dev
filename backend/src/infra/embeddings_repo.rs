@@ -2,6 +2,8 @@
 //! Plain `sqlx` + pgvector: turning query text into a vector is the embedding
 //! provider's job (`infra::ai::embeddings`); finding its nearest chunks is a query.
 
+use std::collections::{HashMap, HashSet};
+
 use pgvector::Vector;
 use sqlx::PgPool;
 use sqlx::types::time::OffsetDateTime;
@@ -9,6 +11,7 @@ use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
 use crate::error::AppError;
+use crate::infra::ai::chunking::chunk_markdown;
 
 /// One chunk of a document plus the vector it embedded to.
 pub struct EmbeddingRow {
@@ -77,6 +80,13 @@ pub enum Scope {
 /// The `limit` chunks nearest to `query` by cosine distance, among rows embedded
 /// with `model` only: vectors from a since-changed provider live in a different
 /// space, so comparing across models would rank noise.
+///
+/// The scan is exact, not through the HNSW index: an index scan applies the scope and model filters after it, so it can
+/// return fewer rows than asked, or none, when many of the nearest chunks are private (docs/AGENT-PLAN.md §8.5, numbers in
+/// docs/perf/retrieval-b4.md).
+///
+/// For readers, a chunk that is no longer part of its page is left out: a page is re-embedded after it is saved, not with
+/// it, so a failed or slow embedding can leave the text of an earlier draft under a page that is now public.
 pub async fn nearest_chunks(
     pool: &PgPool,
     query: Vec<f32>,
@@ -91,7 +101,7 @@ pub async fn nearest_chunks(
          join documents d on d.id = e.document_id \
          left join series s on s.id = d.series_id \
          where e.model = $1 and ($4 or d.status = 'published') \
-         order by e.embedding <=> $2 \
+         order by (e.embedding <=> $2) + 0 \
          limit $3",
     )
     .bind(model)
@@ -100,7 +110,40 @@ pub async fn nearest_chunks(
     .bind(scope == Scope::EveryDocument)
     .fetch_all(pool)
     .await?;
-    Ok(rows.into_iter().map(RetrievedChunk::from).collect())
+    let chunks: Vec<RetrievedChunk> = rows.into_iter().map(RetrievedChunk::from).collect();
+    match scope {
+        Scope::PublishedOnly => still_published(pool, chunks).await,
+        Scope::EveryDocument => Ok(chunks),
+    }
+}
+
+/// Of `chunks`, those whose text is still a chunk of the published page they came from.
+async fn still_published(
+    pool: &PgPool,
+    chunks: Vec<RetrievedChunk>,
+) -> Result<Vec<RetrievedChunk>, AppError> {
+    let slugs: Vec<&str> = chunks.iter().map(|c| c.document_slug.as_str()).collect();
+    let pages: Vec<(String, String)> = sqlx::query_as(
+        "select slug, body_markdown from documents where slug = any($1) and status = 'published'",
+    )
+    .bind(slugs)
+    .fetch_all(pool)
+    .await?;
+    let current: HashMap<String, HashSet<String>> = pages
+        .into_iter()
+        .map(|(slug, body)| {
+            let chunks = chunk_markdown(&body);
+            (slug, chunks.iter().map(|c| c.trim().to_owned()).collect())
+        })
+        .collect();
+    Ok(chunks
+        .into_iter()
+        .filter(|chunk| {
+            current
+                .get(&chunk.document_slug)
+                .is_some_and(|texts| texts.contains(chunk.chunk_text.trim()))
+        })
+        .collect())
 }
 
 /// Shared with `infra::ai::tools` — same `metadata.tags` shape, one place

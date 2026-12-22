@@ -76,6 +76,11 @@ describe("answerHtml", () => {
     expect(root.textContent).toContain("inside but private");
   });
 
+  it("keeps a reader's link to a section of another post", () => {
+    const root = parse(answerHtml(`<a href="/writing/aba-problem#tagged-pointers">ABA</a> <a href="//evil.example/writing/x#y">out</a>`, "site"));
+    expect(Array.from(root.querySelectorAll("a")).map((a) => a.getAttribute("href"))).toEqual(["/writing/aba-problem#tagged-pointers"]);
+  });
+
   it("marks a section reference as a cite for the owner's answers too", () => {
     const root = parse(answerHtml(`<a href="#why">§ Why</a>`));
     expect(root.querySelector("a.cite")).not.toBeNull();

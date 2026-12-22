@@ -834,7 +834,7 @@ html.ambient:not([data-contrast="high"]) {
 .rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
   position: absolute; left: var(--pnl-l, 0px); top: var(--pnl-t, auto); bottom: var(--pnl-b, calc(100% + 12px));
-  width: 286px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
+  width: 296px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
   // One column that may shrink below its widest row; the implicit `auto` column grew to the longest unwrapped line
   // (a switch's caption) and pushed every row past the panel's right edge.
   padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border: 1px solid var(--line);
@@ -842,9 +842,10 @@ html.ambient:not([data-contrast="high"]) {
   box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 .rdl-row, .ls-row {
-  display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; align-items: center;
+  display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
-  .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
+  // Four code themes have to fit the column as equal segments.
+  .k-seg button { padding: 0 2px; height: 28px; font-size: 11.5px; }
   .k-lay { justify-self: start; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
 }
 // Aa > Font (board 33, M345): four face cards, then letter and word spacing as two small three-way switches.
@@ -852,13 +853,14 @@ html.ambient:not([data-contrast="high"]) {
 .rdl-fonts {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px;
   button {
-    display: grid; gap: 1px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); text-align: start; cursor: pointer;
+    display: grid; align-content: start; gap: 1px; padding: 5px 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); text-align: start; cursor: pointer;
     b { font-size: 17px; line-height: 1.1; font-weight: 600; color: var(--fg); }
     span { font: 500 9.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
     &.on { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 10%, transparent); }
   }
 }
-.rdl-spacing { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; .k-lab { font: 600 10px var(--mono); letter-spacing: 0.06em; } }
+// The two pairs run out to the font cards' edges, each label close to its own switch.
+.rdl-spacing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 8px; align-items: center; .k-lab { font: 600 10px var(--mono); letter-spacing: 0.06em; } }
 .rdl-pair { display: inline-flex; gap: 6px; align-items: center; }
 .rdl-gl {
   display: inline-flex; border: 1px solid var(--line); border-radius: 8px;
@@ -910,7 +912,8 @@ html.ambient:not([data-contrast="high"]) {
 }
 
 // Reading presets (board 29, M296): the board's `.mx8-chip`, with a dashed one to save the current look.
-.rdl-presets { align-items: flex-start; }
+// The label sits on the first chip's line, however many lines the chips take.
+.rdl-presets { align-items: baseline; }
 .rdl-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .rdl-chip, .rdl-chip-in {
   height: 24px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; display: inline-flex; align-items: center; gap: 5px;
@@ -1112,7 +1115,6 @@ html[data-motion="reduce"] .sel-float { animation: none; }
   > :is(.k-lab, .k-sech):first-child { display: none; }
   :is(.rdl-row, .k-switch, .ls-row) { min-height: 44px; }
   :is(.rdl-row, .ls-row) { grid-template-columns: 96px minmax(0, 1fr); .k-seg button { height: 40px; } }
-  .rdl-presets { align-items: center; }
   :is(.rdl-chip, .rdl-chip-in) { height: 36px; padding-inline: 12px; font-size: 12.5px; }
   .rdl-chip button.x { min-inline-size: 28px; justify-content: center; margin-inline-end: -8px; }
   .rdl-font { gap: 8px; padding-block: 8px; }
@@ -1194,13 +1196,3 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .pbar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
-
-// The changelog page (ReaderPlus board): notes under their day.
-.cl-list { padding: 8px 18px; }
-.cl-day { margin-top: 10px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-.cl-row {
-  display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
-  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
-  small { font: 500 11px var(--mono); color: var(--dim); }
-}
-.cl-day + .cl-row { border-top: 0; }

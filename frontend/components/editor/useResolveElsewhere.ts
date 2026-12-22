@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { adminGet, adminRevisions } from "../../lib/admin/client";
+import { tellPresence } from "../../lib/agent/presence/bus";
 import type { EditDoc } from "../../lib/admin/types";
 import { resolveElsewhere, type Parts } from "../../lib/editor/elsewhereResolve";
 import type { SavedElsewhere } from "../../lib/editor/elsewhere";
@@ -80,7 +81,9 @@ export function useResolveElsewhere({
         const kind = resolution.kind === "refresh" && !cleanRef.current() ? "merged" : resolution.kind;
         // A merge puts the merged text in the editor and keeps its own tags and cover, so it must not drop another change to them.
         if (kind === "merged" && !unchangedRef.current(doc)) return;
+        tellPresence({ t: "arriving", slug, by, title: resolution.parts.title, summary: resolution.parts.summary });
         takeRef.current({ kind, parts: resolution.parts, doc, taken: resolution.taken, by });
+        tellPresence({ t: "arrived", slug, by });
       } catch {
         // The banner stays: the owner can still compare by hand.
       } finally {

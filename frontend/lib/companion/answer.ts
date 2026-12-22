@@ -65,8 +65,8 @@ export function answerReducer(state: AnswerState, action: AnswerAction): AnswerS
 /** A stretch of an answer: plain text, a reference to a section of the post, or a link to another post of the site. */
 export type AnswerPart = { text: string } | { cite: string; id: string } | { link: string; href: string };
 
-/** "[§ Heading]" (a section of this post) or "[Title](/writing/slug)" (another post of this site, never an outside address). */
-const REFERENCE = /\[§\s*([^\]]+?)\s*\]|\[([^\]]+)\]\((\/writing\/[a-z0-9-]+)\)/g;
+/** "[§ Heading]" (a section of this post) or "[Title](/writing/slug#section)" (another post of this site, never an outside address). */
+const REFERENCE = /\[§\s*([^\]]+?)\s*\]|\[([^\]]+)\]\((\/writing\/[a-z0-9-]+(?:#[\p{L}\p{M}\p{N}_-]+)?)\)/gu;
 
 /**
  * Splits an answer at its references. A citation naming a heading the post has becomes a jump, and a link to a post of this

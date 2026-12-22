@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminDocVersion } from "../../lib/admin/client";
+import { onPresence } from "../../lib/agent/presence/bus";
 import { isSavedElsewhere, type SavedElsewhere } from "../../lib/editor/elsewhere";
 
 const CHECK_EVERY_MS = 30_000;
@@ -38,6 +39,9 @@ export function useSavedElsewhere(slug: string, loadedVersion: string | undefine
       // Offline or signed out: the next check, or the save itself, will say so.
     }
   }, [slug]);
+
+  // The assistant saved this document: no need to wait for the next look.
+  useEffect(() => onPresence((event) => void (event.t === "check" && event.slug === slug && check())), [slug, check]);
 
   useEffect(() => {
     const onVisible = () => document.visibilityState === "visible" && void check();

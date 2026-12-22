@@ -20,7 +20,7 @@ const base = baseFlag > 0 ? process.argv[baseFlag + 1] : "http://localhost:3107"
 const MIN_TAP = 44;
 const MIN_LINK_TAP = 32;
 const PHONE = { width: 390, height: 844 };
-const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/til", "/changelog", "/admin/login"];
+const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/guestbook", "/til", "/changelog", "/feeds", "/admin/login"];
 
 const checks = [
   ["home renders with a title and a header", async (page) => {
@@ -78,7 +78,7 @@ const checks = [
     assert((await attr("data-zoom")) === "110", "zoom not restored");
     assert((await attr("data-contrast")) === "high", "contrast not restored");
   }],
-  ...["/", "/writing", "/wiki", "/til", "/changelog", "/glossary", "/topics", "/discover", "/graph", "/status", "/newsletter", "/admin/login"].map((path) => [
+  ...["/", "/writing", "/wiki", "/til", "/changelog", "/glossary", "/guestbook", "/feeds", "/topics", "/discover", "/graph", "/status", "/newsletter", "/admin/login"].map((path) => [
     `${path} has no serious or critical accessibility violations`,
     async (page) => {
       await page.goto(base + path);

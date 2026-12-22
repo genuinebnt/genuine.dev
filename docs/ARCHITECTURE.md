@@ -379,6 +379,18 @@ erDiagram
         int files_changed
         text commit_url
         text error
+        int images_total "images the library had; null when the copy is off"
+        int images_new "sent by this run"
+        int images_there "held by the repository afterwards"
+        timestamptz images_done_at "the copy goes on after the writing is pushed"
+        text images_error
+    }
+    job_runs {
+        text key PK "one row per background job that runs less than hourly"
+        timestamptz started_at "kept over restarts, so a daily job keeps its hour"
+        bigint took_ms
+        text note "what came of it"
+        text error "null when it went well"
     }
     restore_drills {
         uuid id PK

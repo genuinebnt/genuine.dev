@@ -188,7 +188,7 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
         </button>
       ))}
       <span className="sp" />
-      <button type="button" className="mono" data-tip={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={() => void runAction("editor.setGrammar")}>
+      <button type="button" className="mono" data-presence="grammar" data-tip={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={() => void runAction("editor.setGrammar")}>
         <span className="dot" style={{ "--c": grammarColour } as CSSProperties} />
         grammar{grammarOn && grammarIssues ? ` · ${grammarIssues}` : ""}
       </button>

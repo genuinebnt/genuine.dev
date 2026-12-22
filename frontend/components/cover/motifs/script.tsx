@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { range } from "./draw";
 
 /**
  * Scripted motion for covers that tell a sequence (a sort, a search, a collection). Each element
@@ -144,4 +145,55 @@ export function choreograph(script: Script, snapshots: Placement[][], from = SCE
     const end = stops[stops.length - 1];
     return { base, play: script.play([{ at: 0, x: stops[0].x, y: stops[0].y, o: 0 }, ...stops, { at: 0.93, x: end.x, y: end.y, o: end.o }, { at: 1, x: end.x, y: end.y, o: 0 }]) };
   });
+}
+
+/** A row of slots with a free lane above it; `slot(i)` is where the `i`th item sits. */
+export type FrontRow = { slot: (index: number) => Point; lane: number };
+
+/**
+ * Plays a row that always takes its next item in front: `trace[k]` lists the items' ids after step `k`, front first.
+ * Each step has three moves, so nothing crosses anything: the item leaves the row (up into the lane, or out of it for good),
+ * the others close up along the row while it travels above them, and it comes down into the free first slot.
+ */
+export function moveToFront(script: Script, trace: number[][], { slot, lane }: FrontRow, from = SCENE_START, to = SCENE_END) {
+  const count = Math.max(...trace.flat()) + 1;
+  const front = slot(0);
+  return range(count).map((id) => {
+    const base = { x: slot(Math.max(0, trace[0].indexOf(id))).x, y: front.y };
+    const stops: Stop[] = [];
+    const put = (at: number, x: number, y: number, o: number) => stops.push({ at, x: x - base.x, y: y - base.y, o });
+    put(0, base.x, base.y, 0);
+    put(from, trace[0].includes(id) ? base.x : front.x, trace[0].includes(id) ? base.y : lane, trace[0].includes(id) ? 1 : 0);
+    trace.slice(1).forEach((order, k) => {
+      const start = from + ((to - from) * k) / (trace.length - 1);
+      const share = (to - from) / (trace.length - 1);
+      const [lifted, moved, landed] = [start + share * 0.4, start + share * 0.72, start + share * 0.92];
+      const was = trace[k].indexOf(id);
+      const now = order.indexOf(id);
+      if (was < 0 && now < 0) return;
+      const here = was < 0 ? front : slot(was);
+      const taken = now === 0 && was !== 0;
+      if (was >= 0) put(start + share * 0.15, here.x, here.y, 1);
+      else put(start + share * 0.15, front.x, lane, 0);
+      if (taken) put(lifted, here.x, lane, 1);
+      else put(lifted, here.x, here.y, now < 0 ? 0 : 1);
+      if (now < 0) return;
+      put(moved, slot(now).x, taken ? lane : slot(now).y, 1);
+      put(landed, slot(now).x, slot(now).y, 1);
+    });
+    const end = stops[stops.length - 1];
+    return { base, play: script.play([...stops, { ...end, at: 0.93 }, { ...end, at: 0.97, o: 0 }]) };
+  });
+}
+
+/** The accesses behind a `moveToFront` row: a hit takes any item but the first, a miss brings a new one and drops the last. */
+export function recentUse(capacity: number, accesses: number, int: (min: number, max: number) => number): number[][] {
+  const trace = [range(capacity)];
+  let created = capacity;
+  for (let k = 0; k < accesses; k++) {
+    const order = [...trace[k]];
+    const taken = int(0, 2) > 0 ? order.splice(int(1, capacity - 1), 1)[0] : created++;
+    trace.push([taken, ...order].slice(0, capacity));
+  }
+  return trace;
 }

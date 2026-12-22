@@ -29,7 +29,7 @@ export default function ScrollStrip({ label, selected, className, children }: {
 
   useEffect(() => {
     const row = strip.current;
-    const item = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"], [aria-checked="true"]');
+    const item = row?.querySelector<HTMLElement>('[aria-current]:not([aria-current="false"]), [aria-pressed="true"], [aria-checked="true"]');
     if (!row || !item) return;
     bringIntoView(row, item, placed.current);
     placed.current = true;

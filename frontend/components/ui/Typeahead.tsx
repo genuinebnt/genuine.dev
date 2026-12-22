@@ -10,7 +10,7 @@ import { useRemoteSuggestions } from "@/lib/search/useSuggestions";
 import { stepIndex } from "@/lib/select";
 import { useFloatingPlacement } from "./useFloatingMenu";
 
-interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onSubmit" | "role" | "list"> {
+export interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onSubmit" | "role" | "list"> {
   value: string;
   onChange: (value: string) => void;
   /** Enter, or a click on a suggestion; receives the text now in the field. */

@@ -10,10 +10,11 @@ pub mod archive;
 pub mod collections;
 pub mod export;
 pub mod format;
+pub mod images;
 pub mod import;
 
 use std::collections::BTreeMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, LazyLock};
 
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
@@ -21,13 +22,19 @@ use time::{Date, Duration, OffsetDateTime, Time};
 use uuid::Uuid;
 
 use crate::error::AppError;
-use crate::infra::github_repo::{GithubRepoClient, RepositoryAccess, parse_owner_and_repo};
+use crate::infra::github_repo::{
+    CommittedSync, GithubRepoClient, RepositoryAccess, parse_owner_and_repo,
+};
+use crate::infra::jobs::{JobRow, counted};
 use crate::infra::secret_box;
+use crate::infra::storage::LocalDiskStorage;
 
 use self::format::CONTENT_DIR;
 use self::import::ImportReport;
 
 const SETTINGS_KEY: &str = "content_backup";
+/// Names the backup among the background jobs.
+pub const JOB_KEY: &str = "backup";
 /// Scheduled runs happen at this hour, UTC, when the site is quietest.
 const SCHEDULED_HOUR_UTC: u8 = 3;
 
@@ -48,6 +55,17 @@ struct StoredSettings {
     /// The last characters of the token, so Settings can show which one is stored.
     token_hint: Option<String>,
     schedule: Schedule,
+    /// Whether a run also sends the uploads themselves, not only their list.
+    #[serde(default)]
+    copy_images: bool,
+}
+
+/// How much an export holds, for the choice between one with images and one without.
+#[derive(Debug, Serialize, FromRow)]
+pub struct ExportSizes {
+    pub images: i64,
+    pub image_bytes: i64,
+    pub writing_bytes: i64,
 }
 
 /// What Settings shows: everything except the token.
@@ -57,6 +75,10 @@ pub struct BackupSettings {
     pub has_token: bool,
     pub token_hint: Option<String>,
     pub schedule: Schedule,
+    pub copy_images: bool,
+    /// A backup, or the image copy that follows one, is going on now.
+    pub running: bool,
+    pub sizes: ExportSizes,
     pub runs: Vec<BackupRun>,
 }
 
@@ -74,7 +96,17 @@ pub struct BackupRun {
     pub commit_sha: Option<String>,
     pub commit_url: Option<String>,
     pub error: Option<String>,
+    /// The image copy that follows the writing; all empty when the run did not copy images.
+    pub images_total: Option<i32>,
+    pub images_new: Option<i32>,
+    pub images_there: Option<i32>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub images_done_at: Option<OffsetDateTime>,
+    pub images_error: Option<String>,
 }
+
+const RUN_COLUMNS: &str = "id, trigger, started_at, finished_at, ok, files, files_changed, commit_sha, commit_url, error, \
+     images_total, images_new, images_there, images_done_at, images_error";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trigger {
@@ -109,16 +141,27 @@ pub async fn settings(pool: &PgPool) -> Result<BackupSettings, AppError> {
         has_token: stored.sealed_token.is_some(),
         token_hint: stored.token_hint,
         schedule: stored.schedule,
+        copy_images: stored.copy_images,
+        running: is_running(),
+        sizes: sqlx::query_as(
+            "select count(*) as images, coalesce(sum(byte_size), 0)::bigint as image_bytes, \
+                    (select coalesce(sum(octet_length(body_markdown)), 0)::bigint from documents where origin = 'owner') as writing_bytes \
+             from media",
+        )
+        .fetch_one(pool)
+        .await?,
         runs: recent_runs(pool, 10).await?,
     })
 }
 
-/// Saves the repository, schedule and (when given) a new token. A blank token keeps the stored one.
+/// Saves the repository, schedule and (when given) a new token and whether to copy images. A blank token keeps the stored
+/// one.
 pub async fn save_settings(
     pool: &PgPool,
     repo: &str,
     new_token: Option<&str>,
     schedule: Schedule,
+    copy_images: Option<bool>,
 ) -> Result<(), AppError> {
     if !repo.trim().is_empty() {
         parse_owner_and_repo(repo)?;
@@ -126,6 +169,7 @@ pub async fn save_settings(
     let mut stored = stored_settings(pool).await?;
     stored.repo = repo.trim().to_owned();
     stored.schedule = schedule;
+    stored.copy_images = copy_images.unwrap_or(stored.copy_images);
     if let Some(token) = new_token.map(str::trim).filter(|token| !token.is_empty()) {
         stored.sealed_token = Some(secret_box::seal(token)?);
         stored.token_hint = Some(secret_box::hint(token));
@@ -156,19 +200,30 @@ pub async fn test_connection(pool: &PgPool) -> Result<RepositoryAccess, AppError
     client_from(&stored_settings(pool).await?)?.inspect().await
 }
 
-/// A backup is already running when this returns an error; two at once would race to move the branch.
-fn running_guard() -> &'static tokio::sync::Mutex<()> {
-    static RUNNING: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
-    RUNNING.get_or_init(|| tokio::sync::Mutex::new(()))
+/// Held while a backup runs, the image copy included; two at once would race to move the branch.
+static RUNNING: LazyLock<Arc<tokio::sync::Mutex<()>>> = LazyLock::new(Arc::default);
+
+pub fn is_running() -> bool {
+    RUNNING.try_lock().is_err()
+}
+
+/// A backup whose writing is pushed, and the image copy still going on after it when images are copied. Dropping the
+/// handle leaves the copy running; its outcome is on the run's row either way.
+pub struct StartedBackup {
+    pub run: BackupRun,
+    pub images: Option<tokio::task::JoinHandle<Option<String>>>,
 }
 
 /// Exports the content and pushes it, recording the outcome. A failed push is a recorded run,
-/// not an error: the caller shows it. Errors are only for a run that could not start.
-pub async fn run(pool: &PgPool, trigger: Trigger) -> Result<BackupRun, AppError> {
-    let _running = running_guard()
-        .try_lock()
+/// not an error: the caller shows it. Errors are only for a run that could not start. Images take a second each, so they
+/// follow on their own.
+pub async fn run(pool: &PgPool, trigger: Trigger) -> Result<StartedBackup, AppError> {
+    let running = RUNNING
+        .clone()
+        .try_lock_owned()
         .map_err(|_| AppError::Validation("a backup is already running".to_owned()))?;
-    let client = client_from(&stored_settings(pool).await?)?;
+    let stored = stored_settings(pool).await?;
+    let client = client_from(&stored)?;
     let run_id: Uuid =
         sqlx::query_scalar("insert into content_backup_runs (trigger) values ($1) returning id")
             .bind(trigger.as_str())
@@ -176,7 +231,7 @@ pub async fn run(pool: &PgPool, trigger: Trigger) -> Result<BackupRun, AppError>
             .await?;
     let outcome = push(pool, &client).await;
     let (ok, files, changed, commit, error) = match &outcome {
-        Ok((files, commit)) => (
+        Ok(Pushed { files, commit, .. }) => (
             true,
             Some(*files as i32),
             Some(commit.as_ref().map_or(0, |c| c.files_changed as i32)),
@@ -185,15 +240,14 @@ pub async fn run(pool: &PgPool, trigger: Trigger) -> Result<BackupRun, AppError>
         ),
         Err(err) => {
             tracing::warn!("content backup failed: {err}");
-            (false, None, None, None, Some(err.to_string()))
+            (false, None, None, None, Some(err.reason()))
         }
     };
-    Ok(sqlx::query_as::<_, BackupRun>(
+    let run = sqlx::query_as::<_, BackupRun>(sqlx::AssertSqlSafe(format!(
         "update content_backup_runs set finished_at = now(), ok = $2, files = $3, \
          files_changed = $4, commit_sha = $5, commit_url = $6, error = $7 where id = $1 \
-         returning id, trigger, started_at, finished_at, ok, files, files_changed, commit_sha, \
-                   commit_url, error",
-    )
+         returning {RUN_COLUMNS}",
+    )))
     .bind(run_id)
     .bind(ok)
     .bind(files)
@@ -202,13 +256,53 @@ pub async fn run(pool: &PgPool, trigger: Trigger) -> Result<BackupRun, AppError>
     .bind(commit.as_ref().map(|c| c.url.clone()))
     .bind(error)
     .fetch_one(pool)
-    .await?)
+    .await?;
+    let images = outcome.ok().filter(|_| stored.copy_images).map(|pushed| {
+        let pool = pool.clone();
+        tokio::spawn(async move {
+            let _running = running;
+            copy_images(&pool, &client, &pushed.branch, run_id).await
+        })
+    });
+    Ok(StartedBackup { run, images })
 }
 
-async fn push(
+/// The image half of a run, its outcome noted on the run's row. Returns what went wrong.
+async fn copy_images(
     pool: &PgPool,
     client: &GithubRepoClient,
-) -> Result<(usize, Option<crate::infra::github_repo::CommittedSync>), AppError> {
+    branch: &str,
+    run_id: Uuid,
+) -> Option<String> {
+    let copied = images::copy(pool, client, branch, &uploads(), run_id, images::PACE).await;
+    let error = copied.err().map(|err| {
+        tracing::warn!("image backup failed: {err}");
+        err.reason()
+    });
+    let noted = sqlx::query(
+        "update content_backup_runs set images_done_at = now(), images_error = $2 where id = $1",
+    )
+    .bind(run_id)
+    .bind(&error)
+    .execute(pool)
+    .await;
+    if let Err(err) = noted {
+        tracing::warn!("the image backup's outcome was not recorded: {err}");
+    }
+    error
+}
+
+fn uploads() -> LocalDiskStorage {
+    LocalDiskStorage::new(crate::config::upload_dir())
+}
+
+struct Pushed {
+    branch: String,
+    files: usize,
+    commit: Option<CommittedSync>,
+}
+
+async fn push(pool: &PgPool, client: &GithubRepoClient) -> Result<Pushed, AppError> {
     let access = client.inspect().await?;
     if !access.private {
         return Err(AppError::Validation(
@@ -226,15 +320,17 @@ async fn push(
     let commit = client
         .sync_directory(&access.default_branch, CONTENT_DIR, &files, &message)
         .await?;
-    Ok((files.len(), commit))
+    Ok(Pushed {
+        branch: access.default_branch,
+        files: files.len(),
+        commit,
+    })
 }
 
 pub async fn recent_runs(pool: &PgPool, limit: i64) -> Result<Vec<BackupRun>, AppError> {
-    Ok(sqlx::query_as::<_, BackupRun>(
-        "select id, trigger, started_at, finished_at, ok, files, files_changed, commit_sha, \
-                commit_url, error \
-         from content_backup_runs order by started_at desc limit $1",
-    )
+    Ok(sqlx::query_as::<_, BackupRun>(sqlx::AssertSqlSafe(format!(
+        "select {RUN_COLUMNS} from content_backup_runs order by started_at desc limit $1",
+    )))
     .bind(limit)
     .fetch_all(pool)
     .await?)
@@ -243,10 +339,15 @@ pub async fn recent_runs(pool: &PgPool, limit: i64) -> Result<Vec<BackupRun>, Ap
 /// The backup's files from the repository's default branch.
 pub async fn fetch_backup_files(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
     let client = client_from(&stored_settings(pool).await?)?;
-    let access = client.inspect().await?;
-    let files = client
-        .read_files_under(&access.default_branch, CONTENT_DIR)
-        .await?;
+    let branch = client.inspect().await?.default_branch;
+    content_files(&client, &branch).await
+}
+
+async fn content_files(
+    client: &GithubRepoClient,
+    branch: &str,
+) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
+    let files = client.read_files_under(branch, CONTENT_DIR).await?;
     if files.is_empty() {
         return Err(AppError::Validation(
             "the repository has no backup under content/ yet".to_owned(),
@@ -255,10 +356,24 @@ pub async fn fetch_backup_files(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8
     Ok(files)
 }
 
-/// Reads the repository's backup and previews (`apply = false`) or applies it.
+/// Reads the repository's backup and previews (`apply = false`) or applies it. The images it holds that this server lacks
+/// are counted in the report and come back after it, since each has to be fetched and resized.
 pub async fn import_from_repository(pool: &PgPool, apply: bool) -> Result<ImportReport, AppError> {
-    let files = fetch_backup_files(pool).await?;
-    import::import(pool, &files, apply).await
+    let client = client_from(&stored_settings(pool).await?)?;
+    let branch = client.inspect().await?.default_branch;
+    let files = content_files(&client, &branch).await?;
+    let missing = images::missing_here(pool, &client, &branch, &uploads(), &files).await?;
+    let mut report = import::import(pool, &files, apply).await?;
+    report.new_images = missing.len();
+    if apply && !missing.is_empty() {
+        let pool = pool.clone();
+        tokio::spawn(async move {
+            if let Err(err) = images::bring_back(&pool, &client, &uploads(), &missing).await {
+                tracing::error!("bringing images back from the backup stopped: {err}");
+            }
+        });
+    }
+    Ok(report)
 }
 
 /// Whether a repository and token are saved, so a backup (or a restore drill) can run.
@@ -313,6 +428,49 @@ fn latest_slot(now: OffsetDateTime, schedule: Schedule) -> Option<OffsetDateTime
     }
 }
 
+/// The first scheduled slot after `now`.
+fn next_slot(now: OffsetDateTime, schedule: Schedule) -> Option<OffsetDateTime> {
+    let every = match schedule {
+        Schedule::Off => return None,
+        Schedule::Daily => Duration::days(1),
+        Schedule::Weekly => Duration::days(7),
+    };
+    latest_slot(now, schedule).map(|slot| slot + every)
+}
+
+/// The backup among the background jobs. `None` until a repository and token are saved.
+pub async fn as_job(pool: &PgPool, now: OffsetDateTime) -> Result<Option<JobRow>, AppError> {
+    let stored = stored_settings(pool).await?;
+    if stored.repo.is_empty() || stored.sealed_token.is_none() {
+        return Ok(None);
+    }
+    let last = recent_runs(pool, 1).await?.into_iter().next();
+    let note = match last.as_ref().and_then(|run| run.files_changed) {
+        None => String::new(),
+        Some(0) => "nothing had changed".to_owned(),
+        Some(changed) => format!("{} changed", counted(changed as usize, "file", "files")),
+    };
+    let runs = match stored.schedule {
+        Schedule::Off => "only by hand",
+        Schedule::Daily => "every day",
+        Schedule::Weekly => "weekly",
+    };
+    let last = last.map(|run| {
+        (
+            run.started_at,
+            run.finished_at,
+            run.error.or(run.images_error),
+        )
+    });
+    Ok(Some(JobRow {
+        note,
+        next_at: next_slot(now, stored.schedule),
+        running: is_running(),
+        by_hand: true,
+        ..JobRow::own(JOB_KEY, "Copy writing to GitHub", runs, last)
+    }))
+}
+
 /// Whether a scheduled run is owed: the latest slot has passed with no scheduled run since.
 fn is_due(
     schedule: Schedule,
@@ -357,7 +515,7 @@ async fn run_if_due(
     if !is_due(stored.schedule, last, OffsetDateTime::now_utc()) {
         return Ok(());
     }
-    let run = run(pool, Trigger::Schedule).await?;
+    let StartedBackup { run, images } = run(pool, Trigger::Schedule).await?;
     crate::infra::audit::record_system_event(
         pool,
         "scheduled content backup",
@@ -365,16 +523,27 @@ async fn run_if_due(
         serde_json::json!({ "ok": run.ok, "files_changed": run.files_changed, "commit": run.commit_url, "error": run.error }),
     )
     .await;
-    if run.ok == Some(false) {
+    let images_error = match images {
+        Some(copying) => copying.await.unwrap_or_else(|err| Some(err.to_string())),
+        None => None,
+    };
+    let failed = if run.ok == Some(false) {
+        Some((
+            "Content backup failed",
+            run.error
+                .unwrap_or_else(|| "The backup could not be pushed.".to_owned()),
+        ))
+    } else {
+        images_error.map(|error| ("Image backup failed", error))
+    };
+    if let Some((title, reason)) = failed {
         let repo = crate::infra::notifications::PgNotificationRepository::new(pool.clone());
         crate::infra::notifications::insert_notification(
             &repo,
             hub,
             "backup",
-            "Content backup failed",
-            run.error
-                .as_deref()
-                .unwrap_or("The backup could not be pushed."),
+            title,
+            &reason,
             Some("/admin/settings/backup"),
             None,
         )
@@ -387,6 +556,16 @@ async fn run_if_due(
 mod tests {
     use super::*;
     use time::macros::datetime;
+
+    #[test]
+    fn the_next_slot_is_always_ahead() {
+        let at_slot = datetime!(2026-11-02 03:00 UTC);
+        assert_eq!(
+            next_slot(at_slot, Schedule::Daily),
+            Some(datetime!(2026-11-03 03:00 UTC))
+        );
+        assert_eq!(next_slot(at_slot, Schedule::Off), None);
+    }
 
     #[test]
     fn daily_slot_is_this_mornings_once_it_has_passed_and_yesterdays_before() {

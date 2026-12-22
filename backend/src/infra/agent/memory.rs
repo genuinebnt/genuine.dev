@@ -9,6 +9,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::EmbeddingProvider;
+use crate::domain::retrieval::fuse;
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 
@@ -24,8 +25,6 @@ const NEAREST: i64 = 12;
 const MIN_SIMILARITY: f64 = 0.45;
 /// Memories embedded in one call.
 const EMBED_BATCH: i64 = 20;
-/// The constant of reciprocal rank fusion (Cormack et al.): how much a list's lower ranks still count.
-const FUSION_K: f64 = 60.0;
 /// What recall may add to a run's context, so memory can never crowd out the question.
 const RECALL_CHAR_BUDGET: usize = 1_500;
 
@@ -259,24 +258,6 @@ impl Question {
     }
 }
 
-/// The ids of several rankings, best first, as one ranking: reciprocal rank fusion. A memory ranked well by both lists beats
-/// one ranked first by only one, and no list's raw scores (hit counts, distances) are compared with another's.
-pub fn fuse(rankings: &[&[Uuid]]) -> Vec<Uuid> {
-    let mut scores: Vec<(Uuid, f64)> = Vec::new();
-    for ranking in rankings {
-        for (place, id) in ranking.iter().enumerate() {
-            let share = 1.0 / (FUSION_K + place as f64 + 1.0);
-            match scores.iter_mut().find(|(known, _)| known == id) {
-                Some((_, total)) => *total += share,
-                None => scores.push((*id, share)),
-            }
-        }
-    }
-    // The sort is stable, so equal scores keep the order they were first seen in.
-    scores.sort_by(|a, b| b.1.total_cmp(&a.1));
-    scores.into_iter().map(|(id, _)| id).collect()
-}
-
 /// What to show the assistant before `question`, by its words alone. See `recall_by_meaning`.
 pub async fn recall(
     pool: &PgPool,
@@ -402,7 +383,7 @@ pub async fn recalled_for(
 }
 
 /// Deletes recall rows older than `days`; the counts on the memories themselves stay.
-pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, AppError> {
+pub async fn trim_recalls(pool: &PgPool, days: i32) -> Result<u64, sqlx::Error> {
     Ok(sqlx::query(
         "delete from agent_memory_recalls where recalled_at < now() - make_interval(days => $1)",
     )

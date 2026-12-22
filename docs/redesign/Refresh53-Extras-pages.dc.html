@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glossary, guestbook and the other Extras pages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+<link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700;800&amp;display=swap">
+<style>
+.fx{--ease:cubic-bezier(.22,1,.36,1);--dur-fast:120ms;--dur:180ms;--dur-slow:280ms}
+.m53-h{margin:26px 0 -8px;font:800 24px Inter,sans-serif;color:#e9ebf0;letter-spacing:-.02em}
+.m53-note{margin:0;max-width:1100px;font:400 14.5px/1.6 Inter,sans-serif;color:#9aa1ad}
+.m53-fr{width:1160px;padding:20px;background:var(--bg);border-radius:14px}.m53-fr.ph{width:390px;padding:16px}.m53-fr h3{margin:0}
+.x{max-width:1120px;margin:0 auto;padding:0 0 20px;color:var(--fg);font-family:var(--sans)}
+.x *{box-sizing:border-box}
+.xh{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.xh h1{margin:10px 0 0;font:800 46px/1.05 var(--sans);letter-spacing:-.035em}
+.xh p{margin:10px 0 0;color:var(--mut);font-size:15px}
+.xn{display:flex;align-items:baseline;gap:10px}
+.xn b{font:800 76px/.85 var(--mono);letter-spacing:-.06em;color:var(--c,var(--fg))}
+.xn small{font:500 12px var(--mono);color:var(--dim)}
+.xs{display:flex;gap:4px;margin:0 0 16px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden}
+.xs a{padding:10px 14px;font:600 13px var(--sans);color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}
+.xs a i{font:500 11px var(--mono);font-style:normal;margin-inline-start:7px;color:var(--dim)}
+.xs a.on{color:var(--fg);border-bottom-color:var(--c)}
+.xp{border:1px solid var(--line2);border-radius:16px;background:var(--panel);overflow:hidden}
+.m{font:500 11.5px var(--mono);color:var(--dim)}
+.eb{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;gap:9px;align-items:center}
+.eb i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.tick{display:inline-flex;gap:3px;align-items:center}
+.tick s{width:5px;height:16px;border-radius:2px;background:var(--line);text-decoration:none}
+.tick s.on{background:var(--vio)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--c);flex:none}
+
+/* glossary */
+.az{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.az nav{display:flex;flex:1;gap:2px;justify-content:space-between}
+.az a{width:26px;height:30px;display:grid;place-items:center;font:600 12.5px var(--mono);color:var(--fg);border-radius:7px}
+.az a.off{color:var(--dim);opacity:.35}
+.az a.on{background:color-mix(in oklab,var(--vio) 18%,transparent);color:var(--vio)}
+.srch{height:36px;width:250px;border:1px solid var(--line);border-radius:9px;background:var(--panel);display:flex;align-items:center;padding:0 12px;font:400 13px var(--sans);color:var(--dim);justify-content:space-between}
+.grp{display:grid;grid-template-columns:150px minmax(0,1fr);border-top:1px solid var(--line2)}
+.grp:first-child{border-top:0}
+.let{font:800 68px/1 var(--sans);letter-spacing:-.06em;color:var(--vio);padding:10px 0 10px 28px}
+.row{display:grid;grid-template-columns:230px minmax(0,1fr) auto;gap:20px;align-items:center;min-height:62px;padding:0 24px 0 0;border-top:1px solid var(--line2)}
+.row:first-child{border-top:0}
+.row h3{margin:0;font:700 19px var(--sans);letter-spacing:-.02em}
+.row .d{color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.use{display:flex;align-items:center;gap:12px;justify-content:flex-end;min-width:110px}
+.use b{font:700 15px var(--mono);min-width:22px;text-align:end}
+.open{padding:22px 24px 22px 20px;margin-inline-start:-20px;border-top:1px solid var(--line2);position:relative;background:linear-gradient(90deg,color-mix(in oklab,var(--vio) 9%,transparent),transparent 65%)}
+.open:first-child{border-top:0}
+.open h3{margin:0;font:800 34px/1.1 var(--sans);letter-spacing:-.03em}
+.open .def{margin:10px 0 18px;font-size:18px;line-height:1.55;max-width:62ch}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;padding:9px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.app b{display:flex;gap:9px;align-items:center;font-weight:600;min-width:0}
+.app b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app q{color:var(--mut);quotes:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term{border-bottom:1px dotted var(--vio);color:var(--fg)}
+.see{display:flex;gap:7px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.see span.c{padding:4px 11px;border:1px solid var(--line);border-radius:99px;font:600 12px var(--sans)}
+
+/* guestbook */
+.gbx{display:grid;grid-template-columns:420px minmax(0,1fr);gap:22px;align-items:start}
+.pad{padding:22px}
+.starts{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.starts span{padding:5px 11px;border:1px solid var(--line);border-radius:99px;font:600 12px var(--sans);color:var(--mut)}
+.starts span.on{border-color:var(--acc);color:var(--acc)}
+.sheet{font:500 22px/34px var(--sans);letter-spacing:-.01em;min-height:136px;margin:10px 0 0;background:repeating-linear-gradient(transparent 0 33px,var(--line2) 33px 34px)}
+.caret{display:inline-block;width:2px;height:23px;background:var(--acc);vertical-align:-4px;margin-inline-start:2px}
+.sign{display:flex;align-items:center;gap:12px;margin-top:16px}
+.mono{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--mono);color:var(--c);border:1.5px solid var(--c);background:color-mix(in oklab,var(--c) 12%,transparent);flex:none}
+.line{flex:1;border-bottom:1px solid var(--line);padding:4px 0;font:600 16px var(--sans)}
+.line.ph{color:var(--dim);font-weight:400;font-size:13.5px}
+.send{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.xbtn{height:36px;padding:0 18px;border-radius:8px;background:var(--grn);color:var(--on-acc,#07130c);font:700 13px var(--sans);display:inline-flex;align-items:center}
+.meter{display:flex;align-items:center;gap:8px}
+.meter i{width:90px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;display:block}
+.meter i u{display:block;height:100%;background:var(--acc)}
+.month{display:grid;grid-template-columns:128px minmax(0,1fr);border-top:1px solid var(--line2)}
+.month:first-child{border-top:0}
+.month .n{padding:14px 0 0 24px}
+.month .n b{display:block;font:800 60px/1 var(--mono);letter-spacing:-.08em;color:var(--acc)}
+.note{display:grid;grid-template-columns:38px minmax(0,1fr);gap:14px;padding:18px 24px 18px 0;border-top:1px solid var(--line2)}
+.note:first-child{border-top:0}
+.note header{display:flex;gap:10px;align-items:baseline}
+.note header b{font-size:14.5px}
+.note p{margin:5px 0 0;font-size:16px;line-height:1.55;color:var(--fg)}
+.reply{margin-top:12px;padding:2px 0 2px 16px;border-inline-start:2px solid var(--acc)}
+.reply p{font-size:14.5px;color:var(--mut)}
+.pend{margin:14px 14px 12px 0;padding:14px 16px;border:1.5px dashed var(--line);border-radius:12px}
+
+/* notes */
+.weeks{display:flex;align-items:flex-end;gap:4px;height:46px;flex:1}
+.weeks i{flex:1;background:var(--line);border-radius:2px;height:6px}
+.weeks i.on{background:var(--acc)}
+.tl{display:grid;grid-template-columns:130px minmax(0,1fr);border-top:1px solid var(--line2);min-height:76px}
+.tl:first-child{border-top:0}
+.day{padding:14px 0 0 26px}
+.day b{display:block;font:800 40px/1 var(--mono);letter-spacing:-.07em}
+.tbody{padding:17px 24px 17px 0}
+.tbody h3{margin:0;font:700 19px var(--sans);letter-spacing:-.02em}
+.tbody .s{margin-top:5px;color:var(--mut);font-size:13.5px}
+.tl.o{background:linear-gradient(90deg,color-mix(in oklab,var(--acc) 9%,transparent),transparent 65%)}
+.tl.o h3{font-size:28px;letter-spacing:-.03em}
+.tl.o .day b{color:var(--acc)}
+.txt{font-size:16px;line-height:1.6;max-width:66ch;margin:10px 0 12px}
+.txt code{font:500 14px var(--code);padding:1px 6px;border-radius:5px;background:var(--bg);border:1px solid var(--line2)}
+.grew{display:inline-flex;gap:8px;align-items:center;margin-top:10px;font:600 12.5px var(--sans);color:var(--grn)}
+.grew:before{content:"";width:22px;height:12px;border-inline-start:2px solid var(--grn);border-bottom:2px solid var(--grn);border-end-start-radius:8px;margin-top:-10px}
+
+/* changelog */
+.cl{display:grid;grid-template-columns:130px 40px minmax(0,1fr)}
+.rail{position:relative}
+.rail:before{content:"";position:absolute;inset-block:0;inset-inline-start:19px;width:1px;background:var(--line)}
+.rail i{position:absolute;inset-inline-start:13px;top:22px;width:13px;height:13px;border-radius:50%;background:var(--panel);border:3px solid var(--c)}
+.ce{padding:16px 24px 16px 0;border-top:1px solid var(--line2)}
+.ce h3{margin:0;font:700 17px var(--sans);letter-spacing:-.01em;display:flex;justify-content:space-between;gap:14px}
+.ce p{margin:8px 0 0;font-size:16px;line-height:1.6}
+del{background:color-mix(in oklab,var(--bad) 18%,transparent);color:var(--mut);border-radius:3px;padding:0 3px}
+ins{background:color-mix(in oklab,var(--grn) 18%,transparent);text-decoration:none;border-bottom:2px solid var(--grn);border-radius:3px;padding:0 3px}
+.since{display:flex;align-items:center;gap:12px;padding:8px 24px;font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc);border-top:1px solid var(--line2)}
+.since:after{content:"";flex:1;height:1px;background:var(--acc);opacity:.5}
+
+/* newsletter */
+.xsub{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);width:360px}
+.xsub span:not(.btn){flex:1;display:flex;align-items:center;padding:0 8px;color:var(--dim);font-size:13.5px}
+.iss{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:18px;align-items:center;min-height:84px;padding-inline-end:24px;border-top:1px solid var(--line2)}
+.iss:first-child{border-top:0}
+.iss>b{font:800 40px/1 var(--mono);letter-spacing:-.07em;color:var(--grn);padding-inline-start:26px}
+.iss h3{margin:0;font:700 20px var(--sans);letter-spacing:-.02em}
+.iss.o{align-items:start;padding-block:24px;background:linear-gradient(90deg,color-mix(in oklab,var(--grn) 9%,transparent),transparent 65%)}
+.iss.o>b{font-size:88px}
+.iss.o h3{font-size:30px;letter-spacing:-.03em}
+.cov2{width:240px;height:150px;border-radius:12px;border:1px solid var(--line2);object-fit:cover}
+
+/* feeds */
+.fr{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:16px;align-items:center;min-height:54px;padding:0 20px;border-top:1px solid var(--line2);font-size:15px;font-weight:600}
+.fr .k{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line)}
+.fr .k.on{background:var(--grn);border-color:var(--grn);box-shadow:inset 0 0 0 3.5px var(--panel)}
+.fr code{font:500 12px var(--code);color:var(--dim)}
+.xcp{padding:4px 11px;border:1px solid var(--line);border-radius:7px;font:600 11px var(--mono);color:var(--mut)}
+.fg{padding:14px 20px 8px;border-top:1px solid var(--line2)}
+.fg:first-child{border-top:0}
+.peek{padding:2px 20px 14px 58px}
+.peek div{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:13.5px;color:var(--mut)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;padding:12px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.m53-fr.ph .x{padding:18px 0}.m53-fr.ph .xh{gap:12px}.m53-fr.ph .xh h1{font-size:34px}.m53-fr.ph .xn{flex-direction:column;align-items:flex-end;gap:2px}.m53-fr.ph .xn b{font-size:52px}.m53-fr.ph .xs{overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:8px;mask-image:linear-gradient(90deg,#000 88%,transparent)}.m53-fr.ph .az{display:block}.m53-fr.ph .az nav{justify-content:flex-start;overflow:hidden;gap:4px;mask-image:linear-gradient(90deg,#000 88%,transparent)}.m53-fr.ph .az nav a{flex:none;width:32px;height:36px}.m53-fr.ph .srch{width:100%;margin-top:10px;height:42px}.m53-fr.ph .grp{display:block}.m53-fr.ph .let{font-size:30px;padding:9px 16px;border-bottom:1px solid var(--line2);background:var(--bg)}.m53-fr.ph .row{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 16px}.m53-fr.ph .row h3{font-size:18px}.m53-fr.ph .row .d{grid-column:1/-1;grid-row:2;white-space:normal;font-size:14px;line-height:1.5}.m53-fr.ph .open{padding:18px 16px;margin:0}.m53-fr.ph .open h3{font-size:28px}.m53-fr.ph .open .def{font-size:17px}.m53-fr.ph .app{display:block}.m53-fr.ph .app q{display:block;white-space:normal;margin-top:4px;line-height:1.55;font-size:14px}.m53-fr.ph .gbx{display:block}.m53-fr.ph .month{display:block}.m53-fr.ph .month .n{padding:16px 16px 0;display:flex;align-items:baseline;gap:10px}.m53-fr.ph .month .n b{font-size:44px}.m53-fr.ph .note{padding:16px}.m53-fr.ph .pend{margin:12px}.m53-fr.ph .xdock{position:fixed;left:14px;right:14px;bottom:86px;height:50px;justify-content:center;font-size:15px;box-shadow:0 12px 30px -10px #000;z-index:30}
+
+</style>
+</helmet>
+<div class="fx" style="display:grid;gap:22px;padding:28px">
+<p class="m53-note">Six pages, one frame: a title with one large number, a switcher between the six, one panel, one row open. Each page has its own colour. Approved as drawn on 2026-12-22. Decided afterwards: the glossary, guestbook, short notes and changelog also sit under Explore in the header. The pages use the owner's words for the short notes and the guestbook.</p>
+<h2 class="m53-h">Glossary</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--vio)"><div><div class="eb"><i></i>Glossary</div><h1>Terms, defined once</h1></div>
+<div class="xn"><b>13</b><small>terms</small></div></div>
+<div class="xs" style="--c:var(--vio)"><a class="on">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="az"><nav><a class="">A</a><a class="">B</a><a class="">C</a><a class="off">D</a><a class="off">E</a><a class="off">F</a><a class="off">G</a><a class="off">H</a><a class="">I</a><a class="off">J</a><a class="off">K</a><a class="on">L</a><a class="">M</a><a class="off">N</a><a class="off">O</a><a class="">P</a><a class="off">Q</a><a class="">R</a><a class="off">S</a><a class="">T</a><a class="off">U</a><a class="off">V</a><a class="off">W</a><a class="off">X</a><a class="off">Y</a><a class="off">Z</a></nav><div class="srch">Search terms<span class="m">/</span></div></div>
+    <div class="xp"><div class="grp"><div class="let">A</div><div><div class="row"><h3>ABA problem</h3><div class="d">A compare-and-swap succeeds because the value looks unchanged, although it was changed and changed back in between.</div><div class="use"><span class="tick"><s class="on"></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>1</b></div></div></div></div><div class="grp"><div class="let">B</div><div><div class="row"><h3>Backpressure</h3><div class="d">A slow consumer making the producer slow down, instead of letting the queue between them grow without bound.</div><div class="use"><span class="tick"><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>0</b></div></div></div></div><div class="grp"><div class="let">C</div><div><div class="row"><h3>Compare-and-swap</h3><div class="d">One atomic instruction that writes a new value only if the old one is still what you read. The base of most lock-free code.</div><div class="use"><span class="tick"><s class="on"></s><s class="on"></s><s class="on"></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>3</b></div></div></div></div><div class="grp"><div class="let">I</div><div><div class="row"><h3>Iterator</h3><div class="d">A value that hands out one item at a time, so a pipeline never has to hold the whole sequence.</div><div class="use"><span class="tick"><s class="on"></s><s class="on"></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>2</b></div></div></div></div><div class="grp"><div class="let">L</div><div><div class="row"><h3>Lexer</h3><div class="d">The first pass of a parser: it cuts source text into tokens and throws away what the grammar does not care about.</div><div class="use"><span class="tick"><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s><s class="on"></s></span><b>8</b></div></div><div class="row"><h3>Linearizable</h3><div class="d">Every operation appears to take effect at one instant between its call and its return.</div><div class="use"><span class="tick"><s class="on"></s><s class="on"></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>2</b></div></div><div class="open"><h3>Lock-free</h3><p class="def">At least one thread always makes progress, whatever the scheduler does to the others.</p><div class="eb" style="--c:var(--vio);margin-bottom:8px"><i></i>Where it appears · 4 posts</div>
+    <div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Writing a lock-free queue from scratch</span></b><q>…and it's the reason a naive <span class="term">lock-free</span> stack corrupts under contention.</q></div><div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Pin and self-referential structs in Rust</span></b><q>…all this matter, start with <span class="term">lock-free</span> part one.</q></div><div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Memory ordering in practice (not the spec)</span></b><q>…This is part three of the <span class="term">lock-free</span> series — after ABA/tagging and reclamation.</q></div>
+    <div class="see"><span class="m">See also</span><span class="c">Compare-and-swap</span><span class="c">ABA problem</span><span class="c">Linearizable</span></div></div><div class="row"><h3>LRU</h3><div class="d">Least recently used: when the cache is full, the entry that has waited longest since its last use is the one to go.</div><div class="use"><span class="tick"><s class="on"></s><s class="on"></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s><s class=""></s></span><b>2</b></div></div></div></div></div></div></div>
+<h2 class="m53-h">Guestbook</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--acc)"><div><div class="eb"><i></i>Guestbook</div><h1>Say hello</h1><p>Leave a short note. I read each one before it appears here.</p></div>
+<div class="xn"><b>5</b><small>signatures</small></div></div>
+<div class="xs" style="--c:var(--acc)"><a class="">Glossary<i>13</i></a><a class="on">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="gbx"><div class="xp pad"><div class="eb" style="--c:var(--acc)"><i></i>Your page</div>
+  <div class="starts"><span class="on">What brought you here</span><span>A question</span><span>Something to fix</span></div>
+  <div class="sheet">The parser series finally got me to write my own. Thank you.<span class="caret"></span></div>
+  <div class="sign"><span class="mono" style="--c:var(--fnc)">S</span><div class="line">Sam</div></div>
+  <div class="sign" style="margin-top:8px"><span style="width:38px;flex:none"></span><div class="line ph">Email, optional. Never shown, only so I can reply.</div></div>
+  <div class="send"><div class="meter"><i><u style="width:10%"></u></i><span class="m">60 / 600</span></div><span class="xbtn">Sign the book</span></div></div><div class="xp">
+  <div class="month"><div class="n"><b>12</b><span class="m">Dec 2026</span></div><div><div class="pend"><div class="m" style="color:var(--acc)">Your note · waiting for me to read it · only you see this</div><p style="margin:8px 0 0;font-size:16px">Could the ring buffer post show the wrap-around as a picture?</p></div><div class="note"><span class="mono" style="--c:var(--vio)">M</span><div><header><b>Maya</b><span class="m">18 Dec</span></header><p>Found you through the lock-free queue post. The step-through player is the best explanation of ABA I have seen.</p></div></div><div class="note"><span class="mono" style="--c:var(--grn)">T</span><div><header><b>Tomas</b><span class="m">9 Dec</span></header><p>Reading with the type size turned up on the train. Lovely.</p></div></div></div></div>
+  <div class="month"><div class="n"><b>11</b><span class="m">Nov 2026</span></div><div><div class="note"><span class="mono" style="--c:var(--pink)">P</span><div><header><b>Priya</b><span class="m">27 Nov</span></header><p>Hello from the Rust study group. We worked through the parser series over three evenings. Subscribed.</p></div></div><div class="note"><span class="mono" style="--c:var(--warn)">J</span><div><header><b>Jon Bell</b><span class="m">14 Nov</span></header><p>In part 3 the grammar table is what finally made precedence click for me. Thank you.</p></div></div></div></div>
+  <div class="month"><div class="n"><b>10</b><span class="m">Oct 2026</span></div><div><div class="note"><span class="mono" style="--c:var(--fnc)">A</span><div><header><b>Aiko</b><span class="m">30 Oct</span></header><p>Please write one about io_uring next.</p><div class="reply"><header><b>Genuine replied</b><span class="m">1 Nov</span></header><p>It is on the list. The ring buffer post is a warm-up for it.</p></div></div></div></div></div></div></div></div></div>
+<h2 class="m53-h">Short notes</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--acc)"><div><div class="eb"><i></i>Short notes</div><h1>Short notes, between posts</h1></div>
+<div class="xn"><b>4</b><small>notes</small></div></div>
+<div class="xs" style="--c:var(--acc)"><a class="">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="on">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="az"><div class="weeks"><i class="" style="height:6px"></i><i class="" style="height:6px"></i><i class="on" style="height:14px"></i><i class="" style="height:6px"></i><i class="on" style="height:20px"></i><i class="on" style="height:14px"></i><i class="" style="height:6px"></i><i class="" style="height:6px"></i><i class="on" style="height:20px"></i><i class="" style="height:6px"></i><i class="on" style="height:14px"></i><i class="on" style="height:28px"></i><i class="" style="height:6px"></i><i class="on" style="height:14px"></i><i class="" style="height:6px"></i><i class="on" style="height:20px"></i><i class="" style="height:6px"></i><i class="" style="height:6px"></i><i class="on" style="height:14px"></i><i class="on" style="height:20px"></i><i class="" style="height:6px"></i><i class="on" style="height:28px"></i><i class="on" style="height:14px"></i><i class="" style="height:6px"></i><i class="on" style="height:20px"></i><i class="on" style="height:46px"></i></div><span class="m">26 weeks</span><div class="srch">Search notes<span class="m">/</span></div></div>
+    <div class="xp"><div class="tl o"><div class="day"><b>19</b><span class="m">Dec</span></div><div class="tbody"><h3>cargo nextest retries flaky tests</h3><div class="txt"><code>cargo nextest run --retries 2</code> reruns a failing test before it reports a failure, and marks it flaky when it passes the second time.</div><span class="m">Systems · #rust · 1 min · Copy link</span></div></div>
+    <div class="tl"><div class="day"><b>18</b><span class="m">Dec</span></div><div class="tbody"><h3>Forty-five edited paragraphs</h3><div class="s">A note whose change view is longer than it shows</div></div></div><div class="tl"><div class="day"><b>17</b><span class="m">Dec</span></div><div class="tbody"><h3>Run Rust snippets in place</h3><div class="s">A runnable block has a Run button: </div><span class="grew">Grew into a post: Running code in the page</span></div></div><div class="tl"><div class="day"><b>16</b><span class="m">Dec</span></div><div class="tbody"><h3>Reading a queue diagram</h3><div class="s">Head and tail are the two ends of the queue. A second picture follows. </div></div></div></div></div></div>
+<h2 class="m53-h">Changelog</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--fnc)"><div><div class="eb"><i></i>Changelog</div><h1>Everything that moved</h1><p>Every revision to a published post, newest first.</p></div>
+<div class="xn"><b>2</b><small>new since your last visit</small></div></div>
+<div class="xs" style="--c:var(--fnc)"><a class="">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="on">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="see" style="margin:0 0 14px"><span class="c" style="background:var(--fg);color:var(--bg)">All topics</span><span class="c"><i class="dot" style="--c:var(--acc);margin-inline-end:7px"></i>AI</span><span class="c"><i class="dot" style="--c:var(--vio);margin-inline-end:7px"></i>Distributed</span><span class="c"><i class="dot" style="--c:var(--warn);margin-inline-end:7px"></i>Networking</span><span class="c"><i class="dot" style="--c:var(--bad);margin-inline-end:7px"></i>Security</span><span class="c"><i class="dot" style="--c:var(--fnc);margin-inline-end:7px"></i>Systems</span><span class="c"><i class="dot" style="--c:var(--grn);margin-inline-end:7px"></i>Web</span><span class="c m" style="margin-inline-start:auto">RSS</span></div>
+    <div class="xp"><div class="cl" style="--c:var(--fnc)"><div class="day"><b>22</b><span class="m">Dec</span></div><div class="rail"><i></i></div><div class="ce"><h3>Forty-five edited paragraphs<span class="m">Systems</span></h3><p>Spelled out every paragraph label.</p></div></div><div class="cl" style="--c:var(--fnc)"><div class="day"></div><div class="rail"><i></i></div><div class="ce"><h3>Writing a lock-free queue from scratch<span class="m">Systems</span></h3><p>Named the tag: <del>generation count</del> <ins>generation counter</ins>.</p></div></div>
+    <div class="since">You were last here on 21 Dec</div><div class="cl" style="--c:var(--fnc)"><div class="day"><b>21</b><span class="m">Dec</span></div><div class="rail"><i></i></div><div class="ce"><h3>Writing a lock-free queue from scratch<span class="m">Systems</span></h3><p>Added a note on <code>compare_exchange_weak</code> in the retry loop.</p></div></div><div class="cl" style="--c:var(--fnc)"><div class="day"><b>20</b><span class="m">Dec</span></div><div class="rail"><i></i></div><div class="ce"><h3>Writing a lock-free queue from scratch<span class="m">Systems</span></h3><p>Fixed the ordering on line 8: <del>Relaxed</del> <ins>Release</ins>.</p></div></div></div></div></div>
+<h2 class="m53-h">Newsletter</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--grn)"><div><div class="eb"><i></i>Newsletter</div><h1>Every issue, on the web</h1><p>One email when a new post is out. Read the old ones first.</p></div>
+<div class="xsub"><span>you@company.com</span><span class="xbtn" style="flex:none">Subscribe</span></div></div>
+<div class="xs" style="--c:var(--grn)"><a class="">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="on">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="xp"><div class="iss o"><b>03</b><div><div class="m">22 Dec · sample issue</div><h3 style="margin-top:6px">An LRU cache is easy; the data structure Rust won't let you write isn't</h3><p style="margin:10px 0 14px;color:var(--mut);font-size:15px;line-height:1.6;max-width:56ch">An LRU cache is four sentences of English. Keep the k most recently used entries. On a hit, mark that entry newest. On a miss with room to spare, insert it as newest. On a miss without room,…</p><span class="xbtn">Read the issue</span></div><div class="cov2" style="background:var(--raise)"></div></div>
+    <div class="iss"><b>02</b><h3>Showing real terminal output in a post, not paraphrasing it</h3><span class="m">21 Dec · 1 post</span></div><div class="iss"><b>01</b><h3>Building SSA form by hand</h3><span class="m">20 Dec · 1 post</span></div></div></div></div>
+<h2 class="m53-h">Feeds</h2>
+<div class="m53-fr"><div class="x">
+<div class="xh" style="--c:var(--grn)"><div><div class="eb"><i></i>Feeds</div><h1>Take only what you read</h1><p>Tick the feeds you want and take them all to your reader in one file.</p></div>
+<div class="xn"><b>10</b><small>feeds</small></div></div>
+<div class="xs" style="--c:var(--grn)"><a class="">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="on">Feeds<i>10</i></a></div><div class="xp"><div class="fg eb" style="--c:var(--grn)"><i></i>Site</div><div class="fr"><span class="k "></span><span style="display:flex;gap:10px;align-items:center">Everything</span><code>/feed.xml</code><span class="xcp">Copy</span></div><div class="fr"><span class="k on"></span><span style="display:flex;gap:10px;align-items:center">Short notes</span><code>/til.xml</code><span class="xcp">Copy</span></div><div class="fr"><span class="k "></span><span style="display:flex;gap:10px;align-items:center">Changelog</span><code>/changelog.xml</code><span class="xcp">Copy</span></div>
+    <div class="fg eb" style="--c:var(--grn)"><i></i>Topics</div><div class="fr"><span class="k on"></span><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="--c:var(--fnc)"></i>Systems</span><code>/topics/systems.xml</code><span class="xcp">Copy</span></div><div class="peek"><div><span>An LRU cache is easy; the data structure Rust won't let you write isn't</span><span class="m">22 Dec</span></div><div><span>Showing real terminal output in a post, not paraphrasing it</span><span class="m">21 Dec</span></div><div><span>Building SSA form by hand</span><span class="m">20 Dec</span></div></div><div class="fr"><span class="k "></span><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="--c:var(--vio)"></i>Distributed</span><code>/topics/distributed.xml</code><span class="xcp">Copy</span></div><div class="fr"><span class="k "></span><span style="display:flex;gap:10px;align-items:center"><i class="dot" style="--c:var(--bad)"></i>Security</span><code>/topics/infosec.xml</code><span class="xcp">Copy</span></div>
+    <div class="fg eb" style="--c:var(--grn)"><i></i>Series</div><div class="fr"><span class="k on"></span><span style="display:flex;gap:10px;align-items:center">Crafting a parser in Rust</span><code>/series/crafting-a-parser-in-rust.xml</code><span class="xcp">Copy</span></div><div class="fr"><span class="k "></span><span style="display:flex;gap:10px;align-items:center">Lock-free data structures in Rust</span><code>/series/lock-free-data-structures-in-rust.xml</code><span class="xcp">Copy</span></div></div>
+    <div class="bar"><span style="font-weight:600">3 picked<span class="m" style="margin-inline-start:12px">Also: RSS · Atom · JSON of everything</span></span><span class="xbtn">Download for your reader (OPML)</span></div></div></div>
+<h2 class="m53-h">Glossary, phone</h2>
+<div class="m53-fr ph"><div class="x">
+<div class="xh" style="--c:var(--vio)"><div><div class="eb"><i></i>Glossary</div><h1>Terms, defined once</h1></div>
+<div class="xn"><b>13</b><small>terms</small></div></div>
+<div class="xs" style="--c:var(--vio)"><a class="on">Glossary<i>13</i></a><a class="">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="az"><nav><a class="">A</a><a class="">B</a><a class="">C</a><a class="off">D</a><a class="off">E</a><a class="off">F</a><a class="off">G</a><a class="off">H</a><a class="">I</a><a class="off">J</a><a class="off">K</a><a class="on">L</a><a class="">M</a><a class="off">N</a><a class="off">O</a><a class="">P</a><a class="off">Q</a><a class="">R</a><a class="off">S</a><a class="">T</a><a class="off">U</a><a class="off">V</a><a class="off">W</a><a class="off">X</a><a class="off">Y</a><a class="off">Z</a></nav><div class="srch">Search terms<span class="m">/</span></div></div>
+    <div class="xp"><div class="grp"><div class="let">A</div><div><div class="row"><h3>ABA problem</h3><div class="d">A compare-and-swap succeeds because the value looks unchanged, although it was changed and changed back in between.</div><div class="use"><b>1</b></div></div></div></div><div class="grp"><div class="let">B</div><div><div class="row"><h3>Backpressure</h3><div class="d">A slow consumer making the producer slow down, instead of letting the queue between them grow without bound.</div><div class="use"><b>0</b></div></div></div></div><div class="grp"><div class="let">C</div><div><div class="row"><h3>Compare-and-swap</h3><div class="d">One atomic instruction that writes a new value only if the old one is still what you read. The base of most lock-free code.</div><div class="use"><b>3</b></div></div></div></div><div class="grp"><div class="let">I</div><div><div class="row"><h3>Iterator</h3><div class="d">A value that hands out one item at a time, so a pipeline never has to hold the whole sequence.</div><div class="use"><b>2</b></div></div></div></div><div class="grp"><div class="let">L</div><div><div class="row"><h3>Lexer</h3><div class="d">The first pass of a parser: it cuts source text into tokens and throws away what the grammar does not care about.</div><div class="use"><b>8</b></div></div><div class="row"><h3>Linearizable</h3><div class="d">Every operation appears to take effect at one instant between its call and its return.</div><div class="use"><b>2</b></div></div><div class="open"><h3>Lock-free</h3><p class="def">At least one thread always makes progress, whatever the scheduler does to the others.</p><div class="eb" style="--c:var(--vio);margin-bottom:8px"><i></i>Where it appears · 4 posts</div>
+    <div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Writing a lock-free queue from scratch</span></b><q>…and it's the reason a naive <span class="term">lock-free</span> stack corrupts under contention.</q></div><div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Pin and self-referential structs in Rust</span></b><q>…all this matter, start with <span class="term">lock-free</span> part one.</q></div><div class="app"><b><i class="dot" style="--c:var(--fnc)"></i><span>Memory ordering in practice (not the spec)</span></b><q>…This is part three of the <span class="term">lock-free</span> series — after ABA/tagging and reclamation.</q></div>
+    <div class="see"><span class="m">See also</span><span class="c">Compare-and-swap</span><span class="c">ABA problem</span><span class="c">Linearizable</span></div></div><div class="row"><h3>LRU</h3><div class="d">Least recently used: when the cache is full, the entry that has waited longest since its last use is the one to go.</div><div class="use"><b>2</b></div></div></div></div></div></div></div>
+<h2 class="m53-h">Guestbook, phone</h2>
+<div class="m53-fr ph"><div class="x">
+<div class="xh" style="--c:var(--acc)"><div><div class="eb"><i></i>Guestbook</div><h1>Say hello</h1><p>Leave a short note. I read each one before it appears here.</p></div>
+<div class="xn"><b>5</b><small>signatures</small></div></div>
+<div class="xs" style="--c:var(--acc)"><a class="">Glossary<i>13</i></a><a class="on">Guestbook<i>5</i></a><a class="">Short notes<i>4</i></a><a class="">Changelog<i>4</i></a><a class="">Newsletter<i>3</i></a><a class="">Feeds<i>10</i></a></div><div class="xp">
+  <div class="month"><div class="n"><b>12</b><span class="m">Dec 2026</span></div><div><div class="pend"><div class="m" style="color:var(--acc)">Your note · waiting for me to read it · only you see this</div><p style="margin:8px 0 0;font-size:16px">Could the ring buffer post show the wrap-around as a picture?</p></div><div class="note"><span class="mono" style="--c:var(--vio)">M</span><div><header><b>Maya</b><span class="m">18 Dec</span></header><p>Found you through the lock-free queue post. The step-through player is the best explanation of ABA I have seen.</p></div></div><div class="note"><span class="mono" style="--c:var(--grn)">T</span><div><header><b>Tomas</b><span class="m">9 Dec</span></header><p>Reading with the type size turned up on the train. Lovely.</p></div></div></div></div>
+  <div class="month"><div class="n"><b>11</b><span class="m">Nov 2026</span></div><div><div class="note"><span class="mono" style="--c:var(--pink)">P</span><div><header><b>Priya</b><span class="m">27 Nov</span></header><p>Hello from the Rust study group. We worked through the parser series over three evenings. Subscribed.</p></div></div><div class="note"><span class="mono" style="--c:var(--warn)">J</span><div><header><b>Jon Bell</b><span class="m">14 Nov</span></header><p>In part 3 the grammar table is what finally made precedence click for me. Thank you.</p></div></div></div></div>
+  <div class="month"><div class="n"><b>10</b><span class="m">Oct 2026</span></div><div><div class="note"><span class="mono" style="--c:var(--fnc)">A</span><div><header><b>Aiko</b><span class="m">30 Oct</span></header><p>Please write one about io_uring next.</p><div class="reply"><header><b>Genuine replied</b><span class="m">1 Nov</span></header><p>It is on the list. The ring buffer post is a warm-up for it.</p></div></div></div></div></div></div><span class="xbtn xdock">Sign the book</span></div></div>
+</div>
+</x-dc>
+</body>
+</html>
