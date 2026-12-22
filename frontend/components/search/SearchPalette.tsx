@@ -534,7 +534,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
     const id = (inline?.id ?? 0) + 1;
     setInline({ id, query: asked, phase: "asking" });
     const open = window.__getEditorDoc?.();
-    askAssistant(asked, { thread: null, context: open ? `Title: ${open.title}\n\n${open.body}` : undefined, signal: run.signal })
+    askAssistant(asked, { thread: null, context: open ? { text: `Title: ${open.title}\n\n${open.body}`, outside: open.outside } : undefined, signal: run.signal })
       .then((answer) => {
         if (run.signal.aborted) return;
         const pages = documents.map((doc) => ({ title: doc.title, href: doc.href }));

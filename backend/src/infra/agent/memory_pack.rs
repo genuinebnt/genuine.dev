@@ -68,10 +68,16 @@ impl Tool for SearchConversations {
                     class: ToolErrorClass::Failed,
                     message: error.to_string(),
                 })?;
-            Ok(ToolOutput::content(json!({
+            let outside_text = found.iter().any(|turn| turn.outside_text);
+            let content = json!({
                 "matches": found,
                 "note": if found.is_empty() { "no past conversation matches" } else { "words said before, not facts about now" },
-            })))
+            });
+            Ok(if outside_text {
+                ToolOutput::outside(content)
+            } else {
+                ToolOutput::content(content)
+            })
         })
     }
 }

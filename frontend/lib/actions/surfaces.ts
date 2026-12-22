@@ -1,3 +1,4 @@
+import type { PageContent } from "../agent/pageContent";
 import type { EditorSurface } from "./editor";
 
 /** What the actions act on: the open editor, and the page as a whole. Each is registered by the component that owns it. */
@@ -9,7 +10,7 @@ export type Surfaces = {
 export type PageSurface = {
   navigate: (path: string) => void;
   /** The page as it is now. */
-  read: () => { pathname: string; title: string; selection: string; content: string };
+  read: () => { pathname: string; title: string; selection: string } & PageContent;
 };
 
 const registered: { [Key in keyof Surfaces]: (() => Surfaces[Key])[] } = { editor: [], page: [] };

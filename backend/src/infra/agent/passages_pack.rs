@@ -18,6 +18,9 @@ use sqlx::PgPool;
 use crate::infra::embeddings_repo::Scope;
 use crate::infra::retrieval::{self, Meaning};
 
+/// The owner's search, which also reads drafts.
+pub const OWNER_PASSAGES: &str = "docs.passages";
+
 const DEFAULT_PASSAGES: usize = 5;
 const MAX_PASSAGES: usize = 8;
 /// Longer than the word search plus the longest wait for an embedding.
@@ -136,7 +139,7 @@ pub fn public_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
 pub fn owner_tools(pool: &PgPool) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     Ok(vec![passages_tool(
         pool,
-        "docs.passages",
+        OWNER_PASSAGES,
         Scope::EveryDocument,
         "Finds the passages that answer a question in everything the owner has written, drafts and scheduled posts \
          included, by its words and its meaning. Each passage says whether its page is published; never present a draft \

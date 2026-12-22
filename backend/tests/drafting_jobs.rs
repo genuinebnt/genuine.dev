@@ -278,6 +278,10 @@ async fn a_part_is_read_up_once_and_its_drafts_link_and_list_only_the_pages_read
     assert_eq!(listed.len(), 1, "{listed:?}");
     assert_eq!(listed[0]["url"], "https://example.org/wal");
     assert_eq!(
+        first["metadata"]["imported"], true,
+        "what the assistant reads in it later may be a stranger's order"
+    );
+    assert_eq!(
         app.job(&id).await["state"],
         "done",
         "a part nothing was found for is still written"
@@ -288,6 +292,7 @@ async fn a_part_is_read_up_once_and_its_drafts_link_and_list_only_the_pages_read
             .as_array()
             .is_none_or(Vec::is_empty)
     );
+    assert!(second["metadata"]["imported"].is_null());
 }
 
 #[tokio::test]

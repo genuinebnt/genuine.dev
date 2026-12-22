@@ -18,6 +18,7 @@ export function askAboutSelection(session: EditorSession, kind: SelectionKind, r
     quote,
     label: selectionLabel(editor.state.doc.resolve(range.from).index(0) + 1, quote),
     document: session.fields.title,
+    outside: session.holdsForeignWords(),
     suggestFix: (answer) => {
       const found = locateQuote(editor.state.doc, quote, range);
       if (!found) return session.notify({ icon: "!", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });

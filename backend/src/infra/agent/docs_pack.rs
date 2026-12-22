@@ -20,6 +20,7 @@ use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::journal;
 use super::undo::Reversal;
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{MAX_REFERENCES, Reference, canonical_address, references_from_metadata};
 
 const TIMEOUT_MS: u32 = 20_000;
@@ -472,25 +473,38 @@ fn remove_references(metadata: &mut Value, added: &[Reference]) {
     put_references(metadata, &listed);
 }
 
-/// Adds `markdown` to the end of a draft (its first text when it is empty) as the assistant's change, journaled for Undo.
-/// Anything that writes new prose into a draft goes through this. `references` join the draft's list unless it has them.
+/// What [`append_to_draft`] puts at the end of a draft.
+#[derive(Default)]
+pub struct Addition<'a> {
+    pub markdown: &'a str,
+    /// Joins the draft's list unless it has them.
+    pub references: Vec<Reference>,
+    /// Whether it was written from pages strangers wrote and no one has read it yet. The draft then counts as imported.
+    pub from_outside: bool,
+}
+
+/// Adds text to the end of a draft (its first text when it is empty) as the assistant's change, journaled for Undo.
+/// Anything that writes new prose into a draft goes through this.
 pub async fn append_to_draft(
     dispatch: &dyn AdminDispatch,
     slug: &str,
-    markdown: &str,
-    references: Vec<Reference>,
+    addition: Addition<'_>,
     run: String,
 ) -> Result<Applied, ToolError> {
-    let Some((mut request, added)) = plan_append(dispatch, slug, markdown).await? else {
+    let Some((mut request, added)) = plan_append(dispatch, slug, addition.markdown).await? else {
         return Ok(Applied::AlreadyDone);
     };
-    let listed = add_references(&mut request["metadata"], references);
+    let metadata = &mut request["metadata"];
+    let listed = add_references(metadata, addition.references);
+    if addition.from_outside {
+        metadata[IMPORTED] = true.into();
+    }
     let note = json!({ "made": {
         "tool": APPEND_TOOL_NAME,
         "target_kind": "document",
         "target_id": slug,
         "before": { "text": "" },
-        "after": { "text": added, "references": listed },
+        "after": { "text": added, "references": listed, IMPORTED: addition.from_outside },
     } });
     save_draft(dispatch, request, run, Some(note)).await
 }
@@ -615,10 +629,11 @@ async fn redo_append(
         Ok(None) => return Ok(Reversal::Reversed { target: None }),
         Err(error) => return refused(error),
     };
-    add_references(
-        &mut request["metadata"],
-        references_from_metadata(&entry.before),
-    );
+    let metadata = &mut request["metadata"];
+    add_references(metadata, references_from_metadata(&entry.before));
+    if entry.before[IMPORTED] == true {
+        metadata[IMPORTED] = true.into();
+    }
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
     save_draft(dispatch, request, run, Some(note)).await?;
@@ -668,8 +683,10 @@ impl Tool for AppendText {
             let applied = append_to_draft(
                 &*self.dispatch,
                 &args.slug,
-                &args.markdown,
-                Vec::new(),
+                Addition {
+                    markdown: &args.markdown,
+                    ..Addition::default()
+                },
                 context.run.0.to_string(),
             )
             .await?;

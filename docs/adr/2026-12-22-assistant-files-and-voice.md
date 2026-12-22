@@ -17,7 +17,7 @@ only for a kind the model takes (`infra::ai::senses`, from rig's model catalogue
 words that it was not shown it. The last four messages' files are shown again, so a follow-up works.
 
 **Untrusted.** What is in a file is outside text, like a web page: it is labelled so to the model, and a conversation that has
-one runs with `untrusted_context`, so tools that ask once a stranger's words are in play ask from the first call.
+one is marked (ADR 2026-12-22-outside-text-marks-the-run), so tools that ask once a stranger's words are in play ask from the first call.
 
 **Into a post.** `media.add_attached` copies one attached picture into the media library, with an Undo. It is a T3 tool, so the owner's
 Allow is needed in every chat mode, Auto included: from then on anyone with the address can open the picture.

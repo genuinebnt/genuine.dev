@@ -79,7 +79,16 @@ async fn call_tool(pool: &PgPool, run: Uuid, name: &str, args: Value) -> Result<
 async fn notes_set_before_a_restart_are_read_back_by_a_fresh_tool_set() {
     let pool = fresh_database().await;
     let run = Uuid::now_v7();
-    record(&pool, run, 0, Event::Start { now_ms: 0 }).await;
+    record(
+        &pool,
+        run,
+        0,
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
+    )
+    .await;
     log_a_set(
         &pool,
         run,
@@ -114,8 +123,26 @@ async fn notes_set_before_a_restart_are_read_back_by_a_fresh_tool_set() {
 async fn a_set_answers_with_every_note_as_it_will_stand_and_another_runs_notes_stay_apart() {
     let pool = fresh_database().await;
     let (run, other) = (Uuid::now_v7(), Uuid::now_v7());
-    record(&pool, run, 0, Event::Start { now_ms: 0 }).await;
-    record(&pool, other, 0, Event::Start { now_ms: 0 }).await;
+    record(
+        &pool,
+        run,
+        0,
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
+    )
+    .await;
+    record(
+        &pool,
+        other,
+        0,
+        Event::Start {
+            now_ms: 0,
+            outside_text: false,
+        },
+    )
+    .await;
     log_a_set(
         &pool,
         other,

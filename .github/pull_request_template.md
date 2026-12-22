@@ -9,3 +9,8 @@
 - [ ] Parity case
 - [ ] Codec round-trip test
 - [ ] `just agent-evals directives` passes
+
+## A new or changed assistant tool, outside server or source of text (delete this section otherwise)
+- [ ] The questions in `docs/AGENT-THREATS.md` are answered
+- [ ] It returns `ToolOutput::outside` when its answer can hold words the owner did not write
+- [ ] `cargo test --test assistant_injection` passes, and a new entry in `ALONE` is there on purpose

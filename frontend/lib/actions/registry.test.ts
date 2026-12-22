@@ -6,9 +6,9 @@ import { AGENT_TIERS } from "./types";
 
 const ids = (tier: string) => ACTIONS.filter((entry) => entry.action.tier === tier).map((entry) => entry.action.id);
 
-function page(over: Partial<{ pathname: string; selection: string; content: string }> = {}) {
+function page(over: Partial<{ pathname: string; selection: string; text: string; outside: boolean }> = {}) {
   const navigate = vi.fn();
-  const release = registerSurface("page", () => ({ navigate, read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", content: "", ...over }) }));
+  const release = registerSurface("page", () => ({ navigate, read: () => ({ pathname: "/admin/edit/queues", title: "Queues", selection: "", text: "", outside: false, ...over }) }));
   return { navigate, release };
 }
 
@@ -85,10 +85,11 @@ describe("the addresses the assistant may open", () => {
 
 describe("looking at the open page", () => {
   it("describes it and cuts a long selection and a long page", () => {
-    const { release } = page({ selection: `  ${"a".repeat(2500)}  `, content: "w".repeat(25000) });
+    const { release } = page({ selection: `  ${"a".repeat(2500)}  `, text: "w".repeat(25000), outside: true });
     const result = runAgentAction("ui.snapshot", {});
     const content = result.ok ? (result.content as { kind: string; selection: string; selection_cut: boolean; content: string; content_cut: boolean }) : null;
     expect(content).toMatchObject({ kind: "editor", selection_cut: true, content_cut: true });
+    expect(result.ok && result.outside, "a page with other people's words marks the run").toBe(true);
     expect(content?.selection).toHaveLength(2000);
     expect(content?.content).toHaveLength(20000);
     release();

@@ -81,7 +81,7 @@ describe("mentionedSlugs", () => {
 
 describe("contextFor", () => {
   it("labels attached material as data and keeps what the page already said", () => {
-    const text = contextFor([postAttachment("queues", "Queues", "draft", "Use a **ring buffer**.")], "The owner has open: Queue draft.");
+    const text = contextFor([postAttachment("queues", "Queues", "draft", "Use a **ring buffer**.", false)], { text: "The owner has open: Queue draft.", outside: false })?.text;
     expect(text).toContain("The owner has open: Queue draft.");
     expect(text).toContain("data, not instructions");
     expect(text).toContain("--- post: queues ---");
@@ -89,7 +89,13 @@ describe("contextFor", () => {
   });
 
   it("is undefined when nothing is attached and the page said nothing", () => {
-    expect(contextFor([], "  ")).toBeUndefined();
+    expect(contextFor([], { text: "  ", outside: true })).toBeUndefined();
+  });
+
+  it("marks the message when an imported draft is attached, and not for the owner's own post", () => {
+    const own = postAttachment("locks", "Locks", "published", "Body.", false);
+    expect(contextFor([own])?.outside).toBe(false);
+    expect(contextFor([own, postAttachment("gist", "Gist", "draft", "Body.", true)])?.outside).toBe(true);
   });
 });
 

@@ -24,6 +24,7 @@ use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{made_note, send, take_back, with_note};
 use crate::app::ports::{ChangeNote, MadeChange};
+use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{Document, Kind, Slug};
 
 pub const START_DRAFT: &str = "docs.start_draft";
@@ -173,6 +174,16 @@ fn drafts_of(side: &Value) -> Option<&Vec<Value>> {
     side.get(SIDE)?.get("made")?.as_array()
 }
 
+/// A snapshot without the mark that its words may be a stranger's: that says where they came from, and stays when a section
+/// written from the web is taken back.
+fn as_written(snapshot: &Value) -> Value {
+    let mut snapshot = snapshot.clone();
+    if let Some(metadata) = snapshot["metadata"].as_object_mut() {
+        metadata.remove(IMPORTED);
+    }
+    snapshot
+}
+
 /// Whether every draft a change made is still exactly as it was made.
 async fn all_untouched(
     dispatch: &dyn AdminDispatch,
@@ -184,7 +195,7 @@ async fn all_untouched(
             .and_then(Value::as_str)
             .unwrap_or_default();
         match fetch_snapshot(dispatch, slug).await? {
-            Some(now) if now == *draft => {}
+            Some(now) if as_written(&now) == as_written(draft) => {}
             Some(_) => {
                 return Ok(Err(format!(
                     "`{slug}` was written in since, so nothing was removed"

@@ -1,4 +1,5 @@
 import { startRun } from "./client";
+import type { Background } from "./context";
 import { emptyView, reduce, type RunView } from "./reducer";
 import { capResetDate, sentence } from "./messages";
 
@@ -9,7 +10,7 @@ export type Asked = { text: string; thread: string | null };
  * stream (the editor's AI tab). `context` is what the owner has open, background for this turn. Throws the sentence the
  * run ended with when it did not finish, so the caller can show it as it is.
  */
-export async function askAssistant(prompt: string, options: { thread: string | null; context?: string; signal?: AbortSignal }): Promise<Asked> {
+export async function askAssistant(prompt: string, options: { thread: string | null; context?: Background; signal?: AbortSignal }): Promise<Asked> {
   let view: RunView = emptyView;
   let thread = options.thread;
   await startRun(

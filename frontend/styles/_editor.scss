@@ -623,6 +623,7 @@
 .ed-ws .nv-dir {
   position: relative; margin: 22px 0;
   .nv-render { pointer-events: none; &.live { pointer-events: auto; } > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
+  .nv-withheld { padding: 2px 6px; border: 1px dashed var(--line); border-radius: 6px; color: var(--dim); font: 500 12px var(--mono); }
   .nv-render.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--dim); font: 500 12px var(--mono); }
   textarea {
     display: block; width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);

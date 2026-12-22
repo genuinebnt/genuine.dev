@@ -23,17 +23,18 @@ const snapshot = (available: () => string[]): Action<PageSurface, Record<string,
     const page = surface.read();
     const selection = page.selection.trim();
     const editor = currentSurface("editor");
-    return done({
+    const seen = {
       path: page.pathname,
       kind: pageKind(page.pathname),
       title: page.title,
       selection: selection.slice(0, SELECTION_LIMIT),
       selection_cut: selection.length > SELECTION_LIMIT,
-      content: page.content.slice(0, CONTENT_LIMIT),
-      content_cut: page.content.length > CONTENT_LIMIT,
+      content: page.text.slice(0, CONTENT_LIMIT),
+      content_cut: page.text.length > CONTENT_LIMIT,
       ...(editor ? { editor: describeEditor(editor) } : {}),
       available_tools: available(),
-    });
+    };
+    return { ok: true, content: seen, outside: page.outside };
   },
 });
 

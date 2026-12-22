@@ -279,7 +279,15 @@ mod tests {
             attempts: 0,
         };
         vec![
-            StepRecord::with_messages(0, &Event::Start { now_ms: 0 }, &asked).expect("record"),
+            StepRecord::with_messages(
+                0,
+                &Event::Start {
+                    now_ms: 0,
+                    outside_text: false,
+                },
+                &asked,
+            )
+            .expect("record"),
             StepRecord::with_messages(1, &model, &said).expect("record"),
             StepRecord::from_event(2, &ok("a", false)).expect("record"),
             StepRecord::from_event(3, &ok("b", true)).expect("record"),

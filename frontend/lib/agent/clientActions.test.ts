@@ -10,7 +10,7 @@ import { registerSurface } from "../actions/surfaces";
 import { answerCall, forgetClientTools } from "./clientActions";
 
 const navigate = vi.fn();
-registerSurface("page", () => ({ navigate, read: () => ({ pathname: "/admin", title: "", selection: "", content: "" }) }));
+registerSurface("page", () => ({ navigate, read: () => ({ pathname: "/admin", title: "", selection: "", text: "", outside: false }) }));
 
 beforeEach(() => {
   forgetClientTools();
@@ -21,7 +21,7 @@ describe("answering a call from the assistant", () => {
   const call = (tool: string, args: unknown) => ({ id: "c1", tool, args });
 
   it("finds the action a tool names in the packs and runs it", async () => {
-    expect(await answerCall(call("ui.open_page", { path: "/admin/analytics" }))).toEqual({ ok: true, content: { opened: "/admin/analytics" } });
+    expect(await answerCall(call("ui.open_page", { path: "/admin/analytics" }))).toEqual({ ok: true, content: { opened: "/admin/analytics" }, outside: false });
     expect(navigate).toHaveBeenCalledWith("/admin/analytics");
   });
 
