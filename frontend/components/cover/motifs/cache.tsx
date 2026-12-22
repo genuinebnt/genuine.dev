@@ -1,22 +1,23 @@
 import { CX, cycle, grid, range, type MotifDraw } from "./draw";
 import { box, dot, pointer, seg, travel } from "./parts";
+import { Script, moveToFront, recentUse } from "./script";
 
 /** Recent use moves an entry to the front; the entry at the back is the one evicted. */
-export const cacheLru: MotifDraw = ({ int }) => {
+export const cacheLru: MotifDraw = ({ int, float }) => {
+  const script = new Script(float(11, 14));
   const slots = int(5, 6);
-  const width = 200 / slots - 4;
   const pitch = 200 / slots;
-  const promoted = int(2, slots - 2);
-  const loop = 4;
-  const slotX = (i: number) => 20 + i * pitch;
+  const width = pitch - 6;
+  const slotX = (i: number) => 20 + (i + 0.5) * pitch;
+  const [lane, y] = [39, 85];
   return (
     <>
-      {range(slots).map((i) => box(slotX(i), 56, width, 38, i === 0 ? "fl lit" : "fl", i))}
-      {box(slotX(slots - 1), 56, width, 38, "hot a-fadeout", "evict", cycle(loop))}
-      {box(slotX(0), 56, width, 38, "hot a-fadein", "enter", cycle(loop))}
-      {box(slotX(promoted), 56, width, 38, "fl lit a-move", "promote", { ...cycle(loop / 2), ...travel(slotX(0) - slotX(promoted)) })}
-      {pointer(slotX(0) + width / 2, 50, "hot", "mru")}
-      {seg(slotX(slots - 1) + width / 2, 100, slotX(slots - 1) + width / 2, 116, "ln wide")}
+      {script.sheet()}
+      {moveToFront(script, recentUse(slots, 5, int), { slot: (i) => ({ x: slotX(i), y }), lane }).map(({ base, play }, id) => (
+        <rect key={`item${id}`} className="fl lit a-s" x={base.x - width / 2} y={base.y - 19} width={width} height={38} rx={6} {...play} />
+      ))}
+      {pointer(slotX(0), y + 25, "hot", "mru", undefined, true)}
+      {seg(slotX(slots - 1), y + 25, slotX(slots - 1), y + 39, "ln wide")}
     </>
   );
 };

@@ -164,15 +164,18 @@ export const hashPerfect: MotifDraw = ({ int, float }) => {
     const slot = int(0, cells - 1);
     if (!targets.includes(slot)) targets.push(slot);
   }
+  targets.sort((a, b) => a - b);
+  // Three keys share the bucket side by side: a small triangle around its centre.
+  const seat = [{ x: -7, y: 4 }, { x: 0, y: -5 }, { x: 7, y: 4 }];
   return (
     <>
       {script.sheet()}
       {range(buckets).map((i) => <rect key={i} className={i === crowded ? "fl lit" : "fl"} x={bucketX(i) - 15} y={26} width={30} height={22} rx={5} />)}
       {range(buckets).filter((i) => i !== crowded).map((i) => <circle key={i} className="hot" cx={bucketX(i)} cy={37} r={3.5} />)}
-      <circle className="ln wide a-s" cx={bucketX(crowded)} cy={37} r={9} {...script.play([{ at: 0, o: 0 }, { at: 0.1, o: 0.9, sx: 0.8, sy: 0.8 }, { at: 0.22, o: 0, sx: 1.9, sy: 1.9 }, { at: 0.26, o: 0.9, sx: 0.8, sy: 0.8 }, { at: 0.38, o: 0, sx: 1.9, sy: 1.9 }, { at: 1, o: 0 }], { rest: 0 })} />
+      <circle className="ln wide a-s" cx={bucketX(crowded)} cy={37} r={9} {...script.play([{ at: 0, o: 0 }, { at: 0.1, o: 0.9, sx: 1.5, sy: 1.5 }, { at: 0.22, o: 0, sx: 2.4, sy: 2.4 }, { at: 0.26, o: 0.9, sx: 1.5, sy: 1.5 }, { at: 0.38, o: 0, sx: 2.4, sy: 2.4 }, { at: 1, o: 0 }], { rest: 0 })} />
       <line className="ln dash a-s" x1={bucketX(crowded)} y1={50} x2={120} y2={86} {...script.play(staysFrom(0.34))} />
       {range(cells).map((i) => <rect key={i} className="fl a-s" x={cellX(i) - 9} y={88} width={18} height={22} rx={4} {...script.play(staysFrom(0.34))} />)}
-      {targets.map((slot, k) => <circle key={k} className="hot a-s" cx={bucketX(crowded) + (k - 1) * 4} cy={37 + (k - 1) * 2} r={3.5} {...script.play([{ at: 0, o: 0 }, { at: 0.06, x: 0, y: 0, o: 1 }, { at: 0.5, x: 0, y: 0, o: 1 }, { at: 0.72, x: cellX(slot) - bucketX(crowded) - (k - 1) * 4, y: 99 - 37 - (k - 1) * 2, o: 1 }, { at: 0.93, x: cellX(slot) - bucketX(crowded) - (k - 1) * 4, y: 62 - (k - 1) * 2, o: 1 }, { at: 0.97, o: 0 }] as Stop[])} />)}
+      {targets.map((slot, k) => <circle key={k} className="hot a-s" cx={bucketX(crowded) + seat[k].x} cy={37 + seat[k].y} r={3.5} {...script.play([{ at: 0, o: 0 }, { at: 0.06, x: 0, y: 0, o: 1 }, { at: 0.5, x: 0, y: 0, o: 1 }, { at: 0.72, x: cellX(slot) - bucketX(crowded) - seat[k].x, y: 99 - 37 - seat[k].y, o: 1 }, { at: 0.93, x: cellX(slot) - bucketX(crowded) - seat[k].x, y: 62 - seat[k].y, o: 1 }, { at: 0.97, o: 0 }] as Stop[])} />)}
     </>
   );
 };

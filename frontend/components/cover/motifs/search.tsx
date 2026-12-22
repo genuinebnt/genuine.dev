@@ -69,8 +69,8 @@ export const searchTokenize: MotifDraw = ({ int }) => {
         const stopWord = i % 3 === 1;
         return (
           <g key={i}>
-            {box(16, y - 4, 30, 9, "fl", `i${i}`)}
-            {box(16, y - 4, 30, 9, "hot a-hop", `c${i}`, { ...cycle(loop, i * 0.22), ...travel(stopWord ? 78 : 184) })}
+            {box(16, y - 4, 30, 9, "hot a-hop", `in${i}`, { ...cycle(loop, i * 0.22), ...travel(52) })}
+            {!stopWord && box(142, y - 4, 30, 9, "hot a-hop", `out${i}`, { ...cycle(loop, i * 0.22 + loop / 2), ...travel(56) })}
           </g>
         );
       })}

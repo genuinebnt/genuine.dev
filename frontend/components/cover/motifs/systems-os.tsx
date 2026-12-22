@@ -76,13 +76,17 @@ export const sysPageWalk: MotifDraw = ({ int }) => {
 export const sysInterrupt: MotifDraw = ({ int }) => {
   const cells = int(8, 10);
   const seconds = 3.6;
+  const cell = (200 - 3 * (cells - 1)) / cells;
+  // The handler takes exactly the second cell's place, straight under the device.
+  const handler = 20 + cell + 3;
+  const centre = handler + cell / 2;
   return (
     <>
-      {box(20, 20, 48, 24)}
-      <circle className="hot a-ping" cx={44} cy={32} r={5} style={cycle(seconds)} />
-      {travel([44, 46], [44, 82], seconds, 0, 3.5)}
+      {box(centre - 24, 20, 48, 24)}
+      <circle className="hot a-ping" cx={centre} cy={32} r={5} style={cycle(seconds)} />
+      {travel([centre, 46], [centre, 80], seconds, 0, 3.5)}
       {row(cells, 20, 84, 200, 34, () => "fl lit")}
-      <rect className="hot a-appear" x={36} y={84} width={36} height={34} rx={8} style={cycle(seconds, 0.7)} />
+      <rect className="hot a-appear" x={handler} y={84} width={cell} height={34} rx={4} style={cycle(seconds, 0.7)} />
     </>
   );
 };
