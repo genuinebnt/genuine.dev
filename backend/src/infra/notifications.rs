@@ -451,12 +451,28 @@ fn digest_email(site_url: &str, held: &[HeldNotification]) -> Option<(String, St
     );
     let mut text = String::new();
     for note in held {
-        text.push_str(&format!("- {}: {}\n", note.title, note.body));
+        text.push_str(&format!("- {}: {}\n", note.title, digest_line(&note.body)));
         if let Some(path) = &note.href {
             text.push_str(&format!("  {site_url}{path}\n"));
         }
     }
     Some((subject, text))
+}
+
+/// The longest a body runs in the digest, which is a list: the linked page has the rest.
+const DIGEST_LINE_CHARS: usize = 200;
+
+/// A body as one plain line. An assistant's answer is Markdown and pages long, so only its opening paragraph is kept.
+fn digest_line(body: &str) -> String {
+    let prose = render::claims::plain_text(body);
+    let line = [prose.as_str(), body]
+        .into_iter()
+        .find_map(|text| text.lines().find(|line| !line.trim().is_empty()))
+        .unwrap_or_default();
+    match line.char_indices().nth(DIGEST_LINE_CHARS) {
+        Some((end, _)) => format!("{}…", line[..end].trim_end()),
+        None => line.to_owned(),
+    }
 }
 
 #[derive(sqlx::FromRow)]
@@ -545,6 +561,19 @@ mod tests {
         assert_eq!(subject, "Your week: 2 things");
         assert!(text.contains("- A new subscriber confirmed: Someone confirmed\n  https://x.dev/admin/settings/newsletter\n"));
         assert!(text.contains("- A deploy failed: Build 3f9c1a\n"));
+    }
+
+    #[test]
+    fn the_digest_keeps_only_the_opening_words_of_a_long_answer() {
+        let answer = format!(
+            "Here are **three** series.\n\n### Series 1\n\n{}",
+            "word ".repeat(100)
+        );
+        assert_eq!(digest_line(&answer), "Here are three series.");
+        assert_eq!(
+            digest_line(&"a".repeat(300)).chars().count(),
+            DIGEST_LINE_CHARS + 1
+        );
     }
 
     #[test]

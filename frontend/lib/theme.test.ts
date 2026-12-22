@@ -1,37 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { MOTION_PREFS_KEY } from "./motion";
-import { STORAGE, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme } from "./theme";
+import { THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = { theme: "nord", reader_families: ["genuine", "nord", "marginal"], accent_words: true };
 
-function inputs(overrides: Partial<Parameters<typeof resolveTheme>[0]> = {}) {
-  return { site, sessionFamily: null, sessionMode: null, sessionAccent: null, systemPrefersLight: false, ...overrides };
+function inputs(prefs: ThemePrefs = {}, systemPrefersLight = false) {
+  return { site, prefs, systemPrefersLight };
 }
 
 describe("resolveTheme precedence", () => {
-  it("uses the owner's family in the reader's system mode", () => {
+  it("uses the owner's family in the device's light or dark", () => {
     expect(resolveTheme(inputs()).theme).toBe("nord");
-    expect(resolveTheme(inputs({ systemPrefersLight: true })).theme).toBe("nord-light");
+    expect(resolveTheme(inputs({}, true)).theme).toBe("nord-light");
   });
 
-  it("lets the reader's family win over the owner's, still following the system", () => {
-    expect(resolveTheme(inputs({ sessionFamily: "rose" })).theme).toBe("rose");
-    expect(resolveTheme(inputs({ sessionFamily: "rose", systemPrefersLight: true })).theme).toBe("rose-light");
+  it("lets the reader's family win over the owner's, still following the device", () => {
+    expect(resolveTheme(inputs({ family: "marginal" })).theme).toBe("marginal");
+    expect(resolveTheme(inputs({ family: "marginal" }, true)).theme).toBe("marginal-light");
   });
 
-  it("lets the reader's mode win over the system's", () => {
-    expect(resolveTheme(inputs({ sessionMode: "dark", systemPrefersLight: true })).theme).toBe("nord");
-    expect(resolveTheme(inputs({ sessionMode: "light" })).theme).toBe("nord-light");
+  it("lets the reader's mode win over the device's", () => {
+    expect(resolveTheme(inputs({ mode: "dark" }, true)).theme).toBe("nord");
+    expect(resolveTheme(inputs({ mode: "light" })).theme).toBe("nord-light");
   });
 
-  it("ignores a session family or mode it doesn't know", () => {
-    expect(resolveTheme(inputs({ sessionFamily: "bogus", sessionMode: "sepia" })).theme).toBe("nord");
+  it("drops a kept family the owner no longer offers", () => {
+    expect(resolveTheme(inputs({ family: "rose" })).theme).toBe("nord");
   });
 
   it("keeps the theme's own accent unless the reader picked one", () => {
     expect(resolveTheme(inputs()).accent).toBeNull();
-    expect(resolveTheme(inputs({ sessionAccent: "teal" })).accent).toBe("teal");
+    expect(resolveTheme(inputs({ accent: "teal" })).accent).toBe("teal");
+  });
+});
+
+describe("parseThemePrefs", () => {
+  it("reads nothing from a missing or broken value", () => {
+    for (const raw of [null, "{", "7"]) expect(Object.values(parseThemePrefs(raw)).filter(Boolean)).toEqual([]);
+  });
+
+  it("drops fields of the wrong shape", () => {
+    expect(parseThemePrefs(JSON.stringify({ family: 1, mode: "sepia", tones: ["#000000"] }))).toEqual({});
   });
 });
 
@@ -52,7 +62,7 @@ describe("pickableFamilies", () => {
  */
 function runBootScript(
   theme: SiteTheme,
-  session: { family?: string; mode?: string; accent?: string; tones?: string } = {},
+  prefs: ThemePrefs = {},
   systemLight = false,
   motion: string | null = null,
 ) {
@@ -77,27 +87,16 @@ function runBootScript(
       },
     },
   };
-  const sessionValues = new Map<string, string>();
-  if (session.family) sessionValues.set(STORAGE.sessionFamily, session.family);
-  if (session.mode) sessionValues.set(STORAGE.sessionMode, session.mode);
-  if (session.accent) sessionValues.set(STORAGE.sessionAccent, session.accent);
-  if (session.tones) sessionValues.set(STORAGE.sessionAccentTones, session.tones);
+  const stored: Record<string, string | null> = { [THEME_PREFS_KEY]: JSON.stringify(prefs), [MOTION_PREFS_KEY]: motion };
 
   const run = new Function(
     "document",
     "window",
-    "sessionStorage",
     "localStorage",
     "matchMedia",
     themeBootScript(theme, undefined, { ...DEFAULT_SITE_LAYOUT, index_pages: 1280 }),
   );
-  run(
-    { documentElement },
-    {},
-    { getItem: (k: string) => sessionValues.get(k) ?? null },
-    { getItem: (k: string) => (k === MOTION_PREFS_KEY ? motion : null) },
-    () => ({ matches: systemLight }),
-  );
+  run({ documentElement }, {}, { getItem: (k: string) => stored[k] ?? null }, () => ({ matches: systemLight }));
   return { attrs, style, dataset };
 }
 
@@ -105,24 +104,27 @@ describe("themeBootScript / resolveTheme parity", () => {
   it("matches resolveTheme for the owner's default, dark and light", () => {
     for (const light of [false, true]) {
       const applied = runBootScript(site, {}, light);
-      expect(applied.attrs["data-theme"]).toBe(resolveTheme(inputs({ systemPrefersLight: light })).theme);
+      expect(applied.attrs["data-theme"]).toBe(resolveTheme(inputs({}, light)).theme);
       expect(applied.attrs["data-accent"]).toBeUndefined();
     }
   });
 
   it("matches resolveTheme when the reader picked a family, mode and accent", () => {
+    const prefs: ThemePrefs = { family: "marginal", mode: "light", accent: "teal" };
     for (const light of [false, true]) {
-      const applied = runBootScript(site, { family: "rose", mode: "light", accent: "teal" }, light);
-      const expected = resolveTheme(
-        inputs({ sessionFamily: "rose", sessionMode: "light", sessionAccent: "teal", systemPrefersLight: light }),
-      );
+      const applied = runBootScript(site, prefs, light);
+      const expected = resolveTheme(inputs(prefs, light));
       expect(applied.attrs["data-theme"]).toBe(expected.theme);
       expect(applied.attrs["data-accent"]).toBe(expected.accent);
     }
   });
 
+  it("matches resolveTheme for a family the owner no longer offers", () => {
+    expect(runBootScript(site, { family: "rose" }).attrs["data-theme"]).toBe(resolveTheme(inputs({ family: "rose" })).theme);
+  });
+
   it("applies a custom accent's adjusted dark and light values, and ignores one without them", () => {
-    const applied = runBootScript(site, { accent: "#336699", tones: "#6699cc,#224466" });
+    const applied = runBootScript(site, { accent: "#336699", tones: ["#6699cc", "#224466"] });
     expect(applied.attrs["data-accent"]).toBe("custom");
     expect(applied.style).toMatchObject({ "--acc-custom-dark": "#6699cc", "--acc-custom-light": "#224466" });
     expect(runBootScript(site, { accent: "#336699" }).attrs["data-accent"]).toBeUndefined();

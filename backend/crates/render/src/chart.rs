@@ -19,6 +19,8 @@ const BAR: usize = 36;
 const GROUP_GAP: usize = 16;
 /// How many steps of the axis the largest value is spread over, about.
 const TICKS: f64 = 5.0;
+/// Below this many times, a gap is noise rather than a finding.
+const WORTH_SAYING: f64 = 1.1;
 
 /// The numbers of a chart: what is being compared (rows), under which conditions (series).
 #[derive(Debug, PartialEq)]
@@ -33,6 +35,14 @@ struct Row {
     label: String,
     /// The number, and the words it was written with: `1,200` is shown as `1,200`.
     values: Vec<(f64, String)>,
+}
+
+/// How far apart one series puts two rows.
+struct Gap<'a> {
+    series: &'a str,
+    most: &'a str,
+    least: &'a str,
+    times: f64,
 }
 
 /// The cells of one line, or nothing for the `|---|` line a Markdown table carries.
@@ -142,7 +152,8 @@ impl Table {
     /// Whether every bar, its value and each category's name fit side by side; otherwise the bars run across the page,
     /// one under another, where nothing can collide.
     fn fits_as_columns(&self) -> bool {
-        let value = self.longest_value() * CHARACTER;
+        // A reader can turn the values into multiples (`14.1×`, `0.17×`), which need their room too.
+        let value = self.longest_value().max("0.17×".chars().count()) * CHARACTER;
         let group = if self.series.len() == 1 {
             BAR.max(value)
         } else {
@@ -156,6 +167,25 @@ impl Table {
             .unwrap_or(0)
             * CHARACTER;
         self.rows.len() * (group.max(label) + GROUP_GAP) <= COLUMNS_ROOM
+    }
+
+    /// The series whose largest value is the most times its smallest: its place, then the two rows and the ratio.
+    fn widest_gap(&self) -> Option<Gap<'_>> {
+        (0..self.series.len())
+            .filter_map(|series| {
+                let of = |row: &Row| row.values[series].0;
+                let by_value = |a: &&Row, b: &&Row| of(a).total_cmp(&of(b));
+                let most = self.rows.iter().max_by(by_value)?;
+                let least = self.rows.iter().min_by(by_value)?;
+                let times = of(most) / of(least);
+                (of(least) > 0.0 && times >= WORTH_SAYING).then_some(Gap {
+                    series: &self.series[series],
+                    most: &most.label,
+                    least: &least.label,
+                    times,
+                })
+            })
+            .max_by(|a, b| a.times.total_cmp(&b.times))
     }
 
     /// The end of the axis and the distance between its marks: round numbers that hold the largest value.
@@ -272,7 +302,7 @@ fn figure(heading: &Heading<'_>, table: &Table) -> String {
         for (i, ((value, written), name)) in row.values.iter().zip(&table.series).enumerate() {
             let _ = write!(
                 groups,
-                r#"<span class="chart-bar s{}" style="--v: {:.4}"><span class="chart-said">{}: </span><b>{}</b></span>"#,
+                r#"<span class="chart-bar s{}" data-n="{value}" style="--v: {:.4}"><span class="chart-said">{}: </span><b>{}</b></span>"#,
                 i + 1,
                 value / end,
                 escape_html(name),
@@ -300,6 +330,23 @@ fn figure(heading: &Heading<'_>, table: &Table) -> String {
     }
     numbers.push_str("</tbody></table>");
 
+    let gap = table
+        .widest_gap()
+        .map(|gap| {
+            let at = if table.series.len() > 1 {
+                format!(", {}", inline_label(gap.series))
+            } else {
+                String::new()
+            };
+            format!(
+                r#"<p class="chart-gap">Widest gap{at}: <b>{}</b> is <b>{}</b> {}</p>"#,
+                inline_label(gap.most),
+                times(gap.times),
+                inline_label(gap.least)
+            )
+        })
+        .unwrap_or_default();
+
     let by = if table.category.is_empty() {
         String::new()
     } else {
@@ -312,8 +359,17 @@ fn figure(heading: &Heading<'_>, table: &Table) -> String {
     };
     let chars = table.longest_value();
     format!(
-        r#"<figure class="{shape}" data-figure><div class="chart-card"><div class="chart-head"><span class="chart-title">{title}{unit}</span>{note}</div>{legend}<div class="chart-plot" style="--chars: {chars}"><div class="chart-axis" aria-hidden="true">{ticks}</div><ul class="chart-groups">{groups}</ul></div><details class="fig-data"><summary>Show the numbers</summary>{numbers}</details></div><figcaption>{title}{by}</figcaption></figure>"#
+        r#"<figure class="{shape}" data-figure><div class="chart-card"><div class="chart-head"><span class="chart-title">{title}{unit}</span>{note}</div>{legend}<div class="chart-plot" style="--chars: {chars}"><div class="chart-axis" aria-hidden="true">{ticks}</div><ul class="chart-groups">{groups}</ul></div>{gap}<details class="fig-data"><summary>Show the numbers</summary><div class="fig-table">{numbers}</div></details></div><figcaption>{title}{by}</figcaption></figure>"#
     )
+}
+
+/// `14.1×`, and `120×` where a decimal would say nothing. `frontend/lib/chartCompare.ts` writes them the same way.
+fn times(ratio: f64) -> String {
+    if ratio >= 100.0 {
+        format!("{ratio:.0}×")
+    } else {
+        format!("{}×", (ratio * 10.0).round() / 10.0)
+    }
 }
 
 /// An axis mark, with as many decimals as the step needs.
@@ -332,6 +388,26 @@ mod tests {
     use super::*;
     use crate::html::MarkdownRenderer;
     use crate::types::{NoLinkTargets, Renderer};
+
+    #[test]
+    fn the_widest_gap_is_said_with_the_series_it_is_in() {
+        let (html, _) = drawn(LATENCY);
+
+        assert!(
+            html.contains("Widest gap, 32 threads: <b>Mutex</b> is <b>2.2×</b> Channel"),
+            "{html}"
+        );
+    }
+
+    #[test]
+    fn no_gap_is_said_against_a_zero_or_between_equals() {
+        for body in ["a | n\nx | 0\ny | 4", "a | n\nx | 4\ny | 4", "a | n\nx | 4"] {
+            assert!(
+                parse(body).expect("a table").widest_gap().is_none(),
+                "{body}"
+            );
+        }
+    }
 
     const LATENCY: &str = ":::chart \"p99 latency\" ms lower\nqueue | 8 threads | 32 threads\nMutex | 104 | 410\nChannel | 62 | 190\n:::";
 
