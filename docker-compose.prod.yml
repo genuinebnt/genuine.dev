@@ -42,6 +42,9 @@ services:
     image: ghcr.io/genuinebnt/genuine.dev-backend:${FOLIO_TAG:-latest}
     environment:
       DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@postgres:5432/folio
+      # How many database connections pages and assistant work may each hold; blank keeps 5 and 3 (docs/AGENT-OPS.md).
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-}
+      AGENT_DB_MAX_CONNECTIONS: ${AGENT_DB_MAX_CONNECTIONS:-}
       SITE_URL: ${SITE_URL}
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_USERNAME: ${ADMIN_USERNAME}

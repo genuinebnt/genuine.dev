@@ -597,17 +597,17 @@ pub(crate) async fn close_interrupted(pool: &PgPool) {
 /// that start.
 pub(crate) async fn tick(state: &AppState) -> JobOutcome {
     let now = OffsetDateTime::now_utc();
-    workflows::make_schedule_slots(&state.pool, now).await?;
+    workflows::make_schedule_slots(&state.run_pool.0, now).await?;
     // The slots there are run whatever becomes of these: their failures are told at the end.
-    let idle = workflows::make_idle_slots(&state.pool, now).await;
-    let watched = workflows::make_state_slots(&state.pool, now).await;
-    let claimed = workflows::claim(&state.pool, now).await?;
+    let idle = workflows::make_idle_slots(&state.run_pool.0, now).await;
+    let watched = workflows::make_state_slots(&state.run_pool.0, now).await;
+    let claimed = workflows::claim(&state.run_pool.0, now).await?;
     for run in claimed.cancel {
         // A run that has already ended has nothing to stop.
         let _ = state.agent_hub.deliver(RunId(run), Inbound::Cancel);
     }
     let mut starts = claimed.start;
-    let woken = workflows::wake_due(&state.pool, now).await;
+    let woken = workflows::wake_due(&state.run_pool.0, now).await;
     if let Ok(woken) = &woken {
         starts.extend(woken.iter().cloned());
     }
@@ -645,7 +645,7 @@ async fn execute(state: AppState, start: Start) {
         Ok(Run::Finished { note, result }) => (Ended::Done(note), Some(result)),
         Err(why) => (Ended::Failed(why), None),
     };
-    match workflows::finish(&state.pool, &start.stored, start.slot, ended).await {
+    match workflows::finish(&state.run_pool.0, &start.stored, start.slot, ended).await {
         Ok(Some(reason)) => tell_disabled(&state, &start.stored, &reason).await,
         Ok(None) => {}
         Err(error) => tracing::error!(%error, "a workflow run could not be closed"),
@@ -658,7 +658,7 @@ async fn execute(state: AppState, start: Start) {
             .and_then(Value::as_u64)
             .unwrap_or(0);
         if let Err(error) = workflows::make_chained_slots(
-            &state.pool,
+            &state.run_pool.0,
             &start.stored,
             start.slot,
             depth,
@@ -674,7 +674,7 @@ async fn execute(state: AppState, start: Start) {
 
 async fn tell_disabled(state: &AppState, stored: &Stored, reason: &str) {
     let told = insert_notification(
-        &PgNotificationRepository::new(state.pool.clone()),
+        &PgNotificationRepository::new(state.run_pool.0.clone()),
         &state.notifications,
         DISABLED_KIND,
         &format!("{} was switched off", stored.workflow.name),
@@ -737,7 +737,7 @@ async fn owner_id(pool: &PgPool) -> Result<Uuid, String> {
 
 /// Follows the workflow with the reducer until it finishes, sleeps or fails. The error is a sentence for the owner.
 async fn run_steps(state: &AppState, start: &Start) -> Result<Run, String> {
-    let pool = &state.pool;
+    let pool = &state.run_pool.0;
     let workflow = &start.stored.workflow;
     if start.resume.is_none()
         && let Some(limit) = workflow.limits.cost_micros_per_month
@@ -949,7 +949,7 @@ async fn run_atom(
     spent: u64,
     outside_text: bool,
 ) -> Result<Done, Failure> {
-    let pool = &state.pool;
+    let pool = &state.run_pool.0;
     let item = atom.item.as_deref();
     match atom.step {
         Step::Agent { agent, prompt, .. } => {
@@ -1041,7 +1041,7 @@ async fn prepare_dialog(state: &AppState, dialog: Dialog, slug: &str) -> Result<
     let found: Option<(String, String)> =
         sqlx::query_as("select title, status from documents where slug = $1")
             .bind(slug)
-            .fetch_optional(&state.pool)
+            .fetch_optional(&state.run_pool.0)
             .await
             .map_err(|error| error.to_string())?;
     let Some((title, status)) = found else {
@@ -1055,7 +1055,7 @@ async fn prepare_dialog(state: &AppState, dialog: Dialog, slug: &str) -> Result<
         Dialog::Publish => ("publish", "publish"),
     };
     insert_notification(
-        &PgNotificationRepository::new(state.pool.clone()),
+        &PgNotificationRepository::new(state.run_pool.0.clone()),
         &state.notifications,
         PREPARED_KIND,
         &format!("Ready to {word}: {title}"),
@@ -1174,7 +1174,7 @@ async fn run_agent(
     prompt: Prompt<'_>,
     cost_cap: Option<u64>,
 ) -> Result<Ran, Failure> {
-    let pool = &state.pool;
+    let pool = &state.run_pool.0;
     ai_usage::admit(pool, AiFeature::Agent)
         .await
         .map_err(|error| error.to_string())?;
