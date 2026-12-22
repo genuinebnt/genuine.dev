@@ -14,6 +14,7 @@ use tokio::task::JoinSet;
 
 use crate::domain::{PinnedCrate, pinned_crates, references_from_metadata};
 use crate::error::AppError;
+use crate::infra::jobs::{JobOutcome, counted};
 use crate::infra::linkcheck::{LinkChecker, LinkOutcome, LinkState};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::wayback;
@@ -298,8 +299,6 @@ pub fn own_host() -> Option<String> {
         .and_then(|url| url.host_str().map(str::to_owned))
 }
 
-const FIRST_RUN_DELAY: Duration = Duration::from_secs(60);
-const RUN_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// A link is asked about at most once a day, by the background run or by an editor ask alike,
 /// so repeated saves never hammer another site.
 const RECHECK_LINKS_AFTER: time::Duration = time::Duration::days(1);
@@ -308,26 +307,12 @@ const RECHECK_CRATES_AFTER: time::Duration = time::Duration::days(1);
 const CRATE_CONCURRENCY: usize = 4;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// Checks links and crate versions in the background, a minute after startup and
-/// every six hours after, each only when its last answer has gone stale.
-pub fn spawn_health_checks(pool: PgPool, checker: Arc<LinkChecker>, hub: NotificationHub) {
-    tokio::spawn(async move {
-        tokio::time::sleep(FIRST_RUN_DELAY).await;
-        let mut interval = tokio::time::interval(RUN_EVERY);
-        loop {
-            interval.tick().await;
-            if let Err(err) = check_once(&pool, &checker, &hub).await {
-                tracing::warn!("content health check failed: {err}");
-            }
-        }
-    });
-}
-
-async fn check_once(
+/// Checks the links and crate versions whose last answer has gone stale.
+pub async fn check_once(
     pool: &PgPool,
     checker: &Arc<LinkChecker>,
     hub: &NotificationHub,
-) -> Result<(), AppError> {
+) -> JobOutcome {
     let client = reqwest::Client::builder()
         .timeout(REQUEST_TIMEOUT)
         .user_agent(format!(
@@ -346,12 +331,8 @@ async fn check_once(
         .iter()
         .flat_map(|page| page_links(page, host.as_deref()))
         .collect();
-    let due = health
-        .links_due(
-            &urls.into_iter().collect::<Vec<_>>(),
-            now - RECHECK_LINKS_AFTER,
-        )
-        .await?;
+    let urls: Vec<String> = urls.into_iter().collect();
+    let due = health.links_due(&urls, now - RECHECK_LINKS_AFTER).await?;
 
     let blocks = health.published_code_blocks().await?;
     let names: BTreeSet<String> = pinned_in(&blocks)
@@ -431,7 +412,11 @@ async fn check_once(
         )
         .await?;
     }
-    Ok(())
+    let broken = health.broken_among(&urls).await?.len();
+    Ok(format!(
+        "{}, {broken} broken",
+        counted(urls.len(), "link", "links")
+    ))
 }
 
 /// The most dead reference addresses asked about at the Wayback Machine in one run: it is a

@@ -21,6 +21,7 @@ use crate::infra::cache::{
 };
 use crate::infra::deploy_agent::DeployAgentClient;
 use crate::infra::github_publish::GithubPublisher;
+use crate::infra::jobs::Jobs;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
@@ -44,6 +45,7 @@ pub struct AppState {
     pub site_settings: SharedSiteSettingsRepo,
     pub system_metrics: SystemMetrics,
     pub reindexer: Reindexer,
+    pub jobs: Jobs,
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
@@ -100,6 +102,7 @@ impl AppState {
         let site_settings = Arc::new(CachedSiteSettingsRepository::new(
             PgSiteSettingsRepository::new(pool.clone()),
         ));
+        let jobs = Jobs::new(pool.clone());
         let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
         // The contracts are embedded in the binary and a test builds them, so a failure here is a broken build.
         let agent_domains = Arc::new(
@@ -120,6 +123,7 @@ impl AppState {
             site_settings,
             system_metrics: SystemMetrics::spawn(),
             reindexer: Reindexer::default(),
+            jobs,
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,

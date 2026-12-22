@@ -8,12 +8,12 @@ drill, ADR-108) rehearses the first two sources below every month, so this page 
 | Source | Where it lives | Restores | Does not hold |
 |---|---|---|---|
 | Nightly dump (`scripts/backup.sh`) | `~/genuine.dev/backups/*.sql.gz` **on the VM** | everything in Postgres: writing, users, subscribers, comments, analytics, settings | `uploads/` images; the dump is lost with the VM unless you copied `backups/` off the box (ADR-082) |
-| GitHub content backup | your private backup repository, `content/` | posts, wiki, TIL, pages, series, topics, glossary, redirects, content settings | users, subscribers, comments, analytics, images, secrets |
+| GitHub content backup | your private backup repository, `content/` | posts, wiki, TIL, pages, series, topics, glossary, redirects, content settings; every uploaded image too, in `images/`, when **Settings → Backup → Images** is on | users, subscribers, comments, analytics, secrets |
 | `uploads/` folder | `~/genuine.dev/uploads/` on the VM | every uploaded image | nothing else |
 
-If the VM is gone and no dump was copied off it, the GitHub backup is what is left: the writing returns, the
-rest does not. Copy `backups/` and `uploads/` somewhere that is not the VM (a laptop, object storage) so the
-first row survives too. The drill fails when a post points at an image missing from `uploads/`.
+If the VM is gone and no dump was copied off it, the GitHub backup is what is left: the writing returns (and its
+images, with the image copy on), the rest does not. Copy `backups/` and `uploads/` somewhere that is not the VM (a
+laptop, object storage) so the first row survives too. The drill fails when a post points at an image missing from `uploads/`.
 
 ## Before you start
 
@@ -61,7 +61,8 @@ the new version never becomes healthy. A dump taken before a migration is fine: 
 
 Run `just deploy-manual` first for an empty site, sign in, then Settings → Backup: enter the backup repository and
 a fine-grained token (Contents: read and write), **Test**, then **Import from backup…** and **Import**. Import only
-adds, so running it twice is safe. Re-upload images; `content/media.json` in the repository lists their names.
+adds, so running it twice is safe. With the image copy on, the import also brings back every image this server lacks.
+With it off, re-upload them; `content/media.json` in the repository lists their names.
 
 ## 5. Check it worked
 

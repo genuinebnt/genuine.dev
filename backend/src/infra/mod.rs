@@ -46,6 +46,7 @@ pub mod image_gen;
 pub mod image_uses;
 pub mod images;
 pub mod insights;
+pub mod jobs;
 pub mod linkcheck;
 pub mod links;
 pub mod login_guard;

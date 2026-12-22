@@ -7,62 +7,67 @@ use crate::app::ports::{ContentRepository, DueScheduledPost};
 use crate::domain::{Kind, Lifecycle, public_path_in_book};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
+use crate::infra::jobs::JobOutcome;
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::reviews::PgReviewLinks;
 
-const TICK_SECS: u64 = 30;
 /// A few ticks of slack: only a slot missed by longer than this means the worker was down.
 const LATE_AFTER: time::Duration = time::Duration::minutes(5);
 /// How far ahead the owner is warned that a review link is about to close.
 const REVIEW_EXPIRY_WARNING: time::Duration = time::Duration::hours(24);
 
-/// Runs on an interval until the process shuts down. Takes the same
-/// cache-wrapped `ContentRepository` every handler shares — this worker
-/// publishes drafts via a raw SQL update (see `publish_one`), bypassing
-/// `ContentRepository::upsert`, so it must invalidate the cache itself
-/// rather than get it for free through a write method.
-pub fn spawn_scheduled_publish_worker(
-    pool: PgPool,
-    content_repo: SharedContentRepo,
-    hub: NotificationHub,
-) {
+/// How often the clock below looks; each thing it asks about decides whether it is due.
+const CLOCK_EVERY: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The clock of what keeps its own schedule: the newsletter digest, the owner's digest and the notice that a review link is
+/// about to close.
+pub fn spawn_clock(pool: PgPool, hub: NotificationHub) {
     tokio::spawn(async move {
-        let mut interval = tokio::time::interval(std::time::Duration::from_secs(TICK_SECS));
         loop {
-            interval.tick().await;
-            if let Err(err) = publish_due_scheduled(&pool, &content_repo, &hub).await {
-                tracing::warn!("scheduled publish tick failed: {err}");
-            }
-            if let Err(err) = remind_expiring_review_links(&pool, &hub).await {
-                tracing::warn!("review link reminder tick failed: {err}");
-            }
-            if let Err(err) = crate::infra::digest::send_due(&pool, OffsetDateTime::now_utc()).await
-            {
-                tracing::warn!("newsletter digest tick failed: {err}");
-            }
-            if let Err(err) =
-                crate::infra::notifications::send_owner_digest(&pool, OffsetDateTime::now_utc())
-                    .await
-            {
-                tracing::warn!("owner digest tick failed: {err}");
-            }
+            send_what_is_due(&pool, &hub).await;
+            tokio::time::sleep(CLOCK_EVERY).await;
         }
     });
 }
 
-async fn publish_due_scheduled(
+async fn send_what_is_due(pool: &PgPool, hub: &NotificationHub) {
+    if let Err(err) = remind_expiring_review_links(pool, hub).await {
+        tracing::warn!("review link reminder tick failed: {err}");
+    }
+    let now = OffsetDateTime::now_utc();
+    if let Err(err) = crate::infra::digest::send_due(pool, now).await {
+        tracing::warn!("newsletter digest tick failed: {err}");
+    }
+    if let Err(err) = crate::infra::notifications::send_owner_digest(pool, now).await {
+        tracing::warn!("owner digest tick failed: {err}");
+    }
+}
+
+/// Publishes the drafts whose time has come. Takes the same cache-wrapped `ContentRepository` every handler shares: this
+/// publishes with a raw SQL update (see `publish_one`), bypassing `ContentRepository::upsert`, so it must invalidate the
+/// cache itself rather than get it for free through a write method.
+pub async fn publish_due(
     pool: &PgPool,
     content_repo: &SharedContentRepo,
     hub: &NotificationHub,
-) -> Result<(), AppError> {
-    let due = content_repo.list_due_scheduled_posts().await?;
-
-    for row in due {
+) -> JobOutcome {
+    let mut failed = Vec::new();
+    for row in content_repo.list_due_scheduled_posts().await? {
         if let Err(err) = publish_one(pool, content_repo, hub, &row).await {
-            tracing::warn!(slug = %row.slug, "scheduled publish failed: {err}");
+            failed.push(format!("{}: {}", row.slug, err.reason()));
         }
     }
-    Ok(())
+    if !failed.is_empty() {
+        return Err(AppError::Validation(failed.join("; ")));
+    }
+    let waiting: i64 =
+        sqlx::query_scalar("select count(*) from documents where status = 'scheduled'")
+            .fetch_one(pool)
+            .await?;
+    Ok(match waiting {
+        0 => "nothing scheduled".to_owned(),
+        _ => format!("{waiting} waiting"),
+    })
 }
 
 async fn publish_one(

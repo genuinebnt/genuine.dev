@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::app::ports::StorageBackend;
 use crate::error::AppError;
+use crate::infra::images::ProcessedImage;
 
 pub struct LocalDiskStorage {
     root: PathBuf,
@@ -29,12 +30,10 @@ impl StorageBackend for LocalDiskStorage {
     }
 
     async fn put_as(&self, file_name: &str, bytes: &[u8]) -> Result<String, AppError> {
-        let url = format!("/uploads/{file_name}");
-        let name = upload_file_name(&url)
-            .ok_or_else(|| AppError::Validation("not an upload file name".to_owned()))?;
+        let path = self.path_of(file_name)?;
         tokio::fs::create_dir_all(&self.root).await?;
-        tokio::fs::write(self.root.join(name), bytes).await?;
-        Ok(url)
+        tokio::fs::write(path, bytes).await?;
+        Ok(format!("/uploads/{file_name}"))
     }
 }
 
@@ -57,6 +56,42 @@ fn files_of(name: &str) -> Vec<String> {
 }
 
 impl LocalDiskStorage {
+    /// An upload's bytes, or `None` when its file is not on this disk.
+    pub async fn read(&self, name: &str) -> Result<Option<Vec<u8>>, AppError> {
+        match tokio::fs::read(self.path_of(name)?).await {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    pub async fn holds(&self, name: &str) -> Result<bool, AppError> {
+        Ok(tokio::fs::try_exists(self.path_of(name)?).await?)
+    }
+
+    /// Where the file named `name` is, for a caller that reads it itself.
+    pub fn path_of(&self, name: &str) -> Result<PathBuf, AppError> {
+        let url = format!("/uploads/{name}");
+        let name = upload_file_name(&url)
+            .ok_or_else(|| AppError::Validation("not an upload file name".to_owned()))?;
+        Ok(self.root.join(name))
+    }
+
+    /// Stores the resized copies and the placeholder the image pipeline made of `original`.
+    pub async fn put_copies(
+        &self,
+        original: &UploadImage<'_>,
+        processed: &ProcessedImage,
+    ) -> Result<(), AppError> {
+        for variant in &processed.variants {
+            let name = original.variant_file_name(variant.width, variant.format);
+            self.put_as(&name, &variant.bytes).await?;
+        }
+        self.put_as(&original.placeholder_file_name(), &processed.placeholder)
+            .await?;
+        Ok(())
+    }
+
     /// Takes an upload off the web without deleting it: its file and copies move to a shelf named after it, so
     /// [`Self::unshelve`] can put them back byte for byte. A file that is not on disk is skipped.
     pub async fn shelve(&self, url: &str) -> Result<(), AppError> {
