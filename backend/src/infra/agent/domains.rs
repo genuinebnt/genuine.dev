@@ -52,7 +52,7 @@ use super::{
     resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
     views_pack,
 };
-use super::{interview_pack, memory_pack, run_notes, site_pack};
+use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 
@@ -98,7 +98,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 34] = [
+const BUILT_IN: [&str; 35] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -132,6 +132,7 @@ const BUILT_IN: [&str; 34] = [
     include_str!("domains/run/domain.json"),
     include_str!("domains/ui/domain.json"),
     include_str!("domains/interview/domain.json"),
+    include_str!("domains/drafting/domain.json"),
     include_str!("domains/assistant/domain.json"),
 ];
 
@@ -1190,6 +1191,8 @@ fn host_bindings(
         .map_err(|error| config_error("tools", error))?;
     let run_notes = run_notes::tools(pool).map_err(|error| config_error("tools", error))?;
     let interview = interview_pack::tools(pool).map_err(|error| config_error("tools", error))?;
+    let drafting =
+        drafting_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let admin = admin_pack::tools(port).map_err(|error| config_error("tools", error))?;
     let artifacts = vec![Arc::new(
         ReadArtifact::new(artifact_store(pool)).map_err(|error| config_error("tools", error))?,
@@ -1216,6 +1219,7 @@ fn host_bindings(
         coded(panel, Tier::T0, &["admin"]),
         coded(run_notes, Tier::T0, &["admin"]),
         coded(interview, Tier::T0, &["admin"]),
+        coded(drafting, Tier::T0, &["admin"]),
         coded(docs, Tier::T1, &["admin"]),
         coded(ideas, Tier::T1, &["admin"]),
         coded(glossary, Tier::T1, &["admin"]),
@@ -1513,6 +1517,8 @@ stop = ["budget", "owner_cancel"]
                 "docs.split_section",
                 "docs.start_draft",
                 "docs.wrap_in_directive",
+                "drafting.offer",
+                "drafting.suggest",
                 "editor.audit_access",
                 "editor.describe_directive",
                 "editor.run_tool",
@@ -1610,7 +1616,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 103);
+        assert_eq!(registered(&admin).len(), 105);
         assert_eq!(
             registered(&guest),
             [

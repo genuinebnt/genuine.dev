@@ -4,7 +4,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::drafting::{Brief, JobState, Plan};
+use crate::domain::drafting::{Brief, JobState, Make, Plan};
 use crate::error::AppError;
 
 /// How many jobs the list shows.
@@ -32,6 +32,8 @@ pub struct SectionRow {
 #[derive(Debug, Clone)]
 pub struct Job {
     pub id: Uuid,
+    /// The chat run that offered it, when one did.
+    pub run: Option<Uuid>,
     pub owner: Uuid,
     pub brief: Brief,
     pub plan: Plan,
@@ -68,6 +70,7 @@ impl Job {
 #[derive(sqlx::FromRow)]
 struct JobRow {
     id: Uuid,
+    run_id: Option<Uuid>,
     owner_id: Uuid,
     brief: sqlx::types::Json<Brief>,
     plan: sqlx::types::Json<Plan>,
@@ -102,6 +105,28 @@ pub async fn create(
     Ok(id)
 }
 
+/// A job that waits for the owner's choices: its plan is empty until they give them.
+pub async fn offer(
+    pool: &PgPool,
+    owner: Uuid,
+    run: Option<Uuid>,
+    brief: &Brief,
+) -> Result<Uuid, AppError> {
+    let id = Uuid::now_v7();
+    let plan = Plan::none(brief.make.unwrap_or(Make::Article));
+    sqlx::query(
+        "insert into drafting_jobs (id, owner_id, run_id, brief, plan, state) values ($1, $2, $3, $4, $5, 'asking')",
+    )
+    .bind(id)
+    .bind(owner)
+    .bind(run)
+    .bind(sqlx::types::Json(brief))
+    .bind(sqlx::types::Json(plan))
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
 /// The rows of a plan's parts and sections, all still to be written.
 async fn lay_out(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
@@ -128,13 +153,21 @@ async fn lay_out(
     Ok(())
 }
 
-/// Puts a reworked plan in place of one that nothing has been written from. `false` when the job has started.
-pub async fn replace_plan(pool: &PgPool, job: Uuid, plan: &Plan) -> Result<bool, AppError> {
+/// Puts a plan in place of none, or of one that nothing has been written from, with the brief it answers. `false` when
+/// the job has started.
+pub async fn replace_plan(
+    pool: &PgPool,
+    job: Uuid,
+    brief: &Brief,
+    plan: &Plan,
+) -> Result<bool, AppError> {
     let mut tx = pool.begin().await?;
     let changed = sqlx::query(
-        "update drafting_jobs set plan = $2, updated_at = now() where id = $1 and state = 'planned'",
+        "update drafting_jobs set brief = $2, plan = $3, state = 'planned', updated_at = now() \
+         where id = $1 and state in ('asking', 'planned')",
     )
     .bind(job)
+    .bind(sqlx::types::Json(brief))
     .bind(sqlx::types::Json(plan))
     .execute(&mut *tx)
     .await?;
@@ -157,7 +190,7 @@ pub async fn replace_plan(pool: &PgPool, job: Uuid, plan: &Plan) -> Result<bool,
 
 pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Job>, AppError> {
     let Some(row) = sqlx::query_as::<_, JobRow>(
-        "select id, owner_id, brief, plan, state, pause_reason, resume_at, stop_after, guidance, waits, \
+        "select id, run_id, owner_id, brief, plan, state, pause_reason, resume_at, stop_after, guidance, waits, \
          created_at, started_at, finished_at from drafting_jobs where id = $1",
     )
     .bind(id)
@@ -180,6 +213,7 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Job>, AppError> {
     .await?;
     Ok(Some(Job {
         id: row.id,
+        run: row.run_id,
         owner: row.owner_id,
         brief: row.brief.0,
         plan: row.plan.0,
@@ -203,6 +237,21 @@ pub async fn recent(pool: &PgPool) -> Result<Vec<Job>, AppError> {
         "select id from drafting_jobs order by created_at desc limit $1",
     )
     .bind(RECENT)
+    .fetch_all(pool)
+    .await?;
+    let mut jobs = Vec::with_capacity(ids.len());
+    for id in ids {
+        jobs.extend(get(pool, id).await?);
+    }
+    Ok(jobs)
+}
+
+/// The jobs the chat runs `runs` offered, oldest first.
+pub async fn offered_by(pool: &PgPool, runs: &[Uuid]) -> Result<Vec<Job>, AppError> {
+    let ids = sqlx::query_scalar::<_, Uuid>(
+        "select id from drafting_jobs where run_id = any($1) order by created_at",
+    )
+    .bind(runs)
     .fetch_all(pool)
     .await?;
     let mut jobs = Vec::with_capacity(ids.len());

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -18,6 +18,7 @@ use crate::api::auth::{AuthUser, encode_jwt};
 use crate::api::state::AppState;
 use crate::domain::drafting::{Brief, Depth, JobEvent, JobState, MAX_GUIDANCE_CHARS, Make, Plan};
 use crate::error::AppError;
+use crate::infra::agent::ASSISTANT_RUN_HEADER;
 use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::domains::AgentDomains;
 use crate::infra::drafting::planner;
@@ -30,7 +31,9 @@ const PLANS_A_MINUTE: usize = 20;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/admin/drafting/jobs", get(list).post(create))
+        .route("/admin/drafting/offers", post(offer))
         .route("/admin/drafting/jobs/{id}", get(read))
+        .route("/admin/drafting/jobs/{id}/brief", post(answer))
         .route("/admin/drafting/jobs/{id}/plan", post(replan))
         .route("/admin/drafting/jobs/{id}/start", post(start))
         .route("/admin/drafting/jobs/{id}/pause", post(pause))
@@ -62,6 +65,8 @@ pub fn worker(state: &AppState) -> Worker {
 #[derive(Serialize)]
 pub struct JobSummary {
     id: Uuid,
+    run_id: Option<Uuid>,
+    idea: String,
     title: String,
     make: Make,
     state: JobState,
@@ -73,10 +78,13 @@ pub struct JobSummary {
 
 impl From<Job> for JobSummary {
     fn from(job: Job) -> Self {
+        let (written, sections) = (written(&job), job.sections.len());
         Self {
             id: job.id,
-            written: written(&job),
-            sections: job.sections.len(),
+            run_id: job.run,
+            idea: job.brief.idea,
+            written,
+            sections,
             title: job.plan.title,
             make: job.plan.make,
             state: job.state,
@@ -95,6 +103,11 @@ fn written(job: &Job) -> usize {
 #[derive(Serialize)]
 pub struct JobView {
     id: Uuid,
+    run_id: Option<Uuid>,
+    /// What the owner chose or the assistant guessed; `make` is absent when the plan is left to decide.
+    chosen: Option<Make>,
+    audience: String,
+    audiences: Vec<String>,
     state: JobState,
     pause_reason: Option<String>,
     #[serde(with = "time::serde::rfc3339::option")]
@@ -173,6 +186,10 @@ fn view(job: Job, live: Option<Live>) -> JobView {
         .collect();
     JobView {
         id: job.id,
+        run_id: job.run,
+        chosen: job.brief.make,
+        audience: job.brief.audience,
+        audiences: job.brief.audiences,
         state: job.state,
         pause_reason: job.pause_reason,
         resume_at: job.resume_at,
@@ -221,12 +238,83 @@ async fn planned(
     Ok(planner::name_of_its_own(&state.pool, plan).await?)
 }
 
+#[derive(Deserialize)]
+pub struct Listed {
+    /// Comma-separated chat runs: the jobs they offered, instead of the latest ones.
+    runs: Option<String>,
+}
+
 pub async fn list(
     _user: AuthUser,
     State(state): State<AppState>,
+    Query(listed): Query<Listed>,
 ) -> Result<Json<Vec<JobSummary>>, ApiError> {
-    let jobs = store::recent(&state.pool).await?;
+    let jobs = match listed.runs {
+        Some(runs) => {
+            let runs: Vec<Uuid> = runs.split(',').filter_map(|run| run.parse().ok()).collect();
+            store::offered_by(&state.pool, &runs).await?
+        }
+        None => store::recent(&state.pool).await?,
+    };
     Ok(Json(jobs.into_iter().map(JobSummary::from).collect()))
+}
+
+/// The assistant offers to write a piece: the job waits for the owner's choices, under the chat answer that offered it.
+pub async fn offer(
+    user: AuthUser,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(brief): Json<Brief>,
+) -> Result<(StatusCode, Json<JobView>), ApiError> {
+    let brief = brief
+        .checked()
+        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    let run = headers
+        .get(ASSISTANT_RUN_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse().ok());
+    let id = store::offer(&state.pool, user.user_id, run, &brief).await?;
+    Ok((StatusCode::CREATED, shown(&state, id).await?))
+}
+
+#[derive(Deserialize)]
+pub struct Answers {
+    make: Option<Make>,
+    #[serde(default)]
+    audience: String,
+    #[serde(default)]
+    depth: Depth,
+    #[serde(default)]
+    notes: String,
+}
+
+/// The owner's choices for an offered job: the plan is made from them.
+pub async fn answer(
+    _user: AuthUser,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+    Json(answers): Json<Answers>,
+) -> Result<Json<JobView>, ApiError> {
+    let job = found(&state, id).await?;
+    if job.state.on(JobEvent::Plan).is_none() {
+        return Err(already_started());
+    }
+    let brief = Brief {
+        make: answers.make,
+        audience: answers.audience,
+        depth: answers.depth,
+        notes: answers.notes,
+        ..job.brief
+    }
+    .checked()
+    .map_err(|error| ApiError::BadRequest(error.to_string()))?;
+    planning_allowed(&state, &headers)?;
+    let plan = planned(&state, &brief, None).await?;
+    if !store::replace_plan(&state.pool, id, &brief, &plan).await? {
+        return Err(already_started());
+    }
+    shown(&state, id).await
 }
 
 pub async fn create(
@@ -290,7 +378,7 @@ pub async fn replan(
     }
     planning_allowed(&state, &headers)?;
     let plan = planned(&state, &job.brief, Some((&job.plan, &change))).await?;
-    if !store::replace_plan(&state.pool, id, &plan).await? {
+    if !store::replace_plan(&state.pool, id, &job.brief, &plan).await? {
         return Err(already_started());
     }
     shown(&state, id).await
@@ -352,6 +440,11 @@ pub async fn resume(
     Path(id): Path<Uuid>,
 ) -> Result<Json<JobView>, ApiError> {
     let job = found(&state, id).await?;
+    if job.plan.parts.is_empty() {
+        return Err(ApiError::Conflict(
+            "there is no plan to write yet".to_owned(),
+        ));
+    }
     // Resumed after the parts it was asked for are done: now it writes the rest.
     if job.next_section().is_none() && job.has_waiting() {
         store::set_stop_after(&state.pool, id, None).await?;
