@@ -2,7 +2,7 @@
 
 import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import type { PublishingSlot } from "../../../../lib/admin/types";
-import { clock, hours, minutesOf, slotBands } from "../../../../lib/calendarWeek";
+import { agendaHours, clock, minutesOf, slotBands, type GhostSlot } from "../../../../lib/calendarWeek";
 import type { CalendarDay } from "../../../../lib/publishingCalendar";
 import { topicColor } from "../../../../lib/topic";
 import type { CSSProperties } from "react";
@@ -16,6 +16,7 @@ const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 export default function WeekAgenda({
   days,
   slots,
+  ghosts,
   selected,
   digest,
   routines,
@@ -24,6 +25,7 @@ export default function WeekAgenda({
 }: {
   days: CalendarDay[];
   slots: PublishingSlot[];
+  ghosts: GhostSlot[];
   selected: string;
   digest: Map<string, string>;
   routines: Map<string, RoutineRun[]>;
@@ -37,6 +39,15 @@ export default function WeekAgenda({
   const allDay = day.events.filter((event) => event.kind === "idea" || event.kind === "due");
   const sendAt = digest.get(day.key);
   const runs = routines.get(day.key) ?? [];
+  const suggested = ghosts.filter((ghost) => ghost.key === day.key);
+  const hourOf = (minutes: number) => Math.floor(minutes / 60);
+  const rows = agendaHours([
+    ...bands.map((band) => band.hour),
+    ...suggested.map((ghost) => hourOf(ghost.minutes)),
+    ...posts.map((event) => hourOf(minutesOf(event.at as string))),
+    ...runs.map((run) => hourOf(minutesOf(run.at))),
+    ...(sendAt ? [hourOf(minutesOf(sendAt))] : []),
+  ]);
 
   return (
     <div className="c-wkagenda" role="group" aria-label="Week as a day strip">
@@ -60,11 +71,12 @@ export default function WeekAgenda({
           </div>
         </div>
       )}
-      {hours().map((hour) => {
-        const here = posts.filter((event) => Math.floor(minutesOf(event.at as string) / 60) === hour);
+      {rows.map((hour) => {
+        const here = posts.filter((event) => hourOf(minutesOf(event.at as string)) === hour);
         const band = bands.find((candidate) => candidate.hour === hour);
-        const mail = sendAt && Math.floor(minutesOf(sendAt) / 60) === hour;
-        const routinesHere = runs.filter((run) => Math.floor(minutesOf(run.at) / 60) === hour);
+        const ghost = suggested.find((candidate) => hourOf(candidate.minutes) === hour);
+        const mail = sendAt && hourOf(minutesOf(sendAt)) === hour;
+        const routinesHere = runs.filter((run) => hourOf(minutesOf(run.at)) === hour);
         return (
           <div key={hour} className="c-ag-row">
             <span>{clock(hour * 60)}</span>
@@ -90,6 +102,11 @@ export default function WeekAgenda({
                 </span>
               ))}
               {mail && <span className="c-ag-mail">✉ Digest goes out {clock(minutesOf(sendAt))}</span>}
+              {ghost && (
+                <button type="button" className="c-ag-ghost" onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}>
+                  ✦ {clock(ghost.minutes)} · {ghost.headline}
+                </button>
+              )}
               {band && here.length === 0 && <span className="c-ag-band">Best slot +{band.lift}%</span>}
             </div>
           </div>

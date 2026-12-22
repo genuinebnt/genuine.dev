@@ -1,5 +1,6 @@
 "use client";
 
+import Reflow from "../motion/Reflow";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { displayTitle } from "../../lib/displayTitle";
@@ -223,7 +224,8 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
           const percent = reader.history[post.slug] ? readPercent(reader.history, post.slug) : null;
           const status = postStatus(percent, now !== null && isNewPost(post.date, now));
           return (
-            <Link key={post.slug} className="wri-r" href={postPath(post.slug)}>
+            <Reflow key={post.slug}>
+            <Link className="wri-r" href={postPath(post.slug)}>
               <b data-vt-title>{displayTitle(post.title)}</b>
               <span className="m">
                 {topic && (
@@ -238,6 +240,7 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
               </span>
               {status?.kind === "progress" && <span className="pb" style={{ "--w": `${status.percent}%` } as CSSProperties} />}
             </Link>
+            </Reflow>
           );
         })}
       </div>

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   adminChangeLifecycle,
+  adminRestoreLifecycle,
   adminDelete,
   adminDocumentViews,
   adminDuplicate,
@@ -16,7 +17,6 @@ import {
   adminListSeries,
   adminLibraryDiscussions,
   adminNewsletterStats,
-  ApiRequestError,
   failureReason,
   type DiscussionsPanelData,
   type NewsletterStats,
@@ -24,7 +24,8 @@ import {
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
-import EmptyState from "../../ui/EmptyState";
+import LoadError from "../LoadError";
+import { useLoadError } from "../../../hooks/useLoadError";
 import { showUndoToast } from "../../../lib/toast";
 import { selectionDetail, setLookingDetail } from "../../../lib/agent/looking";
 import { importLocalSavedViews, SAVED_VIEWS_KEY, validSavedViews, withSavedView, type SavedView } from "../../../lib/savedViews";
@@ -112,8 +113,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [bulkScheduling, setBulkScheduling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Why the list itself could not be read, so a server error shows its reason instead of looking like a sign-out. */
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { reason: loadError, failed, loaded } = useLoadError();
 
   /** Reads everything again; resolves when the last answer is in, which is what pull to refresh waits for. */
   const load = useCallback(
@@ -121,15 +121,10 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       Promise.all([
         adminList().then(
           (list) => {
-            setLoadError(null);
+            loaded();
             setItems(list);
           },
-          (failure: unknown) => {
-            // Only a refused session means "sign in again"; any other failure is shown, with the server's own reason when it gave one.
-            if (failure instanceof ApiRequestError && failure.status !== 401) setLoadError(failure.reason ?? failure.message);
-            else if (failure instanceof ApiRequestError) router.push("/admin/login");
-            else setLoadError("The server could not be reached.");
-          },
+          failed,
         ),
         adminDocumentViews().then(setViews, () => setViews(null)),
         adminListSeries().then(setSeries, () => setSeries([])),
@@ -137,7 +132,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable")),
         contentHealth().then(setHealth, () => setHealth(null)),
       ]),
-    [router],
+    [failed, loaded],
   );
 
   useEffect(() => {
@@ -186,7 +181,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       for (const slug of slugs) await adminChangeLifecycle(slug, next, at);
       const what = slugs.length === 1 ? `"${before[0]?.title ?? slugs[0]}"` : `${slugs.length} documents`;
       showUndoToast(`${LIFECYCLE_VERB[next]} ${what}`, async () => {
-        for (const item of before) await adminChangeLifecycle(item.slug, item.status, item.scheduled_at);
+        for (const item of before) await adminRestoreLifecycle(item);
         load();
       });
     });
@@ -254,15 +249,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   if (items === null && loadError) {
     return (
       <div className="ly-page">
-        <EmptyState
-          title="The library could not be loaded"
-          text={loadError}
-          action={
-            <button type="button" className="k-btn go" onClick={() => void load()}>
-              Try again
-            </button>
-          }
-        />
+        <LoadError title="The library could not be loaded" reason={loadError} onRetry={() => void load()} />
       </div>
     );
   }

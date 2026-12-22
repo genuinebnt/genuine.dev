@@ -50,7 +50,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.notifications.clone(),
         crate::config::upload_dir(),
     );
-    crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
+    crate::infra::outbox::spawn_outbox_worker(state.pool.clone(), state.notifications.clone());
     crate::infra::agent::journal::spawn_compaction(state.pool.clone());
     crate::infra::agent::retention::spawn_trimming(state.pool.clone());
     crate::infra::events::spawn(

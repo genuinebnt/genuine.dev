@@ -5,7 +5,7 @@
  */
 
 import type { AdminItem } from "../admin/types";
-import { adminChangeLifecycle, failureReason } from "../admin/client";
+import { adminChangeLifecycle, adminRestoreLifecycle, failureReason } from "../admin/client";
 import type { DocStatus } from "../lifecycle";
 import { relativeTime } from "../library";
 import { showToast, showUndoToast } from "../toast";
@@ -125,7 +125,7 @@ export const applyLifecycle: ApplyLifecycle = (item, next, at) => {
   void adminChangeLifecycle(item.slug, next, at).then(
     () => {
       const verb = next === "published" ? "publish" : next === "scheduled" ? "schedule" : "unpublish";
-      showUndoToast(`${PAST[verb]} “${item.title}”`, () => adminChangeLifecycle(item.slug, item.status, item.scheduled_at).then(() => undefined));
+      showUndoToast(`${PAST[verb]} “${item.title}”`, () => adminRestoreLifecycle(item).then(() => undefined));
     },
     (error: unknown) => showToast({ tone: "error", text: "That didn't work", detail: failureReason(error, "Try it from the Library.") }),
   );

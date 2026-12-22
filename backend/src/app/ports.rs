@@ -124,6 +124,9 @@ pub trait ContentRepository {
     /// record of it either both stand or neither does (a save that crashes between them cannot leave a change no one
     /// can undo, nor an Undo recorded for words that were never put back). A note that cannot be written fails the save.
     async fn upsert_noted(&self, doc: &Document, note: &ChangeNote) -> Result<(), AppError>;
+    /// `upsert` of a document going back to a state it was in (an Undo). A document made public again this way was
+    /// published before, so nothing that reacts to a publication hears of it a second time.
+    async fn put_back(&self, doc: &Document, note: Option<&ChangeNote>) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// `delete` that also writes `note` in the same transaction (the assistant's Undo of a draft it made).
     async fn delete_noted(&self, slug: &Slug, note: &ChangeNote) -> Result<(), AppError>;

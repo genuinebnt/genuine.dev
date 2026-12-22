@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { headline, noJobs, pollDelayMs, progressText, share, workOn, type RunningJob } from "./jobs";
 
-const job = (over: Partial<RunningJob> = {}): RunningJob => ({ run: "r", thread: null, title: "Check all links", note: null, done: null, total: null, steps: 0, paused: false, target: null, ...over });
+const job = (over: Partial<RunningJob> = {}): RunningJob => ({ run: "r", thread: null, title: "Check all links", note: null, done: null, total: null, steps: 0, paused: false, out_of_budget: false, target: null, ...over });
 
 describe("headline", () => {
   it("names only what there is, and agrees with the count", () => {
@@ -26,6 +26,7 @@ describe("share and progressText", () => {
     expect(progressText(job({ steps: 1 }))).toBe("1 step");
     expect(progressText(job())).toBe("starting");
     expect(progressText(job({ done: 142, total: 310, paused: true }))).toBe("142 of 310 · paused");
+    expect(progressText(job({ steps: 2, out_of_budget: true }))).toBe("2 steps · waiting for budget");
   });
 });
 

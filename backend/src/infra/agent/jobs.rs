@@ -34,6 +34,8 @@ pub struct Running {
     pub steps: usize,
     /// The owner paused it: it holds still until Resume.
     pub paused: bool,
+    /// The AI cap holds it: it goes on by itself once there is budget again.
+    pub out_of_budget: bool,
     /// The item its latest tool call is about, so that item's card can say it is being worked on.
     pub target: Option<Target>,
 }
@@ -147,6 +149,7 @@ pub async fn running(pool: &PgPool, live: Vec<LiveRun>) -> Result<Vec<Running>, 
                 total: said.as_ref().and_then(|s| s.total),
                 steps: run.steps,
                 paused: run.paused,
+                out_of_budget: run.out_of_budget,
                 target: run
                     .latest_call
                     .as_ref()

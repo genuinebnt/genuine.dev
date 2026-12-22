@@ -191,7 +191,7 @@ stateDiagram-v2
   Running --> AwaitingOwner: proposal needs a decision
   AwaitingOwner --> Running: accept or discard
   Running --> BudgetStopped: cap reached
-  BudgetStopped --> Running: cap raised, resume
+  BudgetStopped --> Running: budget again, asked every 20 s
   Running --> Stagnated: loop detector, second hit
   Running --> Failed: fatal error
   Running --> Done: model finished, verified

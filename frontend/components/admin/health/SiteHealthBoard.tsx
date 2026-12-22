@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { timeAgo } from "../../../lib/admin/notifications";
@@ -47,7 +47,9 @@ export default function SiteHealthBoard() {
   const router = useRouter();
   const [board, setBoard] = useState<HealthBoard | null>(null);
   const [problem, setProblem] = useState("");
-  const [open, setOpen] = useState<Check | null>(null);
+  // The Library's Site health panel links to the row it counts.
+  const asked = useSearchParams().get("open");
+  const [open, setOpen] = useState<string | null>(asked);
   const [showQuiet, setShowQuiet] = useState(false);
   const [showIgnored, setShowIgnored] = useState(false);
   const [savingThreshold, setSavingThreshold] = useState(false);

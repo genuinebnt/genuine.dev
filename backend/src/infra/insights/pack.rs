@@ -11,6 +11,7 @@ use super::community::{self, CommunityFacts};
 use super::contradictions::{self, ClaimFacts};
 use super::graph::{self, LinkFacts};
 use super::operations::{self, OperationsFacts};
+use super::owner_clock::OwnerClock;
 use super::shape::Shape;
 use crate::domain::Status;
 
@@ -53,6 +54,8 @@ pub struct InsightInput {
     pub assistant: AssistantFacts,
     pub calendar: CalendarFacts,
     pub claims: ClaimFacts,
+    /// The zone and styles every time in a finding is worked out and written in.
+    pub clock: OwnerClock,
 }
 
 /// Published posts needed before a publishing rhythm means anything.

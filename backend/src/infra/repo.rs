@@ -190,6 +190,18 @@ async fn write_document(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     doc: &Document,
 ) -> Result<(), AppError> {
+    let (id, was_published) = store_document(tx, doc).await?;
+    if !was_published && doc.status().as_str() == "published" {
+        announce_published(tx, id, doc).await?;
+    }
+    Ok(())
+}
+
+/// Stores the document and says which row it is and whether it was public before.
+async fn store_document(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    doc: &Document,
+) -> Result<(Uuid, bool), AppError> {
     let was_published: bool = sqlx::query_scalar(
         "select exists (select 1 from documents where slug = $1 and status = 'published')",
     )
@@ -231,10 +243,7 @@ async fn write_document(
     .fetch_one(&mut **tx)
     .await?;
     place_in_series(tx, id, doc.series.as_ref()).await?;
-    if !was_published && doc.status().as_str() == "published" {
-        announce_published(tx, id, doc).await?;
-    }
-    Ok(())
+    Ok((id, was_published))
 }
 
 impl ContentRepository for PgContentRepository {
@@ -282,6 +291,16 @@ impl ContentRepository for PgContentRepository {
         let mut tx = self.pool.begin().await?;
         write_document(&mut tx, doc).await?;
         crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn put_back(&self, doc: &Document, note: Option<&ChangeNote>) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
+        store_document(&mut tx, doc).await?;
+        if let Some(note) = note {
+            crate::infra::agent::journal::note_in(&mut tx, note).await?;
+        }
         tx.commit().await?;
         Ok(())
     }
@@ -1276,12 +1295,20 @@ impl CommentRepository for PgCommentRepository {
 
     async fn stop_reply_alert(&self, token: Uuid) -> Result<bool, AppError> {
         // The address is erased with the consent: a stopped alert keeps no email behind.
+        let mut tx = self.pool.begin().await?;
         let done = sqlx::query(
             "update comments set notify_email = null, notify_confirmed_at = null where notify_token = $1",
         )
         .bind(token)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        crate::infra::outbox::forget(
+            &mut tx,
+            crate::infra::outbox::Recipient::Token(&token.to_string()),
+            crate::infra::outbox::REPLY_ALERT_EVENTS,
+        )
+        .await?;
+        tx.commit().await?;
         Ok(done.rows_affected() > 0)
     }
 }

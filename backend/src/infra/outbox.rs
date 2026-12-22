@@ -9,24 +9,32 @@
 //! Delivery is at-least-once: a row is marked published only once the send
 //! returns, so a crash in between redelivers. For email that is a duplicate
 //! rather than a loss, which is the right way round.
+//!
+//! Whether an email is still wanted is asked again when it is sent, not only when it is queued: a reader can leave and
+//! a post can be taken down in between.
 
 use std::time::Duration;
 
 use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
 use crate::infra::email_templates::{self, AlsoNew, DigestMail, NewPostMail, Scheme, Site};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 
 const TICK_SECS: u64 = 10;
 /// Rows claimed per pass. Small because each one is an SMTP round trip.
 const BATCH: i64 = 20;
-/// After this many failed attempts a row stops being claimed. It stays in the
-/// table unpublished with `last_error` set — visible for inspection rather than
-/// deleted, and no longer retried forever against a permanently bad address.
+/// After this many failed attempts a row stops being claimed, so a permanently bad
+/// address is not retried forever. The owner is told, and Settings → Newsletter lists
+/// it with its `last_error` and a Retry.
 const MAX_ATTEMPTS: i32 = 6;
+
+/// Where the owner sees the emails that were given up on.
+const FAILED_EMAILS_HREF: &str = "/admin/settings/newsletter#failed-emails";
 
 pub const CONFIRM: &str = "newsletter.confirm";
 pub const NEW_POST: &str = "newsletter.new_post";
@@ -76,12 +84,55 @@ pub async fn enqueue(
     Ok(())
 }
 
-pub fn spawn_outbox_worker(pool: PgPool) {
+/// The emails a newsletter subscription brings: all of them end with it.
+pub const LIST_EVENTS: &[&str] = &[CONFIRM, WELCOME, NEW_POST, DIGEST];
+/// The emails a commenter's reply alert brings.
+pub const REPLY_ALERT_EVENTS: &[&str] = &[COMMENT_ALERT_CONFIRM, COMMENT_REPLY];
+
+/// Whose emails [`forget`] erases.
+pub enum Recipient<'a> {
+    Address(&'a str),
+    Token(&'a str),
+}
+
+/// Someone left: what was queued for them is dropped, and what was sent keeps its place in the counts (issue numbers,
+/// how many an issue reached) but no longer says to whom.
+pub async fn forget(
+    tx: &mut Transaction<'_, Postgres>,
+    recipient: Recipient<'_>,
+    events: &[&str],
+) -> Result<(), AppError> {
+    let (key, value) = match recipient {
+        Recipient::Address(address) => ("to", address),
+        Recipient::Token(token) => ("token", token),
+    };
+    sqlx::query(
+        "delete from outbox where published_at is null and event_type = any($1) and payload->>$2 = $3",
+    )
+    .bind(events)
+    .bind(key)
+    .bind(value)
+    .execute(&mut **tx)
+    .await?;
+    sqlx::query(
+        "update outbox set payload = payload - 'to' - 'token' \
+         where event_type = any($1) and payload->>$2 = $3",
+    )
+    .bind(events)
+    .bind(key)
+    .bind(value)
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
+pub fn spawn_outbox_worker(pool: PgPool, hub: NotificationHub) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(Duration::from_secs(TICK_SECS));
         loop {
             interval.tick().await;
-            if let Err(err) = drain(&pool).await {
+            if let Err(err) = drain(&pool, &crate::infra::mailer::AppMailer::from_env(), &hub).await
+            {
                 tracing::warn!("outbox tick failed: {err}");
             }
         }
@@ -91,14 +142,157 @@ pub fn spawn_outbox_worker(pool: PgPool) {
 /// Keeps claiming batches until a pass comes back empty, so a backlog built up
 /// while the mail server was down clears in one tick rather than 20 rows every
 /// ten seconds.
-async fn drain(pool: &PgPool) -> Result<(), AppError> {
-    while drain_once(pool).await? > 0 {}
-    Ok(())
+pub async fn drain(
+    pool: &PgPool,
+    mailer: &impl Mailer,
+    hub: &NotificationHub,
+) -> Result<(), AppError> {
+    let mut given_up = 0;
+    let drained = loop {
+        match drain_once(pool, mailer).await {
+            Ok(pass) if pass.claimed == 0 => break Ok(()),
+            Ok(pass) => given_up += pass.given_up,
+            Err(err) => break Err(err),
+        }
+    };
+    // One notification for the whole tick: a mail server that is down fails a whole issue at once.
+    if given_up > 0 {
+        announce_given_up(pool, hub, given_up).await;
+    }
+    drained
 }
 
-type Claimed = (Uuid, String, Value);
+/// Tells the owner emails were given up on. No address and no mail-server text: a notification is read in more places
+/// than the list in Settings is.
+async fn announce_given_up(pool: &PgPool, hub: &NotificationHub, count: usize) {
+    let title = if count == 1 {
+        "An email could not be sent".to_owned()
+    } else {
+        format!("{count} emails could not be sent")
+    };
+    let notified = insert_notification(
+        &PgNotificationRepository::new(pool.clone()),
+        hub,
+        "email_failed",
+        &title,
+        &format!("Given up after {MAX_ATTEMPTS} tries. Settings has the reason and a Retry."),
+        Some(FAILED_EMAILS_HREF),
+        None,
+    )
+    .await;
+    if let Err(err) = notified {
+        tracing::warn!("could not record the failed email notification: {err}");
+    }
+}
 
-async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
+/// An email given up on, as Settings → Newsletter lists it.
+#[derive(Debug, sqlx::FromRow)]
+pub struct FailedEmail {
+    pub id: Uuid,
+    pub event_type: String,
+    /// The post, digest or alert it was about, for the kinds that have one.
+    pub about: Option<String>,
+    pub to: Option<String>,
+    /// What the mail server said last; absent when the server stopped during the last try.
+    pub reason: Option<String>,
+    pub queued_at: OffsetDateTime,
+}
+
+/// A given-up row, as SQL over `outbox`. A row whose last try is running has its attempts used up too, but is not due
+/// yet and has no error of that try to show, so it waits for the next look.
+macro_rules! given_up_sql {
+    () => {
+        "published_at is null and attempts >= $1 and (last_error is not null or next_attempt_at <= now())"
+    };
+}
+
+pub async fn failed(pool: &PgPool) -> Result<Vec<FailedEmail>, AppError> {
+    Ok(sqlx::query_as::<_, FailedEmail>(concat!(
+        "select id, event_type, \
+                coalesce(payload->'post'->>'title', payload->>'title', payload->>'post_title', payload->>'subject') as about, \
+                payload->>'to' as \"to\", last_error as reason, created_at as queued_at \
+         from outbox where ",
+        given_up_sql!(),
+        " order by created_at desc"
+    ))
+    .bind(MAX_ATTEMPTS)
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Gives given-up emails a fresh set of attempts, starting with the next tick. Says how many of `ids` were given up on.
+pub async fn retry(pool: &PgPool, ids: &[Uuid]) -> Result<u64, AppError> {
+    let done = sqlx::query(concat!(
+        "update outbox set attempts = 0, last_error = null, next_attempt_at = now() where id = any($2) and ",
+        given_up_sql!()
+    ))
+    .bind(MAX_ATTEMPTS)
+    .bind(ids)
+    .execute(pool)
+    .await?;
+    Ok(done.rows_affected())
+}
+
+#[derive(sqlx::FromRow)]
+struct Claimed {
+    id: Uuid,
+    aggregate_id: Uuid,
+    event_type: String,
+    payload: Value,
+    attempts: i32,
+}
+
+/// Whether an email is still owed: its reader is still on the list (or still has the alert on), and a new post is still
+/// public. An owner alert always is.
+async fn still_wanted(pool: &PgPool, row: &Claimed) -> Result<bool, AppError> {
+    let token = row.payload.get("token").and_then(Value::as_str);
+    let query = match row.event_type.as_str() {
+        CONFIRM => {
+            "select exists (select 1 from subscribers where token = $1 and status = 'pending')"
+        }
+        WELCOME | DIGEST => {
+            "select exists (select 1 from subscribers where token = $1 and status = 'confirmed')"
+        }
+        NEW_POST => {
+            let slug = row
+                .payload
+                .get("slug")
+                .and_then(Value::as_str)
+                .or_else(|| row.payload.pointer("/post/path").and_then(Value::as_str))
+                .and_then(|path| path.rsplit('/').next());
+            // By id first: a post renamed since it was queued has another slug now.
+            return Ok(sqlx::query_scalar(
+                "select exists (select 1 from subscribers where token = $1 and status = 'confirmed') \
+                    and exists (select 1 from documents where status = 'published' and (id = $2 or slug = $3))",
+            )
+            .bind(token)
+            .bind(row.aggregate_id)
+            .bind(slug)
+            .fetch_one(pool)
+            .await?);
+        }
+        COMMENT_ALERT_CONFIRM => {
+            "select exists (select 1 from comments where notify_token::text = $1 and notify_email is not null)"
+        }
+        COMMENT_REPLY => {
+            "select exists (select 1 from comments where notify_token::text = $1 \
+                and notify_email is not null and notify_confirmed_at is not null)"
+        }
+        _ => return Ok(true),
+    };
+    Ok(sqlx::query_scalar(query)
+        .bind(token)
+        .fetch_one(pool)
+        .await?)
+}
+
+/// What one pass over the outbox did.
+struct Pass {
+    claimed: usize,
+    given_up: usize,
+}
+
+async fn drain_once(pool: &PgPool, mailer: &impl Mailer) -> Result<Pass, AppError> {
     // Claim and deliver are separate transactions on purpose. Holding rows
     // locked across an SMTP round trip would pin a connection for as long as
     // the remote server feels like taking, and SKIP LOCKED already stops a
@@ -114,7 +308,7 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
          ) \
          update outbox o set attempts = o.attempts + 1, next_attempt_at = now() + interval '5 minutes' \
          from due where o.id = due.id \
-         returning o.id, o.event_type, o.payload",
+         returning o.id, o.aggregate_id, o.event_type, o.payload, o.attempts",
     )
     .bind(MAX_ATTEMPTS)
     .bind(BATCH)
@@ -123,14 +317,28 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
     tx.commit().await?;
 
     if claimed.is_empty() {
-        return Ok(0);
+        return Ok(Pass {
+            claimed: 0,
+            given_up: 0,
+        });
     }
 
-    let mailer = crate::infra::mailer::AppMailer::from_env();
     let site = crate::infra::newsletter::site(pool).await?;
-    let n = claimed.len();
-    for (id, event_type, payload) in claimed {
-        match deliver(&mailer, &site, &event_type, &payload).await {
+    let mut pass = Pass {
+        claimed: claimed.len(),
+        given_up: 0,
+    };
+    for row in claimed {
+        if !still_wanted(pool, &row).await? {
+            tracing::info!(id = %row.id, event_type = %row.event_type, "dropped an email nobody waits for any more");
+            sqlx::query("delete from outbox where id = $1")
+                .bind(row.id)
+                .execute(pool)
+                .await?;
+            continue;
+        }
+        let (id, event_type) = (row.id, &row.event_type);
+        match deliver(mailer, &site, event_type, &row.payload).await {
             Ok(()) => {
                 sqlx::query(
                     "update outbox set published_at = now(), last_error = null where id = $1",
@@ -154,10 +362,13 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
                 .bind(err.to_string())
                 .execute(pool)
                 .await?;
+                if row.attempts >= MAX_ATTEMPTS {
+                    pass.given_up += 1;
+                }
             }
         }
     }
-    Ok(n)
+    Ok(pass)
 }
 
 async fn deliver(

@@ -1,5 +1,7 @@
 "use client";
 
+import RollIn from "../ui/RollIn";
+import Reflow from "../motion/Reflow";
 import { KeyHint } from "../KeyHint";
 import { displayTitle } from "../../lib/displayTitle";
 import { postSuggestions } from "../../lib/search/suggestSources";
@@ -299,24 +301,24 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
       <div className="ly-tiles">
         <div className="ly-tl">
           <em>Posts</em>
-          <strong>{tiles.posts}</strong>
+          <strong><RollIn value={tiles.posts} /></strong>
           {tiles.since && <small>since {day(tiles.since, monthYear)}</small>}
         </div>
         <div className="ly-tl">
           <em>Read</em>
           <strong>
-            {tiles.read} <span>of {tiles.posts}</span>
+            <RollIn value={tiles.read} /> <span>of {tiles.posts}</span>
           </strong>
           <small>{tiles.started} in progress</small>
         </div>
         <div className="ly-tl">
           <em>Saved</em>
-          <strong>{tiles.saved}</strong>
+          <strong><RollIn value={tiles.saved} /></strong>
           <small>for later</small>
         </div>
         <div className="ly-tl">
           <em>This year</em>
-          <strong>{today ? tiles.thisYear : "–"}</strong>
+          <strong>{today ? <RollIn value={tiles.thisYear} /> : "–"}</strong>
           <small>{today ? `about ${Math.round(tiles.perMonth)} a month` : "\u00a0"}</small>
           {today && <TileBars counts={lastTwelveMonths(posts, today)} />}
         </div>
@@ -579,7 +581,8 @@ function PostTable({
     const topicKey = deriveTopic(post.metadata);
     const topic = topicKey ? lookup(topicKey) : null;
     return (
-      <div key={post.slug} className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+      <Reflow key={post.slug}>
+      <div className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="num">{day(post.date)}</span>
         <Link className="pt" href={postPath(post.slug)}>
@@ -591,6 +594,7 @@ function PostTable({
         <span className="best">{post.reading_min} min</span>
         <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
       </div>
+      </Reflow>
     );
   };
   return (
@@ -639,7 +643,8 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
         const glyph = typeof post.metadata?.glyph === "string" ? post.metadata.glyph : "";
         const status = postStatus(history[post.slug] ? readPercent(history, post.slug) : null, now !== null && isNewPost(post.date, now));
         return (
-          <article key={post.slug} className="k-pc k-lift" style={{ "--c": topic.color, "--i": i } as CSSProperties}>
+          <Reflow key={post.slug}>
+          <article className="k-pc k-lift" style={{ "--c": topic.color, "--i": i } as CSSProperties}>
             <Link className="cv" href={postPath(post.slug)} aria-label={post.title}>
               {topicKey && (
                 <span className="bdg tp" style={{ "--c": topic.color } as CSSProperties}>
@@ -663,6 +668,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
             </div>
             <span className="prog" style={{ "--w": `${readPercent(history, post.slug)}%` } as CSSProperties} />
           </article>
+          </Reflow>
         );
       })}
     </div>
@@ -855,7 +861,7 @@ function ActivityHeatmap({
         </span>
       </h5>
       <div className="wri-heat-grid">
-        {grid.map((week) => {
+        {grid.map((week, column) => {
           const start = week[0].date;
           const count = week.reduce((sum, cell) => sum + cell.count, 0);
           return (
@@ -863,6 +869,7 @@ function ActivityHeatmap({
               key={start}
               type="button"
               className={`wri-heat-wk${query.week === start ? " on" : ""}`}
+              style={{ "--wk": column } as CSSProperties}
               disabled={count === 0}
               aria-pressed={query.week === start}
               aria-label={`${weekRange(start)}: ${count} ${count === 1 ? "post" : "posts"}`}

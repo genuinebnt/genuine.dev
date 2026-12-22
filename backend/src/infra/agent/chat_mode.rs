@@ -45,6 +45,25 @@ pub const AUTO_APPLIED: &[&str] = &[
 pub const ASK_NOTE: &str = "The owner is in Ask mode for this message: you cannot propose or make any change. Read, search and answer; if a change would help, say what you would change and that it needs Edit mode.";
 
 impl ChatMode {
+    /// The name the run index keeps, the one the client sends.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ask => "ask",
+            Self::Edit => "edit",
+            Self::Auto => "auto",
+            Self::Interview => "interview",
+        }
+    }
+
+    /// The mode a kept name stands for; a run with none, or with a name this build does not know, goes on as Edit, which
+    /// asks before every change.
+    pub fn kept(name: Option<&str>) -> Self {
+        [Self::Ask, Self::Auto, Self::Interview]
+            .into_iter()
+            .find(|mode| name == Some(mode.as_str()))
+            .unwrap_or_default()
+    }
+
     /// The note to add to what the model is told this turn, if the mode changes what it can do.
     pub fn note(self) -> Option<&'static str> {
         (self == Self::Ask).then_some(ASK_NOTE)
@@ -209,6 +228,61 @@ mod tests {
         );
         let other = ToolName::new("docs.set_status").expect("name");
         assert!(shaped.registry.get(&other).expect("tool").requires_owner);
+    }
+
+    /// What a restart does with a chat's log: replays it under the rules of the mode the run index kept.
+    #[test]
+    fn a_run_goes_on_from_its_log_only_under_the_mode_it_began_in() {
+        use agent_core::{CallId, Event, Run, RunId, RunState, ToolCall, ToolOutcome, Usage, fold};
+
+        let applied = ToolName::new("docs.replace_text").expect("name");
+        let auto = BTreeSet::from([applied.clone()]);
+        let call = CallId::new("c1").expect("id");
+        let log = [
+            Event::Start { now_ms: 0 },
+            Event::ModelFinished {
+                now_ms: 1,
+                usage: Usage::default(),
+                calls: vec![ToolCall {
+                    id: call.clone(),
+                    tool: applied,
+                    args: json!({}),
+                }],
+            },
+            Event::ToolResult {
+                now_ms: 2,
+                call,
+                outcome: ToolOutcome::Ok {
+                    result_hash: 1,
+                    new_artifact: true,
+                    proposal_range: None,
+                    outside_text: false,
+                    spent: Usage::default(),
+                },
+            },
+        ];
+        let replay = |mode: ChatMode| {
+            let mut rules = config(vec![tool("docs.replace_text", EffectClass::Propose, true)]);
+            mode.shape(&mut rules, &auto);
+            fold(Run::new(RunId(uuid::Uuid::nil())), &log, &rules)
+        };
+
+        let (run, _) = replay(ChatMode::kept(Some("auto"))).expect("the log fits its own rules");
+        assert_eq!(run.state, RunState::Running);
+        assert!(replay(ChatMode::kept(None)).is_err());
+    }
+
+    #[test]
+    fn a_kept_mode_reads_back_as_itself_and_anything_else_asks_before_every_change() {
+        for mode in [
+            ChatMode::Ask,
+            ChatMode::Edit,
+            ChatMode::Auto,
+            ChatMode::Interview,
+        ] {
+            assert_eq!(ChatMode::kept(Some(mode.as_str())), mode);
+        }
+        assert_eq!(ChatMode::kept(Some("turbo")), ChatMode::Edit);
     }
 
     #[test]

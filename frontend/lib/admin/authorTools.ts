@@ -76,9 +76,9 @@ export function reviewUrl(origin: string, token: string): string {
   return `${origin.replace(/\/$/, "")}/r/${token}`;
 }
 
-/** The link the card shows: the newest one still open, else none (the owner makes one). */
-export function currentLink(links: ReviewLink[]): ReviewLink | null {
-  return links.find((link) => link.state === "open") ?? null;
+/** The links the card shows, newest first: every one a reviewer can still open, and closed ones whose comments wait for an answer. */
+export function linksToShow(links: ReviewLink[]): ReviewLink[] {
+  return links.filter((link) => link.state === "open" || link.unresolved > 0);
 }
 
 // ── Writing goals (/api/admin/writing/goal, /api/admin/writing/stats) ─────────
@@ -139,7 +139,10 @@ export interface HealthReport {
   orphans: (DocRef & { link_from: DocRef[] })[];
   stale: (DocRef & { updated_at: string; views_30d: number })[];
   images_without_alt: (DocRef & { images: number })[];
-  unindexed_pages: number;
+  /** The owner's "untouched after" threshold behind `stale`. */
+  untouched_months: number;
+  /** Published pages whose text never reached the search index. */
+  unindexed_pages: DocRef[];
   links_checked_at: string | null;
   /** Whether the backups are fresh and a restore drill has proven them. */
   backup_safety: DrillStatus;
@@ -229,13 +232,32 @@ export function healthRows(report: HealthReport): HealthRow[] {
       action: "suggest",
     });
   }
+  if (report.images_without_alt.length > 0) {
+    const images = report.images_without_alt.reduce((sum, page) => sum + page.images, 0);
+    rows.push({
+      key: "alt",
+      tone: "w",
+      title: `${plural(images, "image")} without alt text`,
+      detail: titleList(report.images_without_alt),
+      action: "fix",
+    });
+  }
+  if (report.unindexed_pages.length > 0) {
+    rows.push({
+      key: "unindexed",
+      tone: "w",
+      title: `${plural(report.unindexed_pages.length, "page")} missing from search`,
+      detail: "saving a page puts its words in the index",
+      action: "review",
+    });
+  }
   if (report.stale.length > 0) {
     const views = report.stale.reduce((sum, s) => sum + s.views_30d, 0);
     rows.push({
       key: "stale",
       tone: "i",
-      title: `${plural(report.stale.length, "post")} untouched for 18 months`,
-      detail: `still read: ${compactCount(views)} ${views === 1 ? "view" : "views"} last month`,
+      title: `${plural(report.stale.length, "post")} untouched for ${plural(report.untouched_months, "month")}`,
+      detail: views > 0 ? `still read: ${compactCount(views)} ${views === 1 ? "view" : "views"} last month` : "not read last month",
       action: "list",
     });
   }

@@ -21,27 +21,29 @@ function Running({ job }: { job: RunningJob }) {
   const done = share(job);
   const [handoff, setHandoff] = useState(false);
   return (
-    <div className="ag-job" style={{ "--c": job.paused ? "var(--warn)" : "var(--fnc)" } as CSSProperties}>
+    <div className="ag-job" style={{ "--c": job.paused || job.out_of_budget ? "var(--warn)" : "var(--fnc)" } as CSSProperties}>
       <div className="t">
         <span className="ag-dot" />
         {job.title}
         <small>{progressText(job)}</small>
       </div>
       <div className={done === null ? "p ind" : "p"} style={done === null ? undefined : ({ "--w": done } as CSSProperties)} role="progressbar" aria-label={job.title} aria-valuenow={done === null ? undefined : Math.round(done * 100)} aria-valuemin={0} aria-valuemax={100} />
-      {job.note && <div className="s">{job.note}</div>}
+      {job.out_of_budget ? <div className="s">This month&apos;s AI spend reached the cap in Settings → AI.</div> : job.note && <div className="s">{job.note}</div>}
       <div className="a k-ai-acts">
+        {!job.out_of_budget && (
+          <button
+            type="button"
+            onClick={() => {
+              void (job.paused ? resumeRun(job.run) : pauseRun(job.run)).catch(() => undefined).finally(refreshJobs);
+            }}
+          >
+            {job.paused ? "Resume" : "Pause"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
-            void (job.paused ? resumeRun(job.run) : pauseRun(job.run)).finally(refreshJobs);
-          }}
-        >
-          {job.paused ? "Resume" : "Pause"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            void cancelRun(job.run).finally(refreshJobs);
+            void cancelRun(job.run).catch(() => undefined).finally(refreshJobs);
           }}
         >
           Stop

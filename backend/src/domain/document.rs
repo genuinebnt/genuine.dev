@@ -138,6 +138,17 @@ impl Lifecycle {
         }
     }
 
+    /// The published state an Undo puts a document back to, live since `at` as it was before. Unlike a
+    /// `transition` to published this is a return, not a new publication.
+    pub fn back_to_published(at: OffsetDateTime, now: OffsetDateTime) -> Result<Self, DomainError> {
+        if at > now {
+            return Err(DomainError::Validation(
+                "a document can't go back to a publish date in the future".to_owned(),
+            ));
+        }
+        Ok(Lifecycle::Published { at })
+    }
+
     /// The published state a scheduled document moves to once its time has
     /// come, or `None` when it isn't due (or isn't scheduled).
     pub fn publish_if_due(self, now: OffsetDateTime) -> Option<Self> {

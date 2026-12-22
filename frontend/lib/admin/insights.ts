@@ -37,14 +37,19 @@ export function insightsQuery(surface: string, subject?: InsightSubject): string
   return params.toString();
 }
 
+/** The list's query as this browser asks it: with its zone, which times are written in while Settings names none. */
+function fromThisBrowser(surface: string, subject?: InsightSubject): string {
+  return `${insightsQuery(surface, subject)}&${new URLSearchParams({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}`;
+}
+
 export type InsightSubject = { kind: string; id: string };
 
 export const adminInsights = async (surface: string, subject?: InsightSubject): Promise<AgentInsights> =>
-  (await authed(`/api/admin/insights?${insightsQuery(surface, subject)}`)).json();
+  (await authed(`/api/admin/insights?${fromThisBrowser(surface, subject)}`)).json();
 
 /** Runs the checks now and returns the fresh list. */
 export const refreshInsights = async (surface: string, subject?: InsightSubject): Promise<AgentInsights> =>
-  (await authed(`/api/admin/insights/refresh?${insightsQuery(surface, subject)}`, { method: "POST" })).json();
+  (await authed(`/api/admin/insights/refresh?${fromThisBrowser(surface, subject)}`, { method: "POST" })).json();
 
 /** Tells the engine the card was shown, which is what the acted-on rate is measured against. */
 export const seenInsight = (key: string) =>

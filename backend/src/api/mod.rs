@@ -463,6 +463,11 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))
+        .route("/admin/newsletter/failed", get(newsletter::failed_emails))
+        .route(
+            "/admin/newsletter/failed/retry",
+            post(newsletter::retry_failed_emails),
+        )
         .route(
             "/admin/newsletter/digest",
             get(newsletter::get_digest).put(newsletter::put_digest),

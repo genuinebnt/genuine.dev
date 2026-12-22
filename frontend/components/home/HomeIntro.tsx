@@ -5,6 +5,7 @@ import { splitTagline } from "../../lib/footer";
 import { postsInYear, writingSinceLine } from "../../lib/home";
 import type { SeriesRecord } from "../../lib/series";
 import { ReadTile } from "./ReadTile";
+import RollIn from "../ui/RollIn";
 
 /** One line of who, the tagline with its last word lit, and the three count tiles. */
 export function HomeIntro({
@@ -45,12 +46,12 @@ export function HomeIntro({
       <div className="ly-tiles k-rv" style={{ "--i": 3 } as CSSProperties}>
         <Link className="ly-tl" href="/writing">
           <em>Posts</em>
-          <strong>{posts.length}</strong>
+          <strong><RollIn value={posts.length} /></strong>
           <small>{thisYear} this year</small>
         </Link>
         <Link className="ly-tl" href="/series">
           <em>Series</em>
-          <strong>{series.length}</strong>
+          <strong><RollIn value={series.length} /></strong>
           <small>{inProgress} in progress</small>
         </Link>
         <ReadTile slugs={posts.map((p) => p.slug)} />

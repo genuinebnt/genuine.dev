@@ -1,4 +1,5 @@
 @use "tokens" as *;
+@use "motion" as *;
 @use "base" as *;
 
 // ── Writing page (board `Writing`) ───────────────────────────────────────────
@@ -142,7 +143,7 @@
   &:first-child { border-top: 0; }
   b { font: 800 16.5px/1.3 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
   .m { display: flex; gap: 9px; align-items: center; font: 600 11.5px/15px var(--mono); color: var(--dim); .k { margin-inline-start: auto; } }
-  .pb { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) var(--w), var(--line2) 0); }
+  .pb { @extend %bar-grows; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--vio) calc(var(--w) * var(--grow)), var(--line2) 0); }
 }
 .wri-showing { margin: 0; font: 500 11.5px/15px var(--mono); color: var(--dim); }
 // The same width as the list it adds to.

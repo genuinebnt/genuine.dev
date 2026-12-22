@@ -36,7 +36,7 @@ pub async fn board(
     let settings = site_blob::load::<SiteHealthSettings>(&settings).await?;
     let health = PgContentHealth::new(pool.clone());
     let (report, pages, parts) = tokio::try_join!(
-        async { build_report(&pool).await },
+        async { build_report(&pool, &settings).await },
         async { Ok(health.board_pages().await?) },
         async { Ok::<_, ApiError>(health.series_parts().await?) },
     )?;

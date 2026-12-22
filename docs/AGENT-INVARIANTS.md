@@ -28,7 +28,7 @@ Plan reference: docs/AGENT-PLAN.md §59 (R9). Ids are never reused.
 | I20 | What a tool spends counts against the run and can end it before the next model call. | `agent-runtime/src/runtime_tests.rs::a_tool_that_spends_the_runs_budget_ends_the_run_before_the_model_is_asked_again` |
 | I21 | Three failing tool calls in a row stop the run; a success resets the count. | `agent-core/src/run_tests.rs::three_failing_tool_calls_in_a_row_stop_the_run` |
 | I22 | The second loop the detectors see stops the run; the first sends one nudge. | `agent-core/src/run_tests.rs::the_first_loop_sends_one_nudge_and_the_second_stops_the_run` |
-| I23 | A refused budget pauses the run, and raising it resumes the same step. | `agent-runtime/src/runtime_tests.rs::a_refused_budget_pauses_the_run_and_raising_it_resumes_the_same_step` |
+| I23 | A refused budget pauses the run, and it goes on with the same step by itself once there is budget. | `agent-runtime/src/runtime_tests.rs::a_refused_budget_pauses_the_run_and_it_goes_on_by_itself_once_there_is_budget` |
 | I24 | Stop ends the run even while the model is still thinking. | `agent-runtime/src/runtime_tests.rs::stop_ends_the_run_even_while_the_model_is_still_thinking` |
 | I25 | A provider that stops sending fails the run as a timeout; a slow one that keeps sending is not cut off. | `agent-runtime/src/runtime_tests.rs::a_provider_that_stops_sending_fails_the_run_as_a_timeout` |
 | I26 | A message the owner types while a tool runs waits for the step boundary; no user turn sits between a call and its result. | `agent-runtime/src/runtime_tests.rs::a_message_typed_while_a_tool_runs_waits_for_the_step_boundary` |

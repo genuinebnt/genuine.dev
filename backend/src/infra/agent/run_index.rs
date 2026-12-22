@@ -8,6 +8,7 @@ use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
+use super::chat_mode::ChatMode;
 use crate::error::AppError;
 use crate::infra::agent::failure_causes::FailureCause;
 use crate::infra::events;
@@ -73,12 +74,33 @@ pub async fn register(
     owner: Option<Uuid>,
     agent: Option<&str>,
 ) -> Result<(), AppError> {
-    insert(pool, run, audience, owner, agent, None).await
+    insert(pool, run, audience, owner, agent, None, None).await
+}
+
+/// Records a turn of the owner's chat before it starts, with the mode it runs in, so a restart carries it on under the
+/// same rules.
+pub async fn register_chat(
+    pool: &PgPool,
+    run: Uuid,
+    owner: Uuid,
+    agent: Option<&str>,
+    mode: ChatMode,
+) -> Result<(), AppError> {
+    insert(
+        pool,
+        run,
+        Audience::Admin,
+        Some(owner),
+        agent,
+        None,
+        Some(mode),
+    )
+    .await
 }
 
 /// Records a run a tool of `parent` is about to start.
 pub async fn register_child(pool: &PgPool, run: Uuid, parent: Uuid) -> Result<(), AppError> {
-    insert(pool, run, Audience::Child, None, None, Some(parent)).await
+    insert(pool, run, Audience::Child, None, None, Some(parent), None).await
 }
 
 async fn insert(
@@ -88,19 +110,22 @@ async fn insert(
     owner: Option<Uuid>,
     agent: Option<&str>,
     parent: Option<Uuid>,
+    mode: Option<ChatMode>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
     // The run log may have written the row first; either way the row ends up with the run's audience, owner and agent.
     sqlx::query(
-        "insert into agent_runs (id, audience, owner_id, agent, parent_run_id) values ($1, $2, $3, $4, $5)
+        "insert into agent_runs (id, audience, owner_id, agent, parent_run_id, mode) values ($1, $2, $3, $4, $5, $6)
          on conflict (id) do update set audience = excluded.audience, owner_id = excluded.owner_id,
-                                        agent = excluded.agent, parent_run_id = excluded.parent_run_id",
+                                        agent = excluded.agent, parent_run_id = excluded.parent_run_id,
+                                        mode = excluded.mode",
     )
     .bind(run)
     .bind(audience.as_str())
     .bind(owner)
     .bind(agent)
     .bind(parent)
+    .bind(mode.map(ChatMode::as_str))
     .execute(&mut *tx)
     .await?;
     events::append(
@@ -183,6 +208,8 @@ pub struct Unfinished {
     pub resumes: i32,
     /// The agent it was started as; `None` for the owner's default.
     pub agent: Option<String>,
+    /// The chat mode it was started in, as [`ChatMode::as_str`] names it.
+    pub mode: Option<String>,
     /// Whether a routine started it, so it goes on as background work and not as the owner's own question.
     pub background: bool,
 }
@@ -206,7 +233,7 @@ pub async fn unfinished(pool: &PgPool) -> Result<Vec<Unfinished>, AppError> {
     .execute(pool)
     .await?;
     Ok(sqlx::query_as::<_, Unfinished>(
-        "select r.id, r.owner_id, r.resumes, r.agent,
+        "select r.id, r.owner_id, r.resumes, r.agent, r.mode,
                 exists (select 1 from agent_workflow_slots w where r.id = any(w.run_ids)) as background
          from agent_runs r
          where r.state = 'running' and r.audience = 'admin' and r.owner_id is not null
@@ -227,6 +254,16 @@ pub async fn claim(pool: &PgPool, run: &Unfinished) -> Result<bool, AppError> {
     .execute(pool)
     .await?;
     Ok(claimed.rows_affected() == 1)
+}
+
+/// Forgets how often a run was carried on, once it has gone on long enough to show that it does not take the server down.
+/// Without this a run that only waits for the owner would be given up after a few restarts.
+pub async fn carried_on_well(pool: &PgPool, run: Uuid) -> Result<(), AppError> {
+    sqlx::query("update agent_runs set resumes = 0 where id = $1 and state = 'running'")
+        .bind(run)
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 #[cfg(test)]

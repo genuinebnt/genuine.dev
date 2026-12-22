@@ -5,29 +5,38 @@ import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { MAX_REPLY } from "../../../lib/guestbook";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminApproveGuestbookNote, adminGuestbook, adminRemoveGuestbookNote, adminReplyGuestbookNote, failureReason } from "../../../lib/admin/client";
 import { getToken } from "../../../lib/auth";
 import type { OwnerGuestbookNote } from "../../../lib/guestbook";
 import EmptyState from "../../../components/ui/EmptyState";
+import LoadError from "../../../components/admin/LoadError";
+import { useLoadError } from "../../../hooks/useLoadError";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
   const confirm = useConfirm();
   const router = useRouter();
+  const { reason: loadError, failed, loaded } = useLoadError();
   const [notes, setNotes] = useState<OwnerGuestbookNote[] | null>(null);
   const [problem, setProblem] = useState("");
 
   const load = () => adminGuestbook().then(setNotes);
+  const open = useCallback(() => {
+    adminGuestbook().then((list) => {
+      loaded();
+      setNotes(list);
+    }, failed);
+  }, [failed, loaded]);
 
   useEffect(() => {
     if (!getToken()) {
       router.push("/admin/login");
       return;
     }
-    load().catch(() => router.push("/admin/login"));
-  }, [router]);
+    open();
+  }, [open, router]);
 
   const approve = async (note: OwnerGuestbookNote) => {
     try {
@@ -98,7 +107,9 @@ export default function AdminGuestbookPage() {
 
       {problem && <p className="k-help err">{problem}</p>}
 
-      {notes === null ? (
+      {notes === null && loadError ? (
+        <LoadError title="The guestbook could not be loaded" reason={loadError} onRetry={open} />
+      ) : notes === null ? (
         <p className="k-help">Loading…</p>
       ) : notes.length === 0 ? (
         <EmptyState title="No notes yet" text="Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive." />

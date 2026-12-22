@@ -6,7 +6,7 @@
 //! the parent's own Stop reaches it ([`follow`]). The host decides which tools a child has; a child that is not given
 //! the tool that starts children cannot start any, which is what keeps the depth at one.
 
-use agent_core::{Frame, Limits, RunId, RunState, Usage};
+use agent_core::{Effect, Frame, Limits, RunId, RunState, Usage};
 use agent_ports::{BudgetLeft, CancellationToken, Inbound};
 
 use crate::hub::{Hub, Watch};
@@ -49,6 +49,10 @@ pub enum Lost {
     /// The parent was stopped, so the child was stopped with it.
     #[error("the parent run ended, so the child run was stopped")]
     ParentEnded,
+    /// The budget stopped the child. Its parent is waiting for an answer now, so it is stopped instead of kept until there is
+    /// budget again.
+    #[error("the AI budget is used up, so the child run was stopped")]
+    OutOfBudget,
     /// The driver could not carry the child on.
     #[error("the child run could not be driven: {0}")]
     Failed(String),
@@ -88,6 +92,12 @@ pub async fn follow(
                 });
             }
             Some(Frame::Failed { message }) => return Err(Lost::Failed(message)),
+            Some(Frame::Effect {
+                effect: Effect::Suspend,
+            }) => {
+                let _ = hub.deliver(child, Inbound::Cancel);
+                return Err(Lost::OutOfBudget);
+            }
             Some(other) => {
                 // Words said before a tool call are the child thinking aloud; only what follows the last one is the answer.
                 if matches!(other, Frame::Effect { .. }) {

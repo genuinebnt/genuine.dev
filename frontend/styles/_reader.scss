@@ -13,20 +13,7 @@ html.focus-mode[data-prose-width="standard"] { --read-measure: var(--read-measur
 html[data-prose-width="narrow"],
 html[data-prose-width="wide"],
 html.focus-mode[data-prose-width="standard"] {
-  .article-col { @include read-column-host; }
-
-  .article-solo {
-    max-width: var(--read-measure);
-    margin-inline: auto;
-    width: 100%;
-  }
-
-  .article-solo .prose {
-    max-width: none;
-  }
-
-  .now-body,
-  .uses-body { @include read-column-host; }
+  .now-body { @include read-column-host; }
 }
 // Reader typography — the "Aa" panel in `ReadingTools`. The published article reads these
 // through `.px` (_post.scss); this is the admin editor's live WYSIWYG surface

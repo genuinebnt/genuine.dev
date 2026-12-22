@@ -563,10 +563,18 @@ fn a_denied_admission_suspends_and_raising_the_cap_resumes_the_same_step() {
     assert_eq!(resumed.run.state, RunState::Running);
     assert_eq!(
         resumed.effects,
-        vec![Effect::CallModel {
-            step: 1,
-            nudge: None
-        }]
+        vec![
+            Effect::Release,
+            Effect::CallModel {
+                step: 1,
+                nudge: None
+            }
+        ]
+    );
+    assert_eq!(
+        resumed.run.elapsed(900),
+        5,
+        "the wait for budget is not the run's time"
     );
 }
 
@@ -934,15 +942,16 @@ fn check_invariants(run: &Run) {
             "awaiting the model with tools pending: {run:?}"
         );
     }
-    // What was withheld, and when the pause began, exist only while paused.
-    if run.state == RunState::Paused {
-        assert!(run.paused_at.is_some(), "paused without a start: {run:?}");
-    } else {
-        assert!(
-            run.held.is_empty() && run.paused_at.is_none(),
-            "not paused but holding something back: {run:?}"
-        );
-    }
+    // The clock is stopped exactly while the run stands still, and work is withheld only while it is paused.
+    assert_eq!(
+        run.paused_at.is_some(),
+        run.stands_still(),
+        "the clock does not match the state: {run:?}"
+    );
+    assert!(
+        run.held.is_empty() || run.state == RunState::Paused,
+        "not paused but holding something back: {run:?}"
+    );
     match run.state {
         RunState::AwaitingOwner => {
             assert!(run.pending.values().any(|p| p.waiting == Waiting::Owner))
@@ -1098,6 +1107,38 @@ fn time_spent_paused_does_not_count_against_the_wall_clock() {
 }
 
 #[test]
+fn a_card_the_owner_answers_an_hour_later_still_works_and_the_wait_is_not_the_runs_time() {
+    let cfg = config_with(Limits {
+        max_wall_ms: 1_000,
+        ..Limits::default()
+    });
+    let asked = apply(
+        started(&cfg),
+        model(vec![call("c1", "ask_me", json!({}))]),
+        &cfg,
+    )
+    .run;
+    assert_eq!(asked.state, RunState::AwaitingOwner);
+    let asked_at = asked.paused_at.expect("the clock stopped");
+
+    let hour = asked_at + 3_600_000;
+    let ticked = apply(asked, Event::Tick { now_ms: hour }, &cfg);
+    assert_eq!(ticked.run.state, RunState::AwaitingOwner);
+
+    let answered = apply(
+        ticked.run,
+        Event::OwnerDecision {
+            now_ms: hour,
+            call: CallId::new("c1").expect("a call id"),
+            approve: false,
+        },
+        &cfg,
+    );
+    assert_eq!(answered.run.state, RunState::Running);
+    assert_eq!(answered.run.elapsed(hour), asked_at);
+}
+
+#[test]
 fn stop_ends_a_paused_run_and_drops_what_was_held() {
     let cfg = config();
     let paused = apply(started(&cfg), pause_at(5), &cfg).run;
@@ -1139,7 +1180,11 @@ fn a_budget_refusal_while_paused_ends_the_pause() {
     let denied = apply(paused, Event::AdmitDenied { now_ms: 8 }, &cfg);
     assert_eq!(denied.run.state, RunState::BudgetStopped);
     assert_eq!(denied.effects, vec![Effect::Suspend]);
-    assert_eq!(denied.run.paused_ms, 3);
+    assert_eq!(
+        denied.run.elapsed(100),
+        5,
+        "the clock stays stopped from the pause on"
+    );
 }
 
 #[test]

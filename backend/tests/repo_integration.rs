@@ -460,9 +460,11 @@ async fn a_reply_alert_waits_for_confirmation_and_goes_once_per_follower() {
     comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
     assert_eq!(alerts("comment.reply").await, 1);
 
+    // Stopping drops the alert still waiting to be sent, and a later reply queues none.
     assert!(comments.stop_reply_alert(token).await.unwrap());
+    assert_eq!(alerts("comment.reply").await, 0);
     comments.insert(doc_id, &reply).await.unwrap().ok().unwrap();
-    assert_eq!(alerts("comment.reply").await, 1);
+    assert_eq!(alerts("comment.reply").await, 0);
 }
 
 // ── Wikilink graph (ADR-028) ────────────────────────────────────────────────────
