@@ -7,6 +7,7 @@
  * as broken), not a second parser's guess.
  */
 
+import { noteToSelf } from "./pickUp";
 import type { Node } from "@tiptap/pm/model";
 import type { LinkState } from "../admin/client";
 import type { AccessIssue, Rendered } from "./renderWasm";
@@ -27,7 +28,7 @@ import type { DocDrift } from "./voiceDrift";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
-export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
+export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover" | "coverAlt";
 
 /** Where a check belongs in the review report; the report groups and labels by this. */
 export type CheckArea = "basics" | "seo" | "structure" | "links" | "media" | "prose" | "claims" | "directives" | "code";
@@ -84,6 +85,8 @@ export type CheckInput = {
   hasCoverAnimation: boolean;
   /** The cover picture's address, if one is set. */
   coverImage: string | null;
+  /** The cover picture's alt text. */
+  coverAlt?: string;
   tagCount: number;
   kind: string;
   slugTaken: boolean;
@@ -188,7 +191,7 @@ function isBlank(doc: Node): boolean {
 }
 
 /** The ids below are the contract: a block check's id ends in the block's position. */
-const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term|series)-(\d+)/;
+const BLOCK_CHECK = /^(alt|repeat|wall|sentence|insecure|dead|vague|heading|mention|claim|syntax|scheme|own|drift|mismatch|term|series|todo)-(\d+)/;
 
 /** Which part of the report a check belongs to, and which block it is about. */
 export function whereOf(id: string): { area: CheckArea; pos: number | null } {
@@ -201,7 +204,7 @@ export function whereOf(id: string): { area: CheckArea; pos: number | null } {
   if (kind === "mismatch") return { area: "code", pos };
   if (["insecure", "dead", "vague", "mention", "syntax", "scheme", "own"].includes(kind) || kind.startsWith("link-")) return { area: "links", pos };
   if (["heading", "wall", "sentence", "no-headings"].includes(kind)) return { area: "structure", pos };
-  if (["repeat", "readability", "drift", "style", "term", "series"].includes(kind)) return { area: "prose", pos };
+  if (["repeat", "readability", "todo", "drift", "style", "term", "series"].includes(kind)) return { area: "prose", pos };
   if (kind.startsWith("directive-")) return { area: "directives", pos };
   if (["empty-body", "title", "slug"].includes(kind)) return { area: "basics", pos };
   return { area: "seo", pos };
@@ -274,6 +277,9 @@ export function runChecks(input: CheckInput): Check[] {
   if (input.kind === "post" && !input.coverImage) {
     add({ id: "cover", severity: "note", title: "No cover picture", detail: "Lists and share cards fall back to the topic's art", action: { label: "add", ai: false, run: { kind: "editField", field: "cover" } } });
   }
+  if (input.coverImage && !input.coverAlt?.trim()) {
+    add({ id: "cover-alt", severity: input.altRequired ? "error" : "warning", title: "Cover has no alt text", detail: "Readers who can't see it are told nothing", action: { label: "add", ai: false, run: { kind: "editField", field: "coverAlt" } } });
+  }
   if (input.kind === "post" && input.tagCount === 0) {
     add({ id: "tags", severity: "note", title: "No tags", detail: "Tags are how readers find related posts", action: { label: "add", ai: false, run: { kind: "editField", field: "tags" } } });
   }
@@ -290,6 +296,7 @@ export function runChecks(input: CheckInput): Check[] {
   let previousLevel = 0;
   let headings = 0;
   let claims = 0;
+  const todos: { block: number; pos: number; note: string }[] = [];
   input.doc.forEach((node, pos) => {
     block += 1;
     const image = soleImage(node);
@@ -298,6 +305,8 @@ export function runChecks(input: CheckInput): Check[] {
       add({ id: `alt-${pos}`, severity: input.altRequired ? "error" : "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
     for (const { text, pos: at } of proseIn(node, pos)) {
+      const note = noteToSelf(text);
+      if (note !== null) todos.push({ block, pos: at, note });
       const repeated = repeatedWord(text);
       if (repeated) {
         add({ id: `repeat-${at}`, severity: "note", title: "Repeated word", detail: `Block ${block} says “${repeated} ${repeated}”; fine if meant`, action: null });
@@ -362,6 +371,10 @@ export function runChecks(input: CheckInput): Check[] {
       previousLevel = level;
     }
   });
+  if (todos.length > 0) {
+    const [first] = todos;
+    add({ id: `todo-${first.pos}`, severity: "warning", title: todos.length === 1 ? "A note to self is still in the text" : `${todos.length} notes to self are still in the text`, detail: `Block ${first.block} · ${first.note}`, action: null });
+  }
 
   if (headings === 0 && wordsIn(input.doc.textContent) > HEADINGLESS_WORDS) {
     add({ id: "no-headings", severity: "note", title: "No headings", detail: "A long post reads better with subheadings, and the outline needs them", action: null });

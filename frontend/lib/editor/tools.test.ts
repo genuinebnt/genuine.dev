@@ -87,14 +87,8 @@ describe("the /ai menu", () => {
     expect(ids).toContain("tighten");
   });
 
-  it("marks a tool that changes the block as such, and one that adds a block as not", () => {
-    const tighten = composeActionsFor("paragraph").find((action) => action.id === "tighten");
-    const diagram = composeActionsFor("paragraph").find((action) => action.id === "diagram-for");
-    expect([tighten?.onBlock, diagram?.onBlock]).toEqual([true, false]);
-  });
-
   it("lists a code block's tools in registry order, with the ones that need a selection left out", () => {
-    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["explain-code", "add-test", "code-variants", "state-matrix", "complexity-note", "types-diagram", "version-stamp", "write-before"]);
+    expect(composeActionsFor("code").map((action) => action.id)).toEqual(["run-block", "explain-code", "add-test", "add-benchmark", "code-variants", "state-matrix", "complexity-note", "types-diagram", "version-stamp", "error-decoder", "write-before"]);
   });
 });
 

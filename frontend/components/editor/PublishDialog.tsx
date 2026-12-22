@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import { adminGetPublishSettings, adminNewsletterStats, adminPublishHistory, adminPublishingSlots, type PublishRun } from "../../lib/admin/client";
 import { publicDocPath } from "../../lib/cmsPages";
 import { groupChecks, passedChecks, type Check } from "../../lib/editor/checks";
+import { readinessOf } from "../../lib/editor/readiness";
 import { toList } from "../../lib/editor/formState";
 import { nextSlot, shortWhen, toLocalInput } from "../../lib/editor/publishing";
 import { shareVariants, xLength, X_POST_LIMIT } from "../../lib/editor/shareText";
@@ -140,8 +141,8 @@ export function PublishDialog({
   const missing = [...new Set((rendered?.links ?? []).filter((link) => !link.resolved).map((link) => link.target))];
   const now = useNow(30_000);
   const past = mode === "schedule" && new Date(at).getTime() <= now;
-  const blocked = groups.blockers.length > 0;
-  const advice = groups.warnings.length;
+  const ready = useMemo(() => readinessOf(checks), [checks]);
+  const blocked = ready.blockers > 0;
   const publicPath = publicDocPath({ slug: fields.slug, kind: fields.kind });
   const url = publicPath ? `${SITE_URL}${publicPath}` : "";
 
@@ -197,11 +198,6 @@ export function PublishDialog({
     return <SharedStep session={session} done={done} scheduleAt={at} url={url} onClose={onClose} />;
   }
 
-  const pill = blocked
-    ? { text: `${groups.blockers.length} must be fixed`, tone: "var(--bad)" }
-    : advice
-      ? { text: `${advice} to look at`, tone: "var(--warn)" }
-      : { text: "ready", tone: "var(--grn)" };
   const aiReady = Boolean(aiModel);
   const row = { aiReady, aiReason, onFix: jumpTo };
 
@@ -209,8 +205,8 @@ export function PublishDialog({
     <Dialog
       title={`Publish “${fields.title || "Untitled"}”`}
       aside={
-        <span className="k-pill c" style={{ marginLeft: "auto", "--c": pill.tone } as CSSProperties}>
-          {pill.text}
+        <span className="k-pill c" style={{ marginLeft: "auto", "--c": ready.tone } as CSSProperties}>
+          {ready.label}
         </span>
       }
       onClose={onClose}
@@ -220,7 +216,7 @@ export function PublishDialog({
             Cancel
           </button>
           <button className="k-btn go sm" type="button" disabled={busy || past || blocked} onClick={() => void confirm()}>
-            {busy ? "Publishing…" : mode === "now" ? (advice ? `Publish with ${advice} to look at` : "Publish now") : `Schedule for ${shortWhen(at)}`}
+            {busy ? "Publishing…" : mode === "now" ? (ready.advice ? `Publish with ${ready.advice} to look at` : "Publish now") : `Schedule for ${shortWhen(at)}`}
           </button>
         </>
       }

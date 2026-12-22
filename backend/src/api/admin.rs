@@ -24,7 +24,7 @@ use crate::app::ports::{
     StorageBackend,
 };
 use crate::domain::media_settings::MediaSettings;
-use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName};
+use crate::domain::{Document, DocumentVersion, RevisionAuthor, RevisionName, RevisionSource};
 use crate::error::AppError;
 use crate::infra::agent::drafts_pack;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -278,6 +278,17 @@ pub async fn save(
             &targets,
         )
         .await?;
+
+    // The owner's save of a live post is what "Publish changes" does: the pending text is now the post. The assistant's
+    // save is not the owner's text, so it leaves the pending copy alone.
+    if origin.source != RevisionSource::Agent {
+        crate::infra::working_copies::close_copy(
+            &pool,
+            &saved.doc.slug,
+            crate::infra::working_copies::Closed::Published,
+        )
+        .await?;
+    }
 
     if let (Some(entry), Some(revision)) = (journal, saved.revision) {
         crate::infra::agent::journal::attach_revision(&pool, entry, revision).await;

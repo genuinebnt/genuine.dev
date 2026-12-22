@@ -530,8 +530,8 @@ Decisions:
   goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
   best slot moved to its next date, and is hidden until there are enough reads to suggest one.
 
-- **Editor, built differently (ADR-064).** ⌘B toggles the left panel as the board draws it, not bold
-  (bold stays on the format strip and ⌘B inside text marks). Preview (⌘P) is the in-editor WASM render,
+- **Editor, built differently (ADR-064).** ⌘B is bold and ⌘I italic, the panels are ⌘\ and
+  ⌥⌘\, and ⌘J is the assistant (2026-12-22; before that ⌘B toggled the left panel). Preview (⌘P) is the in-editor WASM render,
   not the public route. The Document tab also carries tags, cover, glyph, wiki book and parent, CTF and
   SEO fields, which the board leaves out but documents need. The Markdown view edits the body only; the
   fields stay in the panels. The table has row and column buttons instead of edge handles, and no

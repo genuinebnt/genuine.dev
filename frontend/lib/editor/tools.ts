@@ -51,9 +51,10 @@ export type CheckId =
 
 /**
  * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
- * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it.
+ * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it, except the two
+ * that run code, which it is not offered (a model cannot run anything).
  */
-export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "animate-diagram" | "visual-pass" | "split" | "cite" | "test-blocks" | CodeHandler;
+export type ToolHandler = "clarity" | "style-pass" | "consistency" | "define" | "transition" | "title-lab" | "tldr" | "repurpose" | "visual" | "clean-svg" | "diagram-spec" | "animate-diagram" | "visual-pass" | "split" | "cite" | "test-blocks" | "run-block" | CodeHandler;
 
 /** The code tools that open a card in the AI tab: each one runs rules in the browser and checks what the model says. */
 export type CodeHandler = "types-diagram" | "command" | "regex" | "complexity" | "version-stamp" | "error-decoder";
@@ -81,6 +82,8 @@ export type Tool = {
   checks: CheckId[];
   cost: Cost;
   handler?: ToolHandler;
+  /** True when there is nothing to act on unless the block holds a drawing (`<svg`), so the `/ai` menu offers it only there. */
+  needsDrawing?: boolean;
   /** Also a chip at the top of the AI tab, which reads its chips from here and keeps no list of its own. */
   chip?: boolean;
   /** One of the selection strip's buttons (and the tooltip's), which are these tools and no list of their own. */
@@ -159,8 +162,10 @@ export const TOOLS: Tool[] = [
   tool({ id: "draft-under", label: "Draft the section", hint: "", group: "Write", places: ["heading"], instruction: "Draft the section under this heading, matching the draft's voice and depth.", scope: "after" }),
   tool({ id: "transition", label: "Transition", hint: "the bridge between two selected sections", group: "Clarity", places: ["heading", "paragraph"], instruction: "Write one or two sentences that bridge from the end of the previous section into the next section's heading. Insert nothing else.", scope: "after", handler: "transition" }),
 
+  tool({ id: "run-block", label: "Run it and show the result", hint: "twice in the sandbox; timings are indicative", group: "Code", places: ["code"], instruction: "Run the code block under the caret in the sandbox, twice, and report whether it passes, fails or differs between runs. Change nothing.", scope: "after", output: "panel", checks: ["runner"], cost: "local", handler: "run-block", modelFree: true }),
   tool({ id: "explain-code", label: "Explain it line by line", hint: "", group: "Code", places: ["code"], instruction: "Explain this code block line by line in plain prose, as the paragraph that follows it.", scope: "after", checks: ["renderer", "quoted"] }),
   tool({ id: "add-test", label: "Add a test", hint: "same language", group: "Code", places: ["code"], instruction: "Write a test for this code block, in the same language, in a fenced code block.", scope: "after" }),
+  tool({ id: "add-benchmark", label: "Write a benchmark", hint: "timings are indicative", group: "Code", places: ["code"], instruction: "Write a benchmark for this code block, in the same language, in a fenced code block, using only the standard library and only names the block declares, and say in one sentence after it that its timings are only indicative.", scope: "after" }),
   tool({ id: "code-variants", label: "Show two variants in tabs", hint: "block", group: "Code", places: ["code"], instruction: "Show this code as two variants (for example two approaches or two languages) in a :::tabs block, with a one-line explanation in each tab.", scope: "block" }),
   tool({
     id: "state-matrix",
@@ -259,6 +264,7 @@ export const TOOLS: Tool[] = [
     cost: "local",
     handler: "clean-svg",
     modelFree: true,
+    needsDrawing: true,
   }),
   tool({
     id: "animate-diagram",
@@ -272,6 +278,7 @@ export const TOOLS: Tool[] = [
     output: "panel",
     cost: "model",
     handler: "animate-diagram",
+    needsDrawing: true,
   }),
   tool({
     id: "visual-pass",

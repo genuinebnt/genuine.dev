@@ -22,6 +22,7 @@ use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use super::post_brief::{PostBrief, house_style};
 use super::{
     MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
     directive_reference, load, retrieve_context,
@@ -50,21 +51,6 @@ const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog
     block and do not wrap it in a directive unless they ask for one. Never invent a directive name or a tone, and never put a \
     code fence around a directive.";
 
-#[derive(Deserialize, Default)]
-pub struct DocMeta {
-    #[serde(default)]
-    title: String,
-    #[serde(default)]
-    summary: String,
-    #[serde(default)]
-    tags: Vec<String>,
-    /// post, til, wiki and so on.
-    #[serde(default)]
-    kind: String,
-    #[serde(default)]
-    series: String,
-}
-
 #[derive(Deserialize)]
 pub struct ComposeReq {
     instruction: String,
@@ -81,7 +67,7 @@ pub struct ComposeReq {
     #[serde(default)]
     document: String,
     #[serde(default)]
-    meta: DocMeta,
+    meta: PostBrief,
     /// A task on plain text (a summary, alt text, tags, titles, a first draft from notes): one
     /// unchecked answer, no directive reference and no repair rounds, because nothing here is
     /// a block the renderer would check. `selection` is the material the instruction works on.
@@ -139,7 +125,8 @@ pub async fn compose(
     } else {
         retrieve_context(&pool, &req.instruction).await.0
     };
-    let system = system_prompt(&site_excerpts);
+    let style = house_style(&pool).await?;
+    let system = system_prompt(&style, &site_excerpts);
     let user = user_prompt(&req);
     let first = vec![
         AiMessage {
@@ -153,7 +140,7 @@ pub async fn compose(
     ];
 
     if req.text_only {
-        return text_task(&pool, &settings, feature, selection_only, req).await;
+        return text_task(&pool, &settings, feature, selection_only, &style, req).await;
     }
     let settings = Arc::new(settings);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
@@ -202,6 +189,7 @@ async fn text_task(
     settings: &crate::domain::AiSettings,
     feature: AiFeature,
     selection_only: bool,
+    style: &str,
     req: ComposeReq,
 ) -> Result<Json<ComposeOut>, ApiError> {
     let user = text_task_prompt(&req, selection_only);
@@ -209,7 +197,7 @@ async fn text_task(
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: TEXT_TASK_PROMPT.to_owned(),
+                content: format!("{TEXT_TASK_PROMPT}{style}"),
             },
             AiMessage {
                 role: Role::User,
@@ -235,21 +223,32 @@ async fn text_task(
     }))
 }
 
-/// What a plain-text task sends: the draft for context (unless the owner keeps it private), the
+/// What a plain-text task sends: what the post is, the draft for context (unless the owner keeps it private), the
 /// blocks just around the material when the caller sends those instead of the draft, the
 /// instruction, and the material itself.
 fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
     let mut user = String::new();
+    let about = req.meta.lines();
+    if !about.is_empty() {
+        user.push_str(&format!(
+            "The post this is for (context only, do not repeat it back):\n{about}\n"
+        ));
+    }
     if !selection_only && !req.document.trim().is_empty() {
         user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
         user.push_str(super::fit_context(&req.document).trim());
         user.push_str("\n---\n\n");
     }
     if !selection_only {
+        let place = if req.selection.trim().is_empty() {
+            "the cursor"
+        } else {
+            "the material"
+        };
         for (label, text) in [("before", &req.before), ("after", &req.after)] {
             if !text.trim().is_empty() {
                 user.push_str(&format!(
-                    "The text just {label} the material (context only, do not repeat it):\n---\n{}\n---\n\n",
+                    "The text just {label} {place} (context only, do not repeat it):\n---\n{}\n---\n\n",
                     text.trim()
                 ));
             }
@@ -272,9 +271,9 @@ fn without_the_draft(req: ComposeReq) -> ComposeReq {
     }
 }
 
-fn system_prompt(site_excerpts: &str) -> String {
+fn system_prompt(style: &str, site_excerpts: &str) -> String {
     format!(
-        "{SYSTEM_PROMPT}{}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
+        "{SYSTEM_PROMPT}{}{style}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
         directive_reference()
     )
 }
@@ -283,23 +282,8 @@ fn system_prompt(site_excerpts: &str) -> String {
 /// around the caret and then the request.
 fn user_prompt(req: &ComposeReq) -> String {
     let mut out = String::new();
-    let meta = &req.meta;
     out.push_str("The document being edited:\n");
-    if !meta.title.trim().is_empty() {
-        out.push_str(&format!("- Title: {}\n", meta.title.trim()));
-    }
-    if !meta.kind.is_empty() {
-        out.push_str(&format!("- Kind: {}\n", meta.kind));
-    }
-    if !meta.summary.trim().is_empty() {
-        out.push_str(&format!("- Summary: {}\n", meta.summary.trim()));
-    }
-    if !meta.tags.is_empty() {
-        out.push_str(&format!("- Tags: {}\n", meta.tags.join(", ")));
-    }
-    if !meta.series.trim().is_empty() {
-        out.push_str(&format!("- Series: {}\n", meta.series.trim()));
-    }
+    out.push_str(&req.meta.lines());
     let outline = outline(&req.document);
     if !outline.is_empty() {
         out.push_str(&format!("\nOutline:\n{outline}\n"));
@@ -601,10 +585,10 @@ mod tests {
             before: "The first approach is a mutex.".to_owned(),
             after: String::new(),
             document: "# Locks\n\n## Mutex\n\n:::callout warn \"x\"\ny\n:::\n".to_owned(),
-            meta: DocMeta {
+            meta: PostBrief {
                 title: "Locks".to_owned(),
                 tags: vec!["rust".to_owned()],
-                ..DocMeta::default()
+                ..PostBrief::default()
             },
             text_only: false,
         };
@@ -632,7 +616,7 @@ mod tests {
             before: "near the caret".to_owned(),
             after: String::new(),
             document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: false,
         };
         let prompt = user_prompt(&req);
@@ -648,9 +632,9 @@ mod tests {
             before: "secret above".to_owned(),
             after: "secret below".to_owned(),
             document: "# Private\n\nsecret body".to_owned(),
-            meta: DocMeta {
+            meta: PostBrief {
                 title: "Locks".to_owned(),
-                ..DocMeta::default()
+                ..PostBrief::default()
             },
             text_only: false,
         };
@@ -667,7 +651,7 @@ mod tests {
             before: String::new(),
             after: String::new(),
             document: "# Caches\n\nbody".to_owned(),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: true,
         };
         let open = text_task_prompt(&req, false);
@@ -685,7 +669,11 @@ mod tests {
             before: "The block above.".to_owned(),
             after: "The block below.".to_owned(),
             document: String::new(),
-            meta: DocMeta::default(),
+            meta: PostBrief {
+                title: "Caches".to_owned(),
+                promise: "You will know when to evict.".to_owned(),
+                ..PostBrief::default()
+            },
             text_only: true,
         };
         let open = text_task_prompt(&req, false);
@@ -693,6 +681,7 @@ mod tests {
         assert!(open.contains("just after the material") && open.contains("The block below."));
         let private = text_task_prompt(&req, true);
         assert!(!private.contains("above") && !private.contains("below"));
+        assert!(private.contains("Title: Caches") && private.contains("when to evict"));
     }
 
     #[test]
@@ -703,7 +692,7 @@ mod tests {
             before: String::new(),
             after: String::new(),
             document: String::new(),
-            meta: DocMeta::default(),
+            meta: PostBrief::default(),
             text_only: false,
         };
         let prompt = user_prompt(&req);
