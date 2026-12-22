@@ -65,11 +65,16 @@ export function asPartialCard(content: unknown): PartialCard | null {
   return lines.length > 0 ? { title, items: lines } : null;
 }
 
+/** Whether the run has not ended: it is working, or it waits for budget and goes on by itself. */
+export const isGoing = (view: RunView) => view.status === "streaming" || view.status === "paused";
+
 export const emptyView: RunView = { status: "idle", text: "", steps: [], pending: [], denied: [] };
 
 export type Action =
   | Frame
   | { t: "answered"; call: string }
+  /** An answer that never reached the run: its card is asked again. */
+  | { t: "unanswered"; item: Pending }
   | { t: "connection_lost" }
   | { t: "flagged"; note: string | null }
   | { t: "steered"; text: string }
@@ -118,6 +123,9 @@ function ending(run: Run): Pick<RunView, "status" | "error"> {
   }
 }
 
+/** The calls still waiting once `call` got its answer. */
+const without = (pending: Pending[], call: string) => pending.filter((item) => item.call.id !== call);
+
 /** Folds one frame into what the screen shows. Pure, so the same frames always give the same screen. */
 export function reduce(view: RunView, action: Action): RunView {
   switch (action.t) {
@@ -131,7 +139,8 @@ export function reduce(view: RunView, action: Action): RunView {
         contractMismatch: action.contract.split(".")[0] !== "0" ? true : undefined,
       };
     case "text":
-      return { ...view, text: view.text + action.text, checking: undefined };
+      // The model only speaks again once every call of the step before has its answer.
+      return { ...view, text: view.text + action.text, checking: undefined, pending: view.pending.length > 0 ? [] : view.pending };
     case "effect": {
       const effect = action.effect;
       if (effect.effect === "request_owner" || effect.effect === "run_tool") view = { ...view, checking: undefined };
@@ -142,12 +151,13 @@ export function reduce(view: RunView, action: Action): RunView {
         return { ...view, pending: [...view.pending, { kind: "browser", call: effect.call }] };
       }
       if (effect.effect === "run_tool") {
-        return { ...view, steps: [...view.steps, { call: effect.call, state: "running" }] };
+        // A call the owner allowed starts now, so a screen that joined late does not ask about it again.
+        return { ...view, steps: [...view.steps, { call: effect.call, state: "running" }], pending: without(view.pending, effect.call.id) };
       }
       if (effect.effect === "hold") return { ...view, held: true };
-      if (effect.effect === "release") return { ...view, held: false };
+      if (effect.effect === "release") return { ...view, held: false, status: "streaming" };
       if (effect.effect === "report_denied") {
-        return { ...view, denied: [...view.denied, { call: effect.call, reason: effect.reason }] };
+        return { ...view, denied: [...view.denied, { call: effect.call, reason: effect.reason }], pending: without(view.pending, effect.call.id) };
       }
       if (effect.effect === "suspend") return { ...view, status: "paused" };
       return view;
@@ -187,7 +197,9 @@ export function reduce(view: RunView, action: Action): RunView {
     case "keep_waiting":
       return { ...view };
     case "answered":
-      return { ...view, pending: view.pending.filter((item) => item.call.id !== action.call) };
+      return { ...view, pending: without(view.pending, action.call) };
+    case "unanswered":
+      return isGoing(view) ? { ...view, pending: [action.item, ...without(view.pending, action.item.call.id)] } : view;
     case "finished":
       return { ...view, run: action.run, pending: [], ...ending(action.run) };
     case "failed":

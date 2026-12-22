@@ -38,6 +38,9 @@ async function pump(res: Response, take: (frame: Frame) => void): Promise<void> 
   }
 }
 
+/** The frame after which a run says nothing more. */
+const endsRun = (frame: Frame) => frame.t === "finished" || frame.t === "failed";
+
 /** Waits before reconnect `attempt` (0, 1, 2): half a second, then one, then two. */
 const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
 
@@ -70,25 +73,56 @@ export async function startRun(
   const thread = res.headers.get("x-thread-id");
   if (thread) request.onThread(thread);
 
+  await listen(res, null, onFrame, signal);
+}
+
+/** The stream of `run` from frame `after` on. */
+const eventsOf = (run: string, after: number, signal: AbortSignal) =>
+  fetch(`${API}/api/admin/agent/runs/${run}/events?after=${after}`, { headers: headers(), signal, cache: "no-store" });
+
+/**
+ * Follows a run that is already going, from its first frame: a conversation opened again after a reload, or from another
+ * device. False when the server no longer has the run; its answer is then in the conversation. `past` says whether a frame
+ * was sent before this browser began to listen, so what it asked for then is not done a second time.
+ */
+export async function followRun(run: string, onFrame: (frame: Frame, past: boolean) => void, signal: AbortSignal): Promise<boolean> {
+  const res = await eventsOf(run, 0, signal);
+  if (res.status === 404) return false;
+  if (!res.ok || !res.body) throw await refusal(res);
+  let behind = Number(res.headers.get("x-frames-behind") ?? 0);
+  await listen(
+    res,
+    run,
+    (frame) => {
+      onFrame(frame, behind > 0);
+      behind -= 1;
+    },
+    signal,
+  );
+  return true;
+}
+
+/** Hands on every frame of a run's stream, picking it up again where it broke, until the run's last frame. */
+async function listen(res: Response, known: string | null, onFrame: (frame: Frame) => void, signal: AbortSignal): Promise<void> {
   let seen = 0;
-  let run: string | null = null;
+  let run = known;
   let ended = false;
   const take = (frame: Frame) => {
     seen += 1;
     if (frame.t === "started") run = frame.run;
-    if (frame.t === "finished" || frame.t === "failed") ended = true;
+    if (endsRun(frame)) ended = true;
     onFrame(frame);
   };
   try {
     await pump(res, take);
   } catch (error) {
-    if (signal.aborted || !run) throw error;
+    if (signal.aborted || (!run && !ended)) throw error;
   }
   for (let attempt = 0; !ended && run && attempt < RECONNECT_DELAYS_MS.length; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAYS_MS[attempt]));
     if (signal.aborted) return;
     try {
-      const again = await fetch(`${API}/api/admin/agent/runs/${run}/events?after=${seen}`, { headers: headers(), signal, cache: "no-store" });
+      const again = await eventsOf(run, seen, signal);
       // Gone: the run ended a while ago, and its answer is in the conversation.
       if (again.status === 404) return;
       if (!again.ok) continue;
@@ -112,6 +146,20 @@ async function post(run: string, action: string, body: unknown): Promise<void> {
   if (!res.ok) throw await refusal(res);
 }
 
+/** Whether the run itself said no (it ended, or was answered already), as opposed to the answer not having arrived. */
+export const wasAnswered = (error: unknown) => error instanceof AgentRefused && (error.status === 404 || error.status === 409);
+
+/** Sends an answer the run is waiting for, once more when it did not arrive: the run takes one answer per call, so a repeat is safe. */
+async function answer(run: string, action: string, body: unknown): Promise<void> {
+  try {
+    await post(run, action, body);
+  } catch (error) {
+    if (error instanceof AgentRefused && error.status < 500) throw error;
+    await new Promise((resolve) => setTimeout(resolve, RECONNECT_DELAYS_MS[0]));
+    await post(run, action, body);
+  }
+}
+
 /** The owner pressed Stop. */
 export const cancelRun = (run: string) => post(run, "cancel", {});
 
@@ -125,14 +173,14 @@ export const resumeRun = (run: string) => post(run, "resume", {});
 export const sayToRun = (run: string, text: string) => post(run, "say", { text });
 
 /** The owner allowed or refused a call. */
-export const decideCall = (run: string, call: string, approve: boolean) => post(run, "decision", { call, approve });
+export const decideCall = (run: string, call: string, approve: boolean) => answer(run, "decision", { call, approve });
 
 /** This browser ran (or could not run) a tool the assistant asked for. */
 export const sendToolResult = (
   run: string,
   call: string,
   result: { ok: true; content: unknown } | { ok: false; message: string },
-) => post(run, "tool_result", { call, ...result });
+) => answer(run, "tool_result", { call, ...result });
 
 /** "This was wrong" on the answer of `run`, with what the owner says was wrong; `note` null takes the mark back. */
 export async function flagAnswer(run: string, note: string | null): Promise<void> {

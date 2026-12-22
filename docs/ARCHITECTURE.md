@@ -164,7 +164,7 @@ erDiagram
     documents ||--o{ review_links : "shared for review (ADR-058)"
     review_links ||--o{ review_comments : "collects"
     documents ||--o{ discover_question_asks : "nearest page of a reader's question (ADR-061)"
-    agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080; migration 0084 adds the run index: audience, owner, state, ended_at, resumes)"
+    agent_runs ||--o{ agent_run_steps : "one row per event, in order (ADR-110, migration 0080; migration 0084 adds the run index: audience, owner, state, ended_at, resumes; migration 20261222075945 adds `mode`, the chat mode a restart carries the run on in)"
     agent_threads ||--o{ agent_thread_turns : "one row per question and answer, a turn is a run (migration 0082; flagged_at and flag_note when the owner marks the answer wrong; threads have deleted_at, ADR 2026-12-21-chat-modes-flag-and-delete, and summary and summary_through: the older turns folded into a few lines by the fast model)"
     agent_runs ||--o{ agent_ledger : "one row per call with an effect, keyed by run, step and call: written before the call runs, finished after, so a retry gets the recorded answer and a crash leaves it in doubt (plan §22, migration 0081; no foreign key)"
     agent_runs ||--o{ agent_memories : "a note the owner allowed may name the run that proposed it in source_run; the embedding and its model were added by migration 0106 (plan §5, migration 0083; no foreign key)"

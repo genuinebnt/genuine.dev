@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyView, reduce, type Action, type RunView } from "./reducer";
+import { emptyView, isGoing, reduce, type Action, type RunView } from "./reducer";
 import type { Run, ToolCall } from "./wire";
 
 const call = (id: string): ToolCall => ({ id, tool: "ui.open", args: {} });
@@ -69,6 +69,36 @@ describe("reduce", () => {
     const gaveUp = end({ state: "failed", kind: "stopped", reason: { rule: "gave_up", reason: "No tool can read that file." } });
     expect(gaveUp.status).toBe("failed");
     expect(gaveUp.error).toBe("It could not finish this: No tool can read that file.");
+  });
+
+  it("goes on by itself when there is budget again", () => {
+    const paused = fold([
+      { t: "started", run: "r1", contract: "0.3.0" },
+      { t: "effect", effect: { effect: "suspend" } },
+    ]);
+    expect(paused.status).toBe("paused");
+    expect(isGoing(paused)).toBe(true);
+    expect(reduce(paused, { t: "effect", effect: { effect: "release" } }).status).toBe("streaming");
+  });
+
+  it("asks again when an answer never reached the run, unless the run has ended since", () => {
+    const item = { kind: "owner" as const, call: call("c1") };
+    const answered = fold([
+      { t: "started", run: "r1", contract: "0.3.0" },
+      { t: "effect", effect: { effect: "request_owner", call: item.call } },
+      { t: "answered", call: "c1" },
+    ]);
+    expect(reduce(answered, { t: "unanswered", item }).pending).toEqual([item]);
+    const ended = reduce(answered, { t: "finished", run: run({ state: "done" }) });
+    expect(reduce(ended, { t: "unanswered", item }).pending).toEqual([]);
+  });
+
+  it("does not ask again about calls that were answered before this screen joined the run", () => {
+    const asked = (id: string): Action => ({ t: "effect", effect: { effect: "request_owner", call: call(id) } });
+    const joined: Action[] = [{ t: "started", run: "r1", contract: "0.3.0" }, asked("c1")];
+    expect(fold([...joined, { t: "effect", effect: { effect: "run_tool", call: call("c1"), site: "server" } }]).pending).toEqual([]);
+    expect(fold([...joined, { t: "effect", effect: { effect: "report_denied", call: call("c1"), reason: "denied_by_owner" } }]).pending).toEqual([]);
+    expect(fold([...joined, { t: "text", text: "Done." }]).pending).toEqual([]);
   });
 
   it("clears pending calls when the run ends", () => {

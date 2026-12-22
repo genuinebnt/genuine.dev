@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startRun, traceDirective } from "./client";
+import { decideCall, followRun, startRun, traceDirective } from "./client";
 import type { Frame } from "./wire";
 
 const line = (frame: object) => `${JSON.stringify(frame)}\n`;
@@ -83,6 +83,54 @@ describe("startRun", () => {
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
     expect(frames.map((frame) => frame.t)).toEqual(["started", "finished"]);
+  });
+});
+
+describe("followRun", () => {
+  const signal = () => new AbortController().signal;
+
+  it("tells what was asked before this browser listened from what is asked now", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        streamed([line({ t: "started", run: "r1", contract: "0.3.0" }), line({ t: "text", text: "a" }), line({ t: "text", text: "b" }), line({ t: "finished", run: RUN })], false, {
+          headers: { "x-frames-behind": "2" },
+        }),
+      ),
+    );
+    const past: boolean[] = [];
+
+    expect(await followRun("r1", (_frame, before) => past.push(before), signal())).toBe(true);
+
+    expect(past).toEqual([true, true, false, false]);
+  });
+
+  it("says so when the server no longer has the run", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    expect(await followRun("r1", () => undefined, signal())).toBe(false);
+  });
+});
+
+describe("decideCall", () => {
+  const answers = (...statuses: number[]) => {
+    const fetched = vi.fn(async () => new Response("{}", { status: statuses.shift() ?? 200 }));
+    vi.stubGlobal("fetch", fetched);
+    vi.useFakeTimers();
+    return fetched;
+  };
+
+  it("sends the owner's answer once more when the server was not there", async () => {
+    const fetched = answers(502, 200);
+    const sent = decideCall("r1", "c1", true);
+    await vi.runAllTimersAsync();
+    await sent;
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not repeat an answer the run refused", async () => {
+    const fetched = answers(409);
+    await expect(decideCall("r1", "c1", true)).rejects.toMatchObject({ status: 409 });
+    expect(fetched).toHaveBeenCalledTimes(1);
   });
 });
 

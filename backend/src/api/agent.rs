@@ -185,6 +185,10 @@ if anything. Stop there and wait for the owner to say go on or to change the pla
 /// Names the conversation a run belongs to, so the client can continue it.
 const THREAD_HEADER: &str = "x-thread-id";
 
+/// How many of the frames in an [`events`] stream were sent before it began, so a page that joins a run late does not do a
+/// second time what the run asked of the page that was open then.
+const BEHIND_HEADER: &str = "x-frames-behind";
+
 /// Collects what a run says so the thread keeps the answer, and records how the turn ended. It watches the run on its own,
 /// apart from any browser, so the turn is recorded whether or not anyone is still looking. Dropped before the last frame
 /// (the server is stopping) it records nothing: the turn stays running and the next start carries the run on (§62 B3).
@@ -264,13 +268,6 @@ async fn findings_of(pool: &PgPool, run: Uuid) -> Vec<findings::Finding> {
     }
 }
 
-impl Drop for TurnRecorder {
-    fn drop(&mut self) {
-        self.end(Ending::Stopped);
-    }
-}
-
-/// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection leaves the run going:
 fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
     let prompt = raw.trim();
     if prompt.is_empty() {
@@ -284,6 +281,7 @@ fn checked_prompt(raw: &str) -> Result<&str, ApiError> {
     Ok(prompt)
 }
 
+/// Starts a run and streams it as lines of JSON, one [`Frame`] per line. Closing the connection leaves the run going:
 /// Stop is its own request, and [`events`] picks the stream up again. A request that carries an `Idempotency-Key` starts
 /// one run however often it is sent: the repeat gets the first run's stream (plan §63 H1).
 pub async fn start(
@@ -385,17 +383,17 @@ async fn begin(
     .await?;
     req.mode.shape(&mut assistant.config, &domains.auto_tools());
 
-    let (thread, earlier) = match req.thread {
+    let (thread, opened, earlier) = match req.thread {
         Some(thread) => {
             if !threads::exists(&pool, thread).await? {
                 return Err(ApiError::NotFound);
             }
-            (thread, context::assemble(&pool, thread).await?)
+            (thread, None, context::assemble(&pool, thread).await?)
         }
-        None => (
-            threads::create(&pool, &threads::title_from(prompt)).await?,
-            Vec::new(),
-        ),
+        None => {
+            let thread = threads::create(&pool, &threads::title_from(prompt)).await?;
+            (thread, Some(thread), Vec::new())
+        }
     };
     let asked = super::ai::leading_chars(prompt, 1_000);
     let by_meaning = memory::embed_question(&pool, asked).await;
@@ -421,49 +419,48 @@ async fn begin(
     };
     // Memories kept since the last run get their vector now, for the next one.
     memory::embed_in_background(pool.clone());
-    run_index::register(
-        &pool,
-        run.0,
-        run_index::Audience::Admin,
-        Some(owner),
-        req.agent.as_deref(),
-    )
-    .await?;
+    run_index::register_chat(&pool, run.0, owner, req.agent.as_deref(), req.mode).await?;
     threads::begin_turn(&pool, thread, run.0, prompt).await?;
-    let watch = hub
-        .launch(
-            assistant.class,
-            assistant.runtime.clone(),
-            run,
-            assistant.opening(
-                Some(Provenance::Owner),
-                notes.as_deref(),
-                req.context
-                    .as_deref()
-                    .map(super::ai::fit_context)
-                    .as_deref(),
-                &earlier,
-                prompt,
-            ),
-            assistant.config.clone(),
-            |fault| {
-                tracing::error!(error = %fault, "an assistant run could not be driven");
-            },
-        )
-        .map_err(|error| match error {
-            LaunchError::Refused { reason, .. } => assistant_busy(
-                reason,
-                format!(
-                    "The assistant is already working on {} requests. Try again when one finishes.",
-                    hub.live_runs()
+    let launched = hub.launch(
+        assistant.class,
+        assistant.runtime.clone(),
+        run,
+        assistant.opening(
+            Some(Provenance::Owner),
+            notes.as_deref(),
+            req.context
+                .as_deref()
+                .map(super::ai::fit_context)
+                .as_deref(),
+            &earlier,
+            prompt,
+        ),
+        assistant.config.clone(),
+        |fault| {
+            tracing::error!(error = %fault, "an assistant run could not be driven");
+        },
+    );
+    let watch = match launched {
+        Ok(watch) => watch,
+        Err(refused) => {
+            run_index::finish(&pool, run.0, "interrupted", None).await?;
+            threads::withdraw_turn(&pool, run.0, opened).await?;
+            return Err(match refused {
+                LaunchError::Refused { reason, .. } => assistant_busy(
+                    reason,
+                    format!(
+                        "The assistant is already working on {} requests. Try again when one finishes.",
+                        hub.working_runs()
+                    ),
                 ),
-            ),
-            LaunchError::Draining => {
-                ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
-            }
-            // A fresh time-ordered id cannot already be known.
-            LaunchError::Duplicate => ApiError::Internal,
-        })?;
+                LaunchError::Draining => {
+                    ApiError::Unavailable("The server is restarting. Try again in a minute.".into())
+                }
+                // A fresh time-ordered id cannot already be known.
+                LaunchError::Duplicate => ApiError::Internal,
+            });
+        }
+    };
     follow_run(&hub, &pool, run);
 
     let mut response = frame_stream(watch);
@@ -503,9 +500,12 @@ pub(super) fn follow_run(hub: &Hub, pool: &PgPool, run: RunId) {
     }
 }
 
+/// How long a carried-on run has to go on before the restart it survived no longer counts against it.
+const CARRIED_ON_WELL_AFTER: Duration = Duration::from_secs(5 * 60);
+
 /// At start-up, carries on the owner's runs a stop cut off (plan §62 B3): each is claimed once, so a second process
 /// starting at the same moment leaves it alone, then driven from its log in the owner's hub. A run the assistant can no
-/// longer take (switched off, capped, no key) is closed as interrupted. Failures are logged; start-up goes on.
+/// longer take (switched off, no key) is closed as interrupted. Failures are logged; start-up goes on.
 pub async fn resume_unfinished(state: AppState) {
     if let Err(error) = resume_all(&state).await {
         tracing::error!(?error, "unfinished assistant runs could not be carried on");
@@ -530,7 +530,13 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
         }
         let id = run.id;
         let resumed = async {
-            ai_usage::admit(pool, AiFeature::Agent).await?;
+            // Over the cap is no reason to close it: the run waits for budget by itself, and may only be waiting for the owner.
+            let features = ai_usage::load_features(pool).await;
+            if !features.is_on(AiFeature::Agent) {
+                return Err(ApiError::BadRequest(
+                    "the assistant is switched off".to_owned(),
+                ));
+            }
             let owner = AuthUser {
                 user_id: run.owner_id,
                 session_id: None,
@@ -538,7 +544,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             let token = super::auth::encode_jwt(owner.user_id).map_err(|_| ApiError::Internal)?;
             let domains = &state.agent_domains;
             // It goes on as the agent it began with; one that has gone from the contracts closes the run as interrupted.
-            let cardless = ai_usage::load_features(pool).await.settings_without_card;
+            let cardless = features.settings_without_card;
             let roster = domains.owner_roster(
                 pool,
                 domains.owner_port(token),
@@ -550,7 +556,7 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             } else {
                 Class::Interactive
             };
-            let assistant = assistant::assemble(
+            let mut assistant = assistant::assemble(
                 pool,
                 &settings,
                 Audience::Admin,
@@ -559,6 +565,8 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
                 domains.governor(),
             )
             .await?;
+            // The log is replayed under these rules, so they have to be the ones it was written under.
+            ChatMode::kept(run.mode.as_deref()).shape(&mut assistant.config, &domains.auto_tools());
             state
                 .agent_hub
                 .resume(class, assistant.runtime, RunId(id), assistant.config, |fault| {
@@ -572,6 +580,13 @@ async fn resume_all(state: &AppState) -> Result<(), ApiError> {
             Ok(()) => {
                 tracing::info!(run = %id, "carried on an assistant run after a restart");
                 follow_run(&state.agent_hub, pool, RunId(id));
+                let pool = pool.clone();
+                tokio::spawn(async move {
+                    tokio::time::sleep(CARRIED_ON_WELL_AFTER).await;
+                    if let Err(error) = run_index::carried_on_well(&pool, id).await {
+                        tracing::warn!(%error, run = %id, "a carried-on run could not be marked as healthy");
+                    }
+                });
             }
             Err(error) => {
                 tracing::warn!(run = %id, ?error, "an unfinished assistant run was closed instead of carried on");
@@ -634,7 +649,10 @@ pub async fn events(
     let watch = hub
         .watch(RunId(run), query.after)
         .ok_or(ApiError::NotFound)?;
-    Ok(frame_stream(watch))
+    let behind = HeaderValue::from(watch.behind());
+    let mut response = frame_stream(watch);
+    response.headers_mut().insert(BEHIND_HEADER, behind);
+    Ok(response)
 }
 
 /// What a run's tools said while it ran (progress, partial results, changed heartbeats), for a trace read after the live

@@ -47,6 +47,35 @@ async fn a_thread_remembers_only_finished_turns_oldest_first() {
 }
 
 #[tokio::test]
+async fn a_question_that_was_never_started_leaves_no_turn_and_no_empty_conversation() {
+    let pool = fresh_database().await;
+    let going = threads::create(&pool, "Queues").await.expect("create");
+    turn(&pool, going, "first?", "first answer", Ending::Finished).await;
+    let opened = threads::create(&pool, "Busy").await.expect("create");
+    let (refused, refused_first) = (Uuid::now_v7(), Uuid::now_v7());
+    threads::begin_turn(&pool, going, refused, "again?")
+        .await
+        .expect("begin");
+    threads::begin_turn(&pool, opened, refused_first, "hello?")
+        .await
+        .expect("begin");
+
+    threads::withdraw_turn(&pool, refused, None)
+        .await
+        .expect("withdraw");
+    threads::withdraw_turn(&pool, refused_first, Some(opened))
+        .await
+        .expect("withdraw");
+
+    let (_, turns) = threads::get(&pool, going)
+        .await
+        .expect("get")
+        .expect("the conversation stays");
+    assert_eq!(turns.len(), 1);
+    assert!(!threads::exists(&pool, opened).await.expect("exists"));
+}
+
+#[tokio::test]
 async fn a_follow_up_is_shown_what_the_tools_found_in_the_turn_before() {
     let pool = fresh_database().await;
     let thread = threads::create(&pool, "Findings").await.expect("create");

@@ -33,7 +33,7 @@ const STARTERS = [
 
 const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], string>> = {
   stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI.",
+  paused: "Paused: this month's AI spend reached the cap in Settings → AI. It goes on by itself once there is budget again.",
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;

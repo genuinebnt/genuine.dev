@@ -240,7 +240,7 @@
           "type": "object"
         },
         {
-          "description": "The owner resumed a held run; the work that was withheld follows.",
+          "description": "The run goes on: the owner resumed it, or the budget is back; the work that was withheld follows.",
           "properties": {
             "effect": {
               "const": "release",
@@ -465,7 +465,7 @@
           "type": "object"
         },
         {
-          "description": "The cap was raised, so a budget-stopped run may continue.",
+          "description": "The budget lets the run go on (the cap was raised, or a new month or day began).",
           "properties": {
             "event": {
               "const": "budget_raised",
@@ -1448,7 +1448,7 @@
           "type": "boolean"
         },
         "paused_at": {
-          "description": "When the current pause began.",
+          "description": "When the run last began to stand still, while it does.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -1457,7 +1457,7 @@
           ]
         },
         "paused_ms": {
-          "description": "Time already spent paused, which does not count against the wall-time limit.",
+          "description": "Time the run already stood still (paused, waiting for the owner's answer, or out of budget), which does not count\nagainst the wall-time limit.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"

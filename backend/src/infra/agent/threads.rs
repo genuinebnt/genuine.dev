@@ -179,6 +179,27 @@ pub async fn end_turn(
     Ok(())
 }
 
+/// Takes back a turn whose run was never started, and the conversation when it was opened only for it, so nothing is left
+/// that says it is still being answered.
+pub async fn withdraw_turn(pool: &PgPool, run: Uuid, opened: Option<Uuid>) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("delete from agent_thread_turns where run_id = $1 and status = 'running'")
+        .bind(run)
+        .execute(&mut *tx)
+        .await?;
+    if let Some(thread) = opened {
+        sqlx::query(
+            "delete from agent_threads t where t.id = $1
+             and not exists (select 1 from agent_thread_turns where thread_id = t.id)",
+        )
+        .bind(thread)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 /// At start-up, nothing is live yet: every turn still marked running, other than those about to be carried on, was cut off
 /// by a stop and is closed as stopped with whatever answer it has.
 pub async fn stop_unfinished_except(pool: &PgPool, keep: &[Uuid]) -> Result<u64, AppError> {

@@ -15,6 +15,8 @@ export type RunningJob = {
   steps: number;
   /** The owner paused it. */
   paused: boolean;
+  /** This month's AI cap holds it; it goes on by itself once there is budget again. */
+  out_of_budget: boolean;
   /** The item its latest tool call is about, when it names one. */
   target: ItemRef | null;
 };
@@ -68,7 +70,7 @@ export function share(job: Pick<RunningJob, "done" | "total">): number | null {
 /** "142 of 310", or the number of steps when the tool counts nothing. */
 export function progressText(job: RunningJob): string {
   const how = job.done !== null && job.total !== null ? `${job.done} of ${job.total}` : job.steps > 0 ? `${job.steps} ${job.steps === 1 ? "step" : "steps"}` : "starting";
-  return job.paused ? `${how} · paused` : how;
+  return job.out_of_budget ? `${how} · waiting for budget` : job.paused ? `${how} · paused` : how;
 }
 
 /** How soon to ask again: quickly while something runs or the tray is open, slowly otherwise. */

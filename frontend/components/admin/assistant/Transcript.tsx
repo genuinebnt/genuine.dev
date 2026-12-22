@@ -15,7 +15,7 @@ import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
   stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI.",
+  paused: "Paused: this month's AI spend reached the cap in Settings → AI. It goes on by itself once there is budget again.",
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;

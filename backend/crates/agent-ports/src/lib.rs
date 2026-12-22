@@ -25,6 +25,10 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub trait Clock: Send + Sync {
     /// Milliseconds since an arbitrary fixed start, never going backwards.
     fn now_ms(&self) -> u64;
+
+    /// Counts on from `at_ms`, the last time in the log of a run that is being resumed. A clock that already counts across
+    /// restarts has nothing to do.
+    fn carry_on_from(&self, _at_ms: u64) {}
 }
 
 /// Receives what a run produces as it happens: streamed text, and every effect the driver carries out, so an
@@ -583,7 +587,7 @@ pub trait Ledger: Send + Sync {
 pub enum Admit {
     /// Go ahead.
     Allowed,
-    /// The host's budget refused it; the run pauses until the budget is raised.
+    /// The host's budget refused it; the run stands still, and the driver asks again until it is allowed.
     Denied,
 }
 
@@ -610,8 +614,6 @@ pub enum Inbound {
         /// What came back.
         result: Result<ToolOutput, ToolError>,
     },
-    /// The budget was raised, so a paused run may continue.
-    BudgetRaised,
     /// The owner pressed Pause: what is running finishes, nothing new starts.
     Pause,
     /// The owner pressed Resume on a paused run.

@@ -4,6 +4,7 @@
 
 use serde::Serialize;
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use crate::error::AppError;
 
@@ -25,6 +26,18 @@ pub struct Estimate {
     pub p90_ms: i64,
     /// The middle run's model cost, in millionths of a dollar.
     pub cost_p50_micros: i64,
+}
+
+/// What `run` has cost so far, in millionths of a dollar, from its log.
+pub async fn cost_so_far(pool: &PgPool, run: Uuid) -> Result<u64, AppError> {
+    let micros: i64 = sqlx::query_scalar(
+        "select coalesce(sum((payload #>> '{event,usage,cost_micros}')::bigint), 0)::int8
+         from agent_run_steps where run_id = $1 and kind = 'model_finished'",
+    )
+    .bind(run)
+    .fetch_one(pool)
+    .await?;
+    Ok(u64::try_from(micros).unwrap_or(0))
 }
 
 /// The usual duration and cost of `agent`'s runs that took at least ten seconds, from its last thirty. Runs that waited for
