@@ -20,7 +20,7 @@ import { reportDetail, reportTitle, summarise, type CodeOutcome } from "./codeRe
 import { brokenSyntaxIn, ownSiteProblem, schemeProblem, type OwnPage } from "./linkChecks";
 import { readingGrade, repeatedWord } from "./readability";
 import { proseCodeFindings } from "./proseCode";
-import { termNotes, type TermNote, type TermSource } from "./assumedTerms";
+import { definedTerms, termNotes, type GlossaryCandidate, type TermNote, type TermSource } from "./assumedTerms";
 import { earlyTerms, repeatsOf, spellingsOf, type PartText } from "./seriesContinuity";
 import type { StyleKind } from "./styleChecks";
 import { STYLE_RULES } from "./styleSettings";
@@ -56,6 +56,11 @@ export type CheckAction =
   | { kind: "themeColours"; line: number }
   /** An audit finding about a figure with no text alternative: the assistant writes a caption from the figure's own words. */
   | { kind: "captionFigure"; line: number }
+  /**
+   * Opens "Define this term": a definition to read and add to the glossary. With `definition`, the draft's own sentence;
+   * without, the assistant writes one. `after` is where an aside would go.
+   */
+  | { kind: "defineTerm"; term: string; after: number; definition?: string }
   /** Opens the Checks tab's Writing style block, where each rule's findings are listed. */
   | { kind: "reviewStyle" }
   /** A paragraph that drifts from the author's voice: the assistant rewrites it toward their usual sentence length and grade. */
@@ -405,7 +410,11 @@ export function runChecks(input: CheckInput): Check[] {
     seen.add(link.target);
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
   }
+  // A term note already offers to link its page, so the same phrase is not listed twice.
+  const notedTerms = termNotes(input.doc, input.terms ?? []);
+  const notedPages = new Set(notedTerms.flatMap((note) => (note.page ? [note.page.slug] : [])));
   for (const mention of unlinkedMentions(input.doc, input.linkable ?? [], input.ownSlug ?? "")) {
+    if (notedPages.has(mention.slug)) continue;
     add({
       id: `mention-${mention.blockPos}-${mention.slug}`,
       severity: "note",
@@ -453,7 +462,10 @@ export function runChecks(input: CheckInput): Check[] {
     });
   }
 
-  for (const note of termNotes(input.doc, input.terms ?? [])) addTermCheck(add, note);
+  for (const note of notedTerms) addTermCheck(add, note);
+  if (input.terms) {
+    for (const candidate of definedTerms(input.doc, input.terms.filter((source) => source.definition))) addGlossaryCheck(add, candidate);
+  }
 
   if (input.series && input.series.parts.length > 0) addSeriesChecks(add, input.doc, input.series, (input.terms ?? []).map((source) => source.term));
 
@@ -548,15 +560,31 @@ const MAX_CLAIM_NOTES = 4;
 
 type Button = NonNullable<Check["action"]>;
 
-/** The ways to settle an assumed-knowledge note: link the author's own post, put the definition in an aside, or say what the post assumes. */
+/** A term the draft explains that the glossary lacks: its sentence, to read and keep as the entry. */
+function addGlossaryCheck(add: (check: Omit<Check, "area" | "pos">) => void, found: GlossaryCandidate): void {
+  add({
+    id: `term-${found.blockPos}-glossary-${found.term}`,
+    severity: "note",
+    title: `“${found.term}” could go in the glossary`,
+    detail: `Block ${found.block} explains it: “${found.definition}”`,
+    action: { label: "add to glossary", ai: false, run: { kind: "defineTerm", term: found.term, after: found.blockEnd, definition: found.definition } },
+  });
+}
+
+/**
+ * The ways to settle an assumed-knowledge note: link the author's own post, add the term to the glossary, put its definition
+ * in an aside, or say what the post assumes.
+ */
 function addTermCheck(add: (check: Omit<Check, "area" | "pos">) => void, note: TermNote): void {
   const link: Button | null = note.page ? { label: "link my post", ai: false, run: { kind: "linkMention", from: note.from, to: note.to, text: note.text, slug: note.page.slug } } : null;
+  // A term known only from a post's title has no glossary entry yet.
+  const entry: Button | null = note.definition ? null : { label: "✦ glossary entry", ai: true, run: { kind: "defineTerm", term: note.term, after: note.blockEnd } };
   const aside: Button | null = note.definition ? { label: "define in an aside", ai: false, run: { kind: "insertMarkdown", at: note.blockEnd, markdown: `:::aside\n**${note.term}.** ${note.definition}\n:::` } } : null;
   const prerequisite: Button | null = note.page
     ? { label: "add a prerequisites line", ai: false, run: { kind: "insertMarkdown", at: 0, markdown: `*Before you start: this post assumes you know ${note.term} (see [[${note.page.slug}]]).*` } }
     : null;
   const there: Button | null = note.definedPos !== null ? { label: "go to the definition", ai: false, run: { kind: "goToBlock", pos: note.definedPos } } : null;
-  const [first, ...rest] = [link, aside, prerequisite, there].filter((button): button is Button => button !== null);
+  const [first, ...rest] = [link, entry, aside, prerequisite, there].filter((button): button is Button => button !== null);
   add({
     id: `term-${note.blockPos}-${note.term}`,
     severity: "note",

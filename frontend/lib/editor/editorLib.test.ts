@@ -349,6 +349,27 @@ describe("runChecks", () => {
   });
 });
 
+describe("assumed-knowledge and glossary notes", () => {
+  const base: CheckInput = { doc: testDoc([]), title: "T", slug: "t", summary: "s", topic: "rust", hasCoverAnimation: true, coverImage: "/c.png", tagCount: 1, kind: "post", slugTaken: false, rendered: null };
+  const terms = [{ term: "Hazard pointers", page: { slug: "hp", title: "Hazard pointers, drawn" } }];
+  const doc = testDoc([p(text("Readers keep hazard pointers.")), p(text("Hazard pointers cost a store."))]);
+
+  it("offers a glossary entry for a term known only from a post, and lists the phrase once", () => {
+    const checks = runChecks({ ...base, doc, terms, linkable: [{ slug: "hp", title: "Hazard pointers, drawn" }] });
+    expect(checks.filter((check) => check.id.startsWith("mention-"))).toEqual([]);
+    const note = checks.find((check) => check.id.startsWith("term-"))!;
+    expect(note.action?.label).toBe("link my post");
+    expect(note.more?.map((button) => button.label)).toContain("✦ glossary entry");
+    expect(note.more?.find((button) => button.label === "✦ glossary entry")?.run).toMatchObject({ kind: "defineTerm", term: "Hazard pointers" });
+  });
+
+  it("offers the draft's own sentence for a term it explains that the glossary lacks", () => {
+    const defining = testDoc([p(text("An "), text("epoch", [{ type: "bold" }]), text(" is a numbered period."))]);
+    const note = runChecks({ ...base, doc: defining, terms: [] }).find((check) => check.id.includes("-glossary-"))!;
+    expect(note.action).toMatchObject({ label: "add to glossary", run: { kind: "defineTerm", term: "epoch", definition: "An epoch is a numbered period." } });
+  });
+});
+
 describe("matchSlash", () => {
   it("puts the best match's group first and other matches under also", () => {
     const result = matchSlash("cal");

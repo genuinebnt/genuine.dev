@@ -23,7 +23,7 @@ mod wire;
 mod write;
 
 pub use read::parse_markdown;
-pub use text::block_texts;
+pub use text::{Prose, block_texts, prose};
 pub use wire::{WireError, from_wire};
 pub use write::to_markdown;
 
