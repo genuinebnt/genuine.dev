@@ -167,11 +167,6 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
 
 // Latest: filter bar and the grid / list of posts.
 .hm-latest {
-  .k-kbar .k-chips {
-    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
-    // A scroller clips its children's 44px touch hit area, so on touch the row is padded to hold it.
-    @media (pointer: coarse) { padding-block: 7px; margin-block: -7px; }
-  }
   .k-select { width: auto; min-width: 130px; height: 38px; }
 }
 .hm-count { margin: 12px 4px 14px; }
@@ -237,7 +232,7 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
 .hm-grid { --grid-min: 360px; --grid-gap: 20px; }
 
 .hm-latest .k-pc .ft .k-status { margin-inline: auto 4px; }
-.hm-latest .k-pc .m { display: none; align-items: center; gap: 10px; font: 500 11.5px var(--mono); color: var(--dim); .k-status { margin-inline-start: auto; } }
+.hm-latest .k-pc .m { display: none; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: 500 11.5px var(--mono); color: var(--dim); > span { white-space: nowrap; } .k-status { margin-inline-start: auto; } }
 // Most read (Refresh board 41, C's cards in A's layout): the large top card and two beside it, the rank outlined over each cover.
 // The section is the size container, so a phone stacks the cards without a screen-width query.
 .hm-mr { container: mr / inline-size; }
@@ -334,8 +329,6 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
   .hm-latest {
     .k-kbar {
       padding: 0; border: 0; background: none; .srch, .k-vr, .k-select, .k-vw { display: none; }
-      // The chips fade at the edge to show there are more (board 4).
-      .k-chips { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
       .k-chip { height: 34px; border-radius: 17px; font-size: 12px; }
     }
     .hm-count { margin: 12px 0 14px; }
@@ -361,6 +354,8 @@ html[data-motion="reduce"] .cr-stop::before { animation: none; }
     .prog { position: relative; inset: auto; height: 3px; margin-top: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--c) calc(var(--w, 0%) * var(--grow)), var(--line2) 0); }
   }
 }
+// The smallest phones: the topic, the length and the reading state fit one line, the date does not.
+@container card (max-width: 300px) { .hm-latest .k-pc .m .dt { display: none; } }
 @container card (min-width: 640px) {
   .hm-latest .k-pc {
     grid-template-columns: 184px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 18px;

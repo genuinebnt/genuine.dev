@@ -25,7 +25,7 @@
   a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
   i { font-style: normal; color: var(--dim); }
 }
-.ly-h1 { margin: 0; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; }
+.ly-h1 { margin: 0; @include page-title; }
 .ly-sub { margin: 0; color: var(--mut); max-width: 70ch; font-size: var(--fs-sub); }
 .ly-tiles { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
 .ly-tl {
@@ -363,7 +363,7 @@ button.rail-row { display: block; }
   transition: background var(--dur), border-color var(--dur);
   &:not(:has(em)) { padding-inline-end: 14px; }
   &::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); }
-  &:hover { background: color-mix(in oklab, var(--c) 16%, transparent); border-color: color-mix(in oklab, var(--c) 55%, var(--line2)); }
+  @include lit { background: color-mix(in oklab, var(--c) 16%, transparent); border-color: color-mix(in oklab, var(--c) 55%, var(--line2)); }
   em {
     font: 800 11.5px var(--mono); font-style: normal; min-inline-size: 24px; block-size: 24px; display: grid; place-items: center; padding-inline: 6px;
     border-radius: 999px; background: color-mix(in oklab, var(--c) 18%, transparent); color: var(--c);
@@ -679,7 +679,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cp-x {
   width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); cursor: pointer;
   transition: background 0.15s, color 0.15s;
-  &:hover { background: var(--raise); color: var(--fg); }
+  @include lit { background: var(--raise); color: var(--fg); }
   svg { width: 15px; height: 15px; }
 }
 a.cp-x { text-decoration: none; }
@@ -759,10 +759,6 @@ a.cp-x { text-decoration: none; }
 .cp-tabs {
   flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
   &::-webkit-scrollbar { display: none; }
-  // A 36px fade where tabs run on past the edge (set from script when they do).
-  &.fade-end { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
-  &.fade-start { mask-image: linear-gradient(90deg, transparent, #000 36px); }
-  &.fade-start.fade-end { mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 }
 .cp-tab {
   position: relative; flex: none; display: flex; align-items: center; border-right: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim);

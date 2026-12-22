@@ -129,16 +129,21 @@ pub fn deploy_agent_endpoint() -> Option<(std::path::PathBuf, String)> {
     Some((socket.into(), token.trim().to_owned()))
 }
 
-/// A GitHub token allowed to run workflows, and the repository to run them in (`owner/name`). Optional.
-pub fn github_deploy_target() -> Option<(String, String)> {
-    let token = std::env::var("GITHUB_DEPLOY_TOKEN")
+/// The commit this server was built from; `None` in a local build.
+pub fn build_sha() -> Option<String> {
+    std::env::var("BUILD_SHA")
         .ok()
-        .filter(|token| !token.trim().is_empty())?;
-    let repository = std::env::var("GITHUB_DEPLOY_REPO")
+        .filter(|sha| !sha.is_empty())
+}
+
+/// The repository (`owner/name`) a deploy from Settings runs its CI workflow in.
+pub fn github_deploy_repository() -> String {
+    std::env::var("GITHUB_DEPLOY_REPO")
         .ok()
         .filter(|name| !name.trim().is_empty())
-        .unwrap_or_else(|| "genuinebnt/genuine.dev".to_owned());
-    Some((token.trim().to_owned(), repository.trim().to_owned()))
+        .unwrap_or_else(|| "genuinebnt/genuine.dev".to_owned())
+        .trim()
+        .to_owned()
 }
 
 /// Shared secret the host's backup scripts present to `/api/ops/*`. Unset disables those endpoints.

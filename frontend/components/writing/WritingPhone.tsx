@@ -3,6 +3,7 @@
 import Reflow from "../motion/Reflow";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { displayTitle } from "../../lib/displayTitle";
 import { isNewPost } from "../../lib/home";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
@@ -12,15 +13,17 @@ import {
   formatHoursMinutes,
   groupByMonth,
   heatLevel,
+  PER_PAGE,
+  paginate,
   readPercent,
   readingStats,
   weeklyActivity,
   writingHref,
-  type Page,
   type ReaderState,
   type WritingQuery,
 } from "../../lib/writing";
 import EmptyState from "../ui/EmptyState";
+import ScrollStrip from "../ui/ScrollStrip";
 import Sheet from "../ui/Sheet";
 import StatusLabel from "../ui/StatusLabel";
 import TopicChip from "../ui/TopicChip";
@@ -44,8 +47,8 @@ type Look = { key: string; label: string; color: string };
 export function ArticlesPhone({
   posts,
   selected,
-  leading,
-  page,
+  pinned,
+  rest,
   query,
   reader,
   look,
@@ -60,9 +63,9 @@ export function ArticlesPhone({
 }: {
   posts: PostItem[];
   selected: PostItem[];
-  /** Pinned posts, shown above the first page. */
-  leading: PostItem[];
-  page: Page<PostItem>;
+  /** Pinned posts, shown above the others, which are `rest`. */
+  pinned: PostItem[];
+  rest: PostItem[];
   query: WritingQuery;
   reader: ReaderState;
   look: (key: string) => Look;
@@ -84,7 +87,11 @@ export function ArticlesPhone({
     const month = post.date?.slice(0, 7) ?? "undated";
     monthTotals.set(month, (monthTotals.get(month) ?? 0) + 1);
   }
-  const groups = groupByMonth(page.items);
+  // A phone keeps adding to one list, so the address's page is how much of the list is out, not a slice of it. That makes a
+  // page's address, Back and a visit without JavaScript all show the same thing.
+  const page = paginate(rest, query.page);
+  const left = page.total - page.to;
+  const groups = groupByMonth(rest.slice(0, page.to));
   const newestYear = posts.map((post) => post.date).sort().at(-1)?.slice(0, 4);
 
   return (
@@ -123,12 +130,12 @@ export function ArticlesPhone({
       </label>
 
       <div className="wri-chiprow">
-        <div className="wri-chips" role="group" aria-label="Topic">
+        <ScrollStrip label="Topic" selected={query.topic}>
           <TopicChip label="All" color="var(--fg)" count={posts.length} selected={!query.topic} href={writingHref(query, { topic: null })} />
           {topicChips.map(({ key, count }) => (
             <TopicChip key={key} label={look(key).label} color={look(key).color} count={count} selected={query.topic === key} href={writingHref(query, { topic: key })} />
           ))}
-        </div>
+        </ScrollStrip>
         <button className="wri-fbtn" type="button" aria-label={filters > 0 ? `Filters, ${filters} on` : "Filters"} aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => onSheet(true)}>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <path d="M2 4.5h12M4.5 8h7M7 11.5h2" />
@@ -151,7 +158,7 @@ export function ArticlesPhone({
         />
       ) : (
         <div className="wri-months-ph">
-          {leading.length > 0 && <MonthBlock label="Pinned" count={leading.length} posts={leading} look={look} reader={reader} now={now} />}
+          {pinned.length > 0 && <MonthBlock label="Pinned" count={pinned.length} posts={pinned} look={look} reader={reader} now={now} />}
           {groups.map(({ month, posts: monthPosts }) => (
             <MonthBlock
               key={month}
@@ -167,10 +174,13 @@ export function ArticlesPhone({
       )}
 
       {selected.length > 0 && (
-        <p className="wri-showing">
-          Showing {page.from}–{page.to} of {page.total}
-          {leading.length > 0 ? ` · ${leading.length} pinned above` : ""}
-        </p>
+        <>
+          <p className="wri-showing" role="status">
+            Showing {page.to === 0 ? 0 : 1}–{page.to} of {page.total}
+            {pinned.length > 0 ? ` · ${pinned.length} pinned above` : ""}
+          </p>
+          {left > 0 && <ShowMore href={writingHref(query, { page: page.page + 1 })} next={Math.min(PER_PAGE, left)} left={left} />}
+        </>
       )}
 
       <YourReading history={reader.history} now={now} />
@@ -179,10 +189,29 @@ export function ArticlesPhone({
   );
 }
 
+/** The next page, added in place. Every post is already here, so only the address changes; the server is not asked. */
+function ShowMore({ href, next, left }: { href: string; next: number; left: number }) {
+  return (
+    <Link
+      className="k-btn wri-more"
+      href={href}
+      replace
+      scroll={false}
+      prefetch={false}
+      onNavigate={(event) => {
+        event.preventDefault();
+        window.history.replaceState(null, "", href);
+      }}
+    >
+      Show {next} more <span>{left} left</span>
+    </Link>
+  );
+}
+
 function MonthBlock({ label, count, posts, look, reader, now }: { label: string; count: number; posts: PostItem[]; look: (key: string) => Look; reader: ReaderState; now: Date | null }) {
   return (
     <section className="wri-mb">
-      <div className="wri-mh">
+      <div className="wri-mh" data-under-header>
         {label}
         <span>
           {count} {count === 1 ? "post" : "posts"}
@@ -197,7 +226,7 @@ function MonthBlock({ label, count, posts, look, reader, now }: { label: string;
           return (
             <Reflow key={post.slug}>
             <Link className="wri-r" href={postPath(post.slug)}>
-              <b data-vt-title>{post.title}</b>
+              <b data-vt-title>{displayTitle(post.title)}</b>
               <span className="m">
                 {topic && (
                   <TopicPill label={topic.label} color={topic.color} />

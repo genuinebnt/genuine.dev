@@ -19,7 +19,7 @@ function rememberedChoice(): CiteAction | null {
 }
 
 /**
- * "Cite ▾" in the end bar (board 33, M347 and M348): copy the link, a BibTeX or APA citation, a Markdown link or the
+ * "Cite ▾" in the end bar (board 33, M347 and M348): copy a BibTeX or APA citation, a Markdown link or the
  * whole post as Markdown. The last choice is remembered and marked in the menu.
  */
 export function CiteMenu({ source, slug }: { source: CitationSource; slug: string }) {

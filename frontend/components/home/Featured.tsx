@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { displayTitle } from "../../lib/displayTitle";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { plural, shortDate, type LeadStats } from "../../lib/home";
@@ -63,7 +64,7 @@ export function Featured({
         <div>
           <h2>
             <Link className="ft-title" href={postPath(lead.slug)}>
-              {lead.title}
+              {displayTitle(lead.title)}
             </Link>
           </h2>
           {lead.summary && <p className="dek">{lead.summary}</p>}
@@ -99,7 +100,7 @@ export function Featured({
                     <span className="k-tp">{sideLook.label}</span>
                     <span className="k-cap">{post.reading_min} min</span>
                   </div>
-                  <h3>{post.title}</h3>
+                  <h3>{displayTitle(post.title)}</h3>
                   {post.summary && <p>{post.summary}</p>}
                 </div>
                 <span className="ft-cv" aria-hidden="true">

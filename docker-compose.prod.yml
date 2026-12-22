@@ -57,8 +57,6 @@ services:
       # Admin Deploy panel (docs/DEPLOY.md, "Deploy from the admin UI"): the host agent's secret, 32+ characters.
       # The API reaches the agent over a unix socket, never the Docker socket. Blank disables the panel's buttons.
       DEPLOY_AGENT_TOKEN: ${DEPLOY_AGENT_TOKEN:-}
-      # Optional second route: a token allowed to run workflows, to deploy through GitHub Actions instead.
-      GITHUB_DEPLOY_TOKEN: ${GITHUB_DEPLOY_TOKEN:-}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads
