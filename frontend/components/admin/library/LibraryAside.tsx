@@ -29,7 +29,7 @@ export default function LibraryAside({
   const today = todayTasks(rows, now);
   const queue = upNext(rows).slice(0, 3);
   return (
-    <aside className="ly-rp">
+    <aside className="ly-rp" data-panel="right">
       {today.length > 0 && (
         <section className="ly-pn">
           <h5 className="ly-pnh">

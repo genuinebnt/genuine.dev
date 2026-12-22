@@ -64,7 +64,6 @@ import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
-import OneRailLayout from "@/components/ui/OneRailLayout";
 import { formatDay, formatMonth } from "../../lib/dates";
 
 const STATE_LABELS: [ReadState, string][] = [
@@ -220,7 +219,7 @@ export default function WritingPage({
       <WritingHead posts={posts} reader={reader} />
       <InsightsPanel posts={posts} series={series} history={history} lookup={lookup} />
 
-      <OneRailLayout label="Pages">
+      <div className="ly-lay rails-drawer">
         <WritingRail
           posts={posts}
           shown={selected.length}
@@ -234,7 +233,7 @@ export default function WritingPage({
           suggestions={suggestions}
         />
 
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           <FilterBar query={query} lookup={lookup} go={go} />
           {query.tag && tagNotes[query.tag] && <p className="k-lede wri-tagnote">{tagNotes[query.tag]}</p>}
 
@@ -269,12 +268,12 @@ export default function WritingPage({
           )}
         </div>
 
-        <aside className="ly-rp">
+        <aside className="ly-rp" data-panel="right">
           <RecentlyRevised posts={posts} />
           {popular.length > 0 && <MostRead popular={popular} />}
           <Follow current={current} />
         </aside>
-      </OneRailLayout>
+      </div>
 
       <ActivityHeatmap posts={posts} query={query} lookup={lookup} shown={selected.length} go={go} />
     </div>
@@ -365,7 +364,7 @@ function WritingRail({
   const shownSeries = series.filter((s) => s.parts.length > 0);
 
   return (
-    <aside className="ly-lp rail" aria-label="Topics and series">
+    <aside className="ly-lp rail" data-panel="left" aria-label="Topics and series">
       <div className="rail-head">
         <div className="rail-h">Browse by</div>
         <Typeahead

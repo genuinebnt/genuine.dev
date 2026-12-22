@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { editHref } from "./navigation";
+import { revealPanelOf } from "./panels";
 import type { ShortcutAction } from "./shortcuts";
 import { readReadingPrefs, writeReadingPrefs } from "./siteExtras";
 import { isLightTheme, setSessionMode } from "./theme";
@@ -20,7 +21,10 @@ export function useRunAction(): (action: ShortcutAction) => void {
         case "search": {
           // A page with its own filter (the boards show `/` on it) takes `/`; ⌘K always opens the palette.
           const pageFilter = document.querySelector<HTMLInputElement>("[data-page-filter]");
-          if (pageFilter) pageFilter.focus();
+          if (pageFilter) {
+            revealPanelOf(pageFilter);
+            pageFilter.focus();
+          }
           else window.dispatchEvent(new CustomEvent("open-cmdk"));
           break;
         }

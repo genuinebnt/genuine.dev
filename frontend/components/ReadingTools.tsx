@@ -9,7 +9,6 @@ import { isLightTheme } from "../lib/theme";
 import { useReadingBar } from "../lib/phone";
 import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
-import { RailToggles } from "./post/PostFrame";
 import { ReadingPresets } from "./post/ReadingPresets";
 import { ContentsLeft, ContentsOutline, type SeriesPlace, type SheetTool } from "./post/ContentsOutline";
 import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
@@ -161,10 +160,6 @@ function ReadingSettings({ prefs, position, className = "rdl-panel" }: { prefs: 
           value={prefs.proseWidth}
           onPick={(proseWidth) => writeReadingPrefs({ proseWidth })}
         />
-      </div>
-      <div className="rdl-row rdl-panels">
-        <span className="k-lab">Panels</span>
-        <RailToggles />
       </div>
       {zen ? (
         <div className="rdl-row">
