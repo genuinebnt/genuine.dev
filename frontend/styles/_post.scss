@@ -996,7 +996,7 @@ ul.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--mu
 .chart-axis {
   position: absolute; inset-inline: 0; inset-block-start: 24px; block-size: var(--h); color: var(--dim);
   span {
-    position: absolute; inset-inline: 0; inset-block-end: calc(var(--at) * var(--h)); block-size: 0; display: grid; grid-template-columns: var(--axis) 1fr; align-content: center; align-items: center; justify-items: end;
+    position: absolute; inset-inline: 0; inset-block-end: calc(var(--at) * var(--h)); block-size: 0; display: grid; grid-template-columns: var(--axis) minmax(0, 1fr); align-content: center; align-items: center; justify-items: end;
     &::after { content: ""; justify-self: stretch; margin-inline-start: 8px; border-block-start: 1px solid var(--line2); }
   }
 }
