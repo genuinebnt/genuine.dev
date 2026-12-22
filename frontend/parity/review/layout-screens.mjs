@@ -342,6 +342,7 @@ export const SCREENS = [
   }),
   // A chart's settings: the Block tab, or on a phone the sheet. The chart is inserted, as no seeded post has one, and not saved.
   admin("editor-block-settings", EDITOR, {
+    explore: true,
     open: async (p) => {
       await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
       await p.locator(".ProseMirror > p").last().click();
@@ -359,6 +360,7 @@ export const SCREENS = [
   }),
   // Typing on a card, with its buttons and the place to add one. The grid is inserted, as above, and not saved.
   admin("editor-card-words", EDITOR, {
+    explore: true,
     open: async (p) => {
       await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
       await p.locator(".ProseMirror > p").last().click();
