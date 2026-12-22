@@ -46,10 +46,10 @@ const AIR_PX = 28;
 const WORTH_MOVING = 0.15;
 
 /**
- * Where the strip goes to show the most of `changed`, by weight. It stays where it is unless another place shows clearly more, and then
- * takes the nearest one that shows the most.
+ * Where the strip goes to show the most of `changed`, by weight. It stays where it is unless another place shows clearly more
+ * (`worthMoving`), and then takes the nearest one that shows the most.
  */
-export function followTo(changed: readonly Part[], strip: { scroll: number; width: number; content: number }): number {
+export function followTo(changed: readonly Part[], strip: { scroll: number; width: number; content: number }, worthMoving = WORTH_MOVING): number {
   const end = Math.max(0, strip.content - strip.width);
   const within = (scroll: number) => Math.min(end, Math.max(0, scroll));
   // A part wider than the strip counts by the share of it that is in view.
@@ -60,7 +60,7 @@ export function followTo(changed: readonly Part[], strip: { scroll: number; widt
     }, 0);
   const places = changed.flatMap((part) => [within(part.left - AIR_PX), within(part.right + AIR_PX - strip.width)]);
   const most = Math.max(...places.map(shown));
-  if (places.length === 0 || most - shown(strip.scroll) <= most * WORTH_MOVING) return strip.scroll;
+  if (places.length === 0 || most - shown(strip.scroll) <= most * worthMoving) return strip.scroll;
   const away = (place: number) => Math.abs(place - strip.scroll);
   return places.filter((place) => most - shown(place) < 0.01).reduce((nearest, place) => (away(place) < away(nearest) ? place : nearest));
 }

@@ -158,16 +158,25 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
     if (fitsColumn(turned, column)) chart = turned;
   }
   const first = block.dataset.processed !== "true";
+  await pageAtRest(() => hasBeenRead(block));
   const before = block.getBoundingClientRect();
+  const read = hasBeenRead(block);
   block.innerHTML = chart.svg;
   block.dataset.processed = "true";
   const strip = block.closest<HTMLElement>(".fig-strip");
   // What the stylesheet needs to know (`.fig-strip`), as the renderer writes it for a hand drawn figure.
   strip?.style.setProperty("--fig-w", `${chart.width}px`);
   if (chart.text !== null) strip?.style.setProperty("--fig-text", `${chart.text}`);
-  // A chart the reader has passed takes another height than its source did: the words on the screen stay where they are.
-  if (before.bottom < 0) window.scrollBy({ top: block.getBoundingClientRect().height - before.height, behavior: "instant" });
+  // It takes another height than its source did: the words the reader has gone on to stay where they are.
+  if (read) window.scrollBy({ top: block.getBoundingClientRect().height - before.height, behavior: "instant" });
   if (strip && first) startAtFirstBox(strip, source);
+}
+
+/** Whether the reader is past the start of `block`: what they read now is under it. */
+function hasBeenRead(block: HTMLElement): boolean {
+  const { top, bottom } = block.getBoundingClientRect();
+  const header = document.querySelector(".hdr")?.getBoundingClientRect().bottom ?? 0;
+  return top < Math.max(0, header) && bottom < window.innerHeight;
 }
 
 /** The width the block has, or will have once what hides it opens: that of the nearest box around it that is laid out. */
@@ -191,7 +200,7 @@ function startAtFirstBox(strip: HTMLElement, source: string) {
     const box = firstRead(boxes, source, links);
     if (!box) return;
     const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
-    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin, weight: 1, strength: 1 }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
+    strip.scrollLeft = followTo([{ look: "", left: box.left - origin, right: box.right - origin, weight: 1, strength: 1 }], { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth }, 0);
   });
   shown.observe(strip);
 }
@@ -200,17 +209,17 @@ function startAtFirstBox(strip: HTMLElement, source: string) {
 // debounced keystroke. Chained onto one promise they take turns, without the callers knowing of each other.
 let queue: Promise<void> = Promise.resolve();
 
-type Next = { block: HTMLElement; near: boolean; passed: boolean };
+type Next = { block: HTMLElement; near: boolean };
 
-/** The block of `waiting` nearest to the screen: whether it is on it or about to be, and whether the reader has gone past it. */
+/** The block of `waiting` nearest to the screen, and whether it is on it or about to be. */
 function nextToDraw(waiting: Set<HTMLElement>): Next {
   const [nearest] = [...waiting]
     .map((block) => {
       const { top, bottom } = block.getBoundingClientRect();
-      return { block, passed: bottom < 0, away: Math.max(top - window.innerHeight, -bottom, 0) };
+      return { block, away: Math.max(top - window.innerHeight, -bottom, 0) };
     })
     .sort((a, b) => a.away - b.away);
-  return { ...nearest, near: nearest.away < window.innerHeight };
+  return { block: nearest.block, near: nearest.away < window.innerHeight };
 }
 
 /** Lets the page answer the reader between two charts. One that is far off waits until there is nothing else to do. */
@@ -224,17 +233,40 @@ function pause(near: boolean): Promise<void> {
 
 /** A page that has not moved for this long is not being scrolled. */
 const SCROLL_REST_MS = 150;
+/** Faster than this (px per ms) the page is on its way somewhere: a heading picked in the contents, or a fling. */
+const RUSH_SPEED = 1;
+
+/** Where the page scrolled to last and when. It slows down before it arrives, so it is `rushing` until it is found at rest. */
+const scroll = { top: 0, at: -Infinity, rushing: false };
+
+function noteScroll() {
+  const now = performance.now();
+  if (Math.abs(window.scrollY - scroll.top) > RUSH_SPEED * (now - scroll.at)) scroll.rushing = true;
+  scroll.top = window.scrollY;
+  scroll.at = now;
+}
+
+/**
+ * Waits until a chart can change the page's height. On its way to a heading the page would miss it, and where `held` says the words under
+ * the chart are kept in place, keeping them there would stop the scroll that is going on.
+ */
+async function pageAtRest(held: () => boolean): Promise<void> {
+  for (;;) {
+    // Drawing held up the page, and with it the news that it scrolls: that comes with the next frame.
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    const left = SCROLL_REST_MS - (performance.now() - scroll.at);
+    if (left <= 0) scroll.rushing = false;
+    if (left <= 0 || !(scroll.rushing || held())) return;
+    await new Promise((resolve) => window.setTimeout(resolve, left));
+  }
+}
 
 /** Draws the `pre.mermaid` blocks under `root`, and again when the page's colours change. Returns the cleanup. */
 export function drawMermaid(root: ParentNode): () => void {
   const blocks = [...root.querySelectorAll<HTMLElement>("pre.mermaid")];
   if (blocks.length === 0) return () => {};
   let stopped = false;
-  let scrolledAt = -Infinity;
-  const onScroll = () => {
-    scrolledAt = performance.now();
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("scroll", noteScroll, { passive: true });
   const drawAll = () => {
     queue = queue.then(async () => {
       if (stopped) return;
@@ -245,13 +277,7 @@ export function drawMermaid(root: ParentNode): () => void {
         await pause(nextToDraw(waiting).near);
         if (stopped) return;
         // Asked again: the reader may have scrolled in the meantime.
-        const { block, passed } = nextToDraw(waiting);
-        const sinceScroll = performance.now() - scrolledAt;
-        if (passed && sinceScroll < SCROLL_REST_MS) {
-          // Holding the page still under a chart that was passed would stop the scroll that is going on.
-          await new Promise((resolve) => window.setTimeout(resolve, SCROLL_REST_MS - sinceScroll));
-          continue;
-        }
+        const { block } = nextToDraw(waiting);
         waiting.delete(block);
         await draw(mermaid, block).catch((error: unknown) => console.error("Mermaid render failed", error));
       }
@@ -263,6 +289,6 @@ export function drawMermaid(root: ParentNode): () => void {
   return () => {
     stopped = true;
     recoloured.disconnect();
-    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("scroll", noteScroll);
   };
 }

@@ -1,6 +1,7 @@
 @use "sass:map";
 @use "sass:color";
 @use "sass:list";
+@use "sass:math";
 
 // The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
 $phone-max: 760px;
@@ -179,15 +180,70 @@ $themes: (
   marginal-light: (bg:#faf9fb, surface:#ffffff, surface2:#f3f2f7, border:#e6e4ec, border2:#d3d0dd, text:#17161c, muted:#63616e, faint:#9a97a6, acc:#5d4bd0, blue:#2f66c9, purple:#5d4bd0, pink:#c23a72, green:#0f8f79, warn:#a76516),
 );
 
+// Text needs 4.5 to 1. Most families' own hues were picked for a page, not for small words on it, so a hue that falls short moves in
+// lightness, and only as far as it has to; one that is readable already stays as it is.
+$readable: 4.5;
+
+@function luminance($color) {
+  $sum: 0;
+  @each $channel, $share in ("red": 0.2126, "green": 0.7152, "blue": 0.0722) {
+    $c: math.div(color.channel($color, $channel, $space: rgb), 255);
+    $sum: $sum + $share * if(sass($c <= 0.04045): math.div($c, 12.92); else: math.pow(math.div($c + 0.055, 1.055), 2.4));
+  }
+  @return $sum;
+}
+
+@function contrast($a, $b) {
+  $a: luminance($a) + 0.05;
+  $b: luminance($b) + 0.05;
+  @return math.div(math.max($a, $b), math.min($a, $b));
+}
+
+@function is-light($t) { @return luminance(map.get($t, bg)) > 0.18; }
+
+// `$color` moved `$by` hundredths of lightness away from the family's grounds.
+@function away($color, $t, $by) {
+  @if $by == 0 { @return $color; }
+  $moved: color.to-gamut(color.adjust($color, $lightness: $by * if(sass(is-light($t)): -1%; else: 1%), $space: oklch), $space: rgb, $method: local-minde);
+  @return rgb(math.round(color.channel($moved, "red", $space: rgb)), math.round(color.channel($moved, "green", $space: rgb)), math.round(color.channel($moved, "blue", $space: rgb)));
+}
+
+// Words stand on the page, on panels and on a tint of up to 13% over either (`--grn-bg` and the like, below: a callout, an added
+// line), which a tint of the word's own colour stands for. `$plain` are grounds they stand on without a tint.
+@function readable($color, $t, $plain: ()) {
+  @for $by from 0 to 100 {
+    $ink: away($color, $t, $by);
+    $least: 21;
+    @each $ground in $plain { $least: math.min($least, contrast($ink, map.get($t, $ground))); }
+    @each $ground in bg, surface { $least: math.min($least, contrast($ink, color.mix($ink, map.get($t, $ground), 13%))); }
+    @if $least >= $readable { @return $ink; }
+  }
+  @error "no lightness of #{$color} can be read";
+}
+
+// Text, muted and faint are three steps one can tell apart. Faint, which is also written on raised cards and chips, is made readable
+// first; where that takes the room above it, the next step moves on too.
+$between: 1.25;
+@function step-above($color, $t, $quieter) {
+  $ground: map.get($t, bg);
+  @for $by from 0 to 100 {
+    $ink: away($color, $t, $by);
+    @if contrast($ink, $ground) >= $between * contrast($quieter, $ground) { @return $ink; }
+  }
+  @error "no step above #{$quieter} for #{$color}";
+}
+
 @mixin theme-vars($t) {
   --bg: #{map.get($t, bg)};
   --panel: #{map.get($t, surface)};
   --raise: #{map.get($t, surface2)};
   --line2: #{map.get($t, border)};
   --line: #{map.get($t, border2)};
-  --fg: #{map.get($t, text)};
-  --mut: #{map.get($t, muted)};
-  --dim: #{map.get($t, faint)};
+  $dim: readable(map.get($t, faint), $t, (surface2,));
+  $mut: step-above(map.get($t, muted), $t, $dim);
+  --fg: #{step-above(map.get($t, text), $t, $mut)};
+  --mut: #{$mut};
+  --dim: #{$dim};
   // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
   // override — those only ever set `--acc` on a scoped element. The derived semantic
   // hues below read `--acc-base`, not `--acc`, on purpose: topic colors are fixed hex
@@ -197,23 +253,23 @@ $themes: (
   // which invalidates the *entire* chain per spec — every derived color silently
   // disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/page
   // override or the accent picker sets it explicitly.
-  --acc-base: #{map.get($t, acc)};
+  --acc-base: #{readable(map.get($t, acc), $t)};
   --acc: var(--acc-base);
   // How much accent the tints below carry: anneal's 14% / 7% on dark grounds, 11% / 6% on light
   // (`--acc-bg` and `--sel` in design.css). The tints themselves are declared once, after the themes.
   --acc-mix: 14%;
   --sel-mix: 7%;
-  --fnc: #{map.get($t, blue)};
+  --fnc: #{readable(map.get($t, blue), $t)};
   --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
-  --vio: #{map.get($t, purple)};
+  --vio: #{readable(map.get($t, purple), $t)};
   --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
-  --pink: #{map.get($t, pink)};
-  --grn: #{map.get($t, green)};
+  --pink: #{readable(map.get($t, pink), $t)};
+  --grn: #{readable(map.get($t, green), $t)};
   --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
-  --warn: #{map.get($t, warn)};
+  --warn: #{readable(map.get($t, warn), $t)};
   --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
   --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
-  --bad: #e2726a;
+  --bad: #{readable(if(sass(is-light($t)): #ba2b2e; else: #e2726a), $t)};
   --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
   // Syntax colours (`.k-kw` and friends, the boards' code tokens), derived from the theme's own hues
   // so every theme family gets a matching code palette.
@@ -227,6 +283,9 @@ $themes: (
   --com: var(--dim);
 }
 
+// Declared as a length, or a script that asks for it (`getPropertyValue`) gets the words `calc(53px + 0px)`.
+@property --nav-h { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 :root {
   @include theme-vars(map.get($themes, genuine));
   // Chrome (labels, numbers, keys) is JetBrains Mono and code is its own font, as on the boards'
@@ -234,6 +293,9 @@ $themes: (
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   // Small-text scale shared with the boards' folio.css: crumbs, section labels, captions, page subtitles.
   --fs-crumb: 13px; --fs-sub: 16px; --fs-lab: 12px; --fs-cap: 12px;
+  // The smallest words anywhere: a tag, a share, the label in a card.
+  --fs-min: 10px;
+  @media (max-width: $phone-max) { --fs-min: 11px; }
   // Every block of code, rendered or in the editor, takes its size and line height from these two. The reader's
   // text-size setting rescales `--code-size` along with the prose (`.px` in _post.scss), so blocks never fall behind it.
   --code-size: 13.5px; --code-lh: 1.72;
@@ -373,7 +435,7 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
 :root { color-scheme: dark; }
 #{$light-selector} {
   color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14);
-  --on-acc: #fbfcfd; --bad: #ba2b2e;
+  --on-acc: #fbfcfd;
   --acc-mix: 11%; --sel-mix: 6%;
   --fnc-bg: color-mix(in srgb, var(--fnc) 10%, transparent);
   --vio-bg: color-mix(in srgb, var(--vio) 10%, transparent);

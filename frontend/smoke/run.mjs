@@ -19,6 +19,8 @@ const base = baseFlag > 0 ? process.argv[baseFlag + 1] : "http://localhost:3107"
  */
 const MIN_TAP = 44;
 const MIN_LINK_TAP = 32;
+/** A seeded post with both kinds of table, the markdown one and `:::matrix`. */
+const TABLES_POST = "/writing/cache-lines-and-false-sharing";
 const PHONE = { width: 390, height: 844 };
 const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/guestbook", "/til", "/changelog", "/feeds", "/admin/login"];
 
@@ -40,16 +42,14 @@ const checks = [
   }],
   ["Ctrl+K opens the search palette and Escape closes it", async (page) => {
     await page.goto(base + "/");
-    await page.keyboard.press("Control+k");
-    await page.getByRole("dialog", { name: "Search" }).waitFor({ timeout: 5000 });
+    await repeatUntil(() => page.keyboard.press("Control+k"), page.getByRole("dialog", { name: "Search" }));
     await page.keyboard.press("Escape");
     await page.getByRole("dialog", { name: "Search" }).waitFor({ state: "detached", timeout: 5000 });
   }],
   ["the search palette at 390px closes from its own button, with no keyboard", async (page) => {
     await page.goto(base + "/");
-    await page.evaluate(() => window.dispatchEvent(new Event("open-cmdk")));
     const dialog = page.getByRole("dialog", { name: "Search" });
-    await dialog.waitFor({ timeout: 5000 });
+    await repeatUntil(() => page.locator("header").getByRole("button", { name: /search/i }).tap(), dialog);
     const box = await dialog.getByRole("button", { name: "Close search" }).boundingBox();
     assert(box && box.width >= 44 && box.height >= 44, `close button is ${box?.width}x${box?.height}, under the 44px touch target`);
     await dialog.getByRole("button", { name: "Close search" }).tap();
@@ -124,9 +124,8 @@ const checks = [
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
   ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size, and the floats clear of each other", async (page) => {
-    await page.goto(base + "/writing");
-    const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
-    await page.goto(base + href);
+    const response = await page.goto(base + TABLES_POST);
+    assert(response?.ok(), `${TABLES_POST} did not answer 2xx`);
     const measured = await page.evaluate(async () => {
       const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
       const code = document.querySelector(".cb pre");
@@ -141,7 +140,8 @@ const checks = [
         fab: rect(".rdl-fab"),
         bar: rect(".pbar:not(.away)"),
         viewportHeight: window.innerHeight,
-        unframedTables: [...document.querySelectorAll(".px-body table")].filter((table) => !table.parentElement?.classList.contains("tbl-x")).length,
+        tables: document.querySelectorAll(".px-body table").length,
+        unframedTables: document.querySelectorAll(".px-body table:not(:is(.tbl-x, .comm-matrix-wrap) > table)").length,
         tableTextSize: document.querySelector(".px-body td") ? parseFloat(getComputedStyle(document.querySelector(".px-body td")).fontSize) : null,
         splitChips: [...document.querySelectorAll(".px-body td code")].filter((chip) => chip.getClientRects().length > 1).length,
       };
@@ -150,7 +150,8 @@ const checks = [
     if (measured.codeSize !== null) assert(measured.codeSize <= 13.5, `code font-size ${measured.codeSize}px, the board draws 13.5px`);
     assert(measured.browserMonospace === 0, `${measured.browserMonospace} code element(s) drawn in the browser's own monospace instead of the site's code font`);
     assert(measured.codeSizes.length <= 1, `code blocks draw at ${measured.codeSizes.join(", ")}px, they share one size`);
-    assert(measured.unframedTables === 0, `${measured.unframedTables} table(s) not inside the .tbl-x frame, so WebKit draws a double border`);
+    assert(measured.tables > 0, "no tables on the post that is there to check them");
+    assert(measured.unframedTables === 0, `${measured.unframedTables} table(s) not inside the .tbl-x or .comm-matrix-wrap frame, so WebKit draws a double border`);
     if (measured.tableTextSize !== null) assert(measured.tableTextSize <= 14, `table text ${measured.tableTextSize}px, the board draws 14px`);
     assert(measured.splitChips === 0, `${measured.splitChips} inline code chip(s) in tables wrap across lines`);
     for (const [name, box] of [["contents pill", measured.fab], ["next-part bar", measured.bar]]) {
@@ -219,6 +220,18 @@ const checks = [
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
 ];
+
+/** Does what a reader does: the header is on screen before the page's script is, and a tap or key that came too early is made again. */
+async function repeatUntil(act, shown) {
+  for (let left = 5; left > 0; left--) {
+    await act();
+    try {
+      return await shown.waitFor({ timeout: 2000 });
+    } catch (error) {
+      if (left === 1) throw error;
+    }
+  }
+}
 
 /**
  * Finds labels that a touch-only rule has blanked: an avatar whose initials are gone, or a topic link

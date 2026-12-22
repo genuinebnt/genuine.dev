@@ -27,6 +27,10 @@ import {
   paletteReducer,
   tagCounts,
   scopeCounts,
+  scopeOfGroup,
+  tallyText,
+  type CountedScope,
+  type PaletteGroup,
   topicHits,
   type Command,
   type PaletteItem,
@@ -249,6 +253,17 @@ function Preview({ item, insertable }: { item: PaletteItem | undefined; insertab
         )}
       </div>
     </div>
+  );
+}
+
+/** What a group is and how much of it is here: "Posts · 5 of 11" opens the tab that lists the rest. */
+function GroupHead({ group, onOpen }: { group: PaletteGroup; onOpen: (tab: CountedScope) => void }) {
+  const tab = scopeOfGroup(group.key);
+  if (group.found === undefined || tab === null) return <span className="sp-grp">{group.label} · {group.items.length}</span>;
+  return (
+    <button type="button" className="sp-grp" tabIndex={-1} onClick={() => onOpen(tab)}>
+      {group.label} · {group.items.length} of {group.found}
+    </button>
   );
 }
 
@@ -639,8 +654,8 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
 
   const scopeLabel: Record<Scope, string> = { all: "All", post: "Posts", wiki: "Wiki", code: "Code", cmd: "Commands", ask: "✦ Ask" };
   const asking = scope === "ask";
-  const total = activeTopic || asking || !counts ? items.length : counts[scope];
-  const countText = asking ? `answering from ${documents.length} pages` : typed ? `${total} ${total === 1 ? "result" : "results"}` : null;
+  const total = activeTopic || asking || !counts ? { count: items.length, more: false } : counts[scope];
+  const countText = asking ? `answering from ${documents.length} pages` : typed ? `${tallyText(total)} ${total.count === 1 ? "result" : "results"}` : null;
   let position = -1;
 
   const field = (
@@ -683,7 +698,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             }}
           >
             {scopeLabel[tab]}
-            {counts && tab !== "ask" && <em>{counts[tab]}</em>}
+            {counts && tab !== "ask" && <em>{tallyText(counts[tab])}</em>}
           </button>
         ))}
       </div>
@@ -691,13 +706,11 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
         <div className="sp-topics" role="group" aria-label="Topic">
           <span className="sp-tl">Topic</span>
           <TopicChip label="All" color="var(--fg)" selected={activeTopic === null} onClick={() => setTopicChoice(null)} />
-          {topicHitList.map(({ topic, count }) => (
+          {topicHitList.map(({ topic }) => (
             <TopicChip
               key={topic}
               label={topic.charAt(0).toUpperCase() + topic.slice(1)}
               color={topicColor(topic)}
-              // Counted, a phone's chip would drop the name and leave a lone number.
-              count={phone ? undefined : count}
               selected={activeTopic === topic}
               onClick={() => setTopicChoice(activeTopic === topic ? null : topic)}
             />
@@ -754,9 +767,7 @@ export default function SearchPalette({ openedByLauncher = false }: { openedByLa
             )}
             {groups.map((group) => (
               <li key={group.key} role="presentation">
-                <span className="sp-grp">
-                  {group.label} · {group.items.length}
-                </span>
+                <GroupHead group={group} onOpen={(tab) => dispatch({ type: "scope", scope: tab })} />
                 <ul role="group" aria-label={group.label}>
                   {group.items.map((item) => {
                     position += 1;
