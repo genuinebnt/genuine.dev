@@ -523,7 +523,7 @@ textarea.k-inp {
 
 // ── search panel (board Discover `.qbox`; `components/ui/SearchPanel`) ───────
 .k-qbox {
-  display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
+  display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
   border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 13%, transparent);
   > svg { width: 18px; height: 18px; color: var(--c); flex: none; }
   input:not([type="hidden"]) {

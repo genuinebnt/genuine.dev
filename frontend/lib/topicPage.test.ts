@@ -24,6 +24,7 @@ import {
   splitForIndex,
   rankTopics,
   weeklyPosts,
+  bestTopicHref,
   searchTopics,
 } from "./topicPage";
 
@@ -278,5 +279,20 @@ describe("searchTopics", () => {
   it("returns every topic and no tags for an empty search", () => {
     expect(searchTopics(cards, "  ").topics).toHaveLength(3);
     expect(searchTopics(cards, "").tags).toEqual([]);
+  });
+});
+
+describe("bestTopicHref", () => {
+  const cards = topicCards(posts, [], buildTopicRail(posts, topics), "posts");
+
+  it("prefers the result named exactly as typed, and reads a leading # as asking for a tag", () => {
+    expect(bestTopicHref(cards, "rust")).toBe("/topics/rust");
+    expect(bestTopicHref(cards, "#raft")).toBe("/topics?tag=raft");
+    expect(bestTopicHref(cards, "tokio")).toBe("/topics?tag=tokio");
+  });
+
+  it("goes nowhere for an empty or unknown query", () => {
+    expect(bestTopicHref(cards, " # ")).toBeNull();
+    expect(bestTopicHref(cards, "kafka")).toBeNull();
   });
 });
