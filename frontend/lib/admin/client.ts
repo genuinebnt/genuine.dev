@@ -14,6 +14,7 @@ import type { SeriesRecord } from "../series";
 import type {
   AdminComment,
   AdminItem,
+  AdminNotification,
   AdminNotificationList,
   CuttingBody,
   CuttingItem,
@@ -830,7 +831,15 @@ export function uploadImage(file: File, onProgress?: (fraction: number) => void,
 export type { AdminNotification } from "./types";
 
 export const adminListNotifications = async (): Promise<AdminNotificationList> =>
-  (await authed("/api/admin/notifications?limit=40")).json();
+  (await authed("/api/admin/notifications?limit=20")).json();
+
+/** Older read notifications, from the newest when `before` is omitted. */
+export const adminNotificationHistory = async (before?: string): Promise<{ items: AdminNotification[]; more: boolean }> =>
+  (await authed(`/api/admin/notifications/history${before ? `?before=${encodeURIComponent(before)}` : ""}`)).json();
+
+export async function adminMarkNotificationsUnread(ids: string[]): Promise<void> {
+  await authed("/api/admin/notifications/unread", { method: "POST", body: JSON.stringify({ ids }) });
+}
 
 export async function adminMarkNotificationsRead(ids: string[]): Promise<void> {
   await authed("/api/admin/notifications/read", {

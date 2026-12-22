@@ -16,7 +16,9 @@ use crate::api::site_blob;
 use crate::domain::GuestbookNote;
 use crate::infra::cache::SharedSiteSettingsRepo;
 use crate::infra::guestbook::{PgGuestbook, StoredNote};
-use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::notifications::{
+    NotificationHub, PgNotificationRepository, insert_notification_about, settle_and_refresh,
+};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 
 const NOTES_PER_WINDOW: usize = 3;
@@ -124,10 +126,11 @@ pub async fn leave(
         )
         .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let note = GuestbookNote::parse(&req.name, &req.email, &req.body)?;
-    PgGuestbook::new(pool.clone()).add(&note).await?;
-    let notified = insert_notification(
+    let id = PgGuestbook::new(pool.clone()).add(&note).await?;
+    let notified = insert_notification_about(
         &PgNotificationRepository::new(pool),
         &hub,
+        id,
         "guestbook_note",
         &format!("{} left a guestbook note", note.name()),
         "Waiting for you to read it",
@@ -153,9 +156,11 @@ pub async fn list_for_owner(
 pub async fn approve(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    if PgGuestbook::new(pool).approve(id).await? {
+    if PgGuestbook::new(pool.clone()).approve(id).await? {
+        settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -241,9 +246,11 @@ pub async fn reply(
 pub async fn remove(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    if PgGuestbook::new(pool).remove(id).await? {
+    if PgGuestbook::new(pool.clone()).remove(id).await? {
+        settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)

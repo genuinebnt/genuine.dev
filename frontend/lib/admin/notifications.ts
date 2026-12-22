@@ -6,23 +6,58 @@ export interface NotificationLook {
   icon: string;
   /** `due` (violet), `warn` (amber) or `""` (accent) for an item that needs the owner. */
   tone: "" | "due" | "warn";
-  /** For the Earlier timeline: `ok` (done), `er` (went wrong) or `""`. */
+  /** On a timeline: `ok` (done), `er` (went wrong) or `""`. */
   outcome: "" | "ok" | "er";
 }
 
 /** Kinds that report something finished well. */
 const SUCCEEDED = new Set(["scheduled_published", "reindex_complete", "newsletter_sent", "published"]);
 
-export function notificationLook(kind: string): NotificationLook {
-  if (kind.endsWith("_failed") || kind === "budget") return { icon: "⟳", tone: "warn", outcome: "er" };
-  if (kind === "error_new" || kind === "link_broken") return { icon: "⟳", tone: "warn", outcome: "er" };
+/** Kinds that wait for the owner or report a failure. Every other kind is an update. */
+const NEEDS_OWNER = new Set([
+  "comment",
+  "guestbook_note",
+  "review_comment",
+  "review_link_expiring",
+  "agent_waiting",
+  "agent_run_failed",
+  "workflow_prepared",
+  "workflow_disabled",
+  "deploy_failed",
+  "site_down",
+  "error_new",
+  "reembed_failed",
+  "reindex_failed",
+  "backup",
+  "backup_failed",
+  "backup_restore_failed",
+  "restore_drill_failed",
+  "email_failed",
+]);
+
+/** Kinds where each one is its own thing to read or answer, so repeats never fold into one row. */
+const NEVER_FOLDED = new Set(["comment", "guestbook_note", "topic_suggestion", "workflow_notice", "workflow_disabled", "workflow_prepared"]);
+
+const FOLDED_TITLES: Record<string, string> = {
+  new_subscriber: "New subscribers",
+  error_new: "New errors on the site",
+  deploy_failed: "Deploys failed",
+  backup_failed: "Backups failed",
+};
+
+export function notificationLook(item: AdminNotification): NotificationLook {
+  const { kind } = item;
+  const look = lookOf(kind);
+  return item.resolved_at ? { ...look, outcome: "ok" } : look;
+}
+
+function lookOf(kind: string): NotificationLook {
+  if (kind.endsWith("_failed") || ["budget", "error_new", "link_broken", "site_down", "workflow_disabled"].includes(kind))
+    return { icon: "⟳", tone: "warn", outcome: "er" };
   if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
   if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
-  if (kind === "workflow_disabled") return { icon: "⟳", tone: "warn", outcome: "er" };
-  if (kind === "workflow_notice") return { icon: "✦", tone: "", outcome: "" };
-  if (kind === "insights_new") return { icon: "✦", tone: "due", outcome: "" };
-  if (kind === "agent_waiting") return { icon: "✦", tone: "due", outcome: "" };
-  if (kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
+  if (kind === "insights_new" || kind === "agent_waiting") return { icon: "✦", tone: "due", outcome: "" };
+  if (kind === "workflow_notice" || kind === "workflow_prepared" || kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };
   if (SUCCEEDED.has(kind)) return { icon: "✓", tone: "", outcome: "ok" };
   return { icon: "•", tone: "", outcome: "" };
@@ -42,7 +77,7 @@ export function groupNotifications(items: AdminNotification[]): NotificationGrou
   const groups = new Map<string, NotificationGroup>();
   // `items` arrive newest first, so a key's first item is its latest.
   for (const item of items) {
-    const key = `${item.kind}::${item.document_slug ?? item.id}`;
+    const key = NEVER_FOLDED.has(item.kind) ? item.id : `${item.kind}::${item.document_slug ?? ""}`;
     const group = groups.get(key);
     if (group) group.ids.push(item.id);
     else groups.set(key, { key, latest: item, ids: [item.id] });
@@ -50,12 +85,68 @@ export function groupNotifications(items: AdminNotification[]): NotificationGrou
   return [...groups.values()];
 }
 
-/** Unread items need the owner; read ones are the Earlier timeline. */
+/** A folded row's heading; a single item keeps its own. */
+export function groupTitle(group: NotificationGroup): string {
+  return (group.ids.length > 1 && FOLDED_TITLES[group.latest.kind]) || group.latest.title;
+}
+
+/** Unread items that wait on the owner, other unread ones, and the read ones for the Earlier timeline. */
 export function splitNotifications(items: AdminNotification[]) {
+  const unread = items.filter((item) => !item.read_at);
   return {
-    needsYou: groupNotifications(items.filter((item) => !item.read_at)),
+    needsYou: groupNotifications(unread.filter((item) => NEEDS_OWNER.has(item.kind))),
+    updates: groupNotifications(unread.filter((item) => !NEEDS_OWNER.has(item.kind))),
     earlier: groupNotifications(items.filter((item) => item.read_at)),
   };
+}
+
+/** A button on a Needs you row: something done in place, or the page where it is done. */
+export type RowAction =
+  | { do: "approve" | "reply" | "delete" | "retry"; label: string }
+  | { do: "open"; label: string; href: string };
+
+const OPEN_LABELS: Record<string, string> = {
+  comment: "Open comments",
+  guestbook_note: "Open guestbook",
+  review_comment: "Open review",
+  review_link_expiring: "Open links",
+  agent_waiting: "See the change",
+  agent_run_failed: "Open assistant",
+  workflow_prepared: "Open dialog",
+  workflow_disabled: "Open workflows",
+  deploy_failed: "Open deploy",
+  site_down: "Open status",
+  error_new: "Open error log",
+  email_failed: "Newsletter settings",
+  reembed_failed: "Open post",
+  reindex_failed: "AI settings",
+  backup: "Backup settings",
+  backup_failed: "Site settings",
+  backup_restore_failed: "Site settings",
+  restore_drill_failed: "Backup settings",
+};
+
+function retryLabel(item: AdminNotification): string | null {
+  if (item.kind === "reindex_failed") return "Retry";
+  if (item.kind === "reembed_failed" && item.document_slug) return "Retry";
+  if (item.kind === "backup" && item.title === "Content backup failed") return "Back up now";
+  if (item.kind === "restore_drill_failed") return "Run the drill again";
+  return null;
+}
+
+export function rowActions(item: AdminNotification): RowAction[] {
+  if (item.kind === "comment" && item.subject_id)
+    return [
+      { do: "approve", label: "Approve" },
+      { do: "reply", label: "Reply" },
+      { do: "delete", label: "Delete" },
+    ];
+  const actions: RowAction[] = [];
+  if (item.kind === "guestbook_note" && item.subject_id) actions.push({ do: "approve", label: "Approve" });
+  const retry = retryLabel(item);
+  if (retry) actions.push({ do: "retry", label: retry });
+  if (item.href) actions.push({ do: "open", label: OPEN_LABELS[item.kind] ?? "Open", href: item.href });
+  return actions;
 }
 
 /** "just now", "12 min ago", "2 h ago", "3 d ago". */
@@ -68,7 +159,17 @@ export function timeAgo(iso: string, now: Date): string {
   return `${Math.floor(hours / 24)} d ago`;
 }
 
-/** "29 Oct": the Earlier timeline's date column. */
+/** "now", "8m", "2h", "3d": the panel's time column. */
+export function shortAge(iso: string, now: Date): string {
+  const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}
+
+/** "29 Oct": a timeline's date column. */
 export function shortDate(iso: string): string {
   return formatDay(iso, { local: true });
 }
