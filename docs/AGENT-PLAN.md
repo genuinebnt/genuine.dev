@@ -633,7 +633,7 @@ omission is a decision and not an oversight.
 
 Tick items here as threads finish them; the sections above are the detail.
 
-**Status, 2026-12-22:** the sections hold 526 checkboxes, 253 ticked and 273 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-22:** the sections hold 526 checkboxes, 255 ticked and 271 open; each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 19 ticked and 89 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
 - [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
