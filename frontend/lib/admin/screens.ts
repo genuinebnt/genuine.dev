@@ -148,6 +148,12 @@ const MEANING: Record<string, string> = {
   "layout-shift": "The page moved while it loaded.",
   "duplicate-class": "The same class is defined twice in the styles.",
   "raw-colour": "A colour is written outside the token file.",
+  "spills-box": "Something is drawn past the border of its card or control.",
+  "cut-off": "A control or panel is partly hidden and nothing scrolls to it.",
+  "wrapped-row": "A button or a short row of controls broke onto a second line on a wide screen.",
+  "highlight-mismatch": "The highlight of a segmented control does not sit under the selected option.",
+  crammed: "Text sits hard against a control it does not belong to.",
+  "sticky-collision": "Content reaches into a sticky column and collides with it on scroll.",
 };
 
 export const meaning = (detector: string): string => MEANING[detector] ?? "Found by a fixed check; the evidence shows what it measured.";

@@ -97,6 +97,8 @@ const SETTING_TITLES: Record<string, string> = {
   "settings.set_topic": "a topic",
   "settings.set_writing_goal": "the writing goal",
   "settings.set_digest": "the newsletter digest",
+  "settings.set_notice": "the notice above every page",
+  "settings.set_search": "the readers' search rules",
 };
 
 /** What the server is about to write from the model's data, said as data: the owner sees the drawing itself after allowing it. */
@@ -137,6 +139,16 @@ export function describeCall(call: ToolCall): CallDescription {
       detail: text || undefined,
       allow: "Remember",
       refuse: "Not now",
+    };
+  }
+  if (call.tool === "docs.append_text") {
+    const args = (call.args ?? {}) as { slug?: unknown; markdown?: unknown };
+    const slug = typeof args.slug === "string" ? args.slug : "";
+    return {
+      title: slug ? `Write into “${slug}”` : "Write into a draft",
+      detail: typeof args.markdown === "string" ? args.markdown.trim() : undefined,
+      allow: "Add the text",
+      refuse: "Leave it",
     };
   }
   if (call.tool === "docs.replace_text") {
@@ -250,6 +262,13 @@ export function describeCall(call: ToolCall): CallDescription {
       allow: "Set the redirect",
       refuse: "Leave it",
     };
+  }
+  if (call.tool === "docs.start_draft") {
+    const args = (call.args ?? {}) as Record<string, unknown>;
+    const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string).trim() : "");
+    const tags = Array.isArray(args.tags) ? args.tags.filter((tag): tag is string => typeof tag === "string").join(", ") : "";
+    const parts = [text("title") && `Title: ${text("title")}`, text("summary") && `Summary: ${text("summary")}`, text("topic") && `Topic: ${text("topic")}`, tags && `Tags: ${tags}`, text("body") && `\n${text("body")}`];
+    return { title: `Start a ${{ wiki: "wiki page", til: "TIL" }[text("kind")] ?? "post"} as a draft`, detail: parts.filter(Boolean).join("\n") || undefined, allow: "Start the draft", refuse: "Leave it" };
   }
   if (call.tool === "docs.duplicate" || call.tool === "ideas.make_draft" || call.tool === "series.from_template") {
     const args = (call.args ?? {}) as Record<string, unknown>;
@@ -367,7 +386,6 @@ const REMOVALS: Record<string, { field: string; label: string; what: string; all
   "glossary.delete": { field: "term", label: "Term", what: "a glossary term", allow: "Delete the term", note: "Undo defines it again." },
   "redirects.delete": { field: "from", label: "From", what: "a redirect", allow: "Remove the redirect", note: "The old address stops working. Undo sets it again." },
   "guestbook.delete": { field: "id", label: "Note", what: "a guestbook note", allow: "Delete the note", note: "Undo puts it back as it was." },
-  "comments.delete": { field: "id", label: "Comment", what: "a reader’s comment", allow: "Delete the comment", note: "Undo puts it back under the post." },
   "docs.remove_change_note": { field: "id", label: "Change note", what: "a change note", allow: "Remove the note", note: "Readers stop seeing it. Undo puts it back, without its “Show changes” link." },
   "media.delete": { field: "url", label: "File", what: "a file from the library", allow: "Remove the file", note: "Only a file no post shows can go. Undo puts it back while the journal still holds it." },
   "series.delete": { field: "slug", label: "Series", what: "a series", allow: "Delete the series", note: "Only a series with no parts can go. Undo starts it again." },

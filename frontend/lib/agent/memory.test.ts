@@ -14,6 +14,11 @@ describe("describeCall", () => {
     expect(described.allow).toBe("Change the draft");
   });
 
+  it("shows the whole text an append would write, so nothing is allowed unseen", () => {
+    const described = describeCall({ id: "c6", tool: "docs.append_text", args: { slug: "wal", markdown: "## The log\n\nIt is written first.\n" } });
+    expect(described).toMatchObject({ title: "Write into “wal”", detail: "## The log\n\nIt is written first.", allow: "Add the text", refuse: "Leave it" });
+  });
+
   it("says what a diagram would hold by the names on its boxes", () => {
     const described = describeCall({
       id: "c5",
@@ -79,6 +84,10 @@ describe("describeCall", () => {
   });
 
   it("words the draft-making tools for the Allow card", () => {
+    expect(describeCall({ id: "c13b", tool: "docs.start_draft", args: { title: "How vacuum works", kind: "wiki", tags: ["postgres"], body: "Dead rows stay." } })).toMatchObject({
+      title: "Start a wiki page as a draft",
+      detail: "Title: How vacuum works\nTags: postgres\n\nDead rows stay.",
+    });
     expect(describeCall({ id: "c14", tool: "docs.duplicate", args: { slug: "wal" } })).toMatchObject({ allow: "Make the copy", detail: "Copy: wal" });
     expect(describeCall({ id: "c15", tool: "series.from_template", args: { template: "deep-dive", name: "Inside" } })).toMatchObject({ allow: "Start the series", detail: "Name: Inside\nTemplate: deep-dive" });
   });
@@ -144,7 +153,6 @@ describe("describeCall for moderation", () => {
   });
 
   it("names the thing a moderation deletion removes", () => {
-    expect(call("comments.delete", { id: "c1" })).toMatchObject({ title: "Delete a reader’s comment", allow: "Delete the comment" });
     expect(call("docs.remove_change_note", { slug: "wal", id: "x1" })).toMatchObject({ allow: "Remove the note" });
   });
 });

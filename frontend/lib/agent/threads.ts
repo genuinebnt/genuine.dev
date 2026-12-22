@@ -100,7 +100,7 @@ export function viewFromStored(turn: StoredTurn): RunView {
     pending: [],
     denied: [],
     // A turn the server still lists as running, in a thread being reopened, was cut off with the page.
-    error: turn.status === "failed" ? "That answer could not be finished." : undefined,
+    problem: turn.status === "failed" ? { id: "answer_unfinished" } : undefined,
     flag: turn.flagged ? (turn.flag_note ?? "") : undefined,
   };
 }

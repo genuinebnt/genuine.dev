@@ -182,7 +182,7 @@
 
 // Narrower screens: the right panel goes first, then the rail; the phone board
 // keeps the question, the views and the results.
-@media (max-width: 1180px) {
+@container room (max-width: 1180px) {
   .dsc-lay { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
   .dsc-lay > .ly-rp { display: none; }
 }
@@ -203,30 +203,4 @@
 @media (prefers-reduced-motion: reduce) {
   .dsc-sim i u { animation: none; }
   .dsc-pt { transition: none; }
-}
-
-// ── tablet: one rail that opens and closes (board 33, M343) ───────────────────────────────────────
-// Closed, the rail is a 70px strip beside the content (the board's `1fr 70px`); open, the page's rails stack in one 300px column.
-// Both are selected by `[data-rail]`, which only a `OneRailLayout` carries, so no other frame changes.
-.ly-railtoggle { display: none; }
-@media #{$tablet} {
-  .ly-lay.one-rail[data-rail] {
-    grid-template-columns: minmax(0, 1fr) 70px; grid-template-rows: auto auto auto 1fr; gap: 14px;
-    // The fourth, flexible row takes the content's extra height so the toggle and the stacked rails keep their own size.
-    > .ly-cp { grid-column: 1; grid-row: 1 / span 4; }
-    > :is(.ly-lp, .ly-rp) { display: none; grid-column: 2; position: static; }
-    > .ly-railtoggle {
-      grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--nav-h) + 14px); display: grid; justify-items: center; gap: 4px; padding: 10px 0;
-      border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--mut); font: 600 10px var(--mono); letter-spacing: 0.08em;
-      text-transform: uppercase; cursor: pointer; transition: border-color var(--dur-fast), color var(--dur-fast);
-      svg { width: 16px; height: 16px; }
-      &:hover { border-color: var(--line); color: var(--fg); }
-    }
-  }
-  .ly-lay.one-rail[data-rail="open"] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
-    > .ly-lp { display: grid; grid-row: 2; }
-    > .ly-rp { display: grid; grid-row: 3; }
-    > .ly-railtoggle { grid-row: 1; justify-items: start; grid-auto-flow: column; justify-content: center; padding: 8px 12px; }
-  }
 }

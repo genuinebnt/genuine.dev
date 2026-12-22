@@ -379,6 +379,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
           void now.current.session.refreshDocs();
           const made = fresh.flatMap((entry) => entry.after.drafts?.made ?? []);
           if (made.length > 0) say(`Assistant created the draft “${made[0].title}”.`);
+          now.current.session.openDraftMadeForThis(fresh);
         }
       })
       .catch(() => undefined);

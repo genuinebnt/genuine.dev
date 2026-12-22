@@ -6,7 +6,6 @@ import { formatDay, monthName } from "./dates";
 import { deriveTopic, type Topic } from "./topic";
 
 export type FooterSummary = {
-  subscribers: number;
   posts_last_90_days: number;
   latest: PostItem | null;
   /** Posts of the last 365 days, oldest first. */

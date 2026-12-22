@@ -105,7 +105,7 @@ export function placeWords(place: Place): string {
   return `${place.section === 0 ? "the introduction" : `§${place.section} ${place.heading}`}${paragraph}`;
 }
 
-const REWRITES = ["docs.replace_text", "docs.propose_replace_text", "docs.wrap_in_directive", "docs.set_directive_args", "docs.move_block", "docs.split_section"];
+const REWRITES = ["docs.append_text", "docs.replace_text", "docs.propose_replace_text", "docs.wrap_in_directive", "docs.set_directive_args", "docs.move_block", "docs.split_section"];
 
 /** What the inbox holds for `slug`, and the `staged` edits the editor is already showing as cards, summed up as "2 rewrites, 1 alt text". */
 export function waitingFor(slug: string, inbox: Pick<Waiting, "tool" | "args">[], staged: number): WaitingSummary {

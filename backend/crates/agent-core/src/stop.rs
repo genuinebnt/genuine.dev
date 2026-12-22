@@ -96,6 +96,11 @@ pub enum StopReason {
     Cost,
     /// Too many tool calls failed in a row.
     ConsecutiveToolErrors,
+    /// One tool failed in the same way [`SAME_FAILURE_STOPS_AT`] times: a fourth try would not end differently.
+    RepeatedFailure {
+        /// The tool that kept failing.
+        tool: String,
+    },
     /// The deterministic detectors decided the run was going in circles.
     Stagnation {
         /// What repeated.
@@ -109,6 +114,9 @@ pub enum StopReason {
     /// The owner cancelled it.
     Cancelled,
 }
+
+/// How many times one tool may fail in the same way, in a row or not, before the run stops and says so (plan §56).
+pub const SAME_FAILURE_STOPS_AT: u32 = 3;
 
 /// The built-in tool a model calls to end its own run when it cannot do what was asked.
 pub const GIVE_UP_TOOL: &str = "give_up";

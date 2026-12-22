@@ -1,7 +1,7 @@
 // Author tools (docs/redesign AuthorTools): a two-column grid of cards under the Library header,
 // and the public review page a review link opens.
 
-.at {
+.at-page {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start;
   > section {
     display: grid; gap: 14px; align-content: start; min-width: 0; padding: 24px;
@@ -11,6 +11,7 @@
   h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 }
 .at-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.at-reqs { margin-block-end: 20px; }
 .at-inline {
   padding: 0; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer;
   &:disabled { color: var(--dim); cursor: default; }
@@ -67,13 +68,14 @@
 }
 .at-toast { max-width: none; }
 
-@media (max-width: 960px) {
-  .at { grid-template-columns: minmax(0, 1fr); > section.w2 { grid-column: auto; } }
+@container room (max-width: 960px) {
+  .at-page { grid-template-columns: minmax(0, 1fr); > section.w2 { grid-column: auto; } }
 }
 @media (max-width: 560px) {
-  .at > section { padding: 18px; }
+  .at-page > section { padding: 18px; }
   .at-imp { grid-template-columns: minmax(0, 1fr); }
   .at-g2 { grid-template-columns: minmax(0, 1fr); }
+  .at-sort { flex-wrap: wrap; > .k-scroll { flex: 1 0 100%; } }
 }
 
 // The review page: the draft in the reading column, comments beside it.
@@ -96,12 +98,12 @@
 .rv-text { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
 .rv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
-@media (max-width: 960px) {
+@container room (max-width: 960px) {
   .rv-page { grid-template-columns: minmax(0, 1fr); }
   .rv-side { position: static; max-height: none; overflow: visible; }
 }
 .rv-jump { display: none; }
-@media (max-width: 960px) {
+@container room (max-width: 960px) {
   .rv-jump { display: inline-flex; position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; }
   .rv-form { scroll-margin-top: 80px; }
 }
@@ -118,7 +120,7 @@
   position: relative; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 12px; border: 1px solid var(--line);
 }
 .at-og-in { position: absolute; top: 0; left: 0; transform-origin: 0 0; font-synthesis: none; }
-@media (max-width: 1200px) {
+@container room (max-width: 1200px) {
   .at-sc { grid-template-columns: minmax(0, 1fr); }
 }
 .at-pick { max-width: 560px; }

@@ -1,0 +1,126 @@
+/**
+ * What the layout check looks at: every page a person can reach, and the panels that only exist once opened (most
+ * layout bugs live in those). Posts and pages are the seeded ones, so a run is the same everywhere.
+ *
+ * Add a row when you add a page, a panel, a popover or a dialog. `open` brings the panel up; if its control is gone
+ * the run fails instead of passing on a closed page. `widths` narrows a state that one width does not have.
+ */
+const DESKTOP = 1440;
+/** The narrow laptop window, where most cut-off and wrapping bugs show first. */
+const LAPTOP = 1024;
+const PHONE = 390;
+export const WIDTHS = [DESKTOP, LAPTOP, PHONE];
+const WIDE = [DESKTOP, LAPTOP];
+
+const MVCC = "/writing/postgres-mvcc-dead-tuples-and-vacuum";
+const EDITOR = "/admin/edit/lru-cache-arena-not-rc-refcell";
+
+const page = (name, route, extra = {}) => ({ name, route, ...extra });
+const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
+
+const settings = (tab) => admin(`settings-${tab}`, `/admin/settings/${tab}`, { widths: [DESKTOP, PHONE] });
+
+export const SCREENS = [
+  page("home", "/"),
+  page("writing", "/writing"),
+  page("post-diagrams", MVCC),
+  page("post-code-project", "/writing/a-ring-buffer-file-by-file"),
+  page("post-series-part", "/writing/lru-cache-arena-not-rc-refcell"),
+  page("post-terminal", "/writing/real-terminal-output-not-paraphrased"),
+  page("series", "/series"),
+  page("series-one", "/series/caching-algorithms-in-rust"),
+  page("topics", "/topics"),
+  page("topic", "/topics/rust"),
+  page("wiki", "/wiki"),
+  page("graph", "/graph"),
+  page("discover", "/discover"),
+  page("status", "/status"),
+  page("notes", "/til"),
+  page("changelog", "/changelog"),
+  page("glossary", "/glossary"),
+  page("guestbook", "/guestbook"),
+  page("feeds", "/feeds"),
+  page("newsletter", "/newsletter"),
+  page("offline", "/offline"),
+  page("gone", "/gone"),
+  page("slow-down", "/slow-down"),
+  page("login", "/admin/login"),
+
+  ...[
+    ["library", "/admin"],
+    ["posts", "/admin/posts"],
+    ["new-post", "/admin/new"],
+    ["series-admin", "/admin/series"],
+    ["wiki-admin", "/admin/wiki"],
+    ["notes-admin", "/admin/til"],
+    ["pages-admin", "/admin/pages"],
+    ["calendar", "/admin/calendar"],
+    ["analytics", "/admin/analytics"],
+    ["analytics-server", "/admin/analytics/server"],
+    ["comments", "/admin/comments"],
+    ["guestbook-admin", "/admin/guestbook"],
+    ["glossary-admin", "/admin/glossary"],
+    ["images", "/admin/images"],
+    ["trash", "/admin/trash"],
+    ["assistant", "/admin/assistant"],
+    ["assistant-inbox", "/admin/assistant/inbox"],
+    ["assistant-memory", "/admin/assistant/memory"],
+    ["extend", "/admin/extend"],
+    ["health", "/admin/health"],
+    ["screens", "/admin/screens"],
+    ["tools", "/admin/tools"],
+  ].map(([name, route]) => admin(name, route)),
+  admin("editor", EDITOR),
+  admin("settings", "/admin/settings", { widths: [DESKTOP, PHONE] }),
+  ...["account", "agents", "ai", "appearance", "backup", "comments", "deploy", "device", "featured", "features", "feeds", "history", "home", "insights", "media", "navigation", "newsletter", "notice", "notifications", "packs", "publish", "reading", "redirects", "sample-content", "search", "security", "site", "tags", "time", "topics", "workflows", "writing"].map(settings),
+
+  page("reading-settings", MVCC, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".rdl-fab").click();
+      await p.locator(".rdl-bar [aria-label='Reading settings']").click();
+      await p.locator(".rdl-panel").waitFor();
+    },
+  }),
+  page("appearance", "/", {
+    widths: WIDE,
+    open: async (p) => {
+      await p.keyboard.press("Control+Shift+L");
+      await p.getByRole("dialog", { name: "Appearance" }).waitFor();
+    },
+  }),
+  page("search", "/", {
+    open: async (p) => {
+      await p.keyboard.press("Control+k");
+      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      await p.keyboard.type("rust");
+    },
+  }),
+  page("shortcuts", "/", {
+    widths: WIDE,
+    open: async (p) => {
+      await p.keyboard.press("?");
+      await p.getByRole("dialog").first().waitFor();
+    },
+  }),
+  page("graph-modes", "/graph", {
+    widths: [PHONE],
+    open: async (p) => {
+      await p.locator(".gr-modes-open").click();
+      await p.locator(".gr-lay.open").waitFor();
+    },
+  }),
+  admin("editor-references", EDITOR, {
+    widths: [DESKTOP],
+    open: async (p) => {
+      await p.getByRole("tab", { name: /^Document/ }).click();
+      await p.locator(".ed-fold-h", { hasText: "References" }).click();
+    },
+  }),
+  admin("editor-ai", EDITOR, {
+    widths: [DESKTOP],
+    open: async (p) => {
+      await p.getByRole("tab", { name: /^AI/ }).click();
+    },
+  }),
+];

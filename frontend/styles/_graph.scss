@@ -10,12 +10,13 @@
   align-items: end; gap: 24px; margin-bottom: 0; flex-wrap: nowrap;
   .ly-h1 { font-size: 34px; font-weight: 800; }
   .ly-crumb { font-size: 11.5px; letter-spacing: 0.12em; }
+  .ly-ttl { flex: none; }
   .gfind { margin-inline-start: auto; }
   .ly-sub { margin-bottom: 6px; font-size: 15px; max-width: none; min-width: 0; }
 }
 .gfind {
   width: 420px; max-width: 100%; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid var(--line2);
-  border-radius: 11px; background: none; color: var(--dim); flex: none;
+  border-radius: 11px; background: none; color: var(--dim); flex: 0 1 420px; min-width: 240px;
   &:focus-within { border-color: color-mix(in oklab, var(--fnc) 50%, var(--line2)); }
   svg { width: 15px; height: 15px; flex: none; }
   input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 13px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); } }
@@ -240,6 +241,17 @@
 
 .gr-modes-open, .ly-scrim { display: none; }
 
+// The canvas's tools follow the canvas's own width, which a docked assistant narrows while the window stays wide: the minimap
+// goes first and the controls wrap in the room it leaves, clear of the zoom readout; then the view options go.
+.gr-wrap { container: gr / inline-size; }
+@container gr (max-width: 859px) {
+  .gmini { display: none; }
+  .gr-ctl { inset-inline-start: 12px; translate: none; width: max-content; max-width: calc(100% - 170px); flex-wrap: wrap; }
+}
+@container gr (max-width: 479px) {
+  .gr-ctl .gr-opt { display: none; }
+}
+
 @media (max-width: 900px) {
   .gr-wrap { height: clamp(380px, 112vw, 520px); min-height: 0; }
   .gr-legend, .gr-keys, .gmini { display: none; }
@@ -280,6 +292,8 @@
 body:has(.gr-sheet[data-open]) .gr-legend-wrap { opacity: 0; pointer-events: none; }
 @media (max-width: 900px) {
   .gr-lay { margin-top: 12px; }
+}
+@container room (max-width: 900px) {
   .gr-head { flex-wrap: wrap; align-items: stretch; gap: 12px; margin-bottom: 0; .ly-sub { margin-bottom: 0; } }
   .gfind { width: 100%; }
 }

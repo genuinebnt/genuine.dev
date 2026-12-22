@@ -29,7 +29,7 @@
 
 // ── the panel: beside the page from 1400px, over its edge below, a sheet on a phone ──
 .ans-dk { position: fixed; z-index: 20; top: var(--nav-h); bottom: 0; inset-inline-end: 0; inline-size: 380px; display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--line2); background: var(--panel); animation: ans-in var(--dur-slow) var(--ease) both; }
-@media (min-width: 1400px) { html[data-ans-panel="open"] body { padding-inline-end: 380px; } }
+@media (min-width: 1400px) { html[data-ans-panel="open"] { --side-taken: 380px; } }
 @media (max-width: 1399px) { .ans-dk { box-shadow: -18px 0 40px -24px var(--shadow); } }
 @keyframes ans-in { from { transform: translateX(16px); opacity: 0; } }
 .ans-ph { display: flex; align-items: center; gap: 8px; block-size: 48px; padding-inline: 14px; border-block-end: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); flex: none; }

@@ -175,6 +175,9 @@ pub struct StartReq {
     /// Ask for a numbered plan first and use no tool until the owner says to go on (docs/AGENT-PLAN.md §53 C2).
     #[serde(default)]
     plan_first: bool,
+    /// Answer this turn with the small model, offered when the main one could not be reached (§56).
+    #[serde(default)]
+    small_model: bool,
 }
 
 /// What the model is told when the owner asked to see a plan before anything runs.
@@ -365,12 +368,13 @@ async fn begin(
     }
     let token = super::auth::encode_jwt(owner).map_err(|_| ApiError::Internal)?;
     let cardless = ai_usage::load_features(&pool).await.settings_without_card;
-    let roster = domains.owner_roster(
+    let mut roster = domains.owner_roster(
         &pool,
         domains.owner_port(token),
         req.agent.as_deref(),
         cardless,
     )?;
+    roster.only_route = req.small_model.then_some(assistant::SMALL_ROUTE);
     quota::admit_start(&pool, Audience::Admin, &roster.quota).await?;
     let mut assistant = assistant::assemble(
         &pool,

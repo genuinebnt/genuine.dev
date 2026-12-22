@@ -3,20 +3,35 @@
 //!
 //! The agent's spec says `route: {primary, fallback}` and the host says what each name means. A run's runtime is given
 //! one [`Chain`], built from the agent's route, so the driver still sees a single [`ModelPort`].
+//!
+//! The chain also holds the model layer's retry rule (plan §56): a model with another behind it is tried once more
+//! after a passing fault and then handed over, and one whose circuit is open is passed by while another can answer.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
 
-use agent_core::{Effect, ErrorClass, Message, Part, Role};
+use agent_core::{Effect, ErrorClass, Message, Part, Role, WaitReason};
 use agent_ports::{BoxFuture, ChunkSink, ModelError, ModelPort, ModelRequest, ModelResponse};
 use serde_json::Value;
 
 use agent_core::CallId;
 
+use crate::backoff::jittered;
+use crate::breaker::{Breaker, Breakers, Gate};
+
+/// The pause before a model is tried the second time.
+const SECOND_TRY_AFTER: Duration = Duration::from_secs(1);
+/// A provider that asks for longer than this is not waited for while another model can answer.
+const SECOND_TRY_MAX_HINT_MS: u64 = 5_000;
+/// The longest one call waits for a circuit to close before it gives up, so a run never waits on it without end.
+const LONGEST_CIRCUIT_WAIT: Duration = Duration::from_secs(90);
+
 /// The models a host offers, by the route name contracts use.
 #[derive(Default, Clone)]
 pub struct Models {
     by_route: BTreeMap<String, Arc<dyn ModelPort>>,
+    breakers: Option<Arc<Breakers>>,
 }
 
 impl Models {
@@ -29,6 +44,14 @@ impl Models {
     #[must_use]
     pub fn with(mut self, route: impl Into<String>, model: Arc<dyn ModelPort>) -> Self {
         self.by_route.insert(route.into(), model);
+        self
+    }
+
+    /// Puts each route's circuit in front of it in the chains built from here on. The circuits are the caller's, so they
+    /// outlive this set of models and every run sees what the others found.
+    #[must_use]
+    pub fn guarded(mut self, breakers: Arc<Breakers>) -> Self {
+        self.breakers = Some(breakers);
         self
     }
 
@@ -49,10 +72,13 @@ impl Models {
         let links = std::iter::once(primary)
             .chain(fallback.iter().map(String::as_str))
             .map(|name| {
-                self.by_route
+                let model = self
+                    .by_route
                     .get(name)
                     .cloned()
-                    .ok_or_else(|| UnknownRoute(name.to_owned()))
+                    .ok_or_else(|| UnknownRoute(name.to_owned()))?;
+                let breaker = self.breakers.as_ref().map(|all| all.named(name));
+                Ok(Link { model, breaker })
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Chain { links })
@@ -66,12 +92,24 @@ pub struct UnknownRoute(pub String);
 
 /// An ordered list of models that act as one: the first answers, and when it is unavailable the next is asked instead.
 pub struct Chain {
-    links: Vec<Arc<dyn ModelPort>>,
+    links: Vec<Link>,
+}
+
+struct Link {
+    model: Arc<dyn ModelPort>,
+    breaker: Option<Arc<Breaker>>,
 }
 
 impl Chain {
     /// A chain from models in order of preference. An empty list is a chain that always fails.
     pub fn of(links: Vec<Arc<dyn ModelPort>>) -> Self {
+        let links = links
+            .into_iter()
+            .map(|model| Link {
+                model,
+                breaker: None,
+            })
+            .collect();
         Self { links }
     }
 }
@@ -158,11 +196,20 @@ fn another_model_may_answer(class: ErrorClass) -> bool {
     )
 }
 
+/// Whether the same model is worth asking again: a passing fault is, a refused key or a request to slow down is not.
+fn worth_a_second_try(error: &ModelError) -> bool {
+    matches!(error.class, ErrorClass::Transient | ErrorClass::Unknown)
+        && error
+            .retry_after_ms
+            .is_none_or(|ms| ms <= SECOND_TRY_MAX_HINT_MS)
+}
+
 /// Passes everything on and notes whether any text went out: a model that failed after speaking cannot be replaced
-/// without the client reading the answer twice.
+/// without the client reading the answer twice. Also counts the calls made beyond the first.
 struct Spoken<'a> {
     inner: &'a mut dyn ChunkSink,
     spoke: bool,
+    again: u32,
 }
 
 impl ChunkSink for Spoken<'_> {
@@ -173,6 +220,16 @@ impl ChunkSink for Spoken<'_> {
 
     fn effect(&mut self, effect: &Effect) {
         self.inner.effect(effect);
+    }
+
+    fn another_attempt(&mut self) -> bool {
+        let allowed = self.inner.another_attempt();
+        self.again += u32::from(allowed);
+        allowed
+    }
+
+    fn waiting(&mut self, why: WaitReason, ms: u64) {
+        self.inner.waiting(why, ms);
     }
 
     fn progress(&mut self, call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {
@@ -198,6 +255,10 @@ impl ChunkSink for Spoken<'_> {
     }
 }
 
+fn millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+}
+
 impl ModelPort for Chain {
     fn complete<'a>(
         &'a self,
@@ -205,30 +266,90 @@ impl ModelPort for Chain {
         sink: &'a mut dyn ChunkSink,
     ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
         Box::pin(async move {
-            let mut last = ModelError {
-                class: ErrorClass::Unknown,
-                retry_after_ms: None,
-                message: "no model is configured for this route".to_owned(),
-            };
             let mut spoken = Spoken {
                 inner: sink,
                 spoke: false,
+                again: 0,
             };
-            for (position, model) in self.links.iter().enumerate() {
-                match model.complete(request.clone(), &mut spoken).await {
-                    Ok(response) => return Ok(response),
-                    Err(error) => {
-                        let can_move_on = another_model_may_answer(error.class) && !spoken.spoke;
-                        if can_move_on && position + 1 < self.links.len() {
-                            tracing::warn!(class = ?error.class, position, "a model was unavailable; asking the next one on the route");
-                            last = error;
-                            continue;
+            let mut failed: Option<ModelError> = None;
+            let mut waited = Duration::ZERO;
+            loop {
+                let mut reopens_in: Option<Duration> = None;
+                for (position, link) in self.links.iter().enumerate() {
+                    let another_behind = position + 1 < self.links.len();
+                    let mut tried_twice = false;
+                    loop {
+                        let ticket = match link.breaker.as_deref().map(Breaker::admit) {
+                            Some(Gate::Wait(left)) => {
+                                reopens_in =
+                                    Some(reopens_in.map_or(left, |soonest| soonest.min(left)));
+                                break;
+                            }
+                            Some(Gate::Go(ticket)) => Some(ticket),
+                            None => None,
+                        };
+                        // The first call of all is the one the caller already counted.
+                        if let Some(error) = &failed
+                            && !spoken.another_attempt()
+                        {
+                            return Err(error.clone());
                         }
-                        return Err(error);
+                        let again_before = spoken.again;
+                        match link.model.complete(request.clone(), &mut spoken).await {
+                            Ok(response) => {
+                                if let Some(ticket) = ticket {
+                                    ticket.answered();
+                                }
+                                return Ok(response);
+                            }
+                            Err(error) => {
+                                if let Some(ticket) = ticket {
+                                    ticket.failed(error.class);
+                                }
+                                if spoken.spoke || !another_model_may_answer(error.class) {
+                                    return Err(error);
+                                }
+                                if !another_behind {
+                                    return Err(error);
+                                }
+                                // A link that is itself a chain has had its own second try.
+                                let already = tried_twice || spoken.again > again_before;
+                                let second = !already && worth_a_second_try(&error);
+                                tracing::warn!(class = ?error.class, position, second, "a model was unavailable");
+                                failed = Some(error);
+                                if !second {
+                                    break;
+                                }
+                                tried_twice = true;
+                                spoken.waiting(WaitReason::Retrying, millis(SECOND_TRY_AFTER));
+                                tokio::time::sleep(jittered(SECOND_TRY_AFTER)).await;
+                            }
+                        }
                     }
                 }
+                // Something was asked and failed, and whatever is left has its circuit open.
+                if let Some(error) = failed {
+                    return Err(error);
+                }
+                let Some(reopens_in) = reopens_in else {
+                    return Err(ModelError {
+                        class: ErrorClass::Unknown,
+                        retry_after_ms: None,
+                        message: "no model is configured for this route".to_owned(),
+                    });
+                };
+                if waited >= LONGEST_CIRCUIT_WAIT {
+                    return Err(ModelError {
+                        class: ErrorClass::Transient,
+                        retry_after_ms: None,
+                        message: "the model keeps failing, so it was not asked".to_owned(),
+                    });
+                }
+                let wait = reopens_in.min(LONGEST_CIRCUIT_WAIT - waited);
+                spoken.waiting(WaitReason::CircuitOpen, millis(wait));
+                tokio::time::sleep(wait).await;
+                waited += wait;
             }
-            Err(last)
         })
     }
 }
@@ -236,9 +357,10 @@ impl ModelPort for Chain {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::breaker::BreakerConfig;
     use agent_core::{Message, Role, Usage};
     use agent_ports::NullSink;
-    use agent_testkit::ScriptedModel;
+    use agent_testkit::{RecordingSink, ScriptedModel};
 
     fn request() -> ModelRequest {
         ModelRequest {
@@ -285,8 +407,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_next_model_answers_when_the_first_is_unavailable() {
-        let fast = model(vec![fault(ErrorClass::Transient)]);
+    async fn a_passing_fault_is_tried_once_more_and_then_the_next_model_answers() {
+        let fast = model(vec![
+            fault(ErrorClass::Transient),
+            fault(ErrorClass::Transient),
+        ]);
         let main = model(vec![answer("from main")]);
         let models = Models::new()
             .with("fast", fast.clone())
@@ -301,7 +426,124 @@ mod tests {
             .expect("answered");
 
         assert_eq!(reply.text, "from main");
-        assert_eq!((fast.requests().len(), main.requests().len()), (1, 1));
+        assert_eq!((fast.requests().len(), main.requests().len()), (2, 1));
+    }
+
+    /// Two routes, `fast` in front of `balanced`, over the given circuits.
+    fn pair(
+        first: &Arc<ScriptedModel>,
+        second: &Arc<ScriptedModel>,
+        circuits: &Arc<Breakers>,
+    ) -> Chain {
+        Models::new()
+            .with("fast", first.clone())
+            .with("balanced", second.clone())
+            .guarded(circuits.clone())
+            .chain("fast", &["balanced".to_owned()])
+            .expect("chain")
+    }
+
+    fn open(circuits: &Breakers, route: &str) {
+        let circuit = circuits.named(route);
+        for _ in 0..5 {
+            if let Gate::Go(ticket) = circuit.admit() {
+                ticket.failed(ErrorClass::Transient);
+            }
+        }
+        assert!(circuit.is_open());
+    }
+
+    #[tokio::test]
+    async fn a_refused_key_or_a_request_to_slow_down_moves_on_without_a_second_try() {
+        for class in [ErrorClass::Auth, ErrorClass::RateLimited] {
+            let first = model(vec![fault(class)]);
+            let second = model(vec![answer("from the second")]);
+            let chain = pair(&first, &second, &Arc::new(Breakers::default()));
+
+            chain
+                .complete(request(), &mut NullSink)
+                .await
+                .expect("answered");
+
+            assert_eq!(first.requests().len(), 1, "{class:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_model_whose_circuit_is_open_is_passed_by_without_being_asked() {
+        let circuits = Arc::new(Breakers::default());
+        open(&circuits, "fast");
+        let first = model(vec![]);
+        let second = model(vec![answer("from the second")]);
+
+        let reply = pair(&first, &second, &circuits)
+            .complete(request(), &mut NullSink)
+            .await
+            .expect("answered");
+
+        assert_eq!(reply.text, "from the second");
+        assert!(first.requests().is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn with_every_circuit_open_the_call_waits_says_so_and_goes_on_when_one_may_be_tried() {
+        let circuits = Arc::new(Breakers::default());
+        open(&circuits, "fast");
+        open(&circuits, "balanced");
+        let first = model(vec![answer("it is back")]);
+        let second = model(vec![]);
+        let mut sink = RecordingSink::default();
+
+        let reply = pair(&first, &second, &circuits)
+            .complete(request(), &mut sink)
+            .await
+            .expect("answered");
+
+        assert_eq!(reply.text, "it is back");
+        assert_eq!(sink.waits, [WaitReason::CircuitOpen]);
+        assert!(!circuits.named("fast").is_open(), "the answer closed it");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_model_that_never_comes_back_is_not_waited_for_without_end() {
+        let circuits = Arc::new(Breakers::new(BreakerConfig {
+            open_for: Duration::from_secs(3_600),
+            ..BreakerConfig::default()
+        }));
+        open(&circuits, "fast");
+        let only = model(vec![]);
+        let chain = Models::new()
+            .with("fast", only.clone())
+            .guarded(circuits)
+            .chain("fast", &[])
+            .expect("chain");
+        let started = tokio::time::Instant::now();
+
+        let outcome = chain.complete(request(), &mut NullSink).await;
+
+        assert_eq!(outcome.expect_err("gave up").class, ErrorClass::Transient);
+        assert_eq!(started.elapsed(), LONGEST_CIRCUIT_WAIT);
+        assert!(only.requests().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_route_that_is_itself_a_chain_is_not_tried_twice_over() {
+        let small = model(vec![
+            fault(ErrorClass::Transient),
+            fault(ErrorClass::Transient),
+        ]);
+        let main = model(vec![fault(ErrorClass::Transient)]);
+        let inner = Arc::new(Chain::of(vec![small.clone(), main.clone()]));
+        let last = model(vec![answer("from the last")]);
+        let outer = Chain::of(vec![inner, last.clone()]);
+
+        outer
+            .complete(request(), &mut NullSink)
+            .await
+            .expect("answered");
+
+        let calls = [&small, &main, &last].map(|model| model.requests().len());
+        assert_eq!(calls, [2, 1, 1]);
     }
 
     #[tokio::test]

@@ -12,6 +12,7 @@ import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type Pending, type RunView } from "../../../lib/agent/reducer";
+import { refusalProblem, type Problem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import { getThread, patchThread, viewFromStored } from "../../../lib/agent/threads";
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
@@ -43,6 +44,7 @@ export function useAssistant() {
   /** The next message asks for a plan first; it is for one message, so it clears when that is sent. */
   const [planFirst, setPlanFirst] = useState(false);
   const planNow = useRef(false);
+  const smallNext = useRef(false);
   const threadId = useRef<string | null>(null);
   const abort = useRef<AbortController | null>(null);
   const nextId = useRef(1);
@@ -107,8 +109,8 @@ export function useAssistant() {
         if (controller.signal.aborted) {
           apply(turn, { t: "connection_lost" });
         } else {
-          const message = error instanceof AgentRefused ? error.message : "The assistant couldn't be reached. Check your connection and try again.";
-          apply(turn, { t: "failed", message });
+          const problem: Problem = error instanceof AgentRefused ? refusalProblem(error.status, error.message) : { id: navigator.onLine ? "site_unreachable" : "offline" };
+          apply(turn, { t: "refused", problem });
         }
       } finally {
         release();
@@ -130,6 +132,8 @@ export function useAssistant() {
       }
       const me = nextId.current++;
       const bot = nextId.current++;
+      const smallModel = smallNext.current || undefined;
+      smallNext.current = false;
       const planned = planNow.current;
       planNow.current = false;
       setPlanFirst(false);
@@ -149,6 +153,7 @@ export function useAssistant() {
             context,
             mode: modeNow.current,
             planFirst: planned,
+            smallModel,
             onThread: (id) => {
               threadId.current = id;
               rememberThread(id);
@@ -323,6 +328,11 @@ export function useAssistant() {
       .catch(() => setThread((current) => (current ? { ...current, pinned: Boolean(thread?.pinned) } : current)));
   }, [thread?.pinned]);
 
+  /** The next message goes to the small model, offered when the main one could not be reached. */
+  const armSmallModel = useCallback(() => {
+    smallNext.current = true;
+  }, []);
+
   const busy = turns.some((turn) => turn.role === "bot" && isGoing(turn.view));
-  return { turns, busy, restoring, send, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, send, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

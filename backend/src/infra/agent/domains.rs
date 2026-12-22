@@ -48,8 +48,9 @@ use super::spec_agents::SpecAgents;
 use super::{
     blocks_pack, calendar_pack, docs_pack, drafts_pack, editor_pack, glossary_pack, grammar_pack,
     ideas_pack, lifecycle_pack, media_pack, metadata_pack, moderation_pack, notes_pack,
-    notifications_pack, operations_pack, redirects_pack, removals_pack, reply_pack, resolve_pack,
-    reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack, views_pack,
+    notifications_pack, operations_pack, redirects_pack, removals_pack, replace_pack, reply_pack,
+    resolve_pack, reviews_pack, sample_pack, series_pack, settings_pack, social_pack, tags_pack,
+    views_pack,
 };
 use super::{interview_pack, memory_pack, run_notes, site_pack};
 use crate::error::AppError;
@@ -97,7 +98,7 @@ fn built_in_files() -> InMemoryFiles {
 }
 
 /// The built-in domains, in the order they are checked.
-const BUILT_IN: [&str; 35] = [
+const BUILT_IN: [&str; 34] = [
     include_str!("domains/site/domain.json"),
     include_str!("domains/memory/domain.json"),
     include_str!("domains/artifacts/domain.json"),
@@ -112,7 +113,6 @@ const BUILT_IN: [&str; 35] = [
     include_str!("domains/settings/domain.json"),
     include_str!("domains/grammar/domain.json"),
     include_str!("domains/guestbook/domain.json"),
-    include_str!("domains/comments/domain.json"),
     include_str!("domains/media/domain.json"),
     include_str!("domains/library/domain.json"),
     include_str!("domains/calendar/domain.json"),
@@ -283,6 +283,8 @@ pub struct Roster {
     pub switches: Arc<KillSwitches>,
     /// The route the critic uses and what it falls back on, from the `verifier` agent's contract; none when no contract has one.
     pub critic_route: Option<(String, Vec<String>)>,
+    /// Set for one run when the owner asked for one model route in place of the agent's own, such as the small model.
+    pub only_route: Option<&'static str>,
 }
 
 impl AgentDomains {
@@ -1012,6 +1014,7 @@ fn build(
             .map(|domain| domain.quota_for(name))
             .fold(Quota::default(), Quota::tighter),
         switches: shared.switches.clone(),
+        only_route: None,
         critic_route: domains
             .iter()
             .flat_map(|domain| &domain.agents)
@@ -1124,6 +1127,7 @@ fn host_bindings(
     docs.extend(notes_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(social_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     docs.extend(metadata_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
+    docs.extend(replace_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     let drafts = drafts_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     let reviews =
         reviews_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
@@ -1488,9 +1492,9 @@ stop = ["budget", "owner_cancel"]
                 "calendar.set_due",
                 "code.rust_bench",
                 "code.rust_check",
-                "comments.delete",
                 "docs.add_change_note",
                 "docs.animate_diagram",
+                "docs.append_text",
                 "docs.delete",
                 "docs.duplicate",
                 "docs.insert_block",
@@ -1498,6 +1502,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.move_block",
                 "docs.outline",
                 "docs.passages",
+                "docs.propose_replace_everywhere",
                 "docs.propose_replace_text",
                 "docs.remove_change_note",
                 "docs.replace_text",
@@ -1506,6 +1511,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.set_social",
                 "docs.set_status",
                 "docs.split_section",
+                "docs.start_draft",
                 "docs.wrap_in_directive",
                 "editor.audit_access",
                 "editor.describe_directive",
@@ -1558,7 +1564,9 @@ stop = ["budget", "owner_cancel"]
                 "settings.set_fonts",
                 "settings.set_layout",
                 "settings.set_navigation",
+                "settings.set_notice",
                 "settings.set_profile",
+                "settings.set_search",
                 "settings.set_theme",
                 "settings.set_topic",
                 "settings.set_writing_goal",
@@ -1602,7 +1610,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 99);
+        assert_eq!(registered(&admin).len(), 103);
         assert_eq!(
             registered(&guest),
             [
@@ -1669,7 +1677,6 @@ stop = ["budget", "owner_cancel"]
             publish_class,
             [
                 "backup.run",
-                "comments.delete",
                 "docs.delete",
                 "docs.remove_change_note",
                 "docs.set_status",
@@ -1726,7 +1733,9 @@ stop = ["budget", "owner_cancel"]
                 "settings.set_fonts",
                 "settings.set_layout",
                 "settings.set_navigation",
+                "settings.set_notice",
                 "settings.set_profile",
+                "settings.set_search",
                 "settings.set_theme",
                 "settings.set_topic",
                 "settings.set_writing_goal"

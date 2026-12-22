@@ -6,9 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
-  adminApproveComment,
   adminApproveGuestbookNote,
-  adminDeleteComment,
   adminGetAiFeatures,
   adminGetAiUsage,
   adminListNotifications,
@@ -17,14 +15,12 @@ import {
   adminNotificationHistory,
   adminReembedDocument,
   adminReindex,
-  adminReplyToComment,
   failureReason,
 } from "../../lib/admin/client";
 import { runBackupNow } from "../../lib/admin/contentSafety";
 import { groupNotifications, groupTitle, shortDate, shortAge, splitNotifications, type NotificationGroup } from "../../lib/admin/notifications";
-import { connectNotificationWs } from "../../lib/admin/notificationsWs";
+import { connectAdminEvents } from "../../lib/admin/adminSocket";
 import { startRestoreDrill } from "../../lib/admin/restoreDrills";
-import { showTrashedToast } from "../../lib/admin/trash";
 import type { AdminNotification, AdminNotificationList } from "../../lib/admin/types";
 import { formatDay, formatTime, formatWeekday } from "../../lib/dates";
 import { closeTopLayer } from "../../lib/layerHistory";
@@ -95,7 +91,10 @@ export default function Notifications() {
     }
   }, []);
 
-  useEffect(() => connectNotificationWs(() => void refresh(), setSocketUp), [refresh]);
+  useEffect(
+    () => connectAdminEvents({ onEvent: (event) => event.type !== "changed" && void refresh(), onConnectionChange: setSocketUp }),
+    [refresh],
+  );
 
   // Moving between pages is when something may have been dealt with elsewhere, which the server notices on read.
   useEffect(() => {
@@ -215,30 +214,11 @@ export default function Notifications() {
     });
   }
 
-  async function act(group: NotificationGroup, verb: "approve" | "delete" | "retry") {
-    const { kind, subject_id: subject } = group.latest;
+  async function act(group: NotificationGroup, verb: "approve" | "retry") {
     if (verb === "retry") return retry(group);
-    if (!subject) return;
-    if (verb === "approve") {
-      const approve = kind === "guestbook_note" ? adminApproveGuestbookNote : adminApproveComment;
-      if (await run(group, "Couldn't approve that", () => approve(subject))) showToast({ text: kind === "guestbook_note" ? "Note approved" : "Comment approved" });
-      return;
-    }
-    await run(group, "Couldn't delete that", async () => {
-      const entry = await adminDeleteComment(subject);
-      showTrashedToast("the comment", [entry], () => void refresh());
-    });
-  }
-
-  async function reply(group: NotificationGroup, text: string): Promise<boolean> {
     const subject = group.latest.subject_id;
-    if (!subject) return false;
-    const sent = await run(group, "Couldn't send the reply", async () => {
-      await adminReplyToComment(subject, text);
-      await adminApproveComment(subject);
-    });
-    if (sent) showToast({ text: "Approved and replied" });
-    return sent;
+    if (!subject) return;
+    if (await run(group, "Couldn't approve that", () => adminApproveGuestbookNote(subject))) showToast({ text: "Note approved" });
   }
 
   function follow(group: NotificationGroup) {
@@ -324,7 +304,6 @@ export default function Notifications() {
           busy={busy === group.key}
           onDismiss={() => dismiss(group)}
           onAction={(verb) => void act(group, verb)}
-          onReply={(text) => reply(group, text)}
           onFollow={() => follow(group)}
         />
       ))}

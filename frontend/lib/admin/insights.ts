@@ -99,8 +99,6 @@ export const DETECTOR_LABELS: Record<string, string> = {
   failed_deploy: "Failed deploy",
   error_spike: "Error spike",
   pending_migration: "Pending migration",
-  unanswered_comments: "Unanswered comments",
-  held_comments: "Held comments",
   reader_questions: "Reader questions",
   subscriber_growth: "Subscribers",
   ai_cost_focus: "AI cost",

@@ -4,9 +4,9 @@ import { barShares, rowsFor, type Reach } from "./reach";
 const reach: Reach = {
   reads: [
     { name: "analytics.overview", summary: "Views and readers for a period.", outside_text: false },
-    { name: "comments.list", summary: "Comments waiting for a decision.", outside_text: true },
+    { name: "guestbook.list", summary: "Notes waiting for a decision.", outside_text: true },
   ],
-  planned: [{ method: "DELETE", path: "/admin/comments/{id}", tier: "T3" }],
+  planned: [{ method: "DELETE", path: "/admin/guestbook/{id}", tier: "T3" }],
   excluded: [{ method: "GET", path: "/admin/keys", reason: "holds secrets" }],
 };
 
@@ -17,8 +17,8 @@ describe("what the assistant can reach", () => {
   });
 
   it("filters by every word, in the name or the sentence", () => {
-    expect(rowsFor(reach, "reads", "comments decision").map((row) => row.name)).toEqual(["comments.list"]);
-    expect(rowsFor(reach, "reads", "comments views")).toEqual([]);
+    expect(rowsFor(reach, "reads", "notes decision").map((row) => row.name)).toEqual(["guestbook.list"]);
+    expect(rowsFor(reach, "reads", "notes views")).toEqual([]);
   });
 
   it("shows a planned write with its tier and says it has no tool yet", () => {

@@ -15,7 +15,7 @@
 // Panels and Plain frames (M106): the page is as wide as Settings → Layout's "Index pages" says (none = the whole window)
 // and every page keeps the same gutter. Admin canvases (the Library boards) fill the window and are not capped.
 :is(.ly-main, .frame-main) .ly-page { max-width: var(--page-w-index); margin-inline: auto; }
-@media (max-width: 1100px) { :root { --frame-gutter: 24px; } }
+@container room (min-width: #{$phone-max + 1px}) and (max-width: 1100px) { body > * { --frame-gutter: 24px; } }
 @media (max-width: $phone-max) { :root { --frame-gutter: 16px; } }
 .ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
 .ly-ttl { display: grid; gap: 6px; min-width: 0; }
@@ -537,7 +537,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .ly-lp, .ly-rp { position: static; }
   .ly-lp.rail { height: auto; max-height: 60vh; }
 }
-@media (max-width: 900px) {
+@container room (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }
   .ly-tiles { margin-left: 0; width: 100%; > * { flex: 1 1 140px; } }
   .h-hero { font-size: 34px; }
@@ -560,8 +560,8 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .k-wrap { max-width: var(--page-w-index); margin-inline: auto; padding-inline: var(--frame-gutter); }
 .k-ping { animation: k-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
 .k-h1 {
-  margin: 22px 0 0; font-size: clamp(42px, 6vw, 84px); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em;
-  &.md { font-size: clamp(38px, 4.6vw, 60px); line-height: 1.02; }
+  margin: 22px 0 0; font-size: clamp(42px, calc(var(--room-w) * 0.06), 84px); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em;
+  &.md { font-size: clamp(38px, calc(var(--room-w) * 0.046), 60px); line-height: 1.02; }
 }
 .k-lead {
   margin: 28px 0 0; max-width: 640px; font-size: 18px; line-height: 1.65; color: var(--mut);

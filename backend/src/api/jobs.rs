@@ -10,7 +10,9 @@ use time::OffsetDateTime;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::state::AppState;
-use crate::api::{agent_workflows, pins};
+use crate::api::{agent_workflows, drafting, pins};
+use crate::infra::drafting::store as drafting_store;
+use crate::infra::drafting::worker::JOB_KEY as DRAFTING;
 use crate::infra::jobs::{DAY, HOUR, JobRow, JobSpec};
 use crate::infra::{
     agent, content_backup, digest, github_publish, health, insights, outbox, restore_drill,
@@ -86,6 +88,14 @@ pub async fn start(state: &AppState) {
             async move { agent_workflows::tick(&state).await }
         },
     );
+    if let Err(error) = drafting_store::release_interrupted(&state.pool).await {
+        tracing::warn!(%error, "sections a restart interrupted are still marked as being written");
+    }
+    let of = state.clone();
+    jobs.spawn(every(DRAFTING, "Write planned drafts", 30), move || {
+        let worker = drafting::worker(&of);
+        async move { worker.run_due().await }
+    });
     let of = state.clone();
     let daily = |key, title, first_after| JobSpec {
         key,

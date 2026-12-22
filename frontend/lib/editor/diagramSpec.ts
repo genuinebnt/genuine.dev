@@ -38,7 +38,9 @@ export async function writeDiagram(ask: Ask, renderer: Pick<Renderer, "compileDi
       if (!spec) return { value: null, problems: ["the answer was not a JSON object"] };
       const result = renderer.compileDiagram(spec, caption);
       if ("error" in result) return { value: null, problems: result.error };
-      return { value: { compiled: result.ok, spec }, problems: fixable(result.ok.compiled.problems) };
+      // The title is the drawing's text alternative.
+      const untitled = caption || String((spec as { title?: unknown }).title ?? "").trim() ? [] : ["the diagram has no title saying what it shows"];
+      return { value: { compiled: result.ok, spec }, problems: [...untitled, ...fixable(result.ok.compiled.problems)] };
     },
     abandoned,
   );

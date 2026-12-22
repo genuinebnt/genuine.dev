@@ -12,12 +12,18 @@ import EmptyState from "../../../components/ui/EmptyState";
 import EditWithAi from "../../../components/admin/editAi/EditWithAi";
 import BulkEditWithAi, { BulkBar } from "../../../components/admin/editAi/BulkEditWithAi";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
+import SuggestedTerms from "@/components/admin/glossary/SuggestedTerms";
+import { answerProposal } from "@/lib/agent/inbox";
+import { useAiGate } from "@/lib/ai/useAiGate";
+import type { TermSuggestion } from "@/lib/admin/termSuggestions";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
 
 /** The glossary's terms: add, edit and remove. Readers see them on `/glossary` and as hovercards in posts. */
 export default function AdminGlossaryPage() {
+  const changed = useChangedMark();
   const confirm = useConfirm();
   const router = useRouter();
   const [terms, setTerms] = useState<GlossaryTerm[] | null>(null);
@@ -26,8 +32,13 @@ export default function AdminGlossaryPage() {
   const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
+  // The suggestion the form was filled from: saving the form answers it.
+  const [answering, setAnswering] = useState<string | null>(null);
+  const [answered, setAnswered] = useState(0);
+  const suggesting = useAiGate("glossary");
 
   const load = () => fetchGlossary().then(setTerms);
+  useSiteChanges(["glossary"], load);
 
   useEffect(() => {
     if (!getToken()) {
@@ -41,6 +52,11 @@ export default function AdminGlossaryPage() {
     try {
       if (editing) await adminUpdateTerm(editing, draft.term, draft.definition);
       else await adminAddTerm(draft.term, draft.definition);
+      if (answering) {
+        await answerProposal(answering, false);
+        setAnswering(null);
+        setAnswered((count) => count + 1);
+      }
       setDraft(EMPTY);
       setEditing(null);
       setProblem("");
@@ -68,7 +84,15 @@ export default function AdminGlossaryPage() {
     }
   };
 
+  const reword = (suggestion: TermSuggestion) => {
+    setEditing(terms?.find((entry) => entry.term === suggestion.replaces)?.id ?? null);
+    setDraft({ term: suggestion.term, definition: suggestion.definition });
+    setAnswering(suggestion.id);
+    document.querySelector<HTMLInputElement>(".gl-form input")?.focus();
+  };
+
   const edit = (entry: GlossaryTerm) => {
+    setAnswering(null);
     setEditing(entry.id);
     setDraft({ term: entry.term, definition: entry.definition });
   };
@@ -87,7 +111,7 @@ export default function AdminGlossaryPage() {
           </h1>
         </div>
         <span style={{ flex: 1 }} />
-        {terms && <span className="k-pill">{terms.length} terms</span>}
+        {terms && <span className="k-pill">{terms.length === 1 ? "1 term" : `${terms.length} terms`}</span>}
       </div>
 
       <form
@@ -104,12 +128,13 @@ export default function AdminGlossaryPage() {
           <button className="k-btn xs" type="submit" disabled={!draft.term.trim() || !draft.definition.trim()}>
             {editing ? "Save term" : "Add term"}
           </button>
-          {editing && (
+          {(editing || answering) && (
             <button
               className="k-btn xs ghost"
               type="button"
               onClick={() => {
                 setEditing(null);
+                setAnswering(null);
                 setDraft(EMPTY);
               }}
             >
@@ -120,10 +145,17 @@ export default function AdminGlossaryPage() {
         {problem && <p className="k-help err">{problem}</p>}
       </form>
 
+      <SuggestedTerms refreshKey={answered} onDefined={load} onEdit={reword} />
+
       {terms === null ? (
         <p className="k-help">Loading…</p>
       ) : terms.length === 0 ? (
-        <EmptyState title="No terms yet" text="Add a word a post leans on; it gets a hovercard wherever it first appears." />
+        <EmptyState
+          title="No terms yet"
+          text={`Add a word a post leans on; it gets a hovercard wherever it first appears. ${
+            suggesting.ready ? "Terms found in your published pages wait here for your yes, a page a minute." : (suggesting.reason ?? "")
+          }`}
+        />
       ) : (
         <section className="ly-pn gl-list">
           {picked.length > 0 && (
@@ -142,7 +174,7 @@ export default function AdminGlossaryPage() {
             />
           )}
           {terms.map((entry) => (
-            <div key={entry.id} className="gl-row">
+            <div key={entry.id} className="gl-row" {...changed(entry.id, entry.term)}>
               <Checkbox checked={picked.includes(entry.id)} onChange={(on) => setPicked((all) => (on ? [...all, entry.id] : all.filter((id) => id !== entry.id)))}>
                 <span className="set-vh">Select {entry.term}</span>
               </Checkbox>

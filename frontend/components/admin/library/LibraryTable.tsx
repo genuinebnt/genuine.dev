@@ -19,6 +19,7 @@ import RowMenu from "./RowMenu";
 import ItemAssist from "../assistant/ItemAssist";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /** The Library's list view: one row per document, selectable for the bulk bar. */
 export default function LibraryTable({
@@ -40,6 +41,7 @@ export default function LibraryTable({
   onDelete: (slug: string) => void;
   onDuplicate: (slug: string) => void;
 }) {
+  const changed = useChangedMark();
   const rules = useAnalyticsRules();
   const topicLooks = useTopicLooks();
   return (
@@ -63,7 +65,7 @@ export default function LibraryTable({
         const on = selected.has(row.slug);
         const topic = topicOf(row);
         return (
-          <div key={row.slug} className={`k-tr lb-tr lb-row${on ? " cur" : ""}`}>
+          <div key={row.slug} className={`k-tr lb-tr lb-row${on ? " cur" : ""}`} {...changed(row.slug)}>
             <button
               type="button"
               className={`k-rowck${on ? " on" : ""}`}

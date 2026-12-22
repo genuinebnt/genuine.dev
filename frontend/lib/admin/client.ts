@@ -12,7 +12,6 @@ import type { HealthAnswer } from "../referenceHealth";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
-  AdminComment,
   AdminItem,
   AdminNotification,
   AdminNotificationList,
@@ -343,7 +342,7 @@ export const adminPutReferenceSearch = (update: { provider: ReferenceSearchProvi
   authed("/api/admin/references/search-provider", { method: "PUT", body: JSON.stringify(update) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent";
+export type AiFeature = "rewrite" | "continue" | "passages" | "analytics" | "brief" | "companion" | "reply" | "agent" | "glossary";
 
 /** A reply for the owner to edit and send themselves; nothing is posted. */
 export async function adminDraftReply(source: "comment" | "guestbook", message: string, postTitle?: string): Promise<string> {
@@ -672,21 +671,6 @@ export async function trashEntry(answer: Response): Promise<string | null> {
 /** Moves a document to the Trash; the Trash entry, or `null` when it was gone already. */
 export const adminDelete = async (slug: string) =>
   trashEntry(await authed(`/api/admin/docs/${slug}`, { method: "DELETE" }));
-
-export const adminComments = async (): Promise<AdminComment[]> =>
-  (await authed("/api/admin/comments")).json();
-
-/** Moves a comment and its replies to the Trash; the Trash entry, or `null` when it was gone already. */
-export const adminDeleteComment = async (id: string) =>
-  trashEntry(await authed(`/api/admin/comments/${id}`, { method: "DELETE" }));
-
-/** Shows a comment that was waiting, and tells the people following its thread. */
-export const adminApproveComment = (id: string) =>
-  authed(`/api/admin/comments/${id}/approve`, { method: "POST" });
-
-/** The owner answers a comment; the answer shows at once under it. */
-export const adminReplyToComment = async (id: string, body: string): Promise<AdminComment> =>
-  (await authed(`/api/admin/comments/${id}/reply`, { method: "POST", body: JSON.stringify({ body }) })).json();
 
 export const adminDuplicate = async (slug: string): Promise<{ slug: string }> =>
   (await authed(`/api/admin/docs/${slug}/duplicate`, { method: "POST" })).json();

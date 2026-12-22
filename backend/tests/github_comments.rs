@@ -29,6 +29,8 @@ struct FakeGithub {
     threads_opened: u32,
     /// `(token, body)` of every comment written.
     written: Vec<(String, String)>,
+    /// Ids of the comments that were edited, deleted or reacted to.
+    changed: Vec<String>,
 }
 
 type Fake = Arc<Mutex<FakeGithub>>;
@@ -61,6 +63,20 @@ async fn graphql(
         let body = request["variables"]["body"].as_str().unwrap().to_owned();
         fake.written.push((token, body));
         json!({ "addDiscussionComment": { "comment": { "id": "DC_1" } } })
+    } else if query.contains("nameWithOwner") {
+        let repository = if request["variables"]["id"] == "DC_elsewhere" {
+            "stranger/comments"
+        } else {
+            "owner/comments"
+        };
+        json!({ "node": { "discussion": { "repository": { "nameWithOwner": repository } } } })
+    } else if query.contains("updateDiscussionComment")
+        || query.contains("deleteDiscussionComment")
+        || query.contains("addReaction")
+    {
+        fake.changed
+            .push(request["variables"]["id"].as_str().unwrap().to_owned());
+        json!({})
     } else {
         let nodes: Vec<Value> = fake
             .written
@@ -291,6 +307,11 @@ async fn a_reader_signs_in_comments_and_everyone_reads_it_as_safe_html() {
         assert_eq!(fake.threads_opened, 1);
         assert_eq!(fake.written[0].0, "reader-token", "written as the reader");
     }
+    let counted: i64 = sqlx::query_scalar("select count(*) from comment_tally")
+        .fetch_one(&site.state.pool)
+        .await
+        .unwrap();
+    assert_eq!(counted, 1, "analytics counts the comment once");
     let (_, _, view) = site.call("GET", VIEW, None, None).await;
     let comment = &view["thread"]["comments"][0];
     let html = comment["html"].as_str().unwrap();
@@ -338,4 +359,38 @@ async fn signing_in_cannot_be_used_to_leave_the_site_or_be_finished_by_a_strange
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn a_signed_in_reader_cannot_reach_a_comment_in_another_repository() {
+    let site = Site::new().await;
+    site.set_up_comments().await;
+    let (cookie, _) = site.sign_in("/writing/queues").await;
+    let writes = |id: &str| {
+        [
+            (
+                "PATCH",
+                format!("/api/discussions/comments/{id}"),
+                Some(json!({ "body": "changed" })),
+            ),
+            ("DELETE", format!("/api/discussions/comments/{id}"), None),
+            (
+                "PUT",
+                "/api/discussions/reactions".to_owned(),
+                Some(json!({ "comment_id": id, "kind": "HEART", "on": true })),
+            ),
+        ]
+    };
+
+    for (method, path, body) in writes("DC_elsewhere") {
+        let (status, _, _) = site.call(method, &path, Some(&cookie), body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{method} {path}");
+    }
+    assert!(site.fake.lock().unwrap().changed.is_empty());
+
+    for (method, path, body) in writes("DC_1") {
+        let (status, _, _) = site.call(method, &path, Some(&cookie), body).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{method} {path}");
+    }
+    assert_eq!(site.fake.lock().unwrap().changed, ["DC_1", "DC_1", "DC_1"]);
 }

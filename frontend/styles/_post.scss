@@ -17,9 +17,6 @@
   display: grid; align-items: start;
   grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); column-gap: var(--rail-gap);
   transition: grid-template-columns 0.5s var(--ease), column-gap 0.5s var(--ease);
-  &.no-l { --rail-l: 0px; }
-  &.no-r { --rail-r: 0px; }
-  &.no-l.no-r { --rail-gap: 0px; }
 }
 .post-rail {
   position: sticky; top: calc(var(--nav-h) + 21px); display: grid; gap: 12px; min-width: 0;
@@ -29,9 +26,6 @@
     // Stops above the reading pill and scrolls on its own when the outline is long.
     max-height: calc(100dvh - var(--nav-h) - 21px - 80px); overflow-y: auto; overscroll-behavior: contain;
   }
-  &.off { opacity: 0; filter: blur(3px); pointer-events: none; overflow: hidden; visibility: hidden; }
-  &.l.off { transform: translateX(-24px); }
-  &.r.off { transform: translateX(24px); }
 }
 .post-rule { height: 1px; background: var(--line2); }
 // Pinned so it keeps the middle track when the rails are display: none on narrow screens.
@@ -41,17 +35,9 @@
 // Quiet by default: the rails dim a little while reading and come back to full strength on hover or focus.
 // The dim stays above AA contrast for the rail text.
 @media (min-width: 901px) {
-  .post-rail:not(.off) { opacity: 0.92; }
-  .post-rail:not(.off):hover, .post-rail:not(.off):focus-within { opacity: 1; }
+  .post-rail { opacity: 0.92; }
+  .post-rail:hover, .post-rail:focus-within { opacity: 1; }
 }
-
-// The owner's default rails, before hydration hands them to the frame's own state.
-html[data-post-rails="none"] .post-frame:not(.ready) { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
-html[data-post-rails="contents-only"] .post-frame:not(.ready) { --rail-r: 0px; }
-html[data-post-rails="right"] .post-frame:not(.ready) { --rail-l: 0px; }
-html[data-post-rails="none"] .post-frame:not(.ready) .post-rail,
-html[data-post-rails="contents-only"] .post-frame:not(.ready) .post-rail.r,
-html[data-post-rails="right"] .post-frame:not(.ready) .post-rail.l { visibility: hidden; }
 
 // Zen hides the rails and centres the column with room for side notes beside it
 // (Zen board: the text and the notes column are centred as a pair).
@@ -1216,10 +1202,9 @@ html:is([data-zen-page="paper"], [data-page-tone="sepia"]) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
 }
-@media (max-width: 900px) {
+@container room (max-width: 900px) {
   .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
   .post-rail.l { display: none; }
-  .rdl-panels { display: none; }
   .px .heading-anchor { display: none; }
   .rdl { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }

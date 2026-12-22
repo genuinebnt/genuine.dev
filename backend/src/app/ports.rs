@@ -324,86 +324,6 @@ pub trait ContentOrderingRepository {
     async fn set_book_order(&self, book: &str, nodes: &[BookNode]) -> Result<(), AppError>;
 }
 
-// ── Comments ─────────────────────────────────────────────────────────────────────
-
-pub struct Comment {
-    pub id: Uuid,
-    pub name: String,
-    pub body: String,
-    pub created_at: OffsetDateTime,
-    /// The top-level comment this one answers; `None` for a top-level comment.
-    pub parent_id: Option<Uuid>,
-    /// Written by the owner from the moderation screen.
-    pub by_owner: bool,
-    /// Waiting for the owner's approval; readers do not see it yet.
-    pub held: bool,
-}
-
-/// A comment joined with its post's slug + title — for the admin moderation view.
-pub struct AdminComment {
-    pub id: Uuid,
-    pub name: String,
-    pub body: String,
-    pub created_at: OffsetDateTime,
-    pub post_slug: String,
-    pub post_title: String,
-    pub parent_id: Option<Uuid>,
-    /// Who the comment answers, for the row's "replying to".
-    pub parent_name: Option<String>,
-    pub by_owner: bool,
-    pub held: bool,
-}
-
-/// The comment an owner's reply goes under, with the post it is on.
-pub struct ReplyTarget {
-    pub document_id: Uuid,
-    pub post_slug: String,
-    pub post_title: String,
-    pub name: String,
-}
-
-/// What a reader (or the owner) is adding.
-pub struct NewComment<'a> {
-    pub name: &'a str,
-    pub body: &'a str,
-    /// The comment it answers; a reply to a reply is stored under the reply's parent.
-    pub parent_id: Option<Uuid>,
-    pub held: bool,
-    pub by_owner: bool,
-    /// Asks for an email when someone replies; nothing is sent until the address confirms.
-    pub notify_email: Option<&'a str>,
-}
-
-/// Why a comment could not be stored.
-pub enum CommentRefused {
-    /// The comment it answers is not visible under this post.
-    NoSuchParent,
-}
-
-/// Persistence for comments (public post comments + admin moderation).
-#[allow(async_fn_in_trait)]
-pub trait CommentRepository {
-    /// What readers see: every comment that is not held, oldest first.
-    async fn list(&self, document_id: Uuid) -> Result<Vec<Comment>, AppError>;
-    async fn insert(
-        &self,
-        document_id: Uuid,
-        new: &NewComment<'_>,
-    ) -> Result<Result<Comment, CommentRefused>, AppError>;
-    /// Every comment across all posts, newest first — the admin moderation view.
-    async fn list_all_with_post(&self) -> Result<Vec<AdminComment>, AppError>;
-    /// Shows a held comment to readers and tells the thread about it. `false` when there is no such comment.
-    async fn approve(&self, id: Uuid) -> Result<bool, AppError>;
-    /// The comment `id` and its post, when it exists: where an owner's reply goes.
-    async fn reply_target(&self, id: Uuid) -> Result<Option<ReplyTarget>, AppError>;
-    /// How many comments wait for the owner.
-    async fn held_count(&self) -> Result<i64, AppError>;
-    /// The commenter followed the link in the confirmation mail. `false` for an unknown token.
-    async fn confirm_reply_alert(&self, token: Uuid) -> Result<bool, AppError>;
-    /// The commenter followed the unsubscribe link of a reply mail. `false` for an unknown token.
-    async fn stop_reply_alert(&self, token: Uuid) -> Result<bool, AppError>;
-}
-
 // ── Document revisions ────────────────────────────────────────────────────────────
 
 /// One stored snapshot of a document at save time.
@@ -448,6 +368,8 @@ pub trait RevisionRepository {
         slug: &str,
         snapshot: &RevisionSnapshot<'_>,
     ) -> Result<Option<Uuid>, AppError>;
+    /// The newest revision of `slug`, if it has any.
+    async fn latest(&self, slug: &str) -> Result<Option<Uuid>, AppError>;
     /// All revisions for `slug`, newest first.
     async fn list(&self, slug: &str) -> Result<Vec<Revision>, AppError>;
     /// One revision by id, scoped to `slug` so revisions can't be read across documents.
@@ -1080,6 +1002,13 @@ pub trait DiscussionHost {
         reply_to: Option<&str>,
         body: &CommentBody,
     ) -> Result<(), DiscussionError>;
+    /// The `owner/name` of the repository a comment lives in; `None` when `comment_id` is not a
+    /// Discussion comment.
+    async fn comment_repository(
+        &self,
+        reader: &str,
+        comment_id: &str,
+    ) -> Result<Option<String>, DiscussionError>;
     async fn edit_comment(
         &self,
         reader: &str,

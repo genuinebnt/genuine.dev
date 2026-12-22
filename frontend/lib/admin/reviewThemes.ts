@@ -78,6 +78,6 @@ export function themeChip(theme: Theme, comments: ReviewComment[]): string {
 }
 
 /** What the reply drafter is told about a comment: the words it quotes ride along, because the draft should answer that place. */
-export function replyMaterial(comment: ReviewComment): string {
+export function replyMaterial(comment: Pick<ReviewComment, "anchor" | "body">): string {
   return comment.anchor ? `On the passage "${comment.anchor}": ${comment.body}` : comment.body;
 }

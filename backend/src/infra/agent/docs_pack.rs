@@ -1,11 +1,11 @@
-//! The `docs` pack (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.replace_text` changes one passage of a draft. It needs
-//! the owner's yes on every call, so the Allow card in the chat is the owner's press: it shows the words that go and the
-//! words that replace them, and nothing is saved until it is allowed. The change is saved through the same route the
-//! editor saves through, so validation, revisions and the change log are the ones every save gets, and the audit log names
-//! the assistant's run as the actor.
+//! The `docs` pack (docs/AGENT-PLAN.md §60 batch 2, tier T1): `docs.append_text` writes new text at the end of a draft and
+//! `docs.replace_text` changes one passage of it. Each needs the owner's yes on every call, so the Allow card in the chat is
+//! the owner's press: it shows what will be written, and nothing is saved until it is allowed. A change is saved through the
+//! same route the editor saves through, so validation, revisions and the change log are the ones every save gets, and the
+//! audit log names the assistant's run as the actor.
 //!
-//! Only drafts. A published or scheduled post is staged through a working copy (§39), which does not exist yet, so the
-//! tool says so and the owner makes that edit in the editor.
+//! Only drafts are saved. A passage of a live or scheduled post is staged for the owner to apply in the editor, and no
+//! text is appended to one.
 
 use std::sync::Arc;
 
@@ -27,6 +27,9 @@ const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 const MAX_TEXT_CHARS: usize = 4_000;
 /// The longest stretch one save may swap: what a staged edit holds, since a drawing compiled here is longer than anything typed.
 const MAX_EDIT_CHARS: usize = 20_000;
+/// The longest text one append adds. A section or two: a longer piece is written in several calls, so no single reply of a
+/// model has to hold a whole article.
+pub const MAX_APPEND_CHARS: usize = 16_000;
 
 pub(super) fn invalid(message: impl Into<String>) -> ToolError {
     ToolError {
@@ -73,6 +76,22 @@ impl std::fmt::Display for Refusal {
     }
 }
 
+impl Refusal {
+    /// Why an Undo left the passage alone, in words for the owner: the Display text is advice to a model.
+    fn on_undo(&self) -> String {
+        match self {
+            Self::NotFound => {
+                "you edited this passage since, so your words were not overwritten".to_owned()
+            }
+            Self::Ambiguous(_) => {
+                "these words now appear more than once in the draft, so there is no telling which to put back"
+                    .to_owned()
+            }
+            other => other.to_string(),
+        }
+    }
+}
+
 /// The body with the one occurrence of `quote` replaced.
 pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String, Refusal> {
     if quote.trim().is_empty() {
@@ -108,7 +127,8 @@ pub(super) fn save_request(doc: &Value, body: String) -> Value {
         "slug": doc.get("slug"),
         "kind": doc.get("kind"),
         "title": doc.get("title"),
-        "summary": doc.get("summary"),
+        // A draft that has none yet reads as null, which the save route refuses.
+        "summary": doc.get("summary").and_then(Value::as_str).unwrap_or_default(),
         "status": doc.get("status"),
         "scheduled_at": doc.get("scheduled_at"),
         "body": body,
@@ -213,8 +233,12 @@ async fn plan(
     {
         return Ok(Plan::AlreadyDone);
     }
-    let changed =
-        replace_once(body, quote, replacement).map_err(|refusal| invalid(refusal.to_string()))?;
+    let changed = replace_once(body, quote, replacement).map_err(|refusal| {
+        invalid(match writer {
+            Writer::Assistant => refusal.to_string(),
+            Writer::Undo => refusal.on_undo(),
+        })
+    })?;
     if writer == Writer::Assistant {
         let added = render::proposal::problems(body, &changed);
         if !added.is_empty() {
@@ -244,32 +268,93 @@ pub enum Applied {
     AlreadyDone,
 }
 
-/// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
-/// audit log shows as the actor's run. Undo is this with the two texts swapped.
-///
-/// `note` is what the journal says about the change; the save writes it in the same transaction as the document, so there is
-/// never a change without its row, and a row that could not be written means the draft is left as it was.
-pub async fn change_draft(
+/// What appending `markdown` to `body` makes, and the exact text that was added (the separator included), so that taking
+/// the added text away gives the body back. A draft that holds only blank lines becomes the new text.
+fn appended(body: &str, markdown: &str) -> (String, String) {
+    let text = markdown.trim();
+    if body.trim().is_empty() {
+        return (text.to_owned(), text.to_owned());
+    }
+    let gap = if body.ends_with("\n\n") {
+        ""
+    } else if body.ends_with('\n') {
+        "\n"
+    } else {
+        "\n\n"
+    };
+    let added = format!("{gap}{text}");
+    (format!("{body}{added}"), added)
+}
+
+/// What an append would save, or `None` when the draft already ends with the text (a retry after the save went through).
+/// Only a draft takes new text: a live or scheduled post is changed passage by passage, where each change can be staged.
+async fn plan_append(
     dispatch: &dyn AdminDispatch,
     slug: &str,
-    quote: &str,
-    replacement: &str,
-    run: String,
-    note: Option<Value>,
-    writer: Writer,
-) -> Result<Applied, ToolError> {
-    let mut request = match plan(dispatch, slug, quote, replacement, writer).await? {
-        Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
-        Plan::Stage if writer == Writer::Assistant => {
-            return stage(dispatch, slug, quote, replacement, run).await;
-        }
-        Plan::Stage => {
-            return Err(invalid(format!(
-                "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
+    markdown: &str,
+) -> Result<Option<(Value, String)>, ToolError> {
+    if !safe_segment(slug) {
+        return Err(invalid("`slug` is not a document address"));
+    }
+    if markdown.trim().is_empty() {
+        return Err(invalid("`markdown` is empty; give the text to add"));
+    }
+    if markdown.chars().count() > MAX_APPEND_CHARS {
+        return Err(invalid(format!(
+            "that is more than {MAX_APPEND_CHARS} characters; add it in several calls, one section at a time"
+        )));
+    }
+    let (status, doc) = dispatch
+        .get(format!("/api/admin/docs/{slug}"))
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => {}
+        404 => return Err(invalid(format!("there is no document `{slug}`"))),
+        _ => {
+            return Err(failed(format!(
+                "reading the draft failed with status {status}"
             )));
         }
-        Plan::Save { request } => request,
-    };
+    }
+    if doc.get("status").and_then(Value::as_str) != Some("draft") {
+        return Err(invalid(format!(
+            "`{slug}` is not a draft, so no text is added to it; propose changes to its passages with docs.replace_text"
+        )));
+    }
+    let body = doc
+        .get("body_markdown")
+        .and_then(Value::as_str)
+        .ok_or_else(|| failed("the draft came back without its text"))?;
+    if body.trim_end().ends_with(markdown.trim()) {
+        return Ok(None);
+    }
+    let (changed, added) = appended(body, markdown);
+    let unsafe_additions = render::proposal::problems(body, &changed);
+    if !unsafe_additions.is_empty() {
+        return Err(invalid(format!(
+            "the text holds what a proposal may not: {}",
+            unsafe_additions.join("; ")
+        )));
+    }
+    let broken = render::lint::lint_directives(&changed);
+    if broken.len() > render::lint::lint_directives(body).len() {
+        let titles: Vec<&str> = broken.iter().map(|issue| issue.title.as_str()).collect();
+        return Err(invalid(format!(
+            "that text would leave the draft with a block problem ({}); nothing was added",
+            titles.join("; ")
+        )));
+    }
+    Ok(Some((save_request(&doc, changed), added)))
+}
+
+/// Saves `request` as the assistant's run, with the journal note in the same transaction when there is one.
+async fn save_draft(
+    dispatch: &dyn AdminDispatch,
+    mut request: Value,
+    run: String,
+    note: Option<Value>,
+) -> Result<Applied, ToolError> {
     if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
         fields.insert("journal".to_owned(), note);
     }
@@ -290,6 +375,56 @@ pub async fn change_draft(
         ))),
         _ => Err(failed(format!("saving failed with status {status}"))),
     }
+}
+
+/// Adds `markdown` to the end of a draft (its first text when it is empty) as the assistant's change, journaled for Undo.
+/// Anything that writes new prose into a draft goes through this.
+pub async fn append_to_draft(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    markdown: &str,
+    run: String,
+) -> Result<Applied, ToolError> {
+    let Some((request, added)) = plan_append(dispatch, slug, markdown).await? else {
+        return Ok(Applied::AlreadyDone);
+    };
+    let note = json!({ "made": {
+        "tool": APPEND_TOOL_NAME,
+        "target_kind": "document",
+        "target_id": slug,
+        "before": { "text": "" },
+        "after": { "text": added },
+    } });
+    save_draft(dispatch, request, run, Some(note)).await
+}
+
+/// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
+/// audit log shows as the actor's run. Undo is this with the two texts swapped.
+///
+/// `note` is what the journal says about the change; the save writes it in the same transaction as the document, so there is
+/// never a change without its row, and a row that could not be written means the draft is left as it was.
+pub async fn change_draft(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    quote: &str,
+    replacement: &str,
+    run: String,
+    note: Option<Value>,
+    writer: Writer,
+) -> Result<Applied, ToolError> {
+    let request = match plan(dispatch, slug, quote, replacement, writer).await? {
+        Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
+        Plan::Stage if writer == Writer::Assistant => {
+            return stage(dispatch, slug, quote, replacement, run).await;
+        }
+        Plan::Stage => {
+            return Err(invalid(format!(
+                "`{slug}` is not a draft any more, so nothing is put back in it; change it in the editor"
+            )));
+        }
+        Plan::Save { request } => request,
+    };
+    save_draft(dispatch, request, run, note).await
 }
 
 /// Leaves the edit for the editor to show when it opens the post.
@@ -331,6 +466,10 @@ pub async fn reverse(
             "this change was not written down in a way that can be taken back".to_owned(),
         ));
     };
+    // Redo of an append: taking the append back left no words to look for, so the same text goes on the end again.
+    if entry.tool == APPEND_TOOL_NAME && put_in.is_empty() {
+        return redo_append(dispatch, entry, key, &was).await;
+    }
     if put_in.trim().is_empty() {
         return Ok(Reversal::Refused(
             "that change removed words, so there is nowhere to put them back; restore them from the draft's revision history"
@@ -367,6 +506,85 @@ pub async fn reverse(
             )))
         }
         Err(error) => Err(error),
+    }
+}
+
+async fn redo_append(
+    dispatch: &dyn AdminDispatch,
+    entry: &journal::Entry,
+    key: Option<&str>,
+    added: &str,
+) -> Result<Reversal, ToolError> {
+    let request = match plan_append(dispatch, &entry.target_id, added).await {
+        Ok(Some((request, _))) => request,
+        Ok(None) => return Ok(Reversal::Reversed { target: None }),
+        Err(error) if error.class == ToolErrorClass::InvalidInput => {
+            return Ok(Reversal::Refused(format!(
+                "{}. Nothing was changed.",
+                error.message.trim_end_matches('.')
+            )));
+        }
+        Err(error) => return Err(error),
+    };
+    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
+    let note = json!({ "undo": { "entry": entry.id, "key": key } });
+    save_draft(dispatch, request, run, Some(note)).await?;
+    Ok(Reversal::Noted)
+}
+
+/// The tool that writes new text at the end of a draft, an empty one included.
+pub const APPEND_TOOL_NAME: &str = "docs.append_text";
+
+struct AppendText {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+#[derive(Deserialize)]
+struct AppendArgs {
+    slug: String,
+    markdown: String,
+}
+
+impl Tool for AppendText {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
+        Box::pin(async move {
+            let args = AppendArgs::deserialize(args).map_err(|error| invalid(error.to_string()))?;
+            match plan_append(&*self.dispatch, &args.slug, &args.markdown).await? {
+                Some(_) => Ok(()),
+                None => Err(invalid(
+                    "the draft already ends with that text; there is nothing to add",
+                )),
+            }
+        })
+    }
+
+    fn call<'a>(
+        &'a self,
+        context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let args: AppendArgs =
+                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            let applied = append_to_draft(
+                &*self.dispatch,
+                &args.slug,
+                &args.markdown,
+                context.run.0.to_string(),
+            )
+            .await?;
+            Ok(ToolOutput::content(match applied {
+                Applied::Changed(journal) => {
+                    json!({ "changed": true, "slug": args.slug, "journal": journal })
+                }
+                _ => json!({ "changed": false, "note": "the draft already ends with that text" }),
+            }))
+        })
     }
 }
 
@@ -554,9 +772,38 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
             requires_owner: true,
             owner_when_tainted: false,
         },
+        dispatch: dispatch.clone(),
+    };
+    let append = AppendText {
+        descriptor: ToolDescriptor {
+            name: ToolName::new(APPEND_TOOL_NAME)?,
+            description: "Writes new Markdown at the end of a draft, and the first text of an empty one. Use it whenever \
+                          the owner asks you to write something into a draft that has no words to replace: an opening, a \
+                          new section, a whole post. Headings, code fences and ::: blocks are fine (editor.describe_directive \
+                          says what each block takes). Add one section per call, under about 1,200 words, and call it \
+                          again for the next. Never invent the owner's own experiences, numbers or opinions: leave \
+                          `TODO: you` where one is needed. The owner sees the text and must allow it; it works only on \
+                          drafts that have an address."
+                .to_owned(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "slug": { "type": "string", "description": "The draft's slug" },
+                    "markdown": { "type": "string", "description": "The Markdown to add at the end" }
+                },
+                "required": ["slug", "markdown"]
+            }),
+            effect: EffectClass::Propose,
+            site: Site::Server,
+            timeout_ms: TIMEOUT_MS,
+            output_cap_bytes: OUTPUT_CAP_BYTES,
+            idempotency: Idempotency::Keyed,
+            requires_owner: true,
+            owner_when_tainted: false,
+        },
         dispatch,
     };
-    Ok(vec![Arc::new(replace), Arc::new(propose)])
+    Ok(vec![Arc::new(replace), Arc::new(propose), Arc::new(append)])
 }
 
 #[cfg(test)]
@@ -589,6 +836,12 @@ mod tests {
             replace_once("x", &"y".repeat(MAX_EDIT_CHARS + 1), "z"),
             Err(Refusal::TooLong)
         );
+    }
+
+    #[test]
+    fn a_draft_with_no_summary_yet_is_saved_with_an_empty_one() {
+        let doc = json!({ "slug": "wal", "kind": "post", "title": "WAL", "summary": null, "status": "draft" });
+        assert_eq!(save_request(&doc, "new".to_owned())["summary"], "");
     }
 
     #[test]
@@ -666,6 +919,33 @@ mod tests {
                 json!({ "slug": "wal", "quote": quote, "replacement": replacement }),
             )
             .await
+    }
+
+    #[tokio::test]
+    async fn a_refused_undo_says_in_the_owners_words_what_is_in_the_way() {
+        let fake = draft("draft", "I rewrote this line myself.");
+        let entry = journal::Entry {
+            id: uuid::Uuid::nil(),
+            run_id: None,
+            actor: "assistant".to_owned(),
+            tool: TOOL_NAME.to_owned(),
+            target_kind: "document".to_owned(),
+            target_id: "wal".to_owned(),
+            before: json!({ "text": "Then the page." }),
+            after: json!({ "text": "Then the data page." }),
+            state: "applied".to_owned(),
+            parent_id: None,
+            revision_id: None,
+            created_at: time::OffsetDateTime::UNIX_EPOCH,
+        };
+        let Ok(Reversal::Refused(reason)) = reverse(&*fake, &entry, None).await else {
+            panic!("an edited passage is not overwritten");
+        };
+        assert_eq!(
+            reason,
+            "you edited this passage since, so your words were not overwritten. Nothing was changed."
+        );
+        assert!(fake.saved.lock().expect("lock").is_empty());
     }
 
     #[tokio::test]
@@ -780,6 +1060,73 @@ mod tests {
             fake.saved.lock().expect("lock").is_empty(),
             "checking saves nothing"
         );
+    }
+
+    async fn append(fake: &Arc<Fake>, markdown: &str) -> Result<ToolOutput, ToolError> {
+        let tools = tools(fake.clone()).expect("tools");
+        let tool = tools
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == APPEND_TOOL_NAME)
+            .expect("the append tool");
+        assert!(tool.descriptor().requires_owner);
+        tool.call(context(), json!({ "slug": "wal", "markdown": markdown }))
+            .await
+    }
+
+    #[tokio::test]
+    async fn writes_the_first_text_into_an_empty_draft() {
+        for empty in ["", "\n\n"] {
+            let fake = draft("draft", empty);
+            append(&fake, "## The log\n\nIt is written first.\n")
+                .await
+                .expect("saved");
+            let saved = fake.saved.lock().expect("lock");
+            assert_eq!(saved[0].1["body"], "## The log\n\nIt is written first.");
+            assert_eq!(saved[0].1["journal"]["made"]["tool"], APPEND_TOOL_NAME);
+            assert_eq!(saved[0].1["journal"]["made"]["before"]["text"], "");
+        }
+    }
+
+    #[tokio::test]
+    async fn adds_after_what_is_there_with_one_blank_line() {
+        for body in ["Intro.", "Intro.\n", "Intro.\n\n"] {
+            let fake = draft("draft", body);
+            append(&fake, "## Next").await.expect("saved");
+            let saved = fake.saved.lock().expect("lock");
+            assert_eq!(saved[0].1["body"], "Intro.\n\n## Next");
+            let added = saved[0].1["journal"]["made"]["after"]["text"]
+                .as_str()
+                .expect("added");
+            assert_eq!(
+                format!("{body}{added}"),
+                "Intro.\n\n## Next",
+                "taking `added` away gives the draft back exactly"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_retried_append_is_not_written_twice() {
+        let fake = draft("draft", "Intro.\n\n## Next");
+        let out = append(&fake, "## Next").await.expect("done");
+        assert_eq!(out.content["changed"], false);
+        assert!(fake.saved.lock().expect("lock").is_empty());
+    }
+
+    #[tokio::test]
+    async fn nothing_is_added_to_a_live_post_or_that_runs_script_or_breaks_a_block() {
+        for (status, markdown) in [
+            ("published", "More."),
+            ("scheduled", "More."),
+            ("draft", "<script>fetch('/x')</script>"),
+            ("draft", ":::nosuchblock\ntext\n:::"),
+            ("draft", "   "),
+        ] {
+            let fake = draft(status, "Intro.");
+            let error = append(&fake, markdown).await.expect_err("refused");
+            assert_eq!(error.class, ToolErrorClass::InvalidInput, "{markdown}");
+            assert!(fake.saved.lock().expect("lock").is_empty(), "{markdown}");
+        }
     }
 
     #[tokio::test]

@@ -17,6 +17,16 @@ describe("toasts", () => {
     expect(getToasts()).toHaveLength(0);
   });
 
+  it("keeps a sticky one until it is dismissed, held or not", () => {
+    const id = showToast({ text: "Change undone", action: { label: "Redo", run: () => {} }, sticky: true });
+    holdToast(id);
+    releaseToast(id);
+    vi.advanceTimersByTime(TOAST_WITH_ACTION_MS * 10);
+    expect(getToasts()).toHaveLength(1);
+    dismissToast(id);
+    expect(getToasts()).toHaveLength(0);
+  });
+
   it("waits while held and then runs only the time that was left", () => {
     const id = showToast({ text: "Saved" });
     vi.advanceTimersByTime(TOAST_MS - 1000);

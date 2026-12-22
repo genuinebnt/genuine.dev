@@ -7,7 +7,7 @@
 //!   (none)       seed content + demo activity, skipping what already exists
 //!   --content    seed content only (posts/pages/wiki)
 //!   --demo       seed demo activity only: analytics, notifications, drafts,
-//!                comments and the rest (infra/seed_demo.rs; each block runs once)
+//!                and the rest (infra/seed_demo.rs; each block runs once)
 //!   --landing    seed only the "home" page — no demo posts/wiki
 //!   --wiki       seed only the wiki entries — no demo posts/pages
 //!   --refresh    re-render and upsert every seed document (content group only)

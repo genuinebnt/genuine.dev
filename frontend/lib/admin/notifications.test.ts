@@ -86,12 +86,12 @@ describe("notificationLook", () => {
 describe("rowActions", () => {
   const labels = (item: AdminNotification) => rowActions(item).map((action) => action.label);
 
-  it("answers a held comment from the row", () => {
-    expect(labels(note("a", "comment", { subject_id: "c1", href: "/admin/comments" }))).toEqual(["Approve", "Reply", "Delete"]);
+  it("approves a guestbook note from the row", () => {
+    expect(labels(note("a", "guestbook_note", { subject_id: "n1", href: "/admin/guestbook" }))).toEqual(["Approve", "Open guestbook"]);
   });
 
-  it("only links a comment notification that does not say which comment", () => {
-    expect(labels(note("a", "comment", { href: "/admin/comments" }))).toEqual(["Open comments"]);
+  it("links a comment notification to the post it is on", () => {
+    expect(labels(note("a", "comment", { href: "/writing/queues#comments" }))).toEqual(["Open comments"]);
   });
 
   it("offers a retry beside the settings for a failed reindex", () => {

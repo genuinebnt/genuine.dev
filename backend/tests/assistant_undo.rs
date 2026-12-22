@@ -1730,34 +1730,60 @@ impl AdminDispatch for Desk {
 }
 
 #[tokio::test]
-async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
+async fn a_new_draft_a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untouched_and_made_again_by_redo()
  {
     let pool = fresh_database().await;
     let desk = Desk::new(&pool);
     let run = Uuid::now_v7();
     let tools = drafts_pack::tools(desk.clone()).expect("tools");
+    let [start, duplicate, make_draft, from_template] = tools.as_slice() else {
+        panic!("four tools that make drafts");
+    };
 
     assert!(
-        tools[1]
+        make_draft
             .preflight(&json!({ "id": "0195f8a0-0000-7000-8000-000000000000" }))
             .await
             .is_err(),
         "an idea that is not on the lane"
     );
     assert!(
-        tools[2]
+        from_template
             .preflight(&json!({ "template": "nope", "name": "Inside Databases" }))
             .await
             .is_err()
     );
 
+    // A new draft: refused at an address that is taken, and removed by undo while untouched.
+    assert!(
+        start.preflight(&json!({ "title": "WAL" })).await.is_err(),
+        "a taken address is never written over"
+    );
+    start
+        .call(
+            ctx(run),
+            json!({ "title": "Group commit", "body": "One flush, many commits." }),
+        )
+        .await
+        .expect("started");
+    assert!(desk.slugs().contains(&"group-commit".to_owned()));
+    let rows = journal::for_run(&pool, run).await.expect("journal");
+    let Undo::Done(_) = undo(&*desk, &pool, &rows[0], None).await.expect("undo") else {
+        panic!("the new draft goes");
+    };
+    assert!(!desk.slugs().contains(&"group-commit".to_owned()));
+
     // A copy: removed by undo, made again by redo, and kept once the owner writes in it.
-    tools[0]
+    duplicate
         .call(ctx(run), json!({ "slug": "wal" }))
         .await
         .expect("copied");
     let rows = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Done(inverse) = undo(&*desk, &pool, &rows[0], None).await.expect("undo") else {
+    let row = rows
+        .iter()
+        .find(|row| row.tool == "docs.duplicate")
+        .expect("row");
+    let Undo::Done(inverse) = undo(&*desk, &pool, row, None).await.expect("undo") else {
         panic!("the copy goes");
     };
     assert!(!desk.slugs().contains(&"wal-copy".to_owned()));
@@ -1777,7 +1803,7 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
     assert!(desk.slugs().contains(&"wal-copy".to_owned()));
 
     // An idea's draft: undo removes the draft and the idea is back on the lane.
-    tools[1]
+    make_draft
         .call(ctx(run), json!({ "id": IDEA }))
         .await
         .expect("drafted");
@@ -1794,7 +1820,7 @@ async fn a_copy_an_idea_draft_and_a_template_series_are_removed_only_while_untou
     assert!(!desk.slugs().contains(&"lock-free-queues".to_owned()));
 
     // A template series: undo removes the drafts and the series, but not when it has another part now.
-    tools[2]
+    from_template
         .call(
             ctx(run),
             json!({ "template": "deep-dive", "name": "Inside Databases" }),
@@ -2738,7 +2764,6 @@ async fn a_deleted_document_comes_back_from_the_journal_once_the_trash_was_empti
 /// What other people left and what the owner shared, held in memory and answering the routes the moderation tools use.
 struct Wall {
     notes: Mutex<Vec<Value>>,
-    comments: Mutex<Vec<Value>>,
     changes: Mutex<Vec<Value>>,
     links: Mutex<Vec<Value>>,
 }
@@ -2748,9 +2773,6 @@ impl Wall {
         Arc::new(Self {
             notes: Mutex::new(vec![
                 json!({ "id": "n1", "name": "Ada", "email": "ada@example.org", "body": "Lovely posts", "approved": false, "created_at": "2026-12-01T10:00:00Z", "date": "2026-12-01" }),
-            ]),
-            comments: Mutex::new(vec![
-                json!({ "id": "c1", "name": "Bo", "body": "Nice", "date": "2026-12-02", "post_slug": "wal", "post_title": "WAL", "created_at": "2026-12-02T10:00:00Z" }),
             ]),
             changes: Mutex::new(vec![
                 json!({ "id": "x1", "date": "2026-12-03", "note": "Fixed a typo", "at": "2026-12-03T10:00:00Z", "has_diff": false }),
@@ -2770,7 +2792,6 @@ impl AdminDispatch for Wall {
     fn get(&self, uri: String) -> BoxFuture<'_, Result<(u16, Value), String>> {
         let found = match uri.as_str() {
             "/api/admin/guestbook" => Some(self.notes.lock().expect("lock").clone()),
-            "/api/admin/comments" => Some(self.comments.lock().expect("lock").clone()),
             "/api/admin/docs/wal/changes" => Some(self.changes.lock().expect("lock").clone()),
             "/api/admin/docs/wal/review-links" => Some(self.links.lock().expect("lock").clone()),
             _ => None,
@@ -2790,19 +2811,11 @@ impl AdminDispatch for Wall {
         let id = uri.rsplit('/').next().unwrap_or("").to_owned();
         let parent = uri.rsplit('/').nth(1).unwrap_or("").to_owned();
         let mut notes = self.notes.lock().expect("lock");
-        let mut comments = self.comments.lock().expect("lock");
         let mut changes = self.changes.lock().expect("lock");
         let mut links = self.links.lock().expect("lock");
         let ok = match (verb, uri.as_str()) {
             (WriteVerb::Post, "/api/admin/guestbook/restore") => {
                 notes.push(body.unwrap_or_default());
-                true
-            }
-            (WriteVerb::Post, "/api/admin/comments/restore") => {
-                let mut comment = body.unwrap_or_default();
-                comment["post_title"] = json!("WAL");
-                comment["date"] = json!("2026-12-02");
-                comments.push(comment);
                 true
             }
             (WriteVerb::Post, "/api/admin/docs/wal/changes/restore") => {
@@ -2823,11 +2836,6 @@ impl AdminDispatch for Wall {
                 let before = notes.len();
                 notes.retain(|note| note["id"] != id.as_str());
                 notes.len() < before
-            }
-            (WriteVerb::Delete, _) if uri.starts_with("/api/admin/comments/") => {
-                let before = comments.len();
-                comments.retain(|comment| comment["id"] != id.as_str());
-                comments.len() < before
             }
             (WriteVerb::Delete, _) if uri.contains("/changes/") => {
                 let before = changes.len();
@@ -2897,12 +2905,11 @@ async fn a_guestbook_note_is_approved_and_hidden_again_and_deleted_and_put_back_
 }
 
 #[tokio::test]
-async fn a_comment_and_a_change_note_are_removed_and_come_back_as_they_were() {
+async fn a_change_note_is_removed_and_comes_back_as_it_was() {
     let pool = fresh_database().await;
     let wall = Wall::new();
     let run = Uuid::now_v7();
     let tools = moderation_pack::tools(wall.clone(), pool.clone()).expect("tools");
-    let comment = hard_tool(tools.clone(), moderation_pack::DELETE_COMMENT);
     let note = hard_tool(tools, moderation_pack::REMOVE_CHANGE_NOTE);
     assert!(
         note.preflight(&json!({ "slug": "wal", "id": "nope" }))
@@ -2910,29 +2917,15 @@ async fn a_comment_and_a_change_note_are_removed_and_come_back_as_they_were() {
             .is_err()
     );
 
-    comment
-        .call(ctx(run), json!({ "id": "c1" }))
-        .await
-        .expect("deleted");
     note.call(ctx(run), json!({ "slug": "wal", "id": "x1" }))
         .await
         .expect("removed");
-    assert!(wall.comments.lock().expect("lock").is_empty());
     assert!(wall.changes.lock().expect("lock").is_empty());
     for entry in journal::for_run(&pool, run).await.expect("journal") {
         let Undo::Done(_) = undo(&*wall, &pool, &entry, None).await.expect("undo") else {
             panic!("{} comes back", entry.tool);
         };
     }
-    let comments = wall.comments.lock().expect("lock");
-    assert_eq!(
-        (
-            comments[0]["name"].clone(),
-            comments[0]["created_at"].clone(),
-            comments[0]["post_slug"].clone()
-        ),
-        (json!("Bo"), json!("2026-12-02T10:00:00Z"), json!("wal"))
-    );
     let changes = wall.changes.lock().expect("lock");
     assert_eq!(
         (

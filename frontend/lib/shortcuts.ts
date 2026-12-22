@@ -186,7 +186,7 @@ export const SHORTCUT_HINTS = {
   save: "⌘S",
   preview: "⌘P",
   publish: "⌘⇧P",
-  contents: "⌘B",
+  contents: "⌘\\",
   like: "L",
 } as const;
 export type ShortcutHint = keyof typeof SHORTCUT_HINTS;

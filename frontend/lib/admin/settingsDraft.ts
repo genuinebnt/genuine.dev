@@ -30,3 +30,33 @@ export function countListChanges<T>(saved: T[], draft: T[], keyOf: (item: T) => 
   for (const key of before.keys()) if (!after.has(key)) changes += 1;
   return changes;
 }
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The draft to show when the saved value changed under an open form (the assistant made a change): what the owner has typed
+ * stays, everything else follows the new value. A record is taken field by field; anything else, a list too, as a whole.
+ */
+export function rebaseDraft<T>(saved: T, draft: T, fresh: T): T {
+  const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+  if (!record(saved) || !record(draft) || !record(fresh)) return same(saved, draft) ? fresh : draft;
+  const next: Record<string, unknown> = { ...fresh };
+  for (const key of new Set([...Object.keys(saved), ...Object.keys(draft)])) if (!same(saved[key], draft[key])) next[key] = draft[key];
+  return next as T;
+}
+
+/** {@link rebaseDraft} for a list of records: a record the owner added, edited or removed stays so, the rest follow. */
+export function rebaseList<T>(saved: T[], draft: T[], fresh: T[], keyOf: (item: T) => string): T[] {
+  if (same(saved, draft)) return fresh;
+  const was = new Map(saved.map((item) => [keyOf(item), item]));
+  const typed = new Map(draft.map((item) => [keyOf(item), item]));
+  const now = new Map(fresh.map((item) => [keyOf(item), item]));
+  const kept = draft.flatMap((item) => {
+    const before = was.get(keyOf(item));
+    if (before === undefined) return [item];
+    const current = now.get(keyOf(item));
+    return current === undefined ? (same(before, item) ? [] : [item]) : [rebaseDraft(before, item, current)];
+  });
+  const added = fresh.filter((item) => !was.has(keyOf(item)) && !typed.has(keyOf(item)));
+  return [...kept, ...added];
+}

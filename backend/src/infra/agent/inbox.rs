@@ -5,12 +5,14 @@
 use agent_core::{Event, ToolCall};
 use agent_ports::{StepRecord, Tool};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::sync::Arc;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::proposals::{GLOSSARY_TERM, Proposal};
+use super::{docs_pack, glossary_pack};
 use crate::error::AppError;
 
 /// Runs older than this are not read: a run still unanswered after a fortnight is not one anybody is waiting on.
@@ -124,20 +126,35 @@ pub async fn waiting(
     Ok(found)
 }
 
+/// The tool call a stored proposal stands for, so it is shown and checked the way that call would be.
+fn change_of(proposal: &Proposal) -> (&'static str, Value) {
+    let text = |field: &str| proposal.payload.get(field).cloned().unwrap_or(Value::Null);
+    if proposal.kind != GLOSSARY_TERM {
+        let args = json!({ "slug": proposal.slug, "quote": text("quote"), "replacement": text("replacement") });
+        return (docs_pack::TOOL_NAME, args);
+    }
+    match text("replaces") {
+        Value::Null => (
+            glossary_pack::ADD,
+            json!({ "term": text("term"), "definition": text("definition") }),
+        ),
+        known => (
+            glossary_pack::UPDATE,
+            json!({ "term": known, "definition": text("definition") }),
+        ),
+    }
+}
+
 /// Adds the proposals nobody has answered, shown the way a change waiting on a card is: a proposal to replace a passage reads
 /// as the `docs.replace_text` it would run, so the same check and the same words apply. The row's `call` is `proposal:<id>`.
 pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<(), AppError> {
     for proposal in super::proposals::pending(pool).await? {
-        let text = |field: &str| proposal.payload.get(field).cloned().unwrap_or(Value::Null);
+        let (tool, args) = change_of(&proposal);
         found.push(Waiting {
             run: proposal.run_id.unwrap_or(proposal.id),
             call: format!("proposal:{}", proposal.id),
-            tool: crate::infra::agent::docs_pack::TOOL_NAME.to_owned(),
-            args: serde_json::json!({
-                "slug": proposal.slug,
-                "quote": text("quote"),
-                "replacement": text("replacement"),
-            }),
+            tool: tool.to_owned(),
+            args,
             asked_at: proposal.created_at,
             routine: None,
             stages: false,
@@ -155,7 +172,7 @@ pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<()
 async fn mark_staging(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppError> {
     let slugs: Vec<String> = found
         .iter()
-        .filter(|item| item.tool == crate::infra::agent::docs_pack::TOOL_NAME)
+        .filter(|item| item.tool == docs_pack::TOOL_NAME)
         .filter_map(|item| item.args.get("slug").and_then(Value::as_str))
         .map(str::to_owned)
         .collect();
@@ -169,7 +186,7 @@ async fn mark_staging(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppErr
             .await?;
     for item in found
         .iter_mut()
-        .filter(|item| item.tool == crate::infra::agent::docs_pack::TOOL_NAME)
+        .filter(|item| item.tool == docs_pack::TOOL_NAME)
     {
         item.stages = item
             .args
@@ -243,6 +260,7 @@ mod tests {
             now_ms: 1,
             usage: Usage::default(),
             calls,
+            attempts: 0,
         }
     }
 
@@ -281,6 +299,7 @@ mod tests {
                 call: CallId::new("a").expect("id"),
                 outcome: ToolOutcome::Err {
                     class: agent_core::ToolErrorClass::InvalidInput,
+                    failure: 0,
                 },
             },
         ];

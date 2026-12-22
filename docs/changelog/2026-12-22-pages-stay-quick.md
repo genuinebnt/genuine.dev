@@ -6,3 +6,4 @@
 - The fades of a post's strips are measured together instead of one after the other (`lib/edgeFade.ts`).
 - A chart wider than the phone opens at the box where reading starts, also with two groups beside each other (`firstRead`).
 - A step player's drawing goes to what lit up: an arrow or a box in colour weighs more than words, and what only went dim or back to normal weighs nothing (`partWeight`).
+- An open page also shows text the assistant writes at the end of a draft (`docs.append_text` was missing from `lib/live/changes.ts`, which kept master's tests red).

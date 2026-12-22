@@ -27,6 +27,7 @@ import LoadError from "../LoadError";
 import { useAskPublish } from "../../../hooks/useAskPublish";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { showUndoToast } from "../../../lib/toast";
+import { tagCounts } from "../../../lib/admin/editMany";
 import { showTrashedToast } from "../../../lib/admin/trash";
 import { useShelves } from "../../../hooks/useShelves";
 import { selectionDetail, setLookingDetail } from "../../../lib/agent/looking";
@@ -51,6 +52,7 @@ import {
   type StatusFilter,
 } from "../../../lib/library";
 import { clampPage, paginateSlice } from "../../../lib/pagination";
+import BulkEdit from "./BulkEdit";
 import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
@@ -72,6 +74,7 @@ import { DateTimeField } from "@/components/ui/DateTimeField";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import RefreshButton from "@/components/ui/RefreshButton";
 import { Typeahead } from "@/components/ui/Typeahead";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const PAGE_SIZE = 10;
 
@@ -152,6 +155,9 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     void loadSavedViews().then(setSavedViews);
   }, []);
 
+  useSiteChanges(["documents", "series", "ideas", "tags"], load);
+  useSiteChanges(["views"], () => loadSavedViews().then(setSavedViews));
+
   useEffect(() => {
     setPage(1);
     setSelected(new Set());
@@ -162,6 +168,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
   const suggestions = useMemo(() => rows.map((row) => ({ value: row.title, detail: row.kind, keywords: [row.slug] })), [rows]);
   const visible = useMemo(() => sortRows(filterRows(inThis, status, query, since), sort), [inThis, status, query, since, sort]);
+  const tagsInUse = useMemo(() => tagCounts(items ?? []).map(({ tag }) => tag), [items]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
   const bookTitles = useMemo(
     () => new Map(rows.filter((r) => r.kind === "wiki").map((r) => [r.slug, r.title])),
@@ -385,7 +392,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       <div className="ly-lay">
         <LibraryRail rows={rows} series={series} shelves={shelves} collection={collection} />
 
-        <div className="ly-cp">
+        <div className="ly-cp" data-panel-main>
           {shows("suggestion") && <LibrarySuggestion />}
           <div className="k-kbar lb-bar">
             <div className="lb-bar-row">
@@ -486,13 +493,16 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               <button className="k-btn xs" type="button" onClick={() => void changeLifecycle(selection, "draft")}>
                 Move to draft
               </button>
-              <span style={{ flex: 1 }} />
-              <button className="k-btn xs bad" type="button" onClick={() => void remove(selection)}>
-                Delete
-              </button>
-              <button className="k-btn ghost xs" type="button" onClick={() => setSelected(new Set())}>
-                Clear
-              </button>
+              <span className="k-vr" />
+              <BulkEdit items={items.filter((item) => selected.has(item.slug))} series={series} known={tagsInUse} onDone={load} />
+              <span className="end">
+                <button className="k-btn xs bad" type="button" onClick={() => void remove(selection)}>
+                  Delete
+                </button>
+                <button className="k-btn ghost xs" type="button" onClick={() => setSelected(new Set())}>
+                  Clear
+                </button>
+              </span>
               {bulkScheduling && (
                 <SchedulePrompt
                   label={`Schedule ${selection.length}`}

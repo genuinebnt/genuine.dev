@@ -363,6 +363,10 @@
     > .hd-ib { grid-area: 1 / 3 / span 2; }
   }
 }
+// A row that ends in "when" and an action: on a phone they take a second line, so the time is never squeezed into a column.
+@media (max-width: 640px) {
+  .set-li:has(> .r > .k-cap) { flex-wrap: wrap; padding-block: 8px; > .set-name { flex-basis: 100%; } }
+}
 // A slider with its value beside it.
 .set-range {
   display: flex; align-items: center; gap: 12px; max-inline-size: 440px;

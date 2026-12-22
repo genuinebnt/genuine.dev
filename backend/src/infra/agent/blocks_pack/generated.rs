@@ -50,7 +50,21 @@ struct DiagramArgs {
 
 /// A `:::diagram` drawn from the nodes and edges, after the block that holds `after`.
 pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
-    let args: DiagramArgs = parse(args)?;
+    let mut args: DiagramArgs = parse(args)?;
+    // The title is the drawing's text alternative, so a drawing is never added without one.
+    if args
+        .spec
+        .title
+        .as_deref()
+        .is_none_or(|title| title.trim().is_empty())
+    {
+        if args.caption.trim().is_empty() {
+            return Err(invalid(
+                "give the diagram a `title` that says what it shows, for a reader who cannot see it",
+            ));
+        }
+        args.spec.title = Some(args.caption.trim().to_owned());
+    }
     let compiled = diagram::compile(&args.spec).map_err(|error| invalid(error.to_string()))?;
     let (errors, warnings): (Vec<_>, Vec<_>) = compiled
         .problems

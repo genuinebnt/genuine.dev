@@ -1,3 +1,4 @@
+import { applyPanelChoices, PANEL_STORAGE_KEY, panelKind } from "./panels";
 import { customAccent } from "./accentCustom";
 import { COMFORT_PREFS_KEY } from "./comfort";
 import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs, revealChange } from "./motion";
@@ -359,5 +360,7 @@ try{
   for(var __k in __w){if(Object.prototype.hasOwnProperty.call(__w,__k))__fd.setProperty(__k,__w[__k]);}
   document.documentElement.dataset.postRails=${scriptSafeJson(layout.post_rails)};
 }catch(e){}
+// Side panels the reader hid or asked for on this kind of page (lib/panels.ts).
+try{(${applyPanelChoices.toString()})(document.documentElement,(${panelKind.toString()})(location.pathname),localStorage.getItem('${PANEL_STORAGE_KEY}'));}catch(e){}
 })();`;
 }

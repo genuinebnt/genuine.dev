@@ -242,14 +242,6 @@ export async function toggleReaction(
   return res.json();
 }
 
-/** The link in a reply-alert mail: `confirm` turns the alert on, `stop` turns it off. `false` for a link that is no longer known. */
-export async function answerCommentAlert(token: string, action: "confirm" | "stop"): Promise<boolean> {
-  const res = await fetch(`${API}/api/comments/alerts/${encodeURIComponent(token)}/${action}`, { method: "POST" });
-  if (res.status === 404) return false;
-  if (!res.ok) throw new Error(`POST /api/comments/alerts/${action} → ${res.status}`);
-  return true;
-}
-
 // ── Graph + Discover (ADR-032 / ADR-033) ──────────────────────────────────────
 
 export type GraphEdgeKind = "link" | "wiki" | "series" | "tag";
@@ -491,13 +483,9 @@ export const getNavSummary = () => get<import("./navigation").NavSummary>("/api/
 /** The header areas and widgets the owner configured (raw; parse with `parseNavigation`). */
 export const getNavigation = () => get<unknown>("/api/navigation");
 
-/** Public, non-sensitive figures for the sign-in page (`/api/status`). */
+/** Whether the API and database answer, and which build runs (`/api/status`). Public: nothing about readers. */
 export type SiteStatus = {
   db_ms: number;
-  readers_today: number;
-  readers_week_ago: number;
-  subscribers: number;
-  subscribers_this_week: number;
   build: string | null;
 };
 

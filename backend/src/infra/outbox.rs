@@ -39,10 +39,6 @@ pub const NEW_POST: &str = "newsletter.new_post";
 pub const DIGEST: &str = "newsletter.digest";
 /// Sent once, when a subscriber confirms.
 pub const WELCOME: &str = "newsletter.welcome";
-/// Sent once to a commenter who asked for reply alerts, asking them to confirm the address.
-pub const COMMENT_ALERT_CONFIRM: &str = "comment.alert_confirm";
-/// A reply became visible in a thread the address follows.
-pub const COMMENT_REPLY: &str = "comment.reply";
 /// A notification the owner routed to email: `{to, subject, text}`, no subscriber token.
 pub const OWNER_ALERT: &str = "owner.alert";
 
@@ -84,8 +80,6 @@ pub async fn enqueue(
 
 /// The emails a newsletter subscription brings: all of them end with it.
 pub const LIST_EVENTS: &[&str] = &[CONFIRM, WELCOME, NEW_POST, DIGEST];
-/// The emails a commenter's reply alert brings.
-pub const REPLY_ALERT_EVENTS: &[&str] = &[COMMENT_ALERT_CONFIRM, COMMENT_REPLY];
 
 /// Whose emails [`forget`] erases.
 pub enum Recipient<'a> {
@@ -279,13 +273,8 @@ async fn still_wanted(pool: &PgPool, row: &Claimed) -> Result<bool, AppError> {
             .fetch_one(pool)
             .await?);
         }
-        COMMENT_ALERT_CONFIRM => {
-            "select exists (select 1 from comments where notify_token::text = $1 and notify_email is not null)"
-        }
-        COMMENT_REPLY => {
-            "select exists (select 1 from comments where notify_token::text = $1 \
-                and notify_email is not null and notify_confirmed_at is not null)"
-        }
+        // Reply alerts went with the site's own comments: what was still queued for them is never sent.
+        "comment.alert_confirm" | "comment.reply" => return Ok(false),
         _ => return Ok(true),
     };
     Ok(sqlx::query_scalar(query)
@@ -437,38 +426,6 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
                 text: rendered.text,
                 html: Some(rendered.html),
                 unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
-            })
-        }
-        COMMENT_ALERT_CONFIRM => {
-            let rendered = email_templates::comment_alert_confirm(
-                site,
-                &to,
-                &field("post_title")?,
-                &token,
-                Scheme::Auto,
-            );
-            Ok(Email {
-                to,
-                subject: rendered.subject,
-                text: rendered.text,
-                html: Some(rendered.html),
-                unsubscribe_url: None,
-            })
-        }
-        COMMENT_REPLY => {
-            let mail = email_templates::CommentReplyMail {
-                post_title: field("post_title")?,
-                post_path: field("post_path")?,
-                from: field("from")?,
-                excerpt: field("excerpt")?,
-            };
-            let rendered = email_templates::comment_reply(site, &mail, &token, Scheme::Auto);
-            Ok(Email {
-                to,
-                subject: rendered.subject,
-                text: rendered.text,
-                html: Some(rendered.html),
-                unsubscribe_url: Some(email_templates::comment_alert_stop_api_url(site, &token)),
             })
         }
         NEW_POST => {

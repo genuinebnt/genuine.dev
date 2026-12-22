@@ -11,6 +11,8 @@ import { Switch } from "../../../../components/admin/settings/controls";
 import IconButton from "../../../../components/ui/IconButton";
 import { Select } from "../../../../components/ui/Select";
 import { adminList, failureReason } from "../../../../lib/admin/client";
+import { useAdopt } from "../../../../hooks/useAdopt";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import {
   DEFAULT_SEARCH_SETTINGS,
@@ -44,6 +46,8 @@ export default function SearchSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const adopt = useAdopt(saved, setSaved, setDraft);
+  useSiteChanges(["settings"], () => fetchSearchSettings().then(adopt));
   const reload = useCallback(() => {
     void fetchSearchSettings().then((value) => {
       setSaved(value);

@@ -2,12 +2,24 @@
   "format": "agent-domain/1.2",
   "domain": "docs",
   "version": 1,
-  "description": "Find passages in everything written, change a passage of a draft, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
+  "description": "Find passages in everything written, write new text into a draft, change a passage of it, add a block, diagram or animation to it, add a change note to a published post, or set a post's social card, when the owner allows it",
   "tools": [
     {
       "name": "docs.passages",
       "tier": "T0",
       "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.append_text",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
       "audiences": [
         "admin"
       ],
@@ -31,6 +43,18 @@
       "name": "docs.propose_replace_text",
       "tier": "T1",
       "effect": "propose",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.propose_replace_everywhere",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": false,
       "audiences": [
         "admin"
       ],
@@ -171,6 +195,18 @@
     },
     {
       "name": "docs.duplicate",
+      "tier": "T1",
+      "effect": "propose",
+      "requires_owner": true,
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
+      "name": "docs.start_draft",
       "tier": "T1",
       "effect": "propose",
       "requires_owner": true,

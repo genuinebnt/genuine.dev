@@ -219,6 +219,14 @@ impl Jobs {
         true
     }
 
+    /// Starts `key` without waiting for its next turn, because work for it has just arrived. Asked during a run, it runs
+    /// once more when that one ends.
+    pub fn wake(&self, key: &str) {
+        if let Some(job) = self.lock().iter().find(|job| job.state.spec.key == key) {
+            job.asked.notify_one();
+        }
+    }
+
     fn update(&self, key: &str, change: impl FnOnce(&mut JobState)) {
         if let Some(job) = self.lock().iter_mut().find(|job| job.state.spec.key == key) {
             change(&mut job.state);

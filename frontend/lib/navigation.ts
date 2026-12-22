@@ -207,7 +207,6 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Calendar", href: CALENDAR_HREF, tool: "calendar" },
         { label: "Glossary", href: "/admin/glossary", tool: "glossary" },
         { label: word("guestbook"), href: "/admin/guestbook", tool: "guestbook", waiting: guestbookWaiting || undefined },
-        // Comments queue hidden while native comments are off (see PostPage).
         { label: "Author tools", href: AUTHOR_TOOLS_HREF, tool: "authoring" },
         { label: "Extend", href: EXTEND_HREF, tool: "extend" },
         { label: "Screens", href: SCREENS_HREF, tool: "screens" },

@@ -102,7 +102,7 @@ export function splitNotifications(items: AdminNotification[]) {
 
 /** A button on a Needs you row: something done in place, or the page where it is done. */
 export type RowAction =
-  | { do: "approve" | "reply" | "delete" | "retry"; label: string }
+  | { do: "approve" | "retry"; label: string }
   | { do: "open"; label: string; href: string };
 
 const OPEN_LABELS: Record<string, string> = {
@@ -135,12 +135,6 @@ function retryLabel(item: AdminNotification): string | null {
 }
 
 export function rowActions(item: AdminNotification): RowAction[] {
-  if (item.kind === "comment" && item.subject_id)
-    return [
-      { do: "approve", label: "Approve" },
-      { do: "reply", label: "Reply" },
-      { do: "delete", label: "Delete" },
-    ];
   const actions: RowAction[] = [];
   if (item.kind === "guestbook_note" && item.subject_id) actions.push({ do: "approve", label: "Approve" });
   const retry = retryLabel(item);

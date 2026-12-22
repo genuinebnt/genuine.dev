@@ -6,7 +6,6 @@ import {
   REVIEW_EXPIRIES,
   createReviewLink,
   linksToShow,
-  replyOnReviewLink,
   reviewLinkComments,
   reviewUrl,
   revokeReviewLink,
@@ -17,13 +16,16 @@ import {
   type ReviewExpiry,
   type ReviewLink,
 } from "../../../lib/admin/authorTools";
-import { adminAiCompose, adminDraftReply, adminGet, failureReason } from "../../../lib/admin/client";
-import { parseThemes, replyMaterial, themeChip, themeRequest, type Theme } from "../../../lib/admin/reviewThemes";
+import { adminAiCompose, adminGet, failureReason } from "../../../lib/admin/client";
+import { parseThemes, themeChip, themeRequest, type Theme } from "../../../lib/admin/reviewThemes";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { groupComments, triageSummary, type TriageView } from "../../../lib/admin/reviewTriage";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 import { formatDateTime, formatDay } from "../../../lib/dates";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import ScrollStrip from "../../ui/ScrollStrip";
+import ReplyForm from "./ReplyForm";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
 
@@ -31,9 +33,9 @@ const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "
  * Draft review links: private links to a draft, each for a fixed time, that reviewers
  * read (and, if allowed, comment on) without an account. Making another link leaves the
  * earlier ones open, so every open one is listed with its own Copy and Revoke. The owner
- * answers and resolves the comments here.
+ * answers and resolves the comments here. `onChanged` hears of every link and comment changed here.
  */
-export default function ReviewLinksCard({ slug }: { slug: string | null }) {
+export default function ReviewLinksCard({ slug, onChanged }: { slug: string | null; onChanged: () => void }) {
   const [links, setLinks] = useState<ReviewLink[] | null>(null);
   const [comments, setComments] = useState<Record<string, ReviewComment[]>>({});
   const [expires, setExpires] = useState<ReviewExpiry>("7d");
@@ -71,6 +73,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       adminGet(slug).then((doc) => { setMarkdown(doc.body_markdown); setTitle(doc.title); }, () => {});
     }
   }, [slug, load]);
+  useSiteChanges(["reviews"], () => slug && load(slug));
 
   const create = async () => {
     if (!slug) return;
@@ -78,6 +81,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     setError(null);
     try {
       await createReviewLink(slug, expires, access);
+      onChanged();
       await load(slug);
     } catch (err) {
       setError(failureReason(err, "Couldn't make the link. Try again."));
@@ -91,6 +95,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
     setBusy(true);
     try {
       await revokeReviewLink(token);
+      onChanged();
       await load(slug);
     } catch (err) {
       setError(failureReason(err, "Couldn't revoke the link. Try again."));
@@ -206,7 +211,10 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
               comments={comments[link.token]}
               markdown={markdown}
               title={title}
-              onChange={() => void load(slug)}
+              onChange={() => {
+                onChanged();
+                void load(slug);
+              }}
               onError={setError}
             />
           </div>
@@ -240,26 +248,12 @@ function CommentThread({
   onError: (message: string) => void;
 }) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
   const [view, setView] = useState<TriageView | "theme">("newest");
   const [themes, setThemes] = useState<Theme[] | "asking" | "unreadable" | null>(null);
-  const [drafting, setDrafting] = useState<string | null>(null);
   const compose = useAiGate("rewrite");
-  const replying = useAiGate("reply");
   const now = new Date();
   const reviewer = comments.filter((c) => !c.from_owner);
 
-
-  const send = async (anchor: string) => {
-    try {
-      await replyOnReviewLink(token, anchor, draft);
-      setDraft("");
-      setReplyingTo(null);
-      onChange();
-    } catch (err) {
-      onError(failureReason(err, "The reply did not go through."));
-    }
-  };
 
   const sortByTheme = async () => {
     setView("theme");
@@ -272,17 +266,6 @@ function CommentThread({
       setThemes(null);
       setView("newest");
       onError(failureReason(err, "The assistant could not sort the comments."));
-    }
-  };
-
-  const draftReply = async (comment: ReviewComment) => {
-    setDrafting(comment.id);
-    try {
-      setDraft(await adminDraftReply("comment", replyMaterial(comment), title));
-    } catch (err) {
-      onError(failureReason(err, "The assistant could not draft a reply."));
-    } finally {
-      setDrafting(null);
     }
   };
 
@@ -327,44 +310,33 @@ function CommentThread({
             </p>
           ))}
           {replyingTo === comment.id && (
-            <form
-              className="at-reply-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (draft.trim()) void send(comment.anchor);
+            <ReplyForm
+              token={token}
+              comment={comment}
+              title={title}
+              onSent={() => {
+                setReplyingTo(null);
+                onChange();
               }}
-            >
-              <input {...fieldProps("text")}
-                className="k-inp"
-                autoFocus
-                value={draft}
-                maxLength={2000}
-                aria-label={`Reply to ${comment.author}`}
-                placeholder={`Reply to ${comment.author}`}
-                onChange={(e) => setDraft(e.target.value)}
-              />
-              <button className="k-btn xs" type="button" disabled={!replying.ready || drafting === comment.id} data-tip={replying.ready ? "A draft for you to edit; nothing is sent" : (replying.reason ?? "Checking")} onClick={() => void draftReply(comment)}>
-                {drafting === comment.id ? "Drafting…" : "Draft a reply"}
-              </button>
-              <button className="k-btn xs" type="submit" disabled={!draft.trim()}>
-                Send
-              </button>
-            </form>
+              onError={onError}
+            />
           )}
         </div>
   );
 
   return (
     <div className="at-thread" data-tile="review-triage">
-      <div className="ab-row">
+      <div className="ab-row at-sort">
         <span className="ab-m">{triageSummary(comments)}</span>
-        <div className="k-seg r" role="radiogroup" aria-label="Group the comments">
-          {([["theme", "By theme"], ["passage", "By passage"], ["reviewer", "By reviewer"], ["newest", "Newest"]] as const).map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} disabled={id === "theme" && !compose.ready && !Array.isArray(themes)} data-tip={id === "theme" && !compose.ready ? (compose.reason ?? "Checking") : undefined} onClick={() => (id === "theme" ? void sortByTheme() : setView(id))}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <ScrollStrip className="r" selected={view}>
+          <div className="k-seg" role="radiogroup" aria-label="Group the comments">
+            {([["theme", "By theme"], ["passage", "By passage"], ["reviewer", "By reviewer"], ["newest", "Newest"]] as const).map(([id, label]) => (
+              <button key={id} type="button" role="radio" aria-checked={view === id} className={view === id ? "on" : ""} disabled={id === "theme" && !compose.ready && !Array.isArray(themes)} data-tip={id === "theme" && !compose.ready ? (compose.reason ?? "Checking") : undefined} onClick={() => (id === "theme" ? void sortByTheme() : setView(id))}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </ScrollStrip>
       </div>
       {view === "theme" && themes === "asking" && <p className="k-cap" role="status">Sorting the comments…</p>}
       {view === "theme" && themes === "unreadable" && <p className="k-cap" role="alert">The assistant&rsquo;s answer was not a grouping, so nothing was changed. Try again.</p>}

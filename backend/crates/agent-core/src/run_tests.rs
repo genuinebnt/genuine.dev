@@ -102,6 +102,7 @@ fn model(calls: Vec<ToolCall>) -> Event {
             ..Usage::default()
         },
         calls,
+        attempts: 0,
     }
 }
 
@@ -473,6 +474,7 @@ fn three_failing_tool_calls_in_a_row_stop_the_run() {
                 &id,
                 ToolOutcome::Err {
                     class: ToolErrorClass::Failed,
+                    failure: 0,
                 },
             ),
             &cfg,
@@ -495,16 +497,20 @@ fn a_success_resets_the_consecutive_error_count() {
     let outcomes = [
         ToolOutcome::Err {
             class: ToolErrorClass::Failed,
+            failure: 0,
         },
         ToolOutcome::Err {
             class: ToolErrorClass::Failed,
+            failure: 0,
         },
         ok(9),
         ToolOutcome::Err {
             class: ToolErrorClass::Failed,
+            failure: 0,
         },
         ToolOutcome::Err {
             class: ToolErrorClass::Failed,
+            failure: 0,
         },
     ];
     for (index, outcome) in outcomes.into_iter().enumerate() {
@@ -586,6 +592,7 @@ fn a_model_failure_ends_the_run_with_its_class() {
         Event::ModelFailed {
             now_ms: 5,
             class: ErrorClass::Auth,
+            attempts: 0,
         },
         &cfg,
     );
@@ -624,6 +631,7 @@ fn run_in_every_state(cfg: &Config) -> Vec<(&'static str, Run)> {
         Event::ModelFailed {
             now_ms: 1,
             class: ErrorClass::Unknown,
+            attempts: 0,
         },
         cfg,
     )
@@ -721,7 +729,8 @@ fn a_model_step_nobody_asked_for_is_refused() {
             waiting,
             Event::ModelFailed {
                 now_ms: 2,
-                class: ErrorClass::Unknown
+                class: ErrorClass::Unknown,
+                attempts: 0,
             },
             &cfg
         ),
@@ -755,6 +764,7 @@ fn a_call_that_cannot_work_is_answered_to_the_model_before_the_owner_is_asked() 
     .run;
     let invalid = ToolOutcome::Err {
         class: ToolErrorClass::InvalidInput,
+        failure: 0,
     };
     let answered = apply(waiting.clone(), result("o", invalid), &cfg);
     assert_eq!(
@@ -767,6 +777,7 @@ fn a_call_that_cannot_work_is_answered_to_the_model_before_the_owner_is_asked() 
     // Any other failure still has to wait for the owner's yes, so a failure cannot stand in for an Allow.
     let failed = ToolOutcome::Err {
         class: ToolErrorClass::Failed,
+        failure: 0,
     };
     assert!(matches!(
         step(waiting, result("o", failed), &cfg),
@@ -887,10 +898,12 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
                     .into_iter()
                     .map(|(id, name, arg)| call(id, name, json!({"a": arg})))
                     .collect(),
+                attempts: 0,
             }),
         now.clone().prop_map(|now_ms| Event::ModelFailed {
             now_ms,
-            class: ErrorClass::Transient
+            class: ErrorClass::Transient,
+            attempts: 0,
         }),
         now.clone().prop_map(|now_ms| Event::AdmitDenied { now_ms }),
         now.clone()
@@ -904,6 +917,7 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
                 } else {
                     ToolOutcome::Err {
                         class: ToolErrorClass::Failed,
+                        failure: 0,
                     }
                 },
             }
@@ -1251,5 +1265,97 @@ fn a_give_up_without_a_reason_still_says_something_and_a_long_one_is_capped() {
             .chars()
             .count(),
         crate::stop::GIVE_UP_REASON_MAX_CHARS
+    );
+}
+
+/// One step whose single call to `read_post` fails with what `failure` hashes to.
+fn a_failing_step(run: Run, index: usize, failure: u64, cfg: &Config) -> Run {
+    let id = format!("f{index}");
+    let asked = apply(
+        run,
+        model(vec![call(&id, "read_post", json!({ "n": index }))]),
+        cfg,
+    );
+    let outcome = ToolOutcome::Err {
+        class: ToolErrorClass::Failed,
+        failure,
+    };
+    apply(asked.run, result(&id, outcome), cfg).run
+}
+
+/// One step that works, so the count of failures in a row starts again.
+fn a_working_step(run: Run, index: usize, cfg: &Config) -> Run {
+    let id = format!("w{index}");
+    let asked = apply(
+        run,
+        model(vec![call(&id, "read_post", json!({ "w": index }))]),
+        cfg,
+    );
+    apply(asked.run, result(&id, ok(100 + index as u64)), cfg).run
+}
+
+#[test]
+fn the_same_failure_three_times_stops_the_run_even_with_successes_between() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    for round in 0..2 {
+        current = a_failing_step(current, round, 7, &cfg);
+        current = a_working_step(current, round, &cfg);
+        assert!(!current.state.is_terminal(), "stopped too early at {round}");
+    }
+    current = a_failing_step(current, 2, 7, &cfg);
+    assert_eq!(
+        current.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::RepeatedFailure {
+                tool: "read_post".into()
+            }
+        })
+    );
+}
+
+#[test]
+fn three_different_failures_of_one_tool_are_not_the_same_failure() {
+    let cfg = config();
+    let mut current = started(&cfg);
+    for (index, failure) in [1, 2, 3].into_iter().enumerate() {
+        current = a_failing_step(current, index, failure, &cfg);
+        current = a_working_step(current, index, &cfg);
+    }
+    assert!(!current.state.is_terminal());
+}
+
+#[test]
+fn a_run_counts_the_model_calls_each_step_took_including_the_one_that_failed() {
+    let cfg = config();
+    let finished = Event::ModelFinished {
+        now_ms: 10,
+        usage: Usage::default(),
+        calls: vec![call("c1", "read_post", json!({}))],
+        attempts: 3,
+    };
+    let asked = apply(started(&cfg), finished, &cfg);
+    let answered = apply(asked.run, result("c1", ok(1)), &cfg);
+    let failed = Event::ModelFailed {
+        now_ms: 20,
+        class: ErrorClass::Transient,
+        attempts: 2,
+    };
+    assert_eq!(apply(answered.run, failed, &cfg).run.wire_attempts, 5);
+}
+
+#[test]
+fn a_log_written_before_attempts_were_counted_still_reads() {
+    let event: Event = serde_json::from_value(json!({
+        "event": "model_failed", "now_ms": 1, "class": "transient"
+    }))
+    .expect("an old event decodes");
+    assert_eq!(
+        event,
+        Event::ModelFailed {
+            now_ms: 1,
+            class: ErrorClass::Transient,
+            attempts: 0
+        }
     );
 }

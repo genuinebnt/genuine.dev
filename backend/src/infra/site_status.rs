@@ -9,48 +9,12 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
-use crate::infra::restore_drill::{self, assess::Alert};
 
-pub struct StatusFigures {
-    pub db_ms: f64,
-    pub readers_today: i64,
-    pub readers_week_ago: i64,
-    pub subscribers: i64,
-    pub subscribers_this_week: i64,
-}
-
-pub async fn load(pool: &PgPool) -> Result<StatusFigures, AppError> {
+/// How long the database takes to answer a trivial query, in milliseconds.
+pub async fn database_latency_ms(pool: &PgPool) -> Result<f64, AppError> {
     let started = Instant::now();
     sqlx::query("select 1").execute(pool).await?;
-    let db_ms = started.elapsed().as_secs_f64() * 1000.0;
-
-    // Readers are distinct daily visitor hashes (see migration 0007), so "today" and
-    // "the same day last week, up to this time" compare like with like.
-    let (readers_today, readers_week_ago): (i64, i64) = sqlx::query_as(
-        "select \
-           count(distinct visitor_hash) filter (where occurred_at >= date_trunc('day', now())), \
-           count(distinct visitor_hash) filter (where occurred_at >= date_trunc('day', now()) - interval '7 days' \
-                                                 and occurred_at < now() - interval '7 days') \
-         from page_views \
-         where occurred_at >= date_trunc('day', now()) - interval '7 days'",
-    )
-    .fetch_one(pool)
-    .await?;
-
-    let (subscribers, subscribers_this_week): (i64, i64) = sqlx::query_as(
-        "select count(*), count(*) filter (where confirmed_at > now() - interval '7 days') \
-         from subscribers where status = 'confirmed'",
-    )
-    .fetch_one(pool)
-    .await?;
-
-    Ok(StatusFigures {
-        db_ms,
-        readers_today,
-        readers_week_ago,
-        subscribers,
-        subscribers_this_week,
-    })
+    Ok(started.elapsed().as_secs_f64() * 1000.0)
 }
 
 // ── uptime probes, deploys and incidents (the public /status page) ────────────────────────────────────
@@ -271,17 +235,6 @@ pub struct IncidentRecord {
     pub ended_at: Option<OffsetDateTime>,
 }
 
-/// Only whether the newest dump exists and was proven restorable: sizes and errors stay in the admin.
-#[derive(Debug, Serialize)]
-pub struct BackupSummary {
-    #[serde(with = "time::serde::rfc3339")]
-    pub dumped_at: OffsetDateTime,
-    pub ok: bool,
-    pub restore_ok: Option<bool>,
-    #[serde(with = "time::serde::rfc3339::option")]
-    pub restore_checked_at: Option<OffsetDateTime>,
-}
-
 #[derive(Debug, Serialize)]
 pub struct StatusHistory {
     pub uptime_30: Option<f64>,
@@ -290,16 +243,6 @@ pub struct StatusHistory {
     pub days: Vec<UptimeDay>,
     pub deploys: Vec<DeployRecord>,
     pub incidents: Vec<IncidentRecord>,
-    pub backup: Option<BackupSummary>,
-    pub restore_drill: RestoreDrillSummary,
-}
-
-/// The restore drill's verdict without its reason: failure text stays in the admin.
-#[derive(Debug, Serialize)]
-pub struct RestoreDrillSummary {
-    pub alert: Alert,
-    #[serde(with = "time::serde::rfc3339::option")]
-    pub passed_at: Option<OffsetDateTime>,
 }
 
 const DEPLOYS_SHOWN: i64 = 8;
@@ -313,14 +256,6 @@ pub async fn load_history(pool: &PgPool) -> Result<StatusHistory, AppError> {
         days: daily_uptime(pool).await?,
         deploys: recent_deploys(pool).await?,
         incidents: recent_incidents(pool).await?,
-        backup: newest_backup(pool).await?,
-        restore_drill: {
-            let status = restore_drill::status(pool, OffsetDateTime::now_utc()).await?;
-            RestoreDrillSummary {
-                alert: status.alert,
-                passed_at: status.last_passed_at,
-            }
-        },
     })
 }
 
@@ -405,23 +340,6 @@ async fn recent_incidents(pool: &PgPool) -> Result<Vec<IncidentRecord>, AppError
             ended_at,
         })
         .collect())
-}
-
-async fn newest_backup(pool: &PgPool) -> Result<Option<BackupSummary>, AppError> {
-    let row: Option<(OffsetDateTime, bool, Option<bool>, Option<OffsetDateTime>)> = sqlx::query_as(
-        "select finished_at, ok, restore_ok, restore_checked_at \
-         from backup_runs order by started_at desc limit 1",
-    )
-    .fetch_optional(pool)
-    .await?;
-    Ok(row.map(
-        |(dumped_at, ok, restore_ok, restore_checked_at)| BackupSummary {
-            dumped_at,
-            ok,
-            restore_ok,
-            restore_checked_at,
-        },
-    ))
 }
 
 #[cfg(test)]

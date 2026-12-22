@@ -14,7 +14,7 @@ export interface SwipeAction {
  * third of the width it lights up, and letting go does it. `start` waits at the row's start, `end` at its end. The gesture is only
  * a short cut, so the caller keeps the same actions in the row's menu.
  */
-export default function SwipeRow({ start, end, className, children }: { start?: SwipeAction; end?: SwipeAction; className?: string; children: ReactNode }) {
+export default function SwipeRow({ start, end, className, mark, children }: { start?: SwipeAction; end?: SwipeAction; className?: string; /** What `useChangedMark` says of the row. */ mark?: { "data-changed"?: true }; children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; moving: boolean } | null>(null);
   const actions: Record<SwipeSide, SwipeAction | undefined> = { start, end };
@@ -75,7 +75,7 @@ export default function SwipeRow({ start, end, className, children }: { start?: 
           )
         );
       })}
-      <div className="k-swipe-body">{children}</div>
+      <div className="k-swipe-body" {...mark}>{children}</div>
     </div>
   );
 }

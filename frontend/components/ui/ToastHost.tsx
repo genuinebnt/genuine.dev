@@ -65,7 +65,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       <button type="button" className="act x" aria-label="Dismiss" onClick={() => dismissToast(toast.id)}>
         ×
       </button>
-      {toast.action && <i className="ttl" aria-hidden="true" style={{ "--ttl": `${TOAST_WITH_ACTION_MS}ms` } as CSSProperties} />}
+      {toast.action && !toast.sticky && <i className="ttl" aria-hidden="true" style={{ "--ttl": `${TOAST_WITH_ACTION_MS}ms` } as CSSProperties} />}
     </div>
   );
 }

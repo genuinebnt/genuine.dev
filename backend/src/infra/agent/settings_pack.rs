@@ -1,5 +1,6 @@
 //! The site-setting tools (docs/AGENT-PLAN.md §60 batch 2, tier T2): `settings.set_theme`, `set_fonts`, `set_layout`,
-//! `set_navigation`, `set_profile`, `set_featured`, `set_topic`, `set_writing_goal` and `set_digest`. Each setting is one stored value
+//! `set_navigation`, `set_profile`, `set_featured`, `set_topic`, `set_writing_goal`, `set_digest`,
+//! `set_notice` and `set_search`. Each setting is one stored value
 //! the public pages render with, so they share one recipe: read the value as the site serves it, lay the requested fields
 //! over it, check the result the way the setting's own route does, and write it back whole. The owner's yes on the Allow
 //! card is the press. The journal keeps the whole value before and after, so Undo puts the whole value back, and refuses
@@ -23,6 +24,8 @@ use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{asks_words, made_note, send, take_back, with_note, within_daily_limit};
+use crate::domain::search_settings::SearchSettings;
+use crate::domain::site_notice::SiteNotice;
 use crate::domain::{
     DigestSettings, DomainError, FeaturedPosts, FontSettings, NavigationSettings, SiteLayout,
     SiteProfile, SiteTheme, Topic, WritingGoal, validate_topics,
@@ -53,6 +56,14 @@ struct Setting {
     check: fn(Value) -> Result<Value, String>,
 }
 
+impl Setting {
+    /// A setting can hold switches that are the owner's alone (making their own saves wait for a deploy), so only the
+    /// fields the tool describes can be changed.
+    fn offers(&self, field: &str) -> bool {
+        (self.properties)().get(field).is_some()
+    }
+}
+
 fn checked<T>(value: Value, validate: fn(&T) -> Result<(), DomainError>) -> Result<Value, String>
 where
     T: DeserializeOwned + Serialize,
@@ -71,8 +82,10 @@ pub const FEATURED: &str = "settings.set_featured";
 pub const TOPIC: &str = "settings.set_topic";
 pub const WRITING_GOAL: &str = "settings.set_writing_goal";
 pub const DIGEST: &str = "settings.set_digest";
+pub const NOTICE: &str = "settings.set_notice";
+pub const SEARCH: &str = "settings.set_search";
 
-static SETTINGS: [Setting; 9] = [
+static SETTINGS: [Setting; 11] = [
     Setting {
         tool: THEME,
         name: "theme",
@@ -191,7 +204,6 @@ static SETTINGS: [Setting; 9] = [
                 "twitter_url": { "type": ["string", "null"] },
                 "twitter_enabled": { "type": "boolean" },
                 "comments_enabled": { "type": "boolean" },
-                "comments_hold": { "type": "boolean", "description": "a new comment waits for approval" },
                 "discussions_repo": { "type": ["string", "null"], "description": "owner/name" }
             })
         },
@@ -266,6 +278,64 @@ static SETTINGS: [Setting; 9] = [
         required: &[],
         check: |value| checked::<DigestSettings>(value, |_| Ok(())),
     },
+    Setting {
+        tool: NOTICE,
+        name: "notice",
+        read_uri: "/api/admin/site-notice",
+        write_uri: "/api/admin/site-notice",
+        keyed_by: None,
+        description: "Proposes the notice bar above every public page: its words, its tone, when it goes away by itself, and \
+                      whether it shows. Readers see it as soon as it is on. Send only what changes; the notice as it is: \
+                      admin.read settings.notice.",
+        properties: || {
+            json!({
+                "enabled": { "type": "boolean", "description": "Whether readers see it" },
+                "message": { "type": "string", "description": "At most 200 characters, plain text" },
+                "tone": { "type": "string", "enum": ["info", "warning"] },
+                "ends_at": { "type": ["string", "null"], "description": "When it goes away by itself, as 2026-12-24T18:00:00Z; null for no end" }
+            })
+        },
+        required: &[],
+        check: |value| checked::<SiteNotice>(value, SiteNotice::validate),
+    },
+    Setting {
+        tool: SEARCH,
+        name: "search",
+        read_uri: "/api/admin/search-settings",
+        write_uri: "/api/admin/search-settings",
+        keyed_by: None,
+        description: "Proposes the rules of the readers' search: words that also find another word, pages that come first for a \
+                      query, and which kinds of page are searched. `synonyms` and `pins` are whole lists: read the ones there \
+                      are first (admin.read settings.search) and send them with yours added.",
+        properties: || {
+            json!({
+                "synonyms": {
+                    "type": "array",
+                    "description": "The whole list, at most 50; each side is one word",
+                    "items": {
+                        "type": "object",
+                        "properties": { "term": { "type": "string", "description": "What a reader types" }, "means": { "type": "string", "description": "The word it also finds" } },
+                        "required": ["term", "means"]
+                    }
+                },
+                "pins": {
+                    "type": "array",
+                    "description": "The whole list, at most 50",
+                    "items": {
+                        "type": "object",
+                        "properties": { "query": { "type": "string", "description": "Exactly what a reader searches" }, "slug": { "type": "string", "description": "The page that comes first" } },
+                        "required": ["query", "slug"]
+                    }
+                },
+                "scope": {
+                    "type": "object",
+                    "properties": { "posts": { "type": "boolean" }, "wiki": { "type": "boolean" }, "til": { "type": "boolean" } }
+                }
+            })
+        },
+        required: &[],
+        check: |value| checked::<SearchSettings>(value, SearchSettings::validate),
+    },
 ];
 
 /// Whether `tool` is one of the setting tools, which is how Undo finds this pack.
@@ -335,6 +405,9 @@ async fn plan(
     let Some(wanted) = args.as_object().filter(|fields| !fields.is_empty()) else {
         return Err(invalid("say which fields of the setting to change"));
     };
+    if let Some(other) = wanted.keys().find(|field| !setting.offers(field)) {
+        return Err(invalid(format!("there is no `{other}` to set")));
+    }
     let before = read(dispatch, setting).await?;
     let mut working = before.clone();
     let mut added = None;
@@ -557,10 +630,19 @@ mod tests {
             (&SETTINGS[5], json!(FeaturedPosts::default())),
             (&SETTINGS[7], json!(WritingGoal::default())),
             (&SETTINGS[8], json!(DigestSettings::default())),
+            (&SETTINGS[9], json!(SiteNotice::default())),
+            (&SETTINGS[10], json!(SearchSettings::default())),
         ] {
             let canonical = (setting.check)(stored.clone()).expect(setting.name);
             assert_eq!(canonical, stored, "{} stores what it reads", setting.name);
         }
+    }
+
+    #[test]
+    fn the_switch_that_holds_the_owners_saves_is_not_the_assistants_to_flip() {
+        let notice = by_name("notice").expect("the notice");
+        assert!(notice.offers("message"));
+        assert!(!notice.offers("read_only_during_deploy"));
     }
 
     #[test]

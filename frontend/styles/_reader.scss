@@ -148,15 +148,21 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   > .fig-open { grid-area: 2 / 3; }
   > figcaption { grid-area: 2 / 2; align-self: center; }
 }
+// A drawing is never enlarged past putting its smallest text at 16px, and never shrunk past reading: where the column is too
+// narrow for that it scrolls. `--fig-w` is its own width and `--fig-text` that text's size, from the renderer or
+// `lib/mermaidBlocks.ts`. Without text it only has to fit.
+.fig-strip {
+  --fig-floor: 8.5;
+  --fig-read: calc(var(--fig-w, 0px) * var(--fig-floor) / var(--fig-text, 1000));
+  --fig-most: calc(var(--fig-w, 9999px) * 16 / var(--fig-text, 1));
+  display: grid; grid-template-columns: max(100%, var(--fig-read));
+  > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-read), var(--fig-most)); margin-inline: auto; }
+  .mermaid svg { inline-size: 100%; }
+}
 @media (max-width: $phone-max), (pointer: coarse) {
-  // A drawing is as wide as its smallest text needs to be 11px: `--fig-w` is its own width and `--fig-text` that text's size, from
-  // the renderer or `lib/mermaidBlocks.ts`. Where that is wider than the column it scrolls. Without text it only has to fit.
-  .fig-strip {
-    --fig-read: calc(var(--fig-w, 0px) * 11 / var(--fig-text, 1000));
-    display: grid; grid-template-columns: max(100%, var(--fig-read));
-    > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); margin-inline: auto; }
-    .mermaid svg { inline-size: 100%; }
-  }
+  // Held in the hand the text has to be 11px, and a drawing is never enlarged past its own size.
+  .fig-strip { --fig-floor: 11; }
+  .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
 }
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).

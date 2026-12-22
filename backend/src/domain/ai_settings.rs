@@ -64,6 +64,15 @@ impl AiSettings {
             .filter(|name| !name.is_empty())
     }
 
+    /// These settings with the model swapped for the fast one, when there is one (same provider and key): for work
+    /// that needs no deep thought.
+    pub fn fast_route(mut self) -> Self {
+        if let Some(fast) = self.fast_model_name().map(str::to_owned) {
+            self.model = fast;
+        }
+        self
+    }
+
     pub fn validate(&self) -> Result<(), DomainError> {
         if self.model.trim().is_empty() {
             return Err(DomainError::Validation("model is required".into()));
@@ -195,6 +204,7 @@ mod tests {
         assert_eq!(settings.fast_model_name(), None);
         settings.fast_model = Some(" claude-haiku-5 ".to_owned());
         assert_eq!(settings.fast_model_name(), Some("claude-haiku-5"));
+        assert_eq!(settings.fast_route().model, "claude-haiku-5");
     }
 
     #[test]

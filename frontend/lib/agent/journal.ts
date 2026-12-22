@@ -183,6 +183,7 @@ function postLabel(root: JournalEntry): string {
 function draftsLabel(root: JournalEntry): string {
   const made = root.after.drafts?.made ?? [];
   const first = made[0]?.slug ?? root.target_id;
+  if (root.tool === "docs.start_draft") return `Started the draft ${first}`;
   if (root.tool === "docs.duplicate") return `Copied ${String(root.after.drafts?.again.from ?? "a document")} into the draft ${first}`;
   if (root.tool === "ideas.make_draft") return `Made the draft ${first} from an idea`;
   return `Started the series ${root.target_id} from a template (${made.length} ${made.length === 1 ? "draft" : "drafts"})`;
@@ -198,6 +199,8 @@ const SETTING_WORDS: Record<string, string> = {
   topics: "a topic",
   writing_goal: "the writing goal",
   digest: "the newsletter digest",
+  notice: "the notice above every page",
+  search: "the readers' search rules",
 };
 
 /** The fields a settings change touched, or the topic it added or changed. */
@@ -241,6 +244,7 @@ function moderationLabel(root: JournalEntry): string {
       return `Approved the note from ${shorten(root.after.note?.name ?? "a visitor")}`;
     case "guestbook.delete":
       return `Deleted the note from ${shorten(root.before.note?.name ?? "a visitor")}: “${shorten(root.before.note?.body ?? "")}”`;
+    // The assistant can no longer delete comments, but the journal keeps the ones it did.
     case "comments.delete":
       return `Deleted ${shorten(root.before.comment?.name ?? "a reader")}’s comment on ${root.before.comment?.post_slug ?? "a post"}: “${shorten(root.before.comment?.body ?? "")}”`;
     case "docs.remove_change_note":
@@ -269,7 +273,7 @@ function labelFor(root: JournalEntry): string {
   if (root.tool === "docs.set_status" || root.tool === "docs.delete" || root.tool === "calendar.move_post") return lifecycleLabel(root);
   if (root.tool.startsWith("grammar.")) return grammarLabel(root);
   if (root.tool.startsWith("settings.")) return settingLabel(root);
-  if (root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
+  if (root.tool === "docs.start_draft" || root.tool === "docs.duplicate" || root.tool === "ideas.make_draft" || root.tool === "series.from_template") return draftsLabel(root);
   if (root.tool === "docs.add_change_note" || root.tool === "docs.set_social" || root.tool === "docs.set_metadata" || root.tool === "reviews.create_link") return postLabel(root);
   if (root.tool.startsWith("series.")) return seriesLabel(root);
   if (root.tool.startsWith("tags.")) return tagLabel(root);
@@ -278,8 +282,24 @@ function labelFor(root: JournalEntry): string {
   if (root.tool.startsWith("redirects.")) return redirectLabel(root);
   const was = root.before.text ?? "";
   const now = root.after.text ?? "";
+  if (root.tool === "docs.append_text") return `Wrote “${shorten(now.trim())}” in “${root.target_id}”`;
   if (!now.trim()) return `Removed “${shorten(was)}”`;
   return `Changed “${shorten(was)}” to “${shorten(now)}”`;
+}
+
+/** The tools whose new draft is the post the author asked for, rather than a copy or a part of something else. */
+const WRITES_A_POST = new Set(["docs.start_draft", "ideas.make_draft"]);
+
+/**
+ * The draft that an unsaved new post should give way to: the one the assistant has just made for it. A post the author has
+ * saved, written in, or titled as something else stays where it is.
+ */
+export function draftForNewPost(entries: JournalEntry[], post: { saved: boolean; title: string; body: string }): string | null {
+  if (post.saved || post.body.trim()) return null;
+  const made = entries.filter((entry) => WRITES_A_POST.has(entry.tool)).flatMap((entry) => entry.after.drafts?.made ?? []);
+  if (made.length !== 1) return null;
+  const title = post.title.trim().toLowerCase();
+  return !title || title === made[0].title.trim().toLowerCase() ? made[0].slug : null;
 }
 
 /**
@@ -329,15 +349,18 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
   return (await res.json()) as JournalEntry[];
 }
 
-/** Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since. */
-export async function undoChange(id: string): Promise<void> {
+/**
+ * Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since.
+ * Answers with the row it wrote, which is the one a Redo is sent for.
+ */
+export async function undoChange(id: string): Promise<JournalEntry> {
   // One key per press: if the answer is lost and the press is sent again, the server hands back the first press's result instead of
   // taking the change back a second time.
   const sent = () =>
     fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers(), "idempotency-key": key } });
   const key = crypto.randomUUID();
   const res = await sent().catch(() => sent());
-  await check(res, "That couldn't be undone. Try again in a moment.");
+  return (await (await check(res, "That couldn't be undone. Try again in a moment.")).json()) as JournalEntry;
 }
 
 /** A change that was left alone, and why. */
@@ -348,7 +371,7 @@ export type Skipped = { change: Change; reason: string };
  * (the owner edited it since) is left alone and the rest still go: it undoes what still applies and says what it skipped.
  * `changes` is oldest first, as `changesOf` returns them.
  */
-export async function undoMany(changes: Change[], undo: (head: string) => Promise<void> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
+export async function undoMany(changes: Change[], undo: (head: string) => Promise<unknown> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
   const done: Change[] = [];
   const skipped: Skipped[] = [];
   for (const change of [...changes].reverse()) {

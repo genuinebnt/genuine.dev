@@ -131,19 +131,3 @@ export type AdminNotificationList = {
   /** The soonest post still waiting for its time. */
   next_scheduled: { slug: string; title: string; scheduled_at: string } | null;
 };
-
-export type AdminComment = {
-  id: string;
-  name: string;
-  body: string;
-  date: string;
-  post_slug: string;
-  post_title: string;
-  /** The top-level comment this answers. */
-  parent_id: string | null;
-  /** Who it answers, for "replying to". */
-  parent_name: string | null;
-  by_owner: boolean;
-  /** Waiting for the owner's approval. */
-  held: boolean;
-};

@@ -9,3 +9,4 @@
 - Search heads say "Posts · 5 of 10" and open that tab.
 - "Keep reading" leaves out the parts of the series the post belongs to, which the series card under it already lists.
 - "← Previous" on the newest post stands left.
+- `npm run parity:legacy` no longer takes a Sass function (`color.to-gamut(...)`) for a class nothing renders.

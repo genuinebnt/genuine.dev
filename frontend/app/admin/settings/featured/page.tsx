@@ -20,6 +20,8 @@ import { getPosts, type PostItem } from "../../../../lib/api";
 import { withDefaultCovers } from "../../../../lib/cover/defaults";
 import { MAX_FEATURED, fetchFeatured, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import { useAdopt } from "../../../../hooks/useAdopt";
 
 /** Settings → Featured (docs/redesign `Featured`): which articles Home features, and in what order. */
 export default function FeaturedSettingsPage() {
@@ -41,6 +43,14 @@ export default function FeaturedSettingsPage() {
       setDraft(order);
     });
   }, []);
+  const adopt = useAdopt(saved, setSaved, setDraft);
+  useSiteChanges(["settings", "documents"], () =>
+    Promise.all([getPosts(), fetchFeatured(), fetchTopics()]).then(([allPosts, order, topics]) => {
+      setPosts(withDefaultCovers(allPosts, topics));
+      setLooks(topicLooks(topics));
+      adopt(order);
+    }),
+  );
 
   const bySlug = useMemo(() => new Map(posts.map((p) => [p.slug, p])), [posts]);
   const candidates = useMemo(

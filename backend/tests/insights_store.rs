@@ -173,7 +173,7 @@ async fn every_other_gather_runs_against_the_real_schema() {
     );
 
     let community = community::gather(&pool, now).await.expect("community");
-    assert_eq!(community.held, 0);
+    assert_eq!(community.confirmed_total, 0);
     let assistant = assistant::gather(&pool, now).await.expect("assistant");
     assert_eq!(assistant.memories_waiting, 0);
     calendar::gather(&pool, now).await.expect("calendar");

@@ -62,6 +62,13 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Assistant",
   },
+  glossary: {
+    title: "Glossary suggestions",
+    detail: "Reads each published page once, and again when its words change, and leaves terms to define for your yes. Nothing is added to the glossary by itself.",
+    where: "glossary · inbox",
+    readersSee: false,
+    usageLabel: "Glossary suggestions",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */

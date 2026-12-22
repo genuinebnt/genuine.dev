@@ -140,6 +140,20 @@ sequenceDiagram
 Rendering happens **on save**, not on read — the public path just serves stored
 `body_html`.
 
+**The assistant changes something while a page is open** (ADR 2026-12-22-pages-follow-assistant-changes):
+```mermaid
+sequenceDiagram
+    participant Tool as Assistant tool / Undo
+    participant Postgres
+    participant API
+    participant Page as Open page
+    Tool->>Postgres: change + action_journal row (or agent_proposals)
+    Postgres-->>API: NOTIFY assistant_changes (trigger, on commit)
+    API-->>Page: admin WebSocket: changed {tool, kind, id}
+    Page->>API: GET what it shows of that kind
+    API-->>Page: JSON, merged in place and marked
+```
+
 ---
 
 ## 4. Data model (ER — MVP)
@@ -160,7 +174,7 @@ erDiagram
     content_ideas |o--o| documents : "became this draft (ADR-096)"
     documents |o--o| github_post_discussions : "no longer read or written (ADR 2026-12-22-comments-in-github-discussions)"
     documents ||--o{ comment_threads : "its GitHub Discussion, per comments repository (ADR 2026-12-22-comments-in-github-discussions)"
-    documents ||--o{ comments : "receives"
+    documents ||--o{ comments : "kept from before GitHub comments"
     documents ||--o{ document_revisions : "versioned"
     documents ||--o{ document_cuttings : "what was cut, owner only"
     documents ||--o{ document_changes : "what changed"
@@ -179,6 +193,9 @@ erDiagram
     agent_runs ||--o{ agent_runs : "a child run names its parent in parent_run_id (ADR-163, migration 0093)"
     agent_runs ||--o{ action_journal : "one row per change the assistant made, and per undo or redo of it, chained by parent_id (migration 0087; undo_key, migration 0095)"
     agent_runs ||--o{ agent_artifacts : "a result too long to show the model, kept for the run that made it and read back in pieces (migration 20261221115139)"
+    drafting_jobs ||--o{ drafting_parts : "one piece being written from an idea, a part for each draft (slug once made; ADR 2026-12-22-drafting-from-an-idea)"
+    drafting_parts ||--o{ drafting_sections : "waiting | writing | done | failed, written one at a time"
+    drafting_jobs ||--o{ action_journal : "the job's id is the run id of every section and draft it wrote, so one Undo takes the run back"
     insights ||--o{ insight_events : "raised, shown, acted, snoozed, dismissed, resolved: what the acted-on rate counts (ADR-178, migration 0097)"
     insights }o--|| insight_prefs : "a detector with no pref row is on"
 
@@ -188,6 +205,7 @@ erDiagram
     documents ||--o| document_working_copies : "the owner's pending edit of a post that is live (title, summary, body, cover, metadata, the live version its text was written against, the editor that wrote it); closed, never deleted, when published or discarded (migrations working_copies, working_copy_writer)"
     documents ||--o{ agent_proposals : "a change a routine, an outside client or publishing (link suggestions) left for the owner to answer; looked up by slug, no foreign key (migration 20261221172403)"
     agent_runs ||--o{ agent_proposals : "the run that proposed it, when a run did; nullable, no foreign key"
+    documents ||--o| glossary_scans : "which running text of a published page was read for glossary terms (migration 20261222110526)"
     mcp_tokens }o--|| users : "owner-made access tokens of the MCP server; only a hash is kept (migration 20261221223438); no foreign key, the server acts as the one owner"
     agent_runs ||--o{ agent_run_snapshots : "a scrubbed copy of a finished run, named by the hash of its content; no foreign key, the copy outlives the log (ADR run-export, migration 20261221232151)"
     agent_runs ||--o{ agent_eval_cases : "a test case drafted from the owner's newest question in a run that ended with a cause that three or more runs share; one case per cause, proposed until the owner keeps or dismisses it (ADR failure-clusters, migration 20261222022827); `agent_runs.cause` is written when a run ends badly"
@@ -266,6 +284,10 @@ erDiagram
         text to_path "site path it now answers with 301"
         text kind "rename | manual"
         timestamptz created_at
+    }
+    ignored_missing_pages {
+        text path PK "an address nobody needs a redirect for, hidden from Missing pages"
+        timestamptz ignored_at
     }
     tag_aliases {
         text alias PK
@@ -416,6 +438,22 @@ erDiagram
         uuid series_id FK
         timestamptz created_at
     }
+    drafting_jobs {
+        uuid id PK
+        uuid owner_id "whose session the writing acts as"
+        jsonb brief "idea, shape, readers, length, the owner's notes"
+        jsonb plan "title, parts, sections, blocks"
+        text state "planned | writing | paused | stopped | done (check)"
+        text pause_reason
+        timestamptz resume_at "set when the pause ends by itself"
+        int stop_after "parts to write before asking again; null writes all"
+        text_array guidance "suggestions for what is not written yet"
+        int waits "since the last section written; the next wait grows with it"
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz started_at
+        timestamptz finished_at
+    }
     ai_calls {
         bigint id PK
         text feature "rewrite | continue | ask | passages | embeddings | connection-test"
@@ -477,6 +515,10 @@ erDiagram
         text url
         timestamptz created_at
     }
+    comment_tally {
+        bigint id PK
+        timestamptz posted_at "one row per comment, for counts"
+    }
     comments {
         uuid id PK
         uuid document_id FK
@@ -500,6 +542,13 @@ erDiagram
         timestamptz created_at
         text reply "the owner's public answer, optional"
         timestamptz replied_at
+    }
+    glossary_scans {
+        uuid document_id PK
+        timestamptz page_updated_at
+        text text_hash
+        bool failed
+        timestamptz scanned_at
     }
     glossary_terms {
         uuid id PK
@@ -629,9 +678,9 @@ erDiagram
 ```
 
 `users` is the single-owner admin (Phase 2.5). `subscribers` powers the MVP
-newsletter (double opt-in + email-on-publish, Phase 2.7). `comments` are
-unauthenticated, one reply level deep and optionally held for approval (ADR-194), and cascade-deleted with their document
-(Phase 4, migration `0004`). `document_revisions` snapshot the document on every
+newsletter (double opt-in + email-on-publish, Phase 2.7). Comments on posts are GitHub
+Discussions (ADR 2026-12-22-comments-in-github-discussions). The `comments` table only keeps what readers wrote before
+that, cascade-deleted with its document; nothing shows it (ADR 2026-12-22-remove-native-comments). `document_revisions` snapshot the document on every
 admin save (deduped, newest-50 retained) for the editor's version history
 (Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
 JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session
@@ -640,6 +689,8 @@ anonymous per-post reactions (`like`, plus one pick of `useful` / `clear` / `tho
 (migration `0008`). `guestbook_notes` are reader notes that stay hidden until the owner approves them (migration `0074`) and may carry the owner's public reply (migration `0096`). `passkeys` hold the owner's public keys for passkey sign-in (migration `0099`) and `sessions` one row for each sign-in so devices can be listed and ended (migration `0100`). `media` records metadata for every upload — the stored
 filename on disk is a random UUID that leaks nothing, so this table is the only
 way to recover a file's original name/type/size (migration `0009`).
+Inserting into `action_journal`, or inserting or answering an `agent_proposals` row, announces the change on the
+Postgres channel `assistant_changes` (triggers, migration `20261222105615`).
 `site_settings` is a key/JSONB table for owner-wide config that must reach every
 visitor, not just the browser that set it: `site_theme` (the default theme family,
 the families readers may pick, animated accent words; ADR-056), `site_layout` (reading
@@ -723,7 +774,7 @@ code means that one unless the surrounding text is about the lettered topic.
 | 182 | 2026-12-21 | **Saved routines: a pure `agent-workflow` crate decides, the host stores slots and runs the steps as ordinary owner runs** | ✅ | Owner: finish the agentic checklist (plan §45). `agent-workflow` (domain layer, no IO) holds the definition (`manual`, `schedule` and `event` triggers; `agent` and `notify` steps), its checks (names, step limits, placeholders, known agents and events, a spending limit of nothing refused), a SHA-256 of the definition, five-field cron in an IANA zone with bundled zone data (a time the clocks skip runs at the first moment after the jump, a time they show twice runs once), and the missed (`skip`, `run_once` default, `run_all` capped at 5), overlap (`skip` default, `queue_one`, `cancel_old`) and failure (three in a row switches it off) rules. The host (migration 0098) keeps each routine and every version, and one slot per time it was due: a schedule slot is keyed by its due time and an event slot by the event's id, so a restart, a second server or an event handed over twice cannot start the same slot twice; slots are claimed with `for update skip locked`. A new routine is off until the owner turns it on, as the plan says. A step runs as an ordinary owner run in a conversation of its own (so its steps, proposals and waiting cards are already visible), as the owner's agent with the owner's quota and monthly cap; a tool that needs the owner's yes still waits, and the step is finished once the card is waiting: a routine has no way to apply a change. The first events are `post.published` (any publish, by save or by the clock) and `comment.created`, appended in the same transaction as the change; run events are deliberately not listenable, since a routine that starts when a run fails could start itself by failing. A slot found running at start-up is closed as failed and never retried, because its steps may already have left proposals. Rejected: a second job runner beside the assistant's hub (the hub already has the cap, resume and drain); letting a routine call tools directly in this first slice (every tool path already has policy and the owner's card through an agent run). Not built: `tool`, `check`, `wait`, `branch`, `map`, `retry` and `prepare` steps, state, idle, chained and inbound triggers, dry run, background class that yields to typing, the canvas and the runs calendar. |
 | 208 | 2026-12-21 | **A workflow run is a position the reducer moves, kept as JSON while it sleeps; the step language has no way to name a tool** | ✅ | Owner: build the open items of plan §45. `agent-workflow` gains `check`, `wait`, `branch`, `map`, `retry` and `prepare` steps, idle, state and chained triggers, and a next-step reducer: `next(progress)` says what to do, `advance(progress, outcome)` records the result, and `Progress` (step, arm, item, attempt, facts, lists, previous answer) is plain serialisable data, so the same code drives a real run, a run woken from a stored timer and a dry run. A `wait` writes `agent_workflow_timers` (slot state `sleeping`, the position as JSON) and any server wakes it; the run continues on the version it began with. A branch asks only about numbers (`check-id.fact`), a map and a retry must carry their caps (20 items, 3 tries), a run is bounded to 40 actions, a chain to 2 hops with a cycle check; arms, map and retry bodies take leaf steps only, so the cursor stays four numbers. No step kind names a tool or an action (publish, apply, delete, send), and a prepare step can only be a schedule or publish dialog: it leaves a notice that opens the document with that dialog already open, and the press is the owner's. Checks (`drafts.stale`, `drafts.recent`, `comments.new`, `insights.open`) are read-only SQL with no model, so a dry run runs them for real; the agent steps are answered from `agent_workflow_step_runs` (last answer, average cost of the last five), a step that never ran is costed at an assumed two cents and marked as a guess. Idle: one run per quiet spell (the slot key holds the last edit time), and a draft already quiet when the routine was switched on is left alone. State: fires on false to true only; the first look is a baseline (`agent_workflow_state`). Starters (genuine.dev's recipes, so in the host, not the crate) are plain definitions. Migration 0109 widens two CHECK lists and adds three tables; nothing is dropped. Rejected: a `tool` step (each tool path already has policy and the owner's card inside an agent run); nested branches and maps (the cursor and the dry run stay simple until a canvas needs them); keeping a sleeping run in memory. Not built: background class that yields to typing (the runtime has no priority class), pause all, versions and rollback, the canvas and runs calendar, inbound trigger. |
 | 172c | 2026-12-21 | **A save carries the version it was made on, and a save on top of someone else's is refused with a typed error** | ✅ | Owner board 33 M356 ("Today the second save silently wins"). A document's version is its `updated_at` in microseconds (`domain::DocumentVersion`, parse-don't-validate). `GET /admin/docs/{slug}` returns it, `POST /admin/docs` returns the new one and takes the old as `If-Match`; `SaveDocument::expecting_version` compares it with the stored row and returns `AppError::EditedElsewhere`, which the web edge answers as 412 `{code: "edited_elsewhere", version, saved_at}`. No header means no check (a new document, the assistant's tools, imports), so nothing existing changes. The save re-reads the row afterwards, because the database stamps `updated_at`, not the process. A rename no longer bumps `updated_at` (the save right after stamps it; bumping twice would make the editor's version look stale). The editor holds the version it loaded or saved, asks `GET /admin/docs/{slug}/version` every 30 s and when the tab returns, and on a 412 shows the banner: Compare (the newest revision against the editor in the Compare dialog), Take theirs (loads the server copy), Keep mine (adopts their version and saves on top). Autosave pauses while the banner is up. Rejected: an `ETag` response header only (the editor needs the version in JSON beside the body); locking a document while it is open (a phone left open would block the laptop); merging the two bodies (two writers of prose is a choice, not an algorithm). Not done: the check and the write are two statements, so two saves in the same few milliseconds can still both pass; a single owner at two devices does not do that. The Library's own publish, schedule and due-date actions are saves of their own: an editor open on that post sees them as another device and says so. |
-| 173b | 2026-12-21 | **A phone turned sideways and a tablet are tiers of their own, named once in `_tokens.scss` and `lib/phone.ts`** | ✅ | Owner board 33 (M342, M343). `$landscape-phone` (`orientation: landscape`, `max-height: 500px`, `pointer: coarse`) is 844 x 390 and wider than `$phone-max`, so it used to get the desktop's 103px header; now tier one is 36px, tier two 32px and absent on a reading page (which slides away on scroll like the phone's), the body takes the left/right safe areas, and the two bottom sheets still drawn at that width (Contents, the Graph's selected page) become right-edge panels (`_landscape.scss`, the one place for them). `$tablet` (761-1100px) sets the reading body to 18px and hosts `OneRailLayout`: a frame whose rails fold into one 70px strip that opens a single stacked column, used by Discover; other `.ly-lay` pages are untouched until they opt in. `pointer`/`hover` decide touch behaviour, never these widths. |
+| 173b | 2026-12-21 | **A phone turned sideways and a tablet are tiers of their own, named once in `_tokens.scss` and `lib/phone.ts`** | ⛔ `OneRailLayout` part: ADR 2026-12-22-panel-toggles | Owner board 33 (M342, M343). `$landscape-phone` (`orientation: landscape`, `max-height: 500px`, `pointer: coarse`) is 844 x 390 and wider than `$phone-max`, so it used to get the desktop's 103px header; now tier one is 36px, tier two 32px and absent on a reading page (which slides away on scroll like the phone's), the body takes the left/right safe areas, and the two bottom sheets still drawn at that width (Contents, the Graph's selected page) become right-edge panels (`_landscape.scss`, the one place for them). `$tablet` (761-1100px) sets the reading body to 18px and hosts `OneRailLayout`: a frame whose rails fold into one 70px strip that opens a single stacked column, used by Discover; other `.ly-lay` pages are untouched until they opt in. `pointer`/`hover` decide touch behaviour, never these widths. |
 | 174 | 2026-12-21 | **Admin interaction parts of board 33 are shared hooks, not per-screen code.** `lib/optimistic.ts` + `hooks/useOptimisticAction.ts` (M358): an action applies at once, is sent, rolls back on refusal and offers "Couldn't save. Try again" (`RefusedNote`); actions on one item run in order so a rollback never undoes a newer change; like, pin, thread archive/pin/rename, Inbox accept/discard and series and wiki reorder moved onto it and their `busy`/pending state is deleted. `components/ui/DateTimeField` (M353) takes a typed phrase (`lib/naturalDate.ts`, day-first, "next tue" = Tuesday of next week, never guessed), shows the chosen value as a chip with the zone, and is the only date control (Library "Changed since", Analytics "Since" as `ReaderRange::Days(n)`, 2..=730, publish scheduling); the month is a popover on a desktop and a sheet on a phone. `lib/fieldKinds.ts` (M351): every `<input>`/`<textarea>` spreads `fieldProps(kind)`/`areaProps(kind)`, enforced by a source test. `PullToRefresh` + `usePullToRefresh` (M344) are on the Analytics live feed, the Library and the Inbox only (a test lists the users), touch only, with a Refresh button for a mouse. | Accepted | One rule per behaviour in one place; the old ad-hoc spinners, native date styles and per-field attributes are gone. |
 | 171 | 2026-12-21 | **Several posts move as one planned batch, and the phone gets its own Calendar shapes.** `lib/calendarMoves.ts` plans "push this and later posts back" (a day, a week, two weeks, times kept) and "spread a series" (one unfinished part a week on that week's best-slot weekday, never on a day with a post) as lists of moves shown before anything happens; the page runs them one by one, puts the ones already moved back if one fails, and one Undo reverts all. The digest's days (`lib/calendarNewsletter.ts`, from Settings → Newsletter's next send and cadence) and a ✉ on posts that email subscribers are drawn on the grid. On a phone the month is dots with the day card as its agenda, the week is a day strip with the day's hours, and "Schedule here" replaces dragging a draft. The editor's Document tab holds the due date (`metadata.due`). | Plans are pure and testable; no new endpoint is needed to move posts; drag does not work on touch, so every drag has a button. |
 | 210 | 2026-12-21 | **The directive catalogue is the registry: one entry carries syntax, typed arguments, fallback, accessibility note and version, and the editor manifest, the `propose_block` schema, `describe_directive` and the plain-Markdown fallbacks are generated from it** | ✅ | A new directive is described once. `directives.generated.json` is checked for drift by a test, the menus read it, and `block_markdown` is the only way a structured proposal becomes text, so an invented argument is refused before the renderer sees it. The renderer's `match name` stays (a drift test already ties the two); turning it into dispatch through the registry was not done because each arm needs different parsing state, so it would be an indirection with no second user. **Feeds and the `.md` export use the plain fallback** (`api/feeds.rs::with_feed_bodies`, `content.rs::markdown_document`) so no block markup or raw `:::` reaches a feed reader; a post without blocks keeps its stored HTML. Rejected: a second hand-written slash-menu list. |

@@ -13,6 +13,7 @@ use agent_core::{
 };
 use agent_core::{
     Config, DetectorConfig, Effect, ErrorClass, Event, Message, Part, Provenance, Role, RolePolicy,
+    ToolErrorClass, WaitReason,
 };
 use agent_ports::{
     Admit, BoxFuture, ChunkSink, Clock, Inbound, ModelError, ModelPort, ModelRequest,
@@ -120,6 +121,7 @@ fn detached() -> ToolRun {
         cancel: CancellationToken::new(),
         progress: Progress::silent(),
         budget: BudgetLeft::unlimited(),
+        tries: MAX_TOOL_TRIES,
     }
 }
 
@@ -2307,7 +2309,11 @@ async fn a_tool_that_runs_out_of_time_is_told_to_stop() {
         .expect("drives");
     tokio::task::yield_now().await;
 
-    assert_eq!(told.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        MAX_TOOL_TRIES as usize,
+        "every try that ran out of time was told to stop"
+    );
 }
 
 /// An inbox the test feeds while the run goes on.
@@ -2794,4 +2800,281 @@ async fn after_two_rounds_the_card_is_shown_with_the_findings_still_open() {
     assert_eq!(sink.checked.len(), 1, "only the last card carries findings");
     assert_eq!(sink.checked[0].0.as_str(), "c3");
     assert_eq!(sink.checked[0].1[0].rule, "unclosed code fence");
+}
+
+// ---- The retry policy (plan §56): what is tried again, how often, and what never is. ----
+
+fn fault(class: ErrorClass) -> Result<ModelResponse, ModelError> {
+    Err(ModelError {
+        class,
+        retry_after_ms: None,
+        message: "down".into(),
+    })
+}
+
+/// Starts a run over `model` with `tools` and drives it to its end.
+async fn drive<M: ModelPort>(tools: Tools, model: M) -> (M, Finished, RecordingSink) {
+    let config = config(&tools, Limits::default());
+    let runtime = Runtime {
+        model,
+        store: Arc::new(InMemoryRunStore::new()),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools,
+    };
+    let mut sink = RecordingSink::default();
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut sink,
+        )
+        .await
+        .expect("drives");
+    (runtime.model, finished, sink)
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_passing_model_fault_is_retried_once_and_then_ends_the_run() {
+    let script = [
+        fault(ErrorClass::Transient),
+        fault(ErrorClass::Transient),
+        answer("never reached", vec![]),
+    ];
+
+    let (model, finished, sink) = drive(tools(vec![]), ScriptedModel::new(script)).await;
+
+    assert_eq!(model.requests().len(), 2);
+    assert_eq!(finished.run.wire_attempts, 2, "both are in the record");
+    assert_eq!(sink.waits, [WaitReason::Retrying]);
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Model {
+            class: ErrorClass::Transient
+        })
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_route_that_already_moved_to_its_fallback_is_not_gone_round_again() {
+    let primary = Arc::new(ScriptedModel::new([
+        fault(ErrorClass::Transient),
+        fault(ErrorClass::Transient),
+    ]));
+    let fallback = Arc::new(ScriptedModel::new([fault(ErrorClass::Transient)]));
+    let chain = router::Chain::of(vec![primary.clone(), fallback.clone()]);
+
+    let (_, finished, _) = drive(tools(vec![]), chain).await;
+
+    assert_eq!(
+        (primary.requests().len(), fallback.requests().len()),
+        (2, 1),
+        "one retry, then the fallback, then it says so"
+    );
+    assert_eq!(finished.run.wire_attempts, 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_step_stops_at_its_own_ceiling_of_model_calls_however_long_the_route_is() {
+    let links: Vec<Arc<ScriptedModel>> = (0..4)
+        .map(|_| Arc::new(ScriptedModel::new((0..8).map(|_| rate_limited()))))
+        .collect();
+    let chain = router::Chain::of(links.iter().map(|link| link.clone() as _).collect());
+
+    let (_, finished, _) = drive(tools(vec![]), chain).await;
+
+    let calls: usize = links.iter().map(|link| link.requests().len()).sum();
+    assert_eq!(calls, MAX_WIRE_ATTEMPTS_PER_STEP as usize);
+    assert_eq!(finished.run.wire_attempts, MAX_WIRE_ATTEMPTS_PER_STEP);
+}
+
+#[tokio::test]
+async fn a_refusal_a_bad_key_and_a_request_too_long_are_never_retried() {
+    for class in [
+        ErrorClass::Refused,
+        ErrorClass::Auth,
+        ErrorClass::ContextTooLong,
+    ] {
+        let script = [fault(class), answer("never reached", vec![])];
+
+        let (model, finished, sink) = drive(tools(vec![]), ScriptedModel::new(script)).await;
+
+        assert_eq!(model.requests().len(), 1, "{class:?}");
+        assert!(sink.waits.is_empty(), "{class:?}");
+        assert_eq!(
+            finished.run.state,
+            RunState::Failed(Failure::Model { class })
+        );
+    }
+}
+
+/// A tool that always fails with `class`, counting how often it ran.
+fn failing_tool(
+    descriptor: agent_core::ToolDescriptor,
+    class: ToolErrorClass,
+    runs: &Arc<AtomicUsize>,
+) -> Arc<dyn Tool> {
+    let runs = runs.clone();
+    Arc::new(FnTool::new(descriptor, move |_| {
+        runs.fetch_add(1, Ordering::SeqCst);
+        Err(ToolError {
+            class,
+            message: "the service did not answer".into(),
+        })
+    }))
+}
+
+fn one_call() -> [Result<ModelResponse, ModelError>; 2] {
+    [
+        answer("", vec![call("c1", "fetch", json!({}))]),
+        answer("done", vec![]),
+    ]
+}
+
+fn fetch() -> agent_core::ToolDescriptor {
+    descriptor("fetch", EffectClass::Read, Site::Server)
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_read_that_fails_for_a_passing_reason_is_tried_three_times_and_the_model_is_told() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let tool = failing_tool(fetch(), ToolErrorClass::Unavailable, &runs);
+
+    let (_, finished, _) = drive(tools(vec![tool]), ScriptedModel::new(one_call())).await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 3);
+    assert_eq!(finished.run.state, RunState::Done, "the model carries on");
+    assert_eq!(
+        tool_result_parts(&finished.messages)[0].1["message"],
+        "the service did not answer (tried 3 times)"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_read_that_answers_on_its_second_try_is_an_ordinary_success() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let seen = runs.clone();
+    let tool: Arc<dyn Tool> = Arc::new(FnTool::new(fetch(), move |_| {
+        if seen.fetch_add(1, Ordering::SeqCst) == 0 {
+            return Err(ToolError {
+                class: ToolErrorClass::Unavailable,
+                message: "not yet".into(),
+            });
+        }
+        Ok(ToolOutput::content(json!({"ok": true})))
+    }));
+
+    let (_, finished, _) = drive(tools(vec![tool]), ScriptedModel::new(one_call())).await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 2);
+    assert!(!tool_result_parts(&finished.messages)[0].2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_dead_service_gets_one_try_a_time_after_the_first_and_the_third_failure_stops_the_run() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let tool = failing_tool(fetch(), ToolErrorClass::Unavailable, &runs);
+    let tools = tools(vec![
+        tool,
+        read_tool("read_post", json!({"title": "Intro"})),
+    ]);
+    // Different arguments, so it is the failure that repeats and not the call; a success between keeps the failures
+    // from being three in a row.
+    let asks = |id: &str, tool: &str| answer("", vec![call(id, tool, json!({ "page": id }))]);
+    let script = [
+        asks("c1", "fetch"),
+        asks("r1", "read_post"),
+        asks("c2", "fetch"),
+        asks("r2", "read_post"),
+        asks("c3", "fetch"),
+        answer("never reached", vec![]),
+    ];
+
+    let (model, finished, _) = drive(tools, ScriptedModel::new(script)).await;
+
+    assert_eq!(model.requests().len(), 5);
+    assert_eq!(runs.load(Ordering::SeqCst), 3 + 1 + 1);
+    assert_eq!(
+        finished.run.state,
+        RunState::Failed(Failure::Stopped {
+            reason: StopReason::RepeatedFailure {
+                tool: "fetch".into()
+            }
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_validation_failure_a_plain_failure_and_an_effect_without_a_ledger_are_never_retried() {
+    let mut effect = descriptor("fetch", EffectClass::Propose, Site::Server);
+    effect.idempotency = Idempotency::Keyed;
+    let cases = [
+        ("bad arguments", fetch(), ToolErrorClass::InvalidInput),
+        ("the tool failed", fetch(), ToolErrorClass::Failed),
+        ("too large", fetch(), ToolErrorClass::TooLarge),
+        (
+            "an effect with no ledger",
+            effect,
+            ToolErrorClass::Unavailable,
+        ),
+    ];
+    for (what, descriptor, class) in cases {
+        let runs = Arc::new(AtomicUsize::new(0));
+        let tool = failing_tool(descriptor, class, &runs);
+
+        drive(tools(vec![tool]), ScriptedModel::new(one_call())).await;
+
+        assert_eq!(runs.load(Ordering::SeqCst), 1, "{what}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_effect_is_not_tried_again_even_with_a_ledger_in_front_of_it() {
+    let mut effect = descriptor("fetch", EffectClass::Propose, Site::Server);
+    effect.idempotency = Idempotency::Keyed;
+    let runs = Arc::new(AtomicUsize::new(0));
+    let tool = failing_tool(effect, ToolErrorClass::Unavailable, &runs);
+    let ledger = Arc::new(InMemoryLedger::new());
+
+    drive(
+        tools(vec![tool]).with_ledger(ledger),
+        ScriptedModel::new(one_call()),
+    )
+    .await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_call_the_policy_refuses_never_runs_not_even_once() {
+    let runs = Arc::new(AtomicUsize::new(0));
+    let forbidden = descriptor("forbidden", EffectClass::Read, Site::Server);
+    let tool = failing_tool(forbidden, ToolErrorClass::Unavailable, &runs);
+    let script = [
+        answer("", vec![call("c1", "forbidden", json!({}))]),
+        answer("done", vec![]),
+    ];
+
+    drive(tools(vec![tool]), ScriptedModel::new(script)).await;
+
+    assert_eq!(runs.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_long_running_tool_that_ran_out_of_time_is_not_started_over() {
+    let mut long = descriptor("long_work", EffectClass::Read, Site::Server);
+    long.timeout_ms = QUICK_TOOL_MS + 1;
+    let slow: Arc<dyn Tool> = Arc::new(SlowTool(long));
+    let tools = tools(vec![slow]);
+    let script = [
+        answer("", vec![call("c1", "long_work", json!({}))]),
+        answer("done", vec![]),
+    ];
+
+    let (_, finished, _) = drive(tools, ScriptedModel::new(script)).await;
+
+    let message = tool_result_parts(&finished.messages)[0].1["message"].to_string();
+    assert!(!message.contains("tried"), "{message}");
 }

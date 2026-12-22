@@ -19,6 +19,9 @@ import RunLine from "./RunLine";
 import OpenFindings from "./OpenFindings";
 import PartialCard from "./PartialCard";
 import PlanCard from "./PlanCard";
+import Notice, { type Steps } from "./Notice";
+import PanelBanner from "./PanelBanner";
+import { say } from "../../../lib/agent/messages";
 import type { Turn } from "./useAssistant";
 
 /** Wide enough for the history to sit beside the chat instead of over it; matches the rule at the end of _assistant.scss. */
@@ -34,7 +37,6 @@ const STARTERS = [
 
 const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], string>> = {
   stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI. It goes on by itself once there is budget again.",
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
@@ -54,6 +56,7 @@ function Bot({
   turn,
   last,
   busy,
+  steps,
   onRetry,
   onEdit,
   onDecide,
@@ -61,6 +64,8 @@ function Bot({
   turn: BotTurn;
   last: boolean;
   busy: boolean;
+  /** What this page can do about a turn that failed. */
+  steps: Steps;
   onRetry: () => void;
   onEdit: () => void;
   onDecide: (call: string, approve: boolean) => void;
@@ -133,12 +138,7 @@ function Bot({
         )}
         {view.runId && !streaming && <Changes run={view.runId} />}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
-        {view.status === "failed" && (
-          <div className="err">
-            {view.error ?? "Something went wrong."}
-            <button className="k-btn xs" type="button" onClick={onRetry}>Retry</button>
-          </div>
-        )}
+        {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={{ retry: onRetry, stop, ...steps }} />}
         {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} busy={busy} onRegenerate={onRetry} onEdit={onEdit} />}
       </div>
     </div>
@@ -168,7 +168,7 @@ function Recent({ open }: { open: (id: string) => void }) {
  * is the page's title bar; the panel brings its own and passes none.
  */
 export default function AssistantChat({ header, autoFocus = false }: { header?: ReactNode; autoFocus?: boolean }) {
-  const { turns, busy, restoring, decide, historyOpen, openThread } = useAssistantThread();
+  const { turns, busy, restoring, decide, historyOpen, openThread, thread, newChat, stop, armSmallModel } = useAssistantThread();
   const { width } = useViewport();
   const composer = useRef<ComposerHandle>(null);
   const feed = useRef<HTMLDivElement>(null);
@@ -211,6 +211,15 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   const lastAsked = turns.findLast((turn) => turn.role === "me");
   const now = new Date();
+  const stepsFor = (prompt: string): Steps => ({
+    retry_small: () => {
+      armSmallModel();
+      composer.current?.submit(prompt);
+    },
+    reword: () => composer.current?.setDraft(prompt),
+    new_chat: newChat,
+    reopen: thread ? () => void openThread(thread.id).catch(() => undefined) : undefined,
+  });
   let previousAt: number | undefined;
 
   return (
@@ -261,6 +270,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
             </>
           ) : (
             <div className="col" ref={column}>
+              <PanelBanner turns={turns} onStop={stop} />
               {turns.map((turn) => {
                 const separator = startsNewStretch(previousAt, turn.at) && turn.role === "me" ? separatorLabel(turn.at, now) : null;
                 if (turn.role === "me") previousAt = turn.at;
@@ -285,6 +295,7 @@ export default function AssistantChat({ header, autoFocus = false }: { header?: 
                         turn={turn}
                         last={turn === lastBot}
                         busy={busy}
+                        steps={stepsFor(turn.prompt)}
                         onRetry={() => composer.current?.submit(turn.prompt)}
                         onEdit={() => lastAsked?.role === "me" && composer.current?.setDraft(lastAsked.text)}
                         onDecide={(call, approve) => decide(turn.id, call, approve)}

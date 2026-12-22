@@ -85,6 +85,7 @@ fn typical_run() -> Vec<Event> {
                 call("c2", "site.list_recent"),
                 call("c3", "site.read"),
             ],
+            attempts: 0,
         },
         ok("c1", 1),
         ok("c2", 2),
@@ -93,12 +94,14 @@ fn typical_run() -> Vec<Event> {
             now_ms: 30,
             usage: Usage::default(),
             calls: vec![call("c4", "site.read")],
+            attempts: 0,
         },
         ok("c4", 4),
         Event::ModelFinished {
             now_ms: 40,
             usage: Usage::default(),
             calls: vec![],
+            attempts: 0,
         },
     ]
 }

@@ -1,0 +1,12 @@
+// What the assistant changed a moment ago (`useChangedMark`): the row lights once, in the assistant's violet, and settles.
+[data-changed] { animation: live-changed calc(var(--dur-slow) * 4) var(--ease) 1; }
+// Cells cover a table row's own background.
+tr[data-changed] > td { animation: live-changed calc(var(--dur-slow) * 4) var(--ease) 1; }
+@keyframes live-changed {
+  0%, 55% { background-color: color-mix(in srgb, var(--vio) 14%, transparent); box-shadow: inset 2px 0 0 var(--vio); }
+}
+// Reduced motion: no flash, a plain outline while the mark lasts.
+@media (prefers-reduced-motion: reduce) {
+  [data-changed], tr[data-changed] > td { animation: none; }
+  [data-changed] { outline: 2px solid var(--vio); outline-offset: -2px; }
+}

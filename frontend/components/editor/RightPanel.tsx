@@ -233,7 +233,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
   );
 }
 
-/** What each right-panel tab is called, and the glyph it shrinks to in a narrow panel and on the closed panel's rail (Refresh30, M311, M313). */
+/** What each right-panel tab is called, and the glyph it shrinks to in a narrow panel (Refresh30, M311). */
 const TAB_GLYPH: Record<RightTab, string> = { block: "▢", document: "▤", checks: "✓", ai: "✦", start: "✎", tools: "⚒", outline: "☰" };
 
 /** The counts the tabs carry: how many checks are open, and how many assistant proposals wait for an answer. */
@@ -241,35 +241,6 @@ export function useTabCounts(session: EditorSession): Record<RightTab, number> {
   const { editor, checks } = session;
   const waiting = useEditorState({ editor, selector: ({ editor: e }) => (e ? aiSuggestion(e.state).rewrites.length : 0) }) ?? 0;
   return { block: 0, document: 0, checks: checks.length, ai: waiting, start: 0, tools: 0, outline: 0 };
-}
-
-/** The closed (or floating) right panel's rail: the five tabs as icons with their counts; a click opens that tab (Refresh30, M313). */
-export function PanelRail({ session }: { session: EditorSession }) {
-  const { layout, dispatchLayout } = session;
-  const counts = useTabCounts(session);
-  return (
-    <nav className="ed-rail" data-tile="editor-rail" aria-label="Inspector tabs">
-      {rightViews(layout, session.startOpen).map((id, index) => {
-        const on = layout.rightOpen && layout.right === id;
-        const tab = TABS[id];
-        return (
-          <button
-            key={id}
-            type="button"
-            data-presence={`panel-${id}`}
-            className={`${on ? "on " : ""}${id}`.trim()}
-            aria-label={tab.name}
-            aria-pressed={on}
-            data-tip={`${tab.name}${index < 5 ? ` ⌘⌥${index + 1}` : ""}`}
-            onClick={() => void (on ? runAction("editor.togglePanel", { side: "right" }) : runAction("editor.openPanel", { panel: id }))}
-          >
-            {TAB_GLYPH[id]}
-            {counts[id] > 0 && <b>{counts[id]}</b>}
-          </button>
-        );
-      })}
-    </nav>
-  );
 }
 
 /** The right panel: Block, Document, Checks, AI and Tools, one at a time (Editor board, right pane). */

@@ -5,6 +5,9 @@
 
 // The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
 $phone-max: 760px;
+// The least room a docked side panel leaves the page. It is wider than a phone on purpose: phone rules can then stay on the
+// window, and every breakpoint above them measures the room the page has (`@container room`).
+$room-min: 768px;
 // A phone turned sideways (844 x 390): wide enough for the desktop layouts, too short for their chrome. `pointer: coarse` keeps a
 // short desktop window out. TypeScript reads it from lib/phone.ts.
 // The tablet tier, from just over a phone to just under a laptop: two cards a row, one rail that opens and closes, an 18px reading body.
@@ -280,6 +283,9 @@ $between: 1.25;
   --com: var(--dim);
 }
 
+// Declared as a length, or a script that asks for it (`getPropertyValue`) gets the words `calc(53px + 0px)`.
+@property --nav-h { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 :root {
   @include theme-vars(map.get($themes, genuine));
   // Chrome (labels, numbers, keys) is JetBrains Mono and code is its own font, as on the boards'
@@ -307,9 +313,13 @@ $between: 1.25;
   --rail-rw: 320px;
   // One page frame (M106, board 17). A rail takes a share of the window, and Settings → Layout's Left and Right panel
   // are the widest it gets: Panels pages have 22% and 20% (330 and 300 at 1512), an article's left rail 17% (260).
-  --panel-l: clamp(244px, 22vw, var(--rail-lw));
-  --panel-r: clamp(270px, 20vw, var(--rail-rw));
-  --read-rail-l: clamp(244px, 17vw, var(--rail-lw));
+  // The share is of the page's room, not the window's: the room is the window less the column a docked side panel takes
+  // (`--side-taken`, set by the assistant and the answer panel). Sized from the window, the rails kept their width beside a
+  // docked panel and the middle column took the whole loss. Anything that takes a share of "the page" takes it of `--room-w`.
+  --room-w: calc(100vw - var(--side-taken, 0px));
+  --panel-l: clamp(244px, calc(var(--room-w) * 0.22), var(--rail-lw));
+  --panel-r: clamp(270px, calc(var(--room-w) * 0.2), var(--rail-rw));
+  --read-rail-l: clamp(244px, calc(var(--room-w) * 0.17), var(--rail-lw));
   --frame-gutter: 40px;
   --read-w: 720px;   // readable measure for solo pages (about prose, no-TOC posts)
   --read-measure-narrow: min(720px, 100%);
@@ -494,8 +504,8 @@ html {
 }
 // Without a family the browser draws code in its own monospace at its own size (13px), not the site's code font.
 code, pre, samp { font-family: var(--mono-code); }
-// `room` is the width the page has: the window less the docked assistant's column (body's padding), which window breakpoints cannot see.
-body { container: room / inline-size; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+// `room` is the width the page has: the window less a docked side panel (body's padding), which window breakpoints cannot see.
+body { padding-inline-end: var(--side-taken, 0px); container: room / inline-size; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background var(--dur), color var(--dur); }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a
 // code block, a nowrap row) drags the whole column past the viewport and the entire

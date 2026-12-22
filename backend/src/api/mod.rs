@@ -29,6 +29,8 @@ mod content_backup;
 mod cuttings;
 mod deploy;
 pub mod discussions;
+pub mod drafting;
+mod edit_many;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -44,6 +46,7 @@ mod import;
 mod insights;
 mod jobs;
 mod library;
+mod missing_pages;
 mod navigation;
 mod newsletter;
 mod notifications;
@@ -190,19 +193,6 @@ fn api_routes() -> Router<AppState> {
         .route("/til", get(content::list_til))
         .route("/til/{slug}", get(content::get_doc))
         .route(
-            "/posts/{slug}/comments",
-            get(content::list_comments).post(content::create_comment),
-        )
-        .route("/comments/preview", post(content::preview_comment))
-        .route(
-            "/comments/alerts/{token}/confirm",
-            post(content::confirm_comment_alert),
-        )
-        .route(
-            "/comments/alerts/{token}/stop",
-            post(content::stop_comment_alert),
-        )
-        .route(
             "/posts/{slug}/reactions",
             get(content::list_reactions).post(content::create_reaction),
         )
@@ -346,6 +336,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/discussions/check", post(discussions::check))
         .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
+        .route("/admin/edit-many", post(edit_many::edit))
+        .route("/admin/edit-many/undo", post(edit_many::undo))
+        .route("/admin/find-in-writing", post(edit_many::find))
+        .route("/admin/replace-in-writing", post(edit_many::replace))
         .route(
             "/admin/docs/{slug}/lifecycle",
             put(library::change_lifecycle),
@@ -413,6 +407,8 @@ fn api_routes() -> Router<AppState> {
                 .put(redirects::put)
                 .delete(redirects::delete),
         )
+        .route("/admin/missing-pages", get(missing_pages::list))
+        .route("/admin/missing-pages/ignored", put(missing_pages::ignore))
         .route(
             "/admin/library/views",
             get(saved_views::list).post(saved_views::save),
@@ -539,7 +535,12 @@ fn api_routes() -> Router<AppState> {
             "/admin/docs/{slug}/review-links",
             get(reviews::list_links).post(reviews::create_link),
         )
+        .route("/admin/review-requests", get(reviews::requests))
         .route("/admin/review-links/{token}", delete(reviews::revoke_link))
+        .route(
+            "/admin/review-links/{token}/extend",
+            post(reviews::extend_link),
+        )
         .route(
             "/admin/review-links/{token}/reopen",
             post(reviews::reopen_link),
@@ -632,11 +633,6 @@ fn api_routes() -> Router<AppState> {
                 .route("/review/{token}/comments", post(reviews::leave_comment))
                 .layer(axum::middleware::map_response(reviews::mark_private)),
         )
-        .route("/admin/comments", get(admin::list_comments))
-        .route("/admin/comments/{id}", delete(admin::delete_comment))
-        .route("/admin/comments/restore", post(admin::restore_comment))
-        .route("/admin/comments/{id}/approve", post(admin::approve_comment))
-        .route("/admin/comments/{id}/reply", post(admin::reply_to_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route(
             "/admin/analytics/posts/{slug}",
@@ -687,6 +683,7 @@ fn api_routes() -> Router<AppState> {
         .merge(agent_eval_cases::routes())
         .merge(agent_snapshots::routes())
         .merge(agent_workflows::routes())
+        .merge(drafting::routes())
         .merge(agent_briefs::routes())
         .merge(agent_connectors::routes())
         .merge(agent_specs::routes())

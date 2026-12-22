@@ -18,8 +18,6 @@ export interface SiteProfile {
   twitter_url: string | null;
   twitter_enabled: boolean;
   comments_enabled: boolean;
-  /** A new comment waits for the owner's approval before readers see it. */
-  comments_hold: boolean;
   /** `owner/name` of the repository whose GitHub Discussions the Library lists. */
   discussions_repo: string | null;
 }
@@ -36,7 +34,6 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
   twitter_url: null,
   twitter_enabled: false,
   comments_enabled: true,
-  comments_hold: true,
   discussions_repo: null,
 };
 

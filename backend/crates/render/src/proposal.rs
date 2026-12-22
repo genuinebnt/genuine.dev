@@ -3,13 +3,15 @@
 //! The owner writes raw HTML and `:::svg` freely; a proposal may not add anything that runs script, or that makes the
 //! browser call another site (a picture whose address carries the draft out is how injected instructions leak it). It is
 //! judged on the HTML the renderer makes, so one walk covers every directive, argument and raw HTML block, and only what
-//! the change adds counts: what the post already had is the owner's.
+//! the change adds counts: what the post already had is the owner's. A drawing whose words collide or run out of it is
+//! refused the same way, with the words named, so a model redraws it before anyone sees it.
 
 use std::collections::HashMap;
 
 use crate::address::{as_an_address, decode};
 use crate::catalogue::{self, Scope};
 use crate::directive::{self, Node};
+use crate::svg::geometry;
 use crate::{MarkdownRenderer, NoLinkTargets, Renderer};
 
 /// Elements that run code, load a document or restyle the page.
@@ -93,7 +95,27 @@ fn offences(renderer: &MarkdownRenderer, markdown: &str) -> Vec<String> {
     }
     let html = renderer.render(markdown, &NoLinkTargets).html;
     tag_offences(&html, &mut found);
+    drawing_offences(&html, &mut found);
     found
+}
+
+/// A drawing a reader could not read: judged on the same rendered page, so it covers every block that holds an SVG. The
+/// frames of a player repeat their parts, so each fault counts once.
+fn drawing_offences(html: &str, found: &mut Vec<String>) {
+    let mut faults: Vec<String> = Vec::new();
+    for (start, _) in html.match_indices("<svg") {
+        let rest = &html[start..];
+        let Some(end) = rest.find("</svg>") else {
+            continue;
+        };
+        for fault in geometry::problems(&rest[..end + "</svg>".len()]) {
+            let fault = format!("a drawing where {fault}");
+            if !faults.contains(&fault) {
+                faults.push(fault);
+            }
+        }
+    }
+    found.extend(faults);
 }
 
 /// Reads a tag at every `<`, also inside comments and raw text: where the browser's idea of the context could differ from

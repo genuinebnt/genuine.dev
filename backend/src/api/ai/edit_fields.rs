@@ -24,8 +24,8 @@ use super::{MAX_CONTEXT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, AiUsage, Role};
+use crate::domain::AiFeature;
 use crate::domain::field_edit::{EditKind, FieldSpec, check_current_values, normalise_proposal};
-use crate::domain::{AiFeature, AiSettings};
 use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
@@ -81,17 +81,6 @@ pub struct EditFieldsOut {
     model: String,
 }
 
-/// The settings with the model swapped for the fast one, when there is one. Same provider and key.
-fn fast_route(settings: AiSettings) -> AiSettings {
-    match settings.fast_model_name().map(str::to_owned) {
-        Some(fast) => AiSettings {
-            model: fast,
-            ..settings
-        },
-        None => settings,
-    }
-}
-
 pub async fn edit_fields(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -123,7 +112,7 @@ pub async fn edit_fields(
     let first = opening_messages(req.kind, &current, req.instruction.trim(), context);
 
     // A field rewrite is the cheap kind of task: the fast model when the owner set one (Settings → AI), else the main model.
-    let settings = Arc::new(fast_route(settings));
+    let settings = Arc::new(settings.fast_route());
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         propose_rounds(req.kind, &current, first, MAX_ATTEMPTS, |messages| {
             let settings = Arc::clone(&settings);
@@ -601,15 +590,6 @@ mod tests {
         assert!(user.contains(r#"current: "A \"quoted\" line""#));
         assert!(user.contains("the post body"));
         assert!(user.contains("Instruction: shorten"));
-    }
-
-    #[test]
-    fn the_fast_model_answers_when_one_is_set_and_the_main_model_otherwise() {
-        let mut settings = AiSettings::default_unconfigured();
-        let main = settings.model.clone();
-        assert_eq!(fast_route(settings.clone()).model, main);
-        settings.fast_model = Some("claude-haiku-5".to_owned());
-        assert_eq!(fast_route(settings).model, "claude-haiku-5");
     }
 
     #[test]

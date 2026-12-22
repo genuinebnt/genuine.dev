@@ -15,7 +15,7 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
-use super::writes::{send, with_note};
+use super::writes::{send_as, with_note};
 use crate::domain::GlossaryEntry;
 
 pub const ADD: &str = "glossary.add";
@@ -191,28 +191,46 @@ impl Tool for Add {
         Box::pin(async move {
             let args: AddArgs =
                 serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
-            let fields = entry(&args.term, &args.definition)?;
-            ensure_new(&*self.dispatch, &args.term).await?;
-            // The term's id is chosen here, so the route can write the journal row with it in the same transaction.
-            let id = Uuid::now_v7().to_string();
-            let entry = Uuid::now_v7();
-            let request = with_note(
-                Terms.restore(&id, &fields),
-                records::made_note_for(&Terms, entry, ADD, &id, &Value::Null, &fields),
-            );
-            send(
+            let (id, journal) = add_term(
                 &*self.dispatch,
-                &context,
-                request,
-                "adding the term",
-                "the glossary could not be found",
+                context.run.0.to_string(),
+                &args.term,
+                &args.definition,
             )
             .await?;
             Ok(ToolOutput::content(
-                json!({ "added": true, "id": id, "journal": entry }),
+                json!({ "added": true, "id": id, "journal": journal }),
             ))
         })
     }
+}
+
+/// Defines a term, journaled so it can be taken back; returns its id and the journal row's. `actor` is the run (or the
+/// proposal) the audit log names. A term already defined is refused.
+pub(super) async fn add_term(
+    dispatch: &dyn AdminDispatch,
+    actor: String,
+    term: &str,
+    definition: &str,
+) -> Result<(String, Uuid), ToolError> {
+    let fields = entry(term, definition)?;
+    ensure_new(dispatch, term).await?;
+    // The term's id is chosen here, so the route can write the journal row with it in the same transaction.
+    let id = Uuid::now_v7().to_string();
+    let journal = Uuid::now_v7();
+    let request = with_note(
+        Terms.restore(&id, &fields),
+        records::made_note_for(&Terms, journal, ADD, &id, &Value::Null, &fields),
+    );
+    send_as(
+        dispatch,
+        actor,
+        request,
+        "adding the term",
+        "the glossary could not be found",
+    )
+    .await?;
+    Ok((id, journal))
 }
 
 #[derive(Deserialize)]
@@ -273,25 +291,36 @@ impl Tool for Update {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let (id, current, next) = plan_update(&*self.dispatch, &args).await?;
-            let entry = Uuid::now_v7();
-            let request = with_note(
-                Terms.update(&id, &next),
-                records::made_note_for(&Terms, entry, UPDATE, &id, &current, &next),
-            );
-            send(
-                &*self.dispatch,
-                &context,
-                request,
-                "changing the term",
-                "that term is no longer in the glossary",
-            )
-            .await?;
+            let (id, journal) =
+                change_term(&*self.dispatch, context.run.0.to_string(), &args).await?;
             Ok(ToolOutput::content(
-                json!({ "changed": true, "id": id, "journal": entry }),
+                json!({ "changed": true, "id": id, "journal": journal }),
             ))
         })
     }
+}
+
+/// Changes a term as `glossary.update`'s arguments say, journaled like [`add_term`].
+pub(super) async fn change_term(
+    dispatch: &dyn AdminDispatch,
+    actor: String,
+    args: &Value,
+) -> Result<(String, Uuid), ToolError> {
+    let (id, current, next) = plan_update(dispatch, args).await?;
+    let journal = Uuid::now_v7();
+    let request = with_note(
+        Terms.update(&id, &next),
+        records::made_note_for(&Terms, journal, UPDATE, &id, &current, &next),
+    );
+    send_as(
+        dispatch,
+        actor,
+        request,
+        "changing the term",
+        "that term is no longer in the glossary",
+    )
+    .await?;
+    Ok((id, journal))
 }
 
 fn descriptor(

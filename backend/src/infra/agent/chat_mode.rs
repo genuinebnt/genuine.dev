@@ -33,6 +33,7 @@ pub enum ChatMode {
 /// journal. Anything that reaches readers, a shared link or the live site (redirects, tags, metadata of a published post,
 /// reviews links) and anything the owner's memory keeps always asks, and so does every tier 2 and 3 tool.
 pub const AUTO_APPLIED: &[&str] = &[
+    "docs.append_text",
     "docs.replace_text",
     "docs.duplicate",
     "ideas.add",
@@ -248,6 +249,7 @@ mod tests {
                     tool: applied,
                     args: json!({}),
                 }],
+                attempts: 0,
             },
             Event::ToolResult {
                 now_ms: 2,

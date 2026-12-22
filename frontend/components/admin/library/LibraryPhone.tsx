@@ -12,6 +12,7 @@ import { Typeahead } from "../../ui/Typeahead";
 import type { Suggestion } from "../../../lib/search/suggest";
 import type { RowHandlers } from "./RowActions";
 import RowSheet, { type RowSheetView } from "./RowSheet";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /**
  * The Library's phone layout (docs/redesign `Refresh13`, M52): one chip row, the search field, the "This week" card, then the
@@ -115,13 +116,14 @@ function swipes(row: LibraryRow, schedule: () => void, handlers: RowHandlers): {
 
 export function PhoneRows({ rows, bookTitles, now, handlersOf }: { rows: LibraryRow[]; bookTitles: Map<string, string>; now: Date; handlersOf: (slug: string) => RowHandlers }) {
   const [open, setOpen] = useState<{ row: LibraryRow; view: RowSheetView } | null>(null);
+  const changed = useChangedMark();
   if (rows.length === 0) return <p className="k-cap">No documents match. Pick another filter.</p>;
   return (
     <div className="lb-rows">
       {rows.map((row) => {
         const facts = phoneRowFacts(row, bookTitles, now);
         return (
-          <SwipeRow key={row.slug} className="lb-rw" {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
+          <SwipeRow key={row.slug} className="lb-rw" mark={changed(row.slug)} {...swipes(row, () => setOpen({ row, view: "schedule" }), handlersOf(row.slug))}>
             <Link href={`/admin/edit/${row.slug}`} className="lb-r" data-tile="library-row">
               <b>{row.title}</b>
               <span className="n">{facts.figure}</span>

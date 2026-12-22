@@ -519,7 +519,7 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         .fetch_all(&self.pool)
         .await?;
         let comments = sqlx::query_scalar::<_, i64>(
-            "select count(*)::int8 from comments where created_at >= $1 and created_at < $2",
+            "select count(*)::int8 from comment_tally where posted_at >= $1 and posted_at < $2",
         )
         .bind(start)
         .bind(end)

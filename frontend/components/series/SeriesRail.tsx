@@ -24,7 +24,7 @@ export function SeriesRail({
   let index = 0;
 
   return (
-    <aside className="ly-lp rail" aria-label="All series">
+    <aside className="ly-lp rail" data-panel="left" aria-label="All series">
       <div className="rail-head">
         <div className="rail-h">Series</div>
         <Typeahead

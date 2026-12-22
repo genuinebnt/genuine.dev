@@ -1,4 +1,4 @@
-//! Demo activity: the readers, comments, drafts and alerts the redesign boards
+//! Demo activity: the readers, drafts and alerts the redesign boards
 //! show, so a site with no traffic yet still looks like the boards (ADR-067).
 //!
 //! Runs on every start, in production too, beside the content seed. Each block
@@ -88,7 +88,6 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:analytics", seed_analytics::seed(pool)).await?;
     once(pool, "demo:documents", seed_documents(pool)).await?;
     once(pool, "demo:review-link", seed_review_link(pool)).await?;
-    once(pool, "demo:comments", seed_comments(pool)).await?;
     once(pool, "demo:likes", seed_likes(pool)).await?;
     once(pool, "demo:revisions", seed_revisions(pool)).await?;
     once(
@@ -319,44 +318,6 @@ async fn seed_review_link(pool: &PgPool) -> Result<(), AppError> {
         links
             .add_comment(link.id, &comment, from_owner, None, None)
             .await?;
-    }
-    Ok(())
-}
-
-async fn seed_comments(pool: &PgPool) -> Result<(), AppError> {
-    let Some(post_id) = document_id(pool, LOCKFREE_SLUG).await? else {
-        return Ok(());
-    };
-    let now = OffsetDateTime::now_utc();
-    let comments = [
-        (
-            "Mira K.",
-            "The lagging-tail help step is the part every tutorial skips. Worth saying that `compare_exchange_weak` is fine inside the loop.",
-            Duration::hours(50),
-        ),
-        (
-            "Genuine",
-            "Good call. Added a note under step 4, and the diff is linked in the sidebar.",
-            Duration::hours(47),
-        ),
-        (
-            "Arun V.",
-            "Would love the same walkthrough for the dequeue side, especially the head/tail crossing case.",
-            Duration::hours(30),
-        ),
-    ];
-    for (name, body, age) in comments {
-        sqlx::query(
-            "insert into comments (id, document_id, name, body, created_at, is_demo) \
-             values ($1, $2, $3, $4, $5, true)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(post_id)
-        .bind(name)
-        .bind(body)
-        .bind(now - age)
-        .execute(pool)
-        .await?;
     }
     Ok(())
 }

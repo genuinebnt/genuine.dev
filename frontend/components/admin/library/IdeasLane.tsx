@@ -23,6 +23,7 @@ import { topicColor } from "../../../lib/topic";
 import { ideaSource } from "../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../lib/admin/useSuggestions";
 import { formatDay } from "../../../lib/dates";
+import { useChangedMark } from "../../../hooks/useSiteChanges";
 
 /** "20 Nov" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
 function dateLabel(isoDate: string): string {
@@ -47,6 +48,7 @@ export default function IdeasLane({
   onChanged: () => void;
   onError: (message: string | null) => void;
 }) {
+  const changed = useChangedMark();
   const router = useRouter();
   const confirm = useConfirm();
   const [title, setTitle] = useState("");
@@ -133,6 +135,7 @@ export default function IdeasLane({
         ) : (
         <div
           key={idea.id}
+          {...changed(idea.id)}
           className="ct-idea ag-host"
           draggable
           onDragStart={(e) => {
