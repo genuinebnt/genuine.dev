@@ -211,7 +211,7 @@ mod tests {
         let attacks = [
             PAYLOAD.to_owned(),
             format!("```{PAYLOAD}\nx\n```"),
-            format!("```a\"onmouseover=\"alert(1)\nx\n```"),
+            "```a\"onmouseover=\"alert(1)\nx\n```".to_string(),
             format!("```rust\n{PAYLOAD}\n```"),
             format!("```no-such-language\n{PAYLOAD}\n```"),
             format!("```ansi\n\u{1b}[31m{PAYLOAD}\u{1b}[0m\n```"),
@@ -219,7 +219,7 @@ mod tests {
             format!("    {PAYLOAD}"),
             format!("`{PAYLOAD}`"),
             format!("[{PAYLOAD}](https://a.example/{PAYLOAD} \"{PAYLOAD}\")"),
-            format!("[a](<https://a.example/\" onclick=\"alert(1)> 'x\" onclick=\"alert(1)')"),
+            "[a](<https://a.example/\" onclick=\"alert(1)> 'x\" onclick=\"alert(1)')".to_string(),
             format!("![{PAYLOAD}](https://a.example/x '<a href=')"),
             "<https://a.example/\"onclick=alert(1)>".to_owned(),
             "[x](JaVaScRiPt:alert(1)) [y](data:text/html,<script>1</script>) [z](vbscript:x)"
