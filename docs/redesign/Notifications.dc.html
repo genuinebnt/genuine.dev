@@ -34,11 +34,13 @@
           <h4>Series 1: Storage from the ground up</h4>
           <p><b>Why it belongs together:</b> the storage posts stand alone today, and each one explains the next.</p>
           <ol><li><b>How a B-tree survives a crash</b> (published)</li><li><b>Why Postgres needs vacuum</b> (published)</li><li><b>A write-ahead log from scratch</b> (to write)</li></ol>
+          <div><button type="button" class="btn xs">✦ Make this series</button></div>
         </div>
-        <div class="nt-acts"><a class="btn xs" href="Agent.dc.html">Open</a><button type="button" class="btn xs ghost">Copy</button></div>
+        <div class="nt-acts"><a class="btn xs" href="Agent.dc.html">✦ Discuss with the assistant</a><button type="button" class="btn xs ghost">Copy</button></div>
       </article>
     </sc-if>
     <sc-if value="{{listing}}" hint-placeholder-val="{{ true }}">
+    <p class="nt-recap"><b>Since yesterday:</b> one failed deploy, one comment, 4 new subscribers and 3 other updates.</p>
     <a class="nt-next" href="Calendar.dc.html" style="--i: 0"><i aria-hidden="true">◷</i><span>Next out</span><b>Reclaiming memory</b><time>Tue 09:00</time></a>
     <div class="nt-lab"><span>Needs you · {{count}}</span><button class="nt-clear" type="button" onClick="{{clear}}" disabled="{{none}}">Clear all</button></div>
     <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
@@ -90,11 +92,11 @@ class Component extends DCLogic {
         quote: 'Shouldn’t the load in pop() be Acquire rather than Relaxed?',
         acts: replying
           ? [act('Approve and reply', 'go', drop('cm')), act('Cancel', 'ghost', () => this.setState({ replying: false }))]
-          : [act('Approve', 'go', drop('cm')), act('Reply', '', () => this.setState({ replying: true })), act('Delete', 'ghost', drop('cm'))] },
+          : [act('Approve', 'go', drop('cm')), act('Reply', '', () => this.setState({ replying: true })), act('Delete', 'ghost', drop('cm')), act('Remind me tomorrow', 'ghost', drop('cm'))] },
       { id: 'dp', tone: 'warn', ic: '⟳', t: 'A deploy failed', s: 'Release 223e00e failed and was rolled back.', when: '29m', href: 'Deploy.dc.html',
-        acts: [act('Open deploy', '', drop('dp'))] },
+        acts: [act('Open deploy', '', drop('dp')), act('Remind me tomorrow', 'ghost', drop('dp'))] },
       { id: 'ix', tone: 'warn', ic: '⟳', t: 'Reindex left pages out', s: '3 of 57 pages failed', when: '42m', href: 'Settings.dc.html',
-        acts: [act('Retry', '', drop('ix')), act('AI settings', 'ghost', drop('ix'))] }
+        acts: [act('Retry', '', drop('ix')), act('AI settings', 'ghost', drop('ix')), act('Remind me tomorrow', 'ghost', drop('ix'))] }
     ];
     const items = N.filter((n) => !gone[n.id]).map((n, i) => ({
       ...n, replying: replying && n.id === 'cm', i: '--i:' + i, dismiss: drop(n.id),

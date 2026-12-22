@@ -842,6 +842,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "/admin/notifications/unread",
         "puts notifications back to unread after Undo; a model never calls it",
     ),
+    (
+        "POST",
+        "/admin/notifications/snooze",
+        "hides what waits on the owner until later, which only the owner decides",
+    ),
     ("PUT", "/admin/auth/password", "changes who can sign in"),
     (
         "GET",

@@ -864,6 +864,11 @@ export async function adminMarkNotificationsRead(ids: string[]): Promise<void> {
   });
 }
 
+/** Keeps them out of the bell until `until`; without it, they come back now. */
+export async function adminSnoozeNotifications(ids: string[], until?: Date): Promise<void> {
+  await authed("/api/admin/notifications/snooze", { method: "POST", body: JSON.stringify({ ids, until: until?.toISOString() }) });
+}
+
 export async function adminMarkAllNotificationsRead(): Promise<void> {
   await authed("/api/admin/notifications/read-all", { method: "POST", body: "{}" });
 }
