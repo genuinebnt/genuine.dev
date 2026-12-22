@@ -44,7 +44,7 @@ async function loadKatex(): Promise<typeof import("katex")["default"]> {
   return (await import("katex")).default;
 }
 
-async function renderMathBlocks(root: ParentNode) {
+export async function renderMathBlocks(root: ParentNode) {
   const blocks = Array.from(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
   const paragraphs = Array.from(root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p")).filter(
     (p) => !p.querySelector(".katex") && (p.innerHTML.includes("$$") || /(?<!\$)\$(?!\$)/.test(p.innerHTML)),

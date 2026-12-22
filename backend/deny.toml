@@ -103,6 +103,11 @@ expression = "LicenseRef-Private"
 license-files = []
 
 [[licenses.clarify]]
+crate = "genuine-book"
+expression = "LicenseRef-Private"
+license-files = []
+
+[[licenses.clarify]]
 crate = "genuine-render"
 expression = "LicenseRef-Private"
 license-files = []
