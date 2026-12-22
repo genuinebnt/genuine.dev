@@ -290,12 +290,12 @@ save (ADR-026/027). Changes, all driven by evals not taste:
 
 **Lives in.** `infra/embeddings_repo.rs`, `infra/ai/embeddings.rs` (extended), `infra/agent/tools/retrieval.rs`.
 
-- [ ] P2 Retrieval tool with scope filter and heading anchors
+- [ ] P2 Retrieval tool with scope filter and heading anchors — partial, not ticked (2026-12-22: the scope filter is in the by-meaning query (`Scope`); the agent-facing retrieval tool and heading anchors are not built)
 - [ ] (partial 2026-12-21: built for the memories corpus only, `memory::fuse` over a words ranking and a vector ranking, tested on Postgres with a stand-in embedder; NOT the eval on recorded owner questions, and not for posts) P2 Hybrid search with rank fusion; eval: hybrid beats vector-only on recorded owner questions
 - [ ] (partial 2026-12-21: memories are embedded and recalled by meaning (migration 0106); past runs are not) P2 Corpora: memories, past runs
 - [ ] P3 Corpora: cover catalogue, UI manifest
 - [x] P2 Reader helper retrieval over published posts (Companion "Not built" item) *Checked against master 2026-12-22: the guests' reader spec holds the `site` pack, whose `site.search` reads published posts only.*
-- [ ] P2 Test: draft text never appears in a public retrieval
+- [x] P2 Test: draft text never appears in a public retrieval (2026-12-22: `tests/public_retrieval.rs` asks full-text, code, close-match, by-slug, the index, the recent list and the by-meaning search for a word only a draft and a scheduled post hold; the by-meaning search now filters in the query with `Scope`, it used to cut drafts after retrieval)
 
 ## 10. Multi-type LLM agents
 
@@ -977,7 +977,7 @@ current model has never seen is handled by `describe_directive` and the example,
 registry entry complete; renderer function; board section approved; parity case; codec round trip test; fallback and a11y written;
 `just agent-evals directives` passes for it. Nothing else.
 
-- [ ] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted
+- [x] P1 Registry entry type with all fields above; renderer and codec read it; the hard-coded dispatch deleted (2026-12-22, ADR 2026-12-22-directive-registry-dispatch: each `DirectiveSpec` names its drawing function, its editor form and the picture it carries; `design` and `tier` are not fields of their own (the audit reads `drawing`, and a block can only ever be proposed) and nesting is one limit for all blocks (`lint::MAX_NESTING`))
 - [x] P1 CI check: every entry complete, every example parses, renders and lints clean; no renderer path for an unregistered name *Checked against master 2026-12-22: the catalogue tests in `render/src/catalogue.rs` run in CI.*
 - [ ] P1 The compile-time directive index for the prompt (fixed order); `describe_directive` tool (`directives.json` itself is ticked in §34.0)
   - *2026-12-21 partial, not ticked (lane H):* `directives.generated.json` and the `editor.describe_directive` assistant tool are built; the prompt still carries the full reference block per directive (`prompt_reference`), not one line each.
@@ -1151,7 +1151,7 @@ screen is on the Agent board.
 
 - [x] P0 Decided: TOML for specs (owner took the recommendation, 2026-12-17); the schema-export round trip still needs a check
 - [ ] P1 `agent-spec`: types, loader, validation, compiled form; `agent-pack`: manifest, capability graph, conflict check; both with table tests (2026-12-18, partly: `agent-spec` types, TOML loader, validation, 5 tests; `agent-pack` manifest, composition with capability and conflict checks, registry cross-check, and `compile` against host caps, 10 tests. Two deviations from the text above, made on purpose: the compiled form lives in `agent-pack` because resolving a spec needs the packs, and `agent-spec` may not depend on `agent-pack`; and it is a plain immutable value, without pre-parsed schemas or prompt segments yet, so the item stays open)
-- [ ] P1 Specs for `writer`, `reader`, `reviewer`; pack `editor` and pack `corpus` (the P1 tools of §2) moved onto the pack format
+- [x] P1 Specs for `writer`, `reader`, `reviewer`; pack `editor` and pack `corpus` (the P1 tools of §2) moved onto the pack format (2026-12-22: `writer` and `reviewer` added to `domains/assistant/domain.json`, tested in `domains.rs` (the writer has no publish, delete or settings tool; the reviewer has no propose tool); the `editor` pack was already a contract, and the read tools of §2 are the `site` and `admin` packs, so no separate `corpus` pack was made)
 - [ ] P1 CI job: load every spec, resolve packs and tools, ceiling check, golden traces; startup refuses on a missing capability (2026-12-18: `PackSet::compose` refuses a missing capability or a clash and `compile` enforces the ceiling and caps, both tested; the CI job that loads the host's real specs and the golden traces are open)
 - [ ] P1 `arc-swap` for specs, policy table and kill switches — partial, not ticked (2026-12-21: the host now reloads the owner's extra contracts folder while running (`POST /admin/agent/packs/reload`, the Reload button in Packs and agents): each contract is judged with `Domain::diff` and `check_replaces` from `agent-domain/src/reload.rs` (a changed contract needs a higher version; a broken or stale one leaves the running one in place) and the result is swapped in as one `Live` value, so a run that started before keeps what it began with. Not `DomainHandle` itself: the host builds a roster per audience from a list of contracts, so what is swapped is that list and the rosters built from it, behind a `RwLock<Arc<Live>>`. A pack that adds or changes a connector waits for a restart, because connectors register once. The policy table is still read at boot)
 - [ ] P2 Pack `memory`; spec `curator` (proposes memories, never writes)

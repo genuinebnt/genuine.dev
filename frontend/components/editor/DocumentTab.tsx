@@ -133,18 +133,22 @@ export function DocumentTab({ session }: { session: EditorSession }) {
     ...(fields.coverImage ? { cover_alt: fields.coverAlt } : {}),
   };
   const applyAi = (changes: FormValues) => {
-    if (changes.title !== undefined) setField("title", changes.title);
-    if (changes.summary !== undefined) setField("summary", changes.summary);
-    if (changes.tags !== undefined) setField("tags", changes.tags);
-    if (changes.meta_description !== undefined) setField("metaDescription", changes.meta_description);
-    if (changes.share_title !== undefined) setField("ogTitle", changes.share_title);
-    if (changes.cover_alt !== undefined) setField("coverAlt", changes.cover_alt);
+    const taken = {
+      ...(changes.title !== undefined && { title: changes.title }),
+      ...(changes.summary !== undefined && { summary: changes.summary }),
+      ...(changes.tags !== undefined && { tags: changes.tags }),
+      ...(changes.meta_description !== undefined && { metaDescription: changes.meta_description }),
+      ...(changes.share_title !== undefined && { ogTitle: changes.share_title }),
+      ...(changes.cover_alt !== undefined && { coverAlt: changes.cover_alt }),
+    };
+    const count = Object.keys(taken).length;
+    if (count > 0) session.takeFields(taken, { text: `${count} field${count === 1 ? "" : "s"} updated` });
   };
 
   const writeSummary = () => {
     setSummaryBusy(true);
     draftSummary(session)
-      .then((summary) => summary && setField("summary", summary))
+      .then((summary) => summary && session.takeFields({ summary }, { text: "Summary written" }))
       .catch(session.aiFailed)
       .finally(() => setSummaryBusy(false));
   };

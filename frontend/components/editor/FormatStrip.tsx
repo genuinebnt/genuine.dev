@@ -9,6 +9,9 @@ import type { EditorSession } from "./useEditorSession";
 
 /** A strip tool's label, which the rewrite card shows as what produced the change. */
 export type AiAction = string;
+/** A press leaves the cursor in the text, so ⌘↵ and typing still go to the draft. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
 export const AI_ACTIONS: AiAction[] = STRIP_TOOLS.map((tool) => tool.label);
 
 const STYLES = [
@@ -58,7 +61,7 @@ export function FormatStrip({
   onLink: (anchor: HTMLElement) => void;
   onAi: (action: AiAction) => void;
 }) {
-  const { editor, grammarOn, toggleGrammar, grammarIssues, layout } = session;
+  const { editor, grammarOn, toggleGrammar, grammarIssues, layout, aiModel, aiReason } = session;
   const [styleMenu, setStyleMenu] = useState<HTMLElement | null>(null);
   const state = useEditorState({
     editor,
@@ -111,7 +114,7 @@ export function FormatStrip({
   const source = (item: typeof callout) => (item?.insert.kind === "markdown" ? item.insert.source : "");
 
   return (
-    <div className="tstrip" role="toolbar" aria-label="Formatting">
+    <div className="tstrip" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
       <button type="button" aria-label="Undo" disabled={off || !state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
         ↩
       </button>
@@ -206,7 +209,7 @@ export function FormatStrip({
       </span>
       <i />
       {AI_ACTIONS.map((action, index) => (
-        <button key={action} type="button" className="ai" disabled={off || !state.selection} data-tip={state.selection ? undefined : "Select some text first"} onClick={() => onAi(action)}>
+        <button key={action} type="button" className="ai" disabled={off || !state.selection || !aiModel} data-tip={aiModel ? (state.selection ? undefined : "Select some text first") : (aiReason ?? undefined)} onClick={() => onAi(action)}>
           {index === 0 && (
             <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -248,7 +251,6 @@ export function PhoneToolbar({
   if (!editor || !state) return null;
   const callout = INSERT_ITEMS.find((item) => item.id === "callout");
   // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
-  const keepFocus = (event: MouseEvent) => event.preventDefault();
   return (
     <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
       <button type="button" aria-label="Insert" onClick={(event) => onInsertMenu(event.currentTarget)}>
