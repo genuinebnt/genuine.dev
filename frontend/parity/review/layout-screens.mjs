@@ -330,6 +330,16 @@ export const SCREENS = [
       await p.locator(".nv-cap").waitFor();
     },
   }),
+  // A formula in a sentence with its box open.
+  admin("editor-formula", "/admin/new", {
+    open: async (p) => {
+      await p.locator(".ed-ws .ProseMirror").click();
+      await paste(p, "A lookup in a tree of $n$ keys reads $\\log_{367} n$ pages.\n\nWith 367 keys to a page, three levels hold 49 million.");
+      // Its last letter: the middle of a formula can be an empty box of KaTeX's, which a test may not press.
+      await p.locator(".ed-ws .ed-tex .mathnormal").last().click();
+      await p.locator(".ed-texbox .katex").waitFor();
+    },
+  }),
   admin("editor-table-menu", "/admin/new", {
     open: async (p) => {
       await p.locator(".ed-ws .ProseMirror").click();

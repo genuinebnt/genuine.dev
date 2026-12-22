@@ -15,6 +15,7 @@ import { Bridge } from "./bridge";
 import { CodeResults } from "./codeResults";
 import { COLUMN_MIN_WIDTH, TableCells } from "./tableCells";
 import { TableLines } from "./tableLines";
+import { Formulas } from "./formulas";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
@@ -72,6 +73,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     WritingKeys,
     TableCells,
     TableLines,
+    Formulas,
     AiSuggestion,
     TextMarks,
     Bridge,

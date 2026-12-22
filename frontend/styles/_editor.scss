@@ -644,6 +644,10 @@
   &:focus { color: var(--fg); }
   &::placeholder { color: var(--dim); }
 }
+// A formula in a sentence, drawn over the text it is written as. The text itself shows while the cursor is in it.
+.ed-ws .ed-tex-under { display: none; }
+.ed-ws .ed-tex { cursor: pointer; border-radius: 5px; &:hover { background: var(--raise); } &.on { padding: 1px 2px; margin: -1px -2px; background: color-mix(in oklab, var(--acc) 13%, transparent); box-shadow: 0 0 0 1.5px var(--acc); } }
+.ed-ws .ed-tex-src { font: 400 0.88em var(--mono-code); color: var(--mut); }
 // An address waiting for its page to say what it is called.
 .ed-ws .ed-asking { animation: ed-asking var(--dur-pulse) ease-in-out infinite; }
 @keyframes ed-asking { 50% { opacity: 0.45; } }
@@ -785,6 +789,14 @@
 @media (pointer: coarse) { .ed-insert .ins button, .ed-insert .q button { min-height: 44px; } }
 .ed-pop.ed-link { padding: 10px; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 24px)); overflow: hidden; > .k-inp { flex: none; } }
 .ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
+// The box of a formula: its TeX, how it will look, and Done.
+.ed-pop.ed-texbox {
+  padding: 13px; display: grid; gap: 11px; inline-size: min(360px, calc(100vw - 24px));
+  .k-inp { font-family: var(--mono-code); }
+  .ed-texbox-look { display: grid; place-items: center; min-block-size: 56px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 8px; overflow: auto; overscroll-behavior: contain; color: var(--fg); }
+  .ed-texbox-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: 400 11.5px/1.5 var(--mono); color: var(--dim); .bad { color: var(--bad); } }
+  .k-btn { flex: none; background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 600; @media (pointer: coarse) { block-size: 44px; } }
+}
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
 .ed-pop.ed-link .ed-foot button { margin-inline-start: auto; color: var(--bad); }
 
