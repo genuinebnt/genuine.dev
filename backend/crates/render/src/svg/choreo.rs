@@ -173,6 +173,7 @@ pub fn compile(svg: &str, spec: &Spec) -> Result<Compiled, ChoreoError> {
     let mut known = BTreeSet::new();
     collect_ids(&root, &mut known);
     check(spec, &known)?;
+    let spec = &with_joining_edges(spec, &known);
 
     let initial = initial_states(spec);
     let mut state = initial.clone();
@@ -203,8 +204,10 @@ pub fn compile(svg: &str, spec: &Spec) -> Result<Compiled, ChoreoError> {
             "the steps take {total_ms} ms; at most {MAX_TOTAL_MS} ms, so split them into two diagrams"
         )));
     }
+    // A reader's first step shows something: a start with every part still hidden is left out of the block.
+    let shown_from = usize::from(frames.len() > 1 && is_blank(&root, &initial));
     Ok(Compiled {
-        block: block(&frames),
+        block: block(&frames[shown_from..]),
         css: css(spec, &initial, &timeline),
         frames,
         timeline,
@@ -279,6 +282,78 @@ fn check(spec: &Spec, known: &BTreeSet<String>) -> Result<(), ChoreoError> {
     } else {
         Err(ChoreoError { problems })
     }
+}
+
+/// A diagram's edge that no step names follows the nodes it joins (`edge-a-b` joins `node-a` and `node-b`): it appears with
+/// the later of them to be shown and goes with the first to be hidden, so a line never hangs in the air with no box.
+fn with_joining_edges(spec: &Spec, known: &BTreeSet<String>) -> Spec {
+    let nodes: Vec<&str> = known
+        .iter()
+        .filter_map(|id| id.strip_prefix("node-"))
+        .collect();
+    let named: BTreeSet<&str> = spec
+        .steps
+        .iter()
+        .flat_map(|step| step.targets.iter().map(String::as_str))
+        .collect();
+    let mut out = spec.clone();
+    let joins = |edge: &str| -> Option<[String; 2]> {
+        let ends = edge.strip_prefix("edge-")?;
+        // A second edge between the same two nodes ends in a number.
+        let unnumbered = ends
+            .rsplit_once('-')
+            .filter(|(_, last)| last.parse::<u32>().is_ok())
+            .map(|(front, _)| front);
+        [Some(ends), unnumbered]
+            .into_iter()
+            .flatten()
+            .find_map(|ends| {
+                nodes.iter().find_map(|from| {
+                    let to = ends.strip_prefix(from)?.strip_prefix('-')?;
+                    nodes
+                        .contains(&to)
+                        .then(|| [format!("node-{from}"), format!("node-{to}")])
+                })
+            })
+    };
+    for edge in known.iter().filter(|id| !named.contains(id.as_str())) {
+        let Some(ends) = joins(edge) else { continue };
+        // Where each end is first mentioned, if that is to show it: it is hidden until then.
+        let appears = ends.iter().filter_map(|end| {
+            let first = spec
+                .steps
+                .iter()
+                .position(|step| step.targets.contains(end))?;
+            (spec.steps[first].action == Action::Show).then_some(first)
+        });
+        if let Some(step) = appears.max() {
+            out.steps[step].targets.push(edge.clone());
+        }
+        let goes = spec.steps.iter().position(|step| {
+            step.action == Action::Hide && ends.iter().any(|end| step.targets.contains(end))
+        });
+        if let Some(step) = goes {
+            out.steps[step].targets.push(edge.clone());
+        }
+    }
+    out
+}
+
+/// Whether every part of the drawing that would be painted is hidden.
+fn is_blank(root: &Element, states: &BTreeMap<String, State>) -> bool {
+    root.child_elements()
+        .filter(|child| {
+            !matches!(
+                child.name.as_str(),
+                "title" | "desc" | "defs" | "style" | "metadata"
+            )
+        })
+        .all(|child| {
+            child
+                .attribute("id")
+                .and_then(|id| states.get(id))
+                .is_some_and(|state| state.opacity == 0.0)
+        })
 }
 
 /// A part whose first step shows it starts hidden; every other part starts as drawn.

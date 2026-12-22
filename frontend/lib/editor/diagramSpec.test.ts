@@ -46,6 +46,14 @@ describe("writeDiagram", () => {
     expect(written).toMatchObject({ ok: true, tries: 3 });
   });
 
+  it("asks for a title when neither the drawing nor its figure has words for a reader who cannot see it", async () => {
+    const compileDiagram = vi.fn().mockReturnValue({ ok: compiled() });
+    const ask = vi.fn().mockResolvedValueOnce('{"nodes":[{"id":"a","label":"A"}]}').mockResolvedValueOnce('{"title":"One node","nodes":[{"id":"a","label":"A"}]}');
+    const written = await writeDiagram(ask, { compileDiagram }, "text", "");
+    expect(written).toMatchObject({ ok: true, tries: 2 });
+    expect(ask.mock.calls[1][0]).toContain("has no title");
+  });
+
   it("reports the problems when no answer ever compiled", async () => {
     const ask = vi.fn().mockResolvedValue("no idea");
     const written = await writeDiagram(ask, { compileDiagram: vi.fn() }, "text", "");
