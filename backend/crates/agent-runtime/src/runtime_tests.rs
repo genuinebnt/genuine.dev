@@ -3153,3 +3153,293 @@ async fn a_long_running_tool_that_ran_out_of_time_is_not_started_over() {
     let message = tool_result_parts(&finished.messages)[0].1["message"].to_string();
     assert!(!message.contains("tried"), "{message}");
 }
+
+/// The hooks a host with secrets registers, for a run that is handed keys from every side.
+fn secret_hooks() -> crate::hooks::Hooks {
+    crate::hooks::Hooks::new()
+        .with(Arc::new(crate::hooks::Scrubber::new([fake_key()])))
+        .with(Arc::new(crate::key_shapes::KeyShapes))
+}
+
+/// A key this host was never told about, as an attached file might hold one.
+fn strangers_key() -> String {
+    format!("{}{}", "ghp_", "abcdefghijklmnopqrstuvwxyz0123456789")
+}
+
+/// Streams its answer a few characters at a time, so no key ever arrives in one piece.
+struct Dribbling(ScriptedModel);
+
+impl ModelPort for Dribbling {
+    fn complete<'a>(
+        &'a self,
+        request: ModelRequest,
+        sink: &'a mut dyn ChunkSink,
+    ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
+        Box::pin(async move {
+            let response = self.0.complete(request, &mut agent_ports::NullSink).await?;
+            for piece in response.text.as_bytes().chunks(3) {
+                sink.text(&String::from_utf8_lossy(piece));
+            }
+            Ok(response)
+        })
+    }
+}
+
+#[tokio::test]
+async fn no_key_is_in_the_stored_steps_or_a_request_whichever_way_it_came_in() {
+    let page = format!("held: {} and {}", fake_key(), strangers_key());
+    let selection = descriptor("get_selection", EffectClass::Read, Site::Client);
+    let selection: Arc<dyn Tool> = Arc::new(FnTool::new(selection, |_| {
+        Ok(ToolOutput::content(json!({})))
+    }));
+    let tools = tools(vec![
+        read_tool("read_post", json!({"rows": [{"text": page}]})),
+        selection,
+    ])
+    .with_hooks(secret_hooks());
+    let config = config(&tools, Limits::default());
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = Runtime {
+        model: Dribbling(ScriptedModel::new([
+            answer(
+                "",
+                vec![
+                    call("c1", "read_post", json!({})),
+                    call("c2", "get_selection", json!({})),
+                ],
+            ),
+            answer(&format!("I found {page}"), vec![]),
+        ])),
+        store: store.clone(),
+        admission: ScriptedAdmission::default(),
+        clock: FakeClock::new(0),
+        tools,
+    };
+    let from_the_browser = Inbound::ClientToolResult {
+        call: CallId::new("c2").expect("id"),
+        result: Ok(ToolOutput::content(json!({"text": page}))),
+    };
+
+    runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([from_the_browser]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("runs");
+
+    let stored = serde_json::to_string(&store.load(run_id()).await.expect("log")).expect("json");
+    let sent = format!("{:?}", runtime.model.0.requests());
+    for key in [fake_key(), strangers_key()] {
+        assert!(!stored.contains(&key), "in the stored steps: {stored}");
+        assert!(!sent.contains(&key), "in a request: {sent}");
+    }
+    assert_eq!(
+        stored.matches("held: [secret] and [key hidden]").count(),
+        3,
+        "a server tool, the browser and the model's own words: {stored}"
+    );
+}
+
+#[tokio::test]
+async fn a_call_that_is_not_one_whole_object_never_reaches_a_tool_here_or_in_the_browser() {
+    let ran = Arc::new(AtomicUsize::new(0));
+    let counted = |site| {
+        let ran = ran.clone();
+        Arc::new(FnTool::new(
+            descriptor(
+                if site == Site::Client {
+                    "get_selection"
+                } else {
+                    "read_post"
+                },
+                EffectClass::Read,
+                site,
+            ),
+            move |_| {
+                ran.fetch_add(1, Ordering::SeqCst);
+                Ok(ToolOutput::content(json!({})))
+            },
+        )) as Arc<dyn Tool>
+    };
+    let tools = tools(vec![counted(Site::Server), counted(Site::Client)]);
+    let config = config(&tools, Limits::default());
+    let twice = json!(r#"{"slug":"mine","slug":"theirs"}"#);
+    let runtime = runtime(
+        tools,
+        ScriptedModel::new([
+            answer(
+                "",
+                vec![
+                    call("c1", "read_post", twice.clone()),
+                    call("c2", "get_selection", twice),
+                ],
+            ),
+            answer("done", vec![]),
+        ]),
+        Arc::new(InMemoryRunStore::new()),
+        ScriptedAdmission::default(),
+    );
+    let mut sink = RecordingSink::default();
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut sink,
+        )
+        .await
+        .expect("runs");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(ran.load(Ordering::SeqCst), 0);
+    assert!(!sink.effects.iter().any(|effect| matches!(
+        effect,
+        Effect::RunTool {
+            site: Site::Client,
+            ..
+        }
+    )));
+    for (_, told, _) in tool_result_parts(&finished.messages) {
+        let told = told["message"].as_str().expect("why");
+        assert!(told.contains("`slug` is there twice"), "{told}");
+    }
+}
+
+// ---- Outages and bad answers (threat T15). ----
+
+/// The run ended once, and its log tells the same story.
+async fn ended_once_and_replays(store: &InMemoryRunStore, finished: &Finished, config: &Config) {
+    let events = events_in_log(store).await;
+    let (replayed, _) = agent_core::fold(Run::new(run_id()), &events, config).expect("replays");
+    assert!(finished.run.state.is_terminal(), "{:?}", finished.run.state);
+    assert_eq!(replayed, finished.run);
+    let asked = finished
+        .messages
+        .iter()
+        .flat_map(|message| &message.parts)
+        .filter(|part| matches!(part, Part::ToolCall { .. }))
+        .count();
+    assert_eq!(
+        tool_result_parts(&finished.messages).len(),
+        asked,
+        "every call has its result, so the conversation can go on in the next run"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_provider_that_goes_down_at_any_step_ends_the_run_once_and_keeps_what_was_done() {
+    for class in [
+        ErrorClass::Transient,
+        ErrorClass::RateLimited,
+        ErrorClass::Auth,
+        ErrorClass::ContextTooLong,
+        ErrorClass::Refused,
+        ErrorClass::Timeout,
+        ErrorClass::Unknown,
+    ] {
+        for steps_before in 0..3_u32 {
+            let changes = Arc::new(AtomicUsize::new(0));
+            let tools = tools(vec![counting_effect(&changes)]);
+            let config = config(&tools, Limits::default());
+            let script = (0..steps_before)
+                .map(|n| {
+                    let id = format!("c{n}");
+                    answer("", vec![call(&id, "propose_edit", json!({ "n": n }))])
+                })
+                .chain((0..8).map(|_| fault(class)));
+            let store = Arc::new(InMemoryRunStore::new());
+            let runtime = runtime(
+                tools,
+                ScriptedModel::new(script),
+                store.clone(),
+                ScriptedAdmission::default(),
+            );
+
+            let finished = runtime
+                .start(
+                    run_id(),
+                    opening(),
+                    &config,
+                    &mut ScriptedInbox::then_silent([]),
+                    &mut RecordingSink::default(),
+                )
+                .await
+                .expect("drives");
+
+            assert_eq!(
+                finished.run.state,
+                RunState::Failed(Failure::Model { class }),
+                "{class:?} after {steps_before} steps"
+            );
+            assert_eq!(changes.load(Ordering::SeqCst), steps_before as usize);
+            ended_once_and_replays(&store, &finished, &config).await;
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_fallback_takes_over_halfway_through_without_repeating_what_was_done() {
+    let changes = Arc::new(AtomicUsize::new(0));
+    let primary = Arc::new(ScriptedModel::new([
+        answer("", vec![call("c1", "propose_edit", json!({}))]),
+        fault(ErrorClass::Transient),
+        fault(ErrorClass::Transient),
+    ]));
+    let fallback = Arc::new(ScriptedModel::new([answer("done", vec![])]));
+    let chain = router::Chain::of(vec![primary, fallback.clone()]);
+
+    let (_, finished, _) = drive(tools(vec![counting_effect(&changes)]), chain).await;
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(changes.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        tool_result_parts(&fallback.requests()[0].messages).len(),
+        1,
+        "the fallback is told what the first model already did"
+    );
+}
+
+#[tokio::test]
+async fn a_provider_that_numbers_its_calls_from_the_start_again_gets_each_of_them_run() {
+    let changes = Arc::new(AtomicUsize::new(0));
+    let tools = tools(vec![counting_effect(&changes)]).with_ledger(Arc::new(InMemoryLedger::new()));
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer(
+            "",
+            vec![
+                call("call_0", "propose_edit", json!({ "n": 1 })),
+                call("call_0", "propose_edit", json!({ "n": 2 })),
+            ],
+        ),
+        answer("", vec![call("call_0", "propose_edit", json!({ "n": 3 }))]),
+        answer("done", vec![]),
+    ]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store.clone(), ScriptedAdmission::default());
+
+    let finished = runtime
+        .start(
+            run_id(),
+            opening(),
+            &config,
+            &mut ScriptedInbox::then_silent([]),
+            &mut RecordingSink::default(),
+        )
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    assert_eq!(
+        changes.load(Ordering::SeqCst),
+        3,
+        "none was taken for another"
+    );
+    ended_once_and_replays(&store, &finished, &config).await;
+}

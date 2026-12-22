@@ -25,7 +25,7 @@ use rig_core::providers::{anthropic, gemini, openai};
 use url::Url;
 
 use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
-use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_disallowed_ip};
+use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_public_address};
 use crate::error::AppError;
 
 /// Where the provider settings are kept in `site_settings`.
@@ -253,7 +253,7 @@ async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
         .await
         .map_err(|e| AppError::Ai(format!("could not resolve base_url host: {e}")))?;
     for addr in addrs {
-        if is_disallowed_ip(addr.ip()) {
+        if !is_public_address(addr.ip()) {
             return Err(AppError::Ai(
                 "base_url resolves to a loopback, link-local, or private address".into(),
             ));

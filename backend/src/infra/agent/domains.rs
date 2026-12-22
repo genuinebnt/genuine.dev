@@ -55,6 +55,7 @@ use super::{
     views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
+use crate::domain::is_public_address;
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
 use crate::infra::web::LiveWeb;
@@ -320,6 +321,12 @@ impl AgentDomains {
                     secrets.clone(),
                     Options {
                         allow_plain_http: settings.allow_plain_http,
+                        // Plain http is only ever on to try a server on this machine.
+                        may_reach: if settings.allow_plain_http {
+                            |_| true
+                        } else {
+                            is_public_address
+                        },
                     },
                 )
                 .map_err(|error| config_error("connectors", error))?,
@@ -1986,7 +1993,14 @@ stop = ["budget", "owner_cancel"]
         let helpers = Arc::new(LateHelpers::default());
         let shared = Shared {
             outside: Arc::new(
-                Connectors::new(Secrets::default(), Options::default()).expect("clients"),
+                Connectors::new(
+                    Secrets::default(),
+                    Options {
+                        allow_plain_http: false,
+                        may_reach: is_public_address,
+                    },
+                )
+                .expect("clients"),
             ),
             origins: Vec::new(),
             secret_names: BTreeSet::new(),
@@ -2331,6 +2345,20 @@ stop = ["budget", "owner_cancel"]
         let dir = folder_with("taken", &[("recent", taken)]);
         let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
         assert_eq!(domains.refused().len(), 1, "{:?}", domains.refused());
+    }
+
+    #[tokio::test]
+    async fn an_extra_contract_cannot_name_a_tool_outside_its_own_pack() {
+        for taken in ["docs.read", "docs.anything", "list"] {
+            let mut contract = extra("/posts", json!(["admin"]));
+            contract["tools"][0]["name"] = json!(taken);
+            let dir = folder_with("tool-name", &[("recent", contract)]);
+
+            let domains = AgentDomains::load(&lazy_pool(), &settings_for(&dir)).expect("loads");
+
+            assert_eq!(domains.refused().len(), 1, "{taken} was taken");
+            assert!(!domains.has_agent(Audience::Admin, "recent_helper"));
+        }
     }
 
     /// An extra contract with one web API connector and one tool bound to it.

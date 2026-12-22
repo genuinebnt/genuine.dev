@@ -15,6 +15,7 @@ use agent_runtime::capacity::Class;
 use agent_runtime::card_scrub::CardScrubber;
 use agent_runtime::hidden_text::HiddenText;
 use agent_runtime::hooks::{Audit, Hooks, Scrubber, TracingAudit};
+use agent_runtime::key_shapes::KeyShapes;
 use agent_runtime::limit::Limited;
 use agent_runtime::router::Escalating;
 use agent_runtime::{Runtime, Tools};
@@ -428,6 +429,8 @@ pub async fn assemble(
                             .filter_map(crate::infra::ai::resolve_extra_key),
                     ),
                 )))
+                // A key this host does not know, in an attached file or a page.
+                .with(Arc::new(KeyShapes))
                 // A card number in a note, a comment or the owner's own message has no business reaching a provider.
                 .with(Arc::new(CardScrubber))
                 // Last, so it records what was delivered: names and sizes only, under the log target `audit`.

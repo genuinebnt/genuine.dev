@@ -31,6 +31,7 @@ async fn serve(app: Router) -> String {
 fn options() -> Options {
     Options {
         allow_plain_http: true,
+        may_reach: |_| true,
     }
 }
 
@@ -227,7 +228,14 @@ async fn plain_http_is_refused_unless_the_host_allows_it() {
             .with_state(Seen::default()),
     )
     .await;
-    let strict = Connectors::new(secrets(), Options::default()).expect("clients");
+    let strict = Connectors::new(
+        secrets(),
+        Options {
+            allow_plain_http: false,
+            ..options()
+        },
+    )
+    .expect("clients");
     let decls = [web_api(&url, AuthDecl::None)];
     strict
         .register([("notes", decls.as_slice())])
@@ -557,4 +565,39 @@ async fn an_approval_from_before_a_restart_applies_to_that_schema_and_not_to_a_l
         .send(mcp_call("lookup", json!({})))
         .await
         .expect_err("an approval of another schema does not count");
+}
+
+#[tokio::test]
+async fn a_server_on_a_private_network_is_never_called_by_name_or_by_address() {
+    let seen = Seen::default();
+    let url = serve(
+        Router::new()
+            .route("/works", get(record))
+            .with_state(seen.clone()),
+    )
+    .await;
+    let by_name = url.replace("127.0.0.1", "localhost");
+    for (url, why) in [
+        (by_name, "could not connect"),
+        (url, "an address on a private network"),
+    ] {
+        let decls = [web_api(&url, AuthDecl::None)];
+        let connectors = Connectors::new(
+            secrets(),
+            Options {
+                allow_plain_http: true,
+                may_reach: |ip| !ip.is_loopback(),
+            },
+        )
+        .expect("clients");
+        connectors
+            .register([("notes", decls.as_slice())])
+            .expect("registered");
+        let refused = connectors
+            .send(read("/works", &[]))
+            .await
+            .expect_err("refused");
+        assert!(refused.contains(why), "{url}: {refused}");
+    }
+    assert!(seen.lock().expect("lock").is_empty(), "nothing was sent");
 }

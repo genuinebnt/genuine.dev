@@ -540,7 +540,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 
 - [x] P1 Scrubber hook on stored steps and traces (provider key is the first secret) (2026-12-21: the `Scrubber` masks the provider key and other known secrets in tool results, in the owner's message before the provider sees it and in the recorded answer (`the_scrubber_masks_a_secret_in_the_answer_that_is_recorded`, `a_secret_in_the_owners_message_never_reaches_the_provider`; ADR-125); it is still a plain replace, not a multi-pattern matcher, and there is no trace view to scrub)
   - *2026-12-18 partial, not ticked:* the scrubber runs on tool results before they reach the model and the log (test: a secret returned by a tool is in neither); model text, user messages, traces and the Settings → AI trace view are not scrubbed yet, and there is no multi-pattern matcher (it is a plain replace, fine for a handful of secrets).
-- [ ] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps
+- [x] P1 Test corpus: known key formats, split across chunks, in tool results; zero leaks in stored steps (2026-12-22: `agent-runtime/src/key_shapes.rs` and `no_key_is_in_the_stored_steps_or_a_request_whichever_way_it_came_in`, with an answer sent in small pieces)
 - [ ] P5 `CredentialBroker` port and adapter over sealed settings; per-tool scopes
 - [x] P5 MCP server tokens: hashed, scoped, expiring, revocable, shown once (2026-12-21: `mcp_tokens`, Settings → AI "Connect an outside client", scopes read and read-and-suggest, 1 to 365 days; checked against the real backend with curl and in a browser)
 - [ ] P5 Untrusted-content wrapper and provenance on cards *2026-12-22: the wrapper is in (`agent-model-rig/src/wire.rs`); a card does not say yet that its run had read outside text.*
@@ -565,7 +565,7 @@ policy (§13) knows a run has seen it, so proposals made after it carry that pro
 - [x] P3 SVG sanitizer in `genuine-render`, native and WASM, hostile-input corpus *Checked against master 2026-12-22: `render::svg` with a hostile-input test, exported to WASM as `clean_svg`.*
 - [x] P3 New sanitized SVG directive and its renderer *2026-12-22: `:::safe-svg`; `:::diagram` and `:::svg` are made safe too and keep their CSS.*
 - [x] P3 Directive allowlist for proposals using the comrak AST *2026-12-22: `render::proposal`, judged on the rendered HTML rather than the AST (ADR 2026-12-22-proposal-gate); the editor's plain-text actions are not covered.*
-- [ ] P5 URL policy shared by `fetch_url` and the MCP client
+- [x] P5 URL policy shared by `fetch_url` and the MCP client (2026-12-22: `domain::public_address`, given to `agent-connect` as `Options::may_reach`)
 
 ## 26. Deterministic hooks and error recovery
 
@@ -1926,11 +1926,11 @@ One page that gathers the safety rules scattered through §9, §24, §25, §26, 
 **Process.** The model is reviewed again before P1 ships and before each new pack, tool or MCP server (a short checklist in the pull-request template); a red-team pass with the adversarial suite is a gate for P1 and P5.
 
 - [x] P0 Threat table copied to [AGENT-THREATS.md](AGENT-THREATS.md) with statuses and a review checklist; still to do: confirm which controls already exist in the repository (hardened fetcher, scrubber, SSRF guard)
-- [ ] P1 Adversarial suite scaffold in the testkit; T5, T6, T10, T11, T12, T13 tests green before the first release
+- [x] P1 Adversarial suite scaffold in the testkit; T5, T6, T10, T11, T12, T13 tests green before the first release (2026-12-22: the tests are named per row in docs/AGENT-THREATS.md; T13, hash-chained steps, was dropped by the owner)
 - [x] P1 Threat-model checklist added to the pull-request template and `CLAUDE.md` (2026-12-22)
 - [x] P3 T7 tests (sanitizer fuzzing, XSS vectors); CSP decision recorded (2026-12-22: the tests are in (`svg/publish_tests.rs`, `page/tests.rs`: known vectors and property tests, judged by another parser; ADR 2026-12-22-pages-hold-only-known-tags). The script rule is enforced, ADR 2026-12-22-owner-signin-cookie)
-- [ ] P4 T1 corpus and taint tracking; T15 fault suite *2026-12-22: T1 is done (`tests/assistant_injection.rs`, ADR 2026-12-22-outside-text-marks-the-run); the T15 fault suite is left.*
-- [ ] P5 T3 and T4 tests; T9 tests; red-team pass before MCP and web ship
+- [x] P4 T1 corpus and taint tracking; T15 fault suite *2026-12-22: T1 is done (`tests/assistant_injection.rs`, ADR 2026-12-22-outside-text-marks-the-run); the T15 fault suite is left.* (2026-12-22: the T15 suite is in `agent-runtime/src/runtime_tests.rs`, section "Outages and bad answers")
+- [x] P5 T3 and T4 tests; T9 tests; red-team pass before MCP and web ship (2026-12-22: the tests are named per row in docs/AGENT-THREATS.md; the attack pass is `tests/assistant_injection.rs`)
 
 ## 47. Rollout, flags and rollback
 
@@ -2408,8 +2408,8 @@ This is the only way it can "build a new tool" without a code review round trip,
 How it is held. The harness has agent roles, not people; **who a person is stays with the host**. Outside events (`Inbound::OwnerDecision`, a client tool result, a budget raise, Cancel) are only ever built by the host's HTTP adapter after it has checked the admin session, and the run's policy and role come from the host's table, so no event can carry an identity or raise a role. The public Companion route keeps its own read-only role with no `Propose` or `External` tool. Today there is a single admin (the owner), which is also today's JWT admin check, so no new permission system is built; the check lives in one function every agent route calls, and a test lists every agent route and fails if one skips it.
 
 **Checklist**
-- [ ] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it (2026-12-18: every handler takes `AuthUser` first and a test posts to the four routes with no and a forged token; axum cannot list its routes, so a new route must be added to the test list by hand: not the enumerating test the item asks for)
-- [ ] P1 Test: a non-admin token and a missing token are refused on start, stream, tool result, decision, cancel, accept and every settings route; the public Companion can reach no `Propose` or `External` tool
+- [x] P1 One admin check used by every agent route (`/api/admin/agent/...`); a test enumerates the router and fails if an agent route lacks it (2026-12-18: every handler takes `AuthUser` first and a test posts to the four routes with no and a forged token; axum cannot list its routes, so a new route must be added to the test list by hand: not the enumerating test the item asks for) (2026-12-22: `auth::owner_only` in front of the router; `every_admin_address_turns_away_whoever_is_not_the_owner` reads the addresses from the source)
+- [x] P1 Test: a non-admin token and a missing token are refused on start, stream, tool result, decision, cancel, accept and every settings route; the public Companion can reach no `Propose` or `External` tool (2026-12-22: the same test for the owner's routes; `the_guest_caps_cannot_be_raised_past_reading` for readers)
 - *Listed once, in §43: the registry entry and tool-descriptor validators.*
 - [ ] P3 One lookup table "can the assistant build this?" in the owner guide (§50), generated from this section
 - *Dropped by the owner 2026-12-22:* P4 Rungs 1 to 5 with preview, dry run, versions and rollback (§43, §45, §54); test that no rung can raise its own ceiling or add a permission
@@ -2431,17 +2431,17 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [x] Conformance suite for `RunStore`, run by the in-memory store (ADK R8); the Postgres adapter must run it too (2026-12-18; Postgres adapter runs it, 2026-12-18)
 - [x] Clippy denies `unwrap`, `expect`, `panic`, `todo`, `dbg!` in non-test agent code, with `clippy.toml` allowing them in tests (2026-12-18)
 - [x] P1 Queue a message that arrives mid-step and deliver it only at a step boundary; test: no user turn between a tool call and its result (R2; ADR-203b; the composer UI is not wired to it yet)
-- [ ] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4)
+- [x] P1 Refuse tool-call arguments with duplicate keys in the provider adapter; one parsed value is hashed, authorised, logged and run (R4) (2026-12-22: `arguments_with_a_field_twice_or_cut_off_are_not_turned_into_a_guess`)
 - [x] P1 Log-consistency check on resume: refuse a log with a result for a call that was never made (R3)
 - [x] P1 Test that no event or hook result can change role, policy or limits (R6)
-- [ ] P1 Hook results combine by "most restrictive wins" in a fixed order; property test over every ordering; a once-per-batch hook point; every hook mutation is written to the log (D1, R15)
+- [x] P1 Hook results combine by "most restrictive wins" in a fixed order; property test over every ordering; a once-per-batch hook point; every hook mutation is written to the log (D1, R15) (2026-12-22: tests `the_verdict_kind_is_the_same_for_every_registration_order` and `a_refusal_of_the_model_call_beats_a_revision_whatever_the_order`; `before_model` runs once per batch; changes go to the log target `audit`)
   - *2026-12-18 partial, not ticked:* a block beats allow and a withhold beats a revision, with reasons sorted so the message cannot depend on registration order; an exhaustive test over all 120 orderings of five hooks (not a random property test) checks the verdicts agree. No once-per-batch point, and hook decisions are shown to the model as data but have no log record of their own.
 - [x] P1 Result seam on tool hooks: deliver, revise or withhold; warning level for low severity; Luhn-checked card numbers in the scrubber (R11; 2026-12-21: `Delivery::Warn` delivers the result and logs a warning; `card_scrub::CardScrubber` masks Luhn-valid numbers with a known issuer's length and prefix in results, the owner's messages and the model's answers, and only warns on a grouped Luhn-valid number with no issuer; wired into the assistant's hooks)
 - [x] P1 `docs/AGENT-INVARIANTS.md`: numbered invariants, each citing the test that proves it; a CI script fails when a cited test is missing (R9; 2026-12-21: 32 invariants, `scripts/check-agent-invariants.py`, CI step "Agent invariants")
 - [x] P1 `give_up(reason)` built-in result with its own stop reason (R14; 2026-12-21: every role is offered `give_up`, the core ends the run with `StopReason::GaveUp` and drops the other calls in that answer; the run screen shows the reason; tests in `agent-core` and `agent-runtime`)
 - [x] P1 Total wire-attempt cap per step and per run across all retry layers, recorded in the trace (D2, §56) (2026-12-22: 10 calls a step and 30 a run, fallback models included, kept in `ModelFinished`/`ModelFailed.attempts` and `Run.wire_attempts`; the provider SDK adds no retries of its own. The critic's and the panel's own calls are not in a run's count)
 - [x] P1 Skills use the agentskills.io front matter; `allowed-tools` only restricts; import and export; bounded archive extraction for anything pulled from the web (R12, §3, §58.3) (2026-12-21: front matter takes `license`, `compatibility`, `metadata` and `allowed-tools` beside `tools`, and `allowed-tools` only names tools a skill expects, `agent-spec/src/skill.rs`; description cap 1024 as the format allows, the prompt lists the first 300; export `GET /admin/agent/skills/{name}/export` and `/skills.zip`; bounded zip reading in `infra/agent/skill_archive.rs` (2 MiB, 256 entries, 16 KiB a `SKILL.md` counted as read, no path out of its folder, nothing written to disk); import `POST /admin/agent/skills/import` keeps each skill that passes, switched off, in `agent_imported_skills`, and Turn on gives it to the owner's runs only (`infra/agent/imported_skills.rs`, `tests/agent_imported_skills.rs`); screen: Settings → Packs and agents → Skills (`SkillsPanel`), board section 22c)
-- [ ] P2 Prefix policy for tools from mounted MCP servers (R13, §36)
+- [x] P2 Prefix policy for tools from mounted MCP servers (R13, §36) (2026-12-22: a tool of an outside server is named by the contract, inside the contract's own pack; `an_extra_contract_cannot_name_a_tool_outside_its_own_pack`)
 - [ ] P2 "Edit before allowing" and tool-fingerprint-bound standing approvals; re-trust when an owner-editable instruction changes (R7, §54)
 - *Dropped by the owner 2026-12-22:* P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
 - [ ] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied, in CI if the runner has them (§3 of AGENT-REFERENCES.md)

@@ -303,10 +303,16 @@ pub fn to_rig_request(
     Ok(rig)
 }
 
+/// The calls whose arguments held a field twice, by call id, with the arguments as they were sent.
+pub type RepeatedFields = HashMap<String, String>;
+
 /// Turns what the model answered into the harness's response, pricing it with `pricing` when the provider gave no cost.
+/// Arguments that were not one object with each field once are handed on as the text they were, which no tool accepts:
+/// the object rig made of them is a guess at what was meant.
 pub fn from_rig_response(
     response: &CompletionResponse,
     pricing: Option<Pricing>,
+    repeated: &RepeatedFields,
 ) -> Result<ModelResponse, ModelError> {
     let mut text = String::new();
     let mut calls = Vec::new();
@@ -318,13 +324,17 @@ pub fn from_rig_response(
                 let tool = harness_tool_name(wire_name).ok_or_else(|| {
                     unknown(format!("the model called an unknown tool {wire_name}"))
                 })?;
-                let id = CallId::new(call.id.wire().into_owned())
+                let wire_id = call.id.wire().into_owned();
+                let unusable = repeated
+                    .get(&wire_id)
+                    .or(call.function.invalid_arguments.as_ref());
+                let args = match unusable {
+                    Some(sent) => Value::String(sent.clone()),
+                    None => Value::Object(call.function.arguments.clone()),
+                };
+                let id = CallId::new(wire_id)
                     .map_err(|error| unknown(format!("the model sent a bad call id: {error}")))?;
-                calls.push(ToolCall {
-                    id,
-                    tool,
-                    args: serde_json::Value::Object(call.function.arguments.clone()),
-                });
+                calls.push(ToolCall { id, tool, args });
             }
             _ => {}
         }
