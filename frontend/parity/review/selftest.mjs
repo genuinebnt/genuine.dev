@@ -83,8 +83,9 @@ check("actions wrapping onto a second row", caught("wrapped-row", "div.acts"), l
 check("a button label on two lines", caught("wrapped-row", "button.narrow"), listed);
 check("a highlight that misses the selected option", caught("highlight-mismatch", "div.seg"), listed);
 check("a caption crammed under a search box", caught("crammed", "span"), listed);
+check("a field right under a card", caught("touching", "input"), listed);
 check("a wide figure in a sticky rail's column", caught("sticky-collision", "figure"), listed);
-const layoutNew = ["spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "sticky-collision"];
+const layoutNew = ["overlap", "spills-box", "cut-off", "wrapped-row", "highlight-mismatch", "crammed", "touching", "sticky-collision"];
 const tidy = (await run(fixture("layout-clean.html"), 1440)).filter((finding) => layoutNew.includes(finding.detector));
 check("the clean page raises none of those", tidy.length === 0, JSON.stringify(tidy.map((finding) => `${finding.detector}: ${finding.selector}: ${finding.message}`)));
 await browser.close();
@@ -112,8 +113,11 @@ const lists = [
   { name: "_assistant.scss", text: ".rec .at { color: red; }\n.list:has(> .at) { gap: 1px; }\n.wrap .card { margin: 0; }" },
   { name: "_kit.scss", text: ".card { border: 0; }" },
 ];
-const wide = pageWideClasses(lists, ["_kit.scss"]);
-check("a page-wide class that reaches another component's element", wide.length === 1 && wide[0].name === "at" && wide[0].file === "_assistant.scss" && wide[0].line === 1, JSON.stringify(wide));
+const wide = pageWideClasses(lists, { kits: ["_kit.scss"] });
+const reaches = (name, file) => wide.some((entry) => entry.name === name && entry.file === file);
+check("a page-wide class that reaches another component's element", reaches("at", "_assistant.scss"), JSON.stringify(wide));
+check("a kit's class declared a second time, but not one restyled in place", reaches("card", "_tools.scss") && !reaches("card", "_assistant.scss"), JSON.stringify(wide));
+check("a class both files agree on is left out by name", !pageWideClasses(lists, { kits: ["_kit.scss"], adjusted: ["at"] }).some((entry) => entry.name === "at"));
 const colours = rawColourFindings([
   { name: "_tokens.scss", text: ":root { --a: #fff; }" },
   { name: "_x.scss", text: ".x { color: #ff0000; border: 1px solid var(--line); background: rgba(0,0,0,.5); }\n/* #123456 in a comment */\n.y { --own: #abc; }" },

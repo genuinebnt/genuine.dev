@@ -174,10 +174,10 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
             <section className="ly-pn">
               <h5 className="ly-pnh"><span>Most read</span><span className="topic-cap">last 30 days</span></h5>
               {popular.length > 0 ? (
-                <ol className="tl">
+                <ol className="topic-posts">
                   {popular.map((post, index) => (
                     <ListedPost key={post.slug} post={post} title={listedTitle(post.title, post.slug, series)} state={readState(history, post.slug)} lead={index === 0} hover={hoverPost(post)}>
-                      <span className="tl-rank">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="topic-posts-rank">{String(index + 1).padStart(2, "0")}</span>
                     </ListedPost>
                   ))}
                 </ol>
@@ -190,7 +190,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
                 <span>Latest</span>
                 {posts.length > LATEST_SHOWN && <Link href={writingHref}>All {posts.length}</Link>}
               </h5>
-              <ol className="tl">
+              <ol className="topic-posts">
                 {posts.slice(0, LATEST_SHOWN).map((post, index) => (
                   <ListedPost key={post.slug} post={post} title={listedTitle(post.title, post.slug, series)} state={readState(history, post.slug)} lead={index === 0} hover={hoverPost(post)}>
                     <DayMark date={post.date} />
@@ -268,13 +268,13 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
 function ListedPost({ post, title, state, lead, hover, children }: { post: TopicPost; title: string; state: SeenState; lead: boolean; hover: object; children: ReactNode }) {
   return (
     <li>
-      <Link className={lead ? "tl-row tl-top" : "tl-row"} href={postPath(post.slug)} {...hover}>
+      <Link className={lead ? "topic-posts-row topic-posts-top" : "topic-posts-row"} href={postPath(post.slug)} {...hover}>
         {children}
-        <span className="tl-body">
+        <span className="topic-posts-body">
           <b data-vt-title>{title}</b>
           {lead && post.summary && <small>{post.summary}</small>}
         </span>
-        <span className="tl-end">
+        <span className="topic-posts-end">
           {state !== "none" && <SeenGlyph state={state} />}
           {post.readingMin} min
         </span>
@@ -287,7 +287,7 @@ function ListedPost({ post, title, state, lead, hover, children }: { post: Topic
 function DayMark({ date }: { date: string | null }) {
   const [day, month] = shortDate(date).split(" ");
   return (
-    <span className="tl-day">
+    <span className="topic-posts-day">
       <b>{day}</b>
       <small>{month}</small>
     </span>

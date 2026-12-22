@@ -57,8 +57,9 @@
   }
   .k-btn.xs { height: 34px; }
 }
-.cmp-chips, .cmp-tools { display: flex; flex-wrap: wrap; gap: 6px; }
-.cmp-tools { padding-top: 10px; border-top: 1px solid var(--line2); }
+.cmp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+// One under the other: in the narrow panel the two do not fit side by side.
+.cmp-tools { display: grid; justify-items: start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line2); }
 .cmp-chip {
   height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line2); border-radius: 999px; cursor: pointer;
   background: var(--raise); color: var(--mut); font: 500 12px var(--sans); transition: border-color 0.15s, color 0.15s, background 0.15s;
@@ -87,7 +88,7 @@
   .cmp-ask input { font-size: 16px; }
   .cmp-chip { height: 40px; padding-inline: 14px; font-size: 13px; }
   .cmp-list { max-height: none; a { display: flex; align-items: center; min-block-size: 44px; font-size: 14px; } }
-  .cmp-tools { padding-top: 16px; }
+  .cmp-tools { display: flex; flex-wrap: wrap; padding-top: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -98,7 +99,6 @@ html[data-motion="reduce"] {
   .cmp-list { animation: none; }
   .cmp-bar u, .cmp-next { transition: none; }
 }
-@media print { .cmp { display: none !important; } }
 
 /* "Ask this post" at the end of a post (board 28, M287). Enter sends; a phone also gets a button. */
 .cmp-askcard { display: grid; gap: 12px; margin-block: 24px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--raise); }

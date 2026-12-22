@@ -1,7 +1,11 @@
-// Shared parts and the layers written over them: their classes are restyled elsewhere on purpose.
-const shared = [
-  "_base.scss", "_components.scss", "_density.scss", "_kit.scss", "_motion.scss", "_panels.scss", "_print.scss", "_reading-blocks.scss",
-  "_reading-kit.scss", "_responsive.scss", "_sheet.scss", "_skeleton.scss", "_tokens.scss", "_transitions.scss",
+// Shared parts: other files may restyle their classes in place, but not declare one of the same name.
+const kits = ["_base.scss", "_components.scss", "_kit.scss", "_panels.scss", "_reading-blocks.scss", "_reading-kit.scss", "_sheet.scss", "_skeleton.scss", "_tokens.scss"];
+// Written over the other files on purpose.
+const layers = ["_density.scss", "_motion.scss", "_print.scss", "_responsive.scss", "_transitions.scss"];
+// Classes that two files style and that are one component in both, each checked by hand. A name goes here only when
+// the second file adjusts the first one's component; two components that share a name get two names.
+const adjusted = [
+  "ag-ans", "ag-cnt", "ag-ia", "ag-ia-corner", "ag-tw", "ans-mt", "ans-pv", "ans-whole", "at-reply-form", "cb", "ct-ideas", "diagram-wrap", "dock", "ea-bulk", "ea-card", "ed-pop", "ed-scrim", "ed-toasts", "editor-fullbleed", "fig-strip", "fl-h", "fl-x", "fmed", "ft2", "ft2-nl", "gr-wrap", "hd-cta", "hd-prog", "hdr", "hdr-spacer", "heading-anchor", "lb-menu", "like", "ls-play", "math-block", "nlp", "page", "prose", "pvw", "px", "rdbar", "rdl", "rdl-bar", "rdl-fab", "rdl-listen", "rdl-panel", "reels", "set-btn", "sp-veil", "tc-ix-row",
 ];
 
 /** CSS rules behind docs/UI-GUIDELINES.md. Findings from before a rule existed are in stylelint-suppressions.json. */
@@ -10,7 +14,7 @@ const config = {
   plugins: ["./lint/stylelint-plugin.mjs"],
   rules: {
     "genuine/one-file-per-selector": true,
-    "genuine/page-wide-class": [true, { shared }],
+    "genuine/page-wide-class": [true, { kits, layers, adjusted }],
     "genuine/grid-track-can-shrink": true,
     "genuine/container-query-variables": true,
     "unit-disallowed-list": [["vh"], { message: "Use dvh or svh: on a phone vh counts the space under the browser's toolbar, which cuts panels off." }],

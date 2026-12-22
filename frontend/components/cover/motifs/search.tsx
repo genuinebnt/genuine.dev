@@ -26,7 +26,7 @@ export const searchBm25: MotifDraw = ({ int }) => {
     <>
       {seg(16, 122, 104, 122, "ln")}
       {seg(16, 122, 16, 24, "ln")}
-      <path className="trace a-draw" pathLength={1} d="M 16 122 C 30 60, 60 40, 104 36" style={cycle(4)} />
+      <path className="run a-draw" pathLength={1} d="M 16 122 C 30 60, 60 40, 104 36" style={cycle(4)} />
       {range(results).map((i) => (
         <g key={i}>
           {box(124, 24 + i * (100 / results), 100, 100 / results - 6, "fl", `b${i}`)}
@@ -111,7 +111,7 @@ export const searchFuzzy: MotifDraw = ({ int }) => {
     <>
       {grid(size, size, 54, 22, 132, 104, () => "fl", () => undefined, 2)}
       {grid(size, size, 54, 22, 132, 104, () => "hot a-flash", (r, c) => cycle(loop, (r + c) * step), 2)}
-      <line className="trace a-draw" pathLength={1} x1={54} y1={22} x2={186} y2={126} style={cycle(loop, loop * 0.1)} />
+      <line className="run a-draw" pathLength={1} x1={54} y1={22} x2={186} y2={126} style={cycle(loop, loop * 0.1)} />
     </>
   );
 };

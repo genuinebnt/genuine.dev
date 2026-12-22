@@ -190,7 +190,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       <EditWithAi kind="document" values={documentValues} onChange={applyAi} context={() => session.markdown().slice(0, CONTEXT_CHARS)} />
       <div className="ed-fsw" data-tile="editor-fold-search">
         <i aria-hidden="true">⌕</i>
-        <Typeahead className="k-inp ed-fsearch" placeholder={sections.length ? `Search the ${sections.length} sections` : "Search the sections"} aria-label="Search the sections" value={query} onChange={setQuery} items={sectionNames} />
+        <Typeahead className="k-inp ed-fsearch" placeholder={sections.length ? `Search the ${sections.length} sections` : "Search the sections"} aria-label="Search the sections" value={query} onChange={setQuery} items={sectionNames} listsMatches />
       </div>
       {query.trim() !== "" && found === 0 && (
         <div className="ed-fnone">

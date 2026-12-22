@@ -73,7 +73,7 @@ export default function EditWithAi({
           id={inputId}
           className="ea-in"
           aria-label={`Edit this ${noun} with AI`}
-          placeholder="Say what to change, for example “make it shorter”"
+          placeholder="Say what to change"
           maxLength={MAX_INSTRUCTION}
           value={state.instruction}
           disabled={asking}

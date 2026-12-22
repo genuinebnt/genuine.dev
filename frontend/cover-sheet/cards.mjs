@@ -68,7 +68,7 @@ const failures = await tab.evaluate((busiestShapes) => {
                     // A stroke's width or antialiasing may touch a chip's edge; only a real intrusion counts.
                     const slop = 4;
                     const overlap = r.left < o.right - slop && r.right > o.left + slop && r.top < o.bottom - slop && r.bottom > o.top + slop;
-                    if (overlap && (el.getAttribute("class") || "").match(/fl|hot|trace|ln|band/) && r.width * r.height > 40) covered += 1;
+                    if (overlap && (el.getAttribute("class") || "").match(/fl|hot|run|ln|band/) && r.width * r.height > 40) covered += 1;
                 }
             }
         }

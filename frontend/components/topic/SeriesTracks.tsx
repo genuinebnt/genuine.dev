@@ -25,7 +25,7 @@ type Props = {
  */
 export default function SeriesTracks({ series, stateOf, isFaded, onPoint }: Props) {
   return (
-    <ul className="tt">
+    <ul className="topic-tracks">
       {series.map((entry) => (
         <Track key={entry.slug} series={entry} stateOf={stateOf} isFaded={isFaded} onPoint={onPoint} />
       ))}

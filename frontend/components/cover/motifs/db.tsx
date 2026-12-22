@@ -173,7 +173,7 @@ export const dbMergeJoin: MotifDraw = ({ int }) => {
       {row(cells, 20, 96, 200, 20, (i) => (i % 2 === 0 ? "fl lit" : "fl"))}
       {pointer(20 + cellWidth / 2, 30, "hot a-move", "a", { ...left, ...travel(200 - cellWidth), ...stepping(cells - 1) })}
       {pointer(20 + cellWidth / 2, 124, "hot a-move", "b", { ...right, ...travel(200 - cellWidth), ...stepping(cells - 1) }, true)}
-      {range(cells).filter((i) => i % 6 === 0).map((i) => seg(slotCenter(i, cells, 20, 200), 54, slotCenter(i, cells, 20, 200), 96, "trace a-flash", i))}
+      {range(cells).filter((i) => i % 6 === 0).map((i) => seg(slotCenter(i, cells, 20, 200), 54, slotCenter(i, cells, 20, 200), 96, "run a-flash", i))}
     </>
   );
 };
@@ -189,7 +189,7 @@ export const dbIsolation: MotifDraw = ({ int }) => {
       {seg(14, 46, 226, 46)}
       {seg(14, 104, 226, 104)}
       {box(30, 34, commitAt - 30, 24, "fl lit")}
-      <path className="trace a-draw" pathLength={1} d={`M ${commitAt - 40} 58 L ${commitAt - 40} 92`} style={cycle(loop)} />
+      <path className="run a-draw" pathLength={1} d={`M ${commitAt - 40} 58 L ${commitAt - 40} 92`} style={cycle(loop)} />
       {box(60, 92, 100, 24, "fl")}
       <circle className="hot a-ping" cx={commitAt} cy={46} r={5} style={cycle(loop)} />
       <rect className="band a-sweepx" x={14} y={26} width={3} height={100} style={cycle(loop)} />
@@ -205,8 +205,8 @@ export const dbDeadlock: MotifDraw = () => {
       <circle className="ln dash a-ripple" cx={CX} cy={CY} r={14} style={cycle(loop)} />
       {seg(170, 48, 70, 48, "ln wide")}
       {seg(70, 106, 170, 106, "ln wide")}
-      <path className="trace a-draw" pathLength={1} d="M 66 56 L 66 98" style={cycle(loop)} />
-      <path className="trace a-draw" pathLength={1} d="M 174 98 L 174 56" style={cycle(loop, loop / 2)} />
+      <path className="run a-draw" pathLength={1} d="M 66 56 L 66 98" style={cycle(loop)} />
+      <path className="run a-draw" pathLength={1} d="M 174 98 L 174 56" style={cycle(loop, loop / 2)} />
       {[[60, 48], [60, 106]].map(([x, y]) => dot(x, y, 9, "fl lit", `t${y}`))}
       {[[180, 48], [180, 106]].map(([x, y]) => box(x - 9, y - 9, 18, 18, "fl", `r${y}`))}
     </>

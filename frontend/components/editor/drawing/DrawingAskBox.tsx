@@ -180,7 +180,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               ↑
             </button>
           </form>
-          <div className="fa-sugs">
+          <div className="fa-sugs" data-cloud="">
             {suggestions.map((found) => (
               <button
                 key={found.ask}

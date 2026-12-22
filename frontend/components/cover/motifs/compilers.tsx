@@ -338,7 +338,7 @@ export const cmpJit: MotifDraw = ({ float, int }) => {
       {script.sheet()}
       {range(cells).map((i) => <rect key={i} className={i >= loop.from && i <= loop.to ? "fl lit" : "fl"} x={left + i * pitch} y={48} width={pitch - 3} height={30} rx={5} />)}
       {range(loop.to - loop.from + 1).map((k) => <rect key={k} className="fl lit a-s" x={left + (loop.from + k) * pitch} y={48} width={pitch - 3} height={30} rx={5} {...script.play(staysFrom(compileAt), { rest: 0.9 })} />)}
-      <line className="trace a-s" x1={left + loop.from * pitch} y1={90} x2={left + (loop.to + 1) * pitch - 3} y2={90} {...script.play(staysFrom(compileAt), { rest: 0.9 })} />
+      <line className="run a-s" x1={left + loop.from * pitch} y1={90} x2={left + (loop.to + 1) * pitch - 3} y2={90} {...script.play(staysFrom(compileAt), { rest: 0.9 })} />
       <rect className="hot a-s" x={left} y={40} width={pitch - 3} height={4} rx={2} {...script.play(stops, { ease: "linear" })} />
       <rect className="fl" x={meter.x} y={104} width={meter.width} height={10} rx={5} />
       <rect className="band a-s" x={meter.x} y={104} width={meter.width} height={10} rx={5} {...script.play([{ at: 0, sx: 0.001, x: -meter.width / 2 + 0.1, o: 1 }, { at: SCENE_START, sx: 0.001, x: -meter.width / 2 + 0.1, o: 1 }, { at: compileAt, sx: 1, x: 0, o: 1 }, { at: 0.93, sx: 1, x: 0, o: 1 }, { at: 0.97, sx: 1, x: 0, o: 0 }], { ease: "linear" })} />

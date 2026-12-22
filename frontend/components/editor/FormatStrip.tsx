@@ -231,7 +231,7 @@ export function PhoneToolbar({ session, onContinue }: { session: EditorSession; 
       <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" onClick={() => void runAction("editor.toggleWikilink")}>
         [[ ]]
       </button>
-      <button type="button" className="mono callout" onClick={() => void runAction("editor.insertItem", { item: "callout" })}>
+      <button type="button" className="mono warn" onClick={() => void runAction("editor.insertItem", { item: "callout" })}>
         ::callout
       </button>
       <button type="button" className={state.blocks ? "on" : ""} aria-label="Select blocks" aria-pressed={state.blocks} onClick={() => void runAction("editor.selectBlocks")}>
