@@ -5,13 +5,16 @@
  * The renderer passes raw HTML through, because the owner writes it on purpose in posts. Model text is not the owner's:
  * a page or a post the model read can carry instructions, so the answer is sanitized as if a stranger wrote it. Images,
  * media, frames, forms, styles and SVG references are dropped, because each can load a URL that carries what the model
- * read out of the site. Links stay, opening in a new tab so a click never leaves the chat.
+ * read out of the site. Links stay, opening in a new tab so a click never leaves the chat, except a link to an admin page that
+ * does not exist: a model can make up an address, and its words are better than a dead link.
  *
  * A reader's answer (board 39, M435) is stricter: its links reach only a section of this post (`#id`) and a post of this site
  * (`/writing/slug`); every other address shows as its words, so a reply can never send a reader off the site.
  */
 
 import DOMPurify from "dompurify";
+import { isAdminPage } from "../adminPages";
+import { isAdminPath } from "../navigation";
 import { highlightLines, languageFor } from "../codeProject/highlight";
 
 const FORBID_TAGS = [
@@ -51,6 +54,17 @@ export type LinkPolicy = "anywhere" | "site";
 // A post, or one of its sections (the assistant's passage search cites the heading).
 const SITE_POST = /^\/writing\/[a-z0-9-]+\/?(#\S*)?$/;
 
+/** Whether a link points into this site's admin at an address no page answers. */
+function deadAdminLink(href: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(href, window.location.href);
+  } catch {
+    return false;
+  }
+  return url.origin === window.location.origin && isAdminPath(url.pathname) && !isAdminPage(url.pathname);
+}
+
 /** Make rendered answer HTML safe to insert, with its code blocks highlighted. Returns `null` without a DOM. */
 export function answerHtml(rendered: string, links: LinkPolicy = "anywhere"): string | null {
   if (typeof window === "undefined" || !DOMPurify.isSupported) return null;
@@ -70,7 +84,10 @@ export function answerHtml(rendered: string, links: LinkPolicy = "anywhere"): st
   body.querySelectorAll("a").forEach((anchor) => {
     const href = anchor.getAttribute("href") ?? "";
     if (href.startsWith("#") && anchor.textContent?.trim().startsWith("§")) anchor.classList.add("cite");
-    if (links === "anywhere") return;
+    if (links === "anywhere") {
+      if (deadAdminLink(href)) anchor.replaceWith(...Array.from(anchor.childNodes));
+      return;
+    }
     if (SITE_POST.test(href)) {
       anchor.removeAttribute("target");
       anchor.removeAttribute("rel");
