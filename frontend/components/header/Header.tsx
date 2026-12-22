@@ -455,13 +455,19 @@ export default function Header() {
                       </IconButton>
                     )}
                     <AssistantButtons tray={false} />
-                    <Link className="k-av" data-initials={ADMIN_INITIALS} href="/admin" data-tip="Admin: Library, Analytics, Settings" aria-label="Open admin" />
                   </>
                 ) : (
                   <a className="hd-cta" href="#subscribe">
                     Subscribe<small>email · rss</small>
                   </a>
                 )}
+                <Link
+                  className="k-av"
+                  data-initials={ADMIN_INITIALS}
+                  href={signedIn ? "/admin" : "/admin/login"}
+                  data-tip={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
+                  aria-label={signedIn ? "Open admin" : "Admin sign in"}
+                />
               </>
             )}
           </div>

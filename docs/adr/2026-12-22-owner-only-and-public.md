@@ -8,8 +8,7 @@
 
 An audit of the site signed out found every admin API route refused and no draft in any public response, but a
 few owner figures on open pages: the sign-in page showed today's readers and the subscriber count, the status page
-showed backup and restore-drill health, `/admin/*` drew the owner's tabs around the "for the owner" page, and every
-visitor was offered an "Admin sign in" button they could not use.
+showed backup and restore-drill health, and `/admin/*` drew the owner's tabs around the "for the owner" page.
 
 ## Decision
 
@@ -18,8 +17,8 @@ visitor was offered an "Admin sign in" button they could not use.
 - `GET /api/status` returns database latency and the build. The sign-in page fills the rest from figures any
   visitor can already read: articles, series and the latest title.
 - `GET /api/status/history` returns uptime, deploys and incidents. Backups and restore drills are read in the admin.
-- Signed out on an owner address, the header is the reader's. The signed-out header offers no sign-in; the footer
-  link and the address itself are the ways in.
+- Signed out on an owner address, the header is the reader's.
+- The sign-in entry points (header button, ⌘K, footer link) stay visible to everyone: the owner keeps them.
 
 ## Why
 
