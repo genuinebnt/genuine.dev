@@ -381,12 +381,12 @@ export function rankTopics(cards: TopicCard[], posts: PostItem[], today: Date): 
   return cards.map((card, index) => ({ ...card, rank: index + 1, weeks: weeklyPosts(card.slugs.map((slug) => dateOf.get(slug) ?? null), today) }));
 }
 
-/** With more topics than this the Topics page keeps only the first few as colour bands and lists the rest as rows (board 51). */
+/** With more topics than this the Topics page keeps only the first few as bands of the stack and lists the rest as rows (board 51). */
 export const MAX_BANDS = 8;
 /** How many stay bands once the rest become rows. */
 export const LEADING_BANDS = 5;
 
-/** The colour bands and the index rows of the Topics page, in the order they were given. */
+/** The stack's bands and the index rows of the Topics page, in the order they were given. */
 export function splitForIndex<Card>(cards: Card[]): { bands: Card[]; rows: Card[] } {
   if (cards.length <= MAX_BANDS) return { bands: cards, rows: [] };
   return { bands: cards.slice(0, LEADING_BANDS), rows: cards.slice(LEADING_BANDS) };
