@@ -318,6 +318,20 @@
   b.nm { font-weight: 700; }
   small { font: 500 10.5px var(--mono); color: var(--dim); }
 }
+.ed-ws .ed-hseg { width: 100%; margin-bottom: 12px; button { flex: 1; } }
+// What was cut from the draft (EditorRoom board, section 3): one card each, the picked one with its buttons.
+.ed-ws .ed-cuts { display: grid; gap: 8px; }
+.ed-ws .ed-cut {
+  display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); transition: border-color var(--dur-fast);
+  &:hover { border-color: var(--line); }
+  .txt { display: grid; gap: 6px; width: 100%; text-align: start; }
+  .txt span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 400 13px/1.5 var(--sans); color: var(--mut); }
+  .txt small { font: 500 11px/1.5 var(--mono); color: var(--dim); }
+  .txt:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: 4px; border-radius: 4px; }
+  &.on { border-color: color-mix(in oklab, var(--acc) 50%, var(--line2)); .txt span { color: var(--fg); } }
+  .k-ai-acts button:hover:not(:disabled) { border-color: var(--acc); }
+  .k-ai-acts button.go { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+}
 .ed-ws .diff, .ed-dialog .diff {
   padding: 10px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--inset); font: 400 12px/1.7 var(--mono-code);
   overflow-x: auto; overscroll-behavior: contain; max-height: 320px; overflow-y: auto;
@@ -1369,6 +1383,7 @@
   small { font: 500 12px var(--mono); color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .ed-ws .ed-mhd { display: flex; align-items: center; min-height: 30px; margin: 4px 12px 6px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.ed-ws .ed-msh .ed-cut .k-ai-acts button { height: 44px; padding: 0 14px; }
 .ed-ws .ed-mback { display: inline-flex; align-items: center; min-height: 44px; margin-inline: 12px; font: 600 13px var(--sans); color: var(--mut); }
 @media (min-width: 561px) { .ed-ws :is(.ed-mbar, .ed-msh) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ed-ws .ed-msh { animation: none; } }

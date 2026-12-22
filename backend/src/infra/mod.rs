@@ -17,6 +17,7 @@ pub mod claims_sources;
 pub mod connect;
 pub mod content_backup;
 pub mod csp;
+pub mod cuttings;
 pub mod db;
 pub mod deploy_agent;
 pub mod deploy_dispatch;

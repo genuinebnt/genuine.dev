@@ -36,12 +36,14 @@ import { PublishDialog, takeJustPublished } from "./PublishDialog";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
-import { LeftPanel, useRevisions } from "./LeftPanels";
+import { useRevisions } from "./HistoryPanel";
+import { LeftPanel } from "./LeftPanels";
 import { ViewDragProvider } from "./ViewDrag";
 import { MarkdownView } from "./MarkdownView";
 import { AiTab } from "./AiTab";
 import { PoppedAi } from "./PoppedAi";
 import { PanelRail, RightPanel } from "./RightPanel";
+import { useCuttings } from "./useCuttings";
 import { useFloatingPanels, usePhoneEditor } from "./usePhoneEditor";
 import { useKeptRewrites } from "./useKeptRewrites";
 import { useStagedEdits } from "./useStagedEdits";
@@ -144,6 +146,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const { editor, layout, dispatchLayout, fields, persist, sendChat, toasts, dismissToast } = session;
   const router = useRouter();
   const history = useRevisions(session);
+  const cuttings = useCuttings(session);
   const revisions = history.revisions;
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
@@ -211,7 +214,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const focusField = useCallback(
     (field: EditableField) => {
       if (field !== "title") {
-        if (onPhone) setSheet({ tab: "details", size: "half", form: true });
+        if (onPhone) setSheet({ tab: "details", size: "half", view: "form" });
         else dispatchLayout({ type: "openRight", tab: "document" });
         openFold(FOLD_OF_FIELD[field]);
       }
@@ -250,6 +253,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     const { from, to } = editor.state.selection;
     void requestRewrite(session, action, from, to).catch(session.aiFailed);
   };
+  const compare = (revision: RevisionDetail, label: string) => setOverlay({ kind: "compare", revision, label });
   const openPublish = (mode: "now" | "schedule") => setOverlay({ kind: "publish", mode });
   const closeTab = (closing: string) => {
     const remaining = session.closeTab(closing);
@@ -461,10 +465,10 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${leftWidth}px` : "0px", "--rw": layout.rightOpen ? `${rightWidth}px` : "0px", "--rail": layout.rightOpen ? "0px" : "36px" } as CSSProperties}>
         <ViewDragProvider session={session}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} onCheckAction={onCheckAction} aiHost={aiHost} />
+        <LeftPanel session={session} width={leftWidth} onResize={resizePanel} onResizing={setResizing} history={history} cuttings={cuttings} onCompare={compare} onCheckAction={onCheckAction} aiHost={aiHost} />
         <section className="pane c">
           <SessionGuard session={session} />
-          <SavedElsewhere session={session} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
+          <SavedElsewhere session={session} onCompare={compare} />
           {preview ? (
             <PreviewPane session={session} onClose={() => setPreview(false)} />
           ) : visual ? (
@@ -480,7 +484,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       </div>
       {aiOpened && createPortal(<AiTab session={session} onAction={onCheckAction} onPublish={() => openPublish("now")} phone={onPhone} />, aiHost)}
       {aiFloats && <PoppedAi host={aiHost} onBringBack={() => popAi(false)} />}
-      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} aiHost={aiHost} />}
+      {onPhone && sheet && <PhoneSheet session={session} sheet={sheet} onChange={setSheet} onCheckAction={onCheckAction} history={history} cuttings={cuttings} onCompare={compare} aiHost={aiHost} />}
       {onPhone && <PhoneRewriteBar session={session} />}
       {onPhone && <PhoneSheetBar session={session} sheet={sheet} onToggle={(tab: SheetTab) => setSheet((current) => (current?.tab === tab ? null : { tab, size: "half" }))} />}
       {!zen && <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />}

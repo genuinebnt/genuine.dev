@@ -37,10 +37,10 @@ use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 
 /// One first answer and up to two repairs.
-const MAX_ATTEMPTS: usize = 3;
+pub(super) const MAX_ATTEMPTS: usize = 3;
 /// Past this the whole draft is not sent; the outline and the blocks around the caret stand in for it.
 const WHOLE_DRAFT_BUDGET: usize = 14_000;
-const MAX_TOKENS: u32 = 4096;
+pub(super) const MAX_TOKENS: u32 = 4096;
 
 const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author describes a block \
     to write at the caret, or asks for a change to the text they selected. Answer with the Markdown to insert, and nothing \
@@ -52,7 +52,7 @@ const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog
     block and do not wrap it in a directive unless they ask for one. Never invent a directive name or a tone, and never put a \
     code fence around a directive.";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct ComposeReq {
     instruction: String,
     /// The selected text. Empty means "write something new at the caret".
@@ -127,18 +127,7 @@ pub async fn compose(
         retrieve_context(&pool, &req.instruction).await.0
     };
     let style = house_style(&pool).await?;
-    let system = system_prompt(&style, &site_excerpts);
-    let user = user_prompt(&req);
-    let first = vec![
-        AiMessage {
-            role: Role::System,
-            content: system,
-        },
-        AiMessage {
-            role: Role::User,
-            content: user,
-        },
-    ];
+    let first = opening_messages(&req, &style, &site_excerpts);
 
     if req.text_only {
         return text_task(&pool, &settings, feature, selection_only, &style, req).await;
@@ -260,6 +249,32 @@ fn text_task_prompt(req: &ComposeReq, selection_only: bool) -> String {
         user.push_str(&format!("\nMaterial:\n{}\n", req.selection.trim()));
     }
     user
+}
+
+/// The system and user messages a request for a block opens with.
+fn opening_messages(req: &ComposeReq, style: &str, site_excerpts: &str) -> Vec<AiMessage> {
+    vec![
+        AiMessage {
+            role: Role::System,
+            content: system_prompt(style, site_excerpts),
+        },
+        AiMessage {
+            role: Role::User,
+            content: user_prompt(req),
+        },
+    ]
+}
+
+/// What the composer sends for `instruction` typed into an empty draft: what the directive evals replay.
+pub(super) fn opening_for(instruction: &str, style: &str) -> Vec<AiMessage> {
+    opening_messages(
+        &ComposeReq {
+            instruction: instruction.to_owned(),
+            ..ComposeReq::default()
+        },
+        style,
+        "",
+    )
 }
 
 /// The request with everything but the selection, the instruction and the document's metadata removed.
@@ -406,18 +421,18 @@ pub(super) fn problems(markdown: &str) -> Vec<Diagnostic> {
         .diagnostics
 }
 
-struct Outcome {
-    markdown: String,
+pub(super) struct Outcome {
+    pub(super) markdown: String,
     diagnostics: Vec<Diagnostic>,
-    attempts: usize,
-    usage: Vec<AiUsage>,
+    pub(super) attempts: usize,
+    pub(super) usage: Vec<AiUsage>,
 }
 
-type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
+pub(super) type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
 
 /// Asks, checks, and asks again with the diagnostics until the answer renders clean or the
 /// attempts run out. Separate from the handler so the loop can be tested with scripted answers.
-async fn compose_rounds(
+pub(super) async fn compose_rounds(
     mut messages: Vec<AiMessage>,
     max_attempts: usize,
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
