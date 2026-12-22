@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { Editor } from "@tiptap/core";
 import { UndoRedo } from "@tiptap/extensions";
+import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BlockCommands } from "../../components/editor/extensions/blockCommands";
+import { TableCells } from "../../components/editor/extensions/tableCells";
 import { selectBlocks } from "../editor/blockRange";
 import { BLANK_DOC, fieldsFromDoc } from "../editor/formState";
 import { DEFAULT_LAYOUT, layoutReducer, type Layout } from "../editor/layout";
@@ -20,7 +22,7 @@ afterEach(() => releases.splice(0).forEach((release) => release()));
 function open(status: EditorSurface["status"] = "draft") {
   const editor = new Editor({
     element: document.createElement("div"),
-    extensions: [...schemaExtensions(), BlockCommands, UndoRedo],
+    extensions: [...schemaExtensions(), BlockCommands, TableCells, UndoRedo],
     content: { type: "doc", content: [h(2, "Setup"), p(text("one")), h(2, "Results"), p(text("two"))] },
   });
   const state = { layout: DEFAULT_LAYOUT as Layout, typewriter: false, view: [] as string[] };
@@ -44,7 +46,13 @@ function open(status: EditorSurface["status"] = "draft") {
     status,
     fields,
     setField: vi.fn(),
-    parse: (source) => [p(text(source))],
+    // The codec's part, for the few templates these tests insert.
+    parse: (source) =>
+      source === "" ? []
+      : source === "---" ? [{ type: "horizontalRule" }]
+      : source.startsWith("## ") ? [h(2, source.slice(3))]
+      : source.startsWith(":::chart") ? [{ type: "directive", attrs: { name: "chart", source } }]
+      : [p(text(source))],
     save: vi.fn(),
     unpublish: vi.fn(),
     openPublish: vi.fn(),
@@ -126,8 +134,39 @@ describe("editing through the actions", () => {
     const from = editor.state.doc.child(0).nodeSize;
     const to = from + editor.state.doc.child(1).nodeSize;
     expect(runAction("editor.insertItem", { item: "table", from, to })).toMatchObject({ ok: true });
-    expect(editor.state.doc.child(1).textContent).toContain("| Column | Column |");
     expect(editor.state.doc.textContent).not.toContain("one");
+    expect(editor.state.doc.childCount).toBe(4);
+  });
+
+  it("opens a block to write in empty, with the caret in it", () => {
+    const { editor } = open();
+    const from = editor.state.doc.child(0).nodeSize;
+    runAction("editor.insertItem", { item: "h2", from, to: from + editor.state.doc.child(1).nodeSize });
+    editor.commands.insertContent("Typed");
+    expect(headings(editor)).toEqual(["Setup", "Typed", "Results"]);
+  });
+
+  it("goes on below a divider, and stays on a chart so its own bar opens", () => {
+    const { editor } = open();
+    const end = editor.state.doc.content.size;
+    runAction("editor.insertItem", { item: "divider", from: end - 5, to: end });
+    editor.commands.insertContent("after");
+    expect(editor.state.doc.content.content.slice(-2).map((node) => node.type.name + node.textContent)).toEqual(["horizontalRule", "paragraphafter"]);
+    runAction("editor.insertItem", { item: "chart" });
+    expect(editor.state.selection).toBeInstanceOf(NodeSelection);
+  });
+
+  it("puts a block asked for in a table cell after the table, with the caret in it", () => {
+    const { editor } = open();
+    editor.commands.setContent({ type: "doc", content: [p(text("before"))] });
+    editor.commands.focus("end");
+    editor.commands.insertTable({ rows: 2, cols: 2 });
+    const from = editor.state.selection.from;
+    editor.commands.insertContent("/h2");
+    runAction("editor.insertItem", { item: "h2", from, to: from + 3 });
+    editor.commands.insertContent("Typed");
+    const [table, heading] = editor.state.doc.content.content.slice(-2);
+    expect([table.type.name, table.textContent, heading.type.name, heading.textContent]).toEqual(["table", "", "heading", "Typed"]);
   });
 
   it("knows every block a menu offers, the plain ones of the slash menu included", () => {
