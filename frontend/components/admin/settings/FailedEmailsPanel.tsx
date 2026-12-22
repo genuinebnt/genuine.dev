@@ -7,7 +7,6 @@ import { failedEmailDetail, failedEmailTitle } from "../../../lib/admin/failedEm
 import { timeAgo } from "../../../lib/admin/notifications";
 import { showToast } from "../../../lib/toast";
 import LoadError from "../LoadError";
-import { SettingsRow } from "./SettingsList";
 
 /** Settings → Newsletter → Emails that did not go out: what was given up on after the last try, why, and Retry. Absent while there is nothing in it. */
 export default function FailedEmailsPanel() {
@@ -54,24 +53,18 @@ export default function FailedEmailsPanel() {
       {!emails && loadError ? (
         <LoadError title="The list could not be loaded" reason={loadError} onRetry={() => void load()} />
       ) : (
-        <div className="set-list">
+        <div className="ox-list">
           {(emails ?? []).map((email) => (
-            <SettingsRow
-              key={email.id}
-              meta={
-                <>
-                  <time dateTime={email.queued_at}>{timeAgo(email.queued_at, new Date())}</time>
-                  <button type="button" className="k-btn xs" disabled={busy} aria-label={`Retry ${failedEmailTitle(email)}`} onClick={() => void retry([email.id])}>
-                    Retry
-                  </button>
-                </>
-              }
-            >
+            <div key={email.id} className="ox-row mail">
               <span>
                 <b>{failedEmailTitle(email)}</b>
                 <small>{failedEmailDetail(email)}</small>
               </span>
-            </SettingsRow>
+              <span className="ox-ago">{timeAgo(email.queued_at, new Date())}</span>
+              <button type="button" className="k-btn xs" disabled={busy} aria-label={`Retry ${failedEmailTitle(email)}`} onClick={() => void retry([email.id])}>
+                Retry
+              </button>
+            </div>
           ))}
         </div>
       )}

@@ -416,7 +416,7 @@ mod tests {
             unindexed_pages: Vec::new(),
             links_checked_at: None,
             backup_safety: DrillStatus {
-                alert: restore_drill::Alert::Ok,
+                alert: restore_drill::assess::Alert::Ok,
                 reason: String::new(),
                 newest_good_dump: None,
                 newest_good_content_backup: None,
