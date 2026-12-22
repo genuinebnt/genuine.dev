@@ -537,7 +537,7 @@ Reading:
 - **M177. "Updated 3 Dec"** label on edited posts opens a short list of what changed.
 - **M178. Code blocks**: file name tab, language label, +/− diff colours, and Copy leaves out `$` prompts and output lines (check master first).
 - **M179. Tables on phones** keep the header row and first column fixed while you scroll sideways.
-- **M180. Wide figures** (tables, diagrams) break out of the text column to the frame width on desktop.
+- **M180. Wide figures** (tables, diagrams) break out of the text column to the frame width on desktop. *(Dropped by the owner on 2026-12-22: it covered the side columns. See ADR 2026-12-22-wide-blocks-stay-in-column.)*
 - **M181. Numbered figures** with captions; "Figure 3" in the text links to it and previews it on hover.
 - **M182. Aa adds paragraph spacing** *(line spacing already exists in reading prefs)*, remembered per device.
 - **M183. Typography polish**: balanced headings, no one-word last lines (`text-wrap: balance/pretty`), curly quotes and proper dashes from the renderer.
