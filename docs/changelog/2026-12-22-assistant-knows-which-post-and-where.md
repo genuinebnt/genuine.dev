@@ -1,0 +1,2 @@
+## The assistant is told which post is open and where you are in it
+- Every message from the editor now carries the post's slug, status and kind, and where the caret or selection is: the selected words, or the block the cursor is in, with its place among the blocks ("block 7 of 23"). "Shorten this" now has a "this", and a tool that takes a slug has one to take. The whole draft is still sent after it. Before, the context was only the title and the body.
