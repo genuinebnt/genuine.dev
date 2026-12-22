@@ -389,6 +389,12 @@
         {
           "description": "The model finished one step.",
           "properties": {
+            "attempts": {
+              "description": "Calls made to a model for this step, the first and every retry or fallback. Zero in a log written before they\nwere counted.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
             "calls": {
               "description": "The tool calls it asked for. Empty means the answer is final.",
               "items": {
@@ -422,6 +428,12 @@
         {
           "description": "The model call failed and retrying has been given up on.",
           "properties": {
+            "attempts": {
+              "description": "Calls made to a model for this step before it was given up on.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
             "class": {
               "$ref": "#/$defs/ErrorClass",
               "description": "What kind of failure."
@@ -948,6 +960,31 @@
           "type": "object"
         },
         {
+          "description": "Nothing is happening on purpose: the run waits before it tries a model again. Sent so the wait is never silent.",
+          "properties": {
+            "ms": {
+              "description": "About how long, in milliseconds.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "t": {
+              "const": "waiting",
+              "type": "string"
+            },
+            "why": {
+              "$ref": "#/$defs/WaitReason",
+              "description": "Why it waits."
+            }
+          },
+          "required": [
+            "t",
+            "why",
+            "ms"
+          ],
+          "type": "object"
+        },
+        {
           "description": "The run ended or paused; `run.state` says which.",
           "properties": {
             "run": {
@@ -1416,6 +1453,18 @@
           "$ref": "#/$defs/Detector",
           "description": "The stagnation detectors' memory."
         },
+        "failures": {
+          "additionalProperties": false,
+          "description": "How often each distinct tool failure has come back, by a hash of the tool and what went wrong.",
+          "patternProperties": {
+            "^\\d+$": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "type": "object"
+        },
         "held": {
           "description": "What the run would have started while paused, in order; `Resume` hands it out.",
           "items": {
@@ -1488,6 +1537,12 @@
         "usage": {
           "$ref": "#/$defs/Usage",
           "description": "Tokens and money used so far."
+        },
+        "wire_attempts": {
+          "description": "Calls made to a model so far, retries and fallbacks included, so a resumed run keeps its count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -1712,6 +1767,24 @@
           },
           "required": [
             "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "One tool failed in the same way [`SAME_FAILURE_STOPS_AT`] times: a fourth try would not end differently.",
+          "properties": {
+            "rule": {
+              "const": "repeated_failure",
+              "type": "string"
+            },
+            "tool": {
+              "description": "The tool that kept failing.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule",
+            "tool"
           ],
           "type": "object"
         },
@@ -1944,6 +2017,13 @@
               "$ref": "#/$defs/ToolErrorClass",
               "description": "What kind of failure."
             },
+            "failure": {
+              "default": 0,
+              "description": "Hash of what the tool said went wrong, to tell the same failure again from a new one. Zero when unknown, which\nis never counted as a repeat.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
             "status": {
               "const": "err",
               "type": "string"
@@ -2000,6 +2080,26 @@
       ],
       "type": "object"
     },
+    "WaitReason": {
+      "description": "Why a run is waiting before it goes on.",
+      "oneOf": [
+        {
+          "const": "retrying",
+          "description": "A model call failed before it said anything and is about to be tried again.",
+          "type": "string"
+        },
+        {
+          "const": "rate_limited",
+          "description": "The provider asked for calls to slow down.",
+          "type": "string"
+        },
+        {
+          "const": "circuit_open",
+          "description": "The provider failed so often that it is left alone for a while before one call tries it again.",
+          "type": "string"
+        }
+      ]
+    },
     "Waiting": {
       "description": "What a pending call is waiting for.",
       "oneOf": [
@@ -2052,5 +2152,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.10.0"
+  "version": "0.11.0"
 }

@@ -31,7 +31,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   const pathname = usePathname();
   const place = useHeaderPlace();
   const detail = useLookingDetail();
-  const { turns, busy, restoring, stop, decide, openThread } = useAssistantThread();
+  const { turns, busy, restoring, stop, decide, openThread, thread, newChat, armSmallModel } = useAssistantThread();
   const { jobs } = useJobs();
   const request = useDockRequest();
   const [contextOff, setContextOff] = useState(false);
@@ -52,6 +52,15 @@ export default function DockChat({ phone }: { phone: boolean }) {
   /** What the pane adds to every message: where the owner is, what the page offers, and the selection they attached. */
   const background = useCallback(() => pageBackground(contextOff ? "" : looking.sentence), [contextOff, looking.sentence]);
   const submit = useCallback((text: string) => composer.current?.submit(text), []);
+  const nextSteps = (prompt: string) => ({
+    retry_small: () => {
+      armSmallModel();
+      submit(prompt);
+    },
+    reword: () => composer.current?.setDraft(prompt),
+    new_chat: newChat,
+    reopen: thread ? () => void openThread(thread.id).catch(() => undefined) : undefined,
+  });
 
   // What opened the panel: a conversation to show (the tray's Review) or a prompt to send (a palette action).
   useEffect(() => {
@@ -128,6 +137,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
             decide(turn, call, false);
             submit("That is not quite right. Try again, differently.");
           }}
+          nextSteps={nextSteps}
           aboutSelection={attached ? { fix: attached.suggestFix, source: () => submit(FIND_A_SOURCE) } : undefined}
         />
         {elsewhere.map((job) => (

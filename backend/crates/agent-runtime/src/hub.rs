@@ -11,7 +11,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use agent_core::{CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall};
+use agent_core::{
+    CONTRACT_VERSION, CallId, Config, Effect, Frame, Message, RunId, Site, ToolCall, WaitReason,
+};
 use agent_ports::{Admission, ChunkSink, Clock, Inbound, Inbox, ModelPort, RunStore};
 use tokio::sync::{Notify, Semaphore, mpsc};
 
@@ -781,6 +783,12 @@ impl ChunkSink for FrameSink {
         self.shared.push(Frame::Text {
             text: chunk.to_owned(),
         });
+    }
+
+    fn waiting(&mut self, why: WaitReason, ms: u64) {
+        let frame = Frame::Waiting { why, ms };
+        self.keep(&frame);
+        self.shared.push(frame);
     }
 
     fn progress(&mut self, call: &CallId, note: &str, done: Option<u32>, total: Option<u32>) {

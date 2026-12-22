@@ -1,5 +1,6 @@
 import { startRun } from "./client";
 import { emptyView, reduce, type RunView } from "./reducer";
+import { capResetDate, sentence } from "./messages";
 
 export type Asked = { text: string; thread: string | null };
 
@@ -21,7 +22,7 @@ export async function askAssistant(prompt: string, options: { thread: string | n
   // The stream ended without the server's last frame: the run may still be going, but this answer can't follow it.
   if (view.status === "streaming" || view.status === "idle") view = reduce(view, { t: "connection_lost" });
   if (view.status === "idle") throw new Error("The assistant did not answer. Try again.");
-  if (view.status === "failed" || view.status === "paused") throw new Error(view.error ?? "The assistant stopped before it finished. Try again.");
+  if (view.status === "failed" || view.status === "paused") throw new Error(sentence(view.problem ?? (view.status === "paused" ? { id: "cap_reached", vars: { date: capResetDate(new Date()) } } : { id: "stopped_early" })));
   if (view.pending.length > 0) {
     throw new Error("The assistant needs your OK for something. Open it in the Assistant page to answer.");
   }

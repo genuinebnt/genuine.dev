@@ -30,6 +30,10 @@ impl ToolCall {
     }
 }
 
+fn is_zero(count: &u32) -> bool {
+    *count == 0
+}
+
 /// Classes of model failure. The driver retries the transient ones; by the time one reaches the
 /// state machine, retrying has been given up on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -93,6 +97,10 @@ pub enum ToolOutcome {
     Err {
         /// What kind of failure.
         class: ToolErrorClass,
+        /// Hash of what the tool said went wrong, to tell the same failure again from a new one. Zero when unknown, which
+        /// is never counted as a repeat.
+        #[serde(default)]
+        failure: u64,
     },
 }
 
@@ -114,6 +122,10 @@ pub enum Event {
         usage: Usage,
         /// The tool calls it asked for. Empty means the answer is final.
         calls: Vec<ToolCall>,
+        /// Calls made to a model for this step, the first and every retry or fallback. Zero in a log written before they
+        /// were counted.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        attempts: u32,
     },
     /// The model call failed and retrying has been given up on.
     ModelFailed {
@@ -121,6 +133,9 @@ pub enum Event {
         now_ms: u64,
         /// What kind of failure.
         class: ErrorClass,
+        /// Calls made to a model for this step before it was given up on.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        attempts: u32,
     },
     /// The monthly cap refused the model call.
     AdmitDenied {

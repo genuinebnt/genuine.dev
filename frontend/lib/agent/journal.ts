@@ -348,15 +348,18 @@ export async function listJournal(run: string, signal?: AbortSignal): Promise<Jo
   return (await res.json()) as JournalEntry[];
 }
 
-/** Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since. */
-export async function undoChange(id: string): Promise<void> {
+/**
+ * Takes the change back, or puts it in again when it was already taken back. The server refuses a passage edited since.
+ * Answers with the row it wrote, which is the one a Redo is sent for.
+ */
+export async function undoChange(id: string): Promise<JournalEntry> {
   // One key per press: if the answer is lost and the press is sent again, the server hands back the first press's result instead of
   // taking the change back a second time.
   const sent = () =>
     fetch(`${API}/api/admin/agent/journal/${id}/undo`, { method: "POST", headers: { ...headers(), "idempotency-key": key } });
   const key = crypto.randomUUID();
   const res = await sent().catch(() => sent());
-  await check(res, "That couldn't be undone. Try again in a moment.");
+  return (await (await check(res, "That couldn't be undone. Try again in a moment.")).json()) as JournalEntry;
 }
 
 /** A change that was left alone, and why. */
@@ -367,7 +370,7 @@ export type Skipped = { change: Change; reason: string };
  * (the owner edited it since) is left alone and the rest still go: it undoes what still applies and says what it skipped.
  * `changes` is oldest first, as `changesOf` returns them.
  */
-export async function undoMany(changes: Change[], undo: (head: string) => Promise<void> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
+export async function undoMany(changes: Change[], undo: (head: string) => Promise<unknown> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
   const done: Change[] = [];
   const skipped: Skipped[] = [];
   for (const change of [...changes].reverse()) {

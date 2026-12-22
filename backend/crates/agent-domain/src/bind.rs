@@ -284,7 +284,8 @@ fn refusal(status: u16, body: &Value) -> ToolError {
     let class = match status {
         400 | 422 => ToolErrorClass::InvalidInput,
         408 | 504 => ToolErrorClass::Timeout,
-        502 | 503 => ToolErrorClass::Unavailable,
+        // A busy or failing host: a read is worth making again.
+        429 | 500 | 502 | 503 => ToolErrorClass::Unavailable,
         _ => ToolErrorClass::Failed,
     };
     ToolError {

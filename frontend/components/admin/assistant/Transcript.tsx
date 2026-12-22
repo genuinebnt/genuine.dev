@@ -10,12 +10,14 @@ import RunCard from "./RunCard";
 import { nowDoing } from "./RunLine";
 import { useNow } from "../../../hooks/useNow";
 import { took } from "../../../lib/agent/steps";
+import { say } from "../../../lib/agent/messages";
+import Notice, { type Steps } from "./Notice";
+import PanelBanner from "./PanelBanner";
 import type { RunView } from "../../../lib/agent/reducer";
 import type { Turn } from "./useAssistant";
 
 const ENDINGS: Record<string, string> = {
   stopped: "Stopped.",
-  paused: "Paused: this month's AI spend reached the cap in Settings → AI. It goes on by itself once there is budget again.",
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
@@ -41,7 +43,7 @@ function Waiting({ view, askedAt }: { view: RunView; askedAt: number }) {
   );
 }
 
-function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
+function Bot({ turn, number, last, actions, steps, onStop, onRetry, onDecide, onTryAgain, onRunPlan, aboutSelection }: { turn: BotTurn; number: number; last: boolean; actions: boolean; steps: Steps; onStop: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean) => void; onTryAgain: (call: string) => void; onRunPlan?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   return (
     <>
@@ -73,16 +75,7 @@ function Bot({ turn, number, last, actions, onStop, onRetry, onDecide, onTryAgai
       {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
       {view.runId && view.status !== "streaming" && <Changes run={view.runId} />}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
-      {view.status === "failed" && (
-        <div className="err">
-          {view.error ?? "Something went wrong."}
-          <span className="k-ai-acts">
-            <button type="button" onClick={onRetry}>
-              Retry
-            </button>
-          </span>
-        </div>
-      )}
+      {view.problem && say(view.problem).place !== "banner" && <Notice problem={view.problem} steps={steps} />}
     </>
   );
 }
@@ -104,6 +97,7 @@ export default function Transcript({
   onRunPlan,
   aboutSelection,
   answerActions = false,
+  nextSteps,
 }: {
   turns: Turn[];
   onStop: () => void;
@@ -115,11 +109,14 @@ export default function Transcript({
   aboutSelection?: AboutSelection;
   /** Copy, Regenerate, Pin and "This was wrong" under each finished answer. Only valid for the shared assistant thread, which they act on. */
   answerActions?: boolean;
+  /** What this place can do about a failed turn besides sending it again. */
+  nextSteps?: (prompt: string) => Steps;
 }) {
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   let runNumber = 0;
   return (
     <div className="ag-tr">
+      <PanelBanner turns={turns} onStop={onStop} />
       {turns.map((turn) => {
         if (turn.role === "me") {
           return (
@@ -136,6 +133,7 @@ export default function Transcript({
             number={runNumber}
             last={turn === lastBot}
             actions={answerActions}
+            steps={{ retry: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
             onRetry={() => onRetry(turn.prompt)}

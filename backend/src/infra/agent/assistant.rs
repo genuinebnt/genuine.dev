@@ -258,6 +258,25 @@ fn critic_model(
     }))
 }
 
+/// The route names of the owner's main model and of the small one.
+const MAIN_ROUTE: &str = "balanced";
+pub const SMALL_ROUTE: &str = "fast";
+
+/// `only` as a run's whole route, refused when it names the small model and there is none apart from the main one, so
+/// "Use small model" never quietly asks the model that just failed.
+fn one_route(models: &agent_runtime::router::Models, only: &str) -> Result<String, AppError> {
+    let same_as_main = models
+        .get(only)
+        .zip(models.get(MAIN_ROUTE))
+        .is_some_and(|(model, main)| Arc::ptr_eq(&model, &main));
+    if only == SMALL_ROUTE && same_as_main {
+        return Err(AppError::Validation(
+            "No small model is set up. Add one in Settings → AI.".to_owned(),
+        ));
+    }
+    Ok(only.to_owned())
+}
+
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
 /// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing.
 pub async fn assemble(
@@ -270,7 +289,9 @@ pub async fn assemble(
 ) -> Result<Assistant, AppError> {
     let route = &roster.agent.route;
     let extras = crate::infra::ai::load_extra_models(pool).await?;
-    let models = super::models_from_settings(settings, &extras).await?;
+    let models = super::models_from_settings(settings, &extras)
+        .await?
+        .guarded(governor.breakers().clone());
     // The owner may have chosen another model, and a fallback, for their own agents; visitors' agents keep what their contract says.
     let chosen = match audience {
         Audience::Admin => super::route_choice::load(pool).await,
@@ -281,13 +302,16 @@ pub async fn assemble(
     let routes_off = roster
         .switches
         .routes_off_for(uuid::Uuid::new_v4().as_u128());
-    let (primary, fallback) = super::route_choice::effective(
-        &roster.agent.name,
-        &route.primary,
-        &route.fallback,
-        &chosen,
-        &offered,
-    );
+    let (primary, fallback) = match roster.only_route {
+        Some(only) => (one_route(&models, only)?, Vec::new()),
+        None => super::route_choice::effective(
+            &roster.agent.name,
+            &route.primary,
+            &route.fallback,
+            &chosen,
+            &offered,
+        ),
+    };
     // A model the owner switched off is skipped for everyone's agents, visitors' included.
     let (primary, fallback) =
         super::route_choice::without_switched_off(primary, fallback, &routes_off).ok_or_else(

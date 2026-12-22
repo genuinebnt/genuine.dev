@@ -48,7 +48,6 @@
 .ag-cb .acts .k-btn{color:var(--dim)}
 .ag-cb .acts .ag-cnt{margin-inline-start:6px}
 .ag-cb .caret,.ag-tr .caret{display:inline-block;width:7px;height:15px;margin-inline-start:2px;vertical-align:-2px;border-radius:2px;background:var(--vio);animation:ag-blink 1s steps(2,jump-none) infinite} /* motion: caret blink is a texture, not a response to input */
-.ag-cb .err{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid color-mix(in oklab,var(--bad) 40%,var(--line2));border-radius:10px;background:color-mix(in oklab,var(--bad) 6%,var(--bg));font-size:13px;color:var(--mut)}
 .ag-cb .jump{position:sticky;bottom:6px;justify-self:center;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font:600 11.5px var(--mono);color:var(--mut);box-shadow:0 10px 24px -12px var(--shadow)}
 .ag-cb .cmp{padding:6px 0 14px}
 .ag-cb .fine{text-align:center;font:500 11px var(--mono);color:var(--dim);padding-top:6px}
@@ -714,3 +713,20 @@ main.page:has(.ag-page) { padding-block: 0; }
 .ag-fl .fl-h .k-chip:hover, .ag-fl .fl-x:hover { background: var(--raise); color: var(--fg); }
 .ag-fl .fl-h { gap: 2px; }
 @media (hover: none) { .ag-ibx, .ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 36px; height: 36px; } }
+
+// Messages in one voice (board section "Undo, resume, retry, messages"): what happened, what it means, the next step.
+.ag-ts { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow); font-size: 13px; line-height: 1.5; color: var(--mut); position: relative; overflow: hidden; overflow-wrap: anywhere; }
+.ag-ts::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: var(--grn); }
+.ag-ts.w::before { background: var(--warn); }
+.ag-ts.e::before { background: var(--bad); }
+.ag-ts.i::before { background: var(--vio); }
+.ag-ts b { display: block; color: var(--fg); font-weight: 600; }
+.ag-ts i { width: 16px; height: 16px; border-radius: 50%; margin-block-start: 2px; display: grid; place-items: center; font: 700 9px var(--mono); font-style: normal; background: var(--grn); color: var(--on-acc); }
+.ag-ts.w i { background: var(--warn); }
+.ag-ts.e i { background: var(--bad); }
+.ag-ts.i i { background: var(--vio); }
+.ag-ts .a { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ag-ts details { grid-column: 2; font: 500 11px var(--mono); color: var(--dim); }
+.ag-ts summary { cursor: pointer; width: fit-content; }
+.ag-ts.banner { position: sticky; inset-block-start: 0; z-index: 2; }
+.ag-hs .ag-ts { margin: 6px 12px 10px; box-shadow: none; }

@@ -260,6 +260,7 @@ mod tests {
             now_ms: 1,
             usage: Usage::default(),
             calls,
+            attempts: 0,
         }
     }
 
@@ -298,6 +299,7 @@ mod tests {
                 call: CallId::new("a").expect("id"),
                 outcome: ToolOutcome::Err {
                     class: agent_core::ToolErrorClass::InvalidInput,
+                    failure: 0,
                 },
             },
         ];

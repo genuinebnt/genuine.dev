@@ -7,6 +7,19 @@ use crate::ids::{CallId, RunId};
 use crate::run::Run;
 use crate::verdict::Finding;
 
+/// Why a run is waiting before it goes on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub enum WaitReason {
+    /// A model call failed before it said anything and is about to be tried again.
+    Retrying,
+    /// The provider asked for calls to slow down.
+    RateLimited,
+    /// The provider failed so often that it is left alone for a while before one call tries it again.
+    CircuitOpen,
+}
+
 /// One piece of a run's live stream. The first frame is always `Started` and the last is `Finished` or `Failed`, so a
 /// client that sees the stream end without one knows the connection dropped, not the run.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -85,6 +98,13 @@ pub enum Frame {
         call: CallId,
         /// What is still wrong.
         findings: Vec<Finding>,
+    },
+    /// Nothing is happening on purpose: the run waits before it tries a model again. Sent so the wait is never silent.
+    Waiting {
+        /// Why it waits.
+        why: WaitReason,
+        /// About how long, in milliseconds.
+        ms: u64,
     },
     /// The run ended or paused; `run.state` says which.
     Finished {

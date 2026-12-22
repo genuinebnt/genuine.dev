@@ -42,6 +42,7 @@ fn asks(call: &str, tool: &str) -> Event {
             tool: ToolName::new(tool).expect("tool"),
             args: json!({ "slug": "wal" }),
         }],
+        attempts: 0,
     }
 }
 
