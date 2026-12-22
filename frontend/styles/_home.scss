@@ -147,7 +147,7 @@
   &:focus-visible { outline: var(--focus-w) solid var(--acc); outline-offset: -4px; }
   // A finger needs a 44px target; the bar itself stays where it is.
   @media (pointer: coarse) { padding-block: 19px; margin-block: -15px; }
-  &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); animation: cr-next 2.8s var(--ease) infinite; }
+  &[data-next]::before { box-shadow: 0 0 0 1.5px var(--c); animation: cr-next var(--dur-pulse) var(--ease) infinite; }
   &.planned::before { background: none; border: 1px dashed var(--line); }
 }
 @keyframes cr-next { 50% { background-color: color-mix(in oklab, var(--c) 34%, transparent); } }

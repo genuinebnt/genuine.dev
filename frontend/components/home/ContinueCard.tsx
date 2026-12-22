@@ -71,7 +71,7 @@ export function ContinueCard({
                 );
               })}
               {series.planned_parts.map((title) => (
-                <li key={title} aria-hidden="true" title={`Planned: ${title}`}>
+                <li key={title} aria-hidden="true" data-tip={`Planned: ${title}`}>
                   <span className="cr-stop planned" />
                 </li>
               ))}
