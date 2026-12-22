@@ -257,6 +257,61 @@ async fn plan(
     })
 }
 
+/// Refuses a change that writes runnable code which does not pass in the sandbox, before the owner is asked about it
+/// (docs/AGENT-PLAN.md §34 W12). The sandbox is the editor's own, reached through its route.
+pub(super) async fn refuse_failing_demo(
+    dispatch: &dyn AdminDispatch,
+    before: &str,
+    after: &str,
+) -> Result<(), ToolError> {
+    let written = crate::app::code_check::written_demos(
+        &render::runnable_entries(before),
+        &render::runnable_entries(after),
+    )
+    .len();
+    if written == 0 {
+        return Ok(());
+    }
+    let (status, report) = dispatch
+        .post(
+            "/api/admin/code/proposal".to_owned(),
+            json!({ "replaced": before, "proposed": after }),
+            "demo-check".to_owned(),
+        )
+        .await
+        .map_err(invalid)?;
+    // Every failure here is the model's to hear: a change that could not be checked is not shown either.
+    if !(200..=299).contains(&status) {
+        return Err(invalid(format!(
+            "the runnable code could not be checked, so the change was not proposed: {}",
+            super::admin_pack::fit(report, 300)
+        )));
+    }
+    match report.pointer("/problem/why").and_then(Value::as_str) {
+        Some(why) => Err(invalid(format!(
+            "the runnable code did not pass its check, so the change was not proposed: {why}"
+        ))),
+        None => Ok(()),
+    }
+}
+
+/// [`refuse_failing_demo`] for one replaced passage of the draft at `slug`.
+pub(super) async fn check_demo_of_passage(
+    dispatch: &dyn AdminDispatch,
+    slug: &str,
+    quote: &str,
+    replacement: &str,
+) -> Result<(), ToolError> {
+    let (_, doc) = dispatch
+        .get(format!("/api/admin/docs/{slug}"))
+        .await
+        .map_err(failed)?;
+    let Some(body) = doc.get("body_markdown").and_then(Value::as_str) else {
+        return Err(failed("the draft came back without its text"));
+    };
+    refuse_failing_demo(dispatch, body, &body.replacen(quote, replacement, 1)).await
+}
+
 /// How a change ended.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Applied {
@@ -555,7 +610,8 @@ impl Tool for AppendText {
         Box::pin(async move {
             let args = AppendArgs::deserialize(args).map_err(|error| invalid(error.to_string()))?;
             match plan_append(&*self.dispatch, &args.slug, &args.markdown).await? {
-                Some(_) => Ok(()),
+                // All of it is new, so every runnable block in it is one this change writes.
+                Some((_, added)) => refuse_failing_demo(&*self.dispatch, "", &added).await,
                 None => Err(invalid(
                     "the draft already ends with that text; there is nothing to add",
                 )),
@@ -598,7 +654,15 @@ impl Tool for ReplaceText {
         Box::pin(async move {
             let args = Args::parse(args.clone())?;
             match plan_change(&*self.dispatch, &args.slug, &args.quote, &args.replacement).await? {
-                Plan::Save { .. } | Plan::Stage => Ok(()),
+                Plan::Save { .. } | Plan::Stage => {
+                    check_demo_of_passage(
+                        &*self.dispatch,
+                        &args.slug,
+                        &args.quote,
+                        &args.replacement,
+                    )
+                    .await
+                }
                 Plan::AlreadyDone => Err(invalid(
                     "the draft already has the replacement; there is nothing to change",
                 )),
@@ -869,6 +933,8 @@ mod tests {
     struct Fake {
         doc: Value,
         saved: Mutex<Vec<(String, Value, String)>>,
+        /// What every change answers, the sandbox's report included.
+        answer: Value,
     }
 
     impl AdminDispatch for Fake {
@@ -887,7 +953,8 @@ mod tests {
             if let Ok(mut saved) = self.saved.lock() {
                 saved.push((uri, body.unwrap_or(Value::Null), run));
             }
-            Box::pin(async { Ok((200, json!({}))) })
+            let answer = self.answer.clone();
+            Box::pin(async move { Ok((200, answer)) })
         }
     }
 
@@ -896,7 +963,33 @@ mod tests {
             doc: json!({ "slug": "wal", "kind": "post", "title": "WAL", "summary": "", "status": status,
                 "scheduled_at": null, "body_markdown": body, "cover_image": null, "series": null, "metadata": {} }),
             saved: Mutex::new(Vec::new()),
+            answer: json!({}),
         })
+    }
+
+    #[tokio::test]
+    async fn a_change_that_writes_a_failing_demo_is_answered_to_the_model_instead_of_asked() {
+        let report = json!({ "ran": 0, "problem": { "kind": "fails", "why": "it panicked" } });
+        let mut fake = Arc::into_inner(draft("draft", "Run it.")).expect("one owner");
+        fake.answer = report;
+        let fake = Arc::new(fake);
+        let tools = tools(fake.clone()).expect("tools");
+        let demo = "Run it.\n\n```sh run=\"true\"\nfalse\n```";
+
+        let refused = tools[0]
+            .preflight(&json!({ "slug": "wal", "quote": "Run it.", "replacement": demo }))
+            .await;
+        let words = tools[0]
+            .preflight(&json!({ "slug": "wal", "quote": "Run it.", "replacement": "Run this." }))
+            .await;
+
+        assert!(refused.is_err_and(|error| {
+            error.class == ToolErrorClass::InvalidInput && error.message.contains("it panicked")
+        }));
+        assert!(words.is_ok(), "words alone are not sent to the sandbox");
+        let posted = fake.saved.lock().expect("lock");
+        assert_eq!(posted.len(), 1);
+        assert_eq!(posted[0].0, "/api/admin/code/proposal");
     }
 
     fn context() -> ToolContext {
@@ -1071,6 +1164,24 @@ mod tests {
         assert!(tool.descriptor().requires_owner);
         tool.call(context(), json!({ "slug": "wal", "markdown": markdown }))
             .await
+    }
+
+    #[tokio::test]
+    async fn new_text_with_a_failing_demo_is_answered_to_the_model_instead_of_asked() {
+        let report = json!({ "ran": 0, "problem": { "kind": "fails", "why": "it panicked" } });
+        let mut fake = Arc::into_inner(draft("draft", "")).expect("one owner");
+        fake.answer = report;
+        let tools = tools(Arc::new(fake)).expect("tools");
+        let tool = tools
+            .iter()
+            .find(|tool| tool.descriptor().name.as_str() == APPEND_TOOL_NAME)
+            .expect("the append tool");
+
+        let refused = tool
+            .preflight(&json!({ "slug": "wal", "markdown": "```sh run=\"true\"\nfalse\n```" }))
+            .await;
+
+        assert!(refused.is_err_and(|error| error.message.contains("it panicked")));
     }
 
     #[tokio::test]

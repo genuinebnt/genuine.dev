@@ -29,6 +29,11 @@ describe("describeCall", () => {
     expect(described.detail).toBe("After “Writes go to the log”\nBoxes: API, Log\nAPI → Log (append)");
   });
 
+  it("shows the code a demo would add and what it prints", () => {
+    const described = describeCall({ id: "c23", tool: "docs.insert_demo", args: { slug: "wal", after: "Writes go to the log", language: "python", code: "print(1)\n", output: "1" } });
+    expect(described).toMatchObject({ title: "Add a demo to “wal”", allow: "Add the demo", refuse: "Leave it", detail: "After “Writes go to the log”\npython, with Run\nprint(1)\nPrints:\n1" });
+  });
+
   it("shows the note a memory proposal would keep, with buttons that say what they do", () => {
     const described = describeCall({ id: "c1", tool: "memory.remember", args: { text: "  Prefers short posts " } });
     expect(described).toMatchObject({ title: "Remember this", detail: "Prefers short posts", allow: "Remember", refuse: "Not now" });

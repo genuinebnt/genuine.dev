@@ -83,7 +83,11 @@ fn write(args: Value, answers: &[String]) -> Result<Value, ToolError> {
     let facts: Vec<SourceFact> = ids
         .iter()
         .zip(&said)
-        .map(|(id, quote)| SourceFact { id, quote })
+        .map(|(id, quote)| SourceFact {
+            id,
+            quote,
+            file: None,
+        })
         .collect();
     let section = start_post::assemble_section(title, args.blocks, &facts);
     Ok(json!({

@@ -74,6 +74,17 @@ pub struct ComposeReq {
     /// a block the renderer would check. `selection` is the material the instruction works on.
     #[serde(default)]
     text_only: bool,
+    /// An earlier answer the editor's own checks turned back, to be corrected: they run where this route cannot (the
+    /// Mermaid parser is the reader's, and a demo is run in the sandbox after the answer is made).
+    #[serde(default)]
+    previous: Option<Previous>,
+}
+
+#[derive(Deserialize)]
+pub struct Previous {
+    markdown: String,
+    /// What the check said, in words.
+    problem: String,
 }
 
 #[derive(Serialize)]
@@ -101,6 +112,10 @@ pub async fn compose(
     check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
     check_max_len("selection", &req.selection, MAX_DOCUMENT_LEN)?;
     check_max_len("document", &req.document, MAX_DOCUMENT_LEN)?;
+    if let Some(previous) = &req.previous {
+        check_max_len("previous", &previous.markdown, MAX_DOCUMENT_LEN)?;
+        check_max_len("problem", &previous.problem, MAX_INSTRUCTION_LEN)?;
+    }
     if req.instruction.trim().is_empty() {
         return Err(ApiError::BadRequest("describe what to write".to_owned()));
     }
@@ -126,7 +141,10 @@ pub async fn compose(
         retrieve_context(&pool, &req.instruction).await.0
     };
     let style = house_style(&pool).await?;
-    let first = opening_messages(&req, &style, &site_excerpts);
+    let mut first = opening_messages(&req, &style, &site_excerpts);
+    if let Some(previous) = &req.previous {
+        first.extend(correction_of(previous));
+    }
 
     if req.text_only {
         return text_task(&pool, &settings, feature, selection_only, &style, req).await;
@@ -262,6 +280,23 @@ fn opening_messages(req: &ComposeReq, style: &str, site_excerpts: &str) -> Vec<A
         AiMessage {
             role: Role::User,
             content: user_prompt(req),
+        },
+    ]
+}
+
+/// The turns that hand a turned-back answer to the model with what is wrong with it.
+fn correction_of(previous: &Previous) -> [AiMessage; 2] {
+    [
+        AiMessage {
+            role: Role::Assistant,
+            content: previous.markdown.clone(),
+        },
+        AiMessage {
+            role: Role::User,
+            content: format!(
+                "That answer did not pass a check:\n{}\n\nCorrect it and answer again with the whole Markdown to insert, and nothing else.",
+                previous.problem.trim()
+            ),
         },
     ]
 }
@@ -653,6 +688,7 @@ mod tests {
                 ..PostBrief::default()
             },
             text_only: false,
+            previous: None,
         };
         let prompt = user_prompt(&req);
         for expected in [
@@ -680,6 +716,7 @@ mod tests {
             document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
             meta: PostBrief::default(),
             text_only: false,
+            previous: None,
         };
         let prompt = user_prompt(&req);
         assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
@@ -696,6 +733,7 @@ mod tests {
             document: String::new(),
             meta: PostBrief::default(),
             text_only: false,
+            previous: None,
         });
         assert!(req.before.ends_with("near") && !req.before.contains("far"));
         assert!(req.after.starts_with("near") && !req.after.contains("far"));
@@ -714,6 +752,7 @@ mod tests {
                 ..PostBrief::default()
             },
             text_only: false,
+            previous: None,
         };
         let prompt = user_prompt(&without_the_draft(req));
         assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
@@ -730,6 +769,7 @@ mod tests {
             document: "# Caches\n\nbody".to_owned(),
             meta: PostBrief::default(),
             text_only: true,
+            previous: None,
         };
         let open = text_task_prompt(&req, false);
         assert!(open.contains("# Caches") && open.contains("Material:\nImage file: /u/cache.png"));
@@ -752,6 +792,7 @@ mod tests {
                 ..PostBrief::default()
             },
             text_only: true,
+            previous: None,
         };
         let open = text_task_prompt(&req, false);
         assert!(open.contains("just before the material") && open.contains("The block above."));
@@ -771,6 +812,7 @@ mod tests {
             document: String::new(),
             meta: PostBrief::default(),
             text_only: false,
+            previous: None,
         };
         let prompt = user_prompt(&req);
         assert!(

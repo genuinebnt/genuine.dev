@@ -80,7 +80,15 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
 
       {state.phase === "working" && (
         <>
-          <Working label={`Writing “${instruction.length > 80 ? `${instruction.slice(0, 79)}…` : instruction}”`} />
+          <Working
+            label={
+              state.checking === "diagram"
+                ? "Checking the diagram with Mermaid…"
+                : state.checking === "demo"
+                  ? "Running the demo in the sandbox…"
+                  : `Writing “${instruction.length > 80 ? `${instruction.slice(0, 79)}…` : instruction}”`
+            }
+          />
           <div className="bar" aria-hidden="true">
             <u />
           </div>

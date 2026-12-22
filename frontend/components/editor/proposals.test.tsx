@@ -30,7 +30,7 @@ const paragraph = (text: string): JSONContent => ({ type: "paragraph", content: 
 const renderer = {
   parse: (markdown: string): JSONContent => ({ type: "doc", content: markdown.split("\n\n").map(paragraph) }),
   serialize: (doc: { textBetween: (from: number, to: number, separator: string) => string; content: { size: number } }) => doc.textBetween(0, doc.content.size, "\n\n"),
-  render: () => ({ diagnostics: [], directives: [] }),
+  render: () => ({ html: "", diagnostics: [], directives: [] }),
   accessIssues: () => [],
   proposalProblems: (markdown: string): string[] => (markdown.includes("<script") ? ["a `<script>` element"] : []),
 };

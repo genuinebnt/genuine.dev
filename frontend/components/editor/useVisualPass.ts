@@ -6,7 +6,9 @@ import type { Node } from "@tiptap/pm/model";
 import { adminAiVisualPass } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import type { EditorFields } from "../../lib/editor/formState";
+import { diagramProblem } from "../../lib/editor/proposalChecks";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
+import { lintMermaid } from "../../lib/editor/rustTypes";
 import { diagramHint, hasFigure, invalidReason, layoutReport, remember, visualCandidates, withoutRemembered, type LayoutReport } from "../../lib/editor/visual";
 import { applyAnswer } from "./applyAnswer";
 import { markdownBetween } from "./useComposer";
@@ -120,10 +122,13 @@ export function useVisualPass(deps: {
     try {
       const answer = await adminAiVisualPass({ title: fields().title, outline: outlineOf(doc), candidates: found.map((candidate, id) => ({ id, markdown: candidate.markdown })) });
       if (ticket !== latest.current) return;
-      const places = answer.places.flatMap((place) => {
+      const drawn = { render: (text: string) => renderer.render(text).html, lint: lintMermaid };
+      const unreadable = await Promise.all(answer.places.map(async (place) => (await diagramProblem(place.markdown, found[place.id]?.markdown ?? "", drawn)).problem !== null));
+      if (ticket !== latest.current) return;
+      const places = answer.places.flatMap((place, at) => {
         const candidate = found[place.id];
         const block = candidate ? blocks[candidate.index] : undefined;
-        if (!candidate || !block || invalidReason(place.markdown) !== null) return [];
+        if (!candidate || !block || unreadable[at] || invalidReason(place.markdown) !== null) return [];
         const report = layoutReport(candidate.markdown, place, renderer.accessIssues(place.markdown, candidate.markdown));
         if (!report.ok) return [];
         return [{ id: place.id, kind: place.kind, why: place.why || candidate.reason, heading: block.heading, original: candidate.markdown, markdown: place.markdown, report, shown: false, outcome: null }];

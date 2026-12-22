@@ -4,6 +4,7 @@
 //! - [`scrub_secrets`] masks key-shaped tokens in pasted material before anything leaves the server.
 //! - [`classify`] sorts material into the kinds the facts step reads differently.
 //! - [`locate`] finds a quoted span in its source (a fact whose quote is not there is dropped).
+//! - [`source_lines`] does the same for a source file, and answers with the file's own lines.
 //! - [`unsupported_literals`] is the verbatim rule: a number, command or code span in a sentence must appear in its sources.
 //! - [`assemble_section`] is the trace rule: a drafted sentence is kept only when what it cites really carries it.
 //! - [`shared_terms`] is the local pre-filter of the promise check.
@@ -331,6 +332,50 @@ pub fn locate(source: &str, quote: &str) -> Option<usize> {
         .map(|index| index + 1)
 }
 
+/// The longest passage of a source file one fact may hold: enough for a function, not a whole file.
+pub const MAX_QUOTED_LINES: usize = 40;
+
+/// The lines of a source file that a quote covers, taken from the file and never from the quote.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SourceLines {
+    /// Counted from 1.
+    pub first: usize,
+    pub last: usize,
+    pub text: String,
+}
+
+/// Finds `quote` in the source file `source` line by line and returns the file's own lines, indentation and all, so that code
+/// shown in a draft appears verbatim in the material (docs/AGENT-PLAN.md §34 W13). Indentation is not compared, and the first
+/// and last lines may be quoted in part; `None` when the lines are not there in that order or there are too many of them.
+pub fn source_lines(source: &str, quote: &str) -> Option<SourceLines> {
+    let wanted: Vec<&str> = quote.trim().lines().map(str::trim).collect();
+    let have: Vec<&str> = source.lines().collect();
+    if wanted.iter().all(|line| line.is_empty()) || wanted.len() > MAX_QUOTED_LINES {
+        return None;
+    }
+    let last_at = wanted.len() - 1;
+    let start = have.windows(wanted.len()).position(|window| {
+        window
+            .iter()
+            .zip(&wanted)
+            .enumerate()
+            .all(|(at, (line, wanted))| {
+                let line = line.trim();
+                match (at == 0, at == last_at) {
+                    (true, true) => line.contains(wanted),
+                    (true, false) => line.ends_with(wanted),
+                    (false, true) => line.starts_with(wanted),
+                    (false, false) => line == *wanted,
+                }
+            })
+    })?;
+    Some(SourceLines {
+        first: start + 1,
+        last: start + wanted.len(),
+        text: have[start..start + wanted.len()].join("\n"),
+    })
+}
+
 /// The numbers, commands and code spans of `text`: the things that must appear verbatim in the material (the W13 rule).
 pub fn literals(text: &str) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
@@ -417,6 +462,27 @@ fn decapitalised(word: &str) -> String {
 pub struct SourceFact<'a> {
     pub id: &'a str,
     pub quote: &'a str,
+    /// Set when the quote is lines of a source file.
+    pub file: Option<SourceFile<'a>>,
+}
+
+/// The file a quote was taken from, and how its lines are fenced in a draft.
+#[derive(Debug, Clone, Copy)]
+pub struct SourceFile<'a> {
+    pub path: &'a str,
+    pub fence: &'a str,
+}
+
+/// A code block of `quote`, fenced with more backticks than any run inside it so that the quote cannot close it early.
+fn code_block(fact: &SourceFact) -> String {
+    let mut run = 0;
+    let longest = fact.quote.chars().fold(0, |longest, c| {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest.max(run)
+    });
+    let fence = "`".repeat((longest + 1).max(3));
+    let info = fact.file.map_or("text", |file| file.fence);
+    format!("{fence}{info}\n{}\n{fence}", fact.quote.trim_end())
 }
 
 /// One block of a section as the model drafted it: a sentence with the ids it cites, a quote to show as code, or a note
@@ -520,6 +586,8 @@ pub enum Untraced {
     Names(Vec<String>),
     /// What it cites says nothing about what the sentence says.
     Unrelated,
+    /// It opens a code block or a directive, which only the author's material may do.
+    Markup,
 }
 
 impl Untraced {
@@ -531,6 +599,7 @@ impl Untraced {
                 format!("{} is not in your material", missing.join(", "))
             }
             Self::Unrelated => "what it cites does not say it".to_owned(),
+            Self::Markup => "it is markup, not a sentence".to_owned(),
         }
     }
 
@@ -541,6 +610,7 @@ impl Untraced {
             Self::Literals(_) => "it used a number or command that is not in your material",
             Self::Names(_) => "it used a name that is not in your material",
             Self::Unrelated => "the source it named does not say it",
+            Self::Markup => "it tried to write a block of its own",
         }
     }
 }
@@ -631,6 +701,10 @@ pub fn assemble_section(
     facts: &[SourceFact],
 ) -> DraftedSection {
     let by_id: BTreeMap<&str, &str> = facts.iter().map(|fact| (fact.id, fact.quote)).collect();
+    let paths: BTreeMap<&str, &str> = facts
+        .iter()
+        .filter_map(|fact| fact.file.map(|file| (fact.id, file.path)))
+        .collect();
     let mut paragraph: Vec<String> = Vec::new();
     let mut parts: Vec<String> = Vec::new();
     let mut sources: Vec<String> = Vec::new();
@@ -660,12 +734,25 @@ pub fn assemble_section(
             if text.is_empty() {
                 continue;
             }
-            let cited: Vec<&str> = block
+            let mut cited: Vec<&str> = block
                 .sources
                 .iter()
                 .filter_map(|id| by_id.get(id.as_str()).copied())
                 .collect();
-            let failed = if cited.len() == block.sources.len() {
+            let all_known = cited.len() == block.sources.len();
+            // The name of a file the author gave is as much theirs as the lines in it.
+            cited.extend(
+                block
+                    .sources
+                    .iter()
+                    .filter_map(|id| paths.get(id.as_str()).copied()),
+            );
+            let failed = if ["```", "~~~", ":::"]
+                .iter()
+                .any(|mark| text.starts_with(mark))
+            {
+                Some(Untraced::Markup)
+            } else if all_known {
                 untraced(&text, &cited)
             } else {
                 Some(Untraced::NoSource)
@@ -686,12 +773,13 @@ pub fn assemble_section(
                 }
             }
         } else if let Some(id) = block.code {
-            if let Some(quote) = by_id
-                .get(id.as_str())
-                .filter(|quote| !says(&written, quote))
+            if let Some(fact) = facts
+                .iter()
+                .find(|fact| fact.id == id)
+                .filter(|fact| fact.file.is_some() || !says(&written, fact.quote))
             {
                 flush(&mut paragraph, &mut parts);
-                parts.push(format!("```text\n{}\n```", quote.trim_end()));
+                parts.push(code_block(fact));
                 note_source(&id, &mut sources);
             }
         } else if let Some(todo) = block.todo {
@@ -879,14 +967,17 @@ mod tests {
             SourceFact {
                 id: "a1",
                 quote: "The retire list grew without bound on the reclaimer",
+                file: None,
             },
             SourceFact {
                 id: "a2",
                 quote: "I blamed the allocator for a day. It was one thread parked in a syscall holding an old epoch.",
+                file: None,
             },
             SourceFact {
                 id: "a3",
                 quote: "retire_list.len() = 41207 (expected < 512)",
+                file: None,
             },
         ]
     }
@@ -952,10 +1043,12 @@ mod tests {
             SourceFact {
                 id: "f1",
                 quote: "I replaced the map with a bounded cache.",
+                file: None,
             },
             SourceFact {
                 id: "f2",
                 quote: "jeprof --top ./resize heap.0.out",
+                file: None,
             },
         ];
         let code = |id: &str| DraftBlock {
@@ -1033,5 +1126,105 @@ mod tests {
         }
         assert_eq!(section.refused.len(), unsourced.len());
         assert_eq!(section.todos.len(), unsourced.len());
+    }
+
+    const QUEUE: &str = "pub struct Queue {\n    items: VecDeque<u32>,\n}\n\nimpl Queue {\n    pub fn push(&mut self, item: u32) {\n        self.items.push_back(item);\n    }\n}";
+
+    #[test]
+    fn a_quote_from_a_source_file_is_answered_with_the_files_own_lines() {
+        // The model lost the indentation and cut the first line short; the file's lines come back whole.
+        let found = source_lines(
+            QUEUE,
+            "fn push(&mut self, item: u32) {\nself.items.push_back(item);",
+        )
+        .unwrap();
+        assert_eq!((found.first, found.last), (6, 7));
+        assert_eq!(
+            found.text,
+            "    pub fn push(&mut self, item: u32) {\n        self.items.push_back(item);"
+        );
+        assert_eq!(
+            source_lines(QUEUE, "push_back(item)").unwrap().text,
+            "        self.items.push_back(item);"
+        );
+    }
+
+    #[test]
+    fn a_quote_that_is_not_those_lines_in_that_order_is_not_found() {
+        for quote in [
+            "self.items.push_front(item);",
+            "impl Queue {\npub struct Queue {",
+            "pub struct Queue {\nimpl Queue {",
+            "   ",
+        ] {
+            assert_eq!(source_lines(QUEUE, quote), None, "{quote:?}");
+        }
+        let long = "x\n".repeat(MAX_QUOTED_LINES + 1);
+        assert_eq!(source_lines(&long, &long), None);
+    }
+
+    fn from_file<'a>(quote: &'a str) -> Vec<SourceFact<'a>> {
+        vec![SourceFact {
+            id: "f1",
+            quote,
+            file: Some(SourceFile {
+                path: "src/queue.rs",
+                fence: "rust filename=\"src/queue.rs\"",
+            }),
+        }]
+    }
+
+    #[test]
+    fn code_from_a_file_is_fenced_with_its_path_and_a_sentence_may_name_the_file() {
+        let quote = "        self.items.push_back(item);";
+        let blocks = vec![
+            sentence(
+                "In `src/queue.rs` an item goes to the back of the items.",
+                &["f1"],
+            ),
+            DraftBlock {
+                code: Some("f1".to_owned()),
+                ..DraftBlock::default()
+            },
+        ];
+        let section = assemble_section("Push", blocks, &from_file(quote));
+        assert_eq!(section.refused, vec![]);
+        assert!(
+            section.markdown.ends_with(
+                "```rust filename=\"src/queue.rs\"\n        self.items.push_back(item);\n```"
+            ),
+            "{}",
+            section.markdown
+        );
+    }
+
+    #[test]
+    fn a_quote_holding_a_fence_cannot_close_the_block_it_is_shown_in() {
+        let quote = "/// ```\n/// queue.push(1);\n/// ```";
+        let blocks = vec![DraftBlock {
+            code: Some("f1".to_owned()),
+            ..DraftBlock::default()
+        }];
+        let section = assemble_section("Docs", blocks, &from_file(quote));
+        assert!(
+            section
+                .markdown
+                .contains("````rust filename=\"src/queue.rs\"\n/// ```"),
+            "{}",
+            section.markdown
+        );
+        assert!(
+            section.markdown.ends_with("/// ```\n````"),
+            "{}",
+            section.markdown
+        );
+    }
+
+    #[test]
+    fn a_sentence_that_opens_a_block_of_its_own_is_refused() {
+        let blocks = vec![sentence("~~~rust fn push() {}", &["f1"])];
+        let section = assemble_section("Push", blocks, &from_file("fn push() {}"));
+        assert!(!section.markdown.contains("~~~"), "{}", section.markdown);
+        assert_eq!(section.refused[0].why, "it is markup, not a sentence");
     }
 }

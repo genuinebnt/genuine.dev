@@ -378,6 +378,15 @@ const EXPAND_BUTTON: &str = r#"<button class="cp-x cp-expand" type="button" data
 const FILES_BUTTON: &str = r#"<button class="cp-fb" type="button" aria-label="Show files"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M1.75 4.25a1 1 0 0 1 1-1h3.2l1.4 1.5h6.9a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/></svg></button>"#;
 const CLOSE_ICON: &str = r#"<svg viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 6 6M8 2 2 8"/></svg>"#;
 
+/// The info string of a code fence that shows lines of the file at `path`: its language, with the path as the filename.
+/// `None` when `path` could not be a path in a project.
+pub fn file_fence_info(path: &str) -> Option<String> {
+    path_problem(path).is_none().then(|| {
+        let token = language_for_path(path).map_or("text", |(token, _)| token);
+        format!("{token} filename=\"{path}\"")
+    })
+}
+
 /// Why a project path is refused, or `None` when it is fine.
 pub(crate) fn path_problem(path: &str) -> Option<&'static str> {
     if path.is_empty() {

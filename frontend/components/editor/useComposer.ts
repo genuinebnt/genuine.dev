@@ -3,10 +3,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
-import { adminAiCompose, type AiComposeOut } from "../../lib/admin/client";
+import { adminAiCompose, adminCheckProposal, type AiComposeOut } from "../../lib/admin/client";
 import { proposeBlock } from "../../lib/editor/blockProposal";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
 import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
+import { answerThatPasses, type Checking } from "../../lib/editor/proposalChecks";
+import { lintMermaid } from "../../lib/editor/rustTypes";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { recordOutcome } from "../../lib/admin/outcomes";
@@ -51,7 +53,7 @@ export type Checked = {
 
 export type ComposeState =
   | { phase: "idle" }
-  | { phase: "working"; asked: Asked }
+  | { phase: "working"; asked: Asked; /** What of the answer is being checked, once there is one. */ checking?: Checking }
   | ({ phase: "ready"; asked: Asked; result: AiComposeOut; summary: string; stale: boolean } & Checked)
   | { phase: "failed"; asked: Asked; message: string };
 
@@ -168,19 +170,30 @@ export function useComposer(deps: {
         const structured = options.block
           ? await proposeBlock(async (task, text) => (await adminAiCompose({ ...request, instruction: task, selection: text, text_only: true })).markdown.trim(), renderer, options.block, asked.instruction, selection || doc.textBetween(target.from, target.to, "\n"))
           : null;
-        const result: AiComposeOut = structured?.ok
+        // Before anything previews it: an answer that would run or call out is not shown at all.
+        const safe = (answer: AiComposeOut) => {
+          const refused = renderer.proposalProblems(answer.markdown, asked.selection);
+          if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
+          return answer;
+        };
+        const first: AiComposeOut = structured?.ok
           ? { markdown: structured.markdown, diagnostics: [], attempts: structured.tries, directives: [options.block ?? ""] }
           : await adminAiCompose(request);
         if (ticket !== latest.current) return;
-        // Before anything previews it: an answer that would run or call out is not shown at all.
-        const refused = renderer.proposalProblems(result.markdown, asked.selection);
-        if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
+        const { answer: result, passed, corrections } = await answerThatPasses(
+          safe(first),
+          asked.selection,
+          { render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal },
+          async (previous) => safe(await adminAiCompose({ ...request, previous })),
+          (checking) => ticket === latest.current && setState({ phase: "working", asked, checking }),
+        );
+        if (ticket !== latest.current) return;
         setState({
           phase: "ready",
           asked,
           result,
           ...checkAnswer(renderer, asked, result.markdown, result.diagnostics),
-          summary: describeAttempt(result.directives, result.attempts),
+          summary: [describeAttempt(result.directives, result.attempts + corrections), ...passed].join(" · "),
           stale: false,
         });
       } catch (error) {
