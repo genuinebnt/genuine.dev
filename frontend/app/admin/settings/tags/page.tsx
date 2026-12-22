@@ -20,6 +20,7 @@ import {
   type TagUse,
 } from "../../../../lib/contentTools";
 import { showToast } from "../../../../lib/toast";
+import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 
 const TAG_SORTS: ListSort<TagUse>[] = [
   { id: "name", label: "A to Z", compare: (a, b) => a.tag.localeCompare(b.tag) },
@@ -40,6 +41,7 @@ export default function TagSettingsPage() {
     adminTags().then(setOverview, () => setError("Couldn't load tags."));
   }, []);
   useEffect(load, [load]);
+  useSiteChanges(["tags"], load);
 
   /** Previews the documents a change would touch, asks once (typing the name for a delete), then applies it. */
   async function review(change: TagChange, verb: string, confirmLabel: string, deleting?: string) {

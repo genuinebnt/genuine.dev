@@ -41,6 +41,15 @@ export function ChangelogList({
   const visit = useLastVisit();
   const fresh = visit ? newSince(page.items, visit) : 0;
 
+  // The page was rendered again because something changed: the newest entries follow it, the older ones loaded stay.
+  useEffect(() => {
+    setPage((shown) => {
+      if (shown === first || shown.items.length <= first.items.length) return first;
+      const newest = new Set(first.items.map((item) => item.id));
+      return { items: [...first.items, ...shown.items.slice(first.items.length).filter((item) => !newest.has(item.id))], next_cursor: shown.next_cursor };
+    });
+  }, [first]);
+
   useEffect(() => {
     if (record && first.items[0]) recordVisit({ day: today, top: first.items[0].id });
   }, [record, first, today]);

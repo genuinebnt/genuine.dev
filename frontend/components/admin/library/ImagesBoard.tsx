@@ -35,6 +35,7 @@ import Sheet from "../../ui/Sheet";
 import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
 import { Segmented } from "../settings/controls";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 /** Where the page stacks its columns: the details open in a sheet instead of under a long grid. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -43,6 +44,7 @@ const USE_COLUMNS = { "--cols": "minmax(0,1fr) auto" } as CSSProperties;
 
 /** Library → Images (docs/redesign `AdminTools`, section 3): every upload, and where it is shown. */
 export default function ImagesBoard() {
+  const changed = useChangedMark();
   const router = useRouter();
   const phone = useMediaQuery(STACKED_QUERY);
   const file = useRef<HTMLInputElement>(null);
@@ -63,6 +65,7 @@ export default function ImagesBoard() {
       }, failed),
     [failed, loaded],
   );
+  useSiteChanges(["media", "documents"], load);
   useEffect(() => {
     if (!getToken()) {
       router.push("/admin/login");
@@ -178,7 +181,7 @@ export default function ImagesBoard() {
               ) : (
                 <div className="ad-med" aria-busy={assets === null}>
                   {found.slice(0, shown).map((asset) => (
-                    <button key={asset.url} type="button" className={`ad-im${asset === open ? " on" : ""}`} aria-pressed={asset === open} onClick={() => setPicked(asset.url)}>
+                    <button key={asset.url} {...changed(asset.url)} type="button" className={`ad-im${asset === open ? " on" : ""}`} aria-pressed={asset === open} onClick={() => setPicked(asset.url)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={thumbnail(asset.url)} alt="" loading="lazy" />
                       <b>{asset.original_name}</b>

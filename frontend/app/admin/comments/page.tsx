@@ -13,8 +13,10 @@ import EmptyState from "../../../components/ui/EmptyState";
 import LoadError from "../../../components/admin/LoadError";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { formatDay } from "../../../lib/dates";
+import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 
 export default function AdminCommentsPage() {
+  const changed = useChangedMark();
   const router = useRouter();
   const { reason: loadError, failed, loaded } = useLoadError();
   const [rows, setRows] = useState<AdminComment[] | null>(null);
@@ -32,6 +34,7 @@ export default function AdminCommentsPage() {
       failed,
     );
   }
+  useSiteChanges(["comments"], load);
 
   useEffect(() => {
     if (!getToken()) {
@@ -110,7 +113,7 @@ export default function AdminCommentsPage() {
       ) : (
         <section className="ly-pn cm-mod-list">
           {rows.map((c) => (
-            <div key={c.id} className={`cm-row${c.parent_id ? " re" : ""}${c.held ? " held" : ""}`}>
+            <div key={c.id} {...changed(c.id)} className={`cm-row${c.parent_id ? " re" : ""}${c.held ? " held" : ""}`}>
               <span className="cm-av" aria-hidden>
                 {initials(c.name)}
               </span>

@@ -82,6 +82,16 @@ pub enum NotificationEvent {
     Refresh {
         unread: i64,
     },
+    /// The assistant changed something, or a change of its was taken back: an open page that shows it reads it again.
+    Changed {
+        tool: String,
+        /// What the journal calls the thing changed (`series`, `post`, `idea`, …).
+        kind: String,
+        /// Its slug or id.
+        id: String,
+    },
+    /// Some events may have been missed: a page reads everything it shows again.
+    Resync,
 }
 
 #[derive(Debug, Clone, Serialize)]

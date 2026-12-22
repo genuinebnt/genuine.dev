@@ -1489,6 +1489,7 @@ stop = ["budget", "owner_cancel"]
                 "code.rust_check",
                 "docs.add_change_note",
                 "docs.animate_diagram",
+                "docs.append_text",
                 "docs.delete",
                 "docs.duplicate",
                 "docs.insert_block",
@@ -1600,7 +1601,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 98);
+        assert_eq!(registered(&admin).len(), 99);
         assert_eq!(
             registered(&guest),
             [

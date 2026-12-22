@@ -31,6 +31,7 @@ import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
 import { Segmented } from "../settings/controls";
 import LibraryRail from "./LibraryRail";
+import { useSiteChanges } from "../../../hooks/useSiteChanges";
 
 const COLUMNS = { "--cols": "70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 178px" } as CSSProperties;
 
@@ -71,6 +72,7 @@ export default function TrashBoard() {
       ]),
     [failed, loaded],
   );
+  useSiteChanges(["documents", "series", "media", "comments"], load);
   useEffect(() => {
     if (!getToken()) {
       router.push("/admin/login");
